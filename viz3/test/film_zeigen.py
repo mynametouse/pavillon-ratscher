@@ -160,7 +160,7 @@ def zufuss(b, j):
 
 def heute(b, j):
     """what the maps do not know: a tree that stands there, out of the shelf „Heute“; the shed, clicked, and its real roof"""
-    D = Dreh(b, 'heute', j, garten=''); pg = D.pg; D.bibliothek(True); D.blick([5.4, -14.9], 17, 200, 34); D.hin(600, 440); D.warte(4); D.geh(*D.mitte('#ggbib [data-fach=heute]'), 14); D.klick(); pg.wait_for_timeout(1500); D.marke('the shelf'); D.warte(5)
+    D = Dreh(b, 'heute', j, garten=''); pg = D.pg; D.bibliothek(True); pg.click('#ggbib [data-fach=dinge]'); pg.wait_for_timeout(2500); D.blick([6.5, -15.1], 17, 200, 34); D.hin(600, 440); D.warte(4); D.geh(*D.mitte('#ggbib [data-fach=heute]'), 14); D.klick(); pg.wait_for_timeout(1500); D.marke('the shelf'); D.warte(5)
     D.geh(*D.mitte('#ggbib .gg-arten-n'), 9); D.klick(); pg.wait_for_selector('#ggbib .gg-arten-t [data-teil=obst]'); pg.wait_for_timeout(900); D.marke('the kinds'); D.warte(3); D.geh(*D.mitte('#ggbib .gg-arten-t [data-teil=obst]'), 8); D.klick(); pg.wait_for_timeout(900)
     D.geh(*D.mitte('#ggbib .gg-art[aria-label^=Apfel]'), 8); D.klick(); pg.wait_for_timeout(900); D.marke('a tree in the hand'); haus = D.pix(8.6, -16.4, 1.7); L = [D.pix(*p, 0) for p in ((3.2, -15.4), (4.4, -12.2), (8.8, -11.6))]; sag('the shed', haus, 'places', L)
     D.geh(*next(q for q in L if 400 < q[0] < 900 and 300 < q[1] < 620), 17); D.warte(3); D.klick(); pg.wait_for_timeout(1200); D.marke('it stands'); D.warte(18); pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
@@ -229,7 +229,7 @@ def bild(b, j):
     pg.wait_for_function("IDEEN.U.I && IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!document.querySelector('#gpideengross canvas.b')", timeout=120000); pg.wait_for_timeout(500); D.Z.update(chip=0, chipan=False); D.warte(8)
     r = json.loads(E("JSON.stringify((r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideengross canvas.b').getBoundingClientRect()))")); D.marke('the picture'); D.geh(r[0] + r[2] * wo[0], r[1] + r[3] * wo[1], 15); D.klick()
     pg.wait_for_function("!IDEEN.ding.S.laeuft && !!IDEEN.ding.S.M", timeout=300000); pg.wait_for_selector('#gpideen [data-id=dilos]', timeout=60000); pg.wait_for_timeout(600); D.marke('cut out'); D.warte(9)
-    D.geh(*D.mitte('#gpideen [data-id=dilos]'), 13); D.klick(); pg.wait_for_selector('#gpideen .gp-id-direkt.laeuft', timeout=60000); r = pg.locator('#gpideen').bounding_box(); D.geh(r['x'] + r['width'] * 0.3, 596, 9)  # (out of the way of what grows now)
+    D.geh(*D.mitte('#gpideen [data-id=dilos]'), 13); D.klick(); pg.wait_for_selector('#gpideen .gp-id-direkt.laeuft', timeout=60000); r = pg.locator('#gpideen').bounding_box(); D.geh(r['x'] + r['width'] * 0.6, 446, 9)  # (out of the way of what grows now, and not out over the garden, which would answer)
     D.marke('it grows')
     for i in range(1, 15): Tuer.BIS[0] = int(len(Tuer.TEXT) * (0.12 + 0.8 * i / 14)); pg.wait_for_timeout(700); D.warte(2)
     E("window.UHR = performance.now(); 0"); Tuer.BIS[0] = len(Tuer.TEXT); pg.wait_for_function("IDEEN.ding.S.bau === 'da' && !IDEEN.ding.S.denkt", timeout=240000); pg.wait_for_timeout(900); D.marke('built: ' + E("JSON.stringify([IDEEN.ding.S.name, IDEEN.ding.S.B && IDEEN.ding.S.B.mass])")); D.warte(5)

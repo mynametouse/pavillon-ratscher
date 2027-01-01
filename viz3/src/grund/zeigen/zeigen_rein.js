@@ -46,6 +46,15 @@ export const ZEIGREIN = (() => {
       jetztFinger: T('Zieh am Kreis unten links, dann läufst du los.'),
     },
     {
+      id: 'heute',
+      name: T('Richtigstellen, was da ist'),
+      wozu: T('Ein Baum fehlt, oder der Schuppen hat ein anderes Dach? Stell es richtig.'),
+      wie: T('Links auf „Heute“ klicken, den Baum aussuchen und dorthin setzen, wo er steht. Ein Haus oder einen Schuppen einfach im Garten anklicken.'), // prettier-ignore
+      finger: T('In der Bibliothek auf „Heute“ tippen, den Baum aussuchen und dorthin setzen, wo er steht. Ein Haus oder einen Schuppen einfach im Garten antippen.'), // prettier-ignore
+      jetzt: T('Fehlt ein Baum, such ihn hier aus und setz ihn an seinen Platz. Häuser klickst du im Garten an.'),
+      jetztFinger: T('Fehlt ein Baum, such ihn hier aus und setz ihn an seinen Platz. Häuser tippst du im Garten an.'),
+    },
+    {
       id: 'gaerten',
       name: T('Einen ganzen Garten aussuchen'),
       wozu: T('Ein Klick, und ein ganzer Garten liegt da, passend zu deinem Grundstück.'),
