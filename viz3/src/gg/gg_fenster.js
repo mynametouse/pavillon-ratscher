@@ -66,7 +66,6 @@ export const GGFENSTER = (() => {
     hinweise: 'Hinweise',
     werkzeuge: 'Werkzeuge',
     entwplus: 'Entwürfe',
-    hilfe: 'So geht es',
   };
   const sichtbar = el => !!el && !el.hidden && el.getClientRects().length > 0;
   // everything that is open now

@@ -168,9 +168,11 @@ export const GG = (() => {
     },
   };
   // ---------------- garten-klar: the small „?“ – the handful of gestures and keys of the view shown, on demand ----------------
+  // (since V78 the second page of „So geht's“, grund/zeigen/zeigen.js: clips come first)
   // A line: { id, order, ansicht: ['plan' | 'vogel' | 'fuss'] (none: every view), was: a word or two, wie: one short line (HTML of the
   // module itself – keys as <span class="gg-key">) }. A module that owns a gesture gives its own line with the same id (GG.hilfe.zeile).
-  const HILFE = [];
+  const HILFE = [],
+    zeigt = () => !!(window.GGZEIG && window.GGZEIG.offen);
   const T = t => `<span class="gg-key">${t}</span>`;
   function hilfeZeile(o) {
     if (!o || !o.id || !o.was) return;
@@ -178,7 +180,6 @@ export const GG = (() => {
     if (i >= 0) HILFE[i] = o;
     else HILFE.push(o);
     HILFE.sort(byOrder);
-    if (G.pop === 'hilfe') neu();
   }
   // (natur-ordnung: at most twelve lines, so that nothing scrolls – what is a tool has its sentence in the window „Werkzeuge“ and gives way first)
   const hilfeZeilen = v => {
@@ -950,7 +951,7 @@ export const GG = (() => {
         // garten-klar: gestures and keys of this view on demand (they stood as permanent text before)
         // natur-menue: everything but the garden away, with one click or the key G
         `<button type="button" class="gg-sq sm gg-nurknopf" data-nur title="Nur der Garten: alle Menüs ausblenden (G)" aria-label="Nur der Garten: alle Menüs ausblenden">${ic('eye', 16)}</button>` +
-        `<button type="button" class="gg-sq sm gg-frage${G.pop === 'hilfe' ? ' on' : ''}" data-hilfe aria-pressed="${G.pop === 'hilfe'}" title="So geht es in dieser Ansicht: Setzen, Verschieben, Drehen, Tasten (?)" aria-label="Hilfe zu dieser Ansicht">?</button>`
+        `<button type="button" class="gg-sq sm gg-frage${zeigt() ? ' on' : ''}" data-hilfe aria-pressed="${zeigt()}" title="So geht es: kurze Clips, Tasten und Gesten (?)" aria-label="So geht es">?</button>`
     );
   }
   // ---------------- natur-ordnung: the tools and windows of the modules, in one place ----------------
@@ -1042,7 +1043,7 @@ export const GG = (() => {
         'speichern laden datei leeren alles loeschen',
         'copy',
       ],
-      ['hilfe', 'So geht es', 'Was die Hände in dieser Ansicht tun', 'hilfe steuerung taste anleitung', 'eye'],
+      ['hilfe', 'So geht es', 'Kurze Clips zu allem, was man tun kann, und die Tasten', 'hilfe steuerung taste anleitung video clip film erklaerung tutorial zeigen trackpad', 'eye'], // prettier-ignore
     ].map(([k, name, satz, such, i]) => ({ id: k, name, satz, such, bild: ic(i, 18), tu: () => api.zeigeFenster(k) }));
     // V60
     if (window.GGHANDYLINK)
@@ -1227,6 +1228,8 @@ export const GG = (() => {
   }
   // ---------------- the small window under the bar: hints, plan and lists, the drafts ----------------
   function pop(k) {
+    // („?“: a window with clips; the lines of the keys and gestures, HILFE above, are its second page – grund/zeigen/zeigen.js)
+    if (k === 'hilfe') return ((G.pop = null), safe(() => window.GGZEIG.schalte()), render());
     if (G.pop !== k && window.GGNUR && window.GGNUR.an) window.GGNUR.setze(false); // natur-menue: asked for a window – the menus are back
     G.pop = G.pop === k ? null : k;
     render();
@@ -1345,18 +1348,6 @@ export const GG = (() => {
             : '';
         }).join('') +
         `</div><p class="gg-wz-fuss">${window.GGEIN ? '<button type="button" class="gg-btn sm" data-akt="einf">Einführung</button>' : ''}${window.GGNEU ? '<button type="button" class="gg-btn sm" data-akt="neu">Was ist neu?</button>' : ''}<button type="button" class="gg-btn sm" data-akt="hilfe">So geht es</button><span class="gg-leise">Alles hier findet auch die Suche.</span></p>`;
-    } else if (G.pop === 'hilfe') {
-      const v = ansichtNow();
-      h =
-        // natur-einfuehrung: film, trying it oneself, being shown – in the line of the name, which stays while the list runs under it (v59: beside it, the name lay over it)
-        `<h4>${VNAME[v]} – so geht es${window.GGEIN ? '<button type="button" class="gg-btn sm ge-hin" data-akt="einf">Einführung</button>' : ''}</h4><dl class="gg-hilfe">` +
-        hilfeZeilen(v)
-          .map(
-            z =>
-              `<dt>${esc(z.was)}</dt><dd>${safe(() => (typeof z.wie === 'function' ? z.wie() : z.wie), '') || ''}</dd>`
-          )
-          .join('') +
-        '</dl>';
     } else if (G.pop === 'entwplus') {
       const cur = GBAU.state.entw.cur,
         voll = !GBAU.ALLE.some(k => !GBAU.draftUsed(k)),
