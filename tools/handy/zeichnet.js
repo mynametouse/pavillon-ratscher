@@ -1,0 +1,44 @@
+// What does this browser draw of the garden, and if nothing, from where on? (1.1.2027: on GitHub's Mac Safari showed an empty sky in place of the garden, Chrome beside it the garden.)
+// Put into the page by tools/handy/server.py (PROBE=tools/handy/zeichnet.js); says what it finds to /__melde, with small pictures: <out>/melde.jsonl
+(() => {
+  const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype,
+    Z = { malt: 0, bilder: 0, verloren: 0, F: [] },
+    PR = [],
+    sag = (was, d = {}) => fetch('/__melde', { method: 'POST', body: JSON.stringify({ probe: was, t: Math.round(performance.now() / 1000), ...d }) }).catch(() => {}),
+    warte = ms => new Promise(r => setTimeout(r, ms)),
+    versuche = async (was, fn) => { try { await sag(was, await fn()); } catch (e) { await sag(was, { fehler: String((e && e.message) || e).slice(0, 300) }); } };
+  addEventListener('error', e => Z.F.length < 20 && Z.F.push(String(e.message).slice(0, 200)));
+  addEventListener('webglcontextlost', () => (Z.verloren++, sag('verloren')), true);
+  const zaehl = () => (Z.bilder++, requestAnimationFrame(zaehl));
+  requestAnimationFrame(zaehl);
+  if (!P) return void sag('kein WebGL2');
+  const lp = P.linkProgram;
+  P.linkProgram = function (p) { PR.push([this, p]); return lp.call(this, p); };
+  for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const f = P[n]; P[n] = function () { Z.malt++; return f.apply(this, arguments); }; }
+  // a canvas of its own: one triangle, its middle read back
+  const eigenes = () => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('webgl2', { antialias: true }), s = (a, t) => { const h = g.createShader(a); g.shaderSource(h, t); g.compileShader(h); return h; }, p = g.createProgram();
+    g.attachShader(p, s(g.VERTEX_SHADER, '#version 300 es\nvoid main(){ vec2 q = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); gl_Position = vec4(q, 0., 1.); }')); g.attachShader(p, s(g.FRAGMENT_SHADER, '#version 300 es\nprecision highp float; out vec4 o; void main(){ o = vec4(1., .5, 0., 1.); }'));
+    lp.call(g, p); g.useProgram(p); g.clearColor(0, 0, 1, 1); g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLES, 0, 3); const a = new Uint8Array(4); g.readPixels(32, 32, 1, 1, g.RGBA, g.UNSIGNED_BYTE, a); return { mitte: [...a], fehler: g.getError() };
+  };
+  const klein = (c, w = 480) => { const k = document.createElement('canvas'); k.width = w; k.height = Math.round((c.height / c.width) * w); const g = k.getContext('2d'); g.drawImage(c, 0, 0, k.width, k.height); const d = g.getImageData(0, 0, k.width, k.height).data; let s = [0, 0, 0], q = 0; for (let i = 0; i < d.length; i += 4) { for (let e = 0; e < 3; e++) s[e] += d[i + e]; q += d[i] * d[i]; } const n = d.length / 4; return { mittel: s.map(v => Math.round(v / n)), streut: Math.round(Math.sqrt(Math.max(0, q / n - (s[0] / n) ** 2))), bild: k.toDataURL('image/jpeg', 0.55) }; };
+  (async () => {
+    await versuche('dreieck', eigenes);
+    for (let i = 0; i < 200 && !(window.PAV_LOADED && window.GAME && GAME.R && GAME.scene); i++) await warte(500);
+    await warte(12000);
+    const R = GAME.R, g = R.getContext(), C = document.querySelector('#stage canvas'), dbg = g.getExtension('WEBGL_debug_renderer_info');
+    await versuche('karte', () => ({ karte: dbg && g.getParameter(dbg.UNMASKED_RENDERER_WEBGL), version: g.getParameter(g.VERSION), proben: g.getParameter(g.SAMPLES), groesse: [C.width, C.height], anders: g.getContextAttributes(), umgekehrt: !!(R.state && R.state.buffers.depth.getReversed && R.state.buffers.depth.getReversed()), ext: g.getSupportedExtensions().join(' ') }));
+    const stand = () => { const f = []; for (let i = 0; i < 6; i++) { const e = g.getError(); if (e) f.push(e); } return { f, malt: Z.malt, bilder: Z.bilder, verloren: Z.verloren, weg: g.isContextLost(), F: Z.F, calls: R.info.render.calls, dreiecke: R.info.render.triangles, programme: PR.length, schlecht: PR.filter(([h, p]) => h === g && g.isProgram(p) && !g.getProgramParameter(p, g.LINK_STATUS)).slice(0, 4).map(([, p]) => String(g.getProgramInfoLog(p)).slice(0, 400)) }; };
+    const eins = async was => { const t = performance.now(); GAME.shot(); const q = klein(C); return { was, ms: Math.round(performance.now() - t), ...q, ...stand() }; };
+    await versuche('garten', () => eins('wie er ist'));
+    // the whole scene in one plain material: is it the materials?
+    const T = window.THREE, S = GAME.scene, K = GAME.cam, male = () => { R.setRenderTarget(null); R.render(S, K); };
+    await versuche('schlicht', () => { const alt = S.overrideMaterial; S.overrideMaterial = new T.MeshNormalMaterial(); male(); const q = klein(C); S.overrideMaterial = alt; return { ...q, ...stand() }; });
+    await versuche('ohne Schatten', () => { const a = R.shadowMap.enabled; R.shadowMap.enabled = false; male(); const q = klein(C); R.shadowMap.enabled = a; return q; });
+    await versuche('ohne Nebel und Himmel', () => { const [f, b, e] = [S.fog, S.background, S.environment]; S.fog = null; S.background = new T.Color(1, 0, 1); male(); const q = klein(C); S.fog = f; S.background = b; S.environment = e; return q; });
+    await versuche('in ein Ziel', () => { const t = new T.WebGLRenderTarget(160, 90); R.setRenderTarget(t); R.render(S, K); const a = new Uint8Array(4 * 160 * 90); R.readRenderTargetPixels(t, 0, 0, 160, 90, a); R.setRenderTarget(null); let s = [0, 0, 0]; for (let i = 0; i < a.length; i += 4) for (let e = 0; e < 3; e++) s[e] += a[i + e]; t.dispose(); return { mittel: s.map(v => Math.round((v * 4) / a.length)), ...stand() }; });
+    for (let i = 0; i < 4; i++) { await warte(8000); await versuche('spaeter', () => eins('spaeter ' + i)); }
+    await sag('fertig', stand());
+  })();
+})();
