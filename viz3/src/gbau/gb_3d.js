@@ -1745,13 +1745,15 @@ export const GB3D = (() => {
         h = d.z1 - d.z0,
         leaf = d.teile // natur-haeuser
           ? ausTeilen(d.teile, o)
-          : d.ln
-            ? GBLINBILD.torblatt(d, m => mat(m, o)) // natur-linien: … in the make of its fence
-            : d.tor
-              ? torLeaf(d.w, h, o, d.dir) // garten-zaeune (V21e): a gate's leaf of pales
-              : d.glass
-                ? glassLeaf(d.w, h)
-                : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
+          : d.blatt // (planer „Ideen“: a house out of a picture has its own)
+            ? d.blatt()
+            : d.ln
+              ? GBLINBILD.torblatt(d, m => mat(m, o)) // natur-linien: … in the make of its fence
+              : d.tor
+                ? torLeaf(d.w, h, o, d.dir) // garten-zaeune (V21e): a gate's leaf of pales
+                : d.glass
+                  ? glassLeaf(d.w, h)
+                  : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
         [hx, hy] = toSite(r, d.x, d.y),
         rt = d.dreh ? gedreht(r, { x: d.x, y: d.y, w: d.dreh }) : r, // natur-linien: a gate somewhere along a curve
         a = [d.dir * rt.c, d.dir * rt.s],

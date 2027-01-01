@@ -242,11 +242,12 @@ export const BAUSTOFF = (() => {
     m.name = 'bau-' + (q ? q.kind : 'blatt');
     return m;
   }
-  async function netze({ L, B = {}, plan }, mache = plain) {
+  async function netze({ L, B = {}, plan, mats = {} }, mache = plain) {
     const G = new THREE.Group(),
-      M = await Promise.all(
-        L.map(t => stoff(t.mat, plan.mats[t.mat] || { kind: 'leaves', color: '5c7c46' }, B[t.mat], mache))
-      );
+      // (the leaf of a door is a body of its own and made of the same)
+      da = new Map(),
+      je = k => da.get(k) || da.set(k, stoff(k, mats[k] || plan.mats[k] || { kind: 'leaves', color: '5c7c46' }, B[k], mache)).get(k), // prettier-ignore
+      M = await Promise.all(L.map(t => je(t.mat)));
     L.forEach((t, i) => {
       if (!t.idx.length) return;
       const g = new THREE.BufferGeometry();
@@ -257,6 +258,7 @@ export const BAUSTOFF = (() => {
       g.setIndex(new THREE.BufferAttribute(t.idx, 1));
       const n = new THREE.Mesh(g, M[i]);
       if (M[i].transparent) n.renderOrder = 2;
+      if (t.teil) n.userData.blatt = t.teil; // (the leaf of a door: id_eigen.js hangs it on its hinge)
       G.add(n);
     });
     return G;
