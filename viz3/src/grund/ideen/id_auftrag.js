@@ -63,11 +63,13 @@ ${MUSTER}`;
 
 More about this:
 - What only shows behind, above, before or beside the thing is no part of it: a tree behind a roof, a hedge, grass, the terrace or deck it stands on, water, steps, a railing, lanterns and pots around it. Follow the edge of a roof: green above it that hangs in the air or belongs to a tree is not planted on it.
-- A building: find its upright corners and where its level edges run to, and from that its real width, depth and height. Openings are openings: a pane with "clear" 0.85 or more, a room behind it with floor, walls and ceiling, and whatever one sees standing in it. A recess has its depth, a door its joints, hinges and handle.
+- A building: find its upright corners and where its level edges run to, and from that its real width, depth and height. Openings are openings: a pane with "clear" 0.85 or more, a room behind it with floor, walls and ceiling, and whatever one sees standing in it. A recess has its depth, a door its joints, hinges and handle. A post or wall is one whole body and its panels lie on it: in a joint one sees the dark of that body, never daylight. Smooth panels without a grain are "plastic", "gloss" 0.2.
 - "color" is the thing's own colour in plain daylight, not what the photo shows: dusk and shade make everything darker and bluer, lamps make it orange. Dark grey stays a grey, white stays white. Look at the lightest evenly lit place of a surface.
 - What shines in the photo is "glow". Walls lit by a lamp keep their own material and colour.
 - Shapes as they are: what has corners is a box, not a lathe.
-- Nothing lies in the same place twice: a cladding stands a little before its wall, a joint a little before the cladding.`;
+- Nothing lies in the same place twice: a cladding stands a little before its wall, a joint a little before the cladding. Joints, boards and cladding end where their wall ends, none sticks out at a corner.
+- Before you answer, walk round it in your mind: on every side, the hidden ones too, the cladding reaches from corner to corner and from the ground to the roof.
+- After "guess" add "price":[from,to]: what just such a thing costs new in Germany today, in euros, ready to use as in the photo. An honest span, no wish: a designer's garden house is not a tool shed.`;
   const BESSER = {
       de: 'Links das Foto, rechts, was nach deiner Bauanleitung gebaut wurde, von derselben Seite. Vergleiche genau: Umriss und Verhältnisse, Anzahl der Teile, Farben, was fehlt, was zu viel ist. Dann schick die verbesserte Anleitung, wieder vollständig und nur als JSON in einem Codeblock.',
       en: 'On the left the photo, on the right what was built after your plan, seen from the same side. Compare closely: outline and proportions, how many of each part, colours, what is missing, what is too much. Then send the improved plan, whole again and only as JSON in one code block.',

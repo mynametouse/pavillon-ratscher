@@ -210,10 +210,12 @@ export const BAUSTOFF = (() => {
       m.color.setScalar(LICHT);
     } else if (FOTO[q.kind]) {
       const F = FOTO[q.kind],
-        T = await (q.kind === 'paint' && (q.worn ?? 0.3) < 0.6
-          ? gepflegt(q.worn ?? 0.3)
-          : q.kind === 'wood' && (q.worn ?? 0.3) < 0.55
-            ? gehobelt(q.worn ?? 0.3)
+        // (as bau_bild.js lack: paint of which nothing is said is whole)
+        ab = q.worn ?? (q.kind === 'paint' ? 0 : 0.3),
+        T = await (q.kind === 'paint' && ab < 0.6
+          ? gepflegt(ab)
+          : q.kind === 'wood' && ab < 0.55
+            ? gehobelt(ab)
             : Promise.all([foto(F.n, true), foto(F.n + '_n', false)])),
         [map, normalMap] = T.map(t => {
           if (!t) return null;
