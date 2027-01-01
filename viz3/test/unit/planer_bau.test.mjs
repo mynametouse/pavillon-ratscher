@@ -465,3 +465,35 @@ test('asked with a picture, the program beside the page lays the thing over it a
   assert.equal(anders.passt, null);
   nah(anders.mass[0] / anders.mass[1], 1.15 / 0.8, 0.02, 'as the plan says');
 });
+test('timber: no slat and no post wears the dark joints of the photographed boards, and round a bend the grain goes on', () => {
+  const T = [
+      { is: 'box', at: [0, 0.5, 0], size: [0.06, 0.02, 0.5], repeat: { n: 9, step: [0.07, 0, 0] } },
+      { is: 'box', at: [0, 0.8, 0], size: [1.2, 0.14, 0.03], round: 0.01 },
+      { is: 'bar', from: [0, 0, 0], to: [0, 1, 0], thick: [0.09, 0.07] },
+      { is: 'bar', from: [1, 0, 0], to: [1, 1, 0], thick: 0.06, round: true },
+      { is: 'plate', plane: 'side', at: 2, thick: 0.05, outline: [[0, 0], [0.05, 0], [0.05, 0.4], [-0.05, 0.9], [-0.1, 0.9], [0, 0.4]] }, // prettier-ignore
+    ],
+    E = baue(T, { mats: { m: { kind: 'wood', color: '#b08a60' } } }),
+    { pos, uv, idx } = E.L[0];
+  // (the nine boards of the picture, one metre of it)
+  const brett = u => BAUFORM.BRETT.findIndex(([x, b]) => u > x - 0.001 && u < x + b + 0.001);
+  let n = 0;
+  for (let t = 0; t < idx.length; t += 3) {
+    const B = [0, 1, 2].map(e => brett(uv[idx[t + e] * 2]));
+    assert.ok(
+      B[0] >= 0 && B[1] === B[0] && B[2] === B[0],
+      'within one board: ' + [0, 1, 2].map(e => uv[idx[t + e] * 2])
+    );
+    n++;
+  }
+  assert.ok(n > 300);
+  // the back edge of the bent post: one board from the ground to its top
+  const hinten = new Set();
+  for (let i = 0; i < pos.length / 3; i++) if (abs(pos[i * 3] - 2) < 0.026 && abs(pos[i * 3 + 2] + (pos[i * 3 + 1] > 0.4 ? (pos[i * 3 + 1] - 0.4) * 0.2 : 0)) < 0.004 && pos[i * 3 + 1] > 0.02 && pos[i * 3 + 1] < 0.88) hinten.add(brett(uv[i * 2])); // prettier-ignore
+  assert.ok(hinten.size <= 3, 'its edge and the two faces beside it: ' + [...hinten]);
+  // a broad wall keeps them: there they are the joints between its boards
+  const W = baue([{ is: 'box', at: [0, 1, 0], size: [2, 2, 0.05] }], {
+    mats: { m: { kind: 'wood', color: '#b08a60' } },
+  }).L[0].uv;
+  assert.ok(max(...W.filter((_, i) => i % 2 === 0)) - min(...W.filter((_, i) => i % 2 === 0)) > 1.9);
+});

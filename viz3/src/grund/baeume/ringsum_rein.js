@@ -100,17 +100,17 @@ export const RINGSUM = (() => {
     const Q = punkte(L);
     return Q.filter(p => (z => z.d < NAH && laengs(p[2], z.w))(zu(p, linie))).length > 0.7 * Q.length;
   };
-  // A hedge along a path belongs to every garden it passes. Here is what is here: inside, or beyond the border as far as a hedge of the border may seem to stand, abreast of a side (where two
-  // sides meet only as far as it takes to close the corner)
+  // A hedge along a path belongs to every garden it passes. Here is what is here: inside, or beyond the border as far as a hedge of the border may seem to stand, abreast of a side and along it
+  // (where two sides meet, and for one that leaves, only as far as it takes to close the corner)
   function teile(G, { linie: L, breite = 0 }) {
-    const KURZ = 2, // m: no piece is shorter
+    const KURZ = 3, // m: no piece is shorter
       Z = 0.25,
       n = G.length,
       drin = ([x, y]) => G.reduce((w, a, i) => { const b = G[(i + 1) % n]; return a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0] ? !w : w; }, false), // prettier-ignore
-      hier = p => {
+      hier = (p, r) => {
         if (drin(p)) return true;
-        const { d } = zu(p, G, true);
-        return d <= (G.some(g => abst(g, p) < d + 1e-6) ? 0.4 : NAH) + breite / 2;
+        const { d, w } = zu(p, G, true);
+        return d <= (laengs(r, w) && !G.some(g => abst(g, p) < d + 1e-6) ? NAH : 0.4) + breite / 2;
       },
       T = []; // { hier, L: its line, l: how long }
     L.slice(1).forEach((b, i) => {
@@ -118,7 +118,7 @@ export const RINGSUM = (() => {
         k = max(1, Math.round(abst(a, b) / Z));
       for (let j = 0; j < k; j++) {
         const [p, m, q] = [j, j + 0.5, j + 1].map(t => [0, 1].map(c => a[c] + ((b[c] - a[c]) * t) / k)),
-          da = hier(m),
+          da = hier(m, grad(a, b)),
           t = T.at(-1);
         if (!t || t.hier !== da) T.push({ hier: da, L: [j ? p : a, j === k - 1 ? b : q], l: abst(p, q) });
         else {
