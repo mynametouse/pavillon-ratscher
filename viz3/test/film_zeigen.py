@@ -5,7 +5,7 @@
 #   film_zeigen:probe[/<garden>,…]  stills of gardens, and what stands where in them
 #   OHNE=1 … film_zeigen:<clip>/12   the garden itself is not drawn: does every click find its button? In two minutes, without a graphics card
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve film_zeigen:umsehen/10
-import ast, base64, http.server, io, json, math, os, sys, threading, time
+import ast, base64, http.server, json, math, os, sys, threading, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 OUT = lib.out('film_zeigen'); T0 = time.time(); W, H = 1280, 720; PORT = sys.argv[1]
@@ -193,7 +193,6 @@ class Tuer(http.server.BaseHTTPRequestHandler):
 def foto(b, j=1):
     """a picture as somebody finds it somewhere: the planner's own beach chair on a little place of its own, a little to the right in it, seen from where it stood when the plan of it was
     written (28° to the left of its front, 13° from above) → JPEG, and where in it the chair is (parts of the width and the height)"""
-    from PIL import Image
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'natur_szenen.py'), encoding='utf8') as f: hilfe = next(ast.literal_eval(k.value) for k in ast.parse(f.read()).body if isinstance(k, ast.Assign) and getattr(k.targets[0], 'id', '') == 'HELP')
     D = Dreh(b, 'foto', garten=''); E = D.E; D.bibliothek(False); E(hilfe); q = json.loads(E("JSON.stringify(NSZ.setz('abendbank', 1, 0))")); sag('the place', q)
     k = json.loads(E("""q => { const it = GBAU.state.items.find(i => q.ids.includes(i.id) && i.o.moebel && i.o.moebel.some(m => /bank/.test(m.d))), { x, y, az } = it; GBAU.remove(it.id);
@@ -202,7 +201,9 @@ def foto(b, j=1):
     for i, (w, r, el) in enumerate([(28, 3.5, 13), (28, 4.3, 14), (-28, 3.6, 13)][:3 if j > 1 else 1]):
         v = math.radians(k['az'] - 90 + w); h = math.radians(el); p = [k['x'] + math.sin(v) * r * math.cos(h), k['y'] + math.cos(v) * r * math.cos(h)]; gier = (math.degrees(v) + 180 - 6) % 360
         E("([x, y, h, g, n]) => { if (GAME.setView3) GAME.setView3(false); GAME.view(x, y, KERN.ground(x, y) + h, g, n, 46); DIRTY.shadow = DIRTY.frame = true; for (let i = 0; i < 6; i++) GAME.step(0.025); }", [*p, 0.78 + r * math.sin(h), gier, -el])
-        d = base64.b64decode(E("(() => { GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/jpeg', .95).split(',')[1]; })()")); im = Image.open(io.BytesIO(d)).convert('RGB'); w_ = min(im.width, im.height * 1.45); x, y = D.pix(k['x'], k['y'], 0.85); wo = [x / W * im.width / w_, y / H]; im = im.crop((0, 0, int(w_), im.height)); im.thumbnail((1500, 1040), Image.LANCZOS); o = io.BytesIO(); im.save(o, 'JPEG', quality=92); L.append((o.getvalue(), wo)); open(os.path.join(D.ordner, f'{i + 1:04d}.jpg'), 'wb').write(L[-1][0]); sag('picture', im.size, len(L[-1][0]), wo)
+        # (the left part of what the camera sees, 1.45 times as wide as high)
+        d = base64.b64decode(E("(() => { GAME.shot(); const c = document.querySelector('#stage canvas'), h = c.height, w = Math.round(h * 1.45), k = document.createElement('canvas'); k.width = Math.round(w * .96); k.height = Math.round(h * .96); const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, w, h, 0, 0, k.width, k.height); return k.toDataURL('image/jpeg', .92).split(',')[1]; })()"))
+        x, y = D.pix(k['x'], k['y'], 0.85); wo = [x / (H * 1.45), y / H]; L.append((d, wo)); open(os.path.join(D.ordner, f'{i + 1:04d}.jpg'), 'wb').write(d); sag('picture', i + 1, len(d), wo)
     D.pg.context.close(); return L[0]
 
 
