@@ -202,7 +202,9 @@ export const GGFERTIG = (() => {
     const g = finde(R.gezeigt),
       da = g && DA.get(g.id);
     if (!da) return null;
-    if (!da.idee.blicke) da.idee.blicke = GBIDBLICK.wahl(da.idee, { site: da.site, db: GPLAN.data.db, ...g });
+    // (where the plot falls: over the ground as it lies now, with the level places and stairs of this garden in it)
+    const boden = da.site.boden ? (x, y) => KERN.ground(...LAGE.nach(x, y)) : null;
+    if (!da.idee.blicke) da.idee.blicke = GBIDBLICK.wahl(da.idee, { site: da.site, db: GPLAN.data.db, boden, ...g });
     const [a, b] = da.idee.blicke,
       p = n ? b : a || b;
     if (!p) return null;

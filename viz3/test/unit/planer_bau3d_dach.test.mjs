@@ -14,10 +14,14 @@ const R = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; // prett
 const drin = (P, x, y) => {
   let c = false;
   for (let i = 0, j = P.length - 1; i < P.length; j = i++)
-    if (P[i][1] > y !== P[j][1] > y && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c;
+    if (P[i][1] > y !== P[j][1] > y && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0])
+      c = !c;
   return c;
 };
-const L = { ...BAULOOK.von({ grundriss: R(0, 0, 10, 8), funktion: 'wohnhaus' }, { land: 'TH' }), ueberstand: [0.5, 0.3] };
+const L = {
+  ...BAULOOK.von({ grundriss: R(0, 0, 10, 8), funktion: 'wohnhaus' }, { land: 'TH' }),
+  ueberstand: [0.5, 0.3],
+};
 const dach = (o, l = L) => D.neu({ traufe: 4, first: 8, az: 90, ...o }, l);
 // the volume under the faces
 const rauminhalt = d =>
@@ -109,7 +113,11 @@ test('L, T, U, Z and a bay: no hole, no overlap, no step inside', () => {
         // (Z: the gable of the one half stands a little above the roof of the other)
         if (n !== 'Z') assert.ok(!d.kanten.some(k => k.art === 'stufe' || k.art === 'anschluss'), `${n} ${form}: Stufe`); // prettier-ignore
         assert.ok(Math.max(...d.flaechen.flatMap(f => f.P.map(p => p[2]))) <= 8 + 1e-6, `${n} ${form}: First`);
-        if (n !== 'Erker') assert.ok(d.kanten.some(k => k.art === 'kehle'), `${n} ${form}: Kehle`);
+        if (n !== 'Erker')
+          assert.ok(
+            d.kanten.some(k => k.art === 'kehle'),
+            `${n} ${form}: Kehle`
+          );
       }
 });
 
@@ -123,7 +131,10 @@ test('outlines that are no right angles: trapeze, hexagon, crooked and concave',
       const d = dach({ grundriss: P, dach: form, az: 90 });
       lueckenlos(d, P, was + ' ' + form);
       const z = d.flaechen.flatMap(f => f.P.map(p => p[2]));
-      assert.ok(Math.max(...z) <= 8.01 && Math.min(...z) >= 3.99, `${was} ${form}: ${Math.min(...z)} … ${Math.max(...z)}`);
+      assert.ok(
+        Math.max(...z) <= 8.01 && Math.min(...z) >= 3.99,
+        `${was} ${form}: ${Math.min(...z)} … ${Math.max(...z)}`
+      );
     }
 });
 
@@ -197,7 +208,11 @@ test('real roof faces (LoD2): any order and direction, small gaps, corners in th
   const d = D.neu({ grundriss: P, traufe: 4, first: 8, flaechen: F }, L);
   nah(flaeche(d), inhalt(P), 0.6, 'Fläche');
   nah(d.hoehe(3, 12), G.hoehe(3, 12), 0.04);
-  for (const a of ['first', 'kehle']) assert.ok(d.kanten.some(k => k.art === a), a);
+  for (const a of ['first', 'kehle'])
+    assert.ok(
+      d.kanten.some(k => k.art === a),
+      a
+    );
   const lang = (e, a) => e.kanten.filter(k => k.art === a).reduce((q, k) => q + Math.hypot(k.b[0] - k.a[0], k.b[1] - k.a[1]), 0); // prettier-ignore
   for (const a of ['traufe', 'ortgang', 'first', 'kehle']) nah(lang(d, a), lang(G, a), 0.5, 'Länge ' + a);
   assert.ok(!d.kanten.some(k => k.art === 'stufe'), 'keine Stufe durch das Wackeln');
@@ -250,6 +265,31 @@ test('a roof in full: at most 12 000 triangles and 7 materials; simple: 120 and 
     }
 });
 
+test('tiles need ten degrees: what is flatter has a skin of felt or sheet', () => {
+  const Z = { ...L, dach: { stoff: 'ziegel', farbe: BAUNETZ.farbe('#8f4a34') } },
+    stoffe = (o, fein = true) => {
+      const N = BAUNETZ.neu();
+      dach({ grundriss: R(0, 0, 10, 8), dach: 'sattel', ...o }, Z).male(N, { z0: 0, fein });
+      return [...N.teile.keys()].filter(k => /ziegel|bitumen|blech|kies/.test(k)).join();
+    };
+  for (const fein of [true, false]) {
+    assert.equal(stoffe({ traufe: 3.4, first: 3.9 }, fein), 'bitumen'); // 7°
+    assert.equal(stoffe({ traufe: 3.4, first: 4.4 }, fein), 'ziegel'); // 14°
+    assert.equal(stoffe({ dach: 'pult', traufe: 2.4, first: 3.2, funktion: 'garage' }, fein), 'bitumen');
+    // red on the photo: painted sheet. What somebody has chosen stays
+    assert.equal(stoffe({ traufe: 3.4, first: 3.9, dachfarbe: '#8f4a34' }, fein), 'dachblech');
+    assert.equal(stoffe({ traufe: 3.4, first: 3.9, aussehen: { dach: { stoff: 'ziegel' } } }, fein), 'ziegel');
+  }
+  // a steep house with a nearly level part beside it
+  const F = [
+      [[0, 0, 4], [10, 0, 4], [10, 4, 8], [0, 4, 8]],
+      [[10, 8, 4], [0, 8, 4], [0, 4, 8], [10, 4, 8]],
+      [[10, 0, 3], [14, 0, 2.6], [14, 8, 2.6], [10, 8, 3]],
+    ], // prettier-ignore
+    beide = stoffe({ grundriss: R(0, 0, 14, 8), dach: 'unbekannt', traufe: 2.6, first: 8, flaechen: F });
+  assert.ok(/ziegel/.test(beide) && /bitumen/.test(beide), beide);
+});
+
 test('the skin faces outwards and carries the picture level, in metres', () => {
   const d = dach({ grundriss: R(0, 0, 10, 8), dach: 'sattel' }),
     N = BAUNETZ.neu();
@@ -261,7 +301,9 @@ test('the skin faces outwards and carries the picture level, in metres', () => {
   for (let i = 0; i < t.idx.length; i += 3) {
     const [a, b, c] = [0, 1, 2].map(k => t.pos.slice(t.idx[i + k] * 3, t.idx[i + k] * 3 + 3)),
       n = BAUNETZ.kreuz(BAUNETZ.minus(b, a), BAUNETZ.minus(c, a)),
-      drauf = d.flaechen.some(f => [a, b, c].every(p => Math.abs(f.e[0] * p[0] + f.e[1] * p[1] + f.e[2] - p[2]) < 1e-6)); // (not the ridge's cap)
+      drauf = d.flaechen.some(f =>
+        [a, b, c].every(p => Math.abs(f.e[0] * p[0] + f.e[1] * p[1] + f.e[2] - p[2]) < 1e-6)
+      ); // (not the ridge's cap)
     if (n[2] > 0 && drauf) oben += Math.hypot(...n) / 2;
   }
   // both slopes with their overhangs: 10.6 × 9 / cos 45°

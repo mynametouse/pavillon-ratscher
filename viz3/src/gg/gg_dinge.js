@@ -773,7 +773,7 @@ export const GGDINGE = (() => {
   // (gbau/gb_3d.js vorbau). → whether there was anything to do
   function vorrat(id) {
     if (PROTO.has(id) || !D.byId.get(id)) return false;
-    bau(id, g => g && weg(g));
+    bau(id, g => g && (window.BILDER?.fuer(g), weg(g))); // (planer: and its photos)
     return true;
   }
   return {

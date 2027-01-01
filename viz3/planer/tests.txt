@@ -61,6 +61,11 @@ planer_start
 planer_rundgang:handy
 planer_rundgang:l-form
 planer_schreber
+planer_schreber_laube
+planer_hecken
+planer_klein
+planer_hang:hang,wiese
+planer_ideen:haus
 natur_pflaster:planer
 natur_zufuss:planer
 planer_ankunft:laptop
@@ -68,4 +73,4 @@ planer_ankunft:handy
 planer_ideen_start
 planer_leicht:laptop,handy
 planer_leicht:frisch,live,alt
-planer_ideen:haus
+planer_absteck

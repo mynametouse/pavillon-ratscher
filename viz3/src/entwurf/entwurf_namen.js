@@ -138,7 +138,7 @@ export const ENTNAMEN = (() => {
         lege() {
           // (the same name twice only far apart, and what is left over between other things needs none)
           const m = ort(f),
-            t = T(f.id === 'ziel' ? (f.bank ? 'Bank' : f.ecke ? f.name : 'Sitzplatz') : f.id === 'hof' ? (f.schuppen ? 'Schuppen' : 'Kompost') : KURZ[f.id] || f.name); // prettier-ignore
+            t = T(f.id === 'ziel' ? (f.bank ? 'Bank' : f.ecke ? f.name : 'Sitzplatz') : f.id === 'hof' ? (f.schuppen ? 'Schuppen' : 'Kompost') : f.kurz || KURZ[f.id] || f.name); // prettier-ignore
           if (
             !m ||
             gezeigt.includes(t.toLowerCase()) ||

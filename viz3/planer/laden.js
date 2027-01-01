@@ -170,7 +170,7 @@ const id = Q.get('g');
     // … and the photo of the land round it, once: the houses are built in the colours of its roofs, then it becomes the ground (welt/dachfarbe.js, welt/luftboden.js)
     window.GP_UMLAND = DACHFARBE.hole(r.paket);
     return Promise.all([
-      FRISCH.hole(r.paket),
+      FRISCH.hole(r.paket, { foto: window.GP_UMLAND }), // (the photo is a witness too: is there a slope at all?)
       Promise.race([window.GP_UMLAND, new Promise(ja => setTimeout(ja, 5000, null))]),
     ]).then(([p, foto]) => DACHFARBE.lege(p, foto));
   })

@@ -1,15 +1,18 @@
 // ===================== planer: two questions a photo from above cannot answer (NACHFRAGE) =====================
 // The step „Das habe ich gefunden“ (funde.js) knows from the air where a house and a tree stand. What it does not see decides whether somebody recognises his garden: the hedge and the
 // fence round it, and the roof where the offices have no data about it. Both are asked once, in the panel, with four pictures each; a click on a side of the border asks about that one alone.
-//   const N = NACHFRAGE.baue({ Z, G, linien: the hedges and fences the maps know beyond the border, haus() → the house whose roof nobody knows | null, neu() })
+// Where the photo shows a hedge at a side, that one is ticked already (ringsum_foto.js), and the question is about the others.
+//   const N = NACHFRAGE.baue({ Z, G, linien: the hedges and fences the maps know beyond the border, haus() → the house whose roof nobody knows, or is in doubt | null, neu() })
 //     .tafeln() → { ring, dach }   the questions that are open just now, elements      .wort() → a sentence after an answer | null      .gewaehlt → a side was clicked: its question comes first
 //     .male(g, L, zug)            the sides that are meant; zug(line, width, bright): draws one
+//     .angekreuzt() → { dinge: [thing …], haken: [[x, y] …] }   the hedges from the photo that are ticked just now, and where the ticks belong in the picture
 //     .klick([x, y], tol) → true  a side of the border was meant: it is asked about
 //     .schwebe([x, y] | null, tol) → true  another side is under the pointer: draw again        .ueber → is one?
 //     .zu() → true                the chosen side is let go (Esc, or something else was chosen)
 //     .zustand()                  (tests)
 import { T } from '../grund_text.js';
 import { RINGSUM } from './ringsum_rein.js';
+import { RINGFOTO } from './ringsum_foto.js';
 export const NACHFRAGE = (() => {
   const RING = [
       ['hecke', 'Hecke', 'M3 20V9c0-1.500.8-2 2-2h14c1.200 0 2 .5 2 2v11M2 20h20M8 11v1M12 14v1M16 11v1M7 16v.5M17 16v.5'],
@@ -23,6 +26,8 @@ export const NACHFRAGE = (() => {
       ['flach', 'Flachdach', 'M5 20V9M19 20V9M5 20h14M2.500 9h19'],
       ['pult', 'Pultdach', 'M5 20v-7M19 20V8.500M5 20h14M2.500 13.800l19-6.300'],
     ];
+  const HAKEN = 'M4.500 12.500l5 5 10-11';
+  const kennt = h => !!h.dach && h.dach !== 'unbekannt';
   const E = (was, o, ...kinder) => {
     const e = document.createElement(was);
     for (const [k, v] of Object.entries(o)) k.startsWith('on') ? e.addEventListener(k.slice(2), v) : e.setAttribute(k, v); // prettier-ignore
@@ -48,32 +53,64 @@ export const NACHFRAGE = (() => {
     const S = RINGSUM.seiten(G);
     let seite = null, // the side a click has chosen …
       ueber = null, // … and the one under the pointer
-      gesagt = false; // an answer was given: how one changes it is said once
+      gesagt = false, // an answer was given: how one changes it is said once
+      merk = [];
     const alles = () => [...Z.dinge, ...Z.aussen, ...linien],
-      fragt = () => !Z.gefragt && RINGSUM.fragen(G, alles()),
-      meint = () => (seite !== null ? [seite] : fragt() ? RINGSUM.offen(G, alles(), S) : []);
+      foto = () => {
+        // (asked for with every picture: reckoned when something has changed)
+        if (merk[0] !== Z.dinge || merk[1] !== Z.aussen || merk[2] !== Z.gefragt)
+          merk = [Z.dinge, Z.aussen, Z.gefragt, RINGFOTO.gesehen(G, Z.gefragt ? [] : [...Z.dinge, ...Z.aussen])];
+        return merk[3];
+      },
+      offen = () => RINGSUM.offen(G, alles(), S).filter(i => !Z.gesagt.includes(i)),
+      fragt = () => !Z.gefragt && (RINGSUM.fragen(G, alles(), S, offen()) || foto().seiten.length > 0),
+      meint = () => (seite !== null ? [seite] : fragt() ? offen() : []);
     function antworte(art) {
-      const W = meint();
-      gesagt = seite === null && art !== 'nichts';
+      const W = meint(),
+        alle = seite === null;
+      gesagt = alle && art !== 'nichts';
       seite = null;
-      Z.ringsum(art, W);
+      Z.ringsum(art, W, alle);
       neu();
+    }
+    // what the photo has answered already, and what is left to ask
+    function vomFoto(F, W) {
+      const n = F.length,
+        satz =
+          n === S.length
+            ? T('Das Foto zeigt ringsum eine Hecke.')
+            : n === 1
+              ? T('An einer von {alle} Seiten zeigt das Foto eine Hecke, sie ist schon angekreuzt.', { alle: S.length })
+              : T('An {n} von {alle} Seiten zeigt das Foto eine Hecke, sie sind schon angekreuzt.', {
+                  n,
+                  alle: S.length,
+                });
+      return satz + ' ' + (W.length ? T('Und an den anderen?') : T('Ist eine Seite anders, klick sie im Bild an.'));
     }
     function tafeln() {
       const h = seite === null && haus(),
+        eine = seite !== null,
         W = meint(),
-        da = seite !== null && RINGSUM.steht(S[seite].linie, alles()),
-        satz =
-          seite !== null
-            ? T('{n} m lang', { n: Math.round(S[seite].laenge * 10) / 10 })
+        F = foto().seiten,
+        da = eine && RINGSUM.steht(S[seite].linie, alles()),
+        satz = eine
+          ? T('{n} m lang', { n: Math.round(S[seite].laenge * 10) / 10 }) +
+            (F.includes(seite) ? '. ' + T('Das Foto zeigt hier eine Hecke.') : '')
+          : F.length
+            ? vomFoto(F, W)
             : W.length === S.length
               ? T('Von oben ist dort nichts zu erkennen.')
-              : T('An {n} von {alle} Seiten ist von oben nichts zu erkennen.', { n: W.length, alle: S.length });
+              : T('An {n} von {alle} Seiten ist von oben nichts zu erkennen.', { n: W.length, alle: S.length }),
+        K = W.length
+          ? RING.map(([id, n, d]) => knopf(d, n, { 'data-ring': id, 'aria-pressed': String(!!da && da.anteil > 0.4 && da.art === id), onclick: () => antworte(id) })) // prettier-ignore
+          : [knopf(HAKEN, 'Stimmt', { class: 'gp-fr-ja', 'data-ring': 'stimmt', onclick: () => antworte('nichts') })];
       return {
-        ring: !W.length ? null : tafel('ringsum', seite !== null ? 'Was steht an dieser Seite?' : 'Was steht an deiner Grenze?', satz,
-          RING.map(([id, n, d]) => knopf(d, n, { 'data-ring': id, 'aria-pressed': String(!!da && da.anteil > 0.4 && da.art === id), onclick: () => antworte(id) }))), // prettier-ignore
-        dach: !h ? null : tafel('dach', 'Welches Dach hat das Haus?', T('Darüber gibt es hier keine amtlichen Daten.'),
-          DACH.map(([id, n, d]) => knopf(d, n, { 'data-dach': id, onclick: () => (Z.aendere(h.id, { dach: id }), neu()) }))), // prettier-ignore
+        ring:
+          !W.length && !F.length
+            ? null
+            : tafel('ringsum', eine ? 'Was steht an dieser Seite?' : 'Was steht an deiner Grenze?', satz, K),
+        dach: !h ? null : tafel('dach', 'Welches Dach hat das Haus?', kennt(h) ? T('Die amtlichen Daten und das Luftbild sagen Verschiedenes.') : T('Darüber gibt es hier keine amtlichen Daten.'),
+          DACH.map(([id, n, d]) => knopf(d, n, { 'data-dach': id, ...(kennt(h) ? { 'aria-pressed': String(h.dach === id) } : {}), onclick: () => (Z.aendere(h.id, { dach: id }), neu()) }))), // prettier-ignore
       };
     }
     return {
@@ -82,6 +119,7 @@ export const NACHFRAGE = (() => {
       get gewaehlt() {
         return seite !== null;
       },
+      angekreuzt: foto,
       male(g, zug) {
         const W = meint();
         for (const i of W) zug(S[i].linie, seite === null ? 4 : 5.5);
@@ -109,7 +147,7 @@ export const NACHFRAGE = (() => {
       get ueber() {
         return ueber !== null;
       },
-      zustand: () => ({ seite, ueber, fragt: fragt(), offen: RINGSUM.offen(G, alles(), S), seiten: S.length }),
+      zustand: () => ({ seite, ueber, fragt: fragt(), offen: offen(), foto: foto().seiten, seiten: S.length }),
     };
   }
   return { baue };

@@ -301,13 +301,11 @@ if (TEXHALF.on) {
     LOADLOG.note('Texturen verkleinert: ' + TEXHALF.n + ', ' + Math.round(TEXHALF.mb) + ' MB gespart', true)
   );
 }
-// planer (docs/planer/tempo.md): a page may know lighter versions of some pictures (window.LEICHT, planer/leicht.js; phones at half the size at once). Such a one is asked for
-// first; if this browser cannot read it, or it is not there, the picture itself comes, and nobody hears of it. Without LEICHT nothing changes
-if (LEICHT) {
-  const IL = THREE.ImageLoader.prototype,
-    lade = IL.load;
-  LEICHT.klein = TEXHALF.on;
-  IL.load = function (url, onLoad, onProgress, onError) {
+// planer (docs/planer/tempo.md): a page may know lighter versions of some pictures and models (window.LEICHT, planer/leicht.js; phones at half the size at once). Such a one is asked
+// for first; if this browser cannot read it, or it is not there, the file itself comes, and nobody hears of it. Without LEICHT nothing changes
+function zuerstLeicht(lader) {
+  const lade = lader.load;
+  lader.load = function (url, onLoad, onProgress, onError) {
     const l = this.path ? null : LEICHT.fuer(url);
     if (!l) return lade.call(this, url, onLoad, onProgress, onError);
     // (the same manager counts it, but no file is reported as missing)
@@ -317,6 +315,10 @@ if (LEICHT) {
       lade.call(this, url, onLoad, onProgress, onError);
     });
   };
+}
+if (LEICHT) {
+  LEICHT.klein = TEXHALF.on;
+  zuerstLeicht(THREE.ImageLoader.prototype);
 }
 // ---------- GPU-compressed textures (KTX2 with Basis Universal, docs/features/texturen.md) ----------
 // The PBR images tex/<name>_{col,nrm,orm} also exist as tex2/<name>.ktx2 (tools/tex/ktx2.py; window.TEX2MAN lists those that belong to the
@@ -798,11 +800,12 @@ export function gltfDataURIs(loader) {
         fromImage(url, onLoad0, onError);
       },
     };
+    const schon = LEICHT ? LEICHT.teil(parser.options.path || '') : 0; // (planer: the pictures of a light model for phones are halved)
     const fromImage = (url, onLoad0, onError) => {
       const onLoad = im => onLoad0(texOf(im));
       const viaImg = () => {
         const im = new Image();
-        im.onload = () => onLoad(halfImage(im));
+        im.onload = () => onLoad(halfImage(im, schon));
         im.onerror = onError;
         im.src = url;
       }; // V16b6: halved on phones
@@ -824,7 +827,7 @@ export function gltfDataURIs(loader) {
         viaImg();
         return;
       }
-      p.then(bm => onLoad(halfImage(bm)), viaImg);
+      p.then(bm => onLoad(halfImage(bm, schon)), viaImg);
     };
     return { name: 'PAV_data_uri' };
   });
@@ -832,6 +835,7 @@ export function gltfDataURIs(loader) {
 }
 export const GLL = gltfDataURIs(new GLTFLoader(LM));
 GLL.setMeshoptDecoder(MeshoptDecoder); // models: meshopt-compressed geometry and WebP images inside the JSON
+if (LEICHT) zuerstLeicht(GLL);
 export const TEXMAN = window.TEXMAN || {}; // {name:{tile:[w,h], rot}} injected at build
 export const ANISO = Math.min(8, R.capabilities.getMaxAnisotropy());
 const texCache = {};
@@ -893,7 +897,7 @@ export function texFile(file, srgb, img, spaeter) {
   } else if (spaeter && TEMPO.an) {
     const art = FEIN.art(file);
     rec.fein = !!art;
-    rec.tex = art ? FEIN.leer(art) : FEIN.farbe(new THREE.Texture());
+    rec.tex = art ? FEIN.leer(art) : FEIN.farbe(new THREE.Texture(), LEICHT && LEICHT.ton(BASE + file));
     VORRAT.add(rec);
     rec.hol = (manager = LM) => {
       rec.hol = null;

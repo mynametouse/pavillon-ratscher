@@ -1,0 +1,18 @@
+#website
+# the joined state of several packages (F17), before its full check on planer/haupt: what the packages brought and what they touch
+planer_hang:hang,wiese
+planer_schreber_laube
+planer_schreber
+planer_hecken
+planer_klein
+planer_leicht:laptop,handy
+planer_leicht:frisch,live,alt
+planer_absteck
+planer_aendern:zweiter,3d
+planer_karte_dachform
+planer_vorschlaege:regal
+planer_rundgang:l-form
+planer_ideen_start
+planer_ideen:raum
+planer_ideen:haus
+planer_englisch

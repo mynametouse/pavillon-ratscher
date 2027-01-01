@@ -1,6 +1,7 @@
-// Official roofs that cannot be right (src/grund/daten/passend.js, huetten): what a tree made of a garage. Every house here is made up
+// Official roofs that cannot be right (src/grund/daten/passend.js huetten, dachprobe.js): what a tree made of a garage, and flat roofs told as gables. Every house here is made up
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { DACHPROBE } from '../../src/grund/daten/dachprobe.js';
 import { PASSEND } from '../../src/grund/daten/passend.js';
 
 const eck = (x, y, b, t) => [[x, y], [x + b, y], [x + b, y + t], [x, y + t]], // prettier-ignore
@@ -67,4 +68,90 @@ test('steep small roofs that are real stay', () => {
     klein(120, 0, 4, 5, 'sattel', undefined, 2.3, 3.4),
   ];
   PASSEND.huetten(L).forEach((h, i) => assert.equal(h, L[i], 'untouched: ' + i));
+});
+
+// ---------------- houses: DACHPROBE ----------------
+const haus = (x, y, b, t, dach, neigung, traufe, first, w = {}) =>
+    klein(x, y, b, t, dach, neigung, traufe, first, { funktion: 'wohnhaus', ...w }),
+  // the faces of a hip or a gable with its ridge along x
+  satteldach = (x, y, b, t, u, o) => [
+    [[x, y, u], [x + b, y, u], [x + b, y + t / 2, o], [x, y + t / 2, o]],
+    [[x + b, y + t, u], [x, y + t, u], [x, y + t / 2, o], [x + b, y + t / 2, o]],
+  ], // prettier-ignore
+  sattel = (x, y, b, t, u, o, w) => haus(x, y, b, t, 'sattel', Math.round((Math.atan2(o - u, t / 2) * 180) / Math.PI), u, o, { flaechen: satteldach(x, y, b, t, u, o), ...w }), // prettier-ignore
+  flach = (x, y, b, t, z, w) => haus(x, y, b, t, 'flach', 0, z, z, w),
+  // a dozen houses round one in the middle, 24 m apart
+  viertel = mach => [-24, 0, 24].flatMap(y => [-48, -24, 24, 48].map(x => mach(x, y)));
+
+test('a slight slope among flat roofs is none', () => {
+  const h = sattel(0, 0, 12, 9, 3.4, 4.0),
+    L = [h, ...viertel((x, y) => flach(x, y, 12, 9, 3.6))],
+    [a, ...rest] = DACHPROBE.pruefe(L);
+  assert.equal(a.dach, 'flach');
+  assert.ok(a.first === a.traufe && a.first > 3.5 && a.first < 3.9, String(a.first)); // the height the plane measured on average
+  assert.ok(a.dachGeschaetzt && !a.hoeheGeschaetzt && a.neigung === 0);
+  assert.deepEqual([a.grundriss, a.quelle, a.funktion], [h.grundriss, 'lod2', 'wohnhaus']);
+  rest.forEach((q, i) => assert.equal(q, L[i + 1]));
+});
+
+test('the same slope among gables stays, and so does any real gable', () => {
+  const L = [sattel(0, 0, 12, 9, 3.4, 4.6), ...viertel((x, y) => sattel(x, y, 11, 9, 4, 8.2))],
+    M = [sattel(0, 0, 12, 9, 4, 8.2), ...viertel((x, y) => flach(x, y, 12, 9, 6))];
+  assert.equal(DACHPROBE.pruefe(L)[0].dach, 'sattel');
+  assert.equal(DACHPROBE.pruefe(M)[0].dach, 'sattel');
+  for (const h of DACHPROBE.pruefe(L).slice(1)) assert.ok(h.dach === 'sattel' && !h.dachGeschaetzt);
+});
+
+test('a slight slope to several sides is none, whatever stands around; a pent roof may be slight', () => {
+  // (as the official model tells the Haus am Horn in Weimar, a flat roof with a raised middle: 7° to all four sides)
+  const walm = (x, y, b, t, u, o) => haus(x, y, b, t, 'walm', Math.round((Math.atan2(o - u, t / 2) * 180) / Math.PI), u, o, { flaechen: [[[x, y, u], [x + b, y, u], [x + b / 2, y + t / 2, o]], [[x + b, y, u], [x + b, y + t, u], [x + b / 2, y + t / 2, o]], [[x + b, y + t, u], [x, y + t, u], [x + b / 2, y + t / 2, o]], [[x, y + t, u], [x, y, u], [x + b / 2, y + t / 2, o]]] }), // prettier-ignore
+    pult = haus(0, 0, 12, 9, 'pult', 7, 3.2, 4.3, { flaechen: [[[0, 0, 3.2], [12, 0, 3.2], [12, 9, 4.3], [0, 9, 4.3]]] }), // prettier-ignore
+    unter = h => DACHPROBE.pruefe([h, ...viertel((x, y) => sattel(x, y, 11, 9, 6, 11))])[0],
+    a = unter(walm(0, 0, 12.7, 12.7, 3.4, 4.2));
+  assert.equal(a.dach, 'flach');
+  assert.ok(a.first > 3.5 && a.first < 3.9 && a.dachGeschaetzt, JSON.stringify([a.first, a.dachGeschaetzt]));
+  assert.equal(unter(pult).dach, 'pult');
+  assert.equal(unter(walm(0, 0, 12.7, 12.7, 3.4, 4.9)).dach, 'walm'); // 13°
+});
+test('a tree over one house of a flat row', () => {
+  const reihe = [0, 1, 2, 3, 4].map(i => flach(7 * i, 0, 7, 11, 6 + 0.02 * i));
+  reihe[2] = sattel(14, 0, 7, 11, 8.4, 16.5);
+  const a = DACHPROBE.pruefe([...reihe, ...viertel((x, y) => flach(x, y + (y ? 0 : 60), 12, 9, 6))])[2];
+  assert.equal(a.dach, 'flach');
+  assert.ok(a.first > 5.9 && a.first < 6.2 && a.hoeheGeschaetzt, `${a.first}`);
+});
+
+test('houses of a row that turn out to be flat speak for each other', () => {
+  // the photo is sure of each, but the official slopes of the four others speak against it
+  const reihe = [0, 1, 2, 3, 4].map(i => sattel(7 * i, 0, 7, 11, 6, 6.8)),
+    A = DACHPROBE.pruefe([...reihe, ...[-24, 24, 48].flatMap(y => [-24, 0, 24, 48].map(x => flach(x, y, 8, 11, 6.2)))], { licht: h => (reihe.includes(h) ? 4 : 0) }); // prettier-ignore
+  assert.deepEqual(A.slice(0, 5).map(h => h.dach), Array(5).fill('flach')); // prettier-ignore
+});
+test('a steep roof stays when the photo sees its slopes', () => {
+  const reihe = [0, 1, 2, 3, 4].map(i => flach(7 * i, 0, 7, 11, 6 + 0.02 * i));
+  reihe[2] = sattel(14, 0, 7, 11, 8.4, 16.5);
+  const L = [...reihe, ...viertel((x, y) => flach(x, y + (y ? 0 : 60), 12, 9, 6))],
+    [ja, nein] = [2, -1.5].map(l => DACHPROBE.pruefe(L, { licht: () => l })[2]);
+  assert.equal(ja.dach, 'flach');
+  assert.ok(
+    nein.dach === 'sattel' && nein.dachGeschaetzt && nein.first === 16.5,
+    JSON.stringify([nein.dach, nein.first])
+  );
+});
+test('a flat roof keeps the height it was measured at, however low its neighbours are', () => {
+  const [a] = DACHPROBE.pruefe([sattel(0, 0, 10, 9, 7.6, 8.6), flach(10, 0, 9, 9, 2.7), ...viertel((x, y) => flach(x, y, 10, 9, 2.8))]); // prettier-ignore
+  assert.ok(
+    a.dach === 'flach' && a.first > 7.9 && a.first < 8.3 && !a.hoeheGeschaetzt,
+    JSON.stringify([a.dach, a.first])
+  );
+});
+
+test('a storey set back is a step, not a slope', () => {
+  // 12 × 10 m: the upper storey over the left 6 m at 9 m, the terrace at 6 m told as a steep band and a level strip
+  const f = (x0, x1, z0, z1) => [[x0, 0, z0], [x1, 0, z1], [x1, 10, z1], [x0, 10, z0]], // prettier-ignore
+    h = haus(0, 0, 12, 10, 'pult', 58, 6, 9, { flaechen: [f(0, 6, 9, 9), f(6, 7.9, 9, 6), f(7.9, 12, 6, 6)] }),
+    [a] = DACHPROBE.pruefe([h, ...viertel((x, y) => flach(x, y, 12, 9, 6.2))]);
+  assert.equal(a.dach, 'flach');
+  assert.deepEqual(a.flaechen.map(F => [...new Set(F.map(p => p[2]))]), [[9], [6], [6]]); // prettier-ignore
+  assert.ok(a.first === 9 && a.traufe >= 6 && a.traufe < 9 && a.dachGeschaetzt);
 });

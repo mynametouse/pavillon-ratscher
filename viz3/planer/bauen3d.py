@@ -16,7 +16,7 @@ VIZ = os.path.dirname(HIER)
 SRC = os.path.join(VIZ, 'src')
 sys.path[:0] = [HIER, os.path.join(HIER, 'leicht')]
 import naht
-from machen import sha
+import machen
 
 ziel = os.path.abspath(sys.argv[1])
 schnell = '--schnell' in sys.argv  # without --minify: for looking for a mistake
@@ -32,14 +32,26 @@ def ende(t):
     sys.exit('planer/bauen3d.py: ' + t)
 
 
-# ---- three.js with the small corrections of the main page: the very function of viz3/build.py (a script, so it is taken out by its name) ----
-def drei(src):
-    baum = ast.parse(lies(os.path.join(VIZ, 'build.py')))
-    f = [k for k in baum.body if isinstance(k, ast.FunctionDef) and k.name == 'three_ohne_doppelte']
-    if len(f) != 1: ende('viz3/build.py has no three_ohne_doppelte any more')
-    raum = {'H': VIZ, 'os': os, 'sys': sys, 'hashlib': hashlib}
+# ---- a function of viz3/build.py (a script, so it is taken out by its name), H: the folder it works in ----
+def aus_build(name, H):
+    f = [k for k in ast.parse(lies(os.path.join(VIZ, 'build.py'))).body if isinstance(k, ast.FunctionDef) and k.name == name]
+    if len(f) != 1: ende(f'viz3/build.py has no {name} any more')
+    raum = {'H': H, 'os': os, 'sys': sys, 'hashlib': hashlib, 'glob': glob, 'json': json}
     exec(compile(ast.Module(f, []), 'build.py', 'exec'), raum)
-    return [a.replace(os.path.join(VIZ, 'src') + os.sep, src + os.sep) for a in raum['three_ohne_doppelte']()]
+    return raum[name]
+
+
+# ---- three.js with the small corrections of the main page ----
+def drei(src):
+    return [a.replace(os.path.join(VIZ, 'src') + os.sep, src + os.sep) for a in aus_build('three_ohne_doppelte', VIZ)()]
+
+
+# ---- what a visit works out and the browser keeps for the next one (src/boot/laden_vorrat.js): { h: this program, q: per kind of result a mark of the files that work it out } ----
+def marken(js):
+    src = os.path.join(BAU, 'src'); p = os.path.join(src, 'boot', 'laden_vorrat.json'); T = json.loads(lies(p))
+    T['gruppen'] = {g: F for g, F in T['gruppen'].items() if all(os.path.exists(os.path.join(src, f)) for f in F)}  # (the rest is of the other garden: nobody asks for it here)
+    with open(p, 'w', encoding='utf8') as g: json.dump(T, g)
+    return {'h': js.split('-')[1].split('.')[0], 'q': aus_build('vorrat_marken', BAU)(' '.join(os.path.basename(a) for a in drei(src) if a.startswith('--alias:three=')))}
 
 
 # ---- which modules, in which order ----
@@ -128,7 +140,8 @@ def programm():
         print((r.stdout + r.stderr)[:12000], file=sys.stderr)
         if r.returncode: sys.exit(1)
     # (V64, from viz3/build.py: a browser keeps a program whose letters all fit into one byte in half the memory. The umlauts do; dashes and quotation marks are written as numbers, which mean the same)
-    t = re.sub('[^\x00-\xff]', lambda m: json.dumps(m[0])[1:-1], lies(aus))
+    # (and it begins when what an earlier visit worked out has been read, a second and a half later at the most: shell/head.html PAV_VORRAT)
+    t = 'await (window.PAV_VORRAT && window.PAV_VORRAT.da);\n' + re.sub('[^\x00-\xff]', lambda m: json.dumps(m[0])[1:-1], lies(aus))
     with open(aus, 'w', encoding='utf8') as g: g.write(t)
     return aus, L
 
@@ -157,11 +170,11 @@ def leichte():
     aus, alt = {}, []
     for p, e in D.items():
         q = os.path.join(ziel, '..', p)
-        if not (sha(q) if os.path.exists(q) else git.get(p, '')).startswith(e['sha']): alt.append(p); continue
+        if not (machen.sha(q) if os.path.exists(q) else git.get(p, '')).startswith(e['sha']): alt.append(p); continue
         teile = e['wie'].split()[0]
-        for t in teile.replace('o', ''):
-            f = os.path.join(ziel, 'leicht', t, os.path.splitext(p)[0] + '.avif')
-            os.makedirs(os.path.dirname(f), exist_ok=True); shutil.copy2(os.path.join(HIER, 'leicht', t, os.path.splitext(p)[0] + '.avif'), f)
+        for t in teile:
+            f = os.path.join(ziel, 'leicht', t, machen.name(p))
+            os.makedirs(os.path.dirname(f), exist_ok=True); shutil.copy2(machen.ziel(p, t), f)
         aus[p] = teile + ('#' + e['ton'] if 'ton' in e else '')
     if alt: print(f'planer: WARNING: {len(alt)} light pictures belong to an older original and are left out, the pictures themselves come (python3 viz3/planer/leicht/machen.py): ' + ', '.join(alt[:6]), file=sys.stderr)
     os.makedirs(os.path.join(ziel, 'leicht'), exist_ok=True)
@@ -186,7 +199,7 @@ def seite(js):
     englisch = os.path.join(ziel, 'sprache', 'kopf-3d.html')
     if os.path.exists(englisch): kopf = kopf.replace('</script>', '</script>' + lies(englisch), 1)
     kopf += '</head><body>'
-    ende_ = skript(listen()) + skript('window.LEICHT=%s;\n' % json.dumps(leichte(), separators=(',', ':')) + lies(os.path.join(BAU, 'leicht_seite.js'))) + skript('window.PLANER_PROGRAMM=%s;' % json.dumps(js)) + skript(lies(lader))
+    ende_ = skript(listen()) + skript('window.LEICHT=%s;\n' % json.dumps(leichte(), separators=(',', ':')) + lies(os.path.join(BAU, 'leicht_seite.js'))) + skript('window.PLANER_PROGRAMM=%s;Object.assign(window.PAV_BUILD,%s);' % (json.dumps(js), json.dumps(marken(js)))) + skript(lies(lader))
     if t.count('<!--SCRIPTS-->') != 1: ende('shell: <!--SCRIPTS--> has to stand there once')
     return kopf + t.replace('<!--SCRIPTS-->', ende_) + '</body></html>'
 

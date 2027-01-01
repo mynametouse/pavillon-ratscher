@@ -14,7 +14,7 @@ import { FORMENGELAENDER } from './formen_gelaender.js';
 import { FORMENMAUER } from './formen_mauer.js';
 import { FORMENSTUFEN } from './formen_stufen.js';
 export const ERDE = (() => {
-  const { max, round, abs, atan2, PI } = Math,
+  const { max, round, abs, atan2, hypot, ceil, PI } = Math,
     r2 = v => round(v * 100) / 100 || 0,
     // small amounts to ten litres, large ones to a hundred
     rm = v => (abs(v) < 3 ? r2(v) : round(v * 10) / 10),
@@ -45,7 +45,7 @@ export const ERDE = (() => {
     return L.map(i => P[i]);
   }
   // ---------------- the measures ----------------
-  function miss(K, i, it, wehren = []) {
+  function miss(K, i, it, wehren = [], gehbar) {
     const W = K.werke[i],
       B = K.bilanz(i),
       e = { ab: rm(B.ab), auf: rm(B.auf), tief: r2(B.tief), hoch: r2(B.hoch), m2: round(B.flaeche), mauer: [] };
@@ -75,9 +75,50 @@ export const ERDE = (() => {
       const hoch = K.mauern(i).filter(M => M.hoch > 0.5),
         nah = (a, b) => hoch.some(M => M.p.some(q => zurStrecke(q, a, b) < 1.4));
       const wehr = hoch.length ? wehren.flatMap(L => L.slice(1).map((b, j) => [L[j], b])).filter(([a, b]) => nah(a, b)) : []; // prettier-ignore
-      if (wehr.length) e.wehr = wehr.slice(0, 60).map(s => GBFORM.eigen(it, s).flatMap(([x, y]) => [r2(x), r2(y)]));
+      // … nor along the edge of one that holds the hill where nothing one walks on comes near it
+      if (gehbar)
+        for (const M of hoch)
+          if (M.seite === 'berg') wehr.push(...einsam({ zu: M.zu, p: schlank(M.p) }, gehbar, K.hoehe));
+      if (wehr.length) e.wehr = wehr.slice(0, 120).map(s => GBFORM.eigen(it, s).flatMap(([x, y]) => [r2(x), r2(y)]));
     }
     return e;
+  }
+  // the pieces of a wall's edge that nobody comes to: nothing of what one walks on (gehbar, outlines) lies within a good step behind it, on the side where the land is higher
+  function einsam(M, gehbar, hoehe) {
+    const P = M.p.map(q => [q[0], q[1]]),
+      aus = [];
+    if (M.zu) P.push(P[0]);
+    for (let j = 1; j < P.length; j++) {
+      const [a, b] = [P[j - 1], P[j]],
+        l = hypot(b[0] - a[0], b[1] - a[1]);
+      if (l < 0.02) continue;
+      const u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l],
+        m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+        v = hoehe(m[0] - u[1] * 0.6, m[1] + u[0] * 0.6) > hoehe(m[0] + u[1] * 0.6, m[1] - u[0] * 0.6) ? 1 : -1,
+        n = max(1, ceil(l / 0.4)),
+        da = Array.from({ length: n + 1 }, (_, i) =>
+          [0.5, 0.9, 1.3].some(t => {
+            const p = [a[0] + (u[0] * l * i) / n - u[1] * v * t, a[1] + (u[1] * l * i) / n + u[0] * v * t];
+            return gehbar.some(A => GBFORM.drin(A, p[0], p[1]));
+          })
+        );
+      for (let i = 0; i < n; i++) {
+        if (da[i] || da[i + 1]) continue;
+        let k = i;
+        while (k + 1 < n && !da[k + 2]) k++;
+        // (a railing stands behind the wall, so at a corner it goes on past the end of the edge: as far does this)
+        const mehr = (0.6 * n) / l,
+          [r0, r1] = [i ? i : -mehr, k + 1 < n ? k + 1 : n + mehr],
+          an = t => [a[0] + (u[0] * l * t) / n, a[1] + (u[1] * l * t) / n],
+          z = aus[aus.length - 1];
+        // (one that goes straight on makes the one before it longer)
+        if (z && !i && z[2] === j - 1 && abs((z[1][0] - z[0][0]) * u[1] - (z[1][1] - z[0][1]) * u[0]) < 0.1)
+          [z[1], z[2]] = [an(r1), k + 1 < n ? 0 : j]; // prettier-ignore
+        else aus.push([an(r0), an(r1), k + 1 < n ? 0 : j]);
+        i = k;
+      }
+    }
+    return aus.map(q => q.slice(0, 2));
   }
   const zurStrecke = (q, a, b) => {
     const [dx, dy] = [b[0] - a[0], b[1] - a[1]],
@@ -100,7 +141,7 @@ export const ERDE = (() => {
       r.frei = e.frei
         .filter(l => Array.isArray(l) && l.length === 7 && l.every(v => zahl(v, 400)) && l[3] >= 1 && l[3] % 1 === 0 && l[4] > 0)
         .slice(0, 20); // prettier-ignore
-    if (Array.isArray(e.wehr)) r.wehr = e.wehr.filter(l => Array.isArray(l) && l.length === 4 && l.every(v => zahl(v, 400))).slice(0, 60); // prettier-ignore
+    if (Array.isArray(e.wehr)) r.wehr = e.wehr.filter(l => Array.isArray(l) && l.length === 4 && l.every(v => zahl(v, 400))).slice(0, 120); // prettier-ignore
     for (const M of Array.isArray(e.mauer) ? e.mauer.slice(0, 40) : []) {
       if (!M || (M.seite !== 'tal' && M.seite !== 'berg') || !Array.isArray(M.p)) continue;
       const p = M.p.filter(q => Array.isArray(q) && q.length === 4 && q.every(v => zahl(v, 200))).slice(0, 600);

@@ -1,4 +1,6 @@
 {
+"topf": "pot",
+"rosa": "pink",
 "falter": "butterfly",
 "funkie": "hosta",
 "farn": "fern",
@@ -368,7 +370,6 @@
 "Nov": "Nov",
 "Dez": "Dec",
 "weiß": "white",
-"rosa": "pink",
 "cremeweiß": "creamy white",
 "grünlich": "greenish",
 "violett": "violet",
@@ -421,7 +422,6 @@
 "lanze": "lance",
 "quirl": "whorl",
 "dreibein": "tripod",
-"topf": "pot",
 "pfanne": "pan",
 "stockbrot": "stick bread",
 "teller": "plate",

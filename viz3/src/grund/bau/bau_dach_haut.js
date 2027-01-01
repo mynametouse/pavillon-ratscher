@@ -125,22 +125,32 @@ export const BAUHAUT = (() => {
       N.viereck(stoff, P[3], P[2], P[1], P[0], { ...o, ...(M ? { n: [M[3], M[2], M[1], M[0]] } : {}), ...(o.uv ? { uv: [o.uv[3], o.uv[2], o.uv[1], o.uv[0]] } : {}) }); // prettier-ignore
     else N.viereck(stoff, P[0], P[1], P[2], P[3], o);
   }
-  const hoch = (p, z) => [p[0], p[1], p[2] + z];
+  const hoch = (p, z) => [p[0], p[1], p[2] + z],
+    flaeche = P => abs(P.reduce((s, a, i) => s + a[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * a[1], 0)) / 2, // prettier-ignore
+    LEICHT = 0.17; // rise per metre: less than ten degrees
 
   function male(N, D, d, L, { z0 = 0, fein = true, boden = null } = {}) {
     const z = p => [p[0], p[1], p[2] + z0],
       W = wuerfel((L.saat || 1) ^ 0x5bd1e995),
-      ton = hautfarbe(L),
-      haut = stoffVon(L),
+      gedeckt = stoffVon(L),
+      eigen = hautfarbe(L),
+      // tiles and slates need ten degrees. What is flatter has a skin of felt, and of sheet where the photo shows it red – unless somebody has chosen its tiles
+      leicht = f => hypot(f.e[0], f.e[1]) < LEICHT,
+      ohneZiegel = /^(ziegel|ziegelgrau|dachschiefer)$/.test(gedeckt) && !(d.aussehen && d.aussehen.dach && d.aussehen.dach.stoff), // prettier-ignore
+      matte = d.dachfarbe && eigen[0] > 1.6 * eigen[2] ? 'dachblech' : 'bitumen',
+      matt = d.dachfarbe ? eigen : farbe(WIE.bitumen),
+      meist = ohneZiegel && D.mit.reduce((s, f) => s + (leicht(f) ? 1 : -1) * flaeche(f.P), 0) > 0,
+      haut = meist ? matte : gedeckt,
+      ton = meist ? matt : eigen,
       holz = L.holz || farbe('#5a4634'),
       dick = D.dicke;
     // ---------------- the skin ----------------
     for (const f of D.mit) {
       const n = eins([-f.e[0], -f.e[1], 1]),
         flachF = hypot(f.e[0], f.e[1]) < 0.06,
-        stoff =
-          flachF && !D.neben && haut !== 'bitumen' && haut !== 'dachblech' ? (fein ? 'dachkies' : 'bitumen') : haut,
-        f0 = stoff === haut ? ton : farbe(WIE[stoff]);
+        kies = flachF && !D.neben && gedeckt !== 'bitumen' && gedeckt !== 'dachblech',
+        stoff = kies ? (fein ? 'dachkies' : 'bitumen') : ohneZiegel && leicht(f) ? matte : haut,
+        f0 = kies ? farbe(WIE[stoff]) : stoff === haut ? ton : matt;
       if (!fein) {
         N.vieleck(stoff, f.P.map(z), { farbe: heller(f0, 0.95 + 0.1 * h2(f.i, L.saat % 97)) });
       } else {

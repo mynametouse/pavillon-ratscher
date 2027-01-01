@@ -3,6 +3,7 @@
 //     traufe, first, dach, az and funktion as they are usual for its size (quer: the ridge runs the short way). What was guessed says so (hoeheGeschaetzt, dachGeschaetzt,
 //     funktionGeschaetzt)
 //   PASSEND.huetten([haus …]) → the same houses; those that are towers only because a tree stands over them get the height of a hut or of one storey
+//   PASSEND.nebenbei(funktion, area) → does it stand beside a house?     PASSEND.kasten(outline) → { breite: the short side of the smallest box around it, az: where its long side points }
 //   PASSEND.aufBoden(haus, hoehe) → the same house, its heights counted from the ground in its middle instead of the lowest ground along its walls
 //   PASSEND.amHang(mauer, hoehe) → a wall that holds a slope, no higher than the ground it holds; any other wall as it was
 //   PASSEND.amWasser(mauer, waters) → a wall around a basin, as high as its rim is; any other as it was
@@ -238,5 +239,5 @@ export const PASSEND = (() => {
     });
   }
 
-  return { haus, huetten, aufBoden, amHang, amWasser, gefasst };
+  return { haus, huetten, nebenbei, kasten, aufBoden, amHang, amWasser, gefasst };
 })();
