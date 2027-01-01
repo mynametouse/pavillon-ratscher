@@ -10,8 +10,8 @@
 //   IDDIREKT.tuer({ el, knopf })           the line that leads here                IDDIREKT.fuss({ el, knopf })      what is said about it where all ideas are
 //   IDDIREKT.klick(what) → true            the click was one of its own            IDDIREKT.offen(), .laeuft()       key and limit are being set; Claude is at work
 // On the test website nobody needs a key (Falko, 1.1.2027: „Ja, für mich und die Tester“): it has a door of its own (window.PLANER_NACHBAU → its address, erprobung/mitmachen.js; what stands
-// behind it: erprobung/dienst/nachbau.js). Who has agreed once that the picture goes to Claude only taps a thing from then on:
-//   IDDIREKT.bietet()  one may ask for it here, without a key       IDDIREKT.vonSelbst(was)  … and has agreed: id_ding.js begins at the tap       IDDIREKT.frag()  is the door open?
+// behind it: erprobung/dienst/nachbau.js). Nothing is ever sent or built without a click on its button (Falko, 1.1.2027, 19:20):
+//   IDDIREKT.bietet()  one may ask for it here, without a key       IDDIREKT.frag()  is the door open?
 import { toast } from '../../audio/audio.js';
 import { FUNKTIONEN } from '../funktionen.js';
 import { T } from '../grund_text.js';
@@ -21,7 +21,6 @@ import { IDCLAUDE } from './id_claude.js';
 import { IDWERK } from './id_werk.js';
 export const IDDIREKT = (() => {
   const NAME = 'gp-claude',
-    JA = 'gp-nachbau', // 'ja': from now on a tap is enough · 'frag': ask every time
     // v: the tap it belongs to (S.v)      auf: '' | 'ding' | 'liste', where key and limit are shown      was: '' | 'bild' | 'hin' | 'wartet' | 'denkt' | 'schreibt' | 'baut'      halt: how to stop it
     // kam: what the last one cost      B, davor: what was built last, and before that      tipp: what stands in the field for the key      sagt: what is said about that
     H = { v: -1, auf: '', was: '', weit: 0, text: '', seit: 0, grund: '', kam: 0, ganz: true, antwort: '', B: null, davor: null, halt: null, uhr: 0, name: '', tipp: '', sagt: '', prueft: false }; // prettier-ignore
@@ -35,7 +34,7 @@ export const IDDIREKT = (() => {
   let D = null,
     nurHier = null; // (a browser that keeps nothing: as long as this page is open)
   // the door of this website: offen null: not asked yet      rest: how often today      wann: when it was asked last
-  const N = { offen: null, rest: 0, grund: '', wann: 0, ja: '', geht: false },
+  const N = { offen: null, rest: 0, grund: '', wann: 0, geht: false },
     // (Falko's own garden and the planner on GitHub have no service of their own: he opens a link from the evaluation once on each of his devices, #nachbau=…, and they ask the test website's)
     HAUS = 'gp-tuer',
     ORT = 'https://gartenprobe.pages.dev/api/nachbau?id=',
@@ -98,19 +97,6 @@ export const IDDIREKT = (() => {
       }
     },
     darf = () => FUNKTIONEN.hat('claude') || !!tuerAdr(),
-    wille = () => {
-      try {
-        return localStorage.getItem(JA) || '';
-      } catch {
-        return N.ja;
-      }
-    },
-    will = w => {
-      N.ja = w;
-      try {
-        localStorage.setItem(JA, w);
-      } catch {}
-    },
     sprache = () => document.documentElement.lang || 'de',
     laeuft = () => !!H.halt,
     seins = () => H.v === D.S.v,
@@ -152,16 +138,13 @@ export const IDDIREKT = (() => {
 
   // who is asked: 'tuer' the door of this website, 'key' Claude himself with one's own key
   const bietet = () => darf() && !!N.offen && N.rest > 0,
-    weg = () => (bietet() ? 'tuer' : darf() && lager().k ? 'key' : ''),
-    vonSelbst = () => bietet() && wille() === 'ja';
+    weg = () => (bietet() ? 'tuer' : darf() && lager().k ? 'key' : '');
 
   // ---------------- there and back ----------------
   const jpeg = k => k.toDataURL('image/jpeg', 0.92).split(',')[1];
-  async function los(selbst = false) {
+  async function los() {
     const wer = weg();
-    // (somebody tapped the next thing while the last one is being built: it is its turn afterwards)
     if (laeuft() || !wer) return;
-    if (wer === 'tuer' && !selbst && wille() !== 'frag') will('ja');
     const { S } = D,
       v = S.v,
       halt = new AbortController(),
@@ -174,8 +157,6 @@ export const IDDIREKT = (() => {
       try {
         const k = await D.foto(1536, 0, true),
           runden = [{ bild: jpeg(k), text: IDAUFTRAG.text({ sprache: sprache(), name: ding.name, wo: k.wo || true }) }]; // prettier-ignore
-        // (a tap beside it, corrected at once: that one is not sent)
-        if (selbst) await new Promise(r => setTimeout(r, Math.max(0, 1100 - (Date.now() - H.seit))));
         if (S.v !== v) throw { grund: 'ab' };
         // (the second round is one conversation: what it was shown, what it wrote, and what became of it)
         if (alt) runden.push(alt === H.B ? H.antwort : alt.text, { bild: jpeg(await D.daneben()), text: IDAUFTRAG.besser({ sprache: sprache() }) }); // prettier-ignore
@@ -213,8 +194,6 @@ export const IDDIREKT = (() => {
     else if (S.v !== v && H.grund !== 'ab') toast(T(SAGT[H.grund || 'plan'] || SAGT.nichts), 5200, true);
     else if (S.v === v && !H.grund && !document.querySelector('#gpideen:not([hidden]) .gp-id-stueck')) toast(T('{name} ist nachgebaut. Du findest es im Fenster „Ideen“.', { name: S.name }), 5200, true); // prettier-ignore
     D.neu();
-    // (what was tapped meanwhile)
-    if (S.v !== v && vonSelbst() && D.wartet()) los(true);
   }
   function zahle(c) {
     if (!(c > 0)) return;
@@ -347,8 +326,6 @@ export const IDDIREKT = (() => {
         : H.davor
           ? T('Claude hat nachgebessert, für {x}.', x)
           : T('Von Claude nachgebaut, für {x}.', x),
-      // (what the tap does from now on is said, and can be taken back)
-      frei && !H.davor && wille() === 'ja' && [' ' + T('Tippst du im Bild auf etwas anderes, baut Claude es ab jetzt sofort nach.') + ' ', knopf('dierst', {}, T('Lieber vorher fragen'))], // prettier-ignore
       !H.ganz && ' ' + T('Die Antwort wurde zu lang und bricht ab, vielleicht fehlt etwas.'),
       H.davor && ' ',
       H.davor && knopf('ditausch', {}, B === H.B ? T('Lieber die Fassung davor') : T('Lieber die neue Fassung'))
@@ -412,8 +389,7 @@ export const IDDIREKT = (() => {
     } else if (w === 'dinoch') {
       Object.assign(N, { offen: null, wann: 0 });
       frag();
-    } else if (w === 'dierst') (will('frag'), D.neu());
-    else if (w === 'dihalt') H.halt && H.halt.abort();
+    } else if (w === 'dihalt') H.halt && H.halt.abort();
     else if (w === 'diauf' || w === 'diliste') {
       Object.assign(H, { auf: w === 'diauf' ? 'ding' : 'liste', sagt: '', ...(seins() ? {} : { v: D.S.v, grund: '', B: null }) }); // prettier-ignore
       D.neu();
@@ -470,7 +446,6 @@ export const IDDIREKT = (() => {
     // the same key where a picture can only be shown (ideen.js): behind the door it is fetched; null where there is nothing to open      beiTuer(fn): fn once it is open
     frei: (q, name) => (zu() === 'frei' ? frei(q, name) : null),
     beiTuer: fn => void AUF.push(fn),
-    vonSelbst,
     los,
   };
 })();

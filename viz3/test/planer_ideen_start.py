@@ -51,8 +51,8 @@ with lib.browser() as b:
         ck('Strg + V: the very picture, and two ways', 'Wohin mit der Idee?' in t and 'Meinen Garten anlegen' in t and 'Im Beispielgarten ausprobieren' in t and pg.evaluate("(() => { const m = document.querySelector('.gp-id-bild'); return m.complete && m.naturalWidth > 100; })()"), t.replace('\n', ' | '))
         pg.keyboard.press('Escape'); ck('closed again: nothing is kept', not fenster(pg) and pg.evaluate("indexedDB.databases().then(L => L.some(d => d.name === 'gp-ideen'))") is False or wartet(pg) is None)
         lege(pg, foto()); pg.click('[data-tu=ideebeispiel]'); pg.wait_for_url('**/garten.html?g=*&zeig=idee'); pg.goto(pg.url + '&gg&novoegel')
-        pg.wait_for_function("window.IDEEN && IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!document.querySelector('#gpideen .gp-id-bild canvas')", timeout=90000); t = pg.inner_text('#gpideen'); lib.page_shot(pg, OUT, '3-im-garten')
-        ck('in the garden the window „Ideen“ is open with it, and says what is in it', 'Hängematte' in t, t[:200].replace('\n', ' | ')); ck('nothing else lies over it', not pg.locator('#gpankunft').count() or not pg.is_visible('#gpankunft'))
+        pg.wait_for_function("window.IDEEN && IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!document.querySelector('#gpideengross canvas.b')", timeout=90000); t = pg.inner_text('#gpideen'); lib.page_shot(pg, OUT, '3-im-garten')
+        ck('in the garden the picture stands there large, and the window asks which thing in it one wants', 'Was davon möchtest du?' in t, t[:200].replace('\n', ' | ')); ck('nothing else lies over it', not pg.locator('#gpankunft').count() or not pg.is_visible('#gpankunft'))
         ck('the address is the garden’s own again', 'zeig=' not in pg.url and 'g=' in pg.url, pg.url); ck('it has been taken out of the waiting place', wartet(pg) is None)
         start(pg); n = pg.locator('.gp-blatt[data-id]').count(); ck('it is one garden on the shelf', n == 1, n); pg.context.close()
 

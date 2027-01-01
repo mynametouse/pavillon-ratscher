@@ -2,8 +2,7 @@
 // Somebody taps the grill in a picture and wants this grill, not one like it. A network says how far away every pixel is (Depth Anything V2 Small), and out of that come the whole outline
 // of the thing and its body (raum_*.js): on this device, beside the page (id_auge.js raum, koerper), no service is asked. What the picture does not show is added as such things are
 // (raum_art.js), and the window says so.
-//   await IDRAUM.gleich()                 may the network come without asking? 20 MB once: yes on a computer, or when it is here already; a telephone and whoever saves data is asked first
-//   IDRAUM.bereit(canvas, name)           gets a picture ready while one still looks for what to tap
+//   await IDRAUM.gleich()                 may the network come without asking? 20 MB once: yes on a computer, or when it is here already; on a telephone, and where data is saved, it is said first
 //   await IDRAUM.mache({ c, bild, punkte, maske, was, hoehe, M }, umriss)  → the body or null: none could be made; umriss(M): its whole outline, a few seconds earlier (as IDFORM.schneide);
 //                                         M: that outline, when somebody knows it already (IDAUGE.ganz)
 //   IDRAUM.seite(K)                       the side the picture shows, in degrees from its front
@@ -27,9 +26,6 @@ export const IDRAUM = (() => {
     S.hier = L.some(q => /\/tiefe-/.test(q.url));
     const spart = !!(navigator.connection && navigator.connection.saveData);
     return S.hier || !(FINGERWORT.nur() || spart);
-  }
-  async function bereit(c, bild) {
-    if (await gleich()) IDAUGE.raum(c, bild);
   }
   async function mache({ c, bild, punkte, maske, was, hoehe, M: schon }, umriss) {
     const t = performance.now(),
@@ -135,5 +131,5 @@ export const IDRAUM = (() => {
       dreiecke: [K.idx.length / 3, K.idx.length / 3],
     };
   }
-  return { S, gleich, bereit, mache, seite, buehne, stueck };
+  return { S, gleich, mache, seite, buehne, stueck };
 })();
