@@ -29,6 +29,7 @@ planer_karte_3d:ohne,haus
 planer_gaeste:hang,handy
 planer_ferne:beispiel
 planer_ideen:handy
+planer_ideen:raum
 planer_ferne:echt
 planer_gaeste:stufen,reihe,englisch
 planer_karte
@@ -74,3 +75,4 @@ planer_schau:film
 planer_zugang:seiten
 planer_zugang:garten
 planer_zugang:handy
+planer_ideen:haus
