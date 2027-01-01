@@ -97,7 +97,7 @@ export const IDSICHT = (() => {
     const beste = g => Object.entries(b).filter(([id]) => g(IDWORTE.von(id).g)).sort((p, q) => q[1] - p[1])[0] || ['', 0]; // prettier-ignore
     if (blick) {
       // two names for a house of glass: with nothing to sit on in it, it is there for the plants (looked at on 25 photos of the 1,500 it was tried with)
-      // one of old windows is both, and more: where it is surer than a plain greenhouse and a shed it is meant (none of 1,500 photos was called one wrongly), else it is only offered
+      // one of old windows is both, and more: where it is surer than a plain greenhouse and a shed it is meant (2 of 1,500 photos were called one wrongly, both just over the line), else it is only offered
       if (b.altglas) {
         const meint =
           b.altglas > Math.max(...['gewaechshaus', 'gartenhaus', 'teehaus', 'pavillon'].map(c => b[c] || 0));

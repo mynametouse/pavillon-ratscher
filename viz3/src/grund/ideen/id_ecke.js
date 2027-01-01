@@ -826,7 +826,7 @@ export const IDECKE = (() => {
     };
   }
   // one thing on its own, as a corner of one: into the hand, to its best place, turned, seen in the evening like every corner. o: its colours
-  function einzeln({ id, name: n, ding = '', bau = '', o = {} }) {
+  function einzeln({ id, name: n, ding = '', bau = '', o = {}, seite }) {
     return {
       id,
       name: n,
@@ -836,6 +836,7 @@ export const IDECKE = (() => {
       sucht: 'blick',
       nah: 0.7,
       idee: true,
+      seite, // (from where one looks at it first, degrees from its front: gg/gg_szenen.js dorthin)
       allein: true,
       art: 'ding',
       baue(K) {
