@@ -54,6 +54,8 @@ test('it promises nothing that is not so', () => {
   assert.doesNotMatch(sichtbar, /kostenlos|gratis|umsonst|garantiert|baugenehmigungsfrei|rechtssicher/i);
   assert.match(sichtbar, /Schätzungen/); // measures, amounts, prices, building law
   assert.match(sichtbar, /Zuerst in Deutschland/);
+  // „Genau nachbauen“ sends one picture to Claude, when somebody has said yes: the page may not say that none ever leaves
+  assert.match(sichtbar, /Bilder bleiben dabei in deinem Browser\. Hinaus geht eins nur mit deinem Ja\./);
   // Pinterest and Instagram are named, nobody is signed in there and no picture of theirs is fetched
   assert.doesNotMatch(sichtbar, /(Pinterest|Instagram)[^.]*(verbind|anmeld|Konto)/i);
 });
