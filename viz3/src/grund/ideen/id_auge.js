@@ -12,8 +12,8 @@
 //   await IDAUGE.duenn(part, n)           the same part of a 3D model with about n triangles (id_modell.js)
 //   IDAUGE.da  null: not asked yet, true, false: cannot                 IDAUGE.fort(): lets go of the memory
 import { BASE } from '../../core/head.js';
-import { SAVE } from '../../core/save.js';
 import { IDBILD } from './id_bild.js';
+import { IDORT } from './id_ort.js';
 export const IDAUGE = (() => {
   // (two of the same program: reckoning how far away everything is takes some seconds, and whoever taps meanwhile is served at once)
   const programm = () => ({ da: null, w: null, offen: new Map(), fehler: '', ms: 0, uhr: 0 }),
@@ -45,7 +45,7 @@ export const IDAUGE = (() => {
       if (!P.offen.size) P.uhr = setTimeout(ruhe, RUHE, P);
     };
     const u = p => new URL(p, new URL(BASE, document.baseURI)).href;
-    P.w.postMessage({ op: 'start', ort: u('piper/'), blick: new URL('blick/', document.baseURI).href, lager: SAVE.raum ? 'gp-blick' : 'pav-blick' }); // prettier-ignore
+    P.w.postMessage({ op: 'start', ort: u('piper/'), blick: IDORT.zu('blick/'), lager: IDORT.LAGER }); // prettier-ignore
     return P.w;
   }
   function aus(P, e) {

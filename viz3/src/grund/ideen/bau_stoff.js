@@ -5,9 +5,10 @@
 //     itself the garden's own way (core/assets.js plain)
 import * as THREE from 'three';
 import { ANISO, plain } from '../../core/assets.js';
+import { IDORT } from './id_ort.js';
 export const BAUSTOFF = (() => {
   const S = { bilder: new Map() },
-    ort = n => new URL('blick/stoff/' + n + '.webp', document.baseURI).href,
+    ort = n => IDORT.zu('blick/stoff/' + n + '.webp'),
     // the photographs: how many metres they show, their mean colour
     FOTO = {
       wood: { n: 'holz', m: [1, 1], mittel: 0xa89a86, rau: 0.9, relief: 1.1 },

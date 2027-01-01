@@ -22,6 +22,8 @@ lauf() { # <site> <port> <more>
   (cd "$T/$1" && exec setsid npx --yes wrangler@4.177.0 pages dev seite --d1 KONTEN=gartenkonten "${@:3}" --binding "SEITE=$1" --binding FASSUNG=probe --persist-to "$T/daten" --compatibility-date 2026-12-01 --port "$2" --inspector-port "$(($2 + 100))" --ip 127.0.0.1 > "$T/$1.txt" 2>&1) &
   sleep 1; G="$G $(pgrep -f "wrangler.*pages dev seite .*--port $2 " | head -1 | xargs -r ps -o pgid= -p | tr -d ' ')"
 }
-lauf test "$A" --d1 DB=gartenprobe
-lauf offen "$B"
+# one after the other, and once more if need be: both open the same databases, and two that begin at the same moment stand in each other's way (SQLITE_BUSY, then one of them is gone)
+da() { for _ in $(seq 1 "$2"); do curl -s -o /dev/null --noproxy 127.0.0.1 "http://127.0.0.1:$1/impressum" && return 0; sleep 1; done; return 1; }
+lauf test "$A" --d1 DB=gartenprobe; da "$A" 60 || { echo "note the first runtime is started again"; lauf test "$A" --d1 DB=gartenprobe; da "$A" 60 || true; }
+lauf offen "$B"; da "$B" 60 || { echo "note the second runtime is started again"; lauf offen "$B"; da "$B" 60 || true; }
 node --no-warnings tools/erprobung/laufzeit.mjs "http://127.0.0.1:$A" "http://127.0.0.1:$B" || { for w in test offen; do tail -n 30 "$T/$w.txt" | cut -c1-300; done; exit 1; }
