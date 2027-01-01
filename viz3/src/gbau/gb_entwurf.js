@@ -20,6 +20,7 @@
 //   GBENTWURF.stand          { faden, n, ms, vorab, bauten, preise, start: how often it was started, helfer: so many at work now, vorrat: shelves that were ready, fehler } for the tests
 import { BASE } from '../core/head.js';
 import { GPLAN } from '../gplan/gplan.js';
+import { ENTWLAGER } from '../grund/entwuerfe/entw_lager.js';
 import { GBFORM } from './gb_form.js';
 import { GBIDEEN } from './gb_ideen.js';
 import { GBGRUEN } from './gb_gruen.js';
@@ -355,7 +356,9 @@ export const GBENTWURF = (() => {
   // (Falko's own garden has no packet, and keeps none)
   const schalter = wort => !!globalThis.location && new RegExp(`[?&](${wort})\\b`).test(location.search),
     lager = () => !!window.GRUNDSTUECK && !schalter('ohnevorrat|offline');
-  let gefragt = 0;
+  let gefragt = 0,
+    // is there any? Asked while the page still loads: at a first visit the question alone would cost half a second, with everything else that is going on then
+    hat = lager() && globalThis.caches ? caches.has(ENTWLAGER.NAME).catch(() => false) : false;
   // the design engine's gardens for the plot q (grund/entwurf_ein.js): je({ karten, rest, reihe? }) as they come, je({ schritt }) after each step where one is asked for alone; all at
   // once, with their prices and vorrat: true, when they were drawn at an earlier visit
   // → true: all of them, false: a newer question came, null: no worker, the page draws them itself. (One that was replaced meanwhile: the new one is asked for all of it again)
@@ -370,7 +373,7 @@ export const GBENTWURF = (() => {
         da = was.nur ? wartet() : () => {};
       if (!was.nur) for (const h of [...HELFER]) h.weg(); // (they drew the shelf before this one)
       if (hebt && !schalter('vorrat=neu')) {
-        const { karten, reihe, preise } = await new Promise(r => frag({ vorrat: frage }, r));
+        const { karten, reihe, preise } = (await hat) ? await new Promise(r => frag({ vorrat: frage }, r)) : {};
         if (mein !== gefragt) return false;
         if (W !== w) continue;
         if (karten) {
@@ -390,6 +393,7 @@ export const GBENTWURF = (() => {
             })
           ));
       bald();
+      if (hebt && m.ende) hat = true;
       if (!m.fehler) return !m.weg;
       if (W === w) break; // (a mistake in the drawing itself)
     }

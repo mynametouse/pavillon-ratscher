@@ -42,11 +42,19 @@ globalThis.Worker = class {
     return this.post.filter(m => m.vorschlaege && m.vorschlaege.nur === was);
   }
 };
+// (a garden of the planner whose browser keeps no shelf yet; whether it keeps any is asked once, at the start)
+globalThis.GRUNDSTUECK = {};
+const SCHRANK = { gefragt: [], da: false };
+Object.defineProperty(globalThis, 'caches', {
+  value: { has: async n => (SCHRANK.gefragt.push(n), SCHRANK.da) },
+  configurable: true,
+});
 mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
 const { GBENTWURF } = await import('../../src/gbau/gb_entwurf.js'),
   ORT = {},
   gleich = () => new Promise(r => setImmediate(r)),
   sekunden = n => mock.timers.tick(n * 1000);
+delete globalThis.GRUNDSTUECK;
 
 test('however long a garden takes: who says that he goes on is waited for', async () => {
   const L = [],
@@ -169,6 +177,24 @@ test('another wish: the helpers of the shelf before are gone', async () => {
 });
 
 // (docs/planer/tempo.md, „Die Pläne in der Bibliothek“: grund/entwuerfe/entw_lager.js)
+test('the first visit of all: nobody looks for a shelf, all begin at once – and from then on there is one', async () => {
+  kerne(8);
+  globalThis.GRUNDSTUECK = {};
+  const vor = HELFER.length,
+    w = HELFER[1],
+    n = w.post.length,
+    p = GBENTWURF.vorschlaege(ORT, {}, () => {});
+  await gleich();
+  assert.deepEqual(SCHRANK.gefragt, ['gp-plaene']);
+  assert.equal(HELFER.length, vor + 2);
+  assert.deepEqual(w.post.slice(n).map(m => Object.keys(m)[0]), ['vorschlaege']); // prettier-ignore
+  const da = [w, ...HELFER.slice(vor)];
+  for (const h of da) assert.equal(h.fragen(undefined).at(-1).vorschlaege.lager, true);
+  for (const h of da) h.onmessage({ data: { nr: h.fragen(undefined).at(-1).nr, ende: true } });
+  assert.equal(await p, true);
+  delete globalThis.GRUNDSTUECK;
+});
+
 test('a shelf that was drawn at an earlier visit is taken from the store: nobody is called for help, nothing is drawn', async () => {
   const vor = HELFER.length,
     L = [],
@@ -199,8 +225,9 @@ test('a shelf that was drawn at an earlier visit is taken from the store: nobody
   assert.equal(await q, true);
 
   // … and while it is being looked for somebody makes another wish: only that one is drawn
-  const alt = GBENTWURF.vorschlaege(ORT, frage, () => {}),
-    zu = w.post.at(-1).nr,
+  const alt = GBENTWURF.vorschlaege(ORT, frage, () => {});
+  await gleich();
+  const zu = w.post.at(-1).nr,
     neu = GBENTWURF.vorschlaege(ORT, { antworten: { wer: 'kinder' } }, () => {});
   await gleich();
   w.onmessage({ data: { nr: zu } });

@@ -47,7 +47,7 @@ with lib.browser() as b:
             pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.goto(SEITE + '&faeden=2', wait_until='commit'); ok = warte(pg, FERTIG)
             R.append({**pg.evaluate(LIES), 'fragt': pg.evaluate('FRAGT'), 'da': pg.evaluate('GBENTWURF.stand.vorrat')})
             if besuch == 1:
-                ck('the first visit draws the shelf', ok and R[0]['fragt'] == ['vorrat', 'vorschlaege', 'vorschlaege'] and len(R[0]['karten']) > 4, R[0]['fragt'])
+                ck('the first visit draws the shelf, and looks for none before', ok and R[0]['fragt'] == ['vorschlaege', 'vorschlaege'] and len(R[0]['karten']) > 4, R[0]['fragt'])
                 ck('… and both workers put away what they have drawn', warte(pg, "window.caches && caches.open('gp-plaene').then(c => c.keys()).then(k => k.length === 2)", 20)); pg.close()
         ck('the next visit has it ready and draws nothing', ok and R[1]['fragt'] == ['vorrat'] and R[1]['da'] == 1, [R[1]['fragt'], R[1]['da']])
         anders = [[k, x[:200] if x else x, y[:200] if y else y] if k == 'gaerten' else [k, x, y] for k in ('karten', 'preise', 'gaerten', 'zeilen') for x, y in zip(R[0][k] + [None] * 30, R[1][k] + [None] * 30) if x != y]
