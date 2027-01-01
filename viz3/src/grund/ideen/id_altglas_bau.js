@@ -10,11 +10,12 @@ import { ANISO, plain } from '../../core/assets.js';
 import { BASE } from '../../core/head.js';
 import { IDEIGEN } from './id_eigen.js';
 import { IDFORM } from './id_form.js';
+import { IDORT } from './id_ort.js';
 export const IDALTGLAS = (() => {
   const NR = 'glas',
     MASS = [2.12, 2.29, 1.85], // (as in id_altglas.js, which stays out of the page)
     NAME = 'Gewächshaus aus alten Fenstern',
-    ort = n => new URL('blick/stoff/' + n + '.webp', document.baseURI).href,
+    ort = n => IDORT.zu('blick/stoff/' + n + '.webp'),
     S = { w: null, nr: 0, offen: new Map(), stoffe: null, fertig: new Map(), fehler: '' };
   // ---------------- its name ----------------
   const farbe = f => (/^[0-9a-f]{6}$/.test(f || '') ? f : '');

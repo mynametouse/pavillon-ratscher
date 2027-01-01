@@ -128,8 +128,9 @@ with lib.browser() as b:
         land()
         v = P()
         it = J(f"(() => {{ const it = GBAU.state.items.find(q => q.id === {LAU}); return [it.x, it.y]; }})()")
-        ck('with a thing chosen the Vogelblick looks at it, a little farther because library and properties cover the sides',
-           v['mode'] == 'orbit' and abs(v['tgt'][0] - it[0]) < 1e-6 and abs(v['tgt'][1] - it[1]) < 1e-6 and 11 < v['r'] < 16, json.dumps(v))
+        # (since V64 the properties are a line in the head, only the library still covers a side)
+        ck('with a thing chosen the Vogelblick looks at it, a little farther because the library covers a side',
+           v['mode'] == 'orbit' and abs(v['tgt'][0] - it[0]) < 1e-6 and abs(v['tgt'][1] - it[1]) < 1e-6 and 9.5 < v['r'] < 16, json.dumps(v))
         shot('c_vogel_laube')
         try:
             lib.shot(pg, OUT, 'c_vogel_laube_3d')
