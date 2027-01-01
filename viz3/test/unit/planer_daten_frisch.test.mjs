@@ -209,6 +209,43 @@ test('the official model does not come: the photo alone tells what it can', asyn
   assert.equal(await FRISCH.hole(behalten, netz), behalten); // no photo either
 });
 
+test('a hut read from the photo (karte/schreber_laube.js) gets the roof the photo shows: flat, or a gable that way or the other', async () => {
+  const wahr = Array.from({ length: 12 }, (_, i) => {
+      const [dach, az] = [['flach', 90], ['sattel', 90], ['sattel', 0]][i % 3]; // prettier-ignore
+      return FOTO.haus(-26 + 14 * (i % 4), -22 + 15 * Math.floor(i / 4), 5.2, 4.6, dach, 2.3, dach === 'flach' ? 2.3 : az ? 3.4 : 3.9, { az }); // prettier-ignore
+    }),
+    // as they are read: all alike
+    huette = h => ({ typ: 'haus', funktion: 'laube', grundriss: h.grundriss, dach: 'sattel', az: 90, traufe: 2.2, first: 3.12, quelle: 'luftbild', sicher: 0.9 }), // prettier-ignore
+    paket = {
+      ort: ORT,
+      bestand: [{ id: 'laube1', ...huette(wahr[0]) }],
+      umgebung: { haeuser: wahr.slice(1).map(huette) },
+    },
+    vorher = JSON.stringify(paket),
+    fragen = [],
+    holen = async u => (fragen.push(u), { ok: false, status: 404 }),
+    foto = Promise.resolve(FOTO.von(wahr, 240)),
+    alle = p => [...haeuser(p), ...p.umgebung.haeuser],
+    wie = h => h.dach + (h.dach === 'flach' ? '' : ' ' + (Math.round(h.az) % 180)),
+    p = await FRISCH.hole(paket, { holen, foto });
+  const gut = alle(p).filter((h, i) => wie(h) === wie(wahr[i])).length;
+  assert.ok(gut >= 11, `${gut} of 12: ${alle(p).map(wie)}`);
+  const [eigen] = haeuser(p);
+  assert.deepEqual(
+    [eigen.id, eigen.dach, eigen.dachGeschaetzt, eigen.first - eigen.traufe],
+    ['laube1', 'flach', true, 0]
+  );
+  // a ridge across its longer side lies higher
+  const [laengs, quer] = [1, 2].map(i => alle(p)[i]);
+  assert.ok(quer.first > laengs.first && quer.first < 3.5, `${laengs.first} ${quer.first}`);
+  // nobody is asked for it, and what is kept stays as it was
+  assert.deepEqual([fragen, JSON.stringify(paket)], [[], vorher]);
+  // one somebody has put right or drawn stays as they want it; without a photo all stay
+  const fest = { ...paket, bestand: [{ ...paket.bestand[0], geaendert: true }], umgebung: { haeuser: [{ ...paket.umgebung.haeuser[2], quelle: 'hand' }] } }; // prettier-ignore
+  assert.equal(await FRISCH.hole(fest, { holen, foto }), fest);
+  for (const keins of [null, Promise.resolve(null), Promise.reject(new Error('weg'))]) assert.equal(await FRISCH.hole(paket, { holen, foto: keins }), paket); // prettier-ignore
+});
+
 // ---------------- heights measured from the air (dachhoch.js, karte/oberflaeche.js) ----------------
 // Brandenburg's service with these heights, 30 m above the sea; sonst(address, options) answers everything else
 const misst = (oben, sonst) => async (u, o) => {
