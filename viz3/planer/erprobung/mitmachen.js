@@ -489,6 +489,8 @@ function los() {
   else if (S().klappt !== false && !HANDY && SEITE !== 'garten') setTimeout(() => ruhig() && auf(true), 900);
   setInterval(schau, 1500);
   P.schick();
+  // (things out of pictures, built after Claude's plan: the door of this website, open to whoever takes part – dienst/nachbau.js, src/grund/ideen/id_direkt.js)
+  W.PLANER_NACHBAU = () => (P.da() && !P.da().aus ? '/api/nachbau?id=' + P.da().id : '');
   W.MITMACHEN = { P, schritt, auf, zu, frei, schau, melde, schluss, get frage() { return frage; }, dazu: a => ((AUFGABEN = [...AUFGABEN, a]), zeichne()) }; // (tests)
 }
 if (P.da() && !P.da().aus) los();

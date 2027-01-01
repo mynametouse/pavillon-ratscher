@@ -85,7 +85,8 @@ try:
             # six: the link
             E("PLANER_TEILEN()"); ck('sharing is noticed', M.bis("(MITMACHEN.P.da().S || {}).mitnehmen", 30)); pg.keyboard.press('Escape'); M.ruhe(2500); M.note(6)
             # (until 1.1.2027 the runtime that reads a picture lay on the big website only, and here nothing in a picture was known)
-            M.idee()
+            M.idee(baut=True); Z = dict(db("SELECT name, wert FROM zaehler WHERE name LIKE 'nachbau-%'"))
+            ck('it was counted once: this tester, this day, this month – and nothing else is kept of it', len(Z) == 3 and set(Z.values()) == {1} and not any('/9j/' in json.dumps(z) for z in db('SELECT daten FROM post')), str(Z))
             # seven: keep it. Nobody has to; the message in between and the end are the same for who does not
             M.karte(); ck('the seventh task offers an account, and to go on without one', M.bis("document.querySelector('.mm-karte').innerText.includes('Ohne Konto weiter')", 20)); M.bild('behalten')
             M.tipp('.mm-karte [data-mm=konto]'); ck('… its button opens the window', M.bis("document.querySelector('.ko-form input[type=email]')", 20)); M.ruhe(400); M.bild('konto'); pg.fill('.ko-form input[type=email]', 'tester@example.org'); pg.fill('.ko-form input[type=password]', 'Amsel Regen Spaten'); M.tipp('.ko-form button[type=submit]')

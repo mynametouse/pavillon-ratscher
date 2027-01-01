@@ -979,6 +979,7 @@ export const IDEEN = (() => {
     U.weg = '';
     if (!v) IDDING.zu();
     if (v) {
+      IDDIREKT.frag();
       male();
       IDEIGEN.lade().then(male);
       IDLAGER.alle().then(L => {

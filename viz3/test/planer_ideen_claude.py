@@ -3,11 +3,12 @@
 #   hin      closed nothing leads there; without a key nothing is sent; the key; it grows while it is being written; what it cost; the second round and back; the key lies nowhere else; deleted
 #   nein     stopped half way; each refusal in one sentence; what stood there before is back; whoever has gone on to another thing finds it among the ones made before
 #   handy    for a finger, in English
+#   tuer     on a website with a door of its own (erprobung/dienst/nachbau.js) nobody needs a key: one click, from then on a tap is enough; asked first again; the day's share is used up
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_ideen_claude:hin
 import sys, os, re, json, base64, threading, http.server
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
-port = sys.argv[1]; HIER = os.path.dirname(os.path.abspath(__file__)); TEILE = lib.parts(['hin', 'nein', 'handy']); OUT = lib.out('planer_ideen_claude'); ck = lib.Checks('planer_ideen_claude'); errs = []; NETZ = []
+port = sys.argv[1]; HIER = os.path.dirname(os.path.abspath(__file__)); TEILE = lib.parts(['hin', 'nein', 'handy', 'tuer']); OUT = lib.out('planer_ideen_claude'); ck = lib.Checks('planer_ideen_claude'); errs = []; NETZ = []
 BILD = open(os.path.join(HIER, '..', 'planer', 'beispiele', 'bilder', 'ecke-abendbank-tag.webp'), 'rb').read(); BANK = (.5, .6) # (where the bench is, as the window crops it)
 KEY = 'sk-ant-api03-' + 'nur-gespielt-' * 4 + 'Zz9Q'
 def antwort(n):
@@ -16,7 +17,7 @@ ROH = antwort('strandkorb'); KORB = json.loads(ROH)['name']; INS = antwort('inse
 
 class Claude(http.server.BaseHTTPRequestHandler):
     """Claude, played: text is what it answers; bis: so much of it before it waits for WEITER; or code and error"""
-    protocol_version = 'HTTP/1.0'; WIE = {}; RUFE = []; WEITER = threading.Event(); AB = []
+    protocol_version = 'HTTP/1.0'; WIE = {}; RUFE = []; WEITER = threading.Event(); AB = []; REST = [0]
     def log_message(self, *a): pass
     def kopf(self, art='application/json', code=200):
         self.send_response(code); self.send_header('content-type', art); self.send_header('access-control-allow-origin', '*'); self.send_header('access-control-allow-headers', '*, x-api-key, anthropic-version, content-type, anthropic-dangerous-direct-browser-access'); self.end_headers()
@@ -24,11 +25,13 @@ class Claude(http.server.BaseHTTPRequestHandler):
     def nein(self, code, art, satz): self.kopf(code=code); self.wfile.write(json.dumps({'type': 'error', 'error': {'type': art, 'message': satz}}).encode())
     def do_GET(self):
         self.RUFE.append(('GET', self.path, dict(self.headers), ''))
+        if self.path.startswith('/api/nachbau'): self.kopf(); return self.wfile.write(json.dumps({'ok': True, 'rest': self.REST[0]} if self.REST[0] else {'ok': False, 'grund': 'heute'}).encode())
         if self.headers.get('x-api-key') != KEY: return self.nein(401, 'authentication_error', 'invalid x-api-key')
         self.kopf(); self.wfile.write(b'{"type":"model","id":"claude-sonnet-5-6"}')
     def do_POST(self):
         b = self.rfile.read(int(self.headers.get('content-length') or 0)).decode(); self.RUFE.append(('POST', self.path, dict(self.headers), b)); w = self.WIE
         if 'code' in w: return self.nein(w['code'], w['art'], w['satz'])
+        if self.path.startswith('/api/nachbau'): self.REST[0] -= 1
         self.kopf('text/event-stream'); t = w['text']; n = int(len(t) * w.get('bis', 1))
         def los(art, **q): self.wfile.write(f'event: {art}\ndata: {json.dumps({"type": art, **q})}\n\n'.encode()); self.wfile.flush()
         try:
@@ -117,4 +120,20 @@ with lib.browser() as b:
         ck('opened, it begins at its heading', pg.evaluate(FREI, '.gp-id-ki.gp-id-direkt > b')); pg.evaluate("document.querySelector('#gpideen [data-dkey]').scrollIntoView({ block: 'center' })"); q = pg.evaluate("[...document.querySelectorAll('#gpideen [data-dkey], #gpideen [data-id=disichern]')].map(e => (r => [r.left, r.right, r.height])(e.getBoundingClientRect()))"); ck('field and button fit a finger and the window', all(a >= 0 and e <= 390 and h >= 40 for a, e, h in q), q)
         pg.fill('#gpideen [data-dkey]', KEY); tipp(pg, '#gpideen [data-id=disichern]'); pg.wait_for_selector('#gpideen [data-id=dilos]'); pg.evaluate("document.querySelector('#gpideen [data-id=dilos]').scrollIntoView({ block: 'center' })"); pg.wait_for_timeout(400); bild(pg, '21-handy-knopf'); spiele(text=ROH, bis=.72); tipp(pg, '#gpideen [data-id=dilos]'); pg.wait_for_function("IDEEN.ding.S.halb && IDEEN.ding.S.halb.stuecke > 3"); pg.wait_for_timeout(1200); t = text(pg, '#gpideen .gp-id-direkt'); bild(pg, '22-handy-waechst')
         ck('what it is doing and how to stop it are in sight while it grows', pg.evaluate(FREI, '.gp-id-direkt .stand') and pg.evaluate(FREI, '[data-id=dihalt]') and not re.search(DEUTSCH, t), t); Claude.WEITER.set(); GEBAUT(pg, KORB); pg.wait_for_timeout(600); t = text(pg); bild(pg, '23-handy-gebaut'); ck('built, and what it cost, in English', re.search(r'about 6 US cents', t) and not re.search(DEUTSCH, t.replace(KORB, '')), t[-600:]); pg.context.close()
+
+    if 'tuer' in TEILE:
+        NETZ.clear(); Claude.RUFE.clear(); Claude.REST[0] = 3; pg = seite(b, offen=False, vorher=f"window.PLANER_NACHBAU = () => '{DORT}/api/nachbau?id=aaaaaaaaaaaaaaaaaaaaaaaa';"); pg.evaluate('IDEEN.zeige(true)'); ding(pg); pg.wait_for_selector('#gpideen [data-id=dilos]'); pg.wait_for_timeout(600); t = text(pg); bild(pg, '30-tuer')
+        ck('one button, without a key and without a price: what it does, how long it takes, who gets the picture', all(w in t for w in ('Genau nachbauen', 'etwa einer Minute', 'geht dafür an Anthropic', 'Lieber im eigenen Chat')) and not re.search('Cent|Schlüssel|US-Dollar', t), t)
+        ck('nothing was sent, and nothing was made of the bare picture', not fragen() and pg.evaluate("!IDEEN.ding.S.K && !IDEEN.ding.S.raum && !IDEEN.ding.S.B"))
+        spiele(text=ROH, denkt=True, bis=.72); pg.click('#gpideen [data-id=dilos]'); SAGT(pg, 'sieht sich das Ding genau an'); Claude.WEITER.set(); pg.wait_for_function("IDEEN.ding.S.halb && IDEEN.ding.S.halb.stuecke > 3"); pg.wait_for_timeout(700); bild(pg, '31-waechst'); Claude.WEITER.set(); GEBAUT(pg, KORB); SAGT(pg, 'Von Claude nachgebaut'); pg.wait_for_timeout(600); t = text(pg); bild(pg, '32-gebaut')
+        r = fragen()[-1]; q = dict(re.findall(r'(\w+)=([^&]*)', r[1])); j = base64.b64decode(r[3]); open(os.path.join(OUT, 'an-die-tuer.jpg'), 'wb').write(j)
+        ck('what goes through the door: the picture, where it was tapped, the language – the order is put together behind it', j[:3] == b'\xff\xd8\xff' and 20000 < len(j) < 1200000 and q.get('sprache') == 'de' and re.fullmatch(r'0\.\d{3}%2C0\.\d{3}', q.get('wo', '')) and 'x-api-key' not in {k.lower() for k in r[2]}, [len(j), q])
+        ck('it stands there, and says what a tap does from now on', 'Beim nächsten Ding genügt das Antippen' in t and 'Cent' not in t and pg.evaluate("localStorage.getItem('gp-nachbau')") == 'ja', t)
+        # the next one: a tap, and nothing else
+        spiele(text=INS); pg.click('#gpideen [data-id=ganz]'); pg.wait_for_selector('#gpideen .gp-id-bild canvas.b'); tippe(pg, (.3, .5)); GEBAUT(pg, HOTEL); ck('the next thing: the tap is enough', len(fragen()) == 2)
+        # … until somebody wants to be asked again
+        pg.click('#gpideen [data-id=dierst]'); pg.click('#gpideen [data-id=ganz]'); pg.wait_for_selector('#gpideen .gp-id-bild canvas.b'); tippe(pg); pg.wait_for_selector('#gpideen [data-id=dilos]'); pg.wait_for_timeout(1800); ck('whoever wants to be asked first is asked first', len(fragen()) == 2 and 'Heute noch 1' in text(pg), text(pg))
+        spiele(text=WAGEN); pg.click('#gpideen [data-id=dilos]'); pg.wait_for_function("IDEEN.ding.S.bau === 'da' && !IDEEN.ding.S.denkt"); ck('… and that click does not take it back', len(fragen()) == 3 and pg.evaluate("localStorage.getItem('gp-nachbau')") == 'frag')
+        pg.click('#gpideen [data-id=ganz]'); pg.wait_for_selector('#gpideen .gp-id-bild canvas.b'); tippe(pg, (.3, .5)); SAGT(pg, 'Für heute sind deine Nachbauten verbraucht'); pg.wait_for_timeout(500); bild(pg, '33-verbraucht'); ck('used up: it says so, and one’s own chat is offered', len(fragen()) == 3 and pg.locator('#gpideen [data-id=dilos]').count() == 0 and pg.locator('#gpideen [data-id=kiauf]').count() == 1)
+        ck('nobody else was asked', all(u.startswith(DORT + '/api/nachbau') for u in fremd()), [u for u in fremd() if not u.startswith(DORT)][:3])
 ck('no errors in the page', not errs, errs[:3]); ck.done()

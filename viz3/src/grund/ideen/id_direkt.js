@@ -9,6 +9,9 @@
 //   IDDIREKT.sagt({ el, knopf })           what it cost, or why nothing came of it: right below the thing
 //   IDDIREKT.tuer({ el, knopf })           the line that leads here                IDDIREKT.fuss({ el, knopf })      what is said about it where all ideas are
 //   IDDIREKT.klick(what) → true            the click was one of its own            IDDIREKT.offen(), .laeuft()       key and limit are being set; Claude is at work
+// On the test website nobody needs a key (Falko, 1.1.2027: „Ja, für mich und die Tester“): it has a door of its own (window.PLANER_NACHBAU → its address, erprobung/mitmachen.js; what stands
+// behind it: erprobung/dienst/nachbau.js). Who has agreed once that the picture goes to Claude only taps a thing from then on:
+//   IDDIREKT.bietet()  one may ask for it here, without a key       IDDIREKT.vonSelbst(was)  … and has agreed: id_ding.js begins at the tap       IDDIREKT.frag()  is the door open?
 import { toast } from '../../audio/audio.js';
 import { FUNKTIONEN } from '../funktionen.js';
 import { T } from '../grund_text.js';
@@ -17,6 +20,7 @@ import { IDCLAUDE } from './id_claude.js';
 import { IDWERK } from './id_werk.js';
 export const IDDIREKT = (() => {
   const NAME = 'gp-claude',
+    JA = 'gp-nachbau', // 'ja': from now on a tap is enough · 'frag': ask every time
     // v: the tap it belongs to (S.v)      auf: '' | 'ding' | 'liste', where key and limit are shown      was: '' | 'bild' | 'hin' | 'wartet' | 'denkt' | 'schreibt' | 'baut'      halt: how to stop it
     // kam: what the last one cost      B, davor: what was built last, and before that      tipp: what stands in the field for the key      sagt: what is said about that
     H = { v: -1, auf: '', was: '', weit: 0, text: '', seit: 0, grund: '', kam: 0, ganz: true, antwort: '', B: null, davor: null, halt: null, uhr: 0, name: '', tipp: '', sagt: '', prueft: false }; // prettier-ignore
@@ -29,6 +33,37 @@ export const IDDIREKT = (() => {
     lies = s => KONTO + `docs/${T.sprache === 'en' ? 'en' : 'de'}/` + s;
   let D = null,
     nurHier = null; // (a browser that keeps nothing: as long as this page is open)
+  // the door of this website: offen null: not asked yet      rest: how often today      wann: when it was asked last
+  const N = { offen: null, rest: 0, grund: '', wann: 0, ja: '' },
+    // (Falko's own garden and the planner on GitHub have no service of their own: he opens a link from the evaluation once on each of his devices, #nachbau=…, and they ask the test website's)
+    HAUS = 'gp-tuer',
+    ORT = 'https://gartenprobe.pages.dev/api/nachbau?id=',
+    schluesselloch = () => {
+      try {
+        return localStorage.getItem(HAUS) || '';
+      } catch {
+        return '';
+      }
+    },
+    tuerAdr = () => (typeof window.PLANER_NACHBAU === 'function' ? window.PLANER_NACHBAU() : schluesselloch() && ORT + schluesselloch()) || ''; // prettier-ignore
+  {
+    const m = /^#nachbau=([a-z0-9]{16,32})$/.exec(location.hash);
+    if (m) {
+      try {
+        localStorage.setItem(HAUS, m[1]);
+      } catch {}
+      history.replaceState(null, '', location.pathname + location.search);
+      setTimeout(() => toast(T('Freigeschaltet: Dinge aus Bildern baut Claude ab jetzt auch hier genau nach.'), 7000, true), 4000); // prettier-ignore
+    }
+  }
+  async function frag() {
+    const a = tuerAdr();
+    if (!a || (N.offen !== null && Date.now() - N.wann < 9e4)) return;
+    N.wann = Date.now();
+    const r = await fetch(a, { cache: 'no-store' }).then(q => q.json()).catch(() => null); // prettier-ignore
+    Object.assign(N, { offen: !!(r && r.ok), rest: (r && r.rest) || 0, grund: (r && r.grund) || '' });
+    if (D) D.neu();
+  }
   // { k: the key, cent, n: what it has cost so far, and how often }
   const lager = () => {
       if (nurHier) return nurHier;
@@ -47,7 +82,20 @@ export const IDDIREKT = (() => {
         nurHier = q;
       }
     },
-    darf = () => FUNKTIONEN.hat('claude'),
+    darf = () => FUNKTIONEN.hat('claude') || !!tuerAdr(),
+    wille = () => {
+      try {
+        return localStorage.getItem(JA) || '';
+      } catch {
+        return N.ja;
+      }
+    },
+    will = w => {
+      N.ja = w;
+      try {
+        localStorage.setItem(JA, w);
+      } catch {}
+    },
     sprache = () => document.documentElement.lang || 'de',
     laeuft = () => !!H.halt,
     seins = () => H.v === D.S.v,
@@ -87,10 +135,18 @@ export const IDDIREKT = (() => {
   }
   const nr = () => (H.was === 'schreibt' && teile() ? T('Teil {n}', { n: teile() }) : '');
 
+  // who is asked: 'tuer' the door of this website, 'key' Claude himself with one's own key
+  const bietet = () => darf() && !!N.offen && N.rest > 0,
+    weg = () => (bietet() ? 'tuer' : darf() && lager().k ? 'key' : ''),
+    vonSelbst = () => bietet() && wille() === 'ja';
+
   // ---------------- there and back ----------------
   const jpeg = k => k.toDataURL('image/jpeg', 0.92).split(',')[1];
-  async function los() {
-    if (laeuft() || !lager().k) return;
+  async function los(selbst = false) {
+    const wer = weg();
+    // (somebody tapped the next thing while the last one is being built: it is its turn afterwards)
+    if (laeuft() || !wer) return;
+    if (wer === 'tuer' && !selbst && wille() !== 'frag') will('ja');
     const { S } = D,
       v = S.v,
       halt = new AbortController(),
@@ -101,11 +157,15 @@ export const IDDIREKT = (() => {
     let antwort = '';
     await D.denke(async ({ halb }) => {
       try {
-        const runden = [{ bild: jpeg(await D.foto(1536)), text: IDAUFTRAG.text({ sprache: sprache(), name: ding.name }) }]; // prettier-ignore
+        const k = await D.foto(1536, 0, true),
+          runden = [{ bild: jpeg(k), text: IDAUFTRAG.text({ sprache: sprache(), name: ding.name, wo: k.wo || true }) }]; // prettier-ignore
+        // (a tap beside it, corrected at once: that one is not sent)
+        if (selbst) await new Promise(r => setTimeout(r, Math.max(0, 1100 - (Date.now() - H.seit))));
+        if (S.v !== v) throw { grund: 'ab' };
         // (the second round is one conversation: what it was shown, what it wrote, and what became of it)
         if (alt) runden.push(alt === H.B ? H.antwort : alt.text, { bild: jpeg(await D.daneben()), text: IDAUFTRAG.besser({ sprache: sprache() }) }); // prettier-ignore
         const r = await IDCLAUDE.frag({
-          schluessel: lager().k,
+          ...(wer === 'tuer' ? { dienst: tuerAdr() + '&' + new URLSearchParams({ sprache: sprache(), name: ding.name, ...(k.wo ? { wo: k.wo.map(q => q.toFixed(3)).join() } : {}) }) } : { schluessel: lager().k }), // prettier-ignore
           runden,
           aus: halt.signal,
           sag: q => {
@@ -113,14 +173,16 @@ export const IDDIREKT = (() => {
             if (q.text) halb((H.text = q.text));
           },
         });
-        zahle(r.cent);
-        Object.assign(H, { was: 'baut', kam: r.cent, ganz: r.ganz });
+        if (wer === 'key') zahle(r.cent);
+        else if (--N.rest < 1) N.grund = 'heute';
+        Object.assign(H, { was: 'baut', kam: wer === 'key' ? r.cent : 0, ganz: r.ganz });
         tick();
         return (antwort = r.text);
       } catch (e) {
         if (!e.grund) console.warn('ideen/id_direkt', e);
-        zahle(e.cent);
-        Object.assign(H, { grund: e.grund || 'nichts', kam: e.cent || 0 });
+        if (wer === 'key') zahle(e.cent);
+        else if (['heute', 'alle', 'zu', 'wer'].includes(e.grund)) Object.assign(N, { rest: 0, grund: e.grund, wann: Date.now() }); // prettier-ignore
+        Object.assign(H, { grund: e.grund || 'nichts', kam: wer === 'key' ? e.cent || 0 : 0 });
         return null;
       }
     });
@@ -133,9 +195,11 @@ export const IDDIREKT = (() => {
     clearInterval(H.uhr);
     Object.assign(H, { halt: null, was: '' });
     if (R) toast(T('{name} ist nachgebaut. Du findest es im Fenster „Ideen“ unter deinen Dingen.', { name: R.name }), 6000, true); // prettier-ignore
-    else if (S.v !== v && H.grund !== 'ab') toast(T(SAGT[H.grund || 'plan']), 5200, true);
+    else if (S.v !== v && H.grund !== 'ab') toast(T(SAGT[H.grund || 'plan'] || SAGT.nichts), 5200, true);
     else if (S.v === v && !H.grund && !document.querySelector('#gpideen:not([hidden]) .gp-id-stueck')) toast(T('{name} ist nachgebaut. Du findest es im Fenster „Ideen“.', { name: S.name }), 5200, true); // prettier-ignore
     D.neu();
+    // (what was tapped meanwhile)
+    if (S.v !== v && vonSelbst() && D.wartet()) los(true);
   }
   function zahle(c) {
     if (!(c > 0)) return;
@@ -189,6 +253,11 @@ export const IDDIREKT = (() => {
     ab: 'Abgebrochen. Was Claude bis dahin gerechnet hat, kann Anthropic berechnen.',
     plan: 'Daraus ließ sich nichts bauen. Versuch es noch einmal.',
     nichts: 'Claude konnte damit nichts anfangen. Versuch es noch einmal oder mit einem anderen Foto.',
+    zu: 'Das genaue Nachbauen ist gerade nicht zu erreichen. Mit deiner eigenen KI geht es.',
+    heute: 'Für heute sind deine Nachbauten verbraucht. Morgen geht es weiter, mit deiner eigenen KI sofort.',
+    alle: 'Für heute sind alle Nachbauten verbraucht. Mit deiner eigenen KI geht es sofort.',
+    wer: 'Das genaue Nachbauen gibt es hier für alle, die beim Test mitmachen.',
+    bild: 'Dieses Bild ließ sich nicht schicken. Versuch es mit einem anderen.',
   };
   const DORT = {
     schluessel: ['key', 'Zu den Schlüsseln'],
@@ -200,6 +269,15 @@ export const IDDIREKT = (() => {
     if (!darf()) return null;
     if (laeuft()) return stand({ el, knopf });
     if (offen()) return einrichten({ el, knopf });
+    if (bietet())
+      return el(
+        'div',
+        { class: 'gp-id-direkt' },
+        nach
+          ? knopf('dilos', { class: 'gp-id-mehr' }, T('Noch genauer? Claude vergleicht Foto und Nachbau.'))
+          : knopf('dilos', { class: 'gp-id-kiauf' }, el('b', {}, T('Genau nachbauen')), el('span', {}, T('Claude sieht sich das Ding an, in etwa einer Minute steht es da. Das Bild geht dafür an Anthropic.'))), // prettier-ignore
+        el('p', { class: 'neben' }, knopf('kiauf', {}, T('Lieber im eigenen Chat')), N.rest < 4 && el('span', {}, T('Heute noch {n}', { n: N.rest }))) // prettier-ignore
+      );
     if (!lager().k) return null;
     return el(
       'div',
@@ -217,17 +295,26 @@ export const IDDIREKT = (() => {
   }
   // right below the thing: what it cost, or why nothing came of it
   function sagt({ el, knopf }) {
+    // (it was to be had here, and is used up: otherwise one looks for the button)
+    if (tuerAdr() && !bietet() && !laeuft() && ['heute', 'alle'].includes(N.grund) && D.S.bau !== 'da' && !(seins() && H.grund)) return el('p', { class: 'gp-id-dsagt' }, T(SAGT[N.grund])); // prettier-ignore
     if (!darf() || laeuft() || !seins()) return null;
     const { B } = D.S,
       dort = DORT[H.grund];
     if (H.grund)
-      return el('p', { class: 'gp-id-dsagt f', role: 'alert' }, T(SAGT[H.grund]), H.kam > 0 && ' ' + T('Das hat {x} gekostet.', { x: geld(H.kam) }), dort && ' ', dort && link(el, WEG[dort[0]], T(dort[1]))); // prettier-ignore
+      return el('p', { class: 'gp-id-dsagt f', role: 'alert' }, T(SAGT[H.grund] || SAGT.nichts), H.kam > 0 && ' ' + T('Das hat {x} gekostet.', { x: geld(H.kam) }), dort && ' ', dort && link(el, WEG[dort[0]], T(dort[1]))); // prettier-ignore
     if (!H.B || D.S.bau !== 'da' || (B !== H.B && B !== H.davor)) return null;
-    const x = { x: geld(H.kam) };
+    const x = { x: geld(H.kam) },
+      frei = !(H.kam > 0);
     return el(
       'p',
       { class: 'gp-id-dsagt' },
-      H.davor ? T('Claude hat nachgebessert, für {x}.', x) : T('Von Claude nachgebaut, für {x}.', x),
+      frei
+        ? T(H.davor ? 'Claude hat nachgebessert.' : 'Von Claude nachgebaut.')
+        : H.davor
+          ? T('Claude hat nachgebessert, für {x}.', x)
+          : T('Von Claude nachgebaut, für {x}.', x),
+      // (what the tap does from now on is said, and can be taken back)
+      frei && !H.davor && wille() === 'ja' && [' ' + T('Beim nächsten Ding genügt das Antippen.') + ' ', knopf('dierst', {}, T('Lieber erst fragen'))], // prettier-ignore
       !H.ganz && ' ' + T('Die Antwort wurde zu lang und bricht ab, vielleicht fehlt etwas.'),
       H.davor && ' ',
       H.davor && knopf('ditausch', {}, B === H.B ? T('Lieber die Fassung davor') : T('Lieber die neue Fassung'))
@@ -273,16 +360,18 @@ export const IDDIREKT = (() => {
       el('p', { class: 'leise' }, T('Bei jedem Tipp gehen das Bild mit dem Ding und der Auftrag an Anthropic, nichts von deinem Garten. Gelernt wird daraus nur, wenn du es dort erlaubst.') + ' ', link(el, lies('manage-claude/api-and-data-retention'), T('Nachlesen'))) // prettier-ignore
     );
   }
-  const tuer = ({ el, knopf }) => darf() && el('p', { class: 'leise' }, T('Ohne Kopieren geht es mit eigenem Schlüssel:') + ' ', knopf('diauf', {}, T('Claude direkt im Planer'))); // prettier-ignore
+  const tuer = ({ el, knopf }) => darf() && !tuerAdr() && el('p', { class: 'leise' }, T('Ohne Kopieren geht es mit eigenem Schlüssel:') + ' ', knopf('diauf', {}, T('Claude direkt im Planer'))); // prettier-ignore
   // (where all ideas are it is said that pictures stay here: with a key there is one exception)
   function fuss({ el, knopf }) {
-    if (!darf() || (!lager().k && H.auf !== 'liste')) return null;
+    if (bietet()) return el('p', { class: 'leise gp-id-direkt' }, T('Lässt du ein Ding von Claude nachbauen, geht sein Bild an Anthropic.')); // prettier-ignore
+    if (!darf() || tuerAdr() || (!lager().k && H.auf !== 'liste')) return null;
     return H.auf === 'liste'
       ? einrichten({ el, knopf })
       : el('p', { class: 'leise gp-id-direkt' }, T('Lässt du ein Ding von Claude nachbauen, geht sein Bild an Anthropic.') + ' ', knopf('diliste', {}, T('Schlüssel und Kosten'))); // prettier-ignore
   }
   function klick(w) {
     if (w === 'dilos') los();
+    else if (w === 'dierst') (will('frag'), D.neu());
     else if (w === 'dihalt') H.halt && H.halt.abort();
     else if (w === 'diauf' || w === 'diliste') {
       Object.assign(H, { auf: w === 'diauf' ? 'ding' : 'liste', sagt: '', ...(seins() ? {} : { v: D.S.v, grund: '', B: null }) }); // prettier-ignore
@@ -304,7 +393,8 @@ export const IDDIREKT = (() => {
 .gp-id-direkt:not(.gp-id-ki,p){display:grid;gap:8px}
 #gpideen .gp-id-direkt .neben{display:flex;flex-wrap:wrap;gap:2px 16px;margin:0}
 .gp-id-direkt .neben button,.gp-id-dsagt button,p.gp-id-direkt button{padding:0;border:0;background:none;color:inherit;font:400 12.5px/1.5 var(--f-body);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;cursor:pointer}
-.gp-id-direkt .neben button{color:var(--muted)}
+.gp-id-direkt .neben :is(button,span){color:var(--muted)}
+.gp-id-direkt .neben span{font:400 12.5px/1.5 var(--f-body)}
 .gp-id-direkt .neben button:hover,p.gp-id-direkt button:hover{color:var(--ink)}
 #gpideen .gp-id-dsagt{margin:0;font-size:13px;line-height:1.5}
 #gpideen :is(.gp-id-dsagt,.gp-id-direkt .f).f{padding:8px 11px 9px;border-radius:9px;background:color-mix(in srgb,#b4552f 14%,var(--paper))}
@@ -323,5 +413,20 @@ export const IDDIREKT = (() => {
 @media (max-width:900px){.gp-id-direkt .ein input,#gpideen .gp-id-ki.gp-id-direkt li .gg-btn{height:42px}}
 @media (prefers-reduced-motion:reduce){.gp-id-direkt .gp-id-balken i{transition:none}}`;
   document.head.append(stil);
-  return { S: H, haenge: d => void (D = d), feld, sagt, tuer, fuss, klick, offen, laeuft };
+  return {
+    S: H,
+    N,
+    haenge: d => void (D = d),
+    feld,
+    sagt,
+    tuer,
+    fuss,
+    klick,
+    offen,
+    laeuft,
+    frag,
+    bietet,
+    vonSelbst,
+    los,
+  };
 })();

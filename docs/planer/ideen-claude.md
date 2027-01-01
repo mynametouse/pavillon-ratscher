@@ -4,8 +4,34 @@ Wer ein Ding in einem Bild antippt, kann es schon mit dem eigenen Chat nachbauen
 macht das die Seite selbst. Sie fragt Claude über die offizielle Schnittstelle (Messages API), mit demselben Bild und demselben Auftrag, und der Planer baut, während die Anleitung noch
 geschrieben wird.
 
-**Stand 1.1.2027: fertig und zu.** Der Schalter `claude` in `funktionen.js` steht auf `test`. Solange er zu ist, sieht man davon nichts; ohne Schlüssel schickt der Weg nichts und kostet
-nichts. Offen geht er erst, wenn Falko auf der Karte ja gesagt hat. Auf der Testseite gilt dasselbe.
+**Stand 1.1.2027: Falko hat Ja gesagt** („Ja, für mich und die Tester“, 10:45). Es gibt zwei Türen:
+
+| | wer | wessen Schlüssel | was man sieht |
+|---|---|---|---|
+| **Tür der Testseite** („Genau nachbauen“) | wer beim Test mitmacht; Falko mit seinem Link auch im eigenen Garten und im Planer auf GitHub | Falkos, er liegt nur bei Cloudflare | ein Knopf, danach genügt das Antippen |
+| **eigener Schlüssel** („Von Claude nachbauen lassen“) | wo der Schalter `claude` offen ist und es keine Tür gibt | der eigene, im eigenen Browser | drei Schritte zum Einrichten, Kosten je Ding |
+
+## Die Tür der Testseite
+
+Anlass: Falko zog ein Foto einer Gartensauna in den Planer. Heraus kam eine zerrissene Hülle, an der die ganze Terrasse hing („sehr sehr schlecht“). Der Planer allein kann so etwas nicht, Claude
+traf in neun von neun Fällen (`ideen-verstehen.md`). Also fragt jetzt der Planer selbst.
+
+- **Ein Klick, dann keiner mehr.** Beim ersten Mal steht am Knopf, was geschieht und dass das Bild an Anthropic geht. Wer ihn drückt, für den genügt ab dann das Antippen (`gp-nachbau` = `ja`), bis er
+  „Lieber erst fragen“ wählt. Wo man Claude fragen kann, macht der Planer aus dem bloßen Bild nichts mehr: bis zum Klick steht da das Ausgeschnittene.
+- **Der Auftrag entsteht hinter der Tür,** nicht im Browser (`erprobung/dienst/nachbau.js`, `IDAUFTRAG.text({ wo })`). Herein kommen nur das Bild, die Stelle des Tipps, die Sprache und ein selbst
+  geschriebener Name. Für etwas anderes als Bauanleitungen ist sie also nicht zu gebrauchen.
+- **Claude bekommt das Foto, wie es ist,** mit einem dünnen Ring an der getippten Stelle. Vorher war abgedunkelt, was der Planer nicht ausgeschnitten hatte, und die Blätter eines Baums hinter dem
+  Haus waren es nicht: In zwei von zwei Anleitungen wuchsen sie dann auf dem Dach. Der Auftrag an den eigenen Chat ist unverändert.
+- **Gezählt und gedeckelt** (`NACHBAU`): 12 je Tester und Tag, 60 für Falko, zusammen 150 am Tag und 600 im Monat, geschätzt also höchstens rund 60 US-Dollar im Monat. Dazu gilt die Grenze, die
+  Falko bei Anthropic setzt. Was nicht begonnen hat, zählt nicht. In der Auswertung unter „Funktionen“ stehen die Zahlen, „Nachbauen anhalten“ und „Auch in meinem eigenen Garten“.
+- **Falkos eigener Garten und der Planer auf GitHub** haben keinen Dienst. Er öffnet je Gerät einmal den Link aus der Auswertung (`…/pavillon-ratscher/#nachbau=<Nummer>`), der Browser merkt sich die
+  Nummer (`gp-tuer`) und fragt die Testseite. „Neuer Link“ macht den alten wertlos.
+- **Der Schlüssel** liegt als Secret `ANTHROPIC_API_KEY` bei GitHub; `tools/erprobung/cloudflare.sh` legt ihn beim Online-Stellen zur Testseite, zur öffentlichen nie. Keine Seite und kein Protokoll
+  zeigt ihn. Fehlt er, ist die Tür zu, und alles geht wie ohne sie.
+- **Der Weg der Antwort:** Der Dienst reicht den Strom von Anthropic unverändert durch und rechnet nichts daran, damit er mit den zehn Millisekunden des freien Plans auskommt.
+- **Erprobt** mit einem gespielten Claude: `viz3/test/unit/planer_nachbau.test.mjs`, `planer_ideen_claude.py` (`tuer`), `planer_erprobung.py` (`laptop`).
+
+Alles Weitere auf dieser Seite gilt dem eigenen Schlüssel.
 
 ## Wer zahlt, und wo der Schlüssel liegt
 

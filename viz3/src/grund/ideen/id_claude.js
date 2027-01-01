@@ -7,15 +7,18 @@
 //   IDCLAUDE.ist(text)            '' when it looks like a key, else why not: 'leer' | 'form' | 'andere' (a key, but for something else)
 //   await IDCLAUDE.prueft(key)    '' or 'schluessel' | 'sperre' | 'darf' | 'modell': asks for the name of the model only, which costs nothing. '' too when that could not be found out
 //   await IDCLAUDE.frag({ schluessel, runden, aus, sag }) → { text, ganz, cent }      ganz: it did not break off      cent: what it cost, in US cents
+//       dienst: the address of a door of ours instead of a key (erprobung/dienst/nachbau.js): it has the key and says itself what is asked, and gets the pictures only
 //       runden: [{ bild, text }], for a second round [{ bild, text }, the plan it wrote, { bild, text }]      bild: a JPEG in base64      aus: AbortSignal
 //       sag({ was: 'hin' | 'wartet' | 'denkt' | 'schreibt', text })      text: what stands there so far
 //       throws { grund, wieder, cent, begonnen }      wieder: in so many seconds, as far as they say      begonnen: it had begun to work, so that may be charged
 //         'schluessel' none, or a wrong one      'sperre' this account lets no page in      'guthaben' none left      'grenze' the limit set there is reached      'darf' not allowed to
 //         'modell' not there for this key        'voll' too much going on there             'nein' it does not want to describe that picture                     'netz' no connection
 //         'ab' stopped                           'nichts' anything else
+//         from our door also: 'zu' not to be had just now      'heute', 'alle' enough for today: this one, all of them      'wer' not somebody who takes part      'bild' no such picture
 // Everything here was written after the official pages of 1 January 2027 (docs/planer/ideen-claude.md names them) and tried against a played service: no test asks the real one.
 export const IDCLAUDE = (() => {
   const ADR = 'https://api.anthropic.com/v1/',
+    FASSUNG = '2026-10-21',
     // (nine of nine photographs at the first answer, 25 to 65 seconds)
     MODELL = 'claude-sonnet-5-6',
     // US dollars for a million tokens, in and out. What it thinks counts as out
@@ -29,7 +32,7 @@ export const IDCLAUDE = (() => {
   const kopf = key => ({
     'content-type': 'application/json',
     'x-api-key': key,
-    'anthropic-version': '2026-10-21',
+    'anthropic-version': FASSUNG,
     // (without this line it lets no page in)
     'anthropic-dangerous-direct-browser-access': 'true',
   });
@@ -97,13 +100,13 @@ export const IDCLAUDE = (() => {
     return W;
   }
   // once more only where it was turned away before it began: whatever has begun is charged, and so would be the second. Where the line broke nobody knows whether it had
-  async function hole(was, key, o, W, schlaf, sag) {
+  async function hole(was, key, o, W, schlaf, sag, dienst = '') {
     for (let n = 0; ; n++) {
       W.warte();
-      const r = await fetch(ADR + was, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: W.signal, headers: kopf(key), ...o }); // prettier-ignore
+      const r = await fetch(dienst || ADR + was, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: W.signal, headers: dienst ? { 'content-type': 'text/plain' } : kopf(key), ...o }); // prettier-ignore
       if (r.ok) return r;
       const q = await r.json().catch(() => ({})),
-        grund = deute(r.status, q.error),
+        grund = dienst ? q.grund || (r.status < 500 ? 'nichts' : 'voll') : deute(r.status, q.error),
         // (a browser may keep these two lines to itself: then as their own programs wait)
         soll = r.headers.get('x-should-retry'),
         wieder = +r.headers.get('retry-after') || 0;
@@ -114,6 +117,7 @@ export const IDCLAUDE = (() => {
   }
   async function frag({
     schluessel,
+    dienst = '',
     runden,
     aus,
     sag = () => {},
@@ -127,10 +131,12 @@ export const IDCLAUDE = (() => {
     let text = '',
       ende = '';
     try {
-      if (!key) throw fehler('schluessel');
+      if (!key && !dienst) throw fehler('schluessel');
       if (W.signal.aborted) throw fehler('ab');
       sag({ was: 'hin' });
-      const r = await hole('messages', key, { method: 'POST', body: JSON.stringify(koerper(runden)) }, W, schlaf, sag);
+      // (our door reads line by line: the picture, and for a second round both side by side and the plan it was built after)
+      const body = dienst ? [runden[0].bild, ...(runden[2] ? [runden[2].bild, runden[1]] : [])].join('\n') : JSON.stringify(koerper(runden)); // prettier-ignore
+      const r = await hole('messages', key, { method: 'POST', body }, W, schlaf, sag, dienst);
       for await (const e of ereignisse(r, W)) {
         if (e.type === 'error') throw fehler(deute(500, e.error));
         // (what is counted there is counted from the beginning, and not every time all of it is named)
@@ -172,5 +178,5 @@ export const IDCLAUDE = (() => {
       W.zu();
     }
   }
-  return { MODELL, PREIS, ist, prueft, frag };
+  return { ADR, FASSUNG, MODELL, PREIS, ist, prueft, frag, koerper, deute };
 })();

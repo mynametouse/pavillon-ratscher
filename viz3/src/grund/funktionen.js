@@ -40,8 +40,8 @@ export const FUNKTIONEN = (() => {
     },
     {
       id: 'claude',
-      name: 'Claude direkt im Planer',
-      was: 'Ein Ding in einem Bild antippen, und Claude schreibt die Bauanleitung ohne Kopieren. Jeder nimmt dafür einen eigenen Schlüssel von Anthropic und zahlt dort selbst, geschätzt 10 Cent je Ding. Das Bild geht an Anthropic.',
+      name: 'Genau nachbauen mit Claude',
+      was: 'Ein Ding in einem Bild antippen, und der Planer baut genau dieses nach, auch von hinten: Claude schreibt im Hintergrund die Bauanleitung. Auf der Testseite geht das mit Falkos Schlüssel, höchstens 12 je Tester und Tag und 600 im Monat, geschätzt 10 Cent je Ding. Das Bild geht an Anthropic.',
       seit: '2027-01-01',
       stand: 'test',
     },

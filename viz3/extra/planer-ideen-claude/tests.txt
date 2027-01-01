@@ -3,6 +3,7 @@
 planer_ideen_claude:hin
 planer_ideen_claude:nein
 planer_ideen_claude:handy
+planer_ideen_claude:tuer
 planer_ideen_ki:laptop
 planer_ideen_ki:nein
 planer_ideen_ki:handy

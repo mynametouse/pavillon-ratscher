@@ -4,10 +4,11 @@
 #   API=35 RAM=4096 tools/handy/android.sh <address on this machine, http://localhost:<port>/…> <out> [seconds]
 set -u
 URL=$1; OUT=$2; SEK=${3:-1500}; API=${API:-35}; RAM=${RAM:-4096}; PORT=$(echo "$URL" | sed -E 's|.*localhost:([0-9]+).*|\1|'); mkdir -p "$OUT"
-S=${ANDROID_HOME:-/usr/local/lib/android/sdk}; export PATH="$S/cmdline-tools/latest/bin:$S/platform-tools:$S/emulator:$PATH"; IMG="system-images;android-$API;google_apis;x86_64"
+S=${ANDROID_HOME:-/usr/local/lib/android/sdk}; export PATH="$S/cmdline-tools/latest/bin:$S/platform-tools:$S/emulator:$PATH"; export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"; IMG="system-images;android-$API;google_apis;x86_64"
 sdkmanager --install emulator platform-tools "$IMG" > "$OUT/sdk.log" 2>&1 < /dev/null || { tail -8 "$OUT/sdk.log"; exit 1; }
 echo no | avdmanager create avd --force -n falko -k "$IMG" -d "${GERAET:-pixel_5}" > "$OUT/avd.log" 2>&1 || { tail -8 "$OUT/avd.log"; exit 1; }
 emulator -avd falko -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu "${GPU:-swiftshader_indirect}" -memory "$RAM" -cores 4 > "$OUT/emulator.log" 2>&1 & E=$!
+sleep 12; kill -0 $E 2> /dev/null || { tail -6 "$OUT/emulator.log"; exit 1; } # (the two tools do not look in the same folder by themselves: an hour of waiting for nothing, 1.1.2027)
 timeout 300 adb wait-for-device; for _ in $(seq 150); do [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
 V=$(adb shell dumpsys package com.android.chrome | grep -m1 versionName | tr -d ' \r')
 echo "System: Android $(adb shell getprop ro.build.version.release | tr -d '\r'), Chrome $V, $(adb shell cat /proc/meminfo | head -1 | tr -s ' ' | tr -d '\r'), $(adb shell wm size | tr -d '\r'), $(adb shell wm density | tr -d '\r')" | tee "$OUT/geraet.txt"

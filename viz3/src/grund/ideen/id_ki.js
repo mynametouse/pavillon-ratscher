@@ -71,6 +71,32 @@ export const IDKI = (() => {
     g.putImageData(P, 0, 0);
     return k;
   }
+  // (a small piece is made larger, as above)
+  const groesser = (c, n) => {
+    const f = Math.min(3, n / Math.max(c.width, c.height));
+    if (f < 1.15) return c;
+    const k = IDBILD.flaeche(c.width * f, c.height * f),
+      g = k.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(c, 0, 0, k.width, k.height);
+    return k;
+  };
+  // (as thin as one still sees it: the thing under it is to be seen too)
+  function ringe(k, L) {
+    const g = k.getContext('2d'),
+      r = Math.max(k.width, k.height) / 52;
+    for (const [x, y] of L)
+      for (const [b, f] of [
+        [r / 3.4, '#fff'],
+        [r / 6, '#ff2f92'],
+      ]) {
+        g.beginPath();
+        g.arc(x * k.width, y * k.height, r, 0, 7);
+        g.lineWidth = b;
+        g.strokeStyle = f;
+        g.stroke();
+      }
+  }
   const nebeneinander = (L, h, spalt) => {
     const k = IDBILD.flaeche(
         L.reduce((b, c) => b + c.width + spalt, -spalt),
@@ -85,7 +111,9 @@ export const IDKI = (() => {
   };
   // out of the file somebody brought, where it is still at hand: the planner itself keeps a smaller one. A tap often catches a part only (the shelves in a greenhouse), and who sees no more than
   // that builds no more than that: where the piece with its surroundings is less than most of the photograph, the whole of it stands on the left      (weit: one picture, with so much round the piece)
-  async function foto(n, weit) {
+  // ring: for whoever is asked by the planner itself (id_direkt.js): the photograph as it is, nothing of it faded, and a thin ring where it was tapped. Leaves of a tree behind a roof, left in
+  // full colour by a rough cut, had grown on that roof in two plans of two (1.1.2027). wo: the first tap, in the picture that goes (id_auftrag.js says it in words)
+  async function foto(n, weit, ring = false) {
     const { roh, bild } = IDWERK.lauf(H.S.I),
       { M } = H.S,
       q = roh && (await createImageBitmap(roh, { imageOrientation: 'from-image' }).catch(() => null)),
@@ -96,13 +124,19 @@ export const IDKI = (() => {
       fast = teil(M.x0, M.x1, c.width) * teil(M.y0, M.y1, c.height) > 0.6,
       // (no broader than 640: a chat makes a broad picture smaller before it looks)
       l = Math.round(Math.min(1024, (640 * Math.max(c.width, c.height)) / c.width));
-    let aus = fast || weit ? gedaempft(H.gezeigt(n, c, fast ? 9 : weit)) : null;
+    const P = H.S.punkte && H.S.punkte.length ? H.S.punkte : [[(M.x0 + M.x1) / 2, (M.y0 + M.y1) / 2]];
+    const zeig = (g, r, m) => (ring ? groesser(H.gezeigt(g, c, r).bild, m) : gedaempft(H.gezeigt(g, c, r), m));
+    let aus = fast || weit ? zeig(n, fast ? 9 : weit, 1024) : null;
+    let L = fast ? P : [];
     if (!aus) {
-      const alles = gedaempft(H.gezeigt(l, c, 9), l),
-        nah = gedaempft(H.gezeigt(1024, c, 0.5));
+      const alles = zeig(l, 9, l),
+        nah = zeig(1024, 0.5, 1024);
       aus = nebeneinander([alles, nah], Math.max(alles.height, nah.height), 24);
+      L = P.map(([x, y]) => [(x * alles.width) / aus.width, ((aus.height - alles.height) / 2 + y * alles.height) / aus.height]); // prettier-ignore
     }
     if (q) q.close();
+    if (ring) ringe(aus, L);
+    aus.wo = L[0];
     return aus;
   }
   // the photograph on the left, what was built on the right, from the same side
@@ -351,7 +385,13 @@ export const IDKI = (() => {
   document.head.append(stil);
   const haenge = h => {
     H = h;
-    IDDIREKT.haenge({ ...h, foto, daneben, zweite });
+    IDDIREKT.haenge({
+      ...h,
+      foto,
+      daneben,
+      zweite,
+      wartet: () => !!h.S.M && !h.S.laeuft && !h.S.leer && !h.S.B && !h.S.denkt && !h.S.genommen,
+    });
   };
   return { S: U, haenge, feld, klick, meint, nimm, offen };
 })();

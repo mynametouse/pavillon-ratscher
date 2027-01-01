@@ -153,7 +153,7 @@ export const IDDING = (() => {
     setze({ v, laeuft: true, leer: '', R: null, raum: '', K: null, dort: null, R3: null, el: null, eilt: false, bau: '', B: null, RB: null, elB: null, muster: '', such: null, genommen: false, denkt: null, halb: null }); // prettier-ignore
     auf(I);
     neu();
-    if (RAUMART.zuerst(was, (IDWORTE.von(was) || {}).g)) IDRAUM.bereit(c, I.id);
+    if (RAUMART.zuerst(was, (IDWORTE.von(was) || {}).g) && !IDDIREKT.bietet()) IDRAUM.bereit(c, I.id);
     const r = await IDAUGE.tipp(c, x, y);
     if (S.v !== v) return;
     if (!r) return void (setze({ laeuft: false, leer: 'auge' }), male(), neu());
@@ -181,6 +181,14 @@ export const IDDING = (() => {
     });
     male();
     neu();
+    vonAllein();
+  }
+  // what happens without another click. Where Claude can be asked (id_direkt.js) nothing is made out of the bare picture: a garden house came out as a torn shell with its terrace on it
+  // (Falko, 1.1.2027: „sehr sehr schlecht“). He is asked at once by whoever has agreed to that, else there is the piece itself and one button
+  function vonAllein(geht = true) {
+    const ding = S.M && !S.leer && !/^(pflanze|boden)$/.test((IDWORTE.von(S.was) || {}).g);
+    if (geht && ding && IDDIREKT.vonSelbst()) return void IDDIREKT.los(true);
+    if (geht && ding && IDDIREKT.bietet()) return;
     nachMuster();
     if (S.wahl === 'form' && S.art === 'raum') raeumlich();
   }
@@ -406,6 +414,8 @@ export const IDDING = (() => {
       if (!K) {
         setze({ wahl, B, RB, elB, vor, bau: B ? 'da' : text ? 'nichts' : '', muster: muster === 'sucht' ? '' : muster, art: war && !(war === 'raum' && S.raum === 'nichts') ? war : S.K ? 'raum' : IDFORM.art(S.M, S.was) }); // prettier-ignore
         if (muster === 'sucht') nachMuster();
+        // (nothing came of it, and nothing else was made meanwhile: then what the planner can do alone)
+        else if (!B && !S.K && !S.raum && !IDDIREKT.bietet()) vonAllein(false);
       }
       neu();
       return K;
@@ -730,6 +740,8 @@ export const IDDING = (() => {
   // (and while somebody writes its plan: what stands of it so far, or what was built before)
   const direkt = () => !!S.denkt && IDDIREKT.laeuft(), // (then it is said below, with how far it is)
     entsteht = () => (S.halb ? S.halb.el : S.denkt && S.B && !S.B.muster ? S.elB : null);
+  // (Claude can be asked, and was not yet: nothing has been made of it)
+  const nochNichts = () => S.art === 'raum' && !S.K && !S.R3 && !S.raum && !S.B && IDDIREKT.bietet();
   const baufeld = ({ el, knopf }) =>
     entsteht() ? el('div', { class: 'gp-id-stueck gebaut' }, entsteht())
     : S.bau === 'da'
@@ -778,7 +790,7 @@ export const IDDING = (() => {
     if (ki && (IDKI.offen() || IDDIREKT.offen())) return [kopf, ki];
     return [
       kopf,
-      raum && raumfeld({ el, knopf }),
+      raum && (nochNichts() ? el('div', { class: 'gp-id-stueck wird' }, ausgeschnitten(IDWERK.lauf(S.I).bild.c, S.M, 360)) : raumfeld({ el, knopf })), // prettier-ignore
       bau && baufeld({ el, knopf }),
       IDDIREKT.sagt({ el, knopf }),
       // (what understands the picture makes exactly this thing: right below what the planner could make of it alone)
