@@ -15,7 +15,7 @@ const waende = (d, o, paket = null) => {
   const P = d.grundriss,
     lang = [0, 1].map(i => Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1])),
     oben = i => (i % 2 ? [[0, d.traufe], [lang[1] / 2, d.first], [lang[1], d.traufe]] : [[0, d.traufe], [lang[0], d.traufe]]); // prettier-ignore
-  return WANDPLAN.plan({ P, boden: () => 0, z0: 0, oben, traufe: d.traufe, look: BAULOOK.von(d, o), paket, attika: 0 }); // prettier-ignore
+  return WANDPLAN.plan({ P, boden: () => 0, z0: 0, oben, traufe: d.traufe, look: BAULOOK.von(d, o), paket, attika: 0, tueren: d.tueren }); // prettier-ignore
 };
 const summe = L => createHash('sha1').update(JSON.stringify(L, (k, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v))).digest('hex').slice(0, 16); // prettier-ignore
 
@@ -144,6 +144,28 @@ test('beside its door there is a window wherever the wall has room for one, clea
   }
   assert.ok(neben > 100, String(neben));
   assert.equal(leer, 0, `${leer} of ${neben} are blank`);
+});
+
+test('the door that step 3 shows on the photo is the one of the 3D garden, and the hut is the same with it', () => {
+  const r = v => Math.round(v * 100) / 100;
+  let glas = 0;
+  for (let i = 0; i < 150; i++) {
+    const d = laube(i, { grundriss: kasten(7.3 * (i % 13), 9.1 * Math.floor(i / 13), 2.6 + (i % 23) * 0.33, 2.5 + (i % 7) * 0.45) }), // prettier-ignore
+      A = waende(d),
+      q = A.O.find(o => o.art !== 'fenster'),
+      w = A.W[q.wand],
+      [x, y] = [0, 1].map(k => r(w.a[k] + (w.d[k] * (q.t0 + q.t1)) / 2)),
+      B = waende({ ...d, tueren: [{ x, y, art: q.art, geschaetzt: true }] }),
+      zeig = E => E.O.map(o => [o.wand, o.art, o.licht, ...[o.t0, o.t1, o.z0, o.z1].map(v => Math.round(v * 20) / 20)].join(' ')).sort(); // prettier-ignore
+    assert.equal(B.O.length, A.O.length, `${i}: ${zeig(A)} and with its door ${zeig(B)}`);
+    A.O.forEach((o, k) => {
+      const p = B.O[k];
+      assert.ok(p.art === o.art && p.wand === o.wand && Math.abs(p.t0 - o.t0) + Math.abs(p.t1 - o.t1) + Math.abs(p.z1 - o.z1) < 0.04, `${i}: ${zeig(A)} and with its door ${zeig(B)}`); // prettier-ignore
+    });
+    assert.equal(B.haustuer, A.haustuer);
+    glas += q.art === 'terrasse';
+  }
+  assert.ok(glas > 20, `${glas} of glass`);
 });
 
 test('its door opens where there is room, never against the hedge, and rather into the sun', () => {
