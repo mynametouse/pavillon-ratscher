@@ -6,15 +6,17 @@
 // away there is built again here.
 // Where one comes in, where a way or a drive leaves the garden, an open gate stands in the gap (grund/bau/bau_linie_tor.js): one for a passage, in the fence rather than in the hedge.
 //   LINIEN.dinge     Map(id → group), userData { id, typ }        LINIEN.umgebung   the neighbours'        LINIEN.zaun(f) / .zaunWeg(f)   a fence of the list stands / is gone
-//   LINIEN.tore()    the open gates: [{ id, art, p, q: its posts, fluegel: [{ von, bis, … }] … }]
+//   LINIEN.tore()    the open gates: [{ id, art, p, q: its posts, fluegel: [{ von, bis, … }] … }]; a walker stops at the leaf, the plan draws it with the arc it swings along
 import * as THREE from 'three';
 import { scene } from '../../core/head.js';
 import { markDirty } from '../../core/assets.js';
 import { COL } from '../../core/geo.js';
 import { rebuildGrids } from '../../game/walkable.js';
+import { SITEPLAN } from '../../world/siteplan.js';
 import { LAUBJAHR } from '../../garden/laub_jahr.js';
 import { FENCES } from '../../garden/fences.js';
 import { BAUFEST } from '../bau/bau_fest.js';
+import { BAULINIETOR } from '../bau/bau_linie_tor.js';
 import { DURCHGANG } from './durchgang.js';
 import { GELAENDE } from './gelaende.js';
 import { HAEUSER } from './haeuser.js';
@@ -31,25 +33,35 @@ export const LINIEN = (() => {
     boden = q => GELAENDE.hoehe(q[0], q[1]);
   scene.add(B.gruppe);
   S.fertig().then(() => markDirty(true));
-  // what stops a walker: the pieces that stand
+  // what stops a walker: the pieces that stand, the leaf of an open gate in them
   const halt = (d, dick, was) => B.stuecke(d).flatMap(L => HAUSREIN.mauer(L, dick, boden, d.hoehe || 1.2, was));
   const staebe = new Map(), // id → its colliders
     tore = new Map(), // id → the gates it was built with
-    toreVon = d => JSON.stringify(B.tore(d).map(g => [g.p, g.q, g.fluegel.map(f => f.bis)])),
-    haelt = d =>
-      staebe.set(d.id, HAUSREIN.tausche(COL, staebe.get(d.id), d.typ === 'hecke' ? halt(d, (d.breite || 0.8) * 0.7, 'hecke') : halt(d, 0.12, 'fence'))); // prettier-ignore
+    wie = T => JSON.stringify(T.map(g => [g.p, g.q, g.fluegel.map(f => f.bis)])),
+    toreVon = d => wie(B.tore(d)),
+    haelt = d => {
+      const T = B.tore(d),
+        L = d.typ === 'hecke' ? halt(d, (d.breite || 0.8) * 0.7, 'hecke') : halt(d, 0.12, 'fence');
+      tore.set(d.id, wie(T));
+      staebe.set(d.id, HAUSREIN.tausche(COL, staebe.get(d.id), [...L, ...HAUSREIN.fluegel(T, boden)]));
+    };
   for (const d of rest.bestand)
     if (d.typ === 'hecke') {
       haelt(d);
-      tore.set(d.id, toreVon(d));
       DURCHGANG.dazu(d, () => bau(d), () => toreVon(d)); // prettier-ignore
     }
   for (const d of (P.umgebung && P.umgebung.linien) || [])
     if (d.typ === 'hecke') COL.push(...halt(d, (d.breite || 0.8) * 0.7, 'hecke'));
     else if (d.typ === 'zaun') COL.push(...halt(d, 0.12, 'fence'));
+  let offen = null; // all open gates, until something is built again or the draft has other ways and beds
+  const alleTore = () => {
+    if (!offen || offen.stand !== DURCHGANG.stand)
+      offen = { stand: DURCHGANG.stand, L: [...[...alle.values()].filter(d => d.typ !== 'mauer').flatMap(B.tore), ...HAEUSER.tore()] }; // prettier-ignore
+    return offen.L;
+  };
   function bau(d) {
+    offen = null;
     B.neu(d.id, d);
-    tore.set(d.id, toreVon(d));
     haelt(d);
     rebuildGrids();
     markDirty(true);
@@ -71,6 +83,7 @@ export const LINIEN = (() => {
   function zaun(f, form) {
     const d = ding(f);
     alle.set(f.id, d);
+    offen = null;
     if (form) return void B.neu(f.id, d);
     bau(d);
     DURCHGANG.dazu(d, () => bau(d), () => toreVon(d)); // prettier-ignore
@@ -79,6 +92,7 @@ export const LINIEN = (() => {
   function zaunWeg(f) {
     alle.delete(f.id);
     B.neu(f.id, null);
+    offen = null;
     staebe.set(f.id, HAUSREIN.tausche(COL, staebe.get(f.id), []));
     DURCHGANG.weg(f.id);
     hecken();
@@ -92,6 +106,17 @@ export const LINIEN = (() => {
   };
   jahr(LAUBJAHR.tag());
   LAUBJAHR.folge(jahr);
-  return { dinge: B.dinge, umgebung: B.umgebung, neu: B.neu, zaun, zaunWeg, tore: () => [...alle.values()].flatMap(B.tore) }; // prettier-ignore
+  // on the plan from above
+  SITEPLAN.hooks.push({
+    draw: pr =>
+      alleTore()
+        .flatMap(BAULINIETOR.plan)
+        .map(([a, b, ...bogen]) => {
+          const zug = P => P.map(q => pr(q[0], q[1], 0.05).map(v => v.toFixed(1)).join(' ')).join('L'); // prettier-ignore
+          return `<path class="fence tor" style="stroke-width:1.1;stroke-dasharray:none" d="M${zug([b, ...bogen])}"/><path class="fence wood tor" d="M${zug([a, b])}"/>`;
+        })
+        .join(''),
+  });
+  return { dinge: B.dinge, umgebung: B.umgebung, neu: B.neu, zaun, zaunWeg, tore: alleTore };
 })();
 window.LINIEN = LINIEN;
