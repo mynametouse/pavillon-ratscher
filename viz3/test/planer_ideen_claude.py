@@ -24,11 +24,14 @@ class Claude(http.server.BaseHTTPRequestHandler):
     def do_OPTIONS(self): self.kopf()
     def nein(self, code, art, satz): self.kopf(code=code); self.wfile.write(json.dumps({'type': 'error', 'error': {'type': art, 'message': satz}}).encode())
     def do_GET(self):
+        # (the library of rebuilt things behind the same door is another test's: planer_ideen_regal.py)
+        if self.path.startswith('/api/ding'): self.kopf(code=503); return self.wfile.write(b'{"ok":false,"grund":"zu"}')
         self.RUFE.append(('GET', self.path, dict(self.headers), ''))
         if self.path.startswith('/api/nachbau'): self.kopf(); return self.wfile.write(json.dumps({'ok': True, 'rest': self.REST[0]} if self.REST[0] else {'ok': False, 'grund': self.GRUND[0]}).encode())
         if self.headers.get('x-api-key') != KEY: return self.nein(401, 'authentication_error', 'invalid x-api-key')
         self.kopf(); self.wfile.write(b'{"type":"model","id":"claude-sonnet-5-6"}')
     def do_POST(self):
+        if self.path.startswith('/api/ding'): return self.do_GET()
         b = self.rfile.read(int(self.headers.get('content-length') or 0)).decode(); self.RUFE.append(('POST', self.path, dict(self.headers), b)); w = self.WIE
         if 'code' in w: return self.nein(w['code'], w['art'], w['satz'])
         if self.path.startswith('/api/nachbau'): self.REST[0] -= 1
@@ -141,7 +144,7 @@ with lib.browser() as b:
         ding(pg); pg.wait_for_selector('#gpideen [data-id=dilos]'); ck('near the end of the day’s share it is said how often', len(fragen()) == 4 and 'Heute noch 1 Mal' in text(pg), text(pg))
         spiele(text=WAGEN); pg.click('#gpideen [data-id=dilos]'); pg.wait_for_function("IDEEN.ding.S.bau === 'da' && !IDEEN.ding.S.denkt"); ck('the last one', len(fragen()) == 5)
         tippe(pg, (.3, .5)); SAGT(pg, 'Mehr Nachbauten gehen heute nicht'); pg.wait_for_timeout(500); bild(pg, '33-verbraucht'); ck('used up: it says so, and one’s own chat is offered', len(fragen()) == 5 and pg.locator('#gpideen [data-id=dilos]').count() == 0 and pg.locator('#gpideen [data-id=kiauf]').count() == 1)
-        ck('nobody else was asked', all(u.startswith(DORT + '/api/nachbau') for u in fremd()), [u for u in fremd() if not u.startswith(DORT)][:3]); pg.context.close()
+        ck('nobody else was asked', all(u.startswith((DORT + '/api/nachbau', DORT + '/api/ding')) for u in fremd()), [u for u in fremd() if not u.startswith(DORT)][:3]); pg.context.close()
         # (Falko, 1.1.2027, 17:54: the button was gone, and nothing said why) the door does not answer: that is said, and asked again
         Claude.REST[0] = 0; Claude.GRUND[0] = 'zu'; pg = seite(b, offen=False, vorher=f"window.PLANER_NACHBAU = () => '{DORT}/api/nachbau?id=aaaaaaaaaaaaaaaaaaaaaaaa';"); pg.evaluate('IDEEN.zeige(true)'); ding(pg); SAGT(pg, 'geht gerade nicht'); bild(pg, '34-zu'); ck('the door is shut: it says so, with a button to ask again', pg.locator('#gpideen [data-id=dinoch]').count() == 1 and pg.locator('#gpideen [data-id=kiauf]').count() == 1, text(pg))
         Claude.REST[0] = 3; Claude.GRUND[0] = 'heute'; pg.click('#gpideen [data-id=dinoch]'); pg.wait_for_selector('#gpideen [data-id=dilos]'); ck('… and then it is there', 'geht gerade nicht' not in text(pg)); pg.context.close()

@@ -78,7 +78,10 @@ with lib.browser() as b:
     if 'tuer' in TEILE:
         PLAN = open(os.path.join(lib.ROOT, 'viz3/extra/planer-ideen-ki/antworten/strandkorb.json'), encoding='utf8').read(); RUFE = []; NR = 'a' * 24
         def dort(r):
-            q = r.request; RUFE.append((q.method, q.url, q.post_data or '')); k = {'access-control-allow-origin': '*', 'content-type': 'application/json'}
+            q = r.request; k = {'access-control-allow-origin': '*', 'content-type': 'application/json'}
+            # (behind the same door lies the library of rebuilt things, docs/planer/ideen-regal.md: here it has one, and takes none)
+            if '/api/ding' in q.url: return r.fulfill(headers=k, body=json.dumps({'ok': True, 'L': [['kn0rb', 'Alter Strandkorb', 'dinge/sitzen', 'strandkorb', 1.3, 1.62, 1.26, 'c8b48a', -28, 13, 600, 1400, 'de', 'k1']]} if q.url.endswith('/api/dinge') else {'ok': True, 'P': {'kn0rb': {'plan': PLAN, 'view': {'turn': -28, 'tilt': 13}}}} if 'nr=kn0rb' in q.url else {'ok': False, 'grund': 'zu'}))
+            RUFE.append((q.method, q.url, q.post_data or ''))
             if q.method == 'GET': return r.fulfill(headers=k, body=json.dumps({'ok': True, 'rest': 60}))
             L = [{'type': 'message_start', 'message': {'usage': {'input_tokens': 4200, 'output_tokens': 1}}}, {'type': 'content_block_delta', 'index': 0, 'delta': {'type': 'text_delta', 'text': PLAN}}, {'type': 'message_delta', 'delta': {'stop_reason': 'end_turn'}, 'usage': {'output_tokens': 5000}}, {'type': 'message_stop'}]
             r.fulfill(headers={**k, 'content-type': 'text/event-stream'}, body=''.join(f'event: {e["type"]}\ndata: {json.dumps(e)}\n\n' for e in L))
@@ -101,7 +104,7 @@ with lib.browser() as b:
         for _ in range(3):
             k = pg.locator('#gpideen [data-id=dhin]')
             if k.count() and E('GBAU.state.items.length') == n: k.first.click(); bis(f'GBAU.state.items.length > {n}', 6)
-        ck('and it stands in his garden', E('GBAU.state.items.length') > n); steps(8); pg.wait_for_timeout(900); steps(3); bild('11-steht'); W = [u for u in fremd() if not re.match(r'https://(gartenprobe\.pages\.dev/api/nachbau\?id=|fonts\.(googleapis|gstatic)\.com/)', u)]; ck('nobody else was asked', not W, W[:3]) # (the page's letters come from Google as ever)
+        ck('and it stands in his garden', E('GBAU.state.items.length') > n); steps(8); pg.wait_for_timeout(900); steps(3); bild('11-steht'); W = [u for u in fremd() if not re.match(r'https://(gartenprobe\.pages\.dev/api/(nachbau\?id=|dinge?(\?|$))|fonts\.(googleapis|gstatic)\.com/)', u)]; ck('nobody else was asked', not W, W[:3]) # (the page's letters come from Google as ever)
         # F20 (Falko, 1.1.2027, 13:17: „wenn ich nach dem Erstellen … ein weiteres 3D-Objekt erstellen will, hat das nicht geklappt, weil dann immer nur das vorherige 3D-Objekt angezeigt wird“)
         NR = E('GBAU.state.items.slice(-1)[0].id'); ERST = 'IDEEN.U.seite === "liste" && !!document.querySelector("#gpideen [data-id=waehle]")'
         q = J("[...document.querySelectorAll('#gpideen .gp-id-tu button, #gpideen .gg-kopf-d button')].map(b => [b.dataset.id, b.innerText.trim(), (r => !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('[data-id]'))(b.getBoundingClientRect())])"); bild('11-naechstes')
@@ -139,6 +142,8 @@ with lib.browser() as b:
         E(f"GG.waehle('bau', {NR}); 0"); steps(4); q = J("[...document.querySelectorAll('.gb-chips [data-mal]')].map(b => [b.innerText.trim(), b.getBoundingClientRect().width > 0])"); ck('its properties have smaller and larger in sight at once', [b[0] for b in q] == ['−', '+', '½', '2 ×'] and all(b[1] for b in q), q); bild('15-eigenschaften')
         pg.click('.gb-chips [data-mal="2"]'); k5 = K(); ck('a click on „2 ×“: twice as large', all(nah(v, 2, .02) for v in mal(k0, k5)) and nah(k5['hoch'] / k0['hoch'], 2, .02), mal(k0, k5)); E('GBAU.undo(); 0')
         q = J(f"(i => [GBAU.lim(i), GBAU.eigenMass(i)])({{ typ: 'ding', o: {{ w: .6, d: .6, h: .9, moebel: [{{ d: 'laterne', x: 0, y: 0, az: 90 }}] }} }})"); ck('a thing of the catalogue is as large as it is sold: no handle that does nothing', q[1] is None and all(a == b for a, b in q[0].values()), q)
+        E("IDEEN.zeige(false); GG.bibliothek.suche('strandkorb'); 0"); KARTE = "[...document.querySelectorAll('#ggbib .gg-card')].find(k => k.querySelector('b').textContent === 'Alter Strandkorb')"; da = bis(f"{KARTE}?.querySelector('.gg-da')?.textContent === 'nachgebaut' && {KARTE}.scrollIntoView({{ block: 'center' }}) === undefined", 20) and bis(f"{KARTE}?.querySelector('.gg-bild img')?.src.startsWith('blob:')", 60); steps(2); bild('11b-regal')
+        ck('what others have had built stands in his library, too, among its kind and with a picture', da); E(f"{KARTE}.click()"); ck('… one click, and he has it in his hand', bis("GG.armiert && GG.armiert.art === 'moebel' && GG.armiert.id.endsWith('-kn0rb')", 10)); E("GG.arm(null); GG.bibliothek.suche(''); 0"); steps(2)
 
     if 'quellen' in TEILE:
         # (the planner's folder of the website lies beside this garden and asks Pinterest for it: pinnwand.html)

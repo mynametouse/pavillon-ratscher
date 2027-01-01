@@ -77,6 +77,7 @@ export const GGORD = (() => {
     stamm: ['dinge', 'wege'],
     versorgung: ['technik', 'bauten', 'wege'],
     bestand: ['heute'],
+    nachgebaut: ['bauten', 'wege', 'dinge', 'technik'], // planer: grund/ideen/id_regal.js
   };
   // asked for by the name of a shelf handed in (GG.bibliothek.zeige): the group to open, and for things whether outside or inside
   const ZIEL = {
@@ -126,6 +127,7 @@ export const GGORD = (() => {
       tiere: 'Für Tiere',
       spiel: 'Spiel und Spaß',
       geraet: 'Haus und Werkzeug',
+      fahrzeuge: 'Fahrzeuge', // (only what somebody has had built after a picture: grund/ideen/regal_ort.js)
     },
     technik: {
       strom: 'Strom',
@@ -284,6 +286,8 @@ export const GGORD = (() => {
     const r = e.regal,
       id = String(e.id),
       k = kern(id);
+    // (planer: what was built after a picture says itself where it stands, grund/ideen/regal_ort.js)
+    if (e.stelle) return stelle(e.stelle);
     // a ready-made corner stays a corner, wherever it was handed in
     if (r === 'bach' && /^v:/.test(id)) return { fach: 'ecken', gruppe: 'Am Bach', rang: 90 };
     if (r === 'ideen') return { fach: 'gaerten', gruppe: e.gruppe || '', rang: 0 };
