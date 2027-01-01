@@ -99,3 +99,5 @@ Kein Test fragt das echte Claude, und kein Schlüssel in den Tests ist echt.
 
 Mit dem echten Dienst noch nichts: Das kostet Geld und braucht einen Schlüssel. Erst der erste echte Aufruf zeigt, wie viele Token das Nachdenken wirklich braucht, wie lange es dauert und ob die
 Seite die Zeilen `retry-after` und `x-should-retry` lesen darf (wenn nicht, wartet sie wie die Programme von Anthropic).
+
+**V71 online seit 01.01.2027, 12:51** (7ced23d2e): Prüfpaket 53131651312, Prüfen 53131651340, Feature 53128799551 53131651260 53132735463.

@@ -10,6 +10,23 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
 
+## F20 · 1.1.2027, 13:17 · Dinge aus Bildern: Größe, nächstes Bild, und Bilder direkt im Planer finden
+
+> „Also ich habe gerade was hineingezogen in 3D, das ist auch, also das Objekt, in dem Fall war es eine Orangerie mit transparenten Fenstern und offenen Türen, wurde auch ganz gut in 3D umgesetzt. Was nicht gut geklappt hat, ist die Größe zu verändern. Also auch wenn ich die Größe dann im Planer verändert habe, also in der Vogelperspektive zum Beispiel, bleibt die Größe des eigentlichen 3D-Objekts immer gleich. Also weder kleiner noch größer ziehen hat irgendeinen Effekt gehabt. Und wenn ich nach dem Erstellen eines 3D-Objekts ein weiteres Bild hochladen will, beziehungsweise ein weiteres 3D-Objekt erstellen will, hat das nicht geklappt, weil dann immer nur das vorherige 3D-Objekt angezeigt wird, beziehungsweise das Foto davon. Also ich kann nirgendwo dann mehr anklicken, ein weiteres 3D-Objekt hinzufügen. Außerdem, was noch gar nicht funktioniert, ist die Integration von Pinterest oder Instagram an der Stelle. Also ich würde natürlich gern direkt auf mein Instagram- oder Pinterest-Board zugreifen können, um dann auszuwählen, oder zumindest innerhalb des Planers dann die Google-Bildsuche aktivieren, um da eben interessante Bilder zu finden, die ich vielleicht auch gespeichert habe, die ich dann in 3D-Objekte verwandeln will. Also das muss flüssiger gehen, als dass ich es erst irgendwo zwischenspeichern muss oder aus einem Browserfenster in dieses Browserfenster zu ziehen, um ein 3D-Objekt zu entwickeln. Also da gibt es noch ein bisschen was zu tun, prüft das bitte.“
+
+**Wer was macht:**
+- **Straßen-Chat, sofort:** die Größe eines gebauten Dings (Plan und 3D), ein Knopf für das nächste Bild, der Weg eines fremden Bildes in den Planer (unser Dienst holt es, damit der Browser es lesen darf), Pinterest mit dem eigenen Namen, und ein Bild aus einem anderen Fenster holen (`getDisplayMedia`), das geht auch mit Instagram, geheimen Pinnwänden und Googles Bildsuche.
+- **Planer-Chat, wenn Platz ist:** eine eigene Bildsuche als Modul für sich, `viz3/src/grund/ideen/id_suche.js`: `await IDSUCHE.suche(wort, { seite })` → `[{ klein, gross, b, h, titel, von, lizenz, url }]`, aus freien Sammlungen ohne Schlüssel (Openverse, Wikimedia Commons), deutsche Wörter auch auf Englisch gefragt, Gebäude und Dinge vor Landschaften. Ohne Oberfläche; die setze ich ein. Bitte mit Messung: 30 Wörter aus dem Garten, wie viele der ersten zwanzig Bilder taugen.
+- **Nicht möglich:** Instagram gibt gespeicherte Beiträge an kein anderes Programm heraus. Googles Bildsuche für andere Seiten ist seit heute abgeschaltet (Custom Search JSON API, 1.1.2027).
+
+## F19 · 1.1.2027, 10:35 bis 10:46 · Dinge aus Bildern: genau dieses, mit Claude im Hintergrund
+
+> „schau mal, das ergebnis dieser gartensauna die ich hineingezogen haben um die in 3d darzustellen ist sehr serh schlecht“ · „Mir geht es darum dass es im Planer richtig nachgebaut wird als Feature !“
+
+**Entschieden (angeklickt):** „Ja, für mich und die Tester“. Der Planer fragt beim Antippen Claude im Hintergrund und baut danach, mit fester Obergrenze. Rund 10 Cent je Ding aus Falkos API-Guthaben; das Bild geht dafür an Anthropic, und das steht dort, wo man tippt.
+
+**Wer was macht:** Dienst, Obergrenzen, Datenschutz und Einbau macht der Straßen-Chat (Grundlage: `planer/ideen-claude`). Der Planer-Chat verbessert das Ausschneiden.
+
 ## F18 · 31.12.2026, 20:30 bis 22:57 · Produktfilm, und der Ladebildschirm aus echten Aufnahmen
 
 > 20:30: „Sorry aber das Lade Video ist nicht gerade aufschlussreich . Wieso sollte da ein Maulwurf vorkommen und warum zeigt du nicht die AdressEingabe und suche des Gartengrundstücks mit Pflanzen und Gebäude Grenz Erhellung und anschließender 3d Generierungen und dann autom Gestaltung aus Vorlagen ganzer Gärten und also die anderen tollen Features ? …“
