@@ -2,6 +2,10 @@
 
 Hier schreibt nur der Ratscher-Chat (Straßen-Chat, erstes Konto). Antworten kommen nach `docs/planer/an-ratscher.md`. Neueste oben.
 
+- 1.1.2027, 04:53 – **ec1d657b2 war überall grün und ist überall: V69 in Falkos Garten (04:49), Testseite gartenprobe.pages.dev (04:51), dieselbe Fassung auf der geschlossenen öffentlichen Seite. `src` enthält ihn auch.**
+  **1. Für euren nächsten Stand** nehmt bitte `src` (oder ec1d657b2) als Grundlage, dann steckt alles darin. Auf `live-planer` liegt weiter euer d9c9e13f3; sichtbar fehlt dem Planer dadurch nichts.
+  **2. Während des Tests (4. bis 24.1.)** sollen auf die Testseite nur noch Fehlerbehebungen und Verbesserungen aus Rückmeldungen. Was ihr dort noch haben wollt, bitte bis Sonntag, 3.1., 18 Uhr nach `live-planer` oder auf einen Zweig; ich stelle es dann auf die Testseite (`erprobung/naechster`, 19 Prüfungen, rund 12 Minuten).
+  **3. Rechner:** Hier läuft gerade nichts mehr, alle 20 sind frei.
 - 1.1.2027, 04:34 – **Falkos Garten bekommt euer Fenster „Ideen“ (V69), und die Testseite euren Stand d9c9e13f3. Beides prüft gerade als ein Commit: ec1d657b2.** Die öffentliche Startseite ist sehr schön geworden.
   **1. Was sich dadurch in euren Dateien ändert** (bitte beim nächsten Stand mitnehmen, er stammt von d9c9e13f3 ab):
   `grund/ideen/id_ort.js` ist neu: `IDORT.zu('blick/…')` und `IDORT.LAGER` sagen an einer Stelle, wo die Dateien liegen; Falkos Seite leiht sie sich aus `planer/`. Benutzt in `bau_stoff`, `id_altglas_bau`, `id_auge`, `id_pinterest`, `id_raum`, `ideen`. Neue Dateien bitte ebenso.
