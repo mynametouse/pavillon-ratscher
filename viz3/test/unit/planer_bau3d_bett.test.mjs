@@ -1,7 +1,9 @@
 // planer bau3d: the bed of a brook in a land that somebody else draws (src/grund/bau/bau_bett.js) – what is drawn is what one stands on, no cracks, water between bed and bank
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { GRUND } from '../../src/grund/grund_schema.js';
 import { GELAENDEREIN } from '../../src/grund/welt/gelaende_rein.js';
 import { BAUBETT } from '../../src/grund/bau/bau_bett.js';
@@ -124,6 +126,14 @@ test('the examples stay light', () => {
     assert.ok(N.ix.length / 3 < 110000, b + ': ' + N.ix.length / 3);
     assert.ok(ms < 900, b + ': ' + ms);
   }
+});
+test('a garden by a lake as large as the one that stood still for seven seconds: its ground is as light as that of the others', () => {
+  const ort = { cwd: fileURLToPath(new URL('../../../tools/planer', import.meta.url)), maxBuffer: 1 << 26 },
+    p = GRUND.lies(execFileSync('python3', ['-c', 'import json, tempo_dorf; print(json.dumps(tempo_dorf.see()))'], ort).toString()).paket, // prettier-ignore
+    N = BAUBETT.netz(GELAENDEREIN.netz(GRUND.hoehe(p), 240, 1.5), p);
+  assert.ok(BAUBODEN.laeufe(BAUBODEN.ganz(p), N.roh).T[0].P.length > 1500, 'a long bank');
+  assert.ok(N.hoehe(100, 0) < N.roh(100, 0) - 0.5, 'a lake');
+  assert.ok(N.ix.length / 3 < 110000, N.ix.length / 3 + ' triangles');
 });
 
 const rund = (r, n = 40) => Array.from({ length: n }, (_, i) => [r * Math.cos((2 * Math.PI * i) / n), r * Math.sin((2 * Math.PI * i) / n)]), // prettier-ignore

@@ -13,12 +13,12 @@
 // A house somebody corrected (geaendert) or drew stays as it is; one that was taken away does not come back.
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUND } from '../grund_schema.js';
-import { LAND } from '../karte/laender.js';
 import { OBERFLAECHE } from '../karte/oberflaeche.js';
 import { SCHREBERHAUS } from '../karte/schreber_haus.js';
 import { DACHHOCH } from './dachhoch.js';
 import { DACHLICHT } from './dachlicht.js';
 import { DACHPROBE } from './dachprobe.js';
+import { DIENSTLAGER } from './dienstlager.js';
 import { VORAB } from './frisch_vorab.js';
 import { HAEUSER } from './haeuser.js';
 import { MISCH } from './misch.js';
@@ -28,8 +28,6 @@ import { PASSEND } from './passend.js';
 import { STUECK } from './stueck.js';
 export const FRISCH = (() => {
   const FORM = ['grundriss', 'loecher', 'traufe', 'first', 'dach', 'az', 'flaechen', 'quelle', 'sicher', 'hoeheGeschaetzt', 'dachGeschaetzt'], // prettier-ignore
-    WEIT = 150, // metres from the middle: farther nobody asks for heights
-    FEIN = 45, // … and around the border, where they come in cells of 25 cm (Saxony: the whole would weigh 2 MB, 0.5 MB in cells of 1 m)
     GEDULD = 1500, // ms the official roofs wait for them, once they are there themselves
     flach = h => ({ umriss: h.grundriss, loecher: h.loecher }),
     { offen, alle, noetig, frage, voraus } = VORAB;
@@ -94,12 +92,8 @@ export const FRISCH = (() => {
   const tausche = (p, fuer) => ({ ...p, bestand: p.bestand.flatMap(fuer), umgebung: { ...p.umgebung, haeuser: ((p.umgebung && p.umgebung.haeuser) || []).flatMap(fuer) } }); // prettier-ignore
 
   // the heights somebody measured from the air, as far as houses are shown, R of OBERFLAECHE.hole. null: nobody gives them away there, or they did not come
-  function messung({ ort, grenze, umgebung }, holen, signal) {
-    const q = OBERFLAECHE.fuer(ort.bundesland || LAND.bei(ort.lon, ort.lat, 0.05)[0]),
-      weit = Math.max(0, ...(grenze || []).map(p => Math.hypot(...p))),
-      r = Math.min(WEIT, (umgebung && umgebung.radius) || 120, q && q.m < 1 ? weit + FEIN : Infinity);
-    return OBERFLAECHE.hole({ ort, kasten: [-r, -r, r, r] }, { holen: (u, o) => holen(u, { ...o, signal }) }).catch(() => null); // prettier-ignore
-  }
+  // (too late for this time, they are kept for the next: dienstlager.js)
+  const messung = (paket, holen) => OBERFLAECHE.hole(VORAB.hoehen(paket), { holen: DIENSTLAGER.ueber(holen) }).catch(() => null); // prettier-ignore
   const vonOben = R => ({ ...OBERFLAECHE.quelle(R.land), was: 'Häuser und Dächer' });
 
   // the houses nobody measured look as the photo, the heights measured from the air and their street tell
@@ -139,7 +133,7 @@ export const FRISCH = (() => {
       // (what comes too late or not at all is not there)
       bis = was => Promise.race([was, schluss]).catch(() => null),
       bild = bis(foto),
-      hoehen = bis(messung(paket, netz.holen || ((u, o) => fetch(u, o)), stopp.signal));
+      hoehen = bis(messung(paket, netz.holen));
     try {
       const r = await frage(paket, NETZ.mach({ ...netz, abbruch: stopp.signal })).catch(() => ({ haeuser: [] })),
         amtlich = PASSEND.huetten(r.haeuser),

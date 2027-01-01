@@ -322,6 +322,8 @@ Die echten Dächer (LoD2, 2 bis 5 MB) dürfen nicht gespeichert werden und komme
 
 Nachgemessen mit dem echten Dienst (Weimar, 28.12.2026, 3,8 MB in fünf Dateien): Schritt 3 stand nach 2,3 s, die Dateien waren 8,2 s nach dem Klick da. Im Garten kamen alle fünf aus dem Browser, in 0,00 bis 0,02 s statt 2,9 bis 3,6 s. Prüfung: `planer_karte_dachform`.
 
+Seit 1.1.2027 kommen mit ihnen das Luftbild des Umlands und die gemessenen Höhen, 1 MB. Deren Dienste lassen den Browser nichts behalten, darum liegen sie in einem eigenen Lager (`daten/dienstlager.js`), auch für das nächste Öffnen: `docs/planer/tempo.md`, „Vom Klick bis zum ersten Bild“.
+
 ## Steckbrief: alles Bekannte auf einem Blatt
 
 Was Ämter, Karten und Gesetze über das Grundstück sagen, steht im Planer an vielen Stellen. `karte/steckbrief.js` `STECKBRIEF` sammelt es zu Zeilen, ohne Seite und ohne eigene Anfragen; der gedruckte Gartenplan setzt sie (`welt/papier_ort.js`, Blatt „Das Grundstück“).
