@@ -84,7 +84,7 @@ export const ENTWURF = (() => {
     const haupt = eigen.find(e => e.haupt),
       // (… and an allotment that does not feed anybody better than one that does: a third is what the law asks for)
       soll = W.schreber && Math.abs(GBFORM.inhalt(L.site.boundary)) / 3,
-      rang = D => D.guete.punkte - (haupt && !D.raum['ecke-' + haupt.id] ? 4 : 0) - (soll ? 24 * Math.max(0, 1 - ENTPFLANZ.ertrag(D) / soll) : 0); // prettier-ignore
+      rang = D => D.guete.punkte - (haupt && !D.raum['ecke-' + haupt.id] && !(haupt.id === 'teich' && (D.raum.wasser || {}).weiher) ? 4 : 0) - (soll ? 24 * Math.max(0, 1 - ENTPFLANZ.ertrag(D) / soll) : 0); // prettier-ignore
     const probiere = function* (v, i) {
       let D;
       try {
