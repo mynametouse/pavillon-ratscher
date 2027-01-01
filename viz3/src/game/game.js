@@ -159,7 +159,7 @@ function frame0(now) {
       PERF.n++;
     } else if (
       now - MOTION.lastStill >
-      Math.max([33, 45, 60][MOTION.level] || 90, MOTION.stillMs * 2.5, HAEPPCHEN.ruht())
+      Math.max([33, 45, 60][MOTION.level] || 90, MOTION.stillMs * 2.5, HAEPPCHEN.ruht(DIRTY.echt || MOTION.stillDue))
     ) {
       // V17g: figures walking while the view stands still – as often as this graphics card manages moving frames (it was 11 a second at
       // most on every card: Hubert walked in jerks)

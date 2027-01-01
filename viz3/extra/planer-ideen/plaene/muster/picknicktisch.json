@@ -31,7 +31,7 @@
   ]
  },
  "parts": [
-  {"is": "box", "at": [0, 0.731, -0.298], "size": [1.8, 0.038, 0.142], "mat": "platte", "round": 0.004, "repeat": {"n": 5, "step": [0, 0, 0.149]}},
+  {"is": "box", "at": [0, 0.731, -0.298], "size": [1.8, 0.038, 0.142], "mat": "platte", "round": 0.004, "n": "boards", "repeat": {"n": 5, "step": [0, 0, 0.149]}},
   {"is": "box", "at": [0, 0.439, 0.558], "size": [1.8, 0.038, 0.142], "mat": "sitz", "round": 0.004, "mirror": "z"},
   {"is": "box", "at": [0, 0.439, 0.707], "size": [1.8, 0.038, 0.142], "mat": "sitz", "round": 0.004, "mirror": "z"},
   {"is": "group", "use": "bock", "at": [0.6, 0, 0], "mirror": "x", "if": "legs=aslant"},

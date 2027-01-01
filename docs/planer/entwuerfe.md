@@ -122,7 +122,31 @@ Was sich geändert hat:
 | H6 | Der Wassergarten hat weniger Wasser als andere Vorlagen: auf hang800 800 Liter, auf land3000 liegt sein Teich mit Steg neben dem Haus, der große Teich hinter dem Wäldchen | `entwurf_vorlagen.js` `wassergarten`, `entwurf_ausbau.js` | Bei ihm kommt der Teich zuerst, er ist der größte im Regal und liegt vor der Terrasse |
 | H7 | Zwei parallele Wege den Hang hinunter (mediterran, bauerngarten), 29 Wege enden im Gras | `entwurf_plan.js` Wegenetz | Ein Weg in Kehren, der alle Plätze der Reihe nach erreicht |
 
-**Stand 1.1.2027:** H1, H2 und H14 sind erledigt (Vorschlag 1 und 2, Nachträge). H3 zum größten Teil: Gegraben wird unter alten Kronen nur noch, wo sonst gar kein Platz wäre. H5 zur Hälfte: Mauern passen zur Vorlage, Geländer stehen nur, wo die Bauordnung sie verlangt, bei 45 % bleiben es trotzdem viele. Vorschlag 5 erledigt H4, H8 und H9, H6 auf ebenem Grund. Offen sind H7, H10, H12, H15 und das Wasser am Hang (H6, H11).
+**Der Bach am Hang** (Wassergarten und Japanischer Garten, `entwurf_plan.js` `bach`, das Ding dazu `gbau/gb_hangbach.js`, „Bachlauf am Hang“):
+
+- Gesucht wird vom Teich aus bergauf: 24 Richtungen, eine Biegung, höchstens 14 m. Er muss auf 3,6 m frei fallen, mindestens 55 cm und 7 %, nie über eine Mauer. Gewertet werden Länge, Fallhöhe, was man von der Terrasse davon sieht und wie nah er ihr kommt. Abzug gibt es, wo er den Weg von der Terrasse zu einem Platz kreuzt und wo er mitten durch die offene Mitte liefe.
+- Er kommt vor den Wegen an die Reihe: Das Wasser kann nur dort laufen, wo der Hang will, ein Weg kann ausweichen. Neben ihm bleibt ein halber Meter Gras, damit ihn kein Beet verdeckt.
+- Gegraben wird für ihn nichts, er liegt auf dem Hang, wie er ist (`WEICH` in `grund/entwuerfe/entw_hang.js`). Jedes Becken steht waagerecht, die Stufen macht das Gelände.
+- Die Pumpe steht im Teich. Im Fenster des Dings stehen Förderhöhe, Pumpe, Kosten und Strom im Jahr, beides als Schätzung: 10 m kosten rund 1.700 € und 90 € Strom (April bis Oktober, zehn Stunden am Tag, 37 ct/kWh nach [BDEW, Oktober 2026](https://www.bdew.de/media/documents/BDEW_Strompreisanalyse_102026_1.pdf)).
+- Keinen Bach gibt es, wo kleine Kinder spielen, auf ebenem Grund und in Falkos eigenem Garten.
+
+**Grüner Boden unter den Sträuchern** (1.1.2027, Modern und Mediterran)
+
+| | vorher | jetzt |
+|---|---|---|
+| steil / Modern | 169 m² Mulch | 102 m² Bodendecker, 66 m² hohes Gras |
+| steil / Mediterran | 134 m² Mulch | 91 m² Bodendecker, 43 m² hohes Gras |
+| hang / Modern | 83 m² Mulch | 7 m² Bodendecker, 76 m² hohes Gras |
+| hang / Mediterran | 132 m² Mulch | 58 m² Kiesbeet, 7 m² Bodendecker, 67 m² hohes Gras |
+| siedlung / Modern | 105 m² Mulch | 16 m² Bodendecker, 88 m² hohes Gras |
+| siedlung / Mediterran | 113 m² Mulch | 46 m² Kiesbeet, 66 m² hohes Gras |
+
+- Drei neue Bepflanzungen im Katalog (`gbau/gb_pflanzung.js`), auch zum Selbst-Setzen: „Bodendecker Schatten“, „Bodendecker Sonne“, „Kiesbeet“. Gruppen von gut 2 m², damit es ruhig aussieht.
+- Bepflanzt wird, was man sieht: 4 m um Terrasse und Plätze, 1,7 m neben Wegen. Stücke unter 3 m² gehen in das größere daneben auf. Splitt liegt nur, wo der Boden flacher ist als 1 : 5.
+- Jedes Beet endet jetzt an einer Stützmauer und geht dahinter weiter (`ENTWHANG.anMauern`). Vorher hing seine Erde wie ein Tuch über die Mauer, und auf dem Beton waren braune Flecken.
+- Die Arbeitsstunden zählen mit (40 % eines Staudenbeets, Kiesbeet 50 %, geschätzt), die Kosten kommen aus der Stückliste.
+
+**Stand 1.1.2027:** H1, H2, H6, H11, H12 und H14 sind erledigt (Vorschlag 1 und 2, Nachträge, der Bach am Hang, der grüne Boden). H3 zum größten Teil: Gegraben wird unter alten Kronen nur noch, wo sonst gar kein Platz wäre. H5 zur Hälfte: Mauern passen zur Vorlage, Geländer stehen nur, wo die Bauordnung sie verlangt, bei 45 % bleiben es trotzdem viele. Vorschlag 5 erledigt H4, H8 und H9. Offen sind H7, H10, H13, H15, H17 und H18.
 
 **Urteil je Vorlage** (Bilder von schräg oben, aus der Terrassentür und am Hauptstück; Hang: „steil“, hang800-ab25, hang3000-quer20; große Fläche: land3000, hang3000-quer20)
 
@@ -135,10 +159,10 @@ Was sich geändert hat:
 | Selbstversorger | Gut. Beete und Beeren quer zum Hang | **Sehr gut**, die Beete liegen in einer langen Achse. Am Hang geht der Blick auf ein Geländer | Gemüse auf langen schmalen Stufen, die man ohne Geländer bauen darf (H10) |
 | Bauerngarten | Gut. Kräuterspirale und Beete begleiten die Treppe | **Sehr gut**, auch auf 20 % Gefälle (78.900 €). Die Weide mit dem schwarzen Unterstand liegt dort im Blick | Unterstand aus hellem Holz oder mit dem Rücken zum Rand |
 | Rosengarten | Gut. Rosenbogen und Rosenband | **Sehr gut**, seit Bogen und Beete in der Achse der Terrasse liegen | – |
-| Wassergarten | **Schwach.** Kleiner Teich, von unten sieht man nur Treppen | Auf ebenem Grund jetzt **sehr gut**: 66 bis 88 m² Wasser vor der Terrasse, Deck am Abendufer, 98 bis 99 Punkte (30.790 € auf 3.000 m²) | Am Hang ein Bach in Stufen (H11) |
+| Wassergarten | Jetzt **gut**: Ein Bach fällt von Becken zu Becken in den Teich am Deck | Auf ebenem Grund jetzt **sehr gut**: 66 bis 88 m² Wasser vor der Terrasse, Deck am Abendufer, 98 bis 99 Punkte (30.790 € auf 3.000 m²) | |
 | Tafelgarten | **Sehr gut.** Lange Tafel, Pflanzbänder quer zum Hang | Auf Augenhöhe sehr gut, auch auf 20 % Gefälle (58.190 €, 42 m Mauer) | – |
 | Hängemattengarten | Gut | Gut. Die Hängematte ist auf sehr großen Flächen oft weit weg | – |
-| Modern | Klar: Beton und eine Rasenstufe | **Am klarsten von allen:** gerade Achsen bis an die Grenze | Einzelne Beete bleiben braun (H12) |
+| Modern | Jetzt **sehr gut**: Beton, eine Rasenstufe, Lavendel und Katzenminze an der Böschung statt brauner Erde | **Am klarsten von allen:** gerade Achsen bis an die Grenze | Der halbe Meter Rasen zwischen Terrasse und Mauer (H18) |
 | Landhausgarten | Gut. Rosenbogen, Hochbeete | **Sehr überzeugend:** Bogen mit Zaun und Stauden, Küchengarten von Hecken gefasst. Auf 20 % Gefälle 92.700 € | Erdarbeit auf geneigter Fläche |
 | Mediterran | **Sehr gut.** Trockenmauer, Boule, drei Reihen quer zum Hang | In Ordnung, aber eher eine Blumenwiese als der Süden | Reihen aus Lavendel und kleinen Bäumen vor der Terrasse |
 | Japanisch | Gut. Grüne Welle, Wolkenhecke, Teich an der Terrasse | Auf ebenem Grund jetzt **gut**: Der Teich liegt vor der Terrasse, am Ufer Schwertlilien und Seerosen, ein Kiesweg schwingt daran vorbei. Auf 20 % Gefälle schwach | Eine eigene Ecke: Felsen, Ahorn, Kies, Laterne (H13) |
@@ -154,9 +178,11 @@ Was sich geändert hat:
 | H8 | Kein Rahmen an den fernen Grenzen. Das Wäldchen hat 4 bis 5 Bäume auf 300 m², die Obstwiese 3 bis 6 auf 350 bis 620 m² | `entwurf_ausbau.js` `NACH` | Freiwachsende Hecke in Stücken mit Lücken für den weiten Blick, Wäldchen mit gut vier Metern Abstand und Laub darunter, Obstbäume in Reihen entlang der Höhenlinien |
 | H9 | Eine „Weide“ von rund 1.000 m² mit einer Hütte mittendrin, obwohl niemand Tiere halten will | `entwurf_bereiche.js` THEMA, `entwurf_ausbau.js` `weide` | Nur auf Wunsch oder wo die Vorlage davon lebt, die Hütte mit dem Rücken zum Rand |
 | H10 | Gemüse am Hang braucht ein Geländer vor dem Blick | `entwurf_hang.js` | Stufen unter einem Meter Höhe, 2,4 bis 3 m tief, davor ein Pflanzband |
-| H11 | Der Wassergarten am Hang hat Wasser nur an einer Stelle | `entwurf_ecken.js`, `entwurf_ausbau.js` | Quellstein oben, Bach in Stufen neben der Treppe, Teich dort, wo man sitzt |
-| H12 | Flächen „Leeres Beet“ sind von oben braune Platten (Modern, Mediterran) | `entwurf_dinge.js` `PFLANZUNG` | Kies oder Bodendecker statt leerer Erde |
+| H11 | Der Wassergarten am Hang hat Wasser nur an einer Stelle | `entwurf_plan.js` `bach`, `gbau/gb_hangbach.js` | erledigt: Ein Bach kommt oben zwischen Steinen heraus und läuft in Bögen in den Teich, in 16 von 24 geprüften Hanggärten |
+| H12 | Unter den Sträuchern lag in Modern und Mediterran Rindenmulch, 44 bis 169 m² je Garten, von oben braune Platten | `entwurf_pflanzung.js` `D.grund`, `gbau/gb_pflanzung.js` | erledigt: Neben Terrasse, Plätzen und Wegen wachsen Bodendecker, in Mediterran auf ebenem Boden ein Kiesbeet, weiter weg hohes Gras |
 | H13 | Keine fertige Ecke ist japanisch | `entwurf_ecken.js`, Szenen | Trittsteine durch Moos, drei Felsen, Ahorn, Laterne |
 | H14 | Eine Sauna mit Holzofen braucht 5 m zu jedem Gebäude, auf kleinen Eckgrundstücken sind sie nicht da | `gbau` Typ `sauna` | erledigt: Elektro-Ofen zur Wahl (`gbau/gb_sauna.js`), die Vorschläge nehmen ihn, wo die fünf Meter fehlen |
 | H15 | Der Regengarten versickert am Hang wie in der Ebene in einer runden Mulde | `entwurf_plan.js` `mulde` | Flache Mulden quer zum Hang, jede läuft in die nächste über |
 | H16 | „Räder machen den Schäferwagen nicht genehmigungsfrei“ zählte als Einwand gegen den Plan, ist aber nur gut zu wissen | `viz3/planer/naht_klima.py` | erledigt, nur im Planer |
+| H17 | Wo schon ein Teich liegt, gräbt der Wassergarten vier Meter daneben einen zweiten, die anderen Vorlagen übersehen ihn | `entwurf_plan.js` `amWasser`, `SETZE.wasser` | Der Teich von heute ist der Mittelpunkt: Steg, Sitzplatz und Ufersaum an ihn, kein zweiter in seiner Nähe |
+| H18 | Zwischen Terrasse und Stützmauer bleibt ein halber Meter Rasen, den kein Mäher erreicht | `grund/entwuerfe/entw_hang.js` `ebenen` | Der Belag reicht bis an die Mauer, oder der Streifen wird ein Beet |

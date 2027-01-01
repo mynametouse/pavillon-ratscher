@@ -40,6 +40,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBLAGE } from '../gbau/gb_lage.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBSTOSS } from '../gbau/gb_linie_stoss.js'; // natur-linien
+import { GBHANGBACH } from '../gbau/gb_hangbach.js'; // planer-gutachten
 import { GBAU } from '../gbau/gb_modus.js';
 import { GGGRIFFREIN as RN } from './gg_griff_rein.js';
 import { GGGEIST } from './gg_geist.js';
@@ -158,6 +159,7 @@ export const GGZEICHNEN = (() => {
   function neu(typ, punkte, o = {}, x = {}) {
     const T = freiTyp(typ);
     if (!T) return 0;
+    if (T.bergab && KERN.ground) punkte = GBHANGBACH.bergab(punkte, KERN.ground); // planer-gutachten: water runs downhill, whichever way it was drawn
     const r = lege(punkte, T.frei === 'flaeche', x.b ?? (T.breit ? T.breit[1] : 1), GBLAGE.lies(90));
     return r ? GBAU.add(typ, r.x, r.y, { az: r.az, o: Object.assign({}, o, r.o), genau: true }) : 0;
   }

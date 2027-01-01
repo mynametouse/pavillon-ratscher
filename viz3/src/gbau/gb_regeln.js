@@ -23,6 +23,7 @@ import { GBGEL } from './gb_gelaende.js'; // echt-bauen gelaende: what a wall, a
 import { GBSPASS } from './gb_spass.js'; // natur-spass: what a zip line, a trebuchet … asks for
 import { GBBAU } from './gb_bau.js'; // garten-wasser2: wasserplan – brooks as chains, their spring stones
 import { GBLINIE } from './gb_linie.js'; // natur-linien
+import { GBHANGBACH } from './gb_hangbach.js'; // planer-gutachten
 import { GBLAST } from './gb_last.js'; // natur-last
 import { GBLASTHILF } from './gb_last_hilf.js'; // natur-last
 import { KLEINGARTEN } from './gb_kleingarten.js'; // planer-pruefer: a plot in a colony of allotments
@@ -591,6 +592,7 @@ export const GBREGELN = (() => {
             ...(((site && site.trees) || []).some(t => inP([t[0], t[1]], foot)) ? ['einem Baum von heute'] : []),
           ];
         for (const q of GBFLAECHE.rat(ty, B, { schatten: shade, bach: db })) add(it.id, ...q); // natur-flaechen
+        for (const q of GBHANGBACH.rat(ty, B, { bach: db })) add(it.id, ...q); // planer-gutachten: a brook down a slope
         if (ty === 'gemuese') {
           if (shade.length)
             add(

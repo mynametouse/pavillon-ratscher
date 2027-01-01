@@ -129,7 +129,7 @@ export const ENTNAMEN = (() => {
       fern = Math.max(16, (x1 - x0) * 0.45),
       gezeigt = Object.entries(o.zeichen || {}).filter(q => (q[1] || []).length).map(q => T(ZEICHEN[q[0]] || q[0]).toLowerCase()); // prettier-ignore
     for (const f of [...D.flaechen, ...(o.beetnamen ? D.beete || [] : [])]) {
-      if (/^(weg|bestand|rinne)$/.test(f.art) || f.id === 'parterre' || f.basis || f.still || f.klein || f.insel)
+      if (/^(weg|bestand|rinne|bach)$/.test(f.art) || f.id === 'parterre' || f.basis || f.still || f.klein || f.insel)
         continue;
       const rest = /^fuell/.test(f.id || '');
       if (rest && f.m2 < 0.03 * (D.gartenM2 || 0)) continue;

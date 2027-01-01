@@ -3,7 +3,7 @@
 // built, laid over the outline, turned and stretched (bau_passt.js); the one that covers it best, and has its edges where the picture has some, is it. Then its details are tried one after
 // the other – slats across or upright, arms or none –, and the height of its seat or its eaves.
 //   BAUWAHL.waehle(book, { id: how near the picture is to it, as the eye says }, { breit, hoch, M, px }, { wort, vorher }) → { m, wahl, plan, q, deckt, kanten, gut, z, p,
-//     liste: [[id, how good], …], bleibt } or null      wort: { concept: how much of it is in the picture } (id_ding.js), p: what that says for this pattern
+//     liste: [[id, how good, deckt, erklaert, kanten, z], …], bleibt } or null      wort: { concept: how much of it is in the picture } (id_ding.js), p: what that says for this pattern
 //     plan: as bau_plan.js reads it, not stretched yet; q: how it lies there (BAUPASST.fein)
 //     vorher: { id, wahl, deckt }, what was built of it a moment ago, from a poorer cut. Somebody sees that already, so it stays what it is (bleibt: true, only its measures and colours get more
 //     exact; null: not even those) unless something of the same kind covers the better cut clearly better
@@ -22,7 +22,7 @@ export const BAUWAHL = (() => {
     if (!DA.has(k)) {
       const { plan } = BAUPLAN.lies(BAUMUSTER.plan(m, wahl)),
         E = plan && BAUFORM.baue(plan, { ziel: 2500, schatten: false });
-      DA.set(k, E && E.dreiecke ? { plan, H: { ...BAUPASST.haufen(E), give: m.give, um: m.turns }, gruen: E.L.map(t => t.mat[0] === '·'), stoff: E.L.map(t => /^(cloth|fabric|cushion)$/.test((plan.mats[t.mat] || {}).kind)), blueht: pflanzen(plan).some(p => p.bloom) } : null); // prettier-ignore
+      DA.set(k, E && E.dreiecke ? { plan, box: E.box, mass: [0, 1, 2].map(e => E.box[e + 3] - E.box[e]), H: { ...BAUPASST.haufen(E), give: m.give, um: m.turns }, gruen: E.L.map(t => t.mat[0] === '·'), stoff: E.L.map(t => /^(cloth|fabric|cushion)$/.test((plan.mats[t.mat] || {}).kind)), blueht: pflanzen(plan).some(p => p.bloom) } : null); // prettier-ignore
     }
     return DA.get(k);
   }
@@ -44,9 +44,49 @@ export const BAUWAHL = (() => {
     };
   // (… and what has cushions in all of its variants is none of these where there is no such plane. Its frame may be of the same colour)
   const polster = (m, K, q, F) => (art(m) === 'lounge' && !flach(K, q, F) ? -0.3 : 0);
+  // (slats across or upright: which way the lines run, and whether it blooms, is looked at once it stands there)
+  const LAUF = 0.12,
+    // … and so much whether the outline goes with a detail where it makes a difference
+    STREIT = 0.05,
+    // … and what is no further apart than this is a close call
+    KNAPP = 0.06;
+  const dazu = (K, s, P) => ((s.w += bluete(K, s.q, P) + LAUF * BAUPASST.strich(K.H, s.q, P.F[3], K.gruen)), s);
   // (two ways to stand there, far from each other)
   const fern = (a, b) => Math.abs(a.turn - b.turn) + Math.abs(a.tilt - b.tilt) + 60 * Math.abs(Math.log(a.sx / b.sx)) > 25, // prettier-ignore
     drei = G => G.reduce((L, g) => (L.length < 3 && L.every(o => fern(g.q, o.q)) ? [...L, g] : L), []);
+  // (taller or broader than the other: a lamp with two arms, a trampoline without its net)
+  const waechst = (A, B) => A.mass.some((v, e) => Math.abs(Math.log(v / B.mass[e])) > 0.1);
+  // the rows of it – slats, pales, rafters –, as BAUPASST.zaehle wants them. What comes on both sides is looked for on both
+  function reihen(m, wahl, K) {
+    if (K.reihen) return K.reihen;
+    const [c, h] = [[0, 1, 2].map(e => (K.box[e] + K.box[e + 3]) / 2), K.box[4] - K.box[1]];
+    return (K.reihen = BAUMUSTER.reihen(m, wahl).flatMap(({ k, teil: { repeat, mirror, ...eins } }) => {
+      const { plan } = BAUPLAN.lies({ ...BAUMUSTER.plan(m, wahl), parts: [eins] }),
+        { box: B, dreiecke } = plan ? BAUFORM.baue(plan, { schatten: false }) : {};
+      if (!dreiecke) return [];
+      const s = repeat.step,
+        weg = Math.hypot(...s),
+        [d, o] = [[0, 1, 2].map(e => B[e + 3] - B[e]), [0, 1, 2].map(e => (B[e] + B[e + 3]) / 2)],
+        // (one of them is as long as it is across the row)
+        lang = [0, 1, 2].filter(e => Math.abs(s[e]) < weg / 2).sort((a, b) => d[b] - d[a])[0];
+      return ['', ...(mirror || '')].map(a => {
+        const z = [0, 1, 2].map(e => ('xyz'[e] === a ? -1 : 1));
+        return {
+          k,
+          n: repeat.n,
+          voll: s.reduce((v, w, e) => v + Math.abs(w) * d[e], 0) / weg ** 2,
+          von: o.map((v, e) => (z[e] * v - c[e]) / h),
+          schritt: s.map((v, e) => (z[e] * v) / h),
+          halb: d.map((v, e) => (e === lang ? v / 2 / h : 0)),
+        };
+      });
+    }));
+  }
+  // as many of them as the picture shows, where that is clear      → the choice with that number, or null
+  function gezaehlt(m, wahl, K, k, q, P) {
+    const Z = reihen(m, wahl, K).filter(r => r.k === k).map(r => BAUPASST.zaehle(r, q, P)).filter(Boolean).sort((a, b) => b.klar - a.klar)[0]; // prettier-ignore
+    return Z && Z.klar > 0.46 ? { ...wahl, [k]: Z.n, [k + '_']: Math.round(50 * Z.voll) / 50 } : null;
+  }
   // (a height in between, as a part of the whole height)
   const knoten = (m, H) => m.knots && m.knots.y && m.knots.y.map(y => max(0.02, min(0.98, (y - H.y0) / H.h)));
   // the one from before, laid over the better cut
@@ -95,37 +135,74 @@ export const BAUWAHL = (() => {
       return { m, z, wahl, K, r, R, gut: r.w + vor({ m, z }) + polster(m, K, r.q, P.F[1]) };
     }).filter(Boolean).sort((a, b) => b.gut - a.gut); // prettier-ignore
     if (!L.length) return null;
-    const liste = L.map(e => [e.m.id, +e.gut.toFixed(3), +e.r.deckt.toFixed(3)]);
+    const liste = L.map(({ m, z, gut, r }) => [
+      m.id,
+      ...[gut, r.deckt, r.erklaert, r.kanten, z].map(v => +v.toFixed(3)),
+    ]);
     L = L.slice(0, dann).map(e => {
       // other measures first, then one detail after the other, as it stands there
       let { wahl, K } = e,
-        r = BAUPASST.fein(K.H, P, e.r.q, { stufe: 2, m: 8, weit: 0.7, zuege: 110, knoten: knoten(e.m, K.H) });
-      r.w += bluete(K, r.q, P);
+        r = dazu(K, BAUPASST.fein(K.H, P, e.r.q, { stufe: 2, m: 8, weit: 0.7, zuege: 110, knoten: knoten(e.m, K.H) }), P); // prettier-ignore
+      // (or is that its back?)
+      if (e.m.behind)
+        for (const g of BAUPASST.grob(K.H, P, { hinten: true }).slice(0, 1)) {
+          const f = BAUPASST.fein(K.H, P, g.q, { stufe: 1, m: 8, weit: 0.7, zuege: 60 }),
+            s = dazu(K, BAUPASST.fein(K.H, P, f.q, { stufe: 2, m: 8, weit: 0.7, zuege: 110, knoten: knoten(e.m, K.H) }), P); // prettier-ignore
+          if (s.w > r.w) r = s;
+        }
       let k0 = kissen(K, r.q, P);
-      for (const k of Object.keys(e.m.vary || {})) {
+      const knapp = [];
+      const zahl = [...new Set(e.m.parts.map(p => p.n).filter(Boolean))];
+      for (const k of [...Object.keys(e.m.vary || {}), ...zahl.filter(k => !(e.m.vary || {})[k])]) {
         let best = null;
+        const z = zahl.includes(k) && gezaehlt(e.m, wahl, K, k, r.q, P);
+        if (z || !(e.m.vary || {})[k]) {
+          const Q = z && koerper(e.m, z);
+          if (!Q) continue;
+          ((wahl = z), (K = Q));
+          r = dazu(K, BAUPASST.fein(K.H, P, { ...r.q }, { stufe: 2, m: 8, weit: 0.3, zuege: 34, knoten: knoten(e.m, K.H) }), P); // prettier-ignore
+          continue;
+        }
         for (const a of BAUMUSTER.andere(e.m, wahl, k)) {
           const Q = koerper(e.m, a);
           if (!Q) continue;
-          const s = BAUPASST.fein(Q.H, P, { ...r.q }, { stufe: 2, m: 8, weit: 0.3, zuege: 34, knoten: knoten(e.m, Q.H) }); // prettier-ignore
-          s.w += bluete(Q, s.q, P);
-          const k1 = kissen(Q, s.q, P);
+          let s = BAUPASST.fein(Q.H, P, { ...r.q }, { stufe: 2, m: 8, weit: 0.3, zuege: 34, knoten: knoten(e.m, Q.H) }); // prettier-ignore
+          // (then it stands there differently too: where, is looked for from the beginning)
+          for (const g of waechst(Q, K) ? BAUPASST.grob(Q.H, P).slice(0, 1) : []) {
+            const f = BAUPASST.fein(Q.H, P, g.q, { stufe: 1, m: 8, weit: 0.7, zuege: 60 }),
+              n = BAUPASST.fein(Q.H, P, f.q, { stufe: 2, m: 8, weit: 0.5, zuege: 60, knoten: knoten(e.m, Q.H) });
+            if (n.w > s.w) s = n;
+          }
+          dazu(Q, s, P);
+          const k1 = kissen(Q, s.q, P) + STREIT * BAUPASST.streit([K.H, r.q], [Q.H, s.q], P.F[3]);
           if (!best || s.w + k1 > best.s.w + best.k1) best = { s, a, Q, k1 };
+          knapp.push([k, a[k], s.w + k1]);
         }
+        const hier = r.w + k0;
+        for (const q of knapp) if (q[0] === k && q.length < 4) q.push(hier, wahl[k]);
         // (the usual one where it makes no difference)
-        if (best && best.s.w + best.k1 > r.w + k0 + 0.02) ((r = best.s), (wahl = best.a), (K = best.Q), (k0 = best.k1));
+        if (best && best.s.w + best.k1 > r.w + k0 + 0.02) ((r = best.s), (wahl = best.a), (K = best.Q), (k0 = kissen(K, r.q, P)));
       }
-      return { ...e, wahl, K, r, gut: r.w + vor(e) - anders({ m: e.m, wahl }) + polster(e.m, K, r.q, P.F[2]) };
+      return { ...e, wahl, K, r, knapp, gut: r.w + vor(e) - anders({ m: e.m, wahl }) + polster(e.m, K, r.q, P.F[2]) };
     }).sort((a, b) => b.gut - a.gut); // prettier-ignore
     // (the one it is: from the other ways it could stand there once more, now that its details are known)
     const e = L[0],
       k = knoten(e.m, e.K.H);
     for (const o of e.R.slice(1)) {
-      const s = BAUPASST.fein(e.K.H, P, { ...o.q }, { stufe: 2, m: 8, weit: 0.6, zuege: 120, knoten: k });
+      const s = dazu(e.K, BAUPASST.fein(e.K.H, P, { ...o.q }, { stufe: 2, m: 8, weit: 0.6, zuege: 120, knoten: k }), P); // prettier-ignore
       if (s.w > e.r.w) e.r = s;
     }
-    const r = BAUPASST.fein(e.K.H, P, e.r.q, { stufe: 3, m: 8, weit: 0.35, zuege: 160, knoten: knoten(e.m, e.K.H) });
-    return { m: e.m, wahl: e.wahl, plan: e.K.plan, q: r.q, deckt: r.deckt, erklaert: r.erklaert, kanten: r.kanten, gut: r.gut, z: e.z, p: sagt(e.m), liste}; // prettier-ignore
+    let r = BAUPASST.fein(e.K.H, P, e.r.q, { stufe: 3, m: 8, weit: 0.35, zuege: 160, knoten: knoten(e.m, e.K.H) });
+    // (what was a close call is looked at once more from close by: there one sees whether its boards run across or upright)
+    for (const [key, v, w, hier, war] of e.knapp) {
+      const a = { ...e.wahl, [key]: v === e.wahl[key] ? war : v };
+      if (a[key] === e.wahl[key] || Math.abs(w - hier) > KNAPP) continue;
+      const Q = koerper(e.m, a);
+      if (!Q) continue;
+      const s = BAUPASST.fein(Q.H, P, { ...r.q }, { stufe: 3, m: 8, weit: 0.3, zuege: 60, knoten: knoten(e.m, Q.H) });
+      if (s.w + kissen(Q, s.q, P) > r.w + kissen(e.K, r.q, P) + 0.03) ((r = s), (e.K = Q), (e.wahl = a));
+    }
+    return { m: e.m, wahl: e.wahl, plan: e.K.plan, q: r.q, deckt: r.deckt, erklaert: r.erklaert, kanten: r.kanten, gut: r.gut, z: e.z, p: sagt(e.m), liste }; // prettier-ignore
   }
   function fertig({ m, plan: P, q }, foto) {
     const plan = structuredClone(P),
@@ -147,7 +224,7 @@ export const BAUWAHL = (() => {
     }
     plan.fit = [q.sx, 1, q.sz];
     if (q.k0) plan.bend = [q.k0, q.k1].map(k => E.box[1] + k * h);
-    plan.view = { turn: q.turn, tilt: q.tilt };
+    plan.view = { turn: ((((q.turn + 180) % 360) + 360) % 360) - 180, tilt: q.tilt };
     if (m.name) plan.name = m.name;
     return plan;
   }
