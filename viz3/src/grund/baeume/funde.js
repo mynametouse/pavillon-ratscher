@@ -133,6 +133,7 @@ export const FUNDE = (() => {
       keins = false, // no house stands here, somebody has said so
       kommt = false, // more things are on their way (the notice at the foot says so)
       knoepfe = [], // the round buttons beside the chosen thing, as drawn: { was, x, y }
+      spaeter = null, // the second look at the photo is still going on: its promise
       aus = false;
 
     // ---------------- metres ↔ pixels of the page ----------------
@@ -227,11 +228,11 @@ export const FUNDE = (() => {
       form(g, L, d);
       if (d.typ !== 'zaun') {
         g.fillStyle = gewaehlt ? GELB : farbe;
-        g.globalAlpha = (art === 'aussen' ? 0.5 : 1) * (gewaehlt ? 0.09 : art === 'ueber' ? 0.24 : offen || d.typ === 'flaeche' ? 0.05 : d.typ === 'haus' ? 0.1 : 0.14); // prettier-ignore
+        g.globalAlpha = (art === 'aussen' ? 0.5 : 1) * (gewaehlt ? 0.09 : art === 'ueber' ? 0.24 : offen || (d.typ === 'flaeche' && !F.belegt(d)) ? 0.05 : d.typ === 'haus' ? 0.1 : 0.14); // prettier-ignore
         g.fill();
       }
       g.globalAlpha = art === 'aussen' ? 0.5 : 1;
-      linie(g, gewaehlt ? '#fff' : farbe, art === 'aussen' ? 1.1 : gewaehlt ? 2.8 : art === 'ueber' ? 2.4 : d.typ === 'zaun' ? 2.2 : d.typ === 'flaeche' ? 0.9 : 1.7, offen ? [6, 5] : null); // prettier-ignore
+      linie(g, gewaehlt ? '#fff' : farbe, art === 'aussen' ? 1.1 : gewaehlt ? 2.8 : art === 'ueber' ? 2.4 : d.typ === 'zaun' ? 2.2 : d.typ === 'flaeche' ? (F.belegt(d) ? 1.3 : 0.9) : 1.7, offen ? [6, 5] : null); // prettier-ignore
       if (d.typ === 'zaun') pfosten(g, L, d, gewaehlt ? '#fff' : farbe);
       if (d.typ === 'haus') dach(g, L, d);
       if (d.typ === 'baum' && !offen && art !== 'aussen' && (d.krone / 2) * L.mass > 9) {
@@ -521,7 +522,9 @@ export const FUNDE = (() => {
     }
 
     // ---------------- the panel ----------------
-    const kopf = h('header', {}, h('h2', {}, o.titel || T('Das habe ich gefunden')), h('p', { class: 'gp-fu-zahl', 'aria-live': 'polite' })), // prettier-ignore
+    const zahlEl = h('p', { class: 'gp-fu-zahl', 'aria-live': 'polite' }),
+      bodenEl = h('p', { class: 'gp-fu-boden', hidden: true }),
+      kopf = h('header', {}, h('h2', {}, o.titel || T('Das habe ich gefunden')), zahlEl, bodenEl),
       karteEl = h('section', { class: 'gp-fu-karte' }),
       tipp = h('p', { class: 'gp-fu-tipp' }),
       wz = h('div', { class: 'gp-fu-wz', role: 'group', 'aria-label': T('Dazusetzen') },
@@ -671,6 +674,7 @@ export const FUNDE = (() => {
       if (d.typ === 'baum' || d.typ === 'strauch' || d.typ === 'hecke') Z1.push(auswahl('art', 'Art', F.ARTEN[d.typ], 'weiß ich nicht')); // prettier-ignore
       else if (d.typ === 'zaun') Z1.push(auswahl('art', 'Art', F.ARTEN.zaun, 'weiß ich nicht'));
       else if (d.typ === 'weg') Z1.push(auswahl('belag', 'Belag', F.ARTEN.weg, 'weiß ich nicht'));
+      else if (F.belegt(d)) Z1.push(auswahl('art', 'Was', F.ARTEN.belegt, ''), auswahl('belag', 'Belag', F.ARTEN.weg, '')); // prettier-ignore
       else if (d.typ === 'haus') Z1.push(...(F.formbar(d) ? gebaut(d) : []), auswahl('dach', 'Dach', F.ARTEN.dach, d.dach && d.dach !== 'unbekannt' ? '' : 'weiß ich nicht')); // prettier-ignore
       const M = { krone: d.typ === 'baum' ? 'Krone' : 'Breite', hoehe: 'Höhe', breite: 'Breite', traufe: 'Wand', first: 'First' }; // prettier-ignore
       for (const k in F.REGLER[d.typ]) if (k !== 'breite' || d.linie) Z1.push(regler(k, M[k])); // (a yard-like way is an outline: it has no one width)
@@ -738,6 +742,17 @@ export const FUNDE = (() => {
             : T('Luftbild von {jahr}. Was danach kam, fehlt darauf.', { jahr });
       return h('p', { class: 'gp-fu-herkunft' }, satz + auch);
     }
+    // the yards, ways and sheds of the second look are taken as they are: nobody has to go through a list, and one click leaves them out
+    function zeigeBoden() {
+      const B = sucht ? [] : Z.vomBoden(),
+        n = {};
+      for (const d of B) (k => (n[k] = (n[k] || 0) + 1))(d.typ === 'haus' ? 'klein' : d.typ);
+      bodenEl.hidden = !B.length;
+      bodenEl.replaceChildren(
+        h('span', {}, h('i', { 'aria-hidden': 'true' }, '✓'), T('{was} aus dem Luftbild übernommen', { was: zaehlsatz(n) })), // prettier-ignore
+        h('button', { type: 'button', class: 'gp-fu-link', 'data-tu': 'ohneboden', onclick: () => (Z.ohneBoden(), waehle(null)) }, T('Weglassen')) // prettier-ignore
+      );
+    }
     // what is still uncertain comes along; how much that is, is known when everything has come
     function mitkommt(n) {
       bleibt.textContent = n.offen === 1 ? T('Das eine Unsichere kommt mit.') : T('Die {n} Unsicheren kommen mit.', { n: n.offen }); // prettier-ignore
@@ -749,7 +764,8 @@ export const FUNDE = (() => {
       TUER.plane();
       const n = Z.zaehle(),
         w = WERKZEUG.find(q => q[0] === werkzeug);
-      kopf.lastChild.textContent = !sucht ? zaehlsatz(n) : wahl ? T('Ich suche Bäume und Hecken …') : '';
+      zahlEl.textContent = !sucht ? zaehlsatz(n) : wahl ? T('Ich suche Bäume und Hecken …') : '';
+      zeigeBoden();
       // one question at a time, while nothing else is chosen: whether there is a house where no map knows one, what stands along the border (nachfrage.js), what the photo leaves uncertain (the card above, mitteKarte), where one goes
       // into the garden (karte/tueren.js), which roof. All at once they were taller than a laptop's window
       // (while the photo is looked at, everything that does not hang on it can be done already: doors, roof, a side of the border, a thing by hand)
@@ -1205,6 +1221,7 @@ export const FUNDE = (() => {
       const foto = erste && o.foto; // (asked for already, while the services were)
       erste = false;
       sucht = true;
+      spaeter = null;
       ausfall = '';
       neu();
       const F0 = o.bild ? { bild: o.bild } : foto || fotografiere(karte, paket);
@@ -1214,10 +1231,11 @@ export const FUNDE = (() => {
         const cir = !bild ? null : bild.infrarot || (F0.rot && ((await hoechstens(F0.rot, ROT)) || {}).data);
         await atem();
         if (aus) return;
-        const haeuser = [...Z.dinge, ...((paket.umgebung && paket.umgebung.haeuser) || [])].filter(d => d.grundriss),
+        const haeuser = [...Z.haeuser(), ...((paket.umgebung && paket.umgebung.haeuser) || []).filter(d => d.grundriss)],
           D = await (o.finde || BAEUME.finde)(bild, { infrarot: cir, monat: o.monat || monat(bild && bild.stand), grenze: G, haeuser }); // prettier-ignore
         if (aus) return;
         Z.finde(D);
+        nochmal(D && D.spaeter);
         kahl = !!(D && D.kahl);
         messung = D && D.quelle ? D : null;
         const q = bild && bild.quelle;
@@ -1230,6 +1248,18 @@ export const FUNDE = (() => {
       }
       sucht = false;
       neu();
+    }
+
+    // yards, ways and sheds take a moment longer than trees and hedges: they come to what is there already (o.finde gives its list a promise along, .spaeter)
+    function nochmal(p) {
+      spaeter = p || null;
+      if (p)
+        p.then(L => {
+          if (aus || p !== spaeter) return;
+          spaeter = null;
+          Z.boden(L);
+          neu();
+        });
     }
 
     const ebene = karte.schicht({ male, maus });
@@ -1254,7 +1284,7 @@ export const FUNDE = (() => {
       },
       neu,
       waehle, // (for tests, and for whoever wants to point at something)
-      zustand: () => ({ wahl, werkzeug, sucht, ausfall, strich: strich && strich.slice(), dinge: Z.dinge, aussen: Z.aussen, knoepfe: knoepfe.slice(), tueren: TUER.zustand(), fragen: FRAGEN.zustand(), auf: lage().auf, mass: lage().mass }), // prettier-ignore
+      zustand: () => ({ wahl, werkzeug, sucht, spaeter: !!spaeter, ausfall, strich: strich && strich.slice(), dinge: Z.dinge, aussen: Z.aussen, knoepfe: knoepfe.slice(), tueren: TUER.zustand(), fragen: FRAGEN.zustand(), auf: lage().auf, mass: lage().mass }), // prettier-ignore
       weg() {
         aus = true;
         clearTimeout(warteGeist);

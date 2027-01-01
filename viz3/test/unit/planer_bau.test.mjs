@@ -153,6 +153,73 @@ test('… and whatever lies flat on purpose goes on lying flat', () => {
   bleibt('a post', { is: 'bar', from: [0, 0, 0], to: [0, 1, 0], thick: [0.12, 0.03] });
   bleibt('rays round a ring', { is: 'bar', from: [0.06, 0.82, 0.5], to: [0.16, 0.99, 0.5], thick: [0.016, 0.004], repeat: { n: 3, around: [0, 0, 0.5], axis: 'z' } }); // prettier-ignore
 });
+// (two of 19 plans after real photographs, 1.1.2027: the board along a gable, said as eave, ridge, eave, came out as an arch; a pole beside a shed came out through its shingles)
+const DACH = [
+  { is: 'panel', corners: [[-2.1, 2.34, 1.55], [1.9, 2.34, 1.55], [1.9, 3.52, -0.6], [-2.1, 3.52, -0.6]], thick: 0.05 },
+  { is: 'panel', corners: [[-2.1, 3.52, -0.6], [1.9, 3.52, -0.6], [1.9, 2.74, -2.15], [-2.1, 2.74, -2.15]], thick: 0.05 },
+]; // prettier-ignore
+test('a line over the corners of a roof is a straight edge, a bow stays a bow', () => {
+  // how far what is built of a tube lies off the line its path says
+  const ab = (weg, dach) => {
+    const p = plan([{ is: 'tube', path: weg, thick: 0.06 }, ...dach]);
+    let w = 0;
+    for (const t of BAUFORM.baue({ ...p, parts: [p.parts[0]] }, { schatten: false }).L)
+      for (let i = 0; i < t.pos.length; i += 3)
+        w = max(w, min(...weg.slice(1).map((b, k) => {
+          const a = weg[k], d = b.map((v, e) => v - a[e]), q = [0, 1, 2].map(e => t.pos[i + e] - a[e]), s = min(1, max(0, skal(q, d) / skal(d, d))); // prettier-ignore
+          return hypot(...q.map((v, e) => v - d[e] * s));
+        }))); // prettier-ignore
+    return w - 0.03;
+  };
+  const weg = [[1.9, 2.33, 1.55], [1.9, 3.52, -0.6], [1.9, 2.73, -2.15]]; // prettier-ignore
+  assert.ok(ab(weg, []) > 0.1, 'without a roof it is a bow: ' + ab(weg, []).toFixed(3));
+  assert.ok(ab(weg, DACH) < 0.01, 'along the roof it is straight: ' + ab(weg, DACH).toFixed(3));
+  // (half of a barn's roof and its mirror: eave, knee, ridge, knee, eave)
+  const scheune = [[[2, 2, 1.6], [2, 2.9, 1.2], [-2, 2.9, 1.2], [-2, 2, 1.6]], [[2, 2.9, 1.2], [2, 3.4, 0], [-2, 3.4, 0], [-2, 2.9, 1.2]]].map(corners => ({ is: 'panel', corners, thick: 0.04, mirror: 'z' })); // prettier-ignore
+  assert.ok(
+    ab(
+      [
+        [2, 2, 1.6],
+        [2, 2.9, 1.2],
+        [2, 3.4, 0],
+        [2, 2.9, -1.2],
+        [2, 2, -1.6],
+      ],
+      scheune
+    ) < 0.01
+  );
+  // (the canopy of a swing, drawn as five flat strips: what runs along it bends)
+  const B = [[0.63, 1.83], [0.4, 1.93], [0.12, 1.99], [-0.12, 1.99], [-0.4, 1.93]], // prettier-ignore
+    plane = B.slice(1).map(([z, y], i) => ({ is: 'panel', corners: [[-1, B[i][1], B[i][0]], [1, B[i][1], B[i][0]], [1, y, z], [-1, y, z]], thick: 0.02 })), // prettier-ignore
+    bogen = { is: 'tube', path: B.map(([z, y]) => [1, y, z]), thick: 0.035 };
+  assert.deepEqual(plan([bogen, ...plane]).parts[0].path, bogen.path);
+  // (and what is read again stays as it is)
+  const eins = BAUPLAN.kurz(plan([{ is: 'tube', path: weg, thick: 0.06 }, ...DACH]));
+  assert.equal(BAUPLAN.kurz(BAUPLAN.lies(eins).plan), eins);
+});
+test('no post comes out through a roof: a pole stands beside it, one that is a little too long ends under it', () => {
+  const satt = [{ is: 'panel', corners: [[-1.93, 2.36, 1.78], [1.93, 2.36, 1.78], [1.93, 3.38, 0], [-1.93, 3.38, 0]], thick: 0.06, mirror: 'z' }], // prettier-ignore
+    mast = { is: 'bar', from: [1.84, 0, 1.55], to: [1.84, 3.45, 1.55], thick: 0.1, round: true },
+    halter = { is: 'bar', from: [1.74, 2.25, 1.55], to: [1.84, 2.25, 1.55], thick: 0.04 },
+    haken = { is: 'tube', path: [[1.79, 3.38, 1.55], [1.74, 3.35, 1.57], [1.73, 3.27, 1.57], [1.79, 3.24, 1.55]], thick: 0.018 }, // prettier-ignore
+    p = plan([mast, halter, haken, ...satt]),
+    [m, h, k] = p.parts;
+  assert.ok(m.from[0] > 1.98 && m.from[0] < 2.05 && m.to[0] === m.from[0] && m.to[2] === 1.55 && m.to[1] === 3.45, JSON.stringify(m)); // prettier-ignore
+  // (what holds it reaches as far, what hangs on it goes along)
+  assert.deepEqual([h.from[0], h.to[0]], [1.74, m.to[0]]);
+  nah(k.path[0][0] - m.to[0], -0.05, 1e-9, 'the hook');
+  nah(k.path[2][0] - m.to[0], -0.11, 1e-9, 'the hook');
+  assert.equal(BAUPLAN.kurz(BAUPLAN.lies(BAUPLAN.kurz(p)).plan), BAUPLAN.kurz(p));
+  // a little too long: under the shingles, its edge too
+  const kurz = plan([{ ...mast, from: [0.5, 0, 1.3], to: [0.5, 2.75, 1.3] }, ...satt]).parts[0];
+  assert.ok(kurz.to[1] < 2.61 && kurz.to[1] > 2.5 && kurz.to[0] === 0.5, JSON.stringify(kurz.to));
+  // one that carries a higher roof, a flue in the middle, a beam that lies, a post at the corner outside: as they are
+  const bleibt = (q, ...mehr) => assert.deepEqual(plan([q, ...satt, ...mehr]).parts[0], plan([q]).parts[0]);
+  bleibt({ ...mast, to: [1.84, 3.9, 1.55] }, { is: 'panel', corners: [[0, 3.9, 2], [2.4, 4, 2], [2.4, 4, -2], [0, 3.9, -2]], thick: 0.05 }); // prettier-ignore
+  bleibt({ ...mast, from: [0.4, 1, 0.6], to: [0.4, 4.1, 0.6], thick: 0.15 });
+  bleibt({ is: 'bar', from: [-1.93, 3.41, 0], to: [1.93, 3.41, 0], thick: [0.16, 0.04] });
+  bleibt({ ...mast, from: [2.1, 0, 1.9], to: [2.1, 3.45, 1.9] });
+});
 test('a turn of ninety degrees is ninety degrees', () => {
   const E = baue([{ is: 'box', at: [0, 1, 0], size: [2, 0.2, 0.4], rot: [0, 0, 90] }]);
   nah(E.box[3] - E.box[0], 0.2, 1e-3, 'breit');
@@ -278,6 +345,73 @@ test('what is in bloom shows it from every side, and its leaves too', () => {
     const E = baue([{ is: 'plant', kind, at: [0, 0, 0], size, color: '#3f7a2c', bloom: '#e070d0' }]),
       L = [0, 1, 2, 3].map(s => bluehend(E, s));
     assert.ok(min(...L) > 0.05 && max(...L) < 0.5, `${kind} ${size}: ${L.map(v => v.toFixed(3))}`);
+  }
+});
+// every leaf, petal and spike of a plant on its own: { l: how long, b: how broad, auf: how far up it points (0 … 1), y: how high its middle lies, blau: is it blossom }
+function einzeln(E, blau) {
+  const L = [];
+  for (const t of E.L.filter(t => t.mat === '·')) {
+    const K = Array.from({ length: t.pos.length / 3 }, (_, i) => i),
+      kopf = i => (K[i] === i ? i : (K[i] = kopf(K[i])));
+    for (let i = 0; i < t.idx.length; i += 3) for (const e of [1, 2]) K[kopf(t.idx[i + e])] = kopf(t.idx[i]);
+    const G = new Map();
+    K.forEach((_, i) => (G.get(kopf(i)) || G.set(kopf(i), []).get(kopf(i))).push(i));
+    for (const I of G.values()) {
+      const P = I.map(i => [0, 1, 2].map(e => t.pos[i * 3 + e])),
+        weit = (a, b) => hypot(...a.map((q, e) => q - b[e])),
+        A = P[0],
+        B = P.reduce((m, q) => (weit(q, A) > weit(m, A) ? q : m), A),
+        C = P.reduce((m, q) => (weit(q, B) > weit(m, B) ? q : m), B),
+        l = weit(B, C),
+        d = B.map((q, e) => (q - C[e]) / l),
+        quer = P.map(q => hypot(...kreuz(q.map((v, e) => v - C[e]), d))); // prettier-ignore
+      L.push({ l, b: 2 * max(...quer), auf: abs(d[1]), y: (B[1] + C[1]) / 2, blau: blau(I.map(i => [0, 1, 2].map(e => t.far[i * 3 + e]))) }); // prettier-ignore
+    }
+  }
+  return L;
+}
+const violett = F => F.reduce((s, f) => s + f[2] - f[1], 0) > 0, // (more blue than green)
+  mitte = (L, f) => L.map(f).sort((a, b) => a - b)[L.length >> 1];
+test('a herb in bloom is lavender or sage: narrow leaves, and above them slim spikes that stand up', () => {
+  const q = plan([{ is: 'plant', kind: 'lavender', at: [0, 0, 0], size: 0.4 }]).parts[0];
+  assert.deepEqual([q.kind, q.bloom], ['herb', '6a55a8']);
+  for (const size of [
+    [0.6, 0.4, 0.56],
+    [0.25, 0.3, 0.25],
+  ]) {
+    // prettier-ignore
+    const E = baue([{ is: 'plant', kind: 'herb', at: [0, 0, 0], size, color: '#7d9168', bloom: '#6a55a8' }]),
+      L = einzeln(E, violett),
+      [B, G] = [L.filter(q => q.blau), L.filter(q => !q.blau)];
+    assert.ok(B.length >= 14, 'spikes: ' + B.length);
+    assert.ok(mitte(B, q => q.l / q.b) > 3, 'slim: ' + mitte(B, q => q.l / q.b).toFixed(2));
+    assert.ok(mitte(B, q => q.auf) > 0.7, 'standing: ' + mitte(B, q => q.auf).toFixed(2));
+    assert.ok(mitte(B, q => q.y) > 1.3 * mitte(G, q => q.y), 'above the leaves');
+    assert.ok(mitte(G, q => q.l / q.b) > 4.5, 'narrow leaves: ' + mitte(G, q => q.l / q.b).toFixed(2));
+    assert.ok(E.dreiecke < 4500, E.dreiecke + '');
+  }
+  // (chamomile: small stars, no spikes)
+  const gelb = F => F.reduce((s, f) => s + f[0] - f[1], 0) > 0,
+    W = einzeln(baue([{ is: 'plant', kind: 'herb', at: [0, 0, 0], size: [0.25, 0.25, 0.25], color: '#5f8347', bloom: '#e8c23a' }]), gelb).filter(q => q.blau); // prettier-ignore
+  assert.ok(W.length >= 5 * 12 && mitte(W, q => q.l) < 0.02, W.length + ' petals ' + mitte(W, q => q.l).toFixed(3));
+  // (cabbage and salad are herbs too: they keep their leaves)
+  const K = einzeln(baue([{ is: 'plant', kind: 'herb', at: [0, 0, 0], size: [0.27, 0.22, 0.27], leaf: 0.09 }]), violett); // prettier-ignore
+  assert.ok(mitte(K, q => q.l / q.b) < 2.5);
+});
+test('flowers in a pot bear many small stars over fine leaves, not a few large cups', () => {
+  for (const size of [
+    [0.5, 0.34, 0.5],
+    [0.32, 0.25, 0.3],
+  ]) {
+    // prettier-ignore
+    const E = baue([{ is: 'plant', kind: 'flower', at: [0, 0, 0], size, color: '#4c7a3c', bloom: '#8a70ea' }]),
+      L = einzeln(E, violett),
+      [B, G] = [L.filter(q => q.blau), L.filter(q => !q.blau)];
+    assert.ok(mitte(B, q => q.l) < 0.027, 'petals: ' + mitte(B, q => q.l).toFixed(3));
+    assert.ok(mitte(B, q => q.l / q.b) > 1.7, 'like a star: ' + mitte(B, q => q.l / q.b).toFixed(2));
+    assert.ok(B.length >= 5 * 30, 'blossoms: ' + B.length / 5);
+    assert.ok(mitte(G, q => q.l) < 0.05, 'leaves: ' + mitte(G, q => q.l).toFixed(3));
+    assert.ok(E.dreiecke < 5500, E.dreiecke + '');
   }
 });
 test('nobody sees through a shrub: behind its leaves stands a body with leaves drawn on it, about as bright as they are', () => {
@@ -485,6 +619,18 @@ test('a garden takes the plans of its things along: kept with it, in the file, i
   // only what stands in one of the drafts stays
   assert.deepEqual(BAUMIT.raeum('{"items":[{"d":"eigen-b3f2h1lece9ea-ab12c"}]}'), ['br55n']);
   assert.ok(BAUMIT.von('ab12c') && !BAUMIT.von('br55n'));
+});
+test('a draft in a link and as a file (V75): the plans of the things it names go along, and nothing here changes under its number', () => {
+  BAUMIT.leg('ab12c', { plan: lies('bank'), name: 'Meine Bank' });
+  BAUMIT.leg('br55n', { plan: lies('brunnen'), name: 'Brunnen' });
+  const G = BAUMIT.gib('[{"d":"eigen-b3f2h1lece9ea-ab12c"}]');
+  assert.deepEqual(Object.keys(G), ['ab12c']);
+  assert.equal(BAUMIT.gib('[{"d":"gartenbank"}]'), null);
+  const her = JSON.parse(JSON.stringify({ ...G, br55n: { plan: lies('bank'), name: 'Etwas anderes' }, neu12: { plan: lies('bank'), name: 'Neu' } })); // prettier-ignore
+  assert.equal(BAUMIT.nimm(her), 1);
+  assert.equal(BAUMIT.von('br55n').name, 'Brunnen');
+  assert.equal(BAUMIT.von('neu12').name, 'Neu');
+  for (const v of ['x', 5, null, [], { ab12x: 'kein Plan' }]) assert.equal(BAUMIT.nimm(v), 0);
 });
 test('a plan from a stranger is bounded: nothing but parts, no more than so many, no text that does something', () => {
   const S = BAUMIT.rein({ ab12c: { plan: { parts: [{ is: 'box', size: [1e9, 1, 1], at: [0, 0, 0], böse: '<script>' }], mats: {}, name: 7 }, name: { toString: 1 }, view: { turn: 1e9, tilt: 'x' } }, '../x': {}, __proto__: { b: 1 } }); // prettier-ignore

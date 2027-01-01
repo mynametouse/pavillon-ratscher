@@ -13,20 +13,25 @@ import { GBAU } from '../gbau/gb_modus.js';
 import { GGDATEI } from './gg_datei.js';
 import { GGTEILREIN as T } from './gg_teilen_rein.js';
 export const GGTEILEN = (() => {
-  const U = { text: '', link: '', lang: 0, auf: '', war: '' }; // the draft last packed and its link; the link just opened
+  const U = { text: '', link: '', lang: 0, auf: '', war: '', ohne: false }; // the draft last packed and its link (ohne: too long with the plans of what was built after pictures, so it has none); the link just opened
   // the page was opened with a link: its garden comes first (gg/gg_neu.js waits for another time)
   const gast = !!T.ausAdresse(location.hash);
   const web = () => /^https?:$/.test(location.protocol);
   // the draft as the text that is packed: the file's, without what changes with every call
-  function text(k = GBAU.state.entw.cur) {
-    const p = GGDATEI.paket([k]);
+  function text(k = GBAU.state.entw.cur, mit = true) {
+    const p = GGDATEI.paket([k], mit);
     delete p.ts;
     for (const e of p.entwuerfe) delete e.k;
     return JSON.stringify(p);
   }
   async function link(k) {
     if (!web() || !T.geht()) return '';
-    const l = T.adresse(location.origin + location.pathname + '?modus=garten', await T.klein(text(k)));
+    const t = text(k),
+      o = text(k, false),
+      packe = async q => T.adresse(location.origin + location.pathname + '?modus=garten', await T.klein(q));
+    let l = await packe(t);
+    U.ohne = l.length > T.MAXLINK && o !== t;
+    if (U.ohne) l = await packe(o);
     U.lang = l.length;
     return l.length <= T.MAXLINK ? l : '';
   }
@@ -54,7 +59,7 @@ export const GGTEILEN = (() => {
     return (
       '<h4>Teilen</h4><div class="gg-akt">' +
       `<button type="button" class="gg-btn pri" data-akt="teilen"${leer || lang ? ' disabled' : ''} title="Den ganzen Entwurf als Link in die Zwischenablage, zum Verschicken">Link kopieren</button></div>` +
-      `<p class="gg-fein">${lang ? 'Für einen Link ist dieser Entwurf zu groß. Als Datei geht es: „Diesen Entwurf sichern“, dann die Datei verschicken.' : 'Der Entwurf steckt ganz im Link, nichts wird hochgeladen. Wer ihn öffnet, bekommt ihn als eigenen Entwurf dazu.'}</p>`
+      `<p class="gg-fein">${lang ? 'Für einen Link ist dieser Entwurf zu groß. Als Datei geht es: „Diesen Entwurf sichern“, dann die Datei verschicken.' : 'Der Entwurf steckt ganz im Link, nichts wird hochgeladen. Wer ihn öffnet, bekommt ihn als eigenen Entwurf dazu.'}${!leer && U.ohne ? ' Was nach Bildern gebaut ist, steht darin nur schlicht da. Ganz kommt es mit, wenn du die Datei verschickst: „Diesen Entwurf sichern“.' : ''}</p>`
     );
   }
   function klick(b) {
@@ -92,7 +97,7 @@ export const GGTEILEN = (() => {
         A.length === B.length && A.every((q, i) => q[k] === B[i][k] && nah(q.x, B[i].x) && nah(q.y, B[i].y));
     return GBAU.ALLE.find(k => {
       if (!GBAU.draftUsed(k)) return false;
-      const d = GGDATEI.paket([k]).entwuerfe[0];
+      const d = GGDATEI.paket([k], false).entwuerfe[0];
       return (
         !!d &&
         d.items.length + d.pflanzen.length > 0 &&

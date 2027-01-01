@@ -43,6 +43,11 @@ Was dort einen guten Garten ausmacht, der Reihe nach:
 3. Beeren stehen am Rand, wo sonst eine Hecke stünde: Johannisbeeren, Himbeeren, Stachelbeeren. Hohe Hecken sind meist verboten, und man schaut gern hinüber. Davor läuft ringsum ein Zaun von höchstens einem Meter mit einem Tor am Weg. Üblich sind 80 cm ([Frankfurt][Q5]) bis 1,25 m ([Berlin][Q6]), es gilt die eigene Gartenordnung.
 4. Die Bäume sind Obstbäume, die klein bleiben, einer oder zwei. Kein Walnussbaum, keine Konifere, keine Birke.
 5. Regentonnen an der Laube, der Kompost nah am Gemüse, das Tor breit genug für die Schubkarre.
+6. **Das Gemüse ist das Bild, nicht der Rest.** Die Leitidee entscheidet, wie die Beete liegen: in vier Quadraten mit niedrigem Buchs um ein Wegekreuz, in Reihen über die ganze Breite, als Inseln im Kies, im Kranz um die Hängematte, links und rechts einer langen Tafel. Alle Gärten haben dasselbe Gerüst (Laube, Terrasse, Weg, Beeren am Zaun, Kompost), verschieden ist die Mitte.
+7. **Lange Hochbeete laufen von Nord nach Süd**, dann bekommen beide Seiten Sonne. Passt es nur quer, sind zwei kurze besser als ein langes.
+8. Ein Hauptweg von einem Meter für die Schubkarre, von dem alles abgeht. Den alten Plattenweg vom Tor zur Laube lässt man liegen, den alten Apfelbaum auch.
+9. Mit kleinen Kindern: der Sand in Sichtweite des Tisches, im Halbschatten, und dort, wo später der Teich liegen soll. Offenes Wasser erst, wenn sie schwimmen.
+10. Maße, die viele Ordnungen nennen (Berlin, Hannover, Frankfurt): Teich bis 8 m², Gewächshaus bis 6 m², wenig Pflaster, kein Schotter, nichts Hohes am Weg. Es gilt die eigene Gartenordnung.
 
 Für das Werkzeug steht in der Datei `"schrebergarten": true`, oder der Name der Anlage, und die Laube unter `haeuser`. Dann nennt `lesen` die Regeln, `entwerfen` zeichnet danach, und `pruefen` rechnet das Drittel und die 24 m² nach.
 

@@ -6,7 +6,7 @@
 //                                        c, M: the picture (canvas) and what was cut out of it. Then it is laid over that, K.passt says how it lies there, K.foto is that piece of the picture,
 //                                        to be laid over the stage
 //   await IDBAU.muster({ c, M })         → K without anybody who understands pictures, or null: that one of our own patterns (bau_muster.js: benches, pergolas, sheds …) that looks like it and
-//                                        covers it, in the measures and colours of the picture; K.muster: which one, K.sicher: 2 it is such a thing, 1 it may be one; K.luftig: how much of it one sees through (0 … 1). Two or three seconds
+//                                        covers it, in the measures and colours of the picture; K.muster: which one, K.sicher: 2 it is such a thing, 1 it may be one; K.fraglich: near enough to ask somebody; K.luftig: how much of it one sees through (0 … 1). Two or three seconds
 //                                        a second argument: the K somebody sees already, from a poorer cut: it stays that thing, null: as it is (bau_wahl.js vorher)
 //                                        K.p, K.gegen: how likely the eye says this kind of thing, and the likeliest of another kind
 //   IDBAU.hat(concept)                   are there patterns of its own for it? (known once the book was asked)
@@ -20,6 +20,7 @@
 //                                        there is nobody, „Gebaut“ is there only with a plan at hand
 import { BASE } from '../../core/head.js';
 import { SAVE } from '../../core/save.js';
+import { GGDATEI } from '../../gg/gg_datei.js';
 import { BAUBUEHNE } from './bau_buehne.js';
 import { BAUMIT } from './bau_mit.js';
 import { BAUPASST } from './bau_passt.js';
@@ -95,6 +96,7 @@ export const IDBAU = (() => {
   }
   // (the eye and the outline have to agree, and nothing we have no pattern of may be as near: bau_sicher.js. Of 117 outlines out of photographs 38 are shown at once by this, all of them
   // right, and 65 are offered, 57 of them right; a rule of limits on each number by itself showed 42, and 36 were right)
+  // (between 0.35 and that about two of three are right: enough for a question, „such a bench?“)
   const sicher = ({ einig, deckt }) => (einig > 0.8 && deckt > 0.6 ? 2 : einig > 0.5 && deckt > 0.5 ? 1 : 0);
   async function muster(da, K0 = null) {
     const N = (S.nah = await naehe(da));
@@ -105,6 +107,7 @@ export const IDBAU = (() => {
     if (K.fehler) console.warn('ideen/id_bau', K.fehler);
     if (K.fehler || K.keins) return null;
     K.sicher = Math.max(sicher(K), K.bleibt ? K0.sicher : 0);
+    K.fraglich = K.einig > 0.35;
     K.luftig = luftig(da.M);
     return K;
   }
@@ -202,6 +205,8 @@ export const IDBAU = (() => {
     const q = BAUMIT.von(nr);
     return q && { nr, art: 'bau', fremd: true, ...q };
   };
+  // … and out of a file or a link (V75)
+  GGDATEI.MIT.von = BAUMIT;
   // (what stands in none of its drafts any more stays behind; a garden that is opened first puts its things back)
   const plan = SAVE.keys().find(k => /-gbau-v1$/.test(k.key)),
     stehen = plan && SAVE.get(plan.key);

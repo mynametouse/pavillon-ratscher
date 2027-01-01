@@ -93,6 +93,70 @@ test('a house is taken whole, not its door; people, lawns and hedges are never t
   assert.ok(!M.length || !M[0].was, 'somebody on a bench is somebody');
 });
 
+test('of the best piece the whole is cut out at the end, and of the two names the surer one counts', async () => {
+  const haus = { o: [0.15, 0.15, 0.85, 0.85], sieht: { gartenhaus: 0.85 } },
+    wand = { o: [0.35, 0.4, 0.65, 0.75], sieht: { gartentor: 0.7, gartenhaus: 0.3 } },
+    mit = (sieht, q = {}) => {
+      const A = augen([wiese, haus, wand]);
+      A.ganz = async (c, bild, p) => {
+        A.frage.push(['ganz', bild, ...p]);
+        A.blick({ sieht });
+        // (all of the house, the piece in front of its wall too)
+        const [M, W] = [haus, wand].map(A.maske);
+        return { ...M, m: M.m.map((v, i) => v | W.m[i]), ganz: 0.9, bau: true, ...q };
+      };
+      return A;
+    },
+    b = { gartenhaus: 0.7, gartentor: 0.9 };
+  const A = mit({ gartenhaus: 0.9 }),
+    L = await IDFINDEN.finde(C, b, A, { bild: 'k1' });
+  assert.equal(L[0].was, 'gartenhaus', 'the wall looked like a gate, the whole is a house');
+  assert.ok(L[0].teil > 0.45 && L[0].bau && L[0].ganz === 0.9, `all of it: ${L[0].teil}`);
+  const wo = A.frage.find(f => f[0] === 'ganz');
+  assert.deepEqual(wo.slice(1), ['k1', 0.5, 0.56], 'at the point where the piece was found');
+  assert.equal(A.frage.filter(f => f[0] === 'ganz').length, 1, 'once: that takes seconds');
+  const schief = await IDFINDEN.finde(C, b, mit({ bruecke: 0.2 }), { bild: 'k1' });
+  assert.equal(schief[0].was, 'gartentor', 'what the whole looks like is less sure than what the piece looked like');
+  assert.ok(schief[0].teil > 0.45, 'its outline is the whole one all the same');
+  // without a name for the picture, where the scissors do not come, and where they take too long: the piece as it is
+  for (const [A, q] of [
+    [mit({ gartenhaus: 0.9 }), {}],
+    [mit({ gartenhaus: 0.9 }, { m: null }), { bild: 'k1' }],
+    [Object.assign(mit({ gartenhaus: 0.9 }), { S: { msGanz: 2e4 } }), { bild: 'k1' }],
+  ]) {
+    // prettier-ignore
+    const [D] = await IDFINDEN.finde(C, b, A, q);
+    assert.ok(D.teil < 0.12 && D.was === 'gartentor' && !D.bau, `${D.was} ${D.teil}`);
+  }
+});
+
+test('what is hardly known and only half there gives the next piece its turn, and a cut of something else is none of it', async () => {
+  // a shrub in the middle, a bench to its left, a pot to its right; what the scissors say of the whole: by where they are asked
+  const busch = { o: [0.4, 0.3, 0.6, 0.8], sieht: { skulptur: 0.2 } },
+    bank = { o: [0.05, 0.45, 0.35, 0.8], sieht: { bank: 0.14 } },
+    ganz = (...L) => {
+      const A = augen([wiese, busch, bank], { karten: { bank: karte(0.05, 0.45, 0.35, 0.8) } });
+      let n = 0;
+      A.ganz = async (c, bild, p) => {
+        A.frage.push(['ganz', ...p]);
+        const [d, q] = L[Math.min(n++, L.length - 1)];
+        A.blick(d);
+        return { ...A.maske(d), ...q };
+      };
+      return A;
+    },
+    b = { skulptur: 0.5, bank: 0.4 },
+    fragt = A => A.frage.filter(f => f[0] === 'ganz').length;
+  // the first is neither sure nor whole, the second is whole
+  let A = ganz([{ ...busch, sieht: { skulptur: 0.05 } }, { ganz: 0.3 }], [bank, { ganz: 0.8 }]),
+    L = await IDFINDEN.finde(C, b, A, { bild: 'k1' });
+  assert.deepEqual([fragt(A), L[0].was, L[0].ganz], [2, 'bank', 0.8], 'the one that is there as a whole');
+  // the scissors slipped onto the lawn: then the piece stays what it was
+  A = ganz([wiese, { ganz: 0.9 }]);
+  L = await IDFINDEN.finde(C, b, A, { bild: 'k1' });
+  assert.deepEqual([L[0].was, L[0].ganz], ['skulptur', undefined]);
+  assert.ok(L[0].teil < 0.3, `not the lawn: ${L[0].teil}`);
+});
 test('its final outline: what it is now, or nothing; of two names the one that goes with how tall it is', async () => {
   const d = { o: [0.25, 0.3, 0.75, 0.8], sieht: { kamin: 0.54, feuerstelle: 0.46 } },
     A = augen([wiese, d]),

@@ -9,6 +9,7 @@ import { ENTBEREICH } from './entwurf_bereiche.js';
 import { ENTECKEN } from './entwurf_ecken.js';
 import { ENTFORM } from './entwurf_form.js';
 import { ENTNETZ } from './entwurf_netz.js';
+import { ENTTEICH } from './entwurf_teich.js';
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTAUSBAU = (() => {
   const RAD = Math.PI / 180,
@@ -559,6 +560,39 @@ export const ENTAUSBAU = (() => {
     }
     // ---- the pond takes the shape of its part: an even bank all round, wide enough to walk there and for the reeds
     function teich(z) {
+      // (the pond of today is the water of its part, nobody digs a second one; where somebody has shared out the land himself he gets the new one he asked for)
+      if (!(A.see && teichVonHeute(z)) && !((!A.see || o.bereiche) && neuerTeich(z))) return quelle(z);
+      // the deck: at the water where the evening sun is, one looks over the length of the pond. Where small children play nobody sits over the water
+      if (!W.kinder) steg(z);
+      // (the shore of a pond that was there before has its own beds, open towards the house: entwurf_teich.js. They lie there before the ways do, or one of those runs along the water's edge)
+      if (z.wasser.see)
+        if (z.wasser.zaun) for (const y of B) neu(y);
+        else ENTTEICH.saum(L, z.wasser, { frei: amWasser, offen: [R.welt(...tm)], tief: 1.6 }).forEach(q => uferBeet(z, q)); // prettier-ignore
+    }
+    // (what may become shore: free ground of any part, and the lawn of the house garden where it comes near)
+    function amWasser(k) {
+      return L.innen[k] && L.frei[k] && (!art[k] || /^(rasen|wiese)$/.test(flaechen[art[k] - 1].art));
+    }
+    function uferBeet(z, q) {
+      const n = z.raeume.filter(f => f.zu).length;
+      nimmIn(z, { id: `${z.id}-ufer${n}`, art: 'beet', still: true, beet: true, zu: true, drueber: true, pflanzung: q.vorn ? 'teppich' : 'feucht', name: q.vorn ? 'Niedriger Rand am Wasser' : 'Uferpflanzen' }, q.Z || R.maske(q.P), q.P.map(p => [p[0], p[1]])); // prettier-ignore
+    }
+    function teichVonHeute(z) {
+      const S = A.see,
+        d = R.weite(S.Z),
+        um = nr0 => S.Z.reduce((n, v, k) => n + (!v && d[k] < 1.6 && nr[k] && (!nr0 || nr[k] === nr0) ? 1 : 0), 0);
+      if (um(z.nr) < 0.5 * um()) return false;
+      z.wasser = nimmIn(z, { id: z.id + '-wasser', art: 'wasser', name: 'Teich', still: true, bestand: true, see: true, m: S.m, w: 2 * S.r, d: 2 * S.r, grund: T('Er ist schon da und bleibt: {m2} m² Wasser, {m} m von der Terrasse. Einen zweiten braucht dieser Garten nicht.', { m2: Math.round(S.m2), m: Math.round(Math.max(0, weit(S.m, tm) - S.r)) }) }, S.Z, S.P); // prettier-ignore
+      // (small children: a ring of plants and a fence round it, before any way finds through)
+      const U = W.kinder && ENTTEICH.zaun(L, z.wasser, { frei: amWasser, hin: R.welt(...tm) });
+      if (U) {
+        U.beete.forEach(q => uferBeet(z, q));
+        z.wasser.zaun = { L: U.L, tor: U.tor };
+        z.wasser.grund += ' ' + ENTTEICH.ZAUN();
+      }
+      return true;
+    }
+    function neuerTeich(z) {
       const soll = Math.min(0.44 * z.m2, 620),
         // (a pond keeps out of the ten metres that belong to a brook)
         E = maske(k => z.frei[k] && L.dG[k] > 3 && !L.krone[k] && L.dH[k] > 5 && !(dB && dB[k] < 10.6)),
@@ -589,20 +623,20 @@ export const ENTAUSBAU = (() => {
           if (m2 > gut) [gut, d] = [m2, F];
           if (gut > 0.62 * soll) break;
         }
-        if (!gut) return quelle(z);
+        if (!gut) return false;
       }
       if (gerade) {
         const g = ENTFORM.kacheln(L, maske(k => d[k] > 2.6), gw, 1), // prettier-ignore
           rest = q => Math.exp(-((hub(g.ecken(q.i0, q.i1, q.j0, q.j1)) / 0.75) ** 2)),
           q = ENTFORM.rechteck(g, { w: [3, 40], d: [3, 40], m2: [26, soll * 1.05], mod: 1, wert: p => Math.min(1, p.m2 / soll) * Math.min(1, (H ? 4 : 2.6) / (Math.max(p.w, p.d) / Math.min(p.w, p.d))), ...(H && { mal: rest }) }); // prettier-ignore
-        if (!q || (H && rest(q) < 0.12)) return quelle(z);
+        if (!q || (H && rest(q) < 0.12)) return false;
         z.wasser = nimmIn(z, { id: z.id + '-wasser', art: 'wasser', name: 'Teich', still: true, m: q.m, w: q.w, d: q.d, quer: !!gw }, R.maske(eckig(q.P)), eckig(q.P)); // prettier-ignore
       } else {
         const S = [];
         // (in a small or crooked part the bank is narrower)
         for (const b of [2.6, 1.7, 1.2]) if (S.length * q2 < 0.55 * soll) [(S.length = 0), d.forEach(v => v > b && S.push(v))]; // prettier-ignore
         S.sort((a, b) => b - a);
-        if (S.length * q2 < 30) return quelle(z);
+        if (S.length * q2 < 30) return false;
         const ab = S[Math.min(S.length - 1, Math.round(soll / q2))];
         // (a bay on one side and a tongue of land on the other: no egg; where it is tight all of it is water)
         const w = (z.lang + 90) * RAD,
@@ -618,7 +652,7 @@ export const ENTAUSBAU = (() => {
           Te = R.teile(We);
         let i = -1;
         Te.m2.forEach((v, j) => (i < 0 || v > Te.m2[i]) && (i = j));
-        if (i < 0 || Te.m2[i] < 26) return quelle(z);
+        if (i < 0 || Te.m2[i] < 26) return false;
         Z = maske(k => Te.nr[k] === i);
         let [u, v, n] = [0, 0, 0];
         for (let k = 0; k < R.n; k++) if (Z[k]) [u, v, n] = [u + R.ort(k)[0], v + R.ort(k)[1], n + 1];
@@ -626,7 +660,9 @@ export const ENTAUSBAU = (() => {
         z.wasser.P = A.umriss(Z, { tol: 1.7 * R.q, ecke: 400 });
       }
       z.wasser.grund = T('Das Wasser liegt im tieferen, freien Teil des Gartens und ist rund {m2} Quadratmeter groß, mit flachem Ufer für Vögel und Igel.', { m2: Math.round(z.wasser.m2) }); // prettier-ignore
-      // the deck: at the water where the evening sun is, one looks over the length of the pond
+      return true;
+    }
+    function steg(z) {
       const Wm = maske(k => art[k] === z.wasser.nr),
         dW = R.weite(Wm),
         // (on a slope it lies beside the water, not above or below it: both are on one level)
@@ -1381,6 +1417,7 @@ export const ENTAUSBAU = (() => {
           z,
           0.95,
           (k, m) =>
+            !z.wasser.see &&
             dW[k] < 2.4 &&
             (!z.deck || weit(m, z.deck.m) > 6) &&
             zufall(Math.round(m[0] / 6), Math.round(m[1] / 6) + 1) < 0.62,

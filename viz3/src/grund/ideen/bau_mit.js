@@ -2,6 +2,7 @@
 // A thing built after a plan (id_bau.js) has nothing of a photograph in it, so the plan may travel: in a link, in a file, to another device of one's own. It lies in the garden's own
 // store under ideen-bau-v1 (ablage/ablage.js WICHTIG): { [number of the thing]: { plan, name, view } }, only of things that stand in one of the garden's drafts.
 //   BAUMIT.leg(nr, { plan, name, view })      this one goes along      BAUMIT.von(nr) → { plan: text, name, view } | null      BAUMIT.raeum(text): out with those this text does not name
+//   BAUMIT.gib(text) → those this text names, or null      BAUMIT.nimm(o): those of somebody else, to what is there (gg/gg_datei.js: a draft as a file, a draft in a link)
 // What comes from a stranger is read like any other plan (bau_plan.js): bounded, and nothing but parts.
 import { SAVE } from '../../core/save.js';
 import { BAUPLAN } from './bau_plan.js';
@@ -51,6 +52,16 @@ export const BAUMIT = (() => {
       S[nr] = neu;
       schreib();
       return true;
+    },
+    gib(text) {
+      const L = Object.entries(da()).filter(([nr]) => String(text).includes('-' + nr));
+      return L.length ? JSON.parse(JSON.stringify(Object.fromEntries(L))) : null;
+    },
+    // (what is here under that number stays as it is: nobody's link changes one's own things)
+    nimm(o) {
+      let n = 0;
+      for (const [nr, q] of Object.entries(rein(o))) if (!da()[nr] && this.leg(nr, q)) n++;
+      return n;
     },
     raeum(text) {
       const weg = Object.keys(da()).filter(nr => !String(text).includes('-' + nr));

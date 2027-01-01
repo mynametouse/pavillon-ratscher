@@ -17,8 +17,10 @@ Alle drei liefern dasselbe: eine **Bauanleitung** (JSON). Was dann geschieht, is
 1. Antippen, das Ding wird ausgeschnitten (`id_ding.js`).
 2. `IDBAU.muster({ c, M })` fragt das Auge, welchem Satz im Musterbuch der Ausschnitt am nächsten ist (`nah`), und gibt Umriss, Farben und die nächsten neun Muster an das Programm neben der Seite
    (`lazy/bauen.js`, `op: 'waehle'`). Das legt jedes über den Umriss, dreht, kippt, streckt es, probiert die Einzelheiten der besten drei und gibt das beste gebaut zurück, in den Farben des Bildes.
-3. `K.sicher` ist 2 (sicher), 1 (vielleicht) oder 0. Bei 2 steht das gebaute Ding sofort da. Bei 1 nur, wenn man durch das Ding hindurchsieht (`K.luftig > 0.25`), denn dann wäre der
-   Körper aus dem Foto zerfranst. Sonst bleibt „Räumlich“, und „Gebaut“ steht als Form daneben. Bei 0 gibt es kein „Gebaut“.
+3. **Wie sicher es ist,** sagt eine Zahl (`bau_sicher.js`, `K.einig`, 0 bis 1): Auge und Umriss müssen sich einig sein, und nichts, wovon es kein Muster gibt, darf so nah sein. Daraus wird `K.sicher`:
+   2 (`einig` über 0,8, `deckt` über 0,6) steht sofort da. 1 (beide über 0,5) steht nur da, wenn man durch das Ding hindurchsieht (`K.luftig > 0.25`), denn dann wäre der Körper aus dem Foto zerfranst.
+   **Sonst ist es eine Frage:** Ab `einig` 0,35 (`K.fraglich`) steht unter dem Ding „So eine Gartenbank?“ mit Bild, „Ähnlich nachgebaut, sofort und ohne KI.“ und „Ja, nehmen“ (`frage`, `ja` in `id_ding.js`), daneben der Weg zur KI. Wo Claude mit einem Klick gefragt werden kann (`IDDIREKT.bietet`), steht dessen Knopf zuerst, und alles aus dem Buch ist nur eine Frage, auch das Sichere.
+   Gemessen an 117 Umrissen aus freien Fotos: 38 stehen sofort da, alle richtig; von den übrigen 78 werden 38 gefragt, rund 25 davon richtig. Der Name allein (auch ein sicherer) brächte nur drei bis fünf Fragen mehr, darum bleibt es bei dieser Zahl.
 4. Wer eine Form wählt, behält sie. Das Gewächshaus aus alten Fenstern zeichnet der Planer selbst und hat Vorrang.
 5. Ein paar Sekunden später kommt aus der Tiefe ein besserer Ausschnitt, und es wird noch einmal gesucht. **Was schon dasteht, bleibt dieses Ding** und wird nur in Maßen und Farben genauer. Etwas anderes
    tritt nur an seine Stelle, wenn es von derselben Art ist und denselben Umriss deutlich besser deckt (`BAUWAHL.waehle`, `vorher`). Was jemand in der Hand hat oder hingestellt hat (`S.genommen`),
@@ -82,6 +84,15 @@ Radius reicht bis zur Ecke. Eine Gruppe, die eine andere benutzt, steht hinter i
 Pfosten („so breit sieht es aus, so tief geht es“); dann stand es hochkant und stach als dünne Linie heraus (4 von 19 Anleitungen nach echten Fotos, dazu sieben unserer eigenen Muster). `breitseite` in
 `bau_plan.js` dreht es beim Lesen: ein schräges Brett in einer senkrechten Ebene zeigt seine breite Seite, außer wenn seinesgleichen dicht daneben liegt (Dach, Lehne) oder es so breit ist wie eine Rampe.
 
+**Dach:** `tube` rundet durch seine Punkte; die Kante eines Daches, als Traufe, First, Traufe gesagt, wurde deshalb ein Bogen über einem geraden Dach. `bau_dach.js` richtet beim Lesen, was sich am Dach selbst
+ablesen lässt: Liegt jeder Punkt eines `tube` auf einer Ecke des Daches und knickt es dort um mehr als 22°, ist es eine gerade Kante (das Zeltdach einer Schaukel aus flachen Streifen bleibt rund). Ein Pfosten,
+der bis zu 35 cm durchs Dach ragt, endet darunter. Ragt er weiter heraus und steht er höchstens 40 cm vom Rand, dann stand er daneben: Er rückt hinaus, was an ihm hängt, geht mit, und sein Halter reicht so viel
+weiter. Ein Pfosten, der ein höheres Dach trägt, und ein Rohr mitten im Dach bleiben. Von 89 Anleitungen nach echten Bildern ändert das zwei, von 419 Spielarten der Muster keine.
+
+**Pflanzen:** Ein `herb`, das violett oder blau blüht, ist Lavendel, Salbei oder Katzenminze: schmale Blätter, die aufrecht stehen, darüber schlanke Ähren an dünnen Stielen (`lavendel`, `aehre`). Ein `herb` in
+Weiß oder Gelb und jede `flower` tragen viele kleine Sterne aus fünf Blütenblättern (`stern`), nach oben und nach außen gewandt, damit man sie von allen Seiten sieht. Ohne `leaf` sind die Blätter einer `flower`
+höchstens 4,5 cm lang. Salat und Kohl (`herb` ohne `bloom`) behalten ihre breiten Blätter.
+
 ## Das Musterbuch
 
 74 Muster (1.1.2027): Bänke, Stühle, Liegen, Tische, Gartenhäuser, Pavillons, Pergolen, Bögen, Tore, Zäune, Schaukeln, Strandkorb, Schäferwagen, Töpfe, Brunnen, Sonnenschirme, Grill, Kamin, Hängematte,
@@ -130,6 +141,7 @@ unübliche Einzelheit ein wenig.
 | Datei in `viz3/src/grund/ideen/`               | Was darin steht                                                           |
 | ---------------------------------------------- | ------------------------------------------------------------------------- |
 | `bau_plan.js`                                  | die Anleitung lesen, richtigstellen, kürzen                               |
+| `bau_dach.js`                                  | gerade Dachkanten, kein Pfosten durchs Dach                               |
 | `bau_form.js`                                  | aus den Teilen werden Körper, bis zu einer gewünschten Zahl von Dreiecken |
 | `bau_bild.js`, `bau_stoff.js`                  | die Oberflächen: gezeichnet oder aus freien Fotos (`planer/blick/stoff/`) |
 | `bau_passt.js`, `bau_wahl.js`, `bau_muster.js` | einpassen, das richtige Muster finden, das Musterbuch                     |

@@ -132,6 +132,8 @@ export const UEBERSETZER = (() => {
   const SATZ = /(?<=\p{L}[.!?…]["“”»)]?|\d[!?]|(?:\d{3}|,\d+)\.|\)[.!?]) (?=["„»(]?[\p{Lu}\d])/u,
     KURZ =
       /(?:^|[ (‚„“‘])(?:[zduosiv]|Abs|Art|Kap|Buchst|gem|lt|bes|usw|z\. ?B|ca|bzw|Nr|St|Dr|Abb|S|u\. ?a|d\. ?h|ggf|inkl|zzgl|max|min|Std|Min|Mio|evtl|vgl|sog|bot|var|subsp|cv)\.$/;
+  // (behind „43 m².“, „80 %.“ and „1.200 €.“ only while the page runs: the table holds such a pair of sentences as one)
+  const SATZ2 = /(?<=[²³%€][.!?]) (?=["„»(]?[\p{Lu}\d])/u;
   // where a text can be cut, and what stands there in English
   const FUGE = new RegExp('( – | · |[;:,] | und | oder |' + SATZ.source + ')', 'u'),
     FUGEN = { ' und ': ' and ', ' oder ': ' or ' };
@@ -409,8 +411,9 @@ export const UEBERSETZER = (() => {
         return { t: m[1] + q.t, r: q.r };
       }
       // 4. sentence by sentence
-      if (S.length > 1) {
-        const Q = S.map(q => hole(q, tiefe + 1));
+      const Z = S.length > 1 ? S : s.split(SATZ2);
+      if (Z.length > 1) {
+        const Q = Z.map(q => hole(q, tiefe + 1));
         if (nimm({ t: Q.map(q => q.t).join(' '), r: Q.reduce((a, q) => a + q.r, 0) })) return best;
       }
       // a sign at the end („…“, „:“, „?“)

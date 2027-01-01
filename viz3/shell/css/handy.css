@@ -15,7 +15,7 @@
 /* the short notice: as wide as it may be, in the middle */
 :root[data-handy] body[data-gg="1"][data-gg="1"][data-gg="1"]:not([data-gggenuss="1"]) .toast{left:12px;right:12px;max-width:min(440px,calc(100vw - 24px));transform:none}
 /* … and under the folded library, not on it: a tap on „Bibliothek“ had closed „Ton an“ instead, twice, before the shelf opened (31.12.2026) */
-:root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"],[data-gg-jahre="1"],[data-gg-jahr="1"]) #p-3d#p-3d:has(>#ggbib.zu:not([hidden])):not(:has(>#ggpop:not([hidden]),>.gg-luft-pan:not([hidden])))>.toast.toast{top:124px}
+:root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"],[data-gg-jahre="1"],[data-gg-jahr="1"]) #p-3d#p-3d:has(>#ggbib.zu:not([hidden])):not(:has(>#ggpop:not([hidden]),>.gg-luft-pan:not([hidden]),>#ggzeit:not([hidden])))>.toast.toast{top:124px}
 /* (the library open: over its lower cards, not on the field one searches with) */
 :root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"]) #p-3d#p-3d:has(>#ggbib:not(.zu,[hidden])):not(:has(>#ggpop:not([hidden])))>.toast.toast{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 82px)}
 @media (orientation:portrait){

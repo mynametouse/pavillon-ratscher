@@ -22,6 +22,9 @@ traf in neun von neun Fällen (`ideen-verstehen.md`). Also fragt jetzt der Plane
   geschriebener Name. Für etwas anderes als Bauanleitungen ist sie also nicht zu gebrauchen.
 - **Claude bekommt das Foto, wie es ist,** mit einem dünnen Ring an der getippten Stelle. Vorher war abgedunkelt, was der Planer nicht ausgeschnitten hatte, und die Blätter eines Baums hinter dem
   Haus waren es nicht: In zwei von zwei Anleitungen wuchsen sie dann auf dem Dach. Der Auftrag an den eigenen Chat ist unverändert.
+- **Drei Sätze aus neunzehn freien Fotos** (1.1.2027, `MEHR` in `id_auftrag.js`): Was rund und glatt ist, ist ein Körper und kein Kranz aus Platten (die Kuppel eines Pizzaofens). Wer auf einen Tisch tippt,
+  bekommt ihn mit allen Stühlen, wer auf einen Stuhl tippt, nur diesen. Was an einer Wand steht, bekommt ein schlichtes Stück davon (eine Pergola am Haus stand vorher frei auf vier Pfosten). Mit je einer
+  Antwort auf fünf alte Fotos probiert, von Claude Sonnet außerhalb des Dienstes: Ofen, Tisch und Pergola stimmen jetzt, Strandhütte und Liegestuhl sind so gut wie vorher.
 - **Gezählt und gedeckelt** (`NACHBAU`): 12 je Tester und Tag, 60 für Falko, zusammen 150 am Tag und 600 im Monat, geschätzt also höchstens rund 60 US-Dollar im Monat. Dazu gilt die Grenze, die
   Falko bei Anthropic setzt. Was nicht begonnen hat, zählt nicht. In der Auswertung unter „Funktionen“ stehen die Zahlen, „Für alle anhalten“ und „Für meinen eigenen Garten freischalten“.
 - **Falkos eigener Garten und der Planer auf GitHub** haben keinen Dienst. Er öffnet je Gerät einmal den Link aus der Auswertung (`…/pavillon-ratscher/#nachbau=<Nummer>`), der Browser merkt sich die

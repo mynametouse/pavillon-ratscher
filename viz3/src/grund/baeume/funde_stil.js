@@ -10,6 +10,10 @@ export const FUNDESTIL = `
 .gp-fu h2{margin:0;font:700 18px/1.25 var(--f-display,"Zen Kaku Gothic New",system-ui,sans-serif)}
 .gp-fu p{margin:0}
 .gp-fu-zahl{margin-top:3px!important;font-size:14px}
+.gp-fu-boden{display:flex;align-items:baseline;gap:10px;margin-top:6px!important;font-size:12.5px;line-height:1.35;color:var(--m)}
+.gp-fu-boden span{flex:1;min-width:0}
+.gp-fu-boden i{margin-right:5px;color:var(--gut);font-style:normal;font-weight:700}
+.gp-fu-boden .gp-fu-link{flex:none;padding:0;color:var(--i);font-size:12.5px}
 .gp-fu button,.gp-fu select{font:500 13px/1.2 var(--f-body,"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif);color:inherit}
 .gp-fu button{cursor:pointer}
 .gp-fu button:disabled{opacity:.4;cursor:default}

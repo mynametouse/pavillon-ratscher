@@ -49,7 +49,13 @@ export const IDPIN = (() => {
       return { grund: 'netz' };
     }
   }
-  const wort = (s, n = 600) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, n) : '');
+  // (its words come as they stand in a page: „Tips &amp; Trends“. Here they are only ever written as text)
+  const KLAR = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' },
+    klar = s =>
+      s.replace(/&(?:#(\d{1,6})|#x([\da-f]{1,5})|(amp|lt|gt|quot|apos|nbsp));/gi, (_, d, x, w) =>
+        w ? KLAR[w.toLowerCase()] : String.fromCodePoint(d ? +d : parseInt(x, 16))
+      ),
+    wort = (s, n = 600) => (typeof s === 'string' ? klar(s).replace(/\s+/g, ' ').trim().slice(0, n) : '');
   function pin(p) {
     const id = String((p && p.id) || ''),
       I = Object.values((p && p.images) || {})

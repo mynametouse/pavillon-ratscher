@@ -40,6 +40,8 @@ Gilt, solange der Gartenplaner offen ist, mit dem Tageslauf und dem echten Wette
 
 ### Mit einem Klick: sieben Stimmungen
 
+> **Seit Januar 2027** sind Jahr und Tag zwei Streifen zum Ziehen, und fünf der sieben Stimmungen stehen darunter; „Sommermittag“ und „Herbst“ sind Stellen auf den Streifen (`docs/planer/schoenheit.md`, „Jahreszeit und Licht“). Mit `?look=alt` gilt, was hier steht.
+
 Im Menü „Jahreszeit und Licht“ (Sonnen-Knopf oben) stehen jetzt oben sieben kleine Bilder. Ein Klick stellt Tag, Uhrzeit und Wetter, noch ein Klick oder „Zurück zu heute“ bringt
 alles zurück, „Beenden“ auch.
 

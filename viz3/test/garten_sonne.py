@@ -236,10 +236,11 @@ with lib.browser() as b:
         klick('#ggzeit [data-zeit=winter]')
         klick('#ggzeit [data-stunde=abend]')
         zt = J("GGSONNE.zeit()")
-        hin = E("(document.getElementById('gghin') || {}).textContent || ''")
-        ck('Winter, Abend: the game is on 15 January at 19:30 – dark, the hint and the menu say so',
-           zt['zeit'] == 'winter' and zt['stunde'] == 'abend' and '15. Januar' in zt['datum'] and zt['uhr'] == '19:30' and 'dunkel' in zt['notiz']
-           and 'dunkel' in hin and E("document.querySelectorAll('#ggzeit .gg-sonne-notiz').length") == 1, json.dumps([zt, hin], ensure_ascii=False))
+        # (planer/schoenheit 8: the window is two strips now, gg/gg_jahrtag.js. Beside the hour stands from when to when there is sun, and the strip is night there)
+        sagt = J("GGJAHRTAG.zustand().sagt")
+        ck('Winter, Abend: the game is on 15 January at 19:30 – dark, the window says when the sun has set',
+           zt['zeit'] == 'winter' and zt['stunde'] == 'abend' and '15. Januar' in zt['datum'] and zt['uhr'] == '19:30' and sagt['tag'] == '15. Januar' and sagt['stunde'] == '19:30 Uhr'
+           and re.search(r'^Sonne von 8:\d\d bis 16:\d\d', sagt['sonne']) and E("DN.sky(DN.jdOf(CLOCK.t)).sunEl") < -6, json.dumps([zt, sagt], ensure_ascii=False))
         klick('#ggzeit [data-zeit=sommer]')
         zs = J("GGSONNE.zeit()")
         ck('Sommer: 21 June, still 19:30 – the sun is up, no word of darkness; the button names it',

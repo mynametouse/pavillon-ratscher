@@ -1,6 +1,8 @@
 // probe: „Das habe ich gefunden“ on an invented aerial photo, with a stand-in for the map (…/planer/probe/baeume.html?garten=2). No service is asked for anything.
 //   ?finder=wahrheit   the suggestions are the truth of the invented garden, every fourth one uncertain (for the test of the page)     ?unterlage=0   there is no photo
 //   ?finder=netz       the finder with the net that sees hedges, as the planner uses it (baeume/hecken_netz.js)     ?dauer=5   looking takes five seconds longer
+//   ?finder=auge       … and the second look, which brings yards, ways and sheds a moment later (baeume/auge.js)     ?boden=1    the photo shows a drive and a shed no map knows
+//   ?spaeter=5         … that moment takes five seconds longer
 // window.PROBE: { karte, funde, paket, wahrheit, fertig: the packet „Weiter“ has handed over, noch(paket): the step once more with that packet,
 //   unterlage(): from now on there is a photo, lies }
 import { GRUND } from '../../src/grund/grund_schema.js';
@@ -9,8 +11,9 @@ import { MUSTER } from '../../src/grund/baeume/baeume_muster.js';
 import { FUNDE } from '../../src/grund/baeume/funde.js';
 import { BAEUME } from '../../src/grund/baeume/baeume_finde.js';
 import { HECKENNETZ } from '../../src/grund/baeume/hecken_netz.js';
+import { AUGE } from '../../src/grund/baeume/auge.js';
 const Q = new URLSearchParams(location.search),
-  { bild, paket, wahrheit } = MUSTER.garten(+(Q.get('garten') || 1)),
+  { bild, paket, wahrheit } = MUSTER.garten(+(Q.get('garten') || 1), { boden: Q.has('boden') }),
   feld = document.body.appendChild(document.createElement('main')),
   seite = document.body.appendChild(document.createElement('aside'));
 document.body.style.cssText = 'display:flex;overflow:hidden';
@@ -24,6 +27,11 @@ const gruen = wahrheit.filter(d => /^(baum|strauch|hecke)$/.test(d.typ)),
 if (Q.get('finder') === 'wahrheit')
   o.finde = () => gruen.map((d, i) => ({ ...d, quelle: 'luftbild', sicher: i % 4 === 1 ? 0.3 : 0.85 }));
 else if (Q.get('finder') === 'netz') o.finde = (b, f) => HECKENNETZ.finde(b, { ...f, holen: p => fetch('../' + p) });
+else if (Q.get('finder') === 'auge') {
+  const holen = p => fetch('../' + p),
+    wissen = async () => (await new Promise(ok => setTimeout(ok, 1000 * (Q.get('spaeter') || 0))), { wege: [{ typ: 'weg', linie: [[-30, 27], [30, 27]], breite: 6 }] }); // prettier-ignore
+  o.finde = AUGE.samt((b, f) => HECKENNETZ.finde(b, { ...f, holen }), wissen, { holen });
+}
 if (Q.get('dauer')) {
   const f = o.finde || BAEUME.finde;
   o.finde = async (...a) => (await new Promise(ok => setTimeout(ok, 1000 * Q.get('dauer'))), f(...a));

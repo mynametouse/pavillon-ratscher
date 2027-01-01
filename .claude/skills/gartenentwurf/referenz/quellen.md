@@ -21,6 +21,11 @@ Alles hier ist in eigenen Worten wiedergegeben. Wer ein Maß ändert, liest vorh
 - Mindestens 3 m zum Nachbarn: https://www.hornbach.de/projekte/regenwasser-versickern/; mindestens 2 m: https://www.hausjournal.net/abstand-versickerung-grundstuecksgrenze
 - Vom Haus als Faustregel 3 m, bei einem Keller ohne Abdichtung das 1,5-Fache der Tiefe seiner Baugrube (DWA-A 138): Merkblatt der Stadt Freiburg zur Regenwasserversickerung. Genau rechnet das ein Fachplaner.
 
+**Teich**
+- Wenig Laub, viel Sonne, sechs bis acht Uferpflanzen je m², zwei Drittel freies Wasser in kleinen Teichen, dort kein Schilf und kein Rohrkolben: Merkblatt „Wasser im Garten“ der LWG. https://www.lwg.bayern.de/mam/cms06/landespflege/dateien/merkblatt_wasser_im_garten.pdf
+- Sumpfzone mindestens 50 cm breit: https://www.nabu.de/aktiv-werden/naturnah-gaertnern/gartenelemente/einen-naturnahen-gartenteich-anlegen
+- Kleine Kinder: Zaun von mindestens einem Meter, enge Latten, ein Tor, das sie nicht öffnen können, und warum ein Gitter im Wasser nicht reicht: Aktion Das sichere Haus. https://das-sichere-haus.de/fileadmin/user_data/Sicher-leben/Garten-Freizeit-Urlaub/Kompaktinfos/dsh-kompaktinfo-gartenteiche-wasserstellen_2016.pdf
+
 **Pflanzen**
 - Staudenmischungen der LWG: Stückzahlen, Gerüst, Begleiter, Bodendecker, Füller. https://lwg.bayern.de/mam/cms06/landespflege/dateien/mischpflanzen_bf.pdf, https://lwg.bayern.de/mam/cms06/landespflege/dateien/staudenmischpflanzen_10_fragen_in.pdf
 - Mischungen für den Schatten. https://lwg.bayern.de/mam/cms06/landespflege/dateien/merkblatt_schattenmischungen.pdf

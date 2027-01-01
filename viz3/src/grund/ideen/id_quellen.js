@@ -42,7 +42,19 @@ export const IDQUELLEN = (() => {
       D.el('input', { type: 'text', ['data-f' + art]: '', value: S.tipp[art] ?? wert, placeholder: platz, 'aria-label': name, autocomplete: 'off', spellcheck: 'false', maxlength: '120' }), // prettier-ignore
       D.el('button', { type: 'submit', class: 'gg-btn' }, knopf)
     );
-  const kacheln = (art, L) => D.el('ul', { class: 'gp-id-brett' }, L.map((p, i) => D.el('li', {}, D.knopf(art, { 'data-w': String(i), title: p.text || T('Diese Idee ansehen') }, D.el('img', { src: p.klein, alt: p.text || '', loading: 'lazy', referrerpolicy: 'no-referrer' }))))); // prettier-ignore
+  // (many small pictures at once, and a collection refuses some of them for a moment: asked again twice; what does not come then has no tile)
+  function nochmal(ev) {
+    const m = ev.target,
+      n = (m.dataset.mal = +(m.dataset.mal || 0) + 1);
+    if (n > 2) return void m.closest('li')?.remove();
+    setTimeout(() => m.isConnected && (m.src = m.src), 900 * n); // eslint-disable-line no-self-assign
+  }
+  function bildchen(p) {
+    const m = D.el('img', { src: p.klein, alt: p.text || '', loading: 'lazy', referrerpolicy: 'no-referrer' });
+    m.addEventListener('error', nochmal);
+    return m;
+  }
+  const kacheln = (art, L) => D.el('ul', { class: 'gp-id-brett' }, L.map((p, i) => D.el('li', {}, D.knopf(art, { 'data-w': String(i), title: p.text || T('Diese Idee ansehen') }, bildchen(p))))); // prettier-ignore
   const wartet = s => D.el('div', { class: 'gp-id-warte laeuft', role: 'status' }, s);
 
   // ---------------- Pinterest: one's own boards ----------------
@@ -126,7 +138,7 @@ export const IDQUELLEN = (() => {
       SUCHE.von && form('suche', S.wort, T('Orangerie, Pergola aus Holz …'), T('Suchen'), T('Wonach suchst du?')),
       S.sucht && !S.L && wartet(T('Sucht Bilder …')),
       S.L && S.L.length > 0 && D.el('p', { class: 'leise' }, T('Tippe ein Bild an, dann auf das Ding darin, das du haben möchtest.')), // prettier-ignore
-      S.L && S.L.length > 0 && kacheln('suchbild', S.L.map(e => ({ klein: e.klein, text: [e.titel, e.von].filter(Boolean).join(' · ') }))), // prettier-ignore
+      S.L && S.L.length > 0 && kacheln('suchbild', S.L.map(e => ({ klein: e.klein, text: [e.titel, e.von, e.lizenz].filter(Boolean).join(' · ') }))), // prettier-ignore
       S.fehlt && D.el('p', { class: 'gp-id-hin', role: 'status' }, S.fehlt),
       S.L && S.mehr && D.knopf('suchmehr', { class: 'gg-btn', 'aria-busy': String(S.sucht) }, S.sucht ? T('Sucht Bilder …') : T('Mehr zeigen')), // prettier-ignore
       IDFENSTER.kann() && D.el('h4', {}, SUCHE.von ? T('Noch mehr Auswahl') : T('Bildsuche')),

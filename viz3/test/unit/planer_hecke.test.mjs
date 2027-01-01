@@ -122,7 +122,8 @@ test('a way ends at what it leads to: at the fire, at the hammock, at the deck, 
         if (direkt > 1 && !hin) F.push(`${wo}: ${e.name}, ${direkt.toFixed(1)} m`);
       }
     }
-  assert.ok(n > 60, `${n} corners`);
+  // (an allotment is drawn without them: entwurf_schreber.js)
+  assert.ok(n > 50, `${n} corners`);
   assert.deepEqual(F, []);
 });
 
