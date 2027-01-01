@@ -735,12 +735,36 @@ export const BAUFORM = (() => {
       viereck(N, J[a], J[a + 1], J[a + 4], J[a + 3]);
     } // prettier-ignore
   }
+  // a slim head of many small blossoms, as lavender and sage have it: from p along v, l long, d thick; its rings stand turned against each other, so it is knobbly
+  const AEHRE = [[0, 0.3], [0.2, 1], [0.5, 0.72], [0.76, 0.86], [1, 0]]; // prettier-ignore
+  function aehre(N, p, v, l, d, c) {
+    const x = eins(kreuz(v, abs(v[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])),
+      y = kreuz(v, x);
+    let A = null;
+    AEHRE.forEach(([s, r], i) => {
+      const B = [0, 1, 2].map(j => {
+        const a = (2 * PI * (j + (i % 2) / 2)) / 3,
+          n = [0, 1, 2].map(e => x[e] * cos(a) + y[e] * sin(a));
+        N.far.push(...c.map(q => min(1, q * (0.66 + 0.56 * s))));
+        return punkt(N, dazu(dazu(p, v, l * s), n, (d / 2) * r), eins(dazu(n, v, r ? 0.15 : 2)), 0, 0);
+      });
+      // (between two rings a zigzag, at the tip they meet)
+      if (A)
+        for (let j = 0; j < 3; j++) {
+          const k = (j + 1) % 3;
+          dreieck(N, A[j], A[k], B[i % 2 ? j : k]);
+          if (r) dreieck(N, B[j], B[k], A[i % 2 ? k : j]);
+        }
+      A = B;
+    });
+  }
   // what stands behind the leaves of a shrub: an uneven body of few triangles with leaves drawn on it (bau_bild.js LAUB), so nobody sees through the plant
-  function kern(R, h, k, gross, c, rnd) {
+  //   schmal: so many times slimmer are the leaves drawn on it, standing up      hell: how bright it is beside other plants' bodies
+  function kern(R, h, k, gross, c, rnd, schmal = 1, hell = 1) {
     const N = { ...neu(), far: [] },
       W = new Map(),
       n = 3,
-      f = 0.036 / gross;
+      f = [schmal, 1, schmal].map(q => (q * 0.036) / gross);
     for (let s = 0; s < 6; s++) {
       const a = s >> 1,
         [b, d] = [(a + 1) % 3, (a + 2) % 3],
@@ -755,15 +779,48 @@ export const BAUFORM = (() => {
             key = r.map(v => round(v * 50)).join(),
             [z, g] = W.get(key) || W.set(key, [k * rnd(0.9, 1.04), rnd(0.5, 0.8)]).get(key),
             p = [r[0] * R[0] * z * 0.92, h * (0.48 + 0.48 * r[1] * z), r[2] * R[1] * z * 0.92];
-          J.push(punkt(N, p, eins([r[0] / R[0], r[1] / (h / 2), r[2] / R[1]]), p[b] * f, p[d] * f));
+          J.push(punkt(N, p, eins([r[0] / R[0], r[1] / (h / 2), r[2] / R[1]]), p[b] * f[b], p[d] * f[d]));
           // (the picture is half as bright as its leaves)
-          N.far.push(...c.map(v => v * 2 * g * (1 + 0.3 * r[1])));
+          N.far.push(...c.map(v => v * 2 * g * hell * (1 + 0.3 * r[1])));
         }
       for (let i = 0; i < n; i++)
         for (let j = 0; j < n; j++) {
           const o = i * (n + 1) + j;
           viereck(N, J[o], J[o + 1], J[o + n + 2], J[o + n + 1]);
         }
+    }
+    return N;
+  }
+  // lavender, sage, catmint: a cushion of narrow leaves that stand up, and slim spikes on thin stalks that fan out above it
+  function lavendel(N, { h, R, m, c, b, hell, leaf }, rnd, n) {
+    const l = leaf || max(0.02, min(0.058, 0.13 * m)),
+      H = h * 0.74, // (so high the leaves, above them only blossoms)
+      F = PI * (R[0] * R[1] + (R[0] + R[1]) * H * 0.8),
+      Z = min(n(520), max(n(70), n((F / (l * l)) * 2.3)));
+    N.kern = kern(R, H, 0.58, l * 0.8, c, rnd, 3.2, 0.6);
+    for (let i = 0; i < Z; i++) {
+      const y = 1 - 1.8 * ((i + 0.5) / Z),
+        a = i * 2.39996 + rnd(-0.2, 0.2),
+        q = sqrt(max(0, 1 - y * y)),
+        tief = rnd(0.5, 0.82),
+        r = [q * sin(a), y, q * cos(a)],
+        v = eins([r[0] * 0.8 + rnd(-0.35, 0.35), 0.75 + 0.5 * y + rnd(-0.2, 0.2), r[2] * 0.8 + rnd(-0.35, 0.35)]),
+        g = rnd(0.72, 1.2) * (0.66 + 0.34 * ((y + 1) / 2));
+      blatt(N, [r[0] * R[0] * tief, H * (0.5 + 0.5 * y * tief), r[2] * R[1] * tief], v, kreuz(v, [rnd(-1, 1), rnd(-0.3, 0.3), rnd(-1, 1)]), l * rnd(0.8, 1.3), l * rnd(0.15, 0.2), 0.1, hell(0.85 * g), hell(1.6 * g), 1, 0.8); // prettier-ignore
+    }
+    const A = min(n(72), max(n(16), n((PI * R[0] * R[1]) / 0.0034))),
+      lang = max(0.022, min(0.062, 0.15 * m));
+    for (let i = 0; i < A; i++) {
+      const q = sqrt((i + 0.5) / A),
+        a = i * 2.39996 + rnd(-0.25, 0.25),
+        r = [sin(a) * R[0] * q, 0, cos(a) * R[1] * q],
+        fuss = [r[0] * 0.5, H * 0.55, r[2] * 0.5],
+        kopf = [r[0] * rnd(0.9, 1), h * (1 - 0.34 * q * q) * rnd(0.9, 1.02), r[2] * rnd(0.9, 1)],
+        v = eins(dazu(kopf, fuss, -1)),
+        e = lang * rnd(0.75, 1.15),
+        k = rnd(0.8, 1.2);
+      blatt(N, fuss, v, [r[2] + 1e-4, 0, -r[0]], max(0.02, fern(kopf, fuss) - e * 0.9), max(0.003, 0.006 * m), 0, hell(0.8), hell(1.05), 1, 1); // prettier-ignore
+      aehre(N, dazu(kopf, v, -e), v, e, e * 0.25, b.map(x => x * k)); // prettier-ignore
     }
     return N;
   }
@@ -818,15 +875,20 @@ export const BAUFORM = (() => {
     } else {
       // shrubs, herbs, flowers, climbers: leaves all over a body, each looking outwards, darker within
       const flach = kind === 'vine',
-        gross =
-          leaf ||
-          max(0.02, min(0.11, (kind === 'shrub' ? 0.11 : 0.15) * (flach ? max(w, h) * 0.35 : min(weit, h * 1.6)))),
+        m = flach ? max(w, h) * 0.35 : min(weit, h * 1.6);
+      // (a herb that blooms in violet or blue is lavender, sage or catmint; one in white or yellow bears small stars like a flower; cabbage and salad do not bloom in a garden one shows)
+      if (kind === 'herb' && b && b[2] > 1.25 * b[1] && b[2] > 0.5 * b[0]) return lavendel(N, { h, R, m, c, b, hell, leaf }, rnd, n); // prettier-ignore
+      const blume = b && (kind === 'flower' || kind === 'herb');
+      const fein_ = blume && !leaf,
+        gross = leaf || (fein_ ? max(0.018, min(0.045, 0.115 * m)) : max(0.02, min(0.11, (kind === 'shrub' ? 0.11 : 0.15) * m))), // prettier-ignore
         flaechen = PI * (R[0] * R[1] + (R[0] + R[1]) * h * 0.8);
       const innen = { shrub: 0.94, flower: 0.86, herb: 0.66 }[kind] || 0,
         Z = min(n(innen ? 600 : 900), max(n(36), round((flaechen / (gross * gross)) * (innen ? 1.25 : 1.9) * fein)));
-      if (innen) N.kern = kern(R, h, innen, gross, c, rnd);
+      if (innen) N.kern = kern(R, h, innen, fein_ ? gross * 0.6 : gross, c, rnd);
       // (where it is in bloom: every so many leaves, from how high up. All over a flower, a shrub and a climber, at the top of a herb)
-      const [je, ab] = { flower: [4, -0.1], shrub: [5, -0.7], vine: [6, -1], herb: [3, 0.1] }[kind] || [5, -0.7];
+      const [je, ab] = { flower: [fein_ ? 3 : 4, -0.25], shrub: [5, -0.7], vine: [6, -1], herb: [3, 0.1] }[kind] || [
+        5, -0.7,
+      ];
       for (let i = 0; i < Z; i++) {
         const t = (i + 0.5) / Z,
           a = i * 2.39996 + rnd(-0.2, 0.2),
@@ -845,14 +907,30 @@ export const BAUFORM = (() => {
         if (b && y > ab && i % je === 0) {
           // (the leaves of a climber fill the whole of its place, its blossoms sit where the light is: outside)
           const s = flach ? 1 / max(0.05, abs(r[0]), abs(r[2])) : 1;
-          bluete(N, dazu([p[0] * s, p[1], p[2] * s], aus, gross * 0.35), gross * 0.55, b, rnd, kind === 'flower' ? null : aus); // prettier-ignore
-        }
-        else blatt(N, p, dazu(seit, aus, 0.45), aus, gross * rnd(0.8, 1.25), gross * rnd(0.5, 0.72), 0.12, hell(0.62 * g), hell(1.12 * g), 2, 0.8); // prettier-ignore
+          if (blume) stern(N, p, aus, gross * 0.54, b, hell(0.9), rnd);
+          else bluete(N, dazu([p[0] * s, p[1], p[2] * s], aus, gross * 0.35), gross * 0.55, b, rnd, aus);
+        } else blatt(N, p, dazu(seit, aus, 0.45), aus, gross * rnd(0.8, 1.25), gross * rnd(0.5, 0.72) * (fein_ ? 0.7 : 1), 0.12, hell(0.62 * g), hell(1.12 * g), 2, 0.8); // prettier-ignore
       }
     }
     return N;
   }
-  // (a flower in a bed looks up, one on the side of a shrub looks away from it: aus)
+  // a small star of five petals on a thin stalk above the leaves, turned to the light: up, and away from the plant
+  function stern(N, p, aus, r, c, gruen, rnd) {
+    const v = eins([aus[0] + rnd(-0.55, 0.55), 0.62, aus[2] + rnd(-0.55, 0.55)]),
+      l = r * rnd(0.8, 1.9),
+      o = dazu(p, v, l),
+      a0 = rnd(0, 6),
+      k = rnd(0.85, 1.14),
+      x = eins(kreuz(v, [0.3, 0.2, 0.9])),
+      y = kreuz(v, x);
+    blatt(N, p, v, x, l, r * 0.16, 0, gruen, gruen, 1, 1);
+    for (let i = 0; i < 5; i++) {
+      const a = a0 + (2 * PI * i) / 5,
+        q = [0, 1, 2].map(e => x[e] * cos(a) + y[e] * sin(a) + v[e] * 0.22);
+      blatt(N, o, q, v, r * rnd(0.9, 1.1), r * 0.54, -0.12, c.map(f => f * 0.74 * k), c.map(f => min(1, f * 1.1 * k)), 2, 0.8); // prettier-ignore
+    }
+  }
+  // (a flower of a climber or a shrub looks away from it: aus; on a stalk it looks up)
   function bluete(N, p, r, c, rnd, aus = null) {
     const n = 6,
       a0 = rnd(0, 6),

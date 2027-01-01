@@ -44,7 +44,35 @@ solange die Seite offen ist (der Planer selbst behält nur 768 Punkte), höchste
 
 Zeigt der Ausschnitt mit seiner Umgebung weniger als 60 % des Fotos, steht links daneben das **ganze Foto**: Wer auf die Regale in einem Gewächshaus tippt, meint das Gewächshaus, und
 eine KI, die nur die Regale sieht, baut nur Regale. Ob die Farbe das ganze Ding oder nur einen Teil zeigt, sagt die KI in der Anleitung mit `"cut":"part"`. Dann legt `lazy/bauen.js` den
-Nachbau nicht über den Ausschnitt (er würde sonst hineingepresst und bekäme Maße und Farben von falschen Stellen), sondern baut ihn, wie die Anleitung ihn beschreibt.
+Nachbau nicht über den Ausschnitt (er bekäme sonst Blick und Farben von falschen Stellen), sondern baut ihn, wie die Anleitung ihn beschreibt.
+
+## Was das Foto am Plan noch ändern darf
+
+**Breite und Tiefe sagt die Anleitung**, denn die KI hat das ganze Foto gesehen, der Ausschnitt endet oft am Busch davor. Gemessen am 1.1.2027 an 19 Anleitungen zu echten Fotos: Durfte der Planer
+den Nachbau frei über den Umriss legen, wurden sieben um ein Fünftel bis ein Drittel zu schmal, zu breit oder oval (eine Hütte auf 62 %, ein Gewächshaus auf 70 %), und keine einzige wurde besser.
+
+**Blick und Farben kommen nur dann vom Foto, wenn sich beide zu mindestens vier Fünfteln decken** (`passe` in `lazy/bauen.js`). Darunter ist die Seite Glückssache: Von 72 angeschnittenen Häusern
+mit bekanntem Blick lagen 18 spiegelverkehrt, 17 davon unter 77 % Deckung, und die Farben sind dann die des Busches (eine Tür wurde oliv, ein Dach grün). Von den 19 echten lag bisher keine über 78 %,
+dort bleibt also alles, wie die KI es beschrieben hat. Mit besseren Umrissen zählt das Foto wieder mit.
+
+## Ganze Sammlungen: vier Dinge auf einem Blatt
+
+Unter den Kacheln einer Sammlung steht „Alle mit deiner KI nachbauen“. Der Planer legt je vier Fotos nummeriert auf ein Blatt, ein Klick kopiert Blatt und Auftrag, **eine** Antwort bringt vier
+Anleitungen zurück, und jede geht zu ihrer Kachel. Sind es mehr, folgt das nächste Blatt; was fehlt oder abbricht, sagt das Fenster in einem Satz für den Chat. Am Handy gehen die Blätter über „Teilen“.
+Die Fotos liegen darauf, wie sie sind. Nichts ist verblasst (daran hielt sich keine KI, und Blätter vor einem Dach wuchsen darauf); nur wer selbst auf ein Ding getippt hat, dessen Bild trägt dort einen dünnen Ring.
+
+| Datei | was |
+|---|---|
+| `id_viele.js` (IDVIELE, rein) | der Auftrag für mehrere (er entsteht aus `id_auftrag.js`), die Antwort in ihre Teile zerlegt, was fehlt, wie viele auf ein Blatt, wie sie darauf liegen |
+| `id_blatt.js` (IDBLATT) | der Knopf unter den Kacheln, das Blatt, der Rückweg |
+| `id_kopie.js` (IDKOPIE) | Zwischenablage, Datei, Teilen |
+| `viz3/test/planer_ideen_blatt.py`, `viz3/test/unit/planer_ideenviele.test.mjs` | der Weg mit echten Klicks (`laptop`, `nein`, `handy`); Auftrag, Antworten, Blätter |
+
+**Warum vier** (1.1.2027, neun echte Fotos, Claude Sonnet, jedes Blatt einmal beantwortet): Zu viert waren alle so gut wie einzeln gefragt, zu sechst zwei sichtbar schlechter, zu neunt vier.
+
+**Was es spart, und was nicht:** Im eigenen Chat spart es die Wege, zwei statt acht, und die Zeit: Acht Fotos auf zwei Blättern waren nach zweimal 86 bis 111 Sekunden beantwortet. Geld spart es kaum.
+Bezahlt wird vor allem, was die KI schreibt, und vier Anleitungen auf einmal sind fast so lang wie vier einzelne. Wo der Planer selbst fragt (`ideen-claude.md`), sind deshalb einzelne Fragen nebeneinander
+der bessere Weg: gleich teuer bis auf 5 bis 15 %, schneller, und jedes Ding bekommt die ganze Aufmerksamkeit.
 
 ## Die Probe (1.1.2027)
 
@@ -84,7 +112,8 @@ Was die echten Fotos gezeigt haben, und die eigenen Testbilder nicht:
   haben es richtig gesagt (zweimal `part`, einmal `whole`).
 - **Farben** (`BAUPASST.farben`): Ein Teil liegt nur ungefähr richtig, und was dort im Foto steht, ist halb der Nachbar. Ein oranges Kissen wurde beige, Gold wurde orange. Jetzt zählt ein
   Punkt nur, wenn er dem eigenen Material ähnlicher sieht als jedem anderen der Anleitung. An 30 von Hand gewählten Stellen gemessen (Abstand des Farbtons in Lab): Anleitung allein 8,8,
-  vorher 8,3 mit einem schlechtesten Fall von 29, jetzt 8,2 und nirgends schlechter als 24, so viel wie die Anleitung selbst. Der Gewinn ist also klein, der Schaden ist weg.
+  vorher 8,3 mit einem schlechtesten Fall von 29, jetzt 8,2 und nirgends schlechter als 24, so viel wie die Anleitung selbst. Der Gewinn ist also klein; seit dem Mittag des 1.1. zählt das
+  Foto deshalb nur noch bei guter Deckung (oben).
 
 ## Was offen ist
 

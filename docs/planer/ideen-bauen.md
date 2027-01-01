@@ -82,6 +82,15 @@ Radius reicht bis zur Ecke. Eine Gruppe, die eine andere benutzt, steht hinter i
 Pfosten („so breit sieht es aus, so tief geht es“); dann stand es hochkant und stach als dünne Linie heraus (4 von 19 Anleitungen nach echten Fotos, dazu sieben unserer eigenen Muster). `breitseite` in
 `bau_plan.js` dreht es beim Lesen: ein schräges Brett in einer senkrechten Ebene zeigt seine breite Seite, außer wenn seinesgleichen dicht daneben liegt (Dach, Lehne) oder es so breit ist wie eine Rampe.
 
+**Dach:** `tube` rundet durch seine Punkte; die Kante eines Daches, als Traufe, First, Traufe gesagt, wurde deshalb ein Bogen über einem geraden Dach. `bau_dach.js` richtet beim Lesen, was sich am Dach selbst
+ablesen lässt: Liegt jeder Punkt eines `tube` auf einer Ecke des Daches und knickt es dort um mehr als 22°, ist es eine gerade Kante (das Zeltdach einer Schaukel aus flachen Streifen bleibt rund). Ein Pfosten,
+der bis zu 35 cm durchs Dach ragt, endet darunter. Ragt er weiter heraus und steht er höchstens 40 cm vom Rand, dann stand er daneben: Er rückt hinaus, was an ihm hängt, geht mit, und sein Halter reicht so viel
+weiter. Ein Pfosten, der ein höheres Dach trägt, und ein Rohr mitten im Dach bleiben. Von 89 Anleitungen nach echten Bildern ändert das zwei, von 419 Spielarten der Muster keine.
+
+**Pflanzen:** Ein `herb`, das violett oder blau blüht, ist Lavendel, Salbei oder Katzenminze: schmale Blätter, die aufrecht stehen, darüber schlanke Ähren an dünnen Stielen (`lavendel`, `aehre`). Ein `herb` in
+Weiß oder Gelb und jede `flower` tragen viele kleine Sterne aus fünf Blütenblättern (`stern`), nach oben und nach außen gewandt, damit man sie von allen Seiten sieht. Ohne `leaf` sind die Blätter einer `flower`
+höchstens 4,5 cm lang. Salat und Kohl (`herb` ohne `bloom`) behalten ihre breiten Blätter.
+
 ## Das Musterbuch
 
 74 Muster (1.1.2027): Bänke, Stühle, Liegen, Tische, Gartenhäuser, Pavillons, Pergolen, Bögen, Tore, Zäune, Schaukeln, Strandkorb, Schäferwagen, Töpfe, Brunnen, Sonnenschirme, Grill, Kamin, Hängematte,
@@ -130,6 +139,7 @@ unübliche Einzelheit ein wenig.
 | Datei in `viz3/src/grund/ideen/`               | Was darin steht                                                           |
 | ---------------------------------------------- | ------------------------------------------------------------------------- |
 | `bau_plan.js`                                  | die Anleitung lesen, richtigstellen, kürzen                               |
+| `bau_dach.js`                                  | gerade Dachkanten, kein Pfosten durchs Dach                               |
 | `bau_form.js`                                  | aus den Teilen werden Körper, bis zu einer gewünschten Zahl von Dreiecken |
 | `bau_bild.js`, `bau_stoff.js`                  | die Oberflächen: gezeichnet oder aus freien Fotos (`planer/blick/stoff/`) |
 | `bau_passt.js`, `bau_wahl.js`, `bau_muster.js` | einpassen, das richtige Muster finden, das Musterbuch                     |
