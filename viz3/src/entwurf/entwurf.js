@@ -147,16 +147,20 @@ export const ENTWURF = (() => {
     best.wunsch = { antworten, o: { ...o, ecken: eigen.filter(e => best.raum['ecke-' + e.id]) } };
     return best;
   }
+  // o.nur: this one alone      o.teil [i, n]: every n-th from the i-th on – several workers share them (gbau/gb_entwurf.js). It says first how many there are, and gives back all it has
+  // drawn: who stays is chosen from all parts together (grund/entwuerfe/entw_motor.js bleiben)
   function* alle(L, antworten = {}, o = {}) {
-    const A = liste(L, antworten).filter(a => !o.nur || a.K.id === o.nur),
+    const ganz = liste(L, antworten).map((a, platz) => Object.assign(a, { platz })),
+      A = ganz.filter(a => (!o.nur || a.K.id === o.nur) && (!o.teil || a.platz % o.teil[1] === o.teil[0])),
       S = [];
     let rest = A.length;
+    if (o.teil) yield { rest, von: ganz.length };
     function* male(a, versuche, sagt) {
       const g = schritte(L, a.K, antworten, { ...o, versuche });
       for (;;) {
         yield { sagt };
         const s = g.next();
-        if (s.done) return s.value && Object.assign(s.value, { eignung: a.wert, eignungSatz: a.warum, eignungEigen: a.eigen }); // prettier-ignore
+        if (s.done) return s.value && Object.assign(s.value, { eignung: a.wert, eignungSatz: a.warum, eignungEigen: a.eigen, eignungPlatz: a.platz }); // prettier-ignore
       }
     }
     // first every idea once: all of them are there in a moment …
@@ -180,6 +184,7 @@ export const ENTWURF = (() => {
       S[i] = D;
       yield { sagt, D: S.slice(), rest };
     }
+    if (o.teil) return S;
     // (what stays keeps its place – what suits the plot best came first, and somebody may be pointing at one already)
     const gut = auswahl(S);
     return S.filter(D => gut.includes(D));

@@ -82,12 +82,12 @@ export const ENTWMOTOR = (() => {
     };
   }
   // level ground knows what it moves and which walls it needs: measured as in the draft (grund/formen/formen_boden.js), so its price is the right one from the start
-  function erde(E, site, dinge) {
+  function erde(E, site, dinge, land = ENTWLAGE.hoehe(site), merke) {
     if (!E.length) return E;
     const K = FORMENREIN.aus(
       E.map((it, i) => ({ ...it, id: i + 1, o: GBKAT.opts(it.typ, it.o) || it.o })),
-      ENTWLAGE.hoehe(site),
-      { bleibt: site.buildings.map(b => b.foot), wege: FORMENREIN.seitwege([...E, ...dinge]) }
+      land,
+      { bleibt: site.buildings.map(b => b.foot), wege: FORMENREIN.seitwege([...E, ...dinge]), merke }
     );
     const wehren = FORMENGELAENDER.wehren(dinge),
       gehbar = FORMENGELAENDER.gehbar(dinge);
@@ -143,7 +143,9 @@ export const ENTWMOTOR = (() => {
         D.flaechen.filter(f => f.eben && f.P)
       ).map(q => (D.K.mauer && q.typ === 'boden-eben' ? { ...q, o: { ...q.o, mauer: D.K.mauer } } : q)),
       gel = !D.W.stufenlos ? 'aus' : /^(ernte|wild)$/.test(D.K.form || D.K.id) ? 'holz' : 'stahl',
-      boden = erde([...eben, ...ENTWSTUFEN.lege(I.items, eben, site, undefined, gel, D.K.mauer)], site, I.items);
+      land = ENTWLAGE.hoehe(site),
+      merke = FORMENREIN.merke(),
+      boden = erde([...eben, ...ENTWSTUFEN.lege(I.items, eben, site, land, gel, D.K.mauer, merke)], site, I.items, land, merke); // prettier-ignore
     return { ...I, eben: boden, items: [...boden, ...I.items.map(fest)] };
   }
   function karte(D, site) {
@@ -174,8 +176,10 @@ export const ENTWMOTOR = (() => {
       wo: ENTFRAGEN.fuer(L).some(f => f.id === 'wo'), // a house parts garden and street: „Nur der Garten“ makes sense
     };
   }
-  async function lauf(site, { antworten, info, db, nur } = {}, zeig, atem = async () => true) {
-    const g = ENTWURF.alle(ENTWURF.lies(site, info || {}), antworten || {}, { ...haken(site, db), nur }),
+  // teil [i, n]: this part of the shelf alone. It says first how much there is to do ({ rest, von }), at the end what its gardens are worth ({ noten }), and waits for who stays: wahl() →
+  // ids of the whole shelf, null: nobody wants to know any more
+  async function lauf(site, { antworten, info, db, nur, teil } = {}, zeig, atem = async () => true, wahl = null) {
+    const g = ENTWURF.alle(ENTWURF.lies(site, info || {}), antworten || {}, { ...haken(site, db), nur, teil }),
       DA = new Map(), // design → its card is out
       KARTEN = new Map();
     let reihe = null;
@@ -183,16 +187,25 @@ export const ENTWMOTOR = (() => {
       if ((await atem()) === false) return false;
       const s = g.next(),
         L = s.done ? s.value : s.value.D;
-      if (!L) continue;
+      if (!L) {
+        if (s.value.von) zeig(s.value);
+        continue;
+      }
       const neu = L.filter(D => DA.get(D.K.id) !== D);
       for (const D of neu) DA.set(D.K.id, D);
       const karten = neu.map(D => karte(D, site));
       for (const k of karten) KARTEN.set(k.id, k);
-      if (s.done) zeig({ karten, rest: 0, reihe: (reihe = L.map(D => D.K.id)) });
-      else if (karten.length) zeig({ karten, rest: s.value.rest });
+      if (!s.done) {
+        if (karten.length || teil) zeig({ karten, rest: s.value.rest });
+      } else if (teil) {
+        zeig({ karten, rest: 0, noten: L.map(D => ({ id: D.K.id, platz: D.eignungPlatz, punkte: D.guete.punkte, eignung: D.eignung })) }); // prettier-ignore
+        if (!(reihe = await wahl())) return false;
+        zeig({ reihe });
+      } else zeig({ karten, rest: 0, reihe: (reihe = L.map(D => D.K.id)) });
     }
     // what they cost: each thing has to be built for that (a second or two for a garden), so it comes when all plans are there
     for (const id of reihe) {
+      if (!KARTEN.has(id)) continue; // (drawn in another part)
       let eur = 0;
       for (const it of KARTEN.get(id).idee.items) {
         if ((await atem()) === false) return false;
@@ -203,5 +216,11 @@ export const ENTWMOTOR = (() => {
     }
     return true;
   }
-  return { haken, idee, karte, vorab, lauf };
+  // the marks of all parts of a shelf → who stays, in their order: the same as ENTWURF.alle chooses from one
+  function bleiben(noten) {
+    const A = noten.slice().sort((a, b) => a.platz - b.platz).map(q => ({ ...q, guete: { punkte: q.punkte } })), // prettier-ignore
+      gut = ENTWURF.auswahl(A);
+    return A.filter(q => gut.includes(q)).map(q => q.id);
+  }
+  return { haken, idee, karte, vorab, lauf, bleiben };
 })();
