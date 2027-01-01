@@ -254,7 +254,7 @@ export const GGSCHKERN = (() => {
         box(q, -q.w / 2, q.w / 2, q.d / 2 - 0.14, q.d / 2 + 0.14, 0.74, 0.78, 'boden');
       } else if (q.haufen) {
         const c = [q.o[0] + q.vx[0] * (q.d / 2), q.o[1] + q.vx[1] * (q.d / 2)];
-        L.push({ t: 'ball', m: q.haufen, c: [c[0], c[1], 0], r: 0.72, sz: 0.72, det: 3, knorrig: 3 + q.haufen.length });
+        L.push({ t: 'ball', m: q.haufen, c: [c[0], c[1], 0], r: 0.72, sz: 0.72, schuett: 3 + q.haufen.length }); // (a heap: gb_3d.js)
       } else if (q.leisten) {
         const n = q.w > 3 ? 3 : 2;
         for (let i = 0; i < n; i++) {
