@@ -245,7 +245,7 @@ export const ENTEIN = (() => {
         if (z.karten) {
           S.offen = z.rest;
           S.F.ist('zeichnen', 1 - z.rest / plaetze().ideen.length);
-          if (!z.rest) S.F.ende(true);
+          if (!z.rest) S.F.ende(!z.vorrat); // (how long it takes is learned only where something was drawn)
         }
         // (one that came out of the window in the meantime is another garden: it has its price from the draft)
         for (const [id, eur] of Object.entries(z.preise || {}))
