@@ -522,14 +522,16 @@ export const BAUFORM = (() => {
     return N;
   }
   // roof sides, panes, awnings: three or four corners, it may hang
-  function segel({ corners, thick, sag }, fein, faser) {
+  function segel({ corners, thick, sag }, fein, faser, stroh) {
     const N = neu(),
       C = corners.length === 3 ? [...corners, corners[2]] : corners,
       k = sag ? max(4, round(10 * fein)) : 1,
       am = (s, t) => [0, 1, 2].map(i => (C[0][i] * (1 - s) + C[1][i] * s) * (1 - t) + (C[3][i] * (1 - s) + C[2][i] * s) * t - (i === 1 ? (sag || 0) * 16 * s * (1 - s) * t * (1 - t) : 0)), // prettier-ignore
       b = (fern(C[0], C[1]) + fern(C[3], C[2])) / 2,
       h = (fern(C[0], C[3]) + fern(C[1], C[2])) / 2,
-      laengs = faser && b > h,
+      // (boards lie the long way; thatch hangs down the slope)
+      [du, dv] = [1, 3].map(i => abs(C[i][1] - C[0][1])),
+      laengs = stroh && du + dv > 0.02 ? du > dv : faser && b > h,
       nn = (s, t) => {
         const e = 0.01,
           u = dazu(am(min(1, s + e), t), am(max(0, s - e), t), -1),
@@ -919,7 +921,7 @@ export const BAUFORM = (() => {
     if (q.is === 'chain') return kette(q, fein);
     if (q.is === 'lathe') return gedreht(q, fein, fuge && fuge[0]);
     if (q.is === 'plate') return platte(q, fein, faser, !klein([q.thick]));
-    if (q.is === 'panel') return segel(q, fein, faser);
+    if (q.is === 'panel') return segel(q, fein, faser, art === 'straw');
     if (q.is === 'loft') return haut(q, fein);
     if (q.is === 'ball') return kugel(q.size, fein);
     return pflanze(q, rnd, fein);

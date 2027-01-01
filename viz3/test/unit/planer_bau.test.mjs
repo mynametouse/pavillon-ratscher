@@ -287,6 +287,19 @@ test('every drawn surface goes on without a seam and has the colour of the plan'
   assert.equal(BAUBILD.male({ kind: 'wood', color: '80786a' }), null);
 });
 
+test('thatch hangs down a roof, boards lie along it', () => {
+  for (const [kind, gerade] of [
+    ['straw', 1],
+    ['wood', 0],
+  ]) {
+    const t = BAUFORM.baue(BAUPLAN.lies({ parts: [{ is: 'panel', corners: [[-2, 1, 1], [2, 1, 1], [2, 2, 0], [-2, 2, 0]], thick: 0.03, mat: 'a' }], mats: { a: { kind } } }).plan).L[0], // prettier-ignore
+      oben = Array.from({ length: t.pos.length / 3 }, (_, i) => i).filter(i => t.nor[i * 3 + 1] > 0.6),
+      // (v runs along stalks and grain: how far is it from corner to corner, up the slope and along the eaves?)
+      weg = (x, y) => t.uv[oben.find(i => t.pos[i * 3] * x > 1.9 && t.pos[i * 3 + 1] > 1.5 === y) * 2 + 1];
+    nah(abs(weg(1, true) - weg(1, false)), gerade ? Math.SQRT2 : 0, 1e-3, kind + ' up the slope');
+    nah(abs(weg(1, true) - weg(-1, true)), gerade ? 0 : 4, 1e-3, kind + ' along the eaves');
+  }
+});
 test('uneven stripes are as broad as the plan says, from the bottom up; light has no shade on it, a flame two colours', () => {
   const { plan: P } = BAUPLAN.lies({
       parts: [{ is: 'box', at: [0, 0.3, 0], size: [0.5, 0.6, 0.1], mat: 'k' }, { is: 'ball', at: [0, 0.8, 0], size: 0.1, mat: 'l' }], // prettier-ignore
