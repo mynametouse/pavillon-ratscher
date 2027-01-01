@@ -1,0 +1,12 @@
+auge.json, auge.bin: ein kleines Netz, das von jedem halben Meter eines Luftbilds sagt, was dort liegt: Pflaster, Dach, Rasen, Baum, Erde oder Wasser
+a small net that says of every half metre of an aerial photo what lies there: paving, roof, lawn, tree, soil or water (docs/planer/auge.md, tools/planer/auge/)
+
+Gemacht für diesen Planer. Gelernt an 3.450 zufälligen Wohnorten in sieben Ländern, wo Infrarotbild, gemessene Höhen und die amtliche Karte zusammen keinen Zweifel lassen. Angefangen hat es mit dem Netz für die Schrebergärten (schreber.json).
+Made for this planner. Taught at 3,450 homes picked at random in seven states, where the infrared photo, measured heights and the official map together leave no doubt. It started from the net for the allotments (schreber.json).
+
+  Luftbilder, Infrarot und Höhen / photos, infrared and heights
+                       Sachsen (GeoSN, dl-de/by-2-0), Bayern, Thüringen, Mecklenburg-Vorpommern, Saarland, Brandenburg, Berlin
+                       (die Quellen und Lizenzen nennt der Planer an jedem Bild / named by the planner beside every photo: viz3/src/grund/karte/luftbild.js, oberflaeche.js)
+  Karte / map          © GeoBasis-DE / BKG, basemap.de, CC BY 4.0
+
+Kein Foto, keine Höhe und kein Umriss eines Gartens steckt in den Dateien. / No photo, no height and no outline of a garden is part of the files.
