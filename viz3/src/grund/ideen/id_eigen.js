@@ -6,7 +6,8 @@
 //   await IDEIGEN.neu({ c, M, was, name, url })    a piece cut out of a picture (canvas) → its record, kept      IDEIGEN.id(R, art, hoehe) → 'eigen-…', a thing's id like any other
 //   await IDEIGEN.dazu({ art: 'modell', glb … })   a model out of a file (id_modell.js)      … ({ art: 'bau', plan … })   one built after a plan (id_bau.js)
 //   await IDEIGEN.lade() → the records, the newest first       IDEIGEN.L the same, as far as they are read       IDEIGEN.von(nr)
-//   IDEIGEN.merke(R): written down again (another name, form, height)      await IDEIGEN.weg(nr)      await IDEIGEN.bild(R, n) → a small canvas of it      IDEIGEN.steht(nr)
+//   IDEIGEN.merke(R): written down again (another name, form, height)      await IDEIGEN.weg(nr)      await IDEIGEN.bild(R, n) → a small canvas of it      IDEIGEN.steht(nr), IDEIGEN.dort(nr) → the thing in the garden,
+//   IDEIGEN.wird(it, R, art, hoehe): that one takes on another form or height
 import * as THREE from 'three';
 import { T } from '../grund_text.js';
 import { ANISO, plain } from '../../core/assets.js';
@@ -238,7 +239,7 @@ export const IDEIGEN = (() => {
     // vals: what its frame becomes – or, genau, what it measures itself; gleich: the other measures go along; f: all of it so many times as large → its options, null: nothing of its size changes
     o(it, vals, { f = 0, genau = false, gleich = false } = {}) {
       const M = this.mass(it);
-      if (!M) return null;
+      if (!M || vals.moebel) return null;
       const o = GBKAT.opts(it.typ, it.o),
         m = it.o.moebel[0];
       let F = ['w', 'h', 'd'].map((k, i) => f || (vals[k] > 0 ? vals[k] / (genau ? M[i] : o[k]) : 0));
@@ -249,9 +250,19 @@ export const IDEIGEN = (() => {
       if (F.every(v => v === F[0])) F = F.map(v => v / zu);
       if (F.every(v => Math.abs(v - 1) < 1e-6)) return null;
       const N = M.map((v, i) => Math.max(0.02, Math.min(12.9, v * F[i])));
-      return { w: Math.max(0.3, zehn(N[0])), d: Math.max(0.3, zehn(N[2])), h: Math.max(0.2, zehn(N[1])), moebel: [{ ...m, d: IDFORM.anders(m.d, N) }] }; // prettier-ignore
+      return rahmen(N, { ...m, d: IDFORM.anders(m.d, N) });
     },
   };
+  const rahmen = (N, m) => ({ w: Math.max(0.3, zehn(N[0])), d: Math.max(0.3, zehn(N[2])), h: Math.max(0.2, zehn(N[1])), moebel: [m] }); // prettier-ignore
+  // one that stands becomes another form or another height (the window „Ideen“). In its own form it stays as long or as wide as somebody has pulled it
+  function wird(it, R, art, hoehe) {
+    const m = it.o.moebel[0],
+      q = IDFORM.lies(m.d);
+    if (q.art === art || R.glb || R.plan)
+      return Math.abs(q.mass[1] - hoehe) > 0.004 && GBAU.setze(it.id, {}, { f: hoehe / q.mass[1] });
+    const d = id(R, art, hoehe);
+    return GBAU.setze(it.id, rahmen(IDFORM.lies(d).mass, { ...m, d }));
+  }
   // ---------------- those that are kept ----------------
   function lade() {
     return (S.da =
@@ -262,7 +273,12 @@ export const IDEIGEN = (() => {
         return S.L;
       }));
   }
-  const steht = nr => GBAU.state.items.some(i => i.typ === 'ding' && (i.o.moebel || []).some(m => String(m.d).endsWith('-' + nr))); // prettier-ignore
+  // where it stands: the chosen one of them, else the newest (the height in the window „Ideen“ is the one of that)
+  const dort = nr => {
+      const L = GBAU.state.items.filter(i => i.typ === 'ding' && (i.o.moebel || []).some(m => String(m.d).endsWith('-' + nr))); // prettier-ignore
+      return L.find(i => i.id === GBAU.ui.sel) || L[L.length - 1] || null;
+    },
+    steht = nr => !!dort(nr);
   async function weg(nr) {
     S.L = S.L.filter(e => e.nr !== nr);
     STOFFE.delete(nr);
@@ -306,6 +322,8 @@ export const IDEIGEN = (() => {
     lade,
     weg,
     bild,
+    dort,
+    wird,
     steht,
   };
 })();

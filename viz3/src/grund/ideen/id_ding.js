@@ -680,10 +680,14 @@ export const IDDING = (() => {
   // ---------------- into the garden ----------------
   const hand = () => (S.Z && GGSZENEN.faengt() && GGSZENEN.S.id === S.Z.id ? 'hand' : S.Z && !GGSZENEN.faengt() && GGSZENEN.frisch() && GGSZENEN.S.letzte.id === S.Z.id ? 'steht' : ''); // prettier-ignore
   // it has been set down, in the form one sees, and stands there still
-  const steht = () => {
-    const R = S.wahl !== 'form' ? null : S.art === 'raum' ? S.R3 : S.art === 'bau' && !(S.R && S.R.plan) ? S.RB : S.R;
-    return !!R && IDEIGEN.steht(R.nr);
-  };
+  const seins = () =>
+      S.wahl !== 'form' ? null : S.art === 'raum' ? S.R3 : S.art === 'bau' && !(S.R && S.R.plan) ? S.RB : S.R,
+    steht = () => !!seins() && IDEIGEN.steht(seins().nr),
+    // (F20: … and the moment after is over, somebody has pulled at it: from now on the height in the window is the one in the garden, in both directions)
+    imGarten = () => {
+      const it = !hand() && seins() && IDEIGEN.dort(seins().nr);
+      return it && GBAU.eigenMass(it) ? it : null;
+    };
   let nr = 0;
   async function rezept() {
     const q = { id: `idee-ding-${S.I ? S.I.id : S.R.nr}-${++nr}`, name: S.name || T('Ding aus einem Bild') };
@@ -774,7 +778,10 @@ export const IDDING = (() => {
   }
   // form or height changed while it is in the hand or stands since a moment ago
   async function anders() {
-    if (!hand() || fehlt()) return;
+    if (fehlt()) return;
+    const it = imGarten();
+    if (it) IDEIGEN.wird(it, seins(), S.art, S.hoehe);
+    if (!hand()) return;
     S.Z = await rezept();
     GGSZENEN.anders(S.Z.id);
     neu();
@@ -874,6 +881,8 @@ export const IDDING = (() => {
     },
     kostet = ({ el }) => el('span', { 'data-dpreis': '' }, preis());
   function feld({ el, knopf, platz }) {
+    const da = imGarten();
+    if (da && performance.now() - zieht > 1500) S.hoehe = GBAU.eigenMass(da)[1];
     if (S.fertig) return fertiges({ el, knopf, platz });
     if (!S.I) return [];
     const leer = S.leer && el('p', { class: 'leise' }, T(SAGT[S.leer]));
@@ -1015,7 +1024,9 @@ export const IDDING = (() => {
     else return false;
     return true;
   }
+  let zieht = 0; // (when somebody moved the height last: until they let go it is theirs)
   function regle(e, fertig) {
+    zieht = fertig ? 0 : performance.now();
     S.hoehe = vonS(+e.value);
     const o = e.parentNode.querySelector('output');
     if (o) o.textContent = mass(S.hoehe);
