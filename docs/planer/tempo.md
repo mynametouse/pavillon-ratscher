@@ -24,7 +24,7 @@ Gezählt wird, was ohne Grafikkarte stimmt: Programme, Aufrufe, Dreiecke, MB, Re
 
 ## Was gilt
 
-- **Ein Foto, ein Programm.** Zahlen eines Stoffs (Mittel, Kraft, Buntheit) sind Uniforms, nie Text im Shader: `FOTO.kleide(m, …)` für alles mit Foto, `FOTO.abend(m, u, art)` für Glas und Zimmer. Jedes eigene Programm kostet auf Windows rund 450 ms.
+- **Ein Programm für alles Schlichte.** Zahlen eines Stoffs (Mittel, Kraft, Buntheit, Licht auf Blättern) sind Uniforms, nie Text im Shader: `FOTO.kleide(m, …)` für alles mit Foto, `FOTO.auch(THREE, m)` für Undurchsichtiges ohne Foto (Lack, Zink, Hecken von fern: statt der Bilder ein weißer Punkt), `FOTO.abend(THREE, m, u, art)` für Glas und Zimmer. Jedes eigene große Programm kostet unter Windows rund 420 ms (Abschnitt „Zeichenprogramme unter Windows“); `planer_tempo` zählt, auf wie viele das erste Bild wartet (`grosse`).
 - **Vor dem ersten Bild nur Farben.** Relief und Glanz sind bis dahin ein neutraler Punkt (`FEIN`), Bodenfotos, Blüten und Beetbilder kommen, wenn das Netz frei ist: `NACHHER.dann(f)`.
 - **Was später kommt, ruckelt nicht.** `HOCH.nimm(textur, bild)` packt neben der Seite aus und schickt ein Bild je Einzelbild hoch, und nur, was gerade jemand trägt. Bilder, die nur ein Shader kennt, in `HOCH.IMMER`.
 - **Bäume wachsen erst, wenn einer im Garten steht** (`BAUMSPAET`): wer nur durch alle Arten in `TREES` geht, fragt vorher `K.spaeter`.
@@ -33,13 +33,61 @@ Gezählt wird, was ohne Grafikkarte stimmt: Programme, Aufrufe, Dreiecke, MB, Re
 
 ## Der erste Augenblick (31.12.2026)
 
-Falko: „Um ein wirklich sehr gutes Produkt auf den Weg zu bringen … inhaltlich und von User-Perspektive.“ Der erste Garten holt rund 36 MB (gepackt 18 MB) und rechnet danach noch. Schneller fühlt es sich an, weil in dieser Zeit etwas geschieht:
+Falko: „Um ein wirklich sehr gutes Produkt auf den Weg zu bringen … inhaltlich und von User-Perspektive.“ Der erste Garten holt rund 16 MB vor dem ersten Bild (über die Leitung, siehe „Leichte Bilder“) und rechnet danach noch. Schneller fühlt es sich an, weil in dieser Zeit etwas geschieht:
 
-1. **Vorholen** (`viz3/planer/vorholen.js`): Sobald die Grenze geschlossen ist (am Laptop schon, wenn die Karte steht), holt die Seite still, was jeder Garten braucht: Programm und 50 Dateien aus `viz3/planer/vorrat.txt`, zwei zur selben Zeit, nachrangig, nicht im Datensparmodus. Der Bau schreibt daraus `vorrat.json` und bricht ab, wenn eine Datei fehlt. Gemessen am ersten eigenen Garten: 28,05 von 28,33 MB lagen dann schon im Browser (`planer_weg:eigen`).
+1. **Vorholen** (`viz3/planer/vorholen.js`): Sobald die Grenze geschlossen ist (am Laptop schon, wenn die Karte steht), holt die Seite still, was jeder Garten braucht: Programm und 50 Dateien aus `viz3/planer/vorrat.txt`, zwei zur selben Zeit, nachrangig, nicht im Datensparmodus. Der Bau schreibt daraus `vorrat.json` und bricht ab, wenn eine Datei fehlt. Von einem leichten Bild holt sie die Fassung, nach der dieses Gerät fragen wird; eine Zeile gilt mit einem zweiten Wort (`laptop`, `handy`) nur dort. Gemessen am ersten eigenen Garten: 20,3 von 20,6 MB (ausgepackt) lagen dann schon im Browser (`planer_weg:eigen`).
 2. **Etwas zu tun, während es lädt** (`viz3/planer/laden_wahl.js`): „Womit möchtest du anfangen?“ mit den 15 Vorlagen, am Laptop dort, wo später die Bibliothek steht, am Handy unter dem Plan. Nur beim ersten Mal in einem leeren Garten. Dieselben Fotos wie im Regal, also nichts doppelt geladen.
 3. **Erst der Garten, dann Worte** (`src/grund/pruefer/ankunft.js`): kein Fenster davor. Eine Karte am unteren Rand sagt „Das ist dein Garten, wie er heute ist“ und bietet das Vorgemerkte oder den passendsten Vorschlag, selbst planen, oder „Etwas stimmt nicht“. Sie geht, sobald jemand anfängt, und kommt in diesem Garten nicht wieder. „Willkommen im Garten“ steht weiter unter „Werkzeuge“.
 
 Tests: `planer_ankunft.py` (Laptop, Handy), `planer_weg.py:eigen`, `unit/planer_ladewahl.test.mjs`.
+
+## Leichte Bilder, Fotos auf Abruf (F17, 31.12.2026)
+
+Falko: „Der erste Garten holt rund 28 MB. Was erst später gebraucht wird, kommt später; schwere Bilder und Modelle werden kleiner. Am Handy zählt es doppelt.“ Gemessen am Garten „hang“, über die Leitung:
+
+| | vor dem ersten Bild | danach |
+|---|---|---|
+| Laptop vorher | 20,4 MB | 11,5 MB |
+| Laptop jetzt | 13,7 MB | 1,9 MB |
+| Handy vorher | 19,6 MB | 11,5 MB |
+| Handy jetzt | 8,4 MB | 0,3 MB |
+
+Das Größte ist das Programm: 5,0 MB, am Laptop dazu 1,5 für den Zeichner neben der Seite. Der erste Klick mit Ton holte alle Aufnahmen, 6 MB; jetzt sind es 1,9, am Handy 1,1.
+
+In Sekunden, Handy, erster Besuch, bis zum ersten Bild (Grafikkarte nachgeahmt, Rechnen auf dieser Maschine gemessen, „langsam“ heißt vierfach gebremst):
+
+| | ganz | warten auf die Leitung | übersetzen | rechnen | warten auf die Karte |
+|---|---|---|---|---|---|
+| langsames Handy, 10 Mbit/s | 13,7 | 4,2 | 0,7 | 7,8 | 1,0 |
+| langsames Handy, 50 Mbit/s | 10,5 | 0,7 | 0,7 | 7,8 | 1,3 |
+| schnelles Handy, 10 Mbit/s | 9,7 | 5,6 | 0,2 | 2,4 | 1,5 |
+| schnelles Handy, 50 Mbit/s | 5,8 | 1,2 | 0,2 | 2,3 | 2,1 |
+
+Ein halb so schweres Programm brächte auf dem langsamen Handy 2,2 Sekunden bei 10 Mbit/s und eine halbe bei 50, aber nur beim ersten Besuch nach jedem neuen Stand. Weniger Rechnen hilft bei jedem Besuch.
+
+**Leichte Bilder** (`viz3/planer/leicht/`, `leicht.js`): Von 133 Bildern der Website gibt es eine Fassung in AVIF, für Handys in halber Größe, für den Boden dort in einem Viertel. Die Seite fragt zuerst nach ihr. Kann der Browser AVIF nicht, ist die Datei kaputt oder fehlt sie, kommt still das Original. Relief und Glanz sind mit voller Farbe gepackt (4:4:4), sonst bekämen Putz und Pflaster Streifen; Glanz genügt überall in halber Größe.
+- **Neues oder geändertes Bild auf der Website:** `python3 viz3/planer/leicht/machen.py` (ein bis zwei Sekunden je Bild), dann ansehen. Bis dahin bleibt der Planer beim Original: Der Bau vergleicht jedes mit Gits Namen dafür (`liste.json`) und sagt, welche er weglässt. `planer_leicht:frisch` wird dann rot.
+- Neue Bilder, die jeder Garten braucht, gehören in `ARTEN` in `machen.py`.
+- **Himmelslicht** (`hdri/`, 2,2 MB): Es liegt als kleines Bild da (93 kB), in dem die Kubikwurzel des Lichts steht. `LEICHT.licht(url)` rechnet zurück, Wände und Boden werden auf ein Prozent genau so hell. Gibt ein Browser andere Zahlen heraus, als im Bild stehen, kommt das Original.
+- **Der alte Apfelbaum** (`models/island_tree_02`): ohne seine Blätter, die der Planer nie zeichnet (`OHNE` in `machen.py`), mit leichten Bildern 0,6 statt 2,4 MB. Zeichnet jemand sie doch wieder, muss die Zeile weg.
+- **Lange Aufnahmen** (`snd/`, nur am Handy): so fein, wie ein Handy sie ohnehin auspackt. Lautstärke in jeder Tonhöhe bis 10 kHz auf ein halbes Dezibel gleich, die Schleifen genau so lang.
+- `LEICHT.fuer(url)` nennt die leichte Fassung, `LEICHT.ton(url)` die mittlere Farbe eines Fotos. In Falkos Garten gibt es `window.LEICHT` nicht.
+
+**Fotos auf Abruf** (`grund/tempo/bilder.js`): Das Programm legt beim Start die Stoffe von allem an, was man bauen kann. Ihre Fotos holt es erst, wenn etwas daraus im Garten steht (vorher 45 Fotos, 6,4 MB, für niemanden). Bis das Foto da ist, hat die Fläche seine mittlere Farbe.
+- Wer etwas baut, das gleich gezeigt wird: `BILDER.fuer(gruppe)`. Es holt die Fotos schon mit dem Klick (`GB3D.vorbau`, `GGDINGE.vorrat`).
+- Wer ein Bild aufnimmt oder einen ganzen Garten zeigt: `await BILDER.ruhig()`, oder bei `BILDER.fehlt(gruppe)` später noch einmal. Sonst ist die Ersatzfarbe im Bild.
+- `map.image` ist bis dahin leer. Wer die Farbe eines Fotos wissen will, fragt `FEIN.ton(map)`.
+- In Modulen immer `window.BILDER?.…`: Falkos Garten und die Zeichner neben der Seite haben es nicht.
+
+**Figur und Geräusche auf Abruf:** Die Spielfigur (1,3 MB) kommt, wenn jemand hineingeht; auf dem Weg nach unten ist Zeit dafür. Bis dahin ist `AVATAR.fig` leer. Geräusche holt die Seite erst, wenn wirklich jemand tippt oder klickt, und dann nur Schritte, Türen, Wind und Vögel; jede andere Aufnahme, wenn sie zum ersten Mal zu hören sein soll (`audio/ton_lager.js`, am Handy schon seit V63).
+
+**Zeichner auf Abruf:** Die Vorlagen im Regal zeichnet ein Programm neben der Seite (`lazy/entwurf`). Am Handy ist das Regal zugeklappt; er kommt, wenn es jemand öffnet, und bis dahin rechnet auch niemand die Liste aus (`ENTEIN.vor(true)`, `karten(true)`, nur mit `SITE.tempo`).
+
+**Der Vorrat** (`boot/laden_vorrat.js`, im Planer unter dem eigenen Namen `gp-vorrat`): Was der erste Besuch ausrechnet, liegt beim nächsten bereit, Zahl für Zahl gleich: neun Baumarten, am Laptop dazu die kleinen Pläne der Vorlagen, 8 MB. Er gilt weiter, solange die Dateien gleich bleiben, die es ausrechnen (`bauen3d.py` `marken`); `?ohnevorrat` rechnet alles neu. Langsames Handy, zweiter Besuch: 7,7 statt 8,4 Sekunden; der erste wird nicht langsamer. Bis zum 31.12.2026 las der Planer hier den Vorrat von Falkos Garten mit, 30 MB für nichts.
+
+`vorrat.txt` nennt, was schon auf der Karte geholt wird: die Originale, daraus wird die Fassung für dieses Gerät. Ein zweites Wort (`laptop`, `handy`) gilt nur dort.
+
+Tests: `planer_leicht.py` (`frisch`, `live`, `laptop`, `handy`, `alt`, `spaet`; auch mit `BROWSER=webkit`), `unit/planer_leicht.test.mjs`, `unit/planer_tempo_fein.test.mjs`, `unit/ton_lager.test.mjs`.
 
 ## Der Ladebildschirm (31.12.2026, F16, zweite Fassung)
 
@@ -88,7 +136,23 @@ Gemessen mit `python3 tools/planer/tempo.py gross` und den Tests `planer_tempo_g
 
 - three behält die erste Größe einer Textur: vor dem Tausch `dispose()`, für alle Kopien (`FEIN.da`). Gleiche Quelle mit anderer Anisotropie liegt zweimal auf der Karte.
 - Farben bekommen keinen Platzhalter: der Code fragt an mehreren Stellen `map.image`, ob das Foto da ist.
-- `FARBBUENDEL` legt nur Stoffe ohne eigenes Programm zusammen; Lack und Zink deshalb nicht umbauen.
+- `FARBBUENDEL` legt quer über Stoffe nur solche ohne eigenes Programm zusammen, sonst je Stoff. Lack und Zink tragen seit dem 1.1.2027 `FOTO`; nachgezählt blieb es bei gleich vielen Aufrufen (62 bis 74).
+
+## Zeichenprogramme unter Windows (1.1.2027)
+
+Gemessen in Chrome 159 auf GitHubs Windows-Rechner (ohne Grafikkarte), jedes Programm allein. Übersetzt werden sie dort von Microsofts Übersetzer, nebeneinander nur gut doppelt so schnell wie nacheinander. Das ist der größte Brocken vor dem ersten Bild.
+
+| Programm | ms |
+|---|---|
+| ein gewöhnliches großes (Wand, Dach, Lack, Zaun, Hecke, Blätter, Stein, Halm, Tiere) | 400 bis 500 |
+| Ferne, Wasser | 545, 587 |
+| Beläge, davon die Straße | 1183, davon 500 |
+| Boden, davon der Ton der Erde | 1345, davon 290 |
+| kleine (Himmel, Schatten, Nachbearbeitung) | 5 bis 90 |
+
+- **Vor dem ersten Bild** wartet die Seite auf 12 bis 13 große (vorher 15 bis 16).
+- **Was ein gewöhnliches teuer macht** (weggelassen, in Prozent): Regen und Schnee 19, kleine Lampen 8, sechs Lampen 5, Schatten der Hügel 4. Gleiche Teile als echte Schleife zu schreiben bringt zusammen nur 12.
+- **Nächster Besuch:** Solange der Browser offen ist, 20 statt 400 ms. Nach dem Schließen macht Chrome dort alle neu, auch wenn es nur eines ist.
 
 ## Stand 27.12.2026 (Hang)
 

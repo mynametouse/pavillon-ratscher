@@ -11,7 +11,7 @@
 //           { nr, op: 'tipp', px, b, h, x, y } → { nr, b, h, m }: the thing there · { art: 'laedt', teil } while a file comes · { nr, fehler }
 //           { nr, op: 'raum', bild, px, b, h, punkte, schere } → { nr, b, h, m }: the whole outline of the thing at these points, its legs and posts too; bild: a name for the picture, its
 //             depth is reckoned once; what fills only a part of the picture is looked at a second time by itself (not with grob: several points are only compared)
-//           { nr, op: 'koerper', bild, hoehe, hinten, form, tief, ziel } → { nr, pos, nor, uv, idx, tex: { b, h, px }, mass, dreh, hinten }: that thing as a body
+//           { nr, op: 'koerper', bild, hoehe, hinten, form, tief, ziel } → { nr, pos, nor, uv, idx, tex: { b, h, px }, mass, dreh, hinten, eins }: that thing as a body, how much of it is one piece
 //           { nr, op: 'ansicht', bild, winkel, kante } → { nr, b, h, px }: that body seen from there
 //           { nr, op: 'duenn', pos, nor, uv, far, idx, ziel } → the same with about so many triangles: a part of a 3D model out of a file (meshoptimizer's simplifier, MIT)
 import * as ort from 'onnxruntime-web/wasm';
@@ -19,6 +19,7 @@ import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
 import { RAUMLAGE } from '../ideen/raum_lage.js';
 import { RAUMUMRISS } from '../ideen/raum_umriss.js';
 import { RAUMNAH } from '../ideen/raum_nah.js';
+import { RAUMHEIL } from '../ideen/raum_heil.js';
 import { RAUMKOERPER } from '../ideen/raum_koerper.js';
 import { RAUMRUNDE } from '../ideen/raum_runde.js';
 let O = null, // the addresses
@@ -387,9 +388,9 @@ function weich(R, W, H) {
 async function koerper({ bild, hoehe, hinten, form, tief, ziel = 20000 }) {
   const t0 = performance.now();
   if (!RAUM || RAUM.bild !== bild || !RAUM.X) return { leer: true };
-  const K = RAUMKOERPER.koerper(RAUM.X, { hoehe, hinten, form, tief }),
+  const K = RAUMHEIL.heil(RAUMKOERPER.koerper(RAUM.X, { hoehe, hinten, form, tief })),
     D = K.idx.length > ziel * 3 ? await duenn({ ...K, far: null, ziel, genau: 0.02 }) : K,
-    aus = { pos: D.pos, nor: D.nor, uv: D.uv, idx: D.idx, tex: K.bild, mass: K.mass, dreh: K.dreh, hinten: K.hinten, rund: K.rund }; // prettier-ignore
+    aus = { pos: D.pos, nor: D.nor, uv: D.uv, idx: D.idx, tex: K.bild, mass: K.mass, dreh: K.dreh, hinten: K.hinten, rund: K.rund, eins: K.eins }; // prettier-ignore
   RAUM.K = aus;
   return { ...aus, ms: Math.round(performance.now() - t0) };
 }

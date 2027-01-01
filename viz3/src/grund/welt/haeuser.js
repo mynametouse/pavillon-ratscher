@@ -24,7 +24,7 @@ export const HAEUSER = (() => {
     S = BAUFEST.stoffe({
       THREE,
       basis: BASE,
-      nachher: m => patchSV(FOTO.auch(m)),
+      nachher: m => patchSV(FOTO.auch(THREE, m)),
       aussen: (file, o, k, dreh) => {
         const { t } = texUse(file, !!o.farbe, [1 / k[0], 1 / k[1]], dreh, true);
         t.anisotropy = 4;
@@ -129,6 +129,8 @@ export const HAEUSER = (() => {
         T = (G && G.userData.tueren) || [];
       return T.length ? { ...d, tueren: [...T].sort((a, b) => (b.art === 'terrasse') - (a.art === 'terrasse')) } : d;
     }),
+    // (… and those of the houses round it: whoever plans nothing but a front garden has the house itself among them)
+    umgebung: { ...P.umgebung, tueren: (B.umgebung && B.umgebung.userData.tueren) || [] },
   });
   return { S, dinge: B.dinge, umgebung: B.umgebung, neu: B.neu, anders, mitTueren };
 })();

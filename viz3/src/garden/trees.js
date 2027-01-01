@@ -214,39 +214,57 @@ export function barkLOD(bg, meta, maxLevel, kSec, kSeg) {
   const P = bg.attributes.position.array,
     N = bg.attributes.normal.array,
     C = bg.attributes.color ? bg.attributes.color.array : null, // natur-baeume
-    pos = [],
-    nor = [],
-    col = [],
-    uv = [],
-    idx = [];
+    L = []; // a branch: where it begins, its rings and sides, … of how many each is drawn
+  let ecken = 0,
+    dreiecke = 0;
   for (const [off, sec, seg, lv] of meta) {
     if (lv > maxLevel) continue;
     const ns = Math.max(1, Math.round(sec * kSec)),
-      ng = Math.max(3, Math.round(seg * kSeg)),
-      base = pos.length / 3;
+      ng = Math.max(3, Math.round(seg * kSeg));
+    L.push([off, sec, seg, ns, ng]);
+    ecken += (ns + 1) * (ng + 1);
+    dreiecke += ns * ng * 2;
+  }
+  const pos = new Float32Array(ecken * 3),
+    nor = new Float32Array(ecken * 3),
+    col = C && new Float32Array(ecken * 3),
+    uv = new Float32Array(ecken * 2),
+    idx = new (ecken > 65535 ? Uint32Array : Uint16Array)(dreiecke * 3);
+  let e = 0,
+    d = 0;
+  for (const [off, sec, seg, ns, ng] of L) {
+    const base = e;
     for (let m = 0; m <= ns; m++) {
       const i = Math.round((m * sec) / ns);
-      for (let k = 0; k <= ng; k++) {
-        const v = off + i * (seg + 1) + Math.round((k * seg) / ng);
-        pos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
-        nor.push(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]);
-        if (C) col.push(C[v * 3], C[v * 3 + 1], C[v * 3 + 2]);
-        uv.push(k / ng, m % 2);
+      for (let k = 0; k <= ng; k++, e++) {
+        const v = (off + i * (seg + 1) + Math.round((k * seg) / ng)) * 3;
+        for (let j = 0; j < 3; j++) {
+          pos[e * 3 + j] = P[v + j];
+          nor[e * 3 + j] = N[v + j];
+          if (C) col[e * 3 + j] = C[v + j];
+        }
+        uv[e * 2] = k / ng;
+        uv[e * 2 + 1] = m % 2;
       }
     }
     for (let m = 0; m < ns; m++)
       for (let k = 0; k < ng; k++) {
         const a = base + m * (ng + 1) + k,
           c = a + ng + 1;
-        idx.push(a, c, a + 1, a + 1, c, c + 1);
+        idx[d++] = a;
+        idx[d++] = c;
+        idx[d++] = a + 1;
+        idx[d++] = a + 1;
+        idx[d++] = c;
+        idx[d++] = c + 1;
       }
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  if (C) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(idx);
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (C) g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.computeBoundingBox();
   g.computeBoundingSphere();
   return g;
@@ -267,24 +285,18 @@ export function treeLeafLevels(K) {
     for (const n of ['normal', 'uv', 'color']) if (K.lg.attributes[n]) g.setAttribute(n, K.lg.attributes[n]);
   if (!K.lg.attributes.karte)
     [K.lg, K.lgFar].forEach((g, st) => {
-      const P = g.attributes.position,
+      const P = g.attributes.position.array,
         ix = K.lg.index.array,
-        A = new Float32Array(P.count * 4);
+        A = new Float32Array((P.length / 3) * 4);
       for (let q = 0; q < ix.length / 6; q++) {
         const i0 = ix[q * 6],
-          m = [0, 0, 0];
-        for (let k = 0; k < 4; k++)
-          ((m[0] += P.getX(i0 + k) / 4), (m[1] += P.getY(i0 + k) / 4), (m[2] += P.getZ(i0 + k) / 4));
-        for (let k = 0; k < 4; k++)
-          A.set(
-            [
-              P.getX(i0 + k) - m[0],
-              P.getY(i0 + k) - m[1],
-              P.getZ(i0 + k) - m[2],
-              zufallKarte(q) > STUFEN[st][0] ? -1 - st : 1 + st,
-            ],
-            (i0 + k) * 4
-          );
+          p = i0 * 3,
+          geht = zufallKarte(q) > STUFEN[st][0] ? -1 - st : 1 + st;
+        for (let j = 0; j < 3; j++) {
+          const m = P[p + j] / 4 + P[p + 3 + j] / 4 + P[p + 6 + j] / 4 + P[p + 9 + j] / 4;
+          for (let k = 0; k < 4; k++) A[(i0 + k) * 4 + j] = P[p + k * 3 + j] - m;
+        }
+        for (let k = 0; k < 4; k++) A[(i0 + k) * 4 + 3] = geht;
       }
       g.setAttribute('karte', new THREE.BufferAttribute(A, 4));
     });
@@ -382,26 +394,20 @@ function zufallKarte(q) {
 export function thinCards(geo, keep, grow) {
   const g2 = geo.clone(),
     idx = geo.index.array,
-    P = g2.attributes.position,
-    out = [];
-  const c = new THREE.Vector3(),
-    v = new THREE.Vector3();
+    P = g2.attributes.position.array,
+    out = new idx.constructor(idx.length);
+  let n = 0;
   for (let q = 0; q < idx.length / 6; q++) {
     if (zufallKarte(q) > keep) continue;
-    const i0 = idx[q * 6];
-    c.set(0, 0, 0);
-    for (let k = 0; k < 4; k++) c.add(v.fromBufferAttribute(P, i0 + k));
-    c.multiplyScalar(0.25);
-    for (let k = 0; k < 4; k++) {
-      v.fromBufferAttribute(P, i0 + k)
-        .sub(c)
-        .multiplyScalar(grow)
-        .add(c);
-      P.setXYZ(i0 + k, v.x, v.y, v.z);
+    const p = idx[q * 6] * 3;
+    // each corner away from the card's middle
+    for (let j = p; j < p + 3; j++) {
+      const c = (P[j] + P[j + 3] + P[j + 6] + P[j + 9]) * 0.25;
+      for (let k = j; k < p + 12; k += 3) P[k] = (P[k] - c) * grow + c;
     }
-    for (let k = 0; k < 6; k++) out.push(idx[q * 6 + k]);
+    for (let k = 0; k < 6; k++) out[n++] = idx[q * 6 + k];
   }
-  g2.setIndex(out);
+  g2.setIndex(new THREE.BufferAttribute(out.slice(0, n), 1));
   return g2;
 }
 const sector8 = it => Math.floor((Math.atan2(it.x - 2, it.y - 2) + Math.PI) / (Math.PI / 4));

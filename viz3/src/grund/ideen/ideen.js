@@ -27,6 +27,7 @@ import { IDTEXT } from './id_text.js';
 import { IDLAGER } from './id_lager.js';
 import { IDWERK } from './id_werk.js';
 import { IDSTIL } from './id_stil.js';
+import { IDBAU } from './id_bau.js';
 import { IDDING } from './id_ding.js';
 import { IDEIGEN } from './id_eigen.js';
 import { IDMODELL } from './id_modell.js';
@@ -100,6 +101,7 @@ export const IDEEN = (() => {
     U.kurz = '';
     zeige(true);
     if (modelle.length) return modell(modelle[0]);
+    if (IDBAU.kennt(d.text)) return bauplan(d.text);
     if (!q) {
       const w = (d.text || '').trim();
       if (w && w.length < 400 && IDTEXT.finde(w).size) return worte(w);
@@ -213,6 +215,16 @@ export const IDEEN = (() => {
     male();
     if (R) stueck(R);
     return R;
+  }
+  // what a thing is made of, in the words bau_plan.js knows: from a chat that has seen the picture, or from a service
+  async function bauplan(text) {
+    if (!IDDING.S.I || !IDDING.S.M) {
+      U.I = null;
+      U.seite = 'ding';
+    }
+    const K = await IDDING.plan(text);
+    if (!K) toast(T('Diese Bauanleitung ist nicht vollständig. Kopiere die ganze Antwort und füge sie noch einmal ein.'), 5200, true); // prettier-ignore
+    return K;
   }
   // one of one's own things: its size, its name, into the garden
   function stueck(R) {
@@ -1041,11 +1053,17 @@ export const IDEEN = (() => {
       if (!garten() || !d) return;
       const t = e.target,
         feld = t && t.closest && t.closest('input,textarea,[contenteditable]'),
-        dateien = [...d.files].filter(f => /^image\//.test(f.type)),
+        dateien = [...d.files].filter(f => /^image\//.test(f.type) || IDMODELL.kennt(f)),
         text = d.getData('text/plain'),
         q = IDQUELLE.bringt({ dateien, html: d.getData('text/html'), text });
       // (words belong to the field one writes in; a picture or a link of the two services is meant for here wherever the pointer stands)
       if (feld && !dateien.length && !t.matches('[data-wort]')) return;
+      // (a 3D file copied in the Explorer, a building plan copied out of a chat)
+      if (dateien.some(IDMODELL.kennt) || IDBAU.kennt(text)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return void nimm({ dateien, text });
+      }
       if (!q) {
         // (words, while the window is open and nobody is writing)
         if (U.an && !feld && text.trim()) (e.preventDefault(), nimm({ text }));
@@ -1111,6 +1129,7 @@ export const IDEEN = (() => {
     werk: IDWERK,
     ding: IDDING,
     sammlung: IDSAMMLUNG,
+    bau: IDBAU,
     eigen: IDEIGEN,
     STIL: IDSTIL,
     get an() {

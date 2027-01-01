@@ -18,7 +18,12 @@
 //        kulissen up to so many hedges that reach half across, from one side and then from the other: rooms one behind the other (entwurf_plan.js)
 //        inseln   the plantings of the islands in a middle of gravel      mulde: a hollow the rain of the roof runs into, planted      hofbaum: a tree with a bench round it in the paving
 //        ranken   { sonne, schatten }: what climbs up the walls
+//        on a slope:  hang     so many level steps of lawn (entwurf_plan.js hangRasen); without it the slope stays a meadow
+//                     baender  what grows in the bands that lie across it, one planting after the other ('wolke': a wave of clipped evergreens); without it there are none (baender)
+//                     mauer    what holds its level places and stairs: 'beton' | 'gabionen' | 'palisaden'; without it dry walls of natural stone (grund/entwuerfe/entw_motor.js)
 //   ENTVORLAGEN.mitForm(K, form)       the same template with other lines
+//   ENTVORLAGEN.blicke(id, items, teile?)   the pieces of a garden as it lies (their st) that one is led to and shown, the template's own first; teile: on a large plot the pond, the beds, the
+//        hut of one of its parts ('ent-z1-wasser') count as those the template names
 //   ENTVORLAGEN.fuer(L, antworten)     the templates for this plot, what suits it best first: [{ K, wert, warum, eigen: said of this theme, not of its lines }]   K: a concept with the theme in it, always the same object for the same two
 import { ENTKONZEPT } from './entwurf_konzept.js';
 import { ENTWORTE } from './entwurf_worte.js';
@@ -67,6 +72,7 @@ export const ENTVORLAGEN = (() => {
       blick: ['ent-ecke-picknick', 'ent-ecke-feuerplatz'],
       ecken: [['feuerplatz', 300], ['picknick', 520], ['insel-beeren', 380]], // prettier-ignore
       mitte: { art: 'rasen', anteil: 0.38, max: 340, name: 'Spielwiese' },
+      hang: 2, // so many steps of lawn on a slope (entwurf_plan.js hangRasen); without it the slope stays a meadow
       belag: { weg: 'kies', platz: 'splitt', neben: 'kies' },
       pflanz: { sonne: ['bauern', 'falter'], hecke: 'schnitt', haus: ['felsenbirne', 'mispel'], strauch: ['johannisbeere-rot', 'himbeere-sommer', 'aronia', 'forsythie', 'jostabeere'] }, // prettier-ignore
       programm: { personen: 5, spiel: true, wasser: false, feuer: false, obst: true },
@@ -84,6 +90,7 @@ export const ENTVORLAGEN = (() => {
       ecken: [['feuerplatz', 170], ['kerzentisch', 260], ['sterne', 560], ['abendbank', 420]], // prettier-ignore
       belag: { weg: 'splitt', platz: 'splitt', neben: 'splitt' },
       pflanz: { sonne: ['weiss', 'graeser'], hecke: 'wolke', haus: ['zierapfel', 'felsenbirne'], strauch: ['pfeifenstrauch', 'rispenhortensie', 'gemeiner-schneeball', 'holunder'] }, // prettier-ignore
+      baender: ['weiss', 'graeser'],
       programm: { feuer: false, wasser: false },
       licht: { abstand: 6.2, max: 14 },
     },
@@ -116,6 +123,7 @@ export const ENTVORLAGEN = (() => {
       belag: { weg: 'kies', platz: 'kies', neben: 'kies' },
       holz: 'gruen',
       pflanz: { sonne: ['bauern', 'rosen', 'kraeuter'], hecke: 'schnitt', haus: ['quitte', 'zierapfel'], strauch: ['flieder', 'pfeifenstrauch', 'johannisbeere-rot', 'hundsrose'] }, // prettier-ignore
+      baender: ['bauern', 'kraeuter'],
       programm: { gemueseMal: 1.5, obst: true, spiel: false, wasser: false },
       licht: { abstand: 9, max: 7 },
     },
@@ -133,6 +141,7 @@ export const ENTVORLAGEN = (() => {
       holz: 'weiss',
       beete: 1.25,
       pflanz: { sonne: ['rosen', 'lavendel', 'stauden'], hecke: 'schnitt', haus: ['zierapfel', 'quitte'], strauch: ['flieder', 'pfeifenstrauch', 'hundsrose', 'weigelie'] }, // prettier-ignore
+      baender: ['rosen', 'lavendel'],
       programm: { spiel: false, wasser: false },
       licht: { abstand: 9, max: 6 },
     },
@@ -145,10 +154,12 @@ export const ENTVORLAGEN = (() => {
       such: 'Bachgarten Bach Teich Steg Libellen Schilf Seerosen',
       alt: { fertig: 'bachgarten' },
       formen: [['fluss', 1], ['kreise', 0.95], ['diagonal', 0.85]], // prettier-ignore
+      blick: ['ent-wasser', 'ent-ecke-teich'],
       sicht: { 'ent-ecke-teich': 'vorn' },
       ecken: [['teich', 210], ['leseecke', 480], ['abendbank', 650]], // prettier-ignore
       belag: { terrasse: 'holz', weg: 'kies', platz: 'kies', neben: 'mulch' },
       pflanz: { sonne: ['falter', 'graeser'], hecke: 'wild', haus: ['felsenbirne', 'salweide'], strauch: ['roter-hartriegel', 'holunder', 'gemeiner-schneeball', 'faulbaum'] }, // prettier-ignore
+      baender: ['falter', 'graeser'],
       programm: { wasser: true, spiel: false, feuer: false },
       licht: { abstand: 9, max: 6 },
     },
@@ -164,6 +175,7 @@ export const ENTVORLAGEN = (() => {
       blick: ['ent-ecke-grillabend', 'ent-ecke-kaffeetafel'],
       ecken: [['kaffeetafel', 210], ['grillabend', 420], ['musikecke', 800]], // prettier-ignore
       pflanz: { sonne: ['bauern', 'stauden'], hecke: 'schnitt', haus: ['kugeltrompetenbaum', 'felsenbirne'], strauch: ['flieder', 'rispenhortensie', 'forsythie', 'hundsrose'] }, // prettier-ignore
+      baender: ['stauden', 'bauern'],
       programm: { personen: 8, spiel: false, wasser: false },
       licht: { abstand: 7.5, max: 9 },
     },
@@ -191,8 +203,11 @@ export const ENTVORLAGEN = (() => {
       alt: { stil: 'modern' },
       formen: [['klar', 1], ['diagonal', 1]], // prettier-ignore
       ecken: [['kerzentisch', 380], ['abendbank', 600]], // prettier-ignore
+      hang: 1,
       holz: 'grau',
       pflanz: { sonne: ['graeser', 'praerie'], hecke: 'schnitt', haus: ['kugelahorn', 'felsenbirne'], rand: ['felsenbirne', 'zierkirsche', 'feldahorn'], strauch: ['rispenhortensie', 'berberitze', 'eibe'] }, // prettier-ignore
+      baender: ['graeser', 'praerie'],
+      mauer: 'beton',
       programm: { spiel: false, wasser: false },
       licht: { art: 'wegleuchten', abstand: 7, max: 6 },
     },
@@ -208,9 +223,11 @@ export const ENTVORLAGEN = (() => {
       ecken: [['rosenbogen', 260], ['fruehstueck', 380], ['leseecke', 700]], // prettier-ignore
       beete: 1.5,
       mitte: { art: 'rasen', anteil: 0.4, max: 420, name: 'Rasen' },
+      hang: 1,
       belag: { weg: 'kies', platz: 'kies', neben: 'kies' },
       holz: 'weiss',
       pflanz: { sonne: ['stauden', 'rosen'], hecke: 'schnitt', haus: ['tulpenmagnolie', 'zierkirsche'], strauch: ['flieder', 'weigelie', 'rispenhortensie', 'pfeifenstrauch'] }, // prettier-ignore
+      baender: ['stauden', 'rosen'],
       programm: { spiel: false, wasser: false, feuer: false },
       licht: { abstand: 9, max: 7 },
     },
@@ -228,6 +245,7 @@ export const ENTVORLAGEN = (() => {
       belag: { terrasse: 'kies', weg: 'splitt', platz: 'kies', neben: 'splitt' },
       holz: 'ocker',
       pflanz: { sonne: ['lavendel', 'steingarten', 'graeser'], hecke: 'schnitt', haus: ['feige', 'quitte', 'mispel'], strauch: ['sommerflieder', 'garteneibisch', 'berberitze'] }, // prettier-ignore
+      baender: ['lavendel', 'steingarten', 'graeser'],
       programm: { spiel: false, wasser: false, gemueseMal: 0.6 },
       licht: { abstand: 8.5, max: 7 },
     },
@@ -245,6 +263,7 @@ export const ENTVORLAGEN = (() => {
       holz: 'schwarz',
       beete: 0.8,
       pflanz: { sonne: ['graeser', 'schatten'], hecke: 'wolke', haus: ['faecherahorn', 'felsenbirne'], rand: ['faecherahorn', 'zierkirsche', 'felsenbirne'], hain: ['zierkirsche', 'feldahorn'], strauch: ['fargesia', 'rhododendron', 'eibe', 'berberitze'] }, // prettier-ignore
+      baender: ['wolke', 'graeser'],
       programm: { wasser: true, teich: 1.2, spiel: false, feuer: false, gemueseMal: 0.5 },
       licht: { abstand: 8.5, max: 6 },
     },
@@ -261,6 +280,7 @@ export const ENTVORLAGEN = (() => {
       belag: { terrasse: 'holz', weg: 'splitt', platz: 'holz', neben: 'splitt' },
       holz: 'rot',
       pflanz: { sonne: ['graeser', 'praerie'], hecke: 'wild', haus: ['felsenbirne', 'eberesche'], rand: ['eberesche', 'birke', 'feldahorn'], hain: ['birke', 'eberesche'], strauch: ['hasel', 'aronia', 'gemeiner-schneeball', 'holunder'] }, // prettier-ignore
+      baender: ['graeser'],
       programm: { haus: 'sauna', muss: { haus: true }, wasser: false, feuer: false, spiel: false, gemueseMal: 0.6 },
       licht: { abstand: 9, max: 6 },
     },
@@ -318,6 +338,7 @@ export const ENTVORLAGEN = (() => {
       mitte: { art: 'rasen', anteil: 0.25, max: 180 },
       belag: { weg: 'splitt', platz: 'splitt', neben: 'mulch' },
       pflanz: { sonne: ['falter', 'stauden', 'praerie'], hecke: 'wild', haus: ['felsenbirne', 'salweide'], strauch: ['roter-hartriegel', 'faulbaum', 'gemeiner-schneeball', 'holunder'] }, // prettier-ignore
+      baender: ['falter', 'stauden'],
       programm: { wasser: false, feuer: false },
       licht: { abstand: 9, max: 6 },
     },
@@ -449,5 +470,11 @@ export const ENTVORLAGEN = (() => {
   }
   const finde = id => LISTE.find(V => V.id === id) || null,
     mitForm = (K, form) => vorlage(finde(K.id), form, !!K.amBach && K.name === K.amBach);
-  return { LISTE, LINIEN, fuer, finde, mitForm };
+  function blicke(id, items, teile = false) {
+    const V = finde(id) || {},
+      da = [...new Set(items.map(it => it.st).filter(Boolean))],
+      echt = st => (da.includes(st) ? st : (teile && da.find(q => q.replace(/^ent-z\d+-/, 'ent-') === st)) || null);
+    return [...new Set([...(V.blick || []), ...(V.ecken || []).map(q => 'ent-ecke-' + q[0]), 'ent-ziel', 'terrasse'].map(echt).filter(Boolean))]; // prettier-ignore
+  }
+  return { LISTE, LINIEN, fuer, finde, mitForm, blicke };
 })();

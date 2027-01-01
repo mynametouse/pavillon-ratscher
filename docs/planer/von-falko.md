@@ -53,11 +53,7 @@ Meine Antwort an ihn: dort, wo ein Tester sofort merkt, ob der Planer gut ist, b
 
 > „Entwickle einen coolen, interessanten Ladebildschirm der die User in Stimmung bringt und vllt. Gleichzeitig erklärt wie der Planer funktioniert, aber kurzweilig“
 
-<<<<<<< HEAD
-*Gebaut am selben Abend vom Ratscher-Chat:* Das eigene Grundstück entsteht als kleines Modell, während es lädt, und eine Hand plant darin (`docs/planer/tempo.md`, „Der Ladebildschirm“). Nichts zu tun für dich.
-=======
 **Abgelöst durch F18.** Die gezeichnete Schau hat Falko um 20:30 abgelehnt, sie ging nie live.
->>>>>>> 251ee34da6fde5ff3e7f353fb842f9e52902836b
 
 ## F15 · 31.12.2026, 16:19 · Ein wirklich sehr gutes Produkt
 

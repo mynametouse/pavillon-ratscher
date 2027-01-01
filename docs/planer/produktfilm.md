@@ -22,6 +22,7 @@ Der Arbeitsordner (`bilder/`, `karte/`, `ui/`, `ton/`, `musik/`, `murnau.json`) 
 - Erste Zeile von `teile.txt`: `@<Artefakt>` mit den Antworten der Ämter (gilt 3 Tage, sonst `film_produkt:karte` neu laufen lassen). Zweite Zeile, wenn gewünscht: `# BREIT=1920 MAL=1.5` (Größe, Bilder der Linse mal so viele).
 - Eine Zeile ist `<szene>[/<von>-<bis>]`. Rund 40 Bilder je Rechner sind ein gutes Maß. Jede Aufgabe endet nach 50 Minuten und legt ab, was fertig ist.
 - **Mesas lavapipe statt SwiftShader** (`tools/ci/lavapipe.sh`, `PAV_LAVAPIPE=1` in `viz3/test/lib.py`): 3 bis 15 Sekunden je Bild statt einer bis fünf Minuten. Ohne das geht kein Film an einem Abend.
+- **Probebilder auf dem eigenen Rechner:** `apt-get install mesa-vulkan-drivers`, dann `source tools/ci/lavapipe.sh`. Ein Garten öffnet sich so in 11 statt 240 Sekunden, ein Bild der Größe 1600 braucht 6 bis 8.
 - Die Rechner teilen sich beide Konten, höchstens 20. `max-parallel` in `film.yml` so setzen, dass Prüfungen daneben Platz haben, und vorher `an-ratscher.md` lesen.
 
 ## Was ein Bild wie Film aussehen lässt
@@ -30,6 +31,7 @@ Der Arbeitsordner (`bilder/`, `karte/`, `ui/`, `ton/`, `musik/`, `murnau.json`) 
 - **Ein Garten läuft über den anderen** (`ueber`, `welle`): zwei Szenen auf demselben Weg der Kamera (`w1a` vorher, `w1b` nachher) und zu jedem Bild, wie weit jeder Punkt vom Haus liegt (`…_m`). Der Rand ist mit Absicht ungleichmäßig.
 - **Vom Luftbild zu 3D** (`verwandlung`): Die Kamera beginnt senkrecht über dem Haus in genau dem Maßstab des Luftbilds; das Foto liegt über eine Homographie auf dem Boden.
 - **Licht** (`bild.py`, `LOOK`): Tag, Gold, Regen, Winter, Dämmerung, Nacht, Papier.
+- **Ort und Drehung:** Ein Ding mit `az: 90` liegt so, wie seine Punkte geschrieben sind (`f.p` eines Wegs); mit `az: 0` liegt es um 90° gedreht.
 - **Zeiger**: eigener Pfeil, weich und auf leichtem Bogen, kurz still vor dem Klick, Ring beim Drücken.
 
 ## Ton
@@ -56,11 +58,18 @@ Der Arbeitsordner (`bilder/`, `karte/`, `ui/`, `ton/`, `musik/`, `murnau.json`) 
 ## Prüfen, bevor jemand ihn sieht
 
 1. Drei Bilder je Szene in voller Größe: Rand, Beschriftung, Zahlen (stimmt „6 Bäume, 1 Strauch“ mit den Kreisen?).
-2. Ein Bogen über den ganzen Film, alle zwei Sekunden ein Bild: Steht noch ein Ersatzbild darin (`still standing in`)?
-3. Pegel (`ebur128`): −15 ± 1 LUFS, Spitze unter −1 dBFS; jeder Satz mindestens 8 dB über dem Rest.
-4. Nur öffentliche Orte, Nennungen im Abspann lesbar, Untertitel passen zur Stimme.
+2. Bögen über den ganzen Film, **alle 0,3 Sekunden ein Bild**: Steht noch ein Ersatzbild darin (`still standing in`)? Haben alle Leute ihre Kleider an und die Füße am Boden? Liegt, was der Zeiger zieht, wirklich unter ihm? Mit einem Bild alle zwei Sekunden war in der ersten Fassung eine fehlende Hose und ein gespiegelter Weg durchgerutscht.
+3. **Alle Schnitte als Paare:** letztes Bild der einen und erstes der nächsten Szene nebeneinander. Steht die Kamera gleich, darf nichts verschwinden. (Der umgesetzte Baum fehlte in der nächsten Szene, weil jede Szene auf einem anderen Rechner entsteht: Was bleiben soll, baut jede Szene selbst auf.)
+4. Pegel (`ebur128`): −15 ± 1 LUFS, Spitze unter −1 dBFS; jeder Satz mindestens 8 dB über dem Rest.
+5. Nur öffentliche Orte, Nennungen im Abspann lesbar, Untertitel passen zur Stimme.
 
 ## Fehler, die der Film am Planer gefunden hat
 
-- Eine Tomatenrispe war von oben eine einzige handgroße Frucht (`gg_ernte.js`, `gg_ernte_bild.js`): repariert.
-- Offen: Helfer „Karl“ hat keine Hose über den Stiefeln; der Richtkranz hängt, bevor das Dach steht; beim Umsetzen eines Baums scheint ein Trampelpfad durch die Krone; eine Feuerstelle auf einem Foto wird als „Freiluftkino“ erkannt; die Suche nach einer neuen Adresse behält eine alte, von Hand gezeichnete Grenze.
+Repariert am 31.12. und 1.1.:
+- Eine Tomatenrispe war von oben eine einzige handgroße Frucht (`gg_ernte.js`, `gg_ernte_bild.js`).
+- Ab 26 m Abstand fehlte Helfern und Nachbarn Kleidung, „Karl“ die Hose: Jedes Teil mit weniger als 400 Ecken galt als Zähne. Jetzt zählt die Größe (`npc/npc_real.js`).
+- Der Richtkranz hing in der Luft, weil „ausrichten“ und „aufrichten“ als Richten galten (`gg/gg_leben_rein.js`).
+- Ein Baum wechselte beim Umsetzen alle halbe Meter die Gestalt, denn sie hing am Ort. Jetzt gehört sie ihm (`GPMODEL.seedOf`, Feld `ges`).
+- Erdhaufen waren plattgedrückte Kugeln, die am Hang schwebten (`gb_3d.js`, `schuett`).
+
+Offen: Eine Feuerstelle auf einem Foto wird als „Freiluftkino“ erkannt; die Suche nach einer neuen Adresse behält eine alte, von Hand gezeichnete Grenze (beides nimmt der Planer-Chat). Einmal schien beim Umsetzen eines Baums ein Trampelpfad durch die Krone, seitdem nicht wieder gesehen.

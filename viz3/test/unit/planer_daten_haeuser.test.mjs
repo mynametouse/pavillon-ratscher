@@ -106,6 +106,23 @@ test('the faces out of the kind of roof: the same roof again', () => {
   assert.equal(HAEUSER.dachflaechen({ dach: 'unbekannt', grundriss: [[0, 0], [1, 0], [1, 1], [0, 1]], traufe: 3, first: 5, az: 0 }), null); // prettier-ignore
 });
 
+test('a hip has its eaves all around, whatever its faces are cut into and whichever way they lie', () => {
+  const name = (F, W = []) => HAEUSER.form(dreiecke(F), dreiecke(W)).dach,
+    // the same faces, each triangle in two
+    halbiert = K => MUSTER.koerper(K).dach.flatMap(MUSTER.dreiecke).flatMap(([a, b, c]) => (m => [[a, m, c], [m, b, c]])(a.map((v, k) => (v + b[k]) / 2))); // prettier-ignore
+  assert.equal(name(halbiert({ ...HAUS, w: 9, d: 9, art: 'zelt', az: 20 })), 'zelt');
+  assert.equal(name(halbiert({ ...HAUS, art: 'walm', az: 20 })), 'walm');
+  assert.equal(name(halbiert({ ...HAUS, art: 'sattel', az: 20 })), 'sattel');
+  // two wings of 8 m, a hip at the end of each: both ridges lie between slopes of their own
+  const e = (x, y) => [x, y, 5],
+    [A, B, C] = [[4, -2, 8], [4, 4, 8], [8, 4, 8]], // prettier-ignore
+    L = [[e(0, -6), e(8, -6), A], [e(8, -6), e(8, 0), B, A], [e(8, 0), e(12, 0), C, B], [e(12, 0), e(12, 8), C], [e(12, 8), e(0, 8), B, C], [e(0, 8), e(0, -6), A, B]]; // prettier-ignore
+  assert.equal(name(L), 'walm');
+  // … a gable at the end of one: no hip
+  const D = [12, 4, 8];
+  assert.equal(name([...L.slice(0, 2), [e(8, 0), e(12, 0), D, B], [e(12, 8), e(0, 8), B, D], L[5]]), 'sattel');
+});
+
 test('a dome: its eaves are where it meets the wall', () => {
   // twelve sides, three rings of faces that get flatter
   const R = [

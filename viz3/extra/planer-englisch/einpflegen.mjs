@@ -16,7 +16,8 @@ export const tafel = q => {
   // (the ideas are shown in the 3D garden alone, all but their entrance on the first page: whoever else says the word decides, and what only they say stands with the garden's windows)
   const wo = q.wo.filter(w => !/^grund\/(?:ideen\/(?!id_eingang)|lazy\/ideen\.js)/.test(w));
   if (!wo.length) return 'gg';
-  if (wo.some(w => /^(?:planer|grund\/(?!klima\/))/.test(w))) return 'klein';
+  // (the words of the pegs are said on paper and on the phone's own page: planer/abstecken.js)
+  if (wo.some(w => /^(?:planer|grund\/(?!klima\/)|gg\/gg_papier_absteck_liste\.js)/.test(w))) return 'klein';
   if (wo[0].startsWith('grund/klima/')) return 'klima'; // (only the 3D garden speaks of the climate)
   const o = wo[0].split('/')[0];
   return /\.json$/.test(o) ? 'daten' : TAFELN.includes(o) ? o : 'garten';
