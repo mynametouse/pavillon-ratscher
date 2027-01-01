@@ -27,6 +27,7 @@ import { IDFARBE } from './id_farbe.js';
 import { IDFORM } from './id_form.js';
 import { IDECKE } from './id_ecke.js';
 import { IDEIGEN } from './id_eigen.js';
+import { IDPREIS } from './id_preis.js';
 import { IDRAUM } from './id_raum.js';
 import { IDWERK } from './id_werk.js';
 import { RAUMART } from './raum_art.js';
@@ -598,7 +599,19 @@ export const IDDING = (() => {
       ? el('div', { class: 'gp-id-stueck gebaut' + (S.foto ? ' zeigt' : '') }, S.elB || (S.R && vorschau(S.R)), S.B.foto, S.B.foto && knopf('dfoto', { class: 'gg-chip', 'aria-pressed': String(S.foto), title: T('Foto und Nachbau liegen genau übereinander') }, T('Foto'))) // prettier-ignore
       : el('div', { class: 'gp-id-stueck wird' }, S.I && S.M ? ausgeschnitten(IDWERK.lauf(S.I).bild.c, S.M, 360) : S.R && vorschau(S.R), el('div', { class: 'gp-id-warte laeuft', role: 'status' }, S.bau === 'denkt' ? T('Sieht es sich genau an …') : T('Baut es …'))); // prettier-ignore
   const sagtBau = ({ el }) =>
-    el('p', { class: 'leise' }, S.B && S.B.plan.guess ? S.B.plan.guess : T('Teil für Teil nachgebaut. Was das Bild nicht zeigt, ist ergänzt, wie man so etwas baut.')); // prettier-ignore
+    el('p', { class: 'leise' }, S.B && S.B.plan.guess ? S.B.plan.guess : T('Teil für Teil nachgebaut. Was das Bild nicht zeigt, ist ergänzt, wie man so etwas baut.'), kostet({ el })); // prettier-ignore
+  // what such a thing costs, estimated after its kind and as large as it is now
+  const preis = () => {
+      const m = S.art === 'bau' && S.B ? S.B.mass : S.art === 'raum' && S.K && S.K.mass ? S.K.mass : S.R && S.R.mass ? S.R.mass : S.M ? [S.M.b / S.M.h, 1, (0.6 * S.M.b) / S.M.h] : null, // prettier-ignore
+        t =
+          m &&
+          IDPREIS.satz(
+            S.was || (S.B && S.B.plan.kind) || '',
+            m.map(v => (v / m[1]) * S.hoehe)
+          );
+      return t ? ' ' + t : '';
+    },
+    kostet = ({ el }) => el('span', { 'data-dpreis': '' }, preis());
   function feld({ el, knopf, platz }) {
     if (S.fertig) return fertiges({ el, knopf, platz });
     if (!S.I) return [];
@@ -635,7 +648,7 @@ export const IDDING = (() => {
       bau
         ? sagtBau({ el })
         : form
-          ? el('p', { class: 'leise' }, S.raum === 'nichts' ? nichts : '', raum ? T('Das Bild zeigt nur eine Seite. Was dahinter liegt, hat der Planer geraten.') : T('Das Bild zeigt nur eine Seite. Die anderen ergänzt der Planer in denselben Farben.')) // prettier-ignore
+          ? el('p', { class: 'leise' }, S.raum === 'nichts' ? nichts : '', raum ? T('Das Bild zeigt nur eine Seite. Was dahinter liegt, hat der Planer geraten.') : T('Das Bild zeigt nur eine Seite. Die anderen ergänzt der Planer in denselben Farben.'), kostet({ el })) // prettier-ignore
           : el(
               'p',
               { class: 'leise' },
@@ -750,6 +763,8 @@ export const IDDING = (() => {
     S.hoehe = vonS(+e.value);
     const o = e.parentNode.querySelector('output');
     if (o) o.textContent = mass(S.hoehe);
+    const p = document.querySelector('#gpideen [data-dpreis]');
+    if (p) p.textContent = preis();
     if (fertig) anders();
   }
   function nenne(name) {

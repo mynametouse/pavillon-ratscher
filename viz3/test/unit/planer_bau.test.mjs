@@ -393,6 +393,12 @@ test('a camera puts the thing where the picture has it, as tall as there', () =>
   let [o, u] = [9, -9];
   for (let i = 1; i < Q.length; i += 3) ((o = min(o, Q[i])), (u = max(u, Q[i])));
   nah(u - o, LAGE.s, 0.08, 'its height');
+  // (the piece of the picture it takes has all of it in it, and little else)
+  const U = BAUPASST.umfang([1.5, 0.8, 1], LAGE),
+    G = BAUPASST.wirf(H, LAGE);
+  let w = [9, 9, -9, -9];
+  for (let i = 0; i < G.length; i += 3) w = [min(w[0], G[i]), min(w[1], G[i + 1]), max(w[2], G[i]), max(w[3], G[i + 1])]; // prettier-ignore
+  w.forEach((v, i) => nah(v, U[i], 0.012, 'side ' + i));
 });
 test('laid over its photograph a thing gets the measures it has there, whatever the plan says', () => {
   const wahr = BAUPLAN.lies(tisch(1.5, 1)).plan,
@@ -401,6 +407,7 @@ test('laid over its photograph a thing gets the measures it has there, whatever 
     [1.5, 1, 24, 14],
     [1.15, 1, 12, 20],
     [1.9, 1.3, 38, 8],
+    [1.5, 1, -24, 14], // (left and right mixed up)
   ]) {
     const P = BAUPLAN.lies(tisch(b, t)).plan,
       t0 = performance.now(),
