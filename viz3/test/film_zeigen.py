@@ -25,7 +25,9 @@ HAND = """(() => { const e = document.createElement('div'); e.id = 'zg'; e.style
     q('#zg-pfeil').setAttribute('d', m.pfeil === 'quer' ? 'M26 82 15 93 26 104M264 82 275 93 264 104' : m.pfeil === 'hoch' ? 'M134 24 145 13 156 24M134 162 145 173 156 162' : 'M0 0');
     q('#zg-finger').innerHTML = m.finger.map(([x, y]) => `<circle cx="${145 + x}" cy="${93 + y}" r="17" fill="#f2b04c" stroke="#fffaf0" stroke-width="3"/>`).join('');
     q('#zg-tasten').setAttribute('opacity', m.tasten); q('#zg-tasten').setAttribute('transform', `translate(${innerWidth - 268} ${innerHeight - 230})`);
-    q('#zg-tasten').innerHTML = TASTE(70, 0, 64, 'M0 9V-9M-7-2 0-9 7-2', m.an === 'hoch') + TASTE(0, 70, 64, 'M9 0H-9M-2-7-9 0-2 7', m.an === 'links') + TASTE(70, 70, 64, 'M0-9V9M-7 2 0 9 7 2', m.an === 'runter') + TASTE(140, 70, 64, 'M-9 0H9M2-7 9 0 2 7', m.an === 'rechts'); }; })()"""
+    q('#zg-tasten').innerHTML = TASTE(70, 0, 64, 'M0 9V-9M-7-2 0-9 7-2', m.an === 'hoch') + TASTE(0, 70, 64, 'M9 0H-9M-2-7-9 0-2 7', m.an === 'links') + TASTE(70, 70, 64, 'M0-9V9M-7 2 0 9 7 2', m.an === 'runter') + TASTE(140, 70, 64, 'M-9 0H9M2-7 9 0 2 7', m.an === 'rechts'); };
+  // (a <dialog> lies above every page: then the hand has to come up there, too)
+  ZG.oben = () => { e.popover = 'manual'; Object.assign(e.style, { width: '100vw', height: '100vh', margin: 0, padding: 0, border: 0, background: 'none' }); e.showPopover(); }; })()"""
 PIX = "([x, y, z]) => { const c = GAME.cam; c.updateMatrixWorld(); const v = c.position.clone().set(x, (KERN.ground(x, y) || 0) + z, -y).project(c), r = document.querySelector('#stage canvas').getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }"
 sanft = lambda k: (lambda k: k * k * k * (k * (6 * k - 15) + 10))(max(0.0, min(1.0, k)))
 
@@ -123,8 +125,8 @@ def umsehen(b, j):
 def umstellen(b, j):
     """a click chooses the bench, dragging moves it, the round knob turns it; what is large hangs on its cross"""
     D = Dreh(b, 'umstellen', j); D.bibliothek(False); E = D.E
-    E("(() => { GBAU.add('gartenbank', -3.9, -2.9, { az: 90, genau: true, o: {} }); GBAU.add('pergola', 2.1, -1.5, { az: 90, genau: true, o: {} }); GBAU.select(null); })()"); D.pg.wait_for_timeout(1500); D.steh(80); D.blick([-0.3, 0], 15.5, 200, 38)
-    D.hin(620, 560); D.warte(4); D.geh(*D.pix(-3.9, -2.9, 0.4), 15); D.klick(); D.warte(6); D.ab(); D.geh(*D.pix(-3.4, 1.9, 0.4), 34); D.los(); D.warte(5)
+    E("(() => { GBAU.add('gartenbank', -3.9, -2.9, { az: 90, genau: true, o: {} }); GBAU.add('pergola', 2.1, -1.5, { az: 90, genau: true, o: {} }); GBAU.select(null); })()"); D.pg.wait_for_timeout(1500); D.steh(80); D.blick([0.7, 0.3], 15.5, 200, 38)
+    D.hin(560, 560); D.warte(4); D.geh(*D.pix(-3.9, -2.9, 0.4), 15); D.klick(); D.warte(6); D.ab(); D.geh(*D.pix(-3.4, 1.9, 0.4), 34); D.los(); D.warte(5)
     k, m = D.knopf(), D.pix(-3.4, 1.9, 0); D.geh(*k, 11); D.ab(); a0, r = math.atan2(k[1] - m[1], k[0] - m[0]), math.hypot(k[0] - m[0], (k[1] - m[1]))
     D.bogen(m, r, a0, math.radians(100), 24); D.los(); D.warte(5)
     D.geh(*D.pix(2.1, -1.5, 0.35), 16); D.klick(); D.warte(7); D.geh(*D.kreuz(), 9); D.ab(); D.geh(*D.pix(1.7, 1.3, 0.35), 32); D.los(); D.warte(9); D.fertig()
@@ -137,9 +139,9 @@ def setzen(b, j):
     D.geh(*D.pix(2.0, 0.2, 0), 32); D.warte(5); D.klick(); D.pg.wait_for_timeout(800); D.warte(56); D.fertig()
 
 
-def gehen(b, j):
+def zufuss(b, j):
     """„Zu Fuß“, the arrow keys walk, two fingers on the trackpad look round"""
-    D = Dreh(b, 'gehen', j); D.bibliothek(False); D.blick([-0.9, -3.2], 21, 180, 40); D.hin(790, 520); D.warte(5); D.geh(*D.mitte('#gghebel [data-v=fuss]'), 15)
+    D = Dreh(b, 'zufuss', j); D.bibliothek(False); D.blick([-0.9, -3.2], 21, 180, 40); D.hin(790, 520); D.warte(5); D.geh(*D.mitte('#gghebel [data-v=fuss]'), 15)
     # (the button puts one where one looks: here the place is said, between the two beds of roses, so that the way through the garden lies ahead)
     D.Z['druck'] = True; D.ring = 1; D.warte(3); D.E("GGANSICHT.geh('fuss', { x: -1, y: -11.9 }); 0"); D.Z['druck'] = False; D.warte(28); D.E("GAME.P.yaw = 0; 0"); sag('walking from', D.E("JSON.stringify([GAME.P.mode, GAME.P.x, GAME.P.y, GAME.P.yaw, GGANSICHT.fliegt])")); D.zeig('maus', False, 4)
     D.zeig('tasten', True, 5); D.Z['an'] = 'hoch'; D.vor = 1; D.warte(62); D.vor = 0; D.Z['an'] = ''; D.warte(3); D.zeig('tasten', False, 4); sag('walked to', D.E("JSON.stringify([GAME.P.x, GAME.P.y])"))
@@ -149,10 +151,15 @@ def gehen(b, j):
 def behalten(b, j):
     """the plus beside the draft, and the link to the garden"""
     D = Dreh(b, 'behalten', j); D.bibliothek(False); D.blick([-0.3, 0], 22, 205, 36); D.hin(700, 400); D.warte(4); D.geh(*D.mitte('#ggtop [data-gg=entwplus]'), 18); D.klick(); D.pg.wait_for_timeout(900); D.warte(12)
-    D.geh(*D.mitte('#ggpop [data-akt=teilen]'), 15); D.klick(); D.pg.wait_for_timeout(2500); D.warte(36); D.fertig()
+    D.geh(*D.mitte('#ggpop [data-akt=teilen]'), 15); D.Z['druck'] = True; D.ring = 1; D.warte(3); D.Z['druck'] = False; D.E("window.FREEZE = false; 0"); D.pg.wait_for_timeout(600); D.pg.click('#ggpop [data-akt=teilen]')
+    try: D.pg.wait_for_selector('dialog[open] [data-tu=link]:not([disabled])', timeout=20000)
+    except Exception as e: sag('note no window for the link', str(e)[:200])
+    D.E("window.FREEZE = true; ZG.oben(); 0"); D.warte(9)
+    if D.E("!!document.querySelector('dialog[open] [data-tu=link]')"): D.geh(*D.mitte('dialog[open] [data-tu=link]'), 16)
+    D.warte(24); D.fertig()
 
 
-SZENEN = {'umsehen': umsehen, 'umstellen': umstellen, 'setzen': setzen, 'gehen': gehen, 'behalten': behalten}
+SZENEN = {f.__name__: f for f in (umsehen, umstellen, setzen, zufuss, behalten)}
 def main():
     teil, _, rest = (sys.argv[2] if len(sys.argv) > 2 else 'probe').partition('/')
     with lib.browser() as b:

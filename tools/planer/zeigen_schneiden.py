@@ -12,14 +12,17 @@ HIER = os.path.dirname(os.path.abspath(__file__)); ZIEL = os.path.join(HIER, '..
 GROSS, WEICH = 560e3, 0.32  # bytes at most; seconds in which the end runs into the beginning
 # id: (the second its picture is taken from, [(scene, from, to, how many times as fast)])
 # a folder of pictures may be looked at from nearer: NAH[scene] = [(second, how many times larger, the middle of the cut-out in parts of the width and the height) …], softly from one to the next
-NAH = {}
+NAH = {
+    'umstellen': [(0, 1.34, 0.373, 0.53)],  # (without what opens on the right)
+    'setzen': [(0, 1.45, 0.3, 0.44), (2.1, 1.45, 0.3, 0.44), (3.1, 1, 0.5, 0.5)],
+}
 CLIPS = {
     'umsehen': (1.9, [('umsehen', 0, 99, 1)]),
-    'umstellen': (2.4, [('umstellen', 0, 99, 1)]),
-    'setzen': (4.6, [('setzen', 0, 99, 1)]),
+    'umstellen': (1.9, [('umstellen', 0.1, 99, 1.05)]),
+    'setzen': (4.6, [('setzen', 0, 3.92, 1), ('setzen', 3.84, 3.96, 0.07)]),  # (the last one: what was set stands there for a moment, before the next one of its kind hangs on the pointer)
     'behalten': (2.6, [('behalten', 0, 99, 1)]),
     'gaerten': (2.4, [('wahl', 0.9, 4.1, 1), ('rosen', 0.1, 1.6, 1), ('meer', 0.1, 1.7, 1)]),
-    'gehen': (2.0, [('gehen', 0, 5.9, 1)]),
+    'gehen': (3.2, [('zufuss', 0.12, 99, 1.08)]),
     'zeichnen': (3.5, [('weg', 0, 3.0, 0.66)]),
     'bild': (3.1, [('idee', 1.3, 5.7, 1.15), ('haengematte', 0, 2.2, 1)]),
     'licht': (4.6, [('jahre', 1.2, 8.0, 1.9), ('daemmerung', 1.2, 5.0, 1.3)]),

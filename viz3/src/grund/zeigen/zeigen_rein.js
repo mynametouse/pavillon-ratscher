@@ -12,7 +12,6 @@ export const ZEIGREIN = (() => {
   const KARTEN = [
     {
       id: 'umsehen',
-      still: true,
       name: T('Umsehen'),
       wozu: T('Dein Garten von allen Seiten.'),
       wie: T('Ziehen dreht die Ansicht, auch über Beeten und Häusern. Mit einer Maus zoomt das Rad.'),
@@ -56,7 +55,6 @@ export const ZEIGREIN = (() => {
     },
     {
       id: 'umstellen',
-      still: true,
       name: T('Umstellen'),
       wozu: T('Rück alles dorthin, wo es dir gefällt.'),
       wie: T('Erst anklicken, dann ziehen. Was groß ist, hat dafür ein Kreuz in der Mitte.'),
@@ -77,7 +75,6 @@ export const ZEIGREIN = (() => {
     },
     {
       id: 'setzen',
-      still: true,
       name: T('Etwas dazusetzen'),
       wozu: T('Bank, Laube, Apfelbaum: Hol dir, was noch fehlt.'),
       wie: T('Links suchen oder blättern, auf eine Karte klicken, dann in den Garten klicken.'),
@@ -96,8 +93,8 @@ export const ZEIGREIN = (() => {
       id: 'bild',
       name: T('Etwas aus einem Bild'),
       wozu: T('Etwas Schönes gesehen? Bring das Bild mit, dann steht es in deinem Garten.'),
-      wie: T('Links auf „Idee aus Pinterest, Instagram, Foto“ klicken, ein Bild einfügen und antippen, was du davon haben möchtest.'), // prettier-ignore
-      finger: T('In der Bibliothek auf „Idee aus Pinterest, Instagram, Foto“ tippen, ein Bild einfügen und antippen, was du davon haben möchtest.'), // prettier-ignore
+      wie: T('Links bei der Suche auf das kleine Bild klicken, ein Foto einfügen und anklicken, was du davon haben möchtest.'), // prettier-ignore
+      finger: T('In der Bibliothek bei der Suche auf das kleine Bild tippen, ein Foto einfügen und antippen, was du davon haben möchtest.'), // prettier-ignore
       jetzt: T('Füg hier ein Bild ein, oder such eines.'),
     },
     {
