@@ -190,15 +190,16 @@ export const ENTAUSBAU = (() => {
         return q && !spec.schraeg && q.hub > STEIL ? null : q;
       },
       // … and where its four sides look: the side one comes in by first
-      eingang = (q, nach = tm, seiten = () => 0) => {
+      eingaenge = (q, nach = tm, seiten = () => 0) => {
         const S = [0, 90, 180, 270].map(g => {
           const h = (g + gw) % 360,
             lang = (g % 180 ? q.w : q.d) / 2,
             m = rahmen(q.m, h)(0, lang);
           return { g: h, m, B: g % 180 ? q.d : q.w, T: g % 180 ? q.w : q.d, x: weit(m, nach) + (feld(L.dG, rahmen(q.m, h)(0, lang + 1.5)[0], rahmen(q.m, h)(0, lang + 1.5)[1]) < 1 ? 40 : 0) + seiten(h, g % 180 ? q.d : q.w, g % 180 ? q.w : q.d) }; // prettier-ignore
         });
-        return S.sort((a, b) => a.x - b.x)[0];
+        return S.sort((a, b) => a.x - b.x);
       },
+      eingang = (...A) => eingaenge(...A)[0],
       // a ready-made corner (entwurf_ecken.js) in a part
       ecke = (z, id, q = {}) => {
         const E = ENTECKEN.finde(id),
@@ -740,14 +741,29 @@ export const ENTAUSBAU = (() => {
           [{ w: [4.5, 12], d: [4, 12], m2: [18, 60], mod: 0.5 }, 0.5],
         ].reduce((da, [spec, tiefe]) => da || recht(z, { ...spec, wert }, tiefe), null);
       if (!q) return;
-      const e = eingang(q, L.gate ? R.lok(...L.gate) : tm),
-        P = eckig(q.P),
-        F = rahmen(e.m, e.g + 180),
+      // (where the yard itself lies nearer to the border than that, the shed stands on the side of it that does not: across the far end, or along a side, there farther back or farther in front, the best way in
+      // first, then the others that do not lead along the border, and a shorter shed before one the office has to hear of. vorn: so much of the yard lies before it, hinten: behind it)
+      const E = eingaenge(q, L.gate ? R.lok(...L.gate) : tm).filter((e, i, [a]) => e.x < a.x + 30),
+        platz = ({ e, s, l, vor }) => {
+          const laengs = vor !== null,
+            ws = Math.min(l, (laengs ? e.T : e.B) - 1.6),
+            hinten = laengs ? 0.4 + vor * (e.T - 1.2 - ws) : 0.45,
+            vorn = e.T - hinten - (laengs ? ws : 2.5),
+            m = rahmen(e.m, e.g + 180)(-s * (e.B / 2 - 0.4 - (laengs ? 1.25 : ws / 2)), vorn + (laengs ? ws : 2.5) / 2);
+          return { e, s, ws, vor, vorn, hinten, m, g: laengs ? e.g + 180 + s * 90 : e.g };
+        },
+        geht = c => c.vor === null || (c.e.B > 4.9 && c.e.T > 6 && (c.vorn > 1.8 || c.e.B > 7.2)),
+        innen = c => inWelt(vier(c.m, c.ws, 2.5, c.g)).every(p => GBFORM.abstand(L.site.boundary, p[0], p[1]) > 3.05),
+        S = [5, 4, 3.2].flatMap(l => E.flatMap(e => [null, 0, 0.5, 1].flatMap(vor => [1, -1].map(s => platz({ e, s, l, vor }))))).filter(geht), // prettier-ignore
+        W = S.find(innen) || S[0],
+        { e, s } = W;
+      const P = eckig(q.P),
+        F0 = rahmen(e.m, e.g + 180),
+        F = (a, b) => F0(s * a, b),
         g0 = (e.g + 180) % 360,
         [Bq, Tq] = [e.B, e.T];
       z.garten = nimmIn(z, { id: z.id + '-hof', art: 'hof', name: 'Werkhof', still: true, m: q.m, w: q.w, d: q.d, quer: !!gw, hofInnen: true, grund: T('Fester Boden, auf dem ein Anhänger wenden kann, und alles Gerät an einem Ort.') }, R.maske(P), P); // prettier-ignore
-      const ws = Math.min(5, Bq - 1.6);
-      sache('werkschuppen', 'Werkschuppen', F(-Bq / 2 + ws / 2 + 0.4, Tq - 1.7), ws, 2.5, g0 + 180, { bau: true, farbe: '#a8825a', o: { w: r2(ws), d: 2.5 } }); // prettier-ignore
+      sache('werkschuppen', 'Werkschuppen', W.m, W.ws, 2.5, W.g, { bau: true, farbe: '#a8825a', o: { w: r2(W.ws), d: 2.5 } }); // prettier-ignore
       // (a metre between the two to walk through)
       if (Bq > 9.9)
         sache('holzlager', 'Holzlager', F(Bq / 2 - 1.9, Tq - 1), 3, 1.1, g0 + 180, {
@@ -755,10 +771,11 @@ export const ENTAUSBAU = (() => {
           farbe: '#8a6240',
           o: {},
         });
-      // (the shed reaches over them where the yard is narrow)
+      // (the shed reaches over them where the yard is narrow: then they stand where more of it is free, before the shed or behind it)
       const eng = Bq < 7,
-        n = Math.min(Tq > 8 ? 3 : 2, eng ? 1 + Math.floor((Tq - 4.9) / 1.15) : 3);
-      for (let i = 0; i < n; i++) sache('kompost', 'Kompost', F(Bq / 2 - 0.9, (eng ? 0.9 : 1.2) + i * 1.15), 1, 0.9, g0 + 90, { klein: true, farbe: '#6f5236', o: { w: 1, d: 0.9 } }); // prettier-ignore
+        dahinter = eng && W.hinten > W.vorn,
+        n = Math.min(Tq > 8 ? 3 : 2, eng ? 1 + Math.floor((Math.max(W.vorn, W.hinten) - 1.95) / 1.15) : 3);
+      for (let i = 0; i < n; i++) sache('kompost', 'Kompost', F(Bq / 2 - 0.9, dahinter ? Tq - 0.9 - i * 1.15 : (eng ? 0.9 : 1.2) + i * 1.15), 1, 0.9, g0 + 90, { klein: true, farbe: '#6f5236', o: { w: 1, d: 0.9 } }); // prettier-ignore
       z.ziele.push(F(0, 0.6));
     }
 
