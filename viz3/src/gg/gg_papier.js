@@ -391,7 +391,8 @@ export const GGPAPIER = (() => {
       GAME.step(0.05);
       await atem();
       // (the plants' pictures of that week of the year come from a worker: until they are there a raised bed is empty)
-      if (n >= 5 && steht() && (await Promise.race([gruen(), warte(60)]))) return true;
+      // (planer: and whatever stands there for the first time still wears the mean colour of its photo)
+      if (n >= 5 && steht() && !window.BILDER?.offen() && (await Promise.race([gruen(), warte(60)]))) return true;
     }
     return false;
   }
