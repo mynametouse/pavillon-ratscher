@@ -16,6 +16,7 @@ import { GPFENSTER } from '../src/grund/ablage/gaerten_fenster.js';
 import { TEILFENSTER } from '../src/grund/ablage/teilen_fenster.js';
 import { TEILEN } from '../src/grund/ablage/teilen.js';
 import { LADEWAHL } from './laden_wahl.js';
+import { SCHAU } from './schau.js';
 import { T } from '../src/grund/grund_text.js';
 const Q = new URLSearchParams(location.search);
 // (a website with accounts: its module keeps this shelf and the account alike, planer/konto/konto.js)
@@ -145,15 +146,26 @@ function einmalWillkommen() {
   trag(alle, k);
   addEventListener('pagehide', () => trag(k, alle, true));
 }
-// what one looks at until the garden stands there: its plan (the sentence and the bar lie below it) – and, the first time, beside it what one could begin with (laden_wahl.js)
+// what one looks at until the garden stands there: the plan of one's plot (the sentence and the bar lie below it), over it the show (schau.js) – and, the first time, beside it what one could
+// begin with (laden_wahl.js)
 function riss(p) {
   const el = document.getElementById('ladebild');
   if (!el) return;
-  const { links, unten } = LADEWAHL.auf(el, p),
+  const wahl = LADEWAHL.auf(el, p),
+    F = SCHAU.frei(el, wahl),
+    { o, u } = F || { o: 0, u: 130 + wahl.unten },
     i = new Image();
   i.alt = '';
-  i.src = RISS.bild(RISS.svg(p, { b: Math.max(320, el.clientWidth), h: Math.max(180, el.clientHeight - 130 - unten), links })); // prettier-ignore
+  i.style.top = o + 'px';
+  i.src = RISS.bild(RISS.svg(p, { b: Math.max(320, el.clientWidth), h: Math.max(180, el.clientHeight - o - u), links: wahl.links })); // prettier-ignore
   el.prepend(i);
+  if (F)
+    try {
+      SCHAU.auf(el, p, F);
+    } catch (e) {
+      console.warn('no show while loading:', e); // (then the plan)
+      el.classList.remove('mit-schau');
+    }
 }
 const id = Q.get('g');
 (id ? vomRegal(id) : beispiel(Q.get('beispiel') || 'eben'))
@@ -169,6 +181,7 @@ const id = Q.get('g');
     document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: window.PLANER_PROGRAMM })); // prettier-ignore
     // … and the photo of the land round it, once: the houses are built in the colours of its roofs, then it becomes the ground (welt/dachfarbe.js, welt/luftboden.js)
     window.GP_UMLAND = DACHFARBE.hole(r.paket);
+    SCHAU.foto(window.GP_UMLAND);
     return Promise.all([
       FRISCH.hole(r.paket),
       Promise.race([window.GP_UMLAND, new Promise(ja => setTimeout(ja, 5000, null))]),

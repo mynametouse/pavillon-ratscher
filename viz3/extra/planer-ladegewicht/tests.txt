@@ -1,0 +1,5 @@
+# planer/ladegewicht (F17, Paket 7: weniger zu laden): leichte Bilder und Fotos, die erst kommen, wenn jemand sie braucht (docs/planer/tempo.md)
+#website
+#browser chromium firefox webkit
+planer_leicht
+planer_weg:eigen

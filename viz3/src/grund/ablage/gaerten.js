@@ -7,6 +7,7 @@
 //     oeffne   gets a checked packet with a name of its own on the shelf; whoever plans in it calls ABLAGE.schreib(paket) after every change (an example is kept from then on)
 //     neu      „Neuer Garten“: the way to a new property begins (ort: what was typed into the field, or nothing)
 //     aendere  a garden of the shelf (its name there) on the map once more: its border (aendern) or what stands there (g); without it the menu has no such lines
+//     film     the product film, if there is one: { datei, dauer, poster, untertitel } (film_fenster.js)
 //   g.zeichne() shows what is there now (it also follows the shelf by itself)       g.melde(text, knopf?, fn?) a line at the bottom       g.weg()
 // On a website with accounts window.PLANER_KONTO says who is logged in and opens the window for it (planer/konto/konto.js); elsewhere there is none, and nothing here speaks of it.
 import { GRUND } from '../grund_schema.js';
@@ -18,6 +19,7 @@ import { RAUM } from './raum.js';
 import { TEILEN } from './teilen.js';
 import { TEILFENSTER } from './teilen_fenster.js';
 import { GPFENSTER } from './gaerten_fenster.js';
+import { FILMFENSTER } from './film_fenster.js';
 import { ZURUECK } from './zurueck.js';
 import { IDEINGANG } from '../ideen/id_eingang.js';
 export const GAERTEN = (() => {
@@ -40,7 +42,7 @@ export const GAERTEN = (() => {
   const foto = (src, o = {}) => E('img', { src, alt: '', draggable: 'false', decoding: 'async', ...o });
   const plan = svg => E('span', { class: 'gp-plan' }, E('img', { src: RISS.bild(svg), alt: '', draggable: 'false' }));
 
-  function baue(el, { oeffne, neu, aendere, beispiele = 'beispiele/' } = {}) {
+  function baue(el, { oeffne, neu, aendere, film, beispiele = 'beispiele/' } = {}) {
     const wurzel = E('section', { class: 'gp-gaerten', 'data-zieh': T('Garten-Datei hier loslassen') }),
       ab = new AbortController(),
       Z = { nenne: '', bsp: [], lauf: 0, gast: 0 },
@@ -374,6 +376,8 @@ export const GAERTEN = (() => {
           else feld.focus();
         };
       stelle(zeit);
+      const kino = FILMFENSTER.knopf(film, { fenster });
+      if (kino) B.append(kino);
       return E(
         'section',
         { class: 'gp-held' },
@@ -431,7 +435,7 @@ export const GAERTEN = (() => {
         regal ? E('div', { class: 'gp-reihe' }, D && daheim(D), neuB, ...K.map(blatt)) : held || (held = willkommen()), // prettier-ignore
         !regal && idee.band(),
         // (four examples in one row, the list of everything in the line above them: nothing to roll on a laptop)
-        Z.bsp.length > 0 && E('div', { class: 'gp-zwischen' }, E('h3', {}, T('Zum Ausprobieren')), alles()),
+        Z.bsp.length > 0 && E('div', { class: 'gp-zwischen' }, E('h3', {}, T('Zum Ausprobieren')), E('div', { class: 'gp-links' }, regal && FILMFENSTER.knopf(film, W, true), alles())), // prettier-ignore
         E('div', { class: 'gp-schmal' }, ...Z.bsp.map(beispiel)),
         E(
           'footer',
