@@ -1,6 +1,7 @@
 """pflock.py: the short film „Wozu Pflöcke?“ (docs/planer/produktfilm.md), cut from the pictures of tools/film/szenen/pflock.js: what lies on the lawn in numbers and words, voice, sounds, music, subtitles.
   python3 pflock.py <work folder> [bild|ton|fertig …]      (without: all three)      <work folder>/bilder/<scene>/<n>.jpg (+ .json), bilder/<scene>_m/<n>.png, ton/stimme_roh.mp3, musik/felicity.mp3
-  → <work folder>/film/: bild.mp4, ton.wav, then pflock.mp4 (1280), pflock-klein.mp4 (960), pflock.webp, pflock.de.vtt, pflock.en.vtt"""
+  → <work folder>/film/: bild.mp4, ton.wav, then pflock.mp4 (1280), pflock-klein.mp4 (960), pflock.webp, pflock.de.vtt, pflock.en.vtt. They belong into viz3/planer/schau/pflock/, a folder of
+  their own: a .webp beside the others there would be taken for a chapter of the loading screen (viz3/planer/bauen3d.py)."""
 import glob, json, os, subprocess, sys
 os.environ.setdefault('FILMBREIT', '1280')
 W = sys.argv[1]; WAS = sys.argv[2:] or ['bild', 'ton', 'fertig']; Z = W + '/film'; D = W + '/bilder/'; os.makedirs(Z, exist_ok=True); os.environ['FILMWERK'] = W; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -17,7 +18,7 @@ DAUER = t; LICHT = 'tag'; WAECHST = AB['p8'][0] + 0.75  # (the garden begins to 
 T = lambda s, u: AB[s][0] + u - AB[s][1]  # (a second of a scene as a second of the film)
 # what is said: second of the film, the part of the recording, the sentence (None: it goes on with the one before)
 STIMME = [(0.35, 'wozu', 'Wozu eigentlich Pflöcke?'), (2.45, 'papier', 'Auf dem Papier passt alles.'), (4.3, 'draussen', 'Aber passt es auch draußen?'), (6.25, 'zwei', 'Zwei Maßbänder, zwei Hausecken.'), (8.6, 'treffen', 'Wo sie sich treffen: ein Pflock.'), (9.87, 'pflock', None), (12.25, 'schnur', 'Dann spannst du die Schnur.'), (14.1, 'gross', 'So groß wird es wirklich.'),
-    (16.75, 'weg', 'Der Weg? Zu schmal für zwei.'), (17.6, 'schmal', None), (19.7, 'versetz', 'Pflock versetzen, und es passt.'), (23.5, 'passt', None), (25.2, 'erst', 'Erst abstecken. Dann graben.'), (26.6, 'dann', None)]
+    (16.75, 'weg', 'Der Weg? Zu schmal für zwei.'), (17.6, 'schmal', None), (20.0, 'versetz', 'Pflock versetzen, und es passt.'), (23.1, 'passt', None), (25.1, 'erst', 'Erst abstecken. Dann graben.'), (26.4, 'dann', None)]
 SAGT = dict(wozu=(0.0, 1.72), papier=(2.47, 4.1), draussen=(4.37, 6.15), zwei=(6.72, 9.0), treffen=(9.26, 10.24), pflock=(10.48, 11.1), schnur=(11.61, 12.98), gross=(13.21, 14.9), weg=(15.35, 15.92), schmal=(16.24, 17.34), versetz=(17.65, 18.6), passt=(18.71, 19.48), erst=(19.91, 20.96), dann=(21.22, 22.2))
 ENGLISCH = ['What are the pegs for?', 'On paper, everything fits.', 'But does it fit out here?', 'Two tapes, two corners of the house.', 'Where they meet: a peg.', 'Then you run the string.', 'This is how big it really gets.', 'The path? Too narrow for two.', 'Move a peg, and it fits.', 'First mark it out. Then dig.']
 
@@ -145,7 +146,7 @@ def texte():
 def fertig():
     texte(); farbe = ['-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709']
     for name, b, mb, audio in (('pflock', 1280, 7.4, 128), ('pflock-klein', 960, 3.7, 96)):  # (two passes: as good as it goes below the size that fits)
-        k = int(mb * 8e6 / DAUER / 1000 - audio); g = ['-i', Z + '/bild.mp4', '-i', Z + '/ton.wav']; v = ['-map', '0:v', '-vf', f'hqdn3d=1.2:1.2:4:4,scale={b}:-2:flags=lanczos', '-c:v', 'libx264', '-preset', 'slow', '-b:v', f'{k}k', '-maxrate', f'{int(k * 1.9)}k', '-bufsize', f'{k * 3}k', '-profile:v', 'high', '-level', '4.0', '-g', '50', *farbe]
+        k = int(mb * 8e6 / DAUER / 1000 - audio); g = ['-i', Z + '/bild.mp4', '-i', Z + '/ton.wav']; v = ['-map', '0:v', '-vf', f'hqdn3d=1.2:1.2:4:4,scale={b}:-2:flags=lanczos', '-c:v', 'libx264', '-preset', 'medium', '-b:v', f'{k}k', '-maxrate', f'{int(k * 1.9)}k', '-bufsize', f'{k * 3}k', '-profile:v', 'high', '-level', '4.0', '-g', '50', *farbe]
         subprocess.run(['ffmpeg', '-v', 'error', '-y', *g, *v, '-pass', '1', '-passlogfile', Z + '/zwei', '-an', '-f', 'null', '-'], check=True)
         subprocess.run(['ffmpeg', '-v', 'error', '-y', *g, *v, '-pass', '2', '-passlogfile', Z + '/zwei', '-map', '1:a', '-c:a', 'aac', '-b:a', f'{audio}k', '-ar', '48000', '-t', f'{DAUER:.3f}', '-movflags', '+faststart', f'{Z}/{name}.mp4'], check=True); print('  ', name, k, 'kbit/s', round(os.path.getsize(f'{Z}/{name}.mp4') / 1e6, 2), 'MB')
     Image.fromarray(bild_(*STAND)[..., ::-1]).save(Z + '/pflock.webp', quality=82, method=6)
