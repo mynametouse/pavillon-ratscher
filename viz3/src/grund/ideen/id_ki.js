@@ -10,7 +10,6 @@
 //   await IDKI.nimm(text)                    builds it, or says in one sentence what to answer the chat
 import { toast } from '../../audio/audio.js';
 import { T } from '../grund_text.js';
-import { BAUBUEHNE } from './bau_buehne.js';
 import { IDAUFTRAG } from './id_auftrag.js';
 import { IDBAU } from './id_bau.js';
 import { IDBILD } from './id_bild.js';
@@ -23,7 +22,6 @@ export const IDKI = (() => {
     fehler: '',
     geht: false,
     feld: false,
-    runde: 0,
     png: null,
     datei: null,
     zeig: '',
@@ -44,10 +42,11 @@ export const IDKI = (() => {
     frage = () => (zweite() ? IDAUFTRAG.besser({ sprache: sprache() }) : IDAUFTRAG.text({ sprache: sprache(), name: H.S.gesagt ? H.S.name : '' })); // prettier-ignore
 
   // ---------------- the picture that goes along ----------------
-  // the piece with a little around it; what is not the thing is faded, so that nobody has to be told which one is meant. The outline is taken a little too wide: what was cut off a leg is still seen
+  // the piece and much of what is round it, faded: so nobody has to be told which one is meant, and what the tap left out – the frame of a swing, a wheel, a post – is still seen. The chat knows
+  // better than the small model here what belongs to such a thing, and it is told so (id_auftrag.js)
   function gedaempft({ bild, umriss }) {
     // (a small piece is made larger: a chat looks at it in squares of a fixed size, and sees more in more of them)
-    const f = Math.min(3, Math.max(1, 768 / Math.max(bild.width, bild.height))),
+    const f = Math.min(3, Math.max(1, 1024 / Math.max(bild.width, bild.height))),
       b = Math.round(bild.width * f),
       h = Math.round(bild.height * f),
       k = IDBILD.flaeche(b, h),
@@ -63,7 +62,7 @@ export const IDKI = (() => {
       p = P.data,
       m = w.getImageData(0, 0, b, h).data;
     for (let i = 0; i < p.length; i += 4) {
-      const f = 0.6 * (1 - Math.min(1, m[i] / 90));
+      const f = 0.5 * (1 - Math.min(1, m[i] / 90));
       if (f > 0) for (let j = 0; j < 3; j++) p[i + j] += (238 - p[i + j]) * f;
     }
     g.putImageData(P, 0, 0);
@@ -74,16 +73,16 @@ export const IDKI = (() => {
     const { roh, bild } = IDWERK.lauf(H.S.I),
       q = roh && (await createImageBitmap(roh, { imageOrientation: 'from-image' }).catch(() => null)),
       gross = q && q.width > bild.c.width && Math.abs(q.width / q.height / (bild.c.width / bild.c.height) - 1) < 0.02;
-    const k = gedaempft(H.gezeigt(n, gross ? q : undefined));
+    const k = gedaempft(H.gezeigt(n, gross ? q : undefined, 0.5));
     if (q) q.close();
     return k;
   }
   // the photograph on the left, what was built on the right, from the same side
   async function daneben() {
     const B = H.S.B,
-      n = 720,
+      n = 900,
       links = await foto(n),
-      bau = BAUBUEHNE.bild(await B.netze, B.mass, B.view || B.plan.view, n),
+      bau = await IDBAU.bild(B, n),
       k = IDBILD.flaeche(2 * n + 20, n),
       g = k.getContext('2d');
     g.fillStyle = '#eeeeec';
@@ -95,7 +94,7 @@ export const IDKI = (() => {
   }
   async function bereite() {
     const { v } = U,
-      k = zweite() ? await daneben() : await foto(1024),
+      k = zweite() ? await daneben() : await foto(1536),
       png = await IDBILD.blob(k, 'image/png'),
       jpg = finger() ? await IDBILD.blob(k, 'image/jpeg', 0.92) : null;
     if (U.v !== v || !U.auf) return;
@@ -163,7 +162,11 @@ export const IDKI = (() => {
     U.geht = true;
     const K = await H.plan(t);
     U.geht = false;
-    if (K) Object.assign(U, { auf: false, weg: '', runde: U.runde + 1, png: null, datei: null, zeig: '' });
+    if (K) {
+      Object.assign(U, { auf: false, weg: '', png: null, datei: null, zeig: '' });
+      // (it broke off: what arrived of it stands there, and the chat is asked for the rest)
+      if (war && !IDAUFTRAG.ganz(t)) ((U.auf = true), (U.fehler = 'halb'), bereite());
+    }
     else if (war) U.fehler = 'halb';
     else toast(T('Diese Bauanleitung ist nicht vollständig. Kopiere die ganze Antwort und füge sie noch einmal ein.'), 5200, true); // prettier-ignore
     H.neu();
@@ -251,7 +254,7 @@ export const IDKI = (() => {
   }
   function klick(w) {
     if (w === 'kiauf') {
-      Object.assign(U, LEER, { v: H.S.v, auf: true, runde: U.runde });
+      Object.assign(U, LEER, { v: H.S.v, auf: true });
       H.neu();
       bereite();
       requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector('#gpideen .gp-id-ki')?.scrollIntoView({ block: 'nearest' }))); // prettier-ignore
@@ -278,7 +281,7 @@ export const IDKI = (() => {
 .gp-id-kiauf:hover{background:color-mix(in srgb,var(--larch) 17%,var(--paper))}
 .gp-id-ki{position:relative;padding:12px 14px 12px;border:1.5px solid var(--larch);border-radius:12px;background:var(--gg-feld);font:400 13px/1.5 var(--f-body)}
 .gp-id-ki>b{font:600 14px/1.3 var(--f-body)}
-.gp-id-ki p{margin:8px 0 0}
+#gpideen .gp-id-ki p{margin:8px 0 0}
 .gp-id-ki .b{height:clamp(96px,20vh,170px);margin-top:9px;border-radius:9px;background:#eeeeec;overflow:hidden}
 .gp-id-ki .b img{display:block;width:100%;height:100%;object-fit:contain}
 .gp-id-ki .zu{position:absolute;top:6px;right:8px;width:30px;height:30px;padding:0;border:0;background:none;color:var(--muted);font:400 20px/1 var(--f-body);cursor:pointer}
@@ -296,7 +299,7 @@ export const IDKI = (() => {
 .gp-id-ki .f{margin-top:10px;padding:8px 10px 9px;border-radius:9px;background:color-mix(in srgb,#b4552f 14%,var(--paper))}
 .gp-id-ki .f button{display:block;margin-top:4px;font-size:12.5px}
 .gp-id-ki q{display:block;margin-top:3px;font-style:italic}
-.gp-id-ki .leise{margin-top:10px;font-size:12px}
+#gpideen .gp-id-ki .leise{margin-top:12px;font-size:12px}
 .gp-id-ki .leise:empty{display:none}
 @media (max-width:900px){.gp-id-ki li .gg-btn{height:42px}}`;
   document.head.append(stil);

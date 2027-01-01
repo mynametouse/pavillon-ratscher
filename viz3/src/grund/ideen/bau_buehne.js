@@ -1,17 +1,20 @@
 // ===================== planer: where a built thing turns (BAUBUEHNE) =====================
 // What was built after a plan (id_bau.js) is looked at before it stands in the garden: on a small stage of its own in the window, in daylight, its shadow under it. First from where the
 // photograph shows it, then once all round, so that one sees its back; a finger or the mouse turns it on.
-//   BAUBUEHNE.zeige(G, mass, { turn, tilt })        → a canvas on which it turns (one stage for all of them: the last one shown has it)
-//   BAUBUEHNE.bild(G, mass, { turn, tilt }, n)      → a canvas with a picture of it, clear around it       G: bau_stoff.js netze(K, BAUBUEHNE.stoff), its front to −z
+//   BAUBUEHNE.zeige(G, mass, view)        → a canvas on which it turns (one stage for all of them: the last one shown has it)      view: { turn, tilt }, or where it stands in its
+//                                           photograph, as bau_passt.js found it ({ turn, tilt, f, s, u, v, R: the piece of the photograph that fills the stage }): then it begins exactly so
+//   BAUBUEHNE.bild(G, mass, view, n)      → a canvas with a picture of it, clear around it       G: bau_stoff.js netze(K, BAUBUEHNE.stoff), its front to −z
+//   BAUBUEHNE.zurueck()                   back to how the photograph has it, and there it stays      BAUBUEHNE.VERH, .B: how broad the stage is to its height, and in pixels
 //   BAUBUEHNE.zu()                                  gives back what it holds of the graphics card (it does so by itself when nobody has looked for a while)
 // turn: degrees to the right of its front, tilt: above level – as the plan says them (bau_plan.js view).
 // A drawing surface of its own beside the garden's: the garden's pictures, its light and its shadows have nothing to do with it, and nothing of it has to be read back.
 import * as THREE from 'three';
 import { T } from '../grund_text.js';
+import { BAUPASST } from './bau_passt.js';
 export const BAUBUEHNE = (() => {
-  const B = 300, // as large as it is shown
+  const B = 340, // as large as it is shown
     H = 200,
-    FELD = 26,
+    VERH = B / H,
     RUNDE = 11000,
     RAD = Math.PI / 180,
     S = { ms: 0, bilder: 0, auf: 0 };
@@ -35,7 +38,7 @@ export const BAUBUEHNE = (() => {
     R.toneMapping = THREE.ACESFilmicToneMapping;
     R.toneMappingExposure = 0.94;
     const s = new THREE.Scene(),
-      cam = new THREE.PerspectiveCamera(FELD, B / H, 0.05, 300),
+      cam = new THREE.PerspectiveCamera(26, VERH, 0.05, 300),
       sonne = new THREE.DirectionalLight(0xfff2dd, 2.9),
       boden = new THREE.Mesh(
         new THREE.CircleGeometry(60, 40).rotateX(-Math.PI / 2),
@@ -106,21 +109,29 @@ export const BAUBUEHNE = (() => {
     V.sonne.target.position.set(0, mass[1] / 2, 0);
     V.R.shadowMap.needsUpdate = true;
   }
-  // so that all of it is to be seen from every side
-  function blick(turn, tilt, verh) {
-    const [w, h, d] = V.mass,
-      r = Math.hypot(w, d) / 2,
-      t = tilt * RAD,
-      a = turn * RAD,
-      hoch = (h / 2) * Math.cos(t) + r * Math.abs(Math.sin(t)),
-      halb = Math.tan((FELD / 2) * RAD),
-      weit = 1.07 * Math.max(hoch / halb, r / halb / verh) + r * Math.cos(t);
-    V.cam.aspect = verh;
-    V.cam.near = Math.max(0.02, weit - 2 * (r + h));
-    V.cam.far = weit + 4 * (r + h);
-    V.cam.updateProjectionMatrix();
-    V.cam.position.set(Math.sin(a) * Math.cos(t) * weit, h / 2 + Math.sin(t) * weit, Math.cos(a) * Math.cos(t) * weit);
-    V.cam.lookAt(0, h / 2, 0);
+  // from where one sees it (bau_passt.js says how: the long side of the picture is 1), and which piece of the picture fills the stage
+  function richte(q, R) {
+    const { ort, vor } = BAUPASST.kamera(q),
+      { cam, mass } = V,
+      h = mass[1],
+      weit = h * Math.hypot(...ort),
+      r = Math.hypot(...mass) / 2,
+      nah = Math.max(0.02, weit - 2.2 * r),
+      n = nah / q.f;
+    cam.position.set(ort[0] * h, (ort[1] + 0.5) * h, ort[2] * h);
+    cam.lookAt(cam.position.x + vor[0], cam.position.y + vor[1], cam.position.z + vor[2]);
+    cam.near = nah;
+    cam.far = weit + 6 * r;
+    cam.projectionMatrix.makePerspective(R.x * n, (R.x + R.b) * n, -R.y * n, -(R.y + R.h) * n, cam.near, cam.far);
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  }
+  // without a photograph it stands in the middle, as far away as one steps back from it
+  function blick(view, mass) {
+    if (view && view.f) return view;
+    const { turn = -30, tilt = 12 } = view || {},
+      r = Math.hypot(mass[0], mass[2]) / 2 / mass[1],
+      f = 2.17;
+    return { turn, tilt, f, s: f / (Math.max(2.3, 4.6 * r) + r), u: 0, v: 0 };
   }
   function groesse(b, h, n) {
     V.R.setPixelRatio(n);
@@ -128,10 +139,12 @@ export const BAUBUEHNE = (() => {
   }
 
   // ---------------- it turns ----------------
-  function zeige(G, mass, { turn = -30, tilt = 12 } = {}) {
+  function zeige(G, mass, view) {
     if (!auf()) return null;
     const X = V,
       nr = ++X.lauf,
+      q0 = blick(view, mass),
+      { turn, tilt } = q0,
       ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
     stell(G, mass, turn);
     let w = turn,
@@ -140,19 +153,28 @@ export const BAUBUEHNE = (() => {
       weg = 0,
       steht = ruhig,
       ab = NaN,
+      heim = null,
       bereit = false;
-    const noch = () => V === X && X.lauf === nr;
+    const noch = () => V === X && X.lauf === nr,
+      weich = t => t * t * (3 - 2 * t),
+      misch = (a, b, t) => a + (b - a) * t;
     function male() {
       if (!noch() || !bereit) return;
-      const t = performance.now();
+      const t = performance.now(),
+        // (the further it is turned away from how the photograph has it, the more it stands in the middle, with room to turn)
+        d = ((((w - turn) % 360) + 540) % 360) - 180,
+        k = weich(Math.min(1, Math.hypot(d, o - tilt) / 24)),
+        q = { ...q0, turn: w, tilt: o, u: q0.u * (1 - k), v: q0.v * (1 - k) },
+        A = BAUPASST.rahmen(mass, q, VERH),
+        Z = q0.R || A,
+        R = { x: q.u + misch(Z.x - (q0.R ? q0.u : 0), A.x, k), y: q.v + misch(Z.y - (q0.R ? q0.v : 0), A.y, k), b: misch(Z.b, A.b, k), h: misch(Z.h, A.h, k) }; // prettier-ignore
       groesse(B, H, Math.min(2, window.devicePixelRatio || 1));
-      blick(w, o, B / H);
+      richte(q, R);
       X.R.render(X.s, X.cam);
       X.c.dataset.winkel = w.toFixed(1);
       S.ms = performance.now() - t;
     }
     // a moment as the photograph has it, then once round and back to where it was
-    const weich = t => t * t * (3 - 2 * t);
     function schritt(jetzt) {
       if (!noch()) return;
       weg = X.c.isConnected ? 0 : weg + 1;
@@ -160,7 +182,14 @@ export const BAUBUEHNE = (() => {
       if (X.c.isConnected && !document.hidden && bereit) {
         if (ab !== ab) ab = jetzt;
         const t = Math.max(0, Math.min(1, (jetzt - ab - 1100) / RUNDE));
-        if (!steht && !hand) {
+        if (heim) {
+          heim.ab = heim.ab || jetzt;
+          const k = weich(Math.min(1, (jetzt - heim.ab) / 420));
+          w = misch(heim.w, turn, k);
+          o = misch(heim.o, tilt, k);
+          male();
+          if (k >= 1) heim = null;
+        } else if (!steht && !hand) {
           w = turn + 360 * (0.5 * t + 0.5 * weich(t));
           // (looked at a little from above on the way)
           o = tilt + (Math.max(tilt, 15) - tilt) * Math.sin(Math.PI * t);
@@ -170,9 +199,17 @@ export const BAUBUEHNE = (() => {
       }
       requestAnimationFrame(schritt);
     }
+    X.zurueck = () => {
+      if (!noch()) return;
+      steht = true;
+      hand = null;
+      heim = { w: turn + ((((w - turn) % 360) + 540) % 360) - 180, o, ab: 0 };
+    };
     X.c.onpointerdown = e => {
       steht = true;
+      heim = null;
       hand = [e.clientX, e.clientY, w, o];
+      X.c.dispatchEvent(new Event('genommen', { bubbles: true }));
       X.c.setPointerCapture(e.pointerId);
       e.preventDefault();
     };
@@ -185,7 +222,7 @@ export const BAUBUEHNE = (() => {
     X.c.onpointerup = X.c.onpointercancel = () => (hand = null);
     // (the programs of the graphics card are made ready beside, where the browser can do that)
     groesse(B, H, Math.min(2, window.devicePixelRatio || 1));
-    blick(w, o, B / H);
+    richte(q0, q0.R || BAUPASST.rahmen(mass, q0, VERH));
     Promise.resolve(X.R.compileAsync ? X.R.compileAsync(X.s, X.cam) : null)
       .catch(() => null)
       .then(() => {
@@ -197,19 +234,20 @@ export const BAUBUEHNE = (() => {
   }
 
   // ---------------- a picture ----------------
-  function bild(G, mass, { turn = -30, tilt = 12 } = {}, n = 256) {
+  function bild(G, mass, view, n = 256) {
     if (!auf()) return null;
     const { G: war, mass: wm, turn: wt } = V,
-      k = document.createElement('canvas');
+      k = document.createElement('canvas'),
+      q = blick(view && { turn: view.turn, tilt: Math.max(view.tilt, 6) }, mass);
     k.width = k.height = n;
-    stell(G, mass, turn);
+    stell(G, mass, q.turn);
     groesse(n, n, 1);
-    blick(turn, tilt, 1);
+    richte(q, BAUPASST.rahmen(mass, q, 1));
     V.R.render(V.s, V.cam);
     k.getContext('2d').drawImage(V.c, 0, 0, n, n);
     S.bilder++;
     if (war && war !== G) stell(war, wm, wt);
     return k;
   }
-  return { S, zeige, bild, stoff, zu, offen: () => !!V };
+  return { S, B, VERH, zeige, bild, zurueck: () => V && V.zurueck && V.zurueck(), stoff, zu, offen: () => !!V };
 })();

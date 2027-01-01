@@ -127,7 +127,12 @@ const TEXT = `
 .gp-id-stueck canvas{max-width:300px;max-height:180px}
 /* the thing out of the picture in three dimensions: it turns, a finger turns it on */
 .gp-id-stueck canvas.dreht{max-width:none;max-height:none;height:196px;cursor:grab;touch-action:none}
+.gp-id-stueck.gebaut{display:block}
+.gp-id-stueck.gebaut canvas{display:block;box-sizing:border-box;width:100%;height:200px;max-width:none;max-height:none;padding:0;object-fit:contain;border-radius:12px}
 .gp-id-stueck canvas.dreht:active{cursor:grabbing}
+.gp-id-stueck canvas.foto{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .35s}
+.gp-id-stueck.zeigt canvas.foto{opacity:1}
+.gp-id-stueck .gg-chip{position:absolute;right:8px;top:8px}
 .gp-id-stueck.wird canvas{opacity:.55}
 .gp-id-stueck.wird .gg-btn{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);white-space:nowrap}
 .gp-id-stueck .leer{color:var(--muted)}

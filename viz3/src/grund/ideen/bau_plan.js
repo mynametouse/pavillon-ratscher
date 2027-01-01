@@ -27,9 +27,11 @@ export const BAUPLAN = (() => {
       'water',
       'leaves',
       'straw',
+      'felt',
+      'glow',
     ],
     // (what else they are called)
-    AUCH = { timber: 'wood', holz: 'wood', bamboo: 'wood', bark: 'wood', painted: 'paint', 'painted wood': 'paint', lack: 'paint', steel: 'metal', iron: 'metal', aluminium: 'metal', aluminum: 'metal', chrome: 'metal', brass: 'metal', copper: 'metal', zinc: 'metal', 'corten steel': 'rust', corten: 'rust', marble: 'stone', granite: 'stone', slate: 'stone', rock: 'stone', plaster: 'concrete', cement: 'concrete', bricks: 'brick', masonry: 'brick', terracotta: 'clay', ceramic: 'clay', ceramics: 'clay', porcelain: 'clay', fabric: 'cloth', textile: 'cloth', canvas: 'cloth', leather: 'cloth', rope: 'straw', rattan: 'wicker', earth: 'soil', dirt: 'soil', mulch: 'soil', sand: 'gravel', pebbles: 'gravel', foliage: 'leaves', hedge: 'leaves', moss: 'leaves', grass: 'leaves', thatch: 'straw', rubber: 'plastic', resin: 'plastic' }, // prettier-ignore
+    AUCH = { timber: 'wood', holz: 'wood', bamboo: 'wood', bark: 'wood', painted: 'paint', 'painted wood': 'paint', lack: 'paint', steel: 'metal', iron: 'metal', aluminium: 'metal', aluminum: 'metal', chrome: 'metal', brass: 'metal', copper: 'metal', zinc: 'metal', 'corten steel': 'rust', corten: 'rust', marble: 'stone', granite: 'stone', slate: 'stone', rock: 'stone', plaster: 'concrete', cement: 'concrete', bricks: 'brick', masonry: 'brick', terracotta: 'clay', ceramic: 'clay', ceramics: 'clay', porcelain: 'clay', fabric: 'cloth', textile: 'cloth', canvas: 'cloth', leather: 'cloth', rope: 'straw', rattan: 'wicker', earth: 'soil', dirt: 'soil', mulch: 'soil', sand: 'gravel', pebbles: 'gravel', foliage: 'leaves', hedge: 'leaves', moss: 'leaves', grass: 'leaves', thatch: 'straw', rubber: 'plastic', resin: 'plastic', bitumen: 'felt', asphalt: 'felt', 'tar paper': 'felt', 'roofing felt': 'felt', shingle: 'wood', light: 'glow', flame: 'glow', fire: 'glow', ember: 'glow', bulb: 'glow', lamp: 'glow', lit: 'glow' }, // prettier-ignore
     FORMEN = ['box', 'bar', 'tube', 'chain', 'lathe', 'plate', 'panel', 'loft', 'ball', 'plant', 'group'],
     PFLANZEN = ['succulent', 'herb', 'grass', 'shrub', 'vine', 'flower'],
     // (more would be too much for a garden full of things)
@@ -136,7 +138,7 @@ export const BAUPLAN = (() => {
       if (m) return [1, 2, 3].map(i => min(255, +m[i]).toString(16).padStart(2, '0')).join(''); // prettier-ignore
       return NAMEN[t] || sonst;
     },
-    FARBE = { wood: '9c7a54', paint: 'e4e2da', metal: '6f7376', rust: '8a5236', stone: '9a958a', concrete: 'b0aca3', brick: '9c5a44', clay: 'b5673f', glass: 'cfdcd4', cloth: 'd9d2c3', wicker: 'a98a62', plastic: 'd0d0cc', soil: '4b3a2c', gravel: 'a8a296', water: '5f8a90', leaves: '5c7c46', straw: 'c2a86c' }, // prettier-ignore
+    FARBE = { wood: '9c7a54', paint: 'e4e2da', metal: '6f7376', rust: '8a5236', stone: '9a958a', concrete: 'b0aca3', brick: '9c5a44', clay: 'b5673f', glass: 'cfdcd4', cloth: 'd9d2c3', wicker: 'a98a62', plastic: 'd0d0cc', soil: '4b3a2c', gravel: 'a8a296', water: '5f8a90', leaves: '5c7c46', straw: 'c2a86c', felt: '4a4b4b', glow: 'ffc46a' }, // prettier-ignore
     eins = (v, sonst) => (v === undefined || v === null || v === '' ? sonst : grenze(zahl(v, sonst), 0, 1));
   function stoff(m, name) {
     if (typeof m === 'string') m = { kind: m };
@@ -148,15 +150,36 @@ export const BAUPLAN = (() => {
     for (const k of ['worn', 'gloss', 'clear']) if (eins(m[k]) !== undefined) aus[k] = eins(m[k]);
     const j = m.joint && masse(m.joint, 2);
     if (j) aus.joint = j;
-    if (typeof m.pattern === 'string' && /^(stripes|checks|boards|planks|tiles|corrugated)$/.test(m.pattern))
-      aus.pattern = m.pattern;
+    const p = String(m.pattern || '').toLowerCase();
+    if (/^(stripes|checks|boards|planks|tiles|corrugated|shingles|bands)$/.test(p)) aus.pattern = p;
+    else if (/shingle|shake|slate|pantile|roof ?tile/.test(p)) aus.pattern = 'shingles';
+    // (stripes that are not all alike: each with its colour and how broad it is, in metres)
+    const S = Array.isArray(m.bands) ? m.bands.slice(0, 40).map(q => [farbe(q && q[0], ''), grenze(abs(zahl(q && q[1])), 0, 5)]).filter(q => q[0] && q[1] >= 0.002) : []; // prettier-ignore
+    if (S.length > 1) {
+      aus.bands = S;
+      if (aus.pattern !== 'stripes') aus.pattern = 'bands';
+    } else if (aus.pattern === 'bands') aus.pattern = 'stripes';
     return aus;
   }
+  // (an AI that took "is" for a name – "is": "Seitenwand", "outline": … – has still said what it is by what it has, 1.1.2027)
+  const hat = (q, n) => Array.isArray(q) && q.length >= n,
+    gestalt = p =>
+      typeof p.use === 'string' ? 'group'
+      : hat(p.outline, 3) ? 'plate'
+      : hat(p.profile, 2) ? 'lathe'
+      : hat(p.rings, 2) ? 'loft'
+      : hat(p.corners, 3) ? 'panel'
+      : hat(p.path, 2) ? (p.link !== undefined ? 'chain' : 'tube')
+      : hat(p.from, 3) && hat(p.to, 3) ? 'bar'
+      : PFLANZEN.includes(p.kind) && p.at ? 'plant'
+      : hat(p.at, 3) && hat(p.size, 3) ? 'box'
+      : ''; // prettier-ignore
   // one part: null when nothing can be made of it
   function teil(p, stoffe, gruppen, H) {
     if (!p || typeof p !== 'object') return null;
     let is = String(p.is || p.type || p.shape || '').toLowerCase();
     is = { cube: 'box', cuboid: 'box', cushion: 'box', beam: 'bar', cylinder: 'bar', rod: 'bar', post: 'bar', pipe: 'tube', curve: 'tube', revolve: 'lathe', turned: 'lathe', board: 'plate', extrude: 'plate', polygon: 'plate', quad: 'panel', sheet: 'panel', roof: 'panel', sphere: 'ball', ellipsoid: 'ball', skin: 'loft' }[is] || is; // prettier-ignore
+    if (!FORMEN.includes(is)) is = gestalt(p) || is;
     if (!FORMEN.includes(is)) return void H.add('form ' + (is || '?'));
     const q = { is },
       fehlt = was => void H.add(is + ': ' + was);
@@ -277,6 +300,8 @@ export const BAUPLAN = (() => {
     const parts = roh.parts.slice(0, ENDE.teile).map(p => teil(p, mats, groups, H)).filter(Boolean); // prettier-ignore
     if (!parts.length) return { fehler: 'keine Teile' };
     const view = roh.view && typeof roh.view === 'object' ? roh.view : {},
+      // (so much broader, higher, deeper than its parts say: bau_passt.js has laid it over the photograph)
+      fit = Array.isArray(roh.fit) && roh.fit.length === 3 && roh.fit.map(v => grenze(zahl(v, 1), 0.5, 2)),
       plan = {
         v: 1,
         name: String(roh.name || '').slice(0, 60),
@@ -287,6 +312,7 @@ export const BAUPLAN = (() => {
         mats,
         groups,
         parts,
+        ...(fit && fit.some(v => abs(v - 1) > 1e-3) ? { fit } : {}),
       };
     return { plan, hinweise: [...H] };
   }

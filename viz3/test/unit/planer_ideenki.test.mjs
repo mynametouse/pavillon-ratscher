@@ -48,12 +48,35 @@ test('our own question is known again, and what comes after it is the answer', (
   assert.equal(IDAUFTRAG.danach('Hier: {}'), 'Hier: {}');
 });
 
+test('an answer that broke off is told from a whole one', () => {
+  const g = IDAUFTRAG.ganz;
+  assert.ok(
+    g(zeile) &&
+      g('Gern:\n```json\n' + zeile + '\n```\nViel Freude!') &&
+      g('{"guess":"ein } zu viel, und \\" auch","parts":[]}')
+  );
+  for (const n of [40, 200, zeile.length - 1]) assert.ok(!g(zeile.slice(0, n)), `${n}`);
+  assert.ok(!g('kein Plan') && !g(''));
+});
+
 test('the second round and the sentence for an answer that cannot be built: in German and in English', () => {
   for (const s of ['de', 'en', 'sv']) {
     assert.ok(IDAUFTRAG.besser({ sprache: s }).length > 80);
     for (const w of ['kein', 'halb']) assert.match(IDAUFTRAG.nochmal(w, s), /JSON/);
   }
   assert.notEqual(IDAUFTRAG.nochmal('kein'), IDAUFTRAG.nochmal('halb'));
+});
+
+test('a part whose word is no form is told by what it has', () => {
+  const mats = { m: { kind: 'wood', color: '#a07040' } },
+    teil = q => BAUPLAN.lies({ mats, parts: [{ mat: 'm', ...q }] }).plan?.parts[0].is;
+  assert.equal(teil({ is: 'Seitenwand', plane: 'side', at: 0, thick: 0.05, outline: [[0, 0], [1, 0], [1, 1]] }), 'plate'); // prettier-ignore
+  assert.equal(teil({ is: 'Deichsel', from: [0, 0, 0], to: [0, 0, 1], thick: 0.05 }), 'bar');
+  assert.equal(teil({ is: 'Felge', path: [[0, 0, 0], [1, 0, 0], [1, 1, 0]], thick: 0.05 }), 'tube'); // prettier-ignore
+  assert.equal(teil({ is: 'Boden', at: [0, 0, 0], size: [1, 1, 1] }), 'box');
+  assert.equal(teil({ is: 'Dach', corners: [[0, 1, 0], [1, 1, 0], [1, 1, 1]], thick: 0.02 }), 'panel'); // prettier-ignore
+  assert.equal(teil({ is: 'Geranie', kind: 'flower', at: [0, 0, 0], size: [0.2, 0.2, 0.2] }), 'plant');
+  assert.equal(teil({ is: 'irgendwas', at: 3 }), undefined);
 });
 
 for (const d of fs.readdirSync(DORT))

@@ -18,6 +18,7 @@ import { GBSZENEN } from '../../gbau/gb_szenen.js';
 import { GGSZENEN } from '../../gg/gg_szenen.js';
 import { T } from '../grund_text.js';
 import { IDALTGLAS } from './id_altglas_bau.js';
+import { BAUBUEHNE } from './bau_buehne.js';
 import { IDBAU } from './id_bau.js';
 import { IDWORTE } from './id_worte.js';
 import { IDBILD } from './id_bild.js';
@@ -31,7 +32,7 @@ import { IDRAUM } from './id_raum.js';
 import { IDWERK } from './id_werk.js';
 import { RAUMART } from './raum_art.js';
 export const IDDING = (() => {
-  const LEER = { I: null, punkte: [], maske: null, M: null, was: '', name: '', wahl: 'form', art: '', hoehe: 0, karten: [], toene: {}, laeuft: false, leer: '', sicher: true, gesagt: false, gewaehlt: false, dazu: false, fertig: false, R: null, Z: null, raum: '', K: null, dort: null, darf: false, teil: 0, eilt: false, R3: null, el: null, kennt: [], bau: '', B: null, RB: null, elB: null, vor: '' }; // prettier-ignore
+  const LEER = { I: null, punkte: [], maske: null, M: null, was: '', name: '', wahl: 'form', art: '', hoehe: 0, karten: [], toene: {}, laeuft: false, leer: '', sicher: true, gesagt: false, gewaehlt: false, dazu: false, fertig: false, R: null, Z: null, raum: '', K: null, dort: null, darf: false, teil: 0, eilt: false, R3: null, el: null, kennt: [], bau: '', B: null, RB: null, elB: null, vor: '', foto: false }; // prettier-ignore
   const S = { ...LEER, v: 0 },
     // what one had better take from the library than have flat or turned out of a picture: things one looks through, plants, buildings
     REGAL = new Set(['sitzen', 'bau', 'pflanze', 'boden']),
@@ -244,7 +245,7 @@ export const IDDING = (() => {
   async function gebaut(text, v) {
     setze({ bau: 'baut' });
     neu();
-    const K = await IDBAU.baue(text),
+    const K = await IDBAU.baue(text, S.I && S.M && !S.fertig ? { c: IDWERK.lauf(S.I).bild.c, M: S.M } : null),
       elB = K.fehler ? null : await IDBAU.buehne(K);
     if (S.v !== v) return null;
     if (K.fehler) console.warn('ideen/id_bau', K.fehler);
@@ -276,11 +277,12 @@ export const IDDING = (() => {
   }
 
   // the piece with a little around it, and where in it the thing is (white), for somebody who understands pictures
-  // (c: the same picture, larger than the one kept here)
-  function gezeigt(n = 1024, c = IDWERK.lauf(S.I).bild.c) {
+  // (c: the same picture, larger than the one kept here; rand: so much around it on every side, measured by its longer one: a tap often leaves out a frame, legs, a roof)
+  function gezeigt(n = 1024, c = IDWERK.lauf(S.I).bild.c, rand = 0) {
     const { M } = S,
-      rx = (M.x1 - M.x0) * 0.1,
-      ry = (M.y1 - M.y0) * 0.1,
+      r = rand * Math.max((M.x1 - M.x0) * c.width, (M.y1 - M.y0) * c.height),
+      rx = Math.max((M.x1 - M.x0) * 0.1, r / c.width),
+      ry = Math.max((M.y1 - M.y0) * 0.1, r / c.height),
       x0 = Math.max(0, M.x0 - rx) * c.width,
       y0 = Math.max(0, M.y0 - ry) * c.height,
       b = Math.min(1, M.x1 + rx) * c.width - x0,
@@ -436,6 +438,14 @@ export const IDDING = (() => {
     g.drawImage(t, 0, 0);
   }
   addEventListener('resize', () => G && (groesse(), male()));
+  // (whoever takes hold of the built thing wants to see that, not the photograph over it)
+  addEventListener('genommen', e => {
+    const k = e.target.parentNode;
+    if (!S.foto || !k) return;
+    S.foto = false;
+    k.classList.remove('zeigt');
+    for (const b of k.querySelectorAll('[data-id=dfoto]')) b.setAttribute('aria-pressed', 'false');
+  });
 
   // ---------------- into the garden ----------------
   const hand = () => (S.Z && GGSZENEN.faengt() && GGSZENEN.S.id === S.Z.id ? 'hand' : S.Z && !GGSZENEN.faengt() && GGSZENEN.frisch() && GGSZENEN.S.letzte.id === S.Z.id ? 'steht' : ''); // prettier-ignore
@@ -571,9 +581,9 @@ export const IDDING = (() => {
     );
   }
   // what was built turns; what was concluded about its other sides is said
-  const baufeld = ({ el }) =>
+  const baufeld = ({ el, knopf }) =>
     S.bau === 'da'
-      ? el('div', { class: 'gp-id-stueck' }, S.elB || (S.R && vorschau(S.R)))
+      ? el('div', { class: 'gp-id-stueck gebaut' + (S.foto ? ' zeigt' : '') }, S.elB || (S.R && vorschau(S.R)), S.B.foto, S.B.foto && knopf('dfoto', { class: 'gg-chip', 'aria-pressed': String(S.foto), title: T('Foto und Nachbau liegen genau übereinander') }, T('Foto'))) // prettier-ignore
       : el('div', { class: 'gp-id-stueck wird' }, S.I && S.M ? ausgeschnitten(IDWERK.lauf(S.I).bild.c, S.M, 360) : S.R && vorschau(S.R), el('div', { class: 'gp-id-warte laeuft', role: 'status' }, S.bau === 'denkt' ? T('Sieht es sich genau an …') : T('Baut es …'))); // prettier-ignore
   const sagtBau = ({ el }) =>
     el('p', { class: 'leise' }, S.B && S.B.plan.guess ? S.B.plan.guess : T('Teil für Teil nachgebaut. Was das Bild nicht zeigt, ist ergänzt, wie man so etwas baut.')); // prettier-ignore
@@ -603,7 +613,7 @@ export const IDDING = (() => {
     return [
       kopf,
       raum && raumfeld({ el, knopf }),
-      bau && baufeld({ el }),
+      bau && baufeld({ el, knopf }),
       raum && !wo && ki,
       el(
         'ul',
@@ -651,7 +661,9 @@ export const IDDING = (() => {
       datei = bau || R.art === 'modell',
       regler = el('input', { type: 'range', min: '0', max: '1000', step: '5', value: String(zuS(S.hoehe)), 'data-dhoehe': '', 'aria-label': T('Höhe') }); // prettier-ignore
     return [
-      bau ? baufeld({ el }) : el('div', { class: 'gp-id-stueck' }, vorschau(R) || el('span', { class: 'leer' }, '…')),
+      bau
+        ? baufeld({ el, knopf })
+        : el('div', { class: 'gp-id-stueck' }, vorschau(R) || el('span', { class: 'leer' }, '…')),
       el('div', { class: 'gp-id-name' }, el('input', { type: 'text', 'data-dname': '', value: S.name, placeholder: T('Wie heißt es?'), 'aria-label': T('Name'), maxlength: '60', autocomplete: 'off', spellcheck: 'false' })), // prettier-ignore
       el(
         'div',
@@ -680,7 +692,12 @@ export const IDDING = (() => {
       S.art = v;
       umgestellt();
     } else if (w === 'dbau') denke();
-    else if (w === 'dladen') ((S.darf = true), umgestellt());
+    else if (w === 'dfoto') {
+      S.foto = !S.foto;
+      b.setAttribute('aria-pressed', String(S.foto));
+      b.parentNode.classList.toggle('zeigt', S.foto);
+      BAUBUEHNE.zurueck();
+    } else if (w === 'dladen') ((S.darf = true), umgestellt());
     else if (w === 'dhin') hin();
     else if (w === 'ddazu') ((S.dazu = !S.dazu), auf(S.I), male(), neu());
     else if (w === 'dmehr') {
@@ -726,5 +743,6 @@ export const IDDING = (() => {
     hin,
     hoer: fn => void (neu = fn),
     offen: () => !!G,
+    einzeln: was => T(EINZELN[was] || IDWORTE.von(was).name), // what one of this kind is called
   };
 })();

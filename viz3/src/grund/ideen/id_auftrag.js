@@ -6,6 +6,7 @@
 //   IDAUFTRAG.besser({ sprache })       the second round: the photograph on the left, what was built of it on the right
 //   IDAUFTRAG.nochmal(warum, sprache)   one sentence for the chat when its answer cannot be built: 'kein' (no plan in it) | 'halb' (it broke off)
 //   IDAUFTRAG.ist(text)                 our own question is in this text        IDAUFTRAG.danach(text) what comes after it: a whole conversation that was copied holds the example too
+//   IDAUFTRAG.ganz(text)                the plan in it is closed: it did not break off
 // It stays below 5,000 letters: from there on ChatGPT makes a file of what is pasted instead of a question (since 25 March 2026), and a chat reads the question more carefully.
 export const IDAUFTRAG = (() => {
   const SPRACHE = { de: 'German', en: 'English', fr: 'French', it: 'Italian', es: 'Spanish', nl: 'Dutch', pl: 'Polish', da: 'Danish', sv: 'Swedish', cs: 'Czech', pt: 'Portuguese', tr: 'Turkish' }, // prettier-ignore
@@ -19,7 +20,7 @@ export const IDAUFTRAG = (() => {
   const GANZ = (
     L,
     was
-  ) => `You see a photo of a thing for a garden${was}. Write the plan from which a program builds exactly this thing in 3D, whole, so that one can walk round it: its back, underside and inside too. What does not belong to it is faded in the photo; leave that out, and the ground.
+  ) => `You see a photo of a thing for a garden${was}. Write the plan from which a program builds exactly this thing in 3D, whole, so that one can walk round it: its back, underside and inside too. The thing meant is the one in full colour. What is round it was faded by a program that cuts roughly: parts of the thing it missed (legs, wheels, a frame, a roof, ropes) belong to it all the same, other things and the ground do not.
 
 First think:
 1. What is it, what is it made of, how is such a thing built, how does it stand, what carries what?
@@ -30,14 +31,14 @@ First think:
 6. Check: every part touches another or the ground, together they are as large as "size", nothing is written twice.
 
 Answer with one JSON code block and nothing else:
-{"v":1,"name":"what it is, in ${L}","size":[width,height,depth],"view":{"turn":degrees the camera stands to the right of its front (left: negative),"tilt":degrees above level},"guess":"one sentence in ${L}: what you assumed about the hidden sides","mats":{"a name":{...}},"groups":{"a name":[parts]},"parts":[parts]}
+{"v":1,"name":"what it is, in ${L}, 1 to 4 words","size":[width,height,depth],"view":{"turn":degrees the camera stands to the right of its front (left: negative),"tilt":degrees above level},"guess":"one sentence in ${L}: what you assumed about the hidden sides","mats":{"a name":{...}},"groups":{"a name":[parts]},"parts":[parts]}
 
 Metres. Origin on the ground under its middle, x to the right, y up, z towards somebody who stands before its front.
 
-mats: "kind" wood|paint (painted wood)|metal|rust|stone|concrete|brick|clay|glass|cloth|wicker|plastic|soil|gravel|water|leaves|straw, "color" "#rrggbb" as in daylight. If wanted: "color2" (stripes, joints), "worn" 0-1 (0.3 a few chips, 0.8 half the paint gone), "gloss" 0-1, "clear" 0-1, "pattern" boards (upright)|planks (level)|tiles|corrugated|stripes (even, upright)|checks, "joint" [w,h] of one brick, board or stripe.
+mats: "kind" wood|paint (painted wood)|metal|rust|stone|concrete|brick|clay|glass|cloth|wicker|plastic|felt (roofing)|glow (flame or lamp)|soil|gravel|water|leaves|straw, "color" "#rrggbb" as in daylight. If wanted: "color2" (stripes, joints), "worn" 0-1 (0.3 a few chips, 0.8 half the paint gone), "gloss" 0-1, "clear" 0-1, "pattern" boards (upright)|planks (level)|tiles|shingles|corrugated|stripes (even, upright)|checks, "joint" [w,h] of one brick, board or stripe, "bands" [["#rrggbb",width],...] for stripes that are not alike, from below up (on a seat from back to front; with "pattern":"stripes" upright, from left to right).
 
-Every part has "is", "mat" and:
-box (boards, walls, cushions): "at" centre, "size" [w,h,d], "rot" [x,y,z] degrees, "round" edge radius, large for cushions. Uneven stripes on a cushion: one box per stripe, side by side.
+Every part has "mat" and "is": one of the eleven words that begin the next lines, never a name of your own ("note" takes that). And:
+box (boards, walls, cushions): "at" centre, "size" [w,h,d], "rot" [x,y,z] degrees, "round" edge radius, large for cushions.
 bar (posts, legs, beams, ropes): "from", "to", "thick" n or [a,b], "round" true.
 tube (whatever is bent): "path" [[x,y,z],...], "thick" n or [across the bend, within it], "closed" true for a ring, "round" false for flat iron.
 chain: "path", "thick", "link" length of one.
@@ -78,6 +79,16 @@ ${MUSTER}`;
     ist: t => t.includes(MARKE),
     // (a browser makes other line ends and blanks of it, the last words of the example stay)
     danach: t => (!t.includes(MARKE) ? t : t.includes(ENDE) ? t.slice(t.lastIndexOf(ENDE) + ENDE.length) : ''),
+    ganz(t) {
+      // (without its words, a brace in them would count)
+      const s = t.slice(Math.max(0, t.indexOf('{'))).replace(/"(?:[^"\\]|\\.)*"/g, '');
+      let n = 0;
+      for (const c of s) {
+        n += /[{[]/.test(c) - /[}\]]/.test(c);
+        if (!n) return s[0] === '{';
+      }
+      return false;
+    },
     MAX: 5000,
   };
 })();
