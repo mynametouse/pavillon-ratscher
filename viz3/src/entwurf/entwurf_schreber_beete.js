@@ -333,7 +333,7 @@ export const ENTPARZELLEA = (() => {
           if (l < 0.95 || (s < 0 && n > 3 && i < frei)) continue;
           if (s < 0 && deck > 0 && i >= deck) {
             if (i === deck) sitz(E, xl - Math.min(3.4, xl - 0.2), n > 3 ? y + 0.1 : y - 0.25, xl + 0.04, n > 3 ? y + platz + 1.1 : Math.min(d, y + 1.75), { ...deckSitz, drin: fA }); // prettier-ignore
-          } else if (s < 0 && i === glas) glashaus(E, xl - 0.25 - 1.3, y + 0.5, 2.1, 2.5, 1, 0);
+          } else if (s < 0 && i === glas) glashaus(E, xl - 0.25 - 1.3, y + 0.5, 2.5, 2.1);
           else if (!stamm(E, [x0, y, x0 + l, y + 1.2], 0.3).length) ORTE.push([x0, y, x0 + l, y + 1.2, i * 2 + (s > 0 ? 1 : 0), s < 0 ? fA : fB]); // prettier-ignore
         }
       ORTE.forEach(([a, c, b, t, farbe, auf], i) => {

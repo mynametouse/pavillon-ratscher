@@ -9,7 +9,7 @@ export const ENTPARZELLEB = (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     T = ENTWORTE.T,
     { sonneSatz } = ENTTEILE,
-    { TEICH, SONNE, kasten, kreis, oval, inhalt, ohne, als, kueche, beet, reihen, rasen, teich, sitz, bogen, schluessel, teil, stapel, saum, nische, schluss, hauptweg, quer, komma } = ENTPARTEILE; // prettier-ignore
+    { TEICH, SONNE, kasten, kreis, oval, inhalt, ohne, als, kueche, beet, reihen, rasen, teich, sitz, spielplatz, stanze, bogen, schluessel, teil, stapel, saum, nische, schluss, hauptweg, quer, komma } = ENTPARTEILE; // prettier-ignore
 
   // a way swings through a meadow; in its bays lie a small pond and round beds one reaches from the middle
   const naturgarten = {
@@ -92,7 +92,10 @@ export const ENTPARZELLEB = (() => {
       const { w, d, G, b, ter, xl, xr, alt } = E,
         bb = Math.min(d / 2 - (alt ? 0.5 : 1.7), 5),
         cy = d / 2 + (alt ? 0 : -0.1),
-        a = alt ? Math.min((xl - 0.2) / 2, 3) : Math.min((w - b) / 2 - 0.7, 3.1),
+        breit = alt ? Math.min((xl - 0.2) / 2, 3) : Math.min((w - b) / 2 - 0.7, 3.1),
+        // (an old trunk beside the way: the clearing is narrower there, and the way passes it)
+        eng = alt ? [] : E.staemme.filter(t => Math.abs(t[1] - cy) < bb + 0.6 && t[0] > 1.5 + breit).map(t => (t[0] - b - 1.15) / 2), // prettier-ignore
+        a = Math.min(breit, ...eng.filter(v => v > 1.5)),
         cx = alt ? xl - 0.15 - a : 0.7 + a,
         xs = cx + a + b / 2 + 0.12; // (the way outside the clearing, on the side of the gate)
       if (!alt) {
@@ -131,9 +134,9 @@ export const ENTPARZELLEB = (() => {
             [x, y] = [c - 0.06 - l, y0 + 0.85],
             yd = y + b + 0.02;
           for (const [i, P] of ohne(kasten(Math.max(a, x - 1.3), y0, c - 0.06, yd + tief), kasten(x - 0.05, y - 0.05, c + 0.2, yd + tief + 0.2)).entries()) beet(E, P, 'feucht', { still: !!i, raum: i ? '' : 'beet', name: 'Iris und Blutweiderich', kurz: 'Iris', grund: T('Was gern nasse Füße hat, steht am Wasser: Iris, Blutweiderich und Sumpfdotterblumen.') }); // prettier-ignore
-          teich(E, x, y, x + l, y + b, { eckig: true, name: 'Schöpfbecken', grund: m2 => T('{m2} m² Wasser gleich am Weg, in das man die Gießkanne taucht: Die Sonne hat es schon gewärmt, das mögen Tomaten lieber als kaltes aus der Leitung.', { m2 }) }); // prettier-ignore
-          if (W.kinder || W.ohneWasser) beet(E, kasten(x, y, x + l, y + b), 'feucht', { still: true });
-          sitz(E, x, yd, c, yd + tief, { moebel: 'liegen', belag: 'holz', name: 'Holzdeck am Wasser', kurz: 'Holzdeck', grund: T('Zwei Liegestühle, die Füße fast im Wasser. Hier sitzt man, wenn die Libellen kommen.') }); // prettier-ignore
+          const W0 = teich(E, x, y, x + l, y + b, { eckig: true, name: 'Schöpfbecken', grund: m2 => T('{m2} m² Wasser gleich am Weg, in das man die Gießkanne taucht: Die Sonne hat es schon gewärmt, das mögen Tomaten lieber als kaltes aus der Leitung.', { m2 }) }); // prettier-ignore
+          if (!W0) beet(E, kasten(x, y, x + l, y + b), 'feucht', { still: true });
+          sitz(E, x, yd, c, yd + tief, { moebel: 'liegen', belag: 'holz', name: W.kinder ? 'Holzdeck am Sand' : 'Holzdeck am Wasser', kurz: 'Holzdeck', grund: W.kinder ? T('Zwei Liegestühle gleich neben dem Sand: Die Großen ruhen, die Kleinen bauen.') : T('Zwei Liegestühle, die Füße fast im Wasser. Hier sitzt man, wenn die Libellen kommen.') }); // prettier-ignore
         }, { breit: 3, abend: 1, stamm: 3 }), // prettier-ignore
         teil(1.25, 8, 1.4, (a, y0, c, y1) => reihen(E, a, y0, c, y1, { name: 'Gemüse am Wasser', kurz: 'Gemüse', grund: (n, h) => T('{n} Beete, keines weiter als zehn Schritte vom Schöpfbecken.', { n }) + sonneSatz(h) }), { luft: 0.55, sonne: SONNE }), // prettier-ignore
       ]); // prettier-ignore
@@ -394,6 +397,8 @@ export const ENTPARZELLEB = (() => {
       const bank = INSELN.filter(q => q.y0 > d * 0.3 && q.b > 1.6 && q.y1 - q.y0 > 1.9).sort((p, q) => z.abend(...q.m) - z.abend(...p.m) || q.y0 - p.y0)[0], // prettier-ignore
         B = INSELN.filter(q => q !== bank).sort((p, q) => z.sonne(...q.m) - z.sonne(...p.m)),
         gemuese = new Set(B.slice(0, Math.max(2, Math.round(B.length * 0.4)))),
+        // (the island next to the terrace is one of sand, where children play)
+        sand = (E.W.kinder || (E.W.fest || {}).spiel) && INSELN.filter(q => q !== bank && !gemuese.has(q) && Math.min(q.b, q.y1 - q.y0) > 1.95).sort((p, q) => p.y0 - q.y0)[0], // prettier-ignore
         REST = ['kraeuter', 'steingarten', 'graeser', 'lavendel', 'praerie'];
       let nr = 0,
         r = 0,
@@ -403,6 +408,11 @@ export const ENTPARZELLEB = (() => {
         if (q === bank) {
           const [b, t] = [Math.min(2.4, q.b), Math.min(2.2, q.y1 - q.y0)];
           sitz(E, x - b / 2, y - t / 2, x + b / 2, y + t / 2, { nach: x > w / 2 ? 'links' : 'rechts', belag: 'kies', name: 'Bank im Kies', kurz: 'Bank', grund: T('Ringsum duftet der Thymian, am stärksten abends nach einem heißen Tag.') }); // prettier-ignore
+          continue;
+        }
+        if (q === sand) {
+          const [b, t] = [Math.min(2.3, q.b), Math.min(3.6, q.y1 - q.y0)];
+          stanze(E, spielplatz(E, x - b / 2, y - t / 2, x + b / 2, y + t / 2));
           continue;
         }
         // (its corners rounded, its sides along the stream)

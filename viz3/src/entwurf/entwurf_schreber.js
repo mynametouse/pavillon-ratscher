@@ -238,7 +238,7 @@ export const ENTSCHREBER = (() => {
         C = R.teile(Uint8Array.from(nah, (d, k) => (innen(k) && d < 0.32 ? 1 : 0))),
         von = C.nr[R.zelle((tb.u0 + tb.u1) / 2, (tb.v0 + tb.v1) / 2)],
         // (only what nobody reaches: none of its cells hangs together with the terrace)
-        los = flaechen.find(f => f.m2 > 3 && !f.allein && ['kueche', 'wiese', 'rasen', 'platz', 'hof', 'spiel'].includes(f.art) && !art.some((a, k) => a === f.nr && C.nr[k] === von)); // prettier-ignore
+        los = flaechen.find(f => f.m2 > (f.art === 'platz' ? 2 : 3) && !f.allein && ['kueche', 'wiese', 'rasen', 'platz', 'hof', 'spiel'].includes(f.art) && !art.some((a, k) => a === f.nr && C.nr[k] === von)); // prettier-ignore
       if (!los) return;
       los.allein = true;
       // from its edge outwards, over open ground and through borders, to the first cell that hangs together with the terrace

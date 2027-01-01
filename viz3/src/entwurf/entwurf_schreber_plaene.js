@@ -20,7 +20,11 @@ export const ENTPARZELLE = (() => {
   const NEBEN = {
     werk: E => !E.Z.klein.werk && teil(1.9, 2.4, 0.05, (a, y0, c, y1) => werk(E, a, y0, c, y1), { breit: 1.7, stamm: 2, fern: 1 }), // prettier-ignore
     obst: E => teil(2.6, 9, 2, (a, y0, c, y1) => { rasen(E, E.z.weich(a, y0, c, y1, 1), { art: 'wiese', name: 'Obstwiese', grund: T('Ein kleiner Obstbaum im Gras, darunter blüht es im Mai.') }); E.baum.push({ x: (a + c) / 2, y: (y0 + y1) / 2, g: 2 }); }, { breit: 2.4, weg: 1, stamm: -0.5 }), // prettier-ignore
-    glas: E => teil(3.1, 3.4, 0.1, (a, y0, c, y1) => glashaus(E, (a + c) / 2, (y0 + y1) / 2, 2, 2.9, 0, -1), { breit: 2.4, stamm: 3, sonne: 6 }), // prettier-ignore
+    // (its long side to the south, where the room is wide enough for that)
+    glas: E => {
+      const quer = E.w > 3.2 && Math.abs(E.z.himmel(90)[0]) > 0.64;
+      return teil(quer ? 2.3 : 3.1, quer ? 2.6 : 3.4, 0.1, (a, y0, c, y1) => glashaus(E, (a + c) / 2, (y0 + y1) / 2, quer ? 2.9 : 2, quer ? 2 : 2.9), { breit: 2.4, stamm: 3, sonne: 6 }); // prettier-ignore
+    },
     beete: E => teil(2.9, 6.6, 1.4, (a, y0, c, y1) => reihen(E, a, y0, c, y1, { still: !!E.Z.raum.kueche, name: 'Gemüsebeete', grund: (n, h) => T('{n} Beete, je 1,20 m breit: So erreicht man von beiden Seiten die Mitte.', { n }) + sonneSatz(h) }), { breit: 2, sonne: SONNE }), // prettier-ignore
   };
   // (behind the last bed, beside the way: entwurf_schreber.js lege)
@@ -28,14 +32,22 @@ export const ENTPARZELLE = (() => {
   function neben(E, Zi) {
     const { w, d, xw, xl, xr, V, hinten } = E,
       durch = E.durch && !hinten && !E.Z.klein.tor;
+    let [von, bis] = [0.2, d];
     if (durch) {
-      hauptweg(E, [[xw, 0], [xw, d]]); // prettier-ignore
+      const f = hauptweg(E, [[xw, 0], [xw, d]]); // prettier-ignore
       E.Z.klein.tor = !!E.G;
+      // (where it swings in from the terrace, or out to the gate, the beds keep clear of it)
+      if (!E.alt)
+        for (const [x, y] of GBFORM.kurve(f.dicht.map(p => p.slice()), false, 0.15).map(p => E.z.rein(E.L.R.lok(p[0], p[1])))) {
+          if (x - E.b / 2 > xl - 0.03 || y < -0.5 || y > d + 0.5) continue;
+          if (y < d / 2) von = Math.max(von, y + (Math.abs(x - xw) > 0.3 ? E.b / 2 : 0) + 0.1);
+          else bis = Math.min(bis, y - (Math.abs(x - xw) > 0.3 ? E.b / 2 : 0) - 0.1);
+        } // prettier-ignore
     }
     const wer = V.neben || (Zi.length > 1 ? ['obst', 'werk'] : durch || w * d > 45 ? ['beete', 'obst', 'werk'] : ['obst', 'werk']), // prettier-ignore
       teile = wer.map(n => NEBEN[n](E)).filter(Boolean);
     // (grass and yard meet without a border between: one walks across)
-    const o = stapel(E, [0, durch ? xl : w], [0.2, d], teile, 0.05);
+    const o = stapel(E, [0, durch ? xl : w], [von, bis], teile, 0.05);
     if (o.length && !durch && !hinten) zugang(E, o[0]);
     if (durch && w - xr > 1.1) beet(E, kasten(xr + 0.06, 0.3, w, d), 'bauern', { still: true });
   }
@@ -49,11 +61,15 @@ export const ENTPARZELLE = (() => {
       T0 = [[tb.u0, tb.v0], [tb.u1, tb.v1]].map(z.rein), // prettier-ignore
       [a, c] = [Math.min(T0[0][0], T0[1][0]), Math.max(T0[0][0], T0[1][0])],
       [e, g] = [Math.min(T0[0][1], T0[1][1]), Math.max(T0[0][1], T0[1][1])];
-    if (c > 0.3 && a < w - 0.3 && y0 - g < 0.35) return; // (it lies right behind it)
+    if (c > 0.3 && a < w - 0.3 && y0 - g < 0.35) return null; // (it lies right behind it)
+    const q = { belag: Z.klein.neben || 'splitt', wart: 'neben', grund: T('Kompost, Tonnen und Gerät liegen neben der Laube: zwei Schritte von der Terrasse.') }, // prettier-ignore
+      [l, r] = [Math.max(a, 0) + b / 2, Math.min(c, w) - b / 2];
+    // (straight out of it, where it lies before the room)
+    if (r >= l) return z.weg([[(l + r) / 2, g - 0.05], [(l + r) / 2, Math.min(y1, y0 + 0.1)]], b, 'Weg neben der Laube', q); // prettier-ignore
     const links = (a + c) / 2 < w / 2,
-      x = links ? Math.max(b / 2, Math.min(w / 2, c + b / 2)) : Math.min(w - b / 2, Math.max(w / 2, a - b / 2)),
+      x = links ? b / 2 : w - b / 2,
       y = clamp(y0 - b / 2 - 0.05, e + b / 2, g - b / 2);
-    z.weg([[links ? c - 0.05 : a + 0.05, y], [x, y], [x, Math.min(y1, y0 + 0.1)]], b, 'Weg neben der Laube', { belag: Z.klein.neben || 'splitt', wart: 'neben', grund: T('Kompost, Tonnen und Gerät liegen neben der Laube: zwei Schritte von der Terrasse.') }); // prettier-ignore
+    return z.weg([[links ? c - 0.05 : a + 0.05, y], [x, y], [x, Math.min(y1, y0 + 0.1)]], b, 'Weg neben der Laube', q); // prettier-ignore
   }
 
   // ---------------- the trees ----------------
@@ -66,7 +82,7 @@ export const ENTPARZELLE = (() => {
       soll = Math.max(1.5, o.abstand ? o.abstand(4, 'baum', arten[0]) : 2) + 0.06,
       da = (L.site.trees || []).map(t => R.lok(t[0], t[1])),
       zahl = clamp(Math.round(L.typ.garten / (Zi.some(e => e.wald) ? 65 : 105)) - da.length, da.length ? 0 : 1, 4),
-      BEETE = [...flaechen.filter(f => f.P && (f.art === 'kueche' || (f.art === 'beet' && /^(gemuese|kraeuter|lavendel|rosen)$/.test(f.pflanzung)))).map(f => [GBFORM.kurve(f.P, true, 0.4), /^(kraeuter|lavendel|rosen)$/.test(f.pflanzung) ? 0.6 : 1]), ...(klein.reihen || []).map(r => [r.P, 1])], // prettier-ignore
+      BEETE = [...flaechen.filter(f => f.P && (f.art === 'kueche' || (f.art === 'beet' && !/^(schatten|feucht|graeser|wild)$/.test(f.pflanzung)))).map(f => [GBFORM.kurve(f.P, true, 0.4), f.art === 'kueche' || f.pflanzung === 'gemuese' ? 1 : 0.6]), ...(klein.reihen || []).map(r => [r.P, 1])], // prettier-ignore
       WIESE = flaechen.filter(f => f.P && f.art === 'wiese').map(f => GBFORM.kurve(f.P, true, 0.4));
     for (let n = 0; n < zahl; n++) {
       const O = [];

@@ -36,7 +36,7 @@ export const ENTPARWUNSCH = (() => {
     f === 0 ||
     f.art === 'rasen' ||
     f.art === 'wiese' ||
-    (f.art === 'beet' && f !== Z.raum.kueche && f.pflanzung !== 'gemuese' && !f.mulde) ||
+    (f.art === 'beet' && f !== Z.raum.kueche && f.pflanzung !== 'gemuese' && f.id !== 'parterre' && !f.mulde) ||
     (f.art === 'platz' && f === Z.raum.mitte && !f.fertig);
   // the best box b × t of all rooms. wert(E, K, [x, y]) → what the place is worth, null: not there
   //   auf: may beds give way? (only where more than enough of them is left: a wish is worth more than the seventh bed)
@@ -44,7 +44,7 @@ export const ENTPARWUNSCH = (() => {
     const was = lage(Z, auf),
       gemuese = Z.flaechen.reduce((s, f) => s + (f.art === 'kueche' || f.pflanzung === 'gemuese' ? f.m2 : 0), 0),
       frei = offen(Z),
-      darf = f => frei(f) || (auf && f.art === 'kueche' && (Z.klein.reihen || []).length > 2);
+      darf = f => frei(f) || (auf && ((f.art === 'kueche' && (Z.klein.reihen || []).length > 2) || (f.id === 'parterre' && f !== Z.raum.kueche && f.pflanzung !== 'gemuese'))); // prettier-ignore
     let best = null;
     for (const E of Zi) {
       const [n, m] = [Math.floor(E.w / Q + 0.01), Math.floor(E.d / Q + 0.01)],
@@ -53,7 +53,6 @@ export const ENTPARWUNSCH = (() => {
           return f === null || !darf(f) ? null : f;
         });
       for (const [nr, [b, t]] of formen.entries()) {
-        if (auf && gemuese - b * t < 0.19 * Z.L.typ.garten) continue;
         const [bn, tn] = [Math.ceil(b / Q - 0.01), Math.ceil(t / Q - 0.01)];
         for (let j = 0; j + tn <= m; j++)
           for (let i = 0; i + bn <= n; i++) {
@@ -69,6 +68,9 @@ export const ENTPARWUNSCH = (() => {
                 F.set(f, (F.get(f) || 0) + 1);
               }
             if (!gut) continue;
+            // (a fifth of the garden stays for vegetables)
+            const nimmt = auf ? [...F].reduce((s, [f, z]) => s + (f && (f.art === 'kueche' || f.pflanzung === 'gemuese') ? z * Q * Q : 0), 0) : 0; // prettier-ignore
+            if (nimmt && gemuese - nimmt < 0.19 * Z.L.typ.garten) continue;
             const K = [i * Q, j * Q, (i + bn) * Q, (j + tn) * Q],
               w = wert(E, K, [(K[0] + K[2]) / 2, (K[1] + K[3]) / 2]);
             if (w === null) continue;
@@ -91,7 +93,11 @@ export const ENTPARWUNSCH = (() => {
       }
     }
     if (!best && !auf) return suche(Z, Zi, formen, wert, true);
-    if (best && auf) weiche(best.E, best.K);
+    if (best && auf) {
+      weiche(best.E, best.K);
+      // (nobody climbs over a clipped edge: what lies in such a bed now has flowers round it, and no box)
+      for (const f of best.auf) if (f.id === 'parterre') f.id = 'beet-' + f.pflanzung;
+    }
     return best;
   }
   // (metres from the terrace, in the frame of a room)
@@ -132,7 +138,8 @@ export const ENTPARWUNSCH = (() => {
     }
   }
   // a bench looking across the garden or back to the hut: on ground nobody wants, in a border or at the edge of a meadow, with a way or grass before it, and where the evening sun comes
-  function bank(Z, Zi) {
+  //   fern: nothing one walks on lies before it, so it gets a way of its own (entwurf_schreber.js anschluss)
+  function bank(Z, Zi, fern = false) {
     const was = lage(Z),
       darf = offen(Z),
       gehen = f => !!f && ['weg', 'bestand', 'rasen', 'wiese', 'platz', 'terrasse', 'kueche'].includes(f.art);
@@ -152,13 +159,14 @@ export const ENTPARWUNSCH = (() => {
             if (!gut) continue;
             const vor = [0.3, 0.5, 0.7].map(s => nach === 'haus' ? [x + b * s, y - 0.25] : [nach === 'rechts' ? x + b + 0.25 : x - 0.25, y + t * s]), // prettier-ignore
               da = vor.filter(p => gehen(was(E, ...p))).length;
-            if (!da) continue;
+            if (!da && !fern) continue;
             const m = [x + b / 2, y + t / 2],
               wert = 0.25 * da + frei * 0.03 + 0.35 * Math.min(4, E.z.abend(...m)) + 0.12 * Math.min(8, y) - (E === Zi[0] ? 0 : 0.5); // prettier-ignore
             if (!best || wert > best.wert) best = { wert, E, nach, K: [x, y, x + b, y + t] };
           }
       }
-    if (best) stanze(best.E, sitz(best.E, ...best.K, { nach: best.nach, belag: 'splitt', name: 'Bank im Grünen', kurz: 'Bank', grund: T('Ein zweiter Platz im Garten: hier sitzt man zwischen den Beeten und sieht, was wächst.') })); // prettier-ignore
+    if (!best) return fern ? null : bank(Z, Zi, true);
+    stanze(best.E, sitz(best.E, ...best.K, { nach: best.nach, belag: 'splitt', name: 'Bank im Grünen', kurz: 'Bank', grund: T('Ein zweiter Platz im Garten: hier sitzt man zwischen den Beeten und sieht, was wächst.') })); // prettier-ignore
   }
 
   // ---------------- what somebody asked for ----------------
@@ -201,7 +209,8 @@ export const ENTPARWUNSCH = (() => {
         // prettier-ignore
         const h = E.z.sonne(...m);
         if (h < 3.5 || E.z.feld(E.L.krone, ...m) || E.z.feld(E.L.dH, ...m) < 1.6) return null;
-        return 0.12 * Math.min(7, h) - 0.09 * Math.max(0, vonTerrasse(Z, E, m) - 3);
+        // (seen from the table, not behind the hut)
+        return 0.12 * Math.min(7, h) - 0.09 * Math.max(0, vonTerrasse(Z, E, m) - 3) - (E === Zi[0] ? 0 : 0.8);
       }
     );
     if (!p) return;
@@ -224,42 +233,29 @@ export const ENTPARWUNSCH = (() => {
     const da = Z.klein.sachen.find(s => s.typ === 'gewaechshaus'),
       merke = s => ((Z.klein.statt = Z.klein.statt || {}).haeuschen = s);
     if (da) return merke(da);
-    const p = suche(
-      Z,
-      Zi,
-      [
-        [2.3, 3.2],
-        [3.2, 2.3],
-        [2.3, 2.6],
-        [2.6, 2.3],
-      ],
-      (E, K, m) => {
-        // prettier-ignore
+    // (its long side to the south, if there is room for it like that: first the boxes that lie so)
+    const formen = E => (Math.abs(E.z.himmel(90)[0]) > 0.7 ? [[3.2, 2.3], [2.6, 2.3], [2.3, 3.2], [2.3, 2.6]] : [[2.3, 3.2], [2.3, 2.6], [3.2, 2.3], [2.6, 2.3]]), // prettier-ignore
+      p = suche(Z, Zi, formen(Zi[0]), (E, K, m) => {
         const h = mittel(E.z.sonne, K),
-        k = Z.raum.kueche,
-        d = vonTerrasse(Z, E, m);
+          k = Z.raum.kueche,
+          d = vonTerrasse(Z, E, m);
         if (h < 4 || d < 1.2 || E.z.feld(E.L.krone, ...m)) return null;
-        const vorn = E === Zi[0] && m[0] > E.ter[0] - 1 && m[0] < E.ter[1] + 1 ? Math.max(0, 6 - d) * 0.15 : 0;
-        return 0.2 * Math.min(SONNE, h) - vorn - (k ? 0.06 * Math.hypot(...k.m.map((v, i) => v - E.z.p(...m)[i])) : 0); // prettier-ignore
-      }
-    );
+        // (beside the hut rather than before the view from the table)
+        const vorn = E === Zi[0] ? 0.5 + (m[0] > E.ter[0] - 1 && m[0] < E.ter[1] + 1 ? Math.max(0, 6 - d) * 0.15 : 0) : 0; // prettier-ignore
+        return 0.2 * Math.min(SONNE, h) - vorn - (k ? 0.04 * Math.hypot(...k.m.map((v, i) => v - E.z.p(...m)[i])) : 0); // prettier-ignore
+      });
     if (!p) return;
     const { E, K } = p,
-      [b, t] = [K[2] - K[0], K[3] - K[1]],
-      laengs = t >= b,
-      [x, y] = [(K[0] + K[2]) / 2, (K[1] + K[3]) / 2],
-      l = Math.min(2.9, Math.max(b, t) - 0.25),
-      // (its door towards the way, or back to the hut)
-      dx = x < E.xw ? 1 : -1;
-    merke(glashaus(E, x, y, 2, l, laengs ? 0 : dx, laengs ? -1 : 0));
+      [b, t] = [K[2] - K[0], K[3] - K[1]];
+    merke(glashaus(E, (K[0] + K[2]) / 2, (K[1] + K[3]) / 2, b >= t ? Math.min(2.9, b - 0.25) : 2, b >= t ? 2 : Math.min(2.9, t - 0.25))); // prettier-ignore
     stanze(E, Z.flaechen[Z.flaechen.length - 1]);
   }
   function erfuelle(Z, Zi, V) {
     const { raum, W } = Z,
       F = W.fest || {};
     if (!raum.kueche) beete(Z, Zi);
-    if ((F.spiel || W.kinder) && !raum.spiel) spiel(Z, Zi);
     if (F.haus && W.haus === 'gewaechs') glas(Z, Zi);
+    if ((F.spiel || W.kinder) && !raum.spiel) spiel(Z, Zi);
     if (F.wasser && !raum.wasser) wasser(Z, Zi, V);
     if (F.feuer && !raum.feuer) feuer(Z, Zi);
     if (!SITZE.some(k => raum[k])) bank(Z, Zi);

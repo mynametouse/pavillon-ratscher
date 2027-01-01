@@ -1613,12 +1613,20 @@ export const ENTPFLANZ = (() => {
     // (areas of the design that are beds: they grow what the template says; here as beds for the drawing, dinge.js lays the area itself)
     for (const f of flaechen.filter(q => q.P && (q.id === 'parterre' || q.insel || q.mulde || q.beet || q.band))) {
       f.pflanzung = f.pflanzung || GARTEN[0];
+      // (the flower bed of an allotment that lies mostly below a crown grows what likes the shade, at the edge of one the flowers of old cottage gardens)
+      if (W.schreber && f.beet && /^(stauden|rosen|bauern)$/.test(f.pflanzung)) {
+        const zahl = M => M.reduce((a, v) => a + (v ? 1 : 0), 0),
+          M = R.maske(f.P),
+          u = zahl(M.map((v, k) => v && unter[k])) / Math.max(1, zahl(M));
+        if (u > 0.4) f.pflanzung = 'schatten';
+        else if (u && f.pflanzung === 'stauden') f.pflanzung = 'bauern';
+      }
       // (a wave of clipped evergreens across a slope, as in the hillside gardens of Kyoto: bark lies under it)
       if (f.pflanzung === 'wolke') {
         D.hecken.push({ art: 'wolke', L: f.linie, dicht: GBFORM.kurve(f.linie, false, 0.35), b: r2(f.b * 0.82), h: 0.9, farbe: '#4f7a45' }); // prettier-ignore
         continue;
       }
-      D.beete.push({ id: 'beet' + nr, nr: 200 + nr, art: 'beet', P: f.P, m2: f.m2, pflanzung: f.pflanzung, name: f.name, flaeche: f.id }); // prettier-ignore
+      D.beete.push({ id: 'beet' + nr, nr: 200 + nr, art: 'beet', P: f.P, ...(W.schreber && f.loecher && { loecher: f.loecher }), m2: f.m2, pflanzung: f.pflanzung, name: f.name, flaeche: f.id }); // prettier-ignore
       nr++;
       if (f.id !== 'parterre' || f.rest) continue;
       const m = GBFORM.mitte(f.P),
@@ -2163,7 +2171,7 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
       }
       if (best) ding('haengematte', best.m, 3.32, 1, best.g, '#c96a5a');
     }
-    if (raum.feuer && !raum.feuer.ecke) {
+    if (raum.feuer && !raum.feuer.ecke && !raum.feuer.fertig) {
       // (three metres from the stones to the border keep the smoke here: a little out of the middle of its place, if need be)
       const m0 = raum.feuer.m,
         p0 = R.welt(m0[0], m0[1]),

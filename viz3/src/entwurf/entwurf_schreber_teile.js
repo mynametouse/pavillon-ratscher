@@ -63,9 +63,20 @@ export const ENTPARTEILE = (() => {
       u = Math.abs(F.q[0]) > 0.5,
       // (mit: the same bed with other edges, for what somebody asks for later: weiche)
       bau = K => ({ kasten: !q.boden, P: z.umriss(z.rechteck(...K)), m: z.p((K[0] + K[2]) / 2, (K[1] + K[3]) / 2), w: r2(u ? K[2] - K[0] : K[3] - K[1]), d: r2(u ? K[3] - K[1] : K[2] - K[0]), farbe: TOENE[farbe % TOENE.length], pflanzung: q.was || 'gemuese', K, rein: z.rein, mit: bau }), // prettier-ignore
-      r = bau(K0);
-    (Z.klein.reihen = Z.klein.reihen || []).push(r);
-    return r;
+      lege = K => {
+        const r = bau(K);
+        (Z.klein.reihen = Z.klein.reihen || []).push(r);
+        return r;
+      };
+    if (q.boden) return lege(K0);
+    // (planks throw a shadow: a long box lies north to south, one that lies across the sun becomes two short ones. And nobody reaches over more than a metre and a quarter)
+    let [x0, y0, x1, y1] = K0;
+    if (Math.min(x1 - x0, y1 - y0) > 1.28) x1 - x0 < y1 - y0 ? ([x0, x1] = [(x0 + x1) / 2 - 0.625, (x0 + x1) / 2 + 0.625]) : ([y0, y1] = [(y0 + y1) / 2 - 0.625, (y0 + y1) / 2 + 0.625]); // prettier-ignore
+    const quer = x1 - x0 >= y1 - y0,
+      [l, b] = quer ? [x1 - x0, y1 - y0] : [y1 - y0, x1 - x0],
+      n = l > 1.4 * b && Math.abs(z.himmel(90)[quer ? 0 : 1]) > 0.85 ? Math.ceil((l + GANG) / (1.6 * b + GANG)) : 1,
+      t = (l - (n - 1) * GANG) / n;
+    return Array.from({ length: n }, (_, i) => lege(quer ? [x0 + i * (t + GANG), y0, x0 + i * (t + GANG) + t, y1] : [x0, y0 + i * (t + GANG), x1, y0 + i * (t + GANG) + t])).pop(); // prettier-ignore
   }
   // beds in a box of this room give way, with a foot's breadth round it: each keeps its longer piece, or goes where that is not worth a bed
   function weiche(E, [x0, y0, x1, y1], luft = GANG) {
@@ -95,9 +106,10 @@ export const ENTPARTEILE = (() => {
       kopf = q.laengs ? (q.kopf ?? 0.5) : 0, // (lengthwise one needs a way across to get in between)
       [lang, quer] = q.laengs ? [y1 - y0 - kopf, x1 - x0] : [x1 - x0, y1 - y0],
       // (as few as an arm reaches across; where there is no room for one more they are a little narrower)
-      n0 = Math.max(1, Math.ceil((quer + GANG) / (1.36 + GANG))),
+      breit = kasten ? 1.25 : 1.36,
+      n0 = Math.max(1, Math.ceil((quer + GANG) / (breit + GANG))),
       n = n0 > 1 && (quer - (n0 - 1) * GANG) / n0 < 0.78 ? n0 - 1 : n0,
-      b = Math.min(1.36, (quer - (n - 1) * GANG) / n),
+      b = Math.min(breit, (quer - (n - 1) * GANG) / n),
       takt = n > 1 ? (quer - b) / (n - 1) : 0,
       q0 = n > 1 ? 0 : (quer - b) / 2,
       m = Math.max(1, Math.ceil((lang + 0.5) / 4.5)), // (four metres: what a box of planks holds together, and nobody likes to walk further round one)
@@ -130,7 +142,16 @@ export const ENTPARTEILE = (() => {
     if (!f || !f.P) return f;
     const Q = E.z.dichtP(f.P).map(p => [p[0], p[1]]),
       m = GBFORM.mitte(Q);
-    for (const g of E.Z.flaechen) if (g !== f && g.P && (/^(wiese|rasen|beet)$/.test(g.art) || g === E.Z.raum.mitte || (g.art === 'kueche' && g.m2 > f.m2))) { const P = E.z.dichtP(g.P); if ([m, ...Q].some(p => GBFORM.abstand(P, p[0], p[1]) > 0.02)) ((g.loecher = g.loecher || []).push(Q), g.belag === 'kies' && (g.fest = g.fest || []).push(Q)); } // prettier-ignore
+    for (const g of E.Z.flaechen) {
+      if (g === f || !g.P || !(/^(wiese|rasen|beet)$/.test(g.art) || g === E.Z.raum.mitte || (g.art === 'kueche' && g.m2 > f.m2))) continue; // prettier-ignore
+      const P = E.z.dichtP(g.P);
+      if (![m, ...Q].some(p => GBFORM.abstand(P, p[0], p[1]) > 0.02)) continue;
+      (g.loecher = g.loecher || []).push(Q);
+      if (g.belag === 'kies') (g.fest = g.fest || []).push(Q);
+      // (what is left of a bed below half of it is an edge of flowers, and no place with a name)
+      if (g.art === 'beet' && g.loecher.reduce((s, H) => s + GBFORM.inhalt(H), 0) > GBFORM.inhalt(P) / 2)
+        g.still = true;
+    }
     return f;
   }
   const rasen = (E, P, q = {}) => E.z.flaeche({ id: 'mitte', art: q.art || 'rasen', name: q.name || 'Rasen', ...(q.kurz && { kurz: q.kurz }), ...(q.still && { still: true }), ...(q.frei && { frei: true }), raum: als(E, 'mitte'), P, grund: q.grund || '' }); // prettier-ignore
@@ -138,6 +159,12 @@ export const ENTPARTEILE = (() => {
   function teich(E, x0, y0, x1, y1, q = {}) {
     const { z, W } = E,
       [xm, ym, a, b] = [(x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2];
+    // (where others have their pond, small children have their sand: later the one becomes the other)
+    if (W.kinder && !E.Z.raum.spiel && Math.min(a, b) >= 0.92 && Math.max(a, b) >= 1.05) {
+      const [i, j] = [Math.min(a * (q.eckig ? 1 : 0.86), a > b ? 1.85 : 1.15), Math.min(b, a > b ? 1.15 : 1.85)],
+        x = q.eckig ? xm - i : x0; // (a pond bends away from the way beside it, a box has to step back from it)
+      return stanze(E, spielplatz(E, x, ym - j, x + 2 * i, ym + j, { spaeter: true, imRasen: !!q.drin }));
+    }
     if (W.kinder || W.ohneWasser) return quelle(E, xm, ym);
     const P = q.eckig ? kasten(x0, y0, x1, y1) : [[-1, 0.1], [-0.72, -0.72], [0, -1], [0.62, -0.82], [1, -0.18], [0.86, 0.55], [0.3, 0.8], [-0.2, 0.72], [-0.7, 0.86]].map(([i, j]) => [xm + a * i, ym + b * j]), // prettier-ignore
       // (scaled to what is allowed: by its length where it is long, so that it keeps its breadth)
@@ -214,7 +241,7 @@ export const ENTPARTEILE = (() => {
       quer = b > t,
       zelt = Math.max(b, t) > 3.2,
       [xm, ym] = [(x0 + x1) / 2, (y0 + y1) / 2],
-      f = z.flaeche({ id: 'spiel', art: 'spiel', name: 'Sandplatz', raum: 'spiel', drueber: true, P: z.rechteck(x0, y0, x1, y1), grund: [zelt ? T('Ein Sandkasten und ein Spielzelt, nicht höher als 1,50 m und an einem Nachmittag wieder abgebaut: So wollen es die meisten Anlagen.') : T('Ein Sandkasten, an einem Nachmittag wieder abgebaut: So wollen es die meisten Anlagen.'), q.nah > 1 && T('Bis zur Terrasse sind es {m} m: Man sieht die Kinder vom Tisch aus.', { m: q.nah })].filter(Boolean).join(' ') }); // prettier-ignore
+      f = z.flaeche({ id: 'spiel', art: 'spiel', name: 'Sandplatz', raum: 'spiel', drueber: true, P: z.rechteck(x0, y0, x1, y1), grund: [zelt ? T('Ein Sandkasten und ein Spielzelt, nicht höher als 1,50 m und an einem Nachmittag wieder abgebaut: So wollen es die meisten Anlagen.') : T('Ein Sandkasten, an einem Nachmittag wieder abgebaut: So wollen es die meisten Anlagen.'), q.nah > 1 && T('Bis zur Terrasse sind es {m} m: Man sieht die Kinder vom Tisch aus.', { m: q.nah }), q.spaeter && T('Sind sie groß, wird aus der Sandgrube ein kleiner Teich.')].filter(Boolean).join(' ') }); // prettier-ignore
     ((f.fertig = true), (f.imRasen = !!q.imRasen));
     z.sache('sandkasten', 'Sandkasten', quer ? x0 + 0.95 : xm, quer ? ym : y0 + 0.9, s, s, 0, -1, { o: { w: s, d: s }, farbe: '#efdca2', bild: 'sand' }); // prettier-ignore
     if (zelt) z.ding('kinderzelt', 'Spielzelt', quer ? x0 + 2.75 : xm, quer ? ym : y0 + 2.6, ...(quer ? [0, -1] : [q.dx || 1, 0])); // prettier-ignore
@@ -237,11 +264,19 @@ export const ENTPARTEILE = (() => {
     for (const y of [c + 0.35, c + 0.95]) if (b > 1.6 && y < y1 - 1.2) z.ding('regentonne', 'Regentonne', x1 - 0.35, y, -1, 0); // prettier-ignore
     return f;
   }
-  // a greenhouse, as large as every site allows
-  function glashaus(E, x, y, w, d, dx, dy) {
-    const { z } = E,
-      [a, b] = Math.abs(dx) > 0.5 ? [d / 2 + 0.08, w / 2 + 0.08] : [w / 2 + 0.08, d / 2 + 0.08];
-    z.flaeche({ id: 'glasplatz', art: 'hof', name: 'Gewächshaus', still: true, drueber: true, P: z.rechteck(x - a, y - b, x + a, y + b), grund: '' }).fertig = true; // prettier-ignore
+  // a greenhouse, as large as every site allows: a × b metres along x and y. Its door in the gable before which one can stand
+  function glashaus(E, x, y, a, b) {
+    const { z, Z } = E,
+      { L, R, art, flaechen } = Z,
+      [w, d] = [Math.min(a, b), Math.max(a, b)],
+      vor = ([dx, dy]) => {
+        const k = R.zelle(...z.p(x + dx * (a / 2 + 0.7), y + dy * (b / 2 + 0.7))),
+          f = k >= 0 && art[k] && flaechen[art[k] - 1];
+        if (k < 0 || !L.innen[k] || L.bau[k] || L.dH[k] < 0.6) return -9;
+        return (f ? (f.art === 'beet' || f.art === 'wasser' ? -1 : 1.5) : 0) - 0.06 * Math.abs(x + dx - E.xw);
+      },
+      [dx, dy] = (a >= b ? [[1, 0], [-1, 0]] : [[0, -1], [0, 1]]).reduce((p, q) => (vor(q) > vor(p) ? q : p)); // prettier-ignore
+    z.flaeche({ id: 'glasplatz', art: 'hof', name: 'Gewächshaus', still: true, drueber: true, P: z.rechteck(x - a / 2 - 0.08, y - b / 2 - 0.08, x + a / 2 + 0.08, y + b / 2 + 0.08), grund: '' }).fertig = true; // prettier-ignore
     return z.sache('gewaechshaus', 'Gewächshaus', x, y, w, d, dx, dy, { o: { w, d, h: 1.9 }, bau: true, farbe: '#cfe6ea', grund: T('Tomaten unter Glas, {m2} m² groß: Bis sechs erlauben die meisten Anlagen. Regen auf den Blättern macht Tomaten krank, hier bleiben sie trocken.', { m2: komma(w * d) }) }); // prettier-ignore
   }
   // tomatoes under their roof, side by side across the garden
@@ -353,8 +388,11 @@ export const ENTPARTEILE = (() => {
       const l = Q[Q.length - 1],
         y = G[1] - 0.3;
       if (Math.abs(l[0] - G[0]) < 0.14) Q.push([l[0], y]);
-      else if (w.weich) Q.push([l[0] * 0.35 + G[0] * 0.65, d + (y - d) * 0.45], [G[0], y]);
-      else Q.push([l[0], d + 0.6], [G[0], d + 0.6], [G[0], y]);
+      else if (w.weich) {
+        // (held straight to the end of the room: a curve swings out before it turns, and the beds lie right beside it)
+        if (Q.length > 1 && l[1] - Q[Q.length - 2][1] > 1.4) Q.splice(Q.length - 1, 0, [l[0], l[1] - 0.6]);
+        Q.push([l[0] * 0.35 + G[0] * 0.65, d + (y - d) * 0.45], [G[0], y]);
+      } else Q.push([l[0], d + 0.6], [G[0], d + 0.6], [G[0], y]);
     }
     // (points on one line are one piece)
     if (!w.weich) Q = Q.filter((p, i) => !i || i === Q.length - 1 || Math.abs((p[0] - Q[i - 1][0]) * (Q[i + 1][1] - p[1]) - (p[1] - Q[i - 1][1]) * (Q[i + 1][0] - p[0])) > 1e-6); // prettier-ignore
