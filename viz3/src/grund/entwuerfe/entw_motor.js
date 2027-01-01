@@ -203,13 +203,18 @@ export const ENTWMOTOR = (() => {
         zeig({ reihe });
       } else zeig({ karten, rest: 0, reihe: (reihe = L.map(D => D.K.id)) });
     }
-    // what they cost: each thing has to be built for that (a second or two for a garden), so it comes when all plans are there
+    // what they cost: each thing has to be built for that (half a second for a garden), so it comes when all plans are there. What stands in several gardens is built once
+    const EUR = new Map();
     for (const id of reihe) {
       if (!KARTEN.has(id)) continue; // (drawn in another part)
       let eur = 0;
       for (const it of KARTEN.get(id).idee.items) {
-        if ((await atem()) === false) return false;
-        eur += GBLISTE.summe(GBBAU.build(it.typ, it.o)).alles;
+        const k = it.typ + JSON.stringify(it.o);
+        if (!EUR.has(k)) {
+          if ((await atem()) === false) return false;
+          EUR.set(k, GBLISTE.summe(GBBAU.build(it.typ, it.o)).alles);
+        }
+        eur += EUR.get(k);
       }
       eur += GBPROJ.pflanzSumme(KARTEN.get(id).idee.pflanzen, db).eur; // (V64: its trees and shrubs)
       zeig({ preise: { [id]: Math.round(eur) } });

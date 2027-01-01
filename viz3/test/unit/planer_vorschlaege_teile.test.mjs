@@ -63,3 +63,29 @@ test('a part nobody waits for any more stops before the prices', async () => {
   assert.equal(r, false);
   assert.equal(preise, 0);
 });
+
+test('the same thing in several gardens is built once to know what it costs', async () => {
+  const { GBBAU } = await hol('gbau/gb_bau.js'),
+    { GBLISTE } = await hol('gbau/gb_liste.js'),
+    { GBPROJ } = await hol('gbau/gb_projekte.js'),
+    K = {},
+    E = {},
+    bau = GBBAU.build,
+    GEBAUT = [];
+  let reihe = null;
+  await ENTWMOTOR.lauf(site, { antworten: {}, db: DB }, z => {
+    for (const k of z.karten || []) K[k.id] = k;
+    if (z.reihe) {
+      reihe = z.reihe;
+      GBBAU.build = (typ, o) => (GEBAUT.push(typ + JSON.stringify(o)), bau(typ, o));
+    }
+    Object.assign(E, z.preise || {});
+  }).finally(() => (GBBAU.build = bau));
+  const DINGE = reihe.flatMap(id => K[id].idee.items.map(it => it.typ + JSON.stringify(it.o)));
+  assert.ok(new Set(DINGE).size < DINGE.length * 0.95, 'this shelf has things that come again');
+  assert.equal(GEBAUT.length, new Set(DINGE).size);
+  // … and each garden costs what all its things cost
+  const id = reihe[1],
+    eur = K[id].idee.items.reduce((s, it) => s + GBLISTE.summe(bau(it.typ, it.o)).alles, 0);
+  assert.equal(E[id], Math.round(eur + GBPROJ.pflanzSumme(K[id].idee.pflanzen, DB).eur));
+});
