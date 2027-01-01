@@ -57,7 +57,7 @@ Falko am 1.1.2027: „es muss auch sichergestellt sein dass man gesammelte fotos
 - **Zwei Dinge zugleich** rechnet ein Computer mit acht Rechenkernen und 8 GB (`ZWEI` in `id_sammlung.js`), am Handy immer nur eines.
 - **Nur Ausschnitt und Dateien:** Die Bilder eines Pinnwand-Links darf keine fremde Seite lesen, dort bleibt es bei den Worten.
 
-Gemessen am 1.1.2027 auf dem Prüfrechner (vier Kerne, keine Grafikkarte), mit freien Fotos aus Open Images. Ein Ausschnitt mit 11 Bildern: nach einer Sekunde auf der Seite, das erste Ding nach 17 Sekunden, alle nach ZEIT1, mit zwei Körpern zugleich nach ZEIT2. Von 32 Fotos einzelner Dinge wurden GUT1 von selbst gut, UNS1 unsicher, LEER1 nichts. Von 24 ganzen Gartenszenen GUT2, UNS2 und LEER2: Wo fünf Dinge durcheinanderstehen, muss jemand sagen, welches gemeint ist.
+Gemessen am 1.1.2027 auf dem Prüfrechner (vier Kerne, keine Grafikkarte), mit freien Fotos aus Open Images. Ein Ausschnitt mit 11 Bildern: nach einer Sekunde auf der Seite, das erste Ding nach 17 Sekunden, alle nach 98 Sekunden, mit zwei Körpern zugleich nach 81 Sekunden. Von 32 Fotos einzelner Dinge wurden 19 von selbst gut, 5 unsicher, aus 8 wurde nichts. Von 24 ganzen Gartenszenen waren es 10, 3 und 11: Wo fünf Dinge durcheinanderstehen, muss jemand sagen, welches gemeint ist. Von der Startseite aus sind es am Laptop nach dem Ausschnitt drei Handgriffe bis zu neun Dingen im Garten, am Handy sechs bis zu drei.
 
 ## Das Gewächshaus aus alten Fenstern
 
