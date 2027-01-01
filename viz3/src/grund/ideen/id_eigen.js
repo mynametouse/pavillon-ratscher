@@ -8,12 +8,15 @@
 //   await IDEIGEN.lade() → the records, the newest first       IDEIGEN.L the same, as far as they are read       IDEIGEN.von(nr)
 //   IDEIGEN.merke(R): written down again (another name, form, height)      await IDEIGEN.weg(nr)      await IDEIGEN.bild(R, n) → a small canvas of it      IDEIGEN.steht(nr), IDEIGEN.dort(nr) → the thing in the garden,
 //   IDEIGEN.wird(it, R, art, hoehe): that one takes on another form or height
+//   IDEIGEN.orte(nr, orte): where on it one can sit, what of it shines (bau_orte.js, known as soon as it is built). From then on the thing says what one does with it (nutzen: gg_dinge_daten.js)
 import * as THREE from 'three';
 import { T } from '../grund_text.js';
 import { ANISO, plain } from '../../core/assets.js';
+import { GB3D } from '../../gbau/gb_3d.js';
 import { GBAU } from '../../gbau/gb_modus.js';
 import { GBKAT } from '../../gbau/gb_katalog.js';
 import { GGDATEN } from '../../gg/gg_dinge_daten.js';
+import { BAUTUN } from './bau_tun.js';
 import { IDBILD } from './id_bild.js';
 import { IDFORM } from './id_form.js';
 import { IDLAGER } from './id_lager.js';
@@ -31,7 +34,21 @@ export const IDEIGEN = (() => {
     hat = GGDATEN.byId.has.bind(GGDATEN.byId);
   GGDATEN.byId.get = id => kennt(id) || ding(id) || undefined;
   GGDATEN.byId.has = id => hat(id) || !!ding(id);
+  const ORTE = new Map();
+  // (what one does with it is known once it is built: then what stands there is asked anew, gbau/gb_3d.js keyOf)
+  let bald = 0;
+  function orte(nr, o) {
+    const neu = o && !ORTE.has(nr);
+    if (o) ORTE.set(nr, o);
+    if (!neu || bald) return;
+    bald = setTimeout(() => {
+      bald = 0;
+      if (GBAU.state && Array.isArray(GBAU.state.items)) GB3D.sync(GBAU.state.items);
+    }, 60);
+  }
+  const stand = it => (((it.o || {}).moebel || []).some(e => ORTE.has((IDFORM.lies(e.d) || {}).nr)) ? '|orte' : '');
   function ding(id) {
+    let T0 = null;
     if (typeof id !== 'string' || !id.startsWith('eigen-')) return null;
     if (DINGE.has(id)) return DINGE.get(id);
     lade(); // (its name comes with the list)
@@ -56,7 +73,23 @@ export const IDEIGEN = (() => {
         passt: ['draussen'],
         boden: true,
         such: '',
-        macht: fertig => void baue(q).then(fertig, () => fertig(null)),
+        macht: fertig => void baue(q, d).then(fertig, () => fertig(null)),
+        // (F23: one sits on it, its lamp burns in the evening – as soon as it stands there)
+        get nutzen() {
+          return tun().nutzen;
+        },
+        get daemmer() {
+          return tun().daemmer;
+        },
+        get licht() {
+          return tun().licht;
+        },
+      },
+      tun = () => {
+        const o = ORTE.get(q.nr),
+          was = o ? art() : '';
+        if (!T0 || T0.o !== o || T0.was !== was) T0 = { o, was, ...BAUTUN.nutzen(o, was, o && [0, 2, 1].map(i => (Math.abs(q.mass[i] - o.mass[i]) <= 0.0061 ? 1 : q.mass[i] / o.mass[i]))) }; // prettier-ignore
+        return T0;
       },
       wer = () => von(q.nr) || S.mit(q.nr) || S.kopf(q.nr) || {},
       plan = () => (H ? null : wer().plan),
@@ -102,7 +135,18 @@ export const IDEIGEN = (() => {
     A.add(G);
     return A;
   }
-  async function baue(q) {
+  // its flames burn and its lamps shine only when somebody lights them (gg/gg_dinge.js): the flames out of the plan make room for living ones
+  function leuchtet(G, d) {
+    if (!d || !d.licht.length) return G;
+    if (d.licht.some(p => p.t === 'lohe')) {
+      const weg = [];
+      G.traverse(m => m.isMesh && m.material.isMeshBasicMaterial && weg.push(m));
+      for (const m of weg) m.removeFromParent();
+    }
+    G.userData.licht = d.licht;
+    return G;
+  }
+  async function baue(q, d) {
     if (q.art === 'haus') {
       // (it is built to measure as far as its beams and panes allow, beyond that it is stretched)
       const H = S.haus[q.nr],
@@ -122,7 +166,7 @@ export const IDEIGEN = (() => {
       const G0 = await E.modell;
       if (!G0) return schlicht(q);
       S.ms = Math.round(performance.now() - t);
-      return gedehnt(G0.clone(), q, R.mass, q.mass[1] / R.mass[1]);
+      return leuchtet(gedehnt(G0.clone(), q, R.mass, q.mass[1] / R.mass[1]), d);
     }
     const M = { b: R.b, h: R.h, a: R.a },
       drin = IDFORM.fuellt(R.was),
@@ -329,5 +373,8 @@ export const IDEIGEN = (() => {
     dort,
     wird,
     steht,
+    orte,
+    stand,
   };
 })();
+if (typeof window !== 'undefined') window.IDEIGEN = IDEIGEN; // (asked by gbau/gb_3d.js)

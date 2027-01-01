@@ -22,6 +22,9 @@ import { GBAUFBAU } from '../gbau/gb_aufbau.js';
 export const GGAUFBAU = (() => {
   const S = { builds: 0, ms: 0, msPhase: 0, meshes: 0, tris: 0 }; // what the stand-ins cost (the feature doc quotes it)
   const ST = { id: 0, n: null, rx: false }; // what is shown: thing, phase (1 … k; null: all), X-ray
+  // planer „Ideen“ (F23): what was built after a picture knows its own steps and moves its own pieces – grund/ideen/bau_schau.js sets
+  // von(id) → { g: its body, phasen: [{ n, ph, id, name, kurz, text }], auf() → { g, stelle(n), weg() } } | null
+  const EIGEN = { von: () => null };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   // ---------------------------------------------------------------- 3D ----------------------------------------------------------------
   let PAN = null, // without the frame: the section's own panel and the thing it is open for
@@ -37,10 +40,13 @@ export const GGAUFBAU = (() => {
   const xray = () =>
     XRAY || (XRAY = plain({ color: 0xdfe6ea, roughness: 0.6, transparent: true, opacity: 0.17, depthWrite: false }));
   const phasenOf = id => {
-    const L = GB3D.LIVE.get(id);
-    return L && !L.own ? GBAUFBAU.phasenVon(L.B) : [];
+    const L = GB3D.LIVE.get(id),
+      q = L && !L.own && EIGEN.von(id);
+    return q ? q.phasen : L && !L.own ? GBAUFBAU.phasenVon(L.B) : [];
   };
   function baue(id, L) {
+    const q = EIGEN.von(id);
+    if (q) return { id, L, eigen: q.auf(), group: new THREE.Group(), meshes: [], seen: new Map() };
     const t0 = performance.now(),
       by = new Map();
     for (const p of L.B.parts) {
@@ -82,6 +88,7 @@ export const GGAUFBAU = (() => {
   }
   function raeume(restore) {
     if (!A) return;
+    if (A.eigen) A.eigen.weg();
     if (restore) for (const [c, v] of A.seen) c.visible = v;
     if (A.group.parent) A.group.parent.remove(A.group);
     for (const e of A.meshes) e.mesh.geometry.dispose();
@@ -90,6 +97,10 @@ export const GGAUFBAU = (() => {
   }
   // the phase and the X-ray on the stand-ins; the door leaves hang from the façade's phase on
   function stelle() {
+    if (A.eigen) {
+      A.eigen.stelle(ST.n == null ? Infinity : ST.n);
+      return void markDirty(true);
+    }
     const t0 = performance.now(),
       P = GBAUFBAU.phasenVon(A.L.B),
       N = ST.n == null ? Infinity : P[ST.n - 1].ph,
@@ -112,17 +123,18 @@ export const GGAUFBAU = (() => {
     if (!A) return;
     const L = GB3D.LIVE.get(A.id);
     if (!L || L.own) return ende(false);
-    if (L !== A.L) {
+    const q = A.eigen && EIGEN.von(A.id);
+    if (L !== A.L || (A.eigen && (!q || q.g !== A.eigen.g))) {
       // other options: the thing was built anew – its stand-ins too, the phase stays as far as it still exists
       const n = ST.n,
-        k = GBAUFBAU.phasenVon(L.B).length;
+        k = phasenOf(A.id).length;
       raeume(false);
       if (!k) return ende(false);
       ST.n = n == null ? null : Math.min(n, k);
       A = baue(ST.id, L);
       stelle();
       neu();
-    } else {
+    } else if (!A.eigen) {
       const P = GBAUFBAU.phasenVon(L.B),
         N = ST.n == null ? Infinity : P[ST.n - 1].ph,
         tuer = P.find(p => p.id === 'fassade'),
@@ -238,6 +250,7 @@ export const GGAUFBAU = (() => {
   function info(P, n) {
     const p = P[n - 1],
       Z = p.kurzzeilen;
+    if (!p.kosten) return `<div class="gg-aufbau-text">${esc(p.text)}</div>`;
     return (
       `<div class="gg-aufbau-text">${esc(p.text)}</div>` +
       (Z.length
@@ -261,8 +274,9 @@ export const GGAUFBAU = (() => {
   function html(id) {
     const P = phasenOf(id);
     if (!P.length) return '';
+    const eigen = !P[0].kosten;
     if (ST.id !== id)
-      return `<div class="gg-aufbau" data-id="${id}"><button type="button" class="gg-btn gg-aufbau-auf" data-aufbau="auf" title="Den Bau Phase für Phase aufbauen: vom Fundament bis zur Einrichtung, mit Teilen, Kosten und Zuschnittliste">${IC}<span>Aufbau zeigen</span>${window.GG && GG.ic ? GG.ic('right', 11) : ''}</button></div>`;
+      return `<div class="gg-aufbau" data-id="${id}"><button type="button" class="gg-btn gg-aufbau-auf" data-aufbau="auf" title="${eigen ? 'Schritt für Schritt vor und zurück, so lange du willst' : 'Den Bau Phase für Phase aufbauen: vom Fundament bis zur Einrichtung, mit Teilen, Kosten und Zuschnittliste'}">${IC}<span>Aufbau zeigen</span>${window.GG && GG.ic ? GG.ic('right', 11) : ''}</button></div>`;
     const n = ST.n == null ? P.length : ST.n;
     return (
       `<div class="gg-aufbau on" data-id="${id}">` +
@@ -273,8 +287,10 @@ export const GGAUFBAU = (() => {
       `<button type="button" class="spiel" data-aufbau="spiel" aria-pressed="${play ? 'true' : 'false'}" title="Vom Fundament an Phase für Phase aufbauen">${play ? 'Halt' : 'Abspielen'}</button></div>` +
       `<div class="gg-aufbau-marken" role="group" aria-label="Phasen">${marken(P, n)}</div>` +
       `<div class="gg-aufbau-info">${info(P, n)}</div>` +
-      `<div class="gg-aufbau-fuss"><button type="button" class="gg-chip${ST.rx ? ' on' : ''}" data-aufbau="rx" aria-pressed="${ST.rx ? 'true' : 'false'}" title="Schalung und Dachdeckung durchscheinend: das Gerüst zeigt sich">Röntgen</button>` +
-      `<button type="button" class="gg-btn" data-aufbau="liste" title="Aufbau in Phasen und Zuschnittliste – zum Drucken oder als PDF">Zuschnittliste</button></div></div>`
+      (eigen
+        ? '</div>'
+        : `<div class="gg-aufbau-fuss"><button type="button" class="gg-chip${ST.rx ? ' on' : ''}" data-aufbau="rx" aria-pressed="${ST.rx ? 'true' : 'false'}" title="Schalung und Dachdeckung durchscheinend: das Gerüst zeigt sich">Röntgen</button>` +
+          `<button type="button" class="gg-btn" data-aufbau="liste" title="Aufbau in Phasen und Zuschnittliste – zum Drucken oder als PDF">Zuschnittliste</button></div></div>`)
     );
   }
   // while the slider is dragged: what changes with the phase, set into the section that stands (the frame does not render the
@@ -405,6 +421,6 @@ export const GGAUFBAU = (() => {
       live: (target, sel) => live(target, sel.id),
     });
   });
-  return { S, zeige, ende: () => ende(true), html, klick, eingabe, live, drucke, oeffne, schliesse, durch };
+  return { S, EIGEN, zeige, ende: () => ende(true), html, klick, eingabe, live, drucke, oeffne, schliesse, durch };
 })();
 window.GGAUFBAU = GGAUFBAU;

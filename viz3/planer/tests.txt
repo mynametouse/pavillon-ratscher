@@ -88,6 +88,9 @@ planer_ideen_ki:laptop
 planer_ideen_ki:nein,handy
 planer_ideen:frage
 planer_ideen_claude:tuer
+planer_ideen_aufbau:garten
+planer_ideen_aufbau:fertig,ideen
+planer_ideen_aufbau:handy
 planer_ideen_blatt:laptop
 planer_ideen_blatt:nein,handy
 planer_ideen_quellen:pinnwand

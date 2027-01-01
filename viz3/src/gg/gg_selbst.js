@@ -513,7 +513,7 @@ export const GGSELBST = (() => {
     }
     return L.filter(a => KANN.has(a.art) || safe(() => !!GGSKERN.kann && GGSKERN.kann(a.art, B, i, a), false));
   }
-  const buehne = () => (window.GGSCHAU && window.GGSCHAU.an ? window.GGSCHAU.B : null);
+  const buehne = () => (window.GGSCHAU && window.GGSCHAU.an && !(window.GGSCHAU.S.L || {}).buehne ? window.GGSCHAU.B : null); // prettier-ignore
   function starte(o = {}) {
     const B = buehne();
     if (!B || S) return false;

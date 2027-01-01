@@ -63,6 +63,24 @@ Meter. Der Nullpunkt liegt auf dem Boden unter der Mitte. **x nach rechts, y nac
 - Jedes Teil: `mat`, dazu nach Wunsch `repeat` { n, step } oder { n, around, axis, angle } (auch zwei davon), `mirror` "x", "z", "xz", `seen: false` (das Foto zeigt es nicht), `rot`.
 - Der Planer selbst schreibt hinein, was er am Foto gemessen hat: `fit` [breiter, 1, tiefer] und `bend` [Höhe, neue Höhe] (was in der einen Höhe war, etwa die Sitzfläche, kommt in die andere; Fuß und Spitze bleiben).
 
+**Wie es entsteht und was man damit tut** (Falko, 1.1.2027, F23). Alles freiwillig: Wer im eigenen Weg des Planers nachbaut, wird danach gefragt (`id_auftrag.js`, `MEHR`), der fremde Chat nicht, sonst wäre
+die Frage zu lang. Fehlt es (ältere Pläne, Musterbuch, Antwort aus dem Chat), schließt der Planer es aus den Teilen: `bau_schritte.js` die Schritte, `bau_tun.js` das Benutzen.
+
+| Feld | Was es sagt |
+| --- | --- |
+| `made` | `built` (jemand baut es an Ort und Stelle), `kit` (Bausatz), `bought` (kommt fertig) |
+| `steps` | 3 bis 9 mal `{ name, why }` in der Reihenfolge, in der man es wirklich baut; `why`: ein einfacher Satz, warum jetzt |
+| `step` an jedem Teil | in welchem Schritt es kommt, ab 1. Was in einer Gruppe steht, hat ihn von dort, wo die Gruppe benutzt wird; ein eigener geht vor |
+| `use` | was man damit tun kann, höchstens 16 Einträge, siehe unten |
+
+- `{ do: 'sit', at: [x, y, z], turn, wide }`, ebenso `'lie'`: die Mitte der Sitzfläche, oben drauf; `turn`: wohin man schaut, 0 nach vorn (z), 90 nach rechts (x); `wide`: wie breit die Bank ist.
+- `{ do: 'light', mat }`: ein leuchtendes `mat`, das man an- und ausmacht. `{ do: 'fire', at }`, `{ do: 'water', at }`.
+- `{ do: 'door', group, hinge: [x, z], open }`: das Türblatt ist eine Gruppe für sich und steht geschlossen in seiner Öffnung; `hinge` die Achse, um die es dreht, `open` wie weit, von oben gesehen von x nach z
+  gezählt. Eine Schiebetür hat stattdessen `slide: [dx, dz]`. Steht die Gruppe mehrmals da (gespiegelt: zwei Flügel), gilt die Achse für die erste, die anderen gehen mit.
+- `{ do: 'room', from: [x, z], to: [x, z], floor, high }`: der freie Raum innen, zwischen den Innenseiten der Wände.
+
+`BAUPLAN.stuecke` sagt zu jedem Stück `step` und `in` (aus welcher Gruppe, die wievielte). `BAUFORM.baue(plan, { trenne })` lässt Stücke als eigene Körper stehen (`L[].teil`), etwa ein Türblatt oder einen Schritt.
+
 | `is`  | wofür                                                 | Felder                                                                                                           |
 | ----- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | box   | Bretter, Platten, Wände, Kissen                       | `at`, `size`, `rot`, `round` (Kissen: groß)                                                                      |
@@ -136,6 +154,29 @@ unübliche Einzelheit ein wenig.
   - Teile, die im Muster fast eine Farbe haben, bekommen eine gemeinsame, wenn das Bild nicht klar zwei zeigt (Sitz in der Sonne, Beine im Schatten).
 - **Kissen:** nur, wo das Bild eine andere Farbe zeigt als daneben (`anders`) und eine ruhige Fläche (`unruhig`). Zwischen den Latten einer Bank schaut man hindurch.
 
+## Beim Aufbau zusehen (F23)
+
+Falko, 1.1.2027: „um zu sehen wie es stück um stück sinnvoll entsteht und warum … Außer natürlich es sind dinge die man so im ganzen kauft bzw. geliefert bekommt.“
+
+**Wo es steht:** in den Eigenschaften eines solchen Dings dasselbe wie bei geplanten Gebäuden, „Zuschauen“ (läuft von selbst, Leertaste hält an, Pfeile gehen einen Schritt vor oder zurück, Esc beendet) und „Aufbau zeigen“ (Regler). Im Fenster „Ideen“ unter dem fertigen Ding „Aufbau ansehen“, bevor es im Garten steht. Menschen kommen keine vor.
+
+**Die Schritte** (`bau_schritte.js`) rechnet das Programm neben der Seite gleich beim Bauen mit (`K.auf`), 1 bis 70 ms, niemand merkt es:
+
+1. Stehen `steps` in der Anleitung, gelten die. Teile ohne `step` gehen mit dem, was sie berühren.
+2. Sonst wird geschlossen: erst die Art des Dings (Haus, offen mit Dach, Steg, Beet, Mauerwerk, Sitz, Tisch, Zaun, Tor, Teich, Steinkorb, Feuerstelle, Fasssauna, Trampolin, Hängendes), dann für jedes Teil, wofür es da ist (`rolle`), dann die Reihenfolge (`FOLGE`).
+3. Nichts hängt in der Luft (`ordne`): Was noch keinen Halt hat, wartet. Liegt der Halt in einem späteren Schritt darunter, kommt er früher.
+4. Höchstens neun Schritte. Je Schritt ein Name und ein Satz, warum er jetzt kommt (`WORTE`, `ANDERS`). Neue Sätze bitte so einfach wie die da sind, und ins Englische (`sprache/en/gg.json`).
+
+**Gebaut, Bausatz, gekauft:** `made` aus der Anleitung, sonst nach Name, Stoff und Größe. Gekauftes hat nur „Hinstellen“ und danach, was man selbst einfüllt (Erde, Pflanze, Wasser, Holz). Es kommt aus einem Karton, ab 2,3 m steht es daneben.
+
+**Der Film** (`bau_film.js`): Vorher liegt alles neben der Baustelle. Langes auf einem Stapel, Breites auf einem zweiten (auf der anderen Seite, wenn dort Platz ist), Kleines in einer Kiste, Töpfe und Pflanzen in Reihen, Erde und Steine als Haufen, der kleiner wird, Wasser im Eimer. Jedes Teil fliegt im Bogen an seinen Platz, viele zugleich. Türen, Fenster und Stühle kommen als Ganzes. Ein Netz je Stoff wie beim fertigen Ding, dieselben Oberflächen, kein neues Programm der Grafikkarte; neu geschrieben werden nur die Punkte der Teile, die gerade fliegen. Ein Gartenhaus (139 Teile) ist nach rund 80 ms bereit und läuft 28 Sekunden.
+
+**Die Verbindung** (`bau_schau.js`): `GGAUFBAU.EIGEN.von(id)` für den Regler, `BAUSCHAU.L(id)` mit eigener Bühne (`buehne`) für `gg/gg_schau.js`; Leiste, Karte, Tasten und Kamera-Haken sind dessen. Die Kamera sucht eine freie Sicht von vorn und rückt mit jedem Schritt etwas näher.
+
+Tests: `planer_schritte` (Node: alle 109 Muster, jedes Teil genau einmal, nichts in der Luft, Film ohne Sprung, am Ende wie vorher), `planer_ideen_aufbau:garten`, `:fertig,ideen`, `:handy`.
+
+**Fehlt:** das Gewächshaus aus alten Fenstern (`id_altglas.js` zeichnet es ohne Anleitung), Dinge aus 3D-Dateien und nur aus dem Foto geformte. Sie haben keine einzelnen Teile.
+
 ## Dateien
 
 | Datei in `viz3/src/grund/ideen/`               | Was darin steht                                                           |
@@ -146,6 +187,7 @@ unübliche Einzelheit ein wenig.
 | `bau_bild.js`, `bau_stoff.js`                  | die Oberflächen: gezeichnet oder aus freien Fotos (`planer/blick/stoff/`) |
 | `bau_passt.js`, `bau_wahl.js`, `bau_muster.js` | einpassen, das richtige Muster finden, das Musterbuch                     |
 | `bau_buehne.js`, `id_bau.js`                   | die Vorschau, die sich dreht, mit dem Foto darüber; der Weg im Fenster    |
+| `bau_schritte.js`, `bau_film.js`, `bau_schau.js` | in welcher Reihenfolge es entsteht und warum; der Film der Teile; die Verbindung zum Garten |
 | `bau_mit.js`, `id_preis.js`                    | Anleitungen reisen mit dem Garten; was so etwas kostet, geschätzt         |
 | `viz3/src/grund/lazy/bauen.js`                 | das Programm neben der Seite, geladen mit dem ersten Ding                 |
 
