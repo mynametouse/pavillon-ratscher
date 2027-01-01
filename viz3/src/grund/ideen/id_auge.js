@@ -6,6 +6,7 @@
 //   await IDAUGE.tipp(canvas, x, y)       → { b, h, m: bytes 0 … 255 }: the thing under this point (0 … 1), cut out
 //   await IDAUGE.raum(canvas, name, points, scissors)   → { b, h, m }: its whole outline, found by how far away everything is, legs and posts too; m null: none there. Without points the
 //                                         picture is only got ready. name: what this picture is called here                    20 MB come with the first of them, so it is asked for on purpose
+//                                         a fifth argument true: without the closer look, to compare several points of one picture
 //   await IDAUGE.koerper(name, { hoehe, hinten, form, tief })   → that thing as a body (grund/lazy/ideen.js op 'koerper'), or null      await IDAUGE.ansicht(name, angle, n)  → { b, h, px } of it
 //   IDAUGE.hoer(fn): fn(0 … 1, which file) while one comes
 //   await IDAUGE.duenn(part, n)           the same part of a 3D model with about n triangles (id_modell.js)
@@ -78,10 +79,10 @@ export const IDAUGE = (() => {
   }
   // (what the last question about depth was: when the program rested meanwhile it is asked once more)
   let tief = null;
-  function raum(c, bild, punkte = [], schere = null) {
+  function raum(c, bild, punkte = [], schere = null, grob = false) {
     const px = IDBILD.px(c);
     tief = { c, bild, punkte, schere };
-    return frage({ op: 'raum', bild, px: px.buffer, b: c.width, h: c.height, punkte, schere: schere && { b: schere.b, h: schere.h, m: schere.m } }, [px.buffer], S.raum); // prettier-ignore
+    return frage({ op: 'raum', bild, px: px.buffer, b: c.width, h: c.height, punkte, grob, schere: schere && { b: schere.b, h: schere.h, m: schere.m } }, [px.buffer], S.raum); // prettier-ignore
   }
   async function koerper(bild, q) {
     if (!tief || tief.bild !== bild || !tief.punkte.length) return null;
