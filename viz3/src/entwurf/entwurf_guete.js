@@ -108,6 +108,8 @@ export const ENTGUETE = (() => {
     // (a court has a paved middle, a dry garden one of gravel)
     const offen = (nah.rasen || 0) + (raum.mitte && /^(wiese|platz)$/.test(raum.mitte.art) ? raum.mitte.m2 : 0),
       anteil = offen / garten,
+      // (one looks out over a pond as over a lawn: where a garden is about water it is the other half of the middle)
+      see = (raum.wasser || {}).weiher ? raum.wasser.m2 : 0,
       // (bands of plants across a slope belong to the meadow they lie in: one looks out over them)
       mitM = raum.mitte ? new Set([raum.mitte.nr, ...flaechen.filter(f => f.band && f.in === raum.mitte.nr).map(f => f.nr)]) : null, // prettier-ignore
       mM = raum.mitte ? [...mitM].reduce((s, n) => s + flaechen[n - 1].m2, 0) : 0,
@@ -118,7 +120,7 @@ export const ENTGUETE = (() => {
       // (a small garden drawn like a flat: what its theme is about lies in the middle, water, vegetables or a place under a tree; entwurf_klein.js)
       kern = D.gezeichnet ? Object.entries(raum).filter(([k, f]) => f && f.m2 && /^(mitte|kueche|wasser|mulde|parterre|spiel|beet|baumplatz|ziel)/.test(k)).map(([, f]) => f).sort((a, b) => b.m2 - a.m2)[0] : null; // prettier-ignore
     if (kern && !nurVorn) teil('mitte', 'Mittelpunkt', 13, 0.5 + 0.5 * clamp(kern.m2 / garten / 0.1, 0, 1), '„{name}“ ist der Mittelpunkt, {m2} m² groß.', { name: T(kern.name), m2: Math.round(kern.m2) }); // prettier-ignore
-    else if (!nurVorn) teil('mitte', 'Offene Mitte', 13, raum.mitte ? 0.55 * glocke(anteil, klein ? 0.12 : 0.17, 0.5, 0.12) + 0.45 * klar : klein ? 0.6 : 0.1, raum.mitte ? 'Eine offene Fläche von {m2} m², {p} Prozent des Gartens.' : 'Keine offene Mitte, nur Wege und Beete.', { m2: raum.mitte ? Math.round(raum.mitte.m2) : 0, p: pz(anteil) }); // prettier-ignore
+    else if (!nurVorn) teil('mitte', 'Offene Mitte', 13, raum.mitte ? 0.55 * glocke(anteil + see / garten, klein ? 0.12 : 0.17, 0.5, 0.12) + 0.45 * klar : klein ? 0.6 : 0.1, raum.mitte ? 'Eine offene Fläche von {m2} m², {p} Prozent des Gartens.' : 'Keine offene Mitte, nur Wege und Beete.', { m2: raum.mitte ? Math.round(raum.mitte.m2) : 0, p: pz(anteil) }); // prettier-ignore
     if (!raum.mitte && !klein && !nurVorn && !kern) M.push(T('Eine offene Mitte fehlt.'));
     // 3 mass and void: planting between a quarter and a half
     let rest = 0;

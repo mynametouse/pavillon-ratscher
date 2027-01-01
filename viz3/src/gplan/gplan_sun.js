@@ -131,11 +131,10 @@ export const GPSUN = (() => {
   // box of height h over a foot polygon (a building): shadow polygon on the plane z0 (convex hull), or null
   function boxShadow(foot, h, az, el, z0 = 0) {
     if (el <= 0.5 || h <= z0) return null;
-    const L = (h - z0) / tan(el * D2R),
-      ux = -sin(az * D2R) * L,
-      uy = -cos(az * D2R) * L;
-    return hull(foot.concat(foot.map(p => [p[0] + ux, p[1] + uy])));
+    const L = (h - z0) / tan(el * D2R);
+    return boxHull(foot, -sin(az * D2R) * L, -cos(az * D2R) * L);
   }
+  const boxHull = (foot, ux, uy) => hull(foot.concat(foot.map(p => [p[0] + ux, p[1] + uy])));
   // point in a convex polygon (counter-clockwise, as hull returns it)
   function inConvex(poly, px, py) {
     const n = poly.length;
@@ -167,15 +166,106 @@ export const GPSUN = (() => {
     }
     return false;
   }
-  // share of the daylight (sun above 3°) in which the point lies in shade, sampled every stepMin minutes of the day
-  function shadeShare(px, py, z, casters, y, m, d, stepMin = 30) {
-    let n = 0,
-      sh = 0;
+  // ---- the shade of a day ----
+  // The design engine asks it for hundreds of plants, each of them under all the others. So the sun of a day is reckoned once, whoever's shadow does not reach the
+  // point at any hour is left out at once, and the shape of a shadow is only made where the point lies in the strip it falls into. Every answer is the one shaded()
+  // gives, to the last digit (test/unit/planer_tempo_motor.test.mjs).
+  const DAYS = [];
+  let NEAR = new Float64Array(5 * 200); // the crowns that may reach the point: x, y, centre and half height above it, radius
+  // the samples of a day with the sun above 3°: tan of the elevation, 1 / tan, the direction shadows fall in; far: the longest shadow of one metre
+  function daySun(y, m, d, stepMin) {
+    const noon = sun(y, m, d, 12); // (tells the place and the north, too)
+    let D = DAYS.find(
+      k => k.y === y && k.m === m && k.d === d && k.stepMin === stepMin && k.az === noon.az && k.el === noon.el
+    );
+    if (D) return D;
+    const S = [];
+    let far = 0;
     for (let t = 3; t <= 22; t += stepMin / 60) {
       const s = sun(y, m, d, t);
       if (s.el < 3) continue;
-      n++;
-      if (shaded(casters, px, py, z, s.az, s.el)) sh++;
+      const tn = tan(s.el * D2R);
+      S.push(tn, 1 / tn, -sin(s.az * D2R), -cos(s.az * D2R));
+      far = Math.max(far, 1 / tn);
+    }
+    DAYS.push((D = { y, m, d, stepMin, az: noon.az, el: noon.el, S: Float64Array.from(S), far }));
+    if (DAYS.length > 8) DAYS.shift();
+    return D;
+  }
+  // crownShadow and inEllipse in one, for the crown at NEAR[o]
+  function underCrown(o, px, py, ct, ux, uy) {
+    const zc = NEAR[o + 2],
+      r = NEAR[o + 4],
+      dx = px - (NEAR[o] + ux * zc * ct),
+      dy = py - (NEAR[o + 1] + uy * zc * ct),
+      q = -dx * uy + dy * ux;
+    if (q > r * 1.001 || q < -r * 1.001) return false;
+    const A = Math.hypot(r, NEAR[o + 3] * ct);
+    if (!(Math.abs(dx) <= A + 0.01 && Math.abs(dy) <= A + 0.01)) return false;
+    const u = (dx * ux + dy * uy) / A,
+      v = q / r;
+    return u * u + v * v <= 1;
+  }
+  // can the shadow of a box (its foot moved by L along ux, uy) lie on the point at all? Its foot, seen along and across the shadow
+  function inStrip(foot, px, py, L, ux, uy) {
+    let q0 = Infinity,
+      q1 = -Infinity,
+      l0 = Infinity,
+      l1 = -Infinity;
+    for (let i = 0; i < foot.length; i++) {
+      const dx = foot[i][0] - px,
+        dy = foot[i][1] - py,
+        q = dx * uy - dy * ux,
+        l = dx * ux + dy * uy;
+      if (q < q0) q0 = q;
+      if (q > q1) q1 = q;
+      if (l < l0) l0 = l;
+      if (l > l1) l1 = l;
+    }
+    return !(q0 > 1e-6 || q1 < -1e-6 || l0 > 1e-6 || l1 + L < -1e-6);
+  }
+  // share of the daylight (sun above 3°) in which the point lies in shade, sampled every stepMin minutes of the day
+  function shadeShare(px, py, z, casters, y, m, d, stepMin = 30) {
+    const { S, far } = daySun(y, m, d, stepMin),
+      n = S.length / 4,
+      boxes = [];
+    let k = 0,
+      sh = 0,
+      last = 0; // (who shaded the point a moment ago does so again, as a rule)
+    for (const w of casters) {
+      const c = w.c;
+      if (c) {
+        const top = c.zc + c.a;
+        if (top <= z) continue;
+        const dx = px - w.x,
+          dy = py - w.y,
+          reach = (c.r + (top - z) * far) * 1.001 + 0.05;
+        if (dx * dx + dy * dy > reach * reach) continue;
+        if (k + 5 > NEAR.length) {
+          const old = NEAR;
+          (NEAR = new Float64Array(2 * old.length)).set(old);
+        }
+        NEAR[k] = w.x;
+        NEAR[k + 1] = w.y;
+        NEAR[k + 2] = Math.max(0, c.zc - z);
+        NEAR[k + 3] = c.zc - z < c.a ? Math.min(c.a, top - z) : c.a;
+        NEAR[k + 4] = c.r;
+        k += 5;
+      } else if (w.foot && !(w.h <= z)) boxes.push(w);
+    }
+    if (!k && !boxes.length) return { share: 0, n };
+    for (let i = 0; i < S.length; i += 4) {
+      const ct = S[i + 1],
+        ux = S[i + 2],
+        uy = S[i + 3];
+      let dark = last < k && underCrown(last, px, py, ct, ux, uy);
+      for (let o = 0; o < k && !dark; o += 5) if (underCrown(o, px, py, ct, ux, uy)) ((dark = true), (last = o));
+      for (let j = 0; j < boxes.length && !dark; j++) {
+        const { foot, h } = boxes[j],
+          L = (h - z) / S[i];
+        dark = inStrip(foot, px, py, L, ux, uy) && inConvex(boxHull(foot, ux * L, uy * L), px, py);
+      }
+      if (dark) sh++;
     }
     return { share: n ? sh / n : 0, n };
   }

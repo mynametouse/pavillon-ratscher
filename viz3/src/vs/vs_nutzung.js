@@ -7,6 +7,7 @@
 //     W       the power while it runs, anlauf the peak when it starts (W), kopf: true – the amount is per person
 //     wann    'immer' (day and night, also when nobody is there) · 'steht' (day and night while the season runs: a fridge) · 'da' (while someone is
 //             there) · 'abend' · 'morgen' · 'tag' (9 – 17 while there) · 'nacht' · [from, to] hours while there
+//     samstag only on Saturdays (planer: a sauna that runs on current), drei: on three wires of 230 volts
 //     ab      the least use it belongs to ('wochenende': not for day visits), monate [0 … 11]: only then
 //   VSNUTZ.da(N, m, d, h)            how many people are there in hour h of day d (0 … 29) of month m
 //   VSNUTZ.anteil(e, N, m, d, h)     the share of the need's daily amount in this hour (0 when nobody asks for it), people counted in
@@ -72,7 +73,7 @@ export const VSNUTZ = (() => {
     return true;
   }
   function anteil(e, N, m, d, h) {
-    if (!gilt(e, N, m)) return 0;
+    if (!gilt(e, N, m) || (e.samstag && d % 7 !== 5)) return 0;
     const kopf = e.kopf ? N.leute : 1;
     if (e.wann === 'immer') return kopf / 24;
     if (e.wann === 'steht') {

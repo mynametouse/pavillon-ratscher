@@ -825,6 +825,8 @@ export const BAUFORM = (() => {
       const innen = { shrub: 0.94, flower: 0.86, herb: 0.66 }[kind] || 0,
         Z = min(n(innen ? 600 : 900), max(n(36), round((flaechen / (gross * gross)) * (innen ? 1.25 : 1.9) * fein)));
       if (innen) N.kern = kern(R, h, innen, gross, c, rnd);
+      // (where it is in bloom: every so many leaves, from how high up. All over a flower, a shrub and a climber, at the top of a herb)
+      const [je, ab] = { flower: [4, -0.1], shrub: [5, -0.7], vine: [6, -1], herb: [3, 0.1] }[kind] || [5, -0.7];
       for (let i = 0; i < Z; i++) {
         const t = (i + 0.5) / Z,
           a = i * 2.39996 + rnd(-0.2, 0.2),
@@ -840,18 +842,23 @@ export const BAUFORM = (() => {
           aus = eins([r[0] / max(R[0], 0.05), (y * 1.2 + 0.35) / max(h / 2, 0.05), r[2] / max(R[1], 0.05)]),
           seit = eins(kreuz(aus, [rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)])),
           g = rnd(0.72, 1.18) * (1 - tiefe * 1.6) * (0.72 + 0.28 * ((y + 1) / 2));
-        if (b && kind === 'flower' && y > -0.1 && i % 4 === 0) bluete(N, dazu(p, aus, gross * 0.35), gross * 0.55, b, rnd);
+        if (b && y > ab && i % je === 0) {
+          // (the leaves of a climber fill the whole of its place, its blossoms sit where the light is: outside)
+          const s = flach ? 1 / max(0.05, abs(r[0]), abs(r[2])) : 1;
+          bluete(N, dazu([p[0] * s, p[1], p[2] * s], aus, gross * 0.35), gross * 0.55, b, rnd, kind === 'flower' ? null : aus); // prettier-ignore
+        }
         else blatt(N, p, dazu(seit, aus, 0.45), aus, gross * rnd(0.8, 1.25), gross * rnd(0.5, 0.72), 0.12, hell(0.62 * g), hell(1.12 * g), 2, 0.8); // prettier-ignore
       }
-      if (b && kind !== 'flower') for (let i = 0; i < n(9); i++) bluete(N, [rnd(-0.8, 0.8) * R[0], h * rnd(0.55, 1), rnd(-0.2, 0.95) * R[1]], gross * 0.45, b, rnd); // prettier-ignore
     }
     return N;
   }
-  function bluete(N, p, r, c, rnd) {
+  // (a flower in a bed looks up, one on the side of a shrub looks away from it: aus)
+  function bluete(N, p, r, c, rnd, aus = null) {
     const n = 6,
       a0 = rnd(0, 6),
       k = rnd(0.85, 1.12),
-      hoch = eins([rnd(-0.3, 0.3), 1, rnd(-0.1, 0.5)]);
+      oben = [rnd(-0.3, 0.3), 1, rnd(-0.1, 0.5)],
+      hoch = eins(aus ? dazu(aus, oben, 0.45) : oben);
     for (let i = 0; i < n; i++) {
       const a = a0 + (2 * PI * i) / n,
         v = eins(dazu(dazu([sin(a), 0, cos(a)], hoch, -skal([sin(a), 0, cos(a)], hoch)), hoch, 0.35));

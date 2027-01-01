@@ -1,0 +1,61 @@
+{
+ "v": 1,
+ "name": "Komposter",
+ "looks": "a wooden compost bin|a compost bin made of wooden slats|a compost heap between boards",
+ "give": [0.25, 0.25],
+ "kind": "gemuesebeet",
+ "kinds": {"gemuesebeet": 0.35, "hochbeet": 0.2, "holzlager": 0.1},
+ "vary": {"fill": ["full", "none"], "bins": ["one", "two"], "front": ["low", "full"]},
+ "knots": {"y": [0.45, 0.3, 0.7]},
+ "size": [1.0, 0.9, 1.0],
+ "view": {"turn": -30, "tilt": 16},
+ "guess": "Alle vier Seiten sind aus Latten mit Lücken, damit Luft an den Haufen kommt.",
+ "mats": {
+  "latten": {"kind": "wood", "color": "#a5815a"},
+  "pfosten": {"kind": "wood", "color": "#957049"},
+  "erde": {"kind": "soil", "color": "#4a3a2b"}
+ },
+ "groups": {
+  "fach": [
+   {"is": "box", "at": [0, 0.065, -0.489], "size": [0.98, 0.088, 0.022], "mat": "latten", "repeat": {"n": 7, "step": [0, 0.114, 0]}},
+   {"is": "box", "at": [0, 0.065, 0.489], "size": [0.98, 0.088, 0.022], "mat": "latten", "repeat": {"n": 4, "step": [0, 0.114, 0]}},
+   {"is": "box", "at": [0, 0.521, 0.489], "size": [0.98, 0.088, 0.022], "mat": "latten", "repeat": {"n": 3, "step": [0, 0.114, 0]}, "if": "front=full"}
+  ],
+  "wand": [
+   {"is": "box", "at": [0, 0.065, 0], "size": [0.022, 0.088, 0.955], "mat": "latten", "repeat": {"n": 7, "step": [0, 0.114, 0]}}
+  ],
+  "haufen": [
+   {"is": "box", "at": [0, 0.27, 0], "size": [0.93, 0.54, 0.93], "mat": "erde", "seen": false},
+   {"is": "ball", "at": [0, 0.5, -0.02], "size": [0.9, 0.4, 0.86], "mat": "erde"},
+   {"is": "plant", "kind": "shrub", "at": [-0.16, 0.6, -0.12], "size": [0.62, 0.2, 0.56], "color": "#6f8546", "leaf": 0.06},
+   {"is": "plant", "kind": "shrub", "at": [0.2, 0.6, 0.06], "size": [0.54, 0.18, 0.54], "color": "#9a7b45", "leaf": 0.055},
+   {"is": "plant", "kind": "shrub", "at": [-0.06, 0.57, 0.27], "size": [0.56, 0.15, 0.34], "color": "#7f8f4c", "leaf": 0.05},
+   {"is": "bar", "from": [-0.38, 0.7, 0.05], "to": [0.12, 0.79, -0.2], "thick": 0.014, "mat": "pfosten", "round": true},
+   {"is": "bar", "from": [-0.05, 0.73, 0.28], "to": [0.34, 0.76, -0.08], "thick": 0.014, "mat": "pfosten", "round": true},
+   {"is": "bar", "from": [-0.3, 0.69, -0.3], "to": [0.02, 0.8, 0.12], "thick": 0.014, "mat": "pfosten", "round": true}
+  ]
+ },
+ "parts": [
+  {"is": "group", "use": "fach", "at": [0, 0, 0], "if": "bins=one"},
+  {"is": "group", "use": "wand", "at": [-0.489, 0, 0], "if": "bins=one"},
+  {"is": "group", "use": "wand", "at": [0.489, 0, 0], "if": "bins=one"},
+  {"is": "box", "at": [-0.46, 0.432, 0.445], "size": [0.065, 0.864, 0.065], "mat": "pfosten", "if": "bins=one"},
+  {"is": "box", "at": [-0.46, 0.432, -0.445], "size": [0.065, 0.864, 0.065], "mat": "pfosten", "if": "bins=one"},
+  {"is": "box", "at": [0.46, 0.432, 0.445], "size": [0.065, 0.864, 0.065], "mat": "pfosten", "if": "bins=one"},
+  {"is": "box", "at": [0.46, 0.432, -0.445], "size": [0.065, 0.864, 0.065], "mat": "pfosten", "if": "bins=one"},
+  {"is": "group", "use": "haufen", "at": [0, 0, 0], "if": ["bins=one", "fill=full"]},
+  {"is": "group", "use": "fach", "at": [-0.5, 0, 0], "if": "bins=two"},
+  {"is": "group", "use": "fach", "at": [0.5, 0, 0], "if": "bins=two"},
+  {"is": "group", "use": "wand", "at": [-0.989, 0, 0], "if": "bins=two"},
+  {"is": "group", "use": "wand", "at": [0.0, 0, 0], "if": "bins=two"},
+  {"is": "group", "use": "wand", "at": [0.989, 0, 0], "if": "bins=two"},
+  {"is": "box", "at": [-0.96, 0.432, 0.445], "size": [0.065, 0.864, 0.065], "mat": "pfosten", "if": "bins=two"},
+  {"is": "box", "at": [-0.96, 0.432, -0.445], "size": [0.065, 0.864, 0.065], "mat": "pfosten", "if": "bins=two"},
+  {"is": "box", "at": [0.0, 0.432, 0.445], "size": [0.065, 0.864, 0.065], "mat": "pfosten", "if": "bins=two"},
+  {"is": "box", "at": [0.0, 0.432, -0.445], "size": [0.065, 0.864, 0.065], "mat": "pfosten", "if": "bins=two"},
+  {"is": "box", "at": [0.96, 0.432, 0.445], "size": [0.065, 0.864, 0.065], "mat": "pfosten", "if": "bins=two"},
+  {"is": "box", "at": [0.96, 0.432, -0.445], "size": [0.065, 0.864, 0.065], "mat": "pfosten", "if": "bins=two"},
+  {"is": "group", "use": "haufen", "at": [-0.5, 0, 0], "if": ["bins=two", "fill=full"]},
+  {"is": "group", "use": "haufen", "at": [0.5, 0, 0], "rot": [0, 180, 0], "if": ["bins=two", "fill=full"]}
+ ]
+}

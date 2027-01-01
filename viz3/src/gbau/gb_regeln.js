@@ -1141,6 +1141,16 @@ export const GBREGELN = (() => {
         );
       }
       // ---- fire: the sauna stove ----
+      if (f.strom)
+        add(
+          it.id,
+          'hint',
+          'ofen',
+          `Elektro-Ofen in „${nm}“, etwa ${de(f.strom)} kW: Den Anschluss macht eine Elektrofachkraft.`,
+          'Über 3,6 kW braucht er Drehstrom, also ein eigenes Kabel aus dem Haus. ' +
+            (f.strom > 12 ? 'Über 12 kW muss der Netzbetreiber zustimmen, das beantragt der Elektrobetrieb. ' : '') +
+            'Der Schalter sitzt außen neben der Tür, denn in die heiße Kabine gehören keine Schalter und Steckdosen (DIN VDE 0100-703). Die Tür einer Sauna geht nach außen auf und hat kein Schloss. Als Aufenthaltsraum hat ein Gericht so eine Gartensauna nicht gewertet (VG Bayreuth 2024, B 2 K 22.692). Ob sie ohne Genehmigung geht, sagt das Bauamt.'
+        );
       if (f.feuer) {
         add(
           it.id,

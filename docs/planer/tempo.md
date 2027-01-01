@@ -183,7 +183,43 @@ Abgegangen mit den echten Diensten an einem öffentlichen Ort am Wannsee (Museum
 - **`randVon` merkt sich** die letzte Zeile (wo sie den Umriss kreuzt) und den Kreis, in dem nichts in der Nähe war. Wer Punkte Zeile für Zeile fragt, bekommt sie noch einmal viermal so schnell.
 - **Luftbild und gemessene Höhen** (`daten/dienstlager.js` `DIENSTLAGER`): Ohne beides geht kein Garten auf, denn daraus liest er die Dächer. Die Dienste brauchen dafür 1 bis 4 Sekunden und verbieten dem Browser das Aufheben (`no-cache`) oder sagen nichts dazu, dann hebt er auch nichts auf. Darum liegen die Antworten jetzt in einem eigenen Lager, dem Cache `gp-dienste`: höchstens 24, 30 Tage lang, 1 MB je Garten. Schritt 3 füllt es, sobald Karte und Luftbild stehen (`VORAB.voraus`, zusammen mit den amtlichen Dächern), der Garten liest daraus, und **beim nächsten Öffnen ist es auch noch da**. Kommt eine Antwort zu spät für diesmal, ist sie das nächste Mal da. Die amtlichen 3D-Häuser kommen nie hinein, ihre Lizenz erlaubt das nicht.
 - **Dieselbe Adresse** entsteht nur aus derselben Rechnung: `VORAB.umland(paket)` und `VORAB.hoehen(paket)` sagen beiden Seiten, welches Stück Land gemeint ist.
+- **Unter Windows gemessen** (GitHubs Rechner, vier Kerne, keine Grafikkarte, `tempo_dorf.see()`, keine Anfrage nach draußen), Sekunden bis zum ersten Bild, zwei Durchgänge:
+
+  | | erster Besuch | zweiter Besuch |
+  |---|---|---|
+  | vorher (31.12.) | 21,7 / 21,7 | 19,7 / 20,2 |
+  | jetzt, der Garten direkt geöffnet | 8,4 / 8,3 | 4,6 / 4,5 |
+  | jetzt, nach der Karte wie im echten Ablauf | **6,2 / 6,0** | **4,9 / 4,7** |
+
+  Die längste Pause, in der die Seite nicht antwortet, sank von 15,5 auf 2 Sekunden. Danach ist nichts Großes mehr übrig: Der Browser selbst braucht 1,3 Sekunden, das Zeichnen 0,8, alles andere je unter 0,15.
 - **Messen:** `tempo_dorf.see()` in `tools/planer/` ist ein erfundener Garten dieser Größe an einem See. Geprüft in `planer_bau3d_bett`, `planer_dienstlager` (Einheiten) und `planer_karte_dachform` (Browser).
+
+## Die Pläne in der Bibliothek (1.1.2027)
+
+Im Regal „Gärten“ stand nach dem Öffnen „0 von 17, noch etwa 25 Sekunden“, und die begannen erst Sekunden nach dem ersten Bild. Es sind noch dieselben Gärten, auf das Byte: 138 Gärten auf den 69 Grundstücken des Testfelds.
+
+| ein Rechenwerk, Sekunden | alle einmal, vorher | jetzt | bis zum letzten Preis, vorher | jetzt |
+|---|---|---|---|---|
+| 6.700 m², öffentlicher Ort am Wannsee | 34,2 | 18,9 | 95,5 | 52,8 |
+| 1.560 m² am Hang (`beispiele/hang.json`) | 19,7 | 10,8 | 52,3 | 38,2 |
+| dasselbe Regal im Browser (6.700 m², ohne Grafikkarte), ab dem ersten Bild | 39,6 | 20,7 | 89 | 47 |
+
+- **Was im Motor langsam war** und jetzt einmal statt tausendmal gerechnet wird: die Sonne eines Tages (`gplan_sun.js` `daySun`), was ein Schritt auf dem Wegenetz kostet (`entwurf_netz.js`), welche Kanten sich beim Ausschneiden überhaupt berühren (`entwurf_schnitt.js`), wie weit es bis zur nächsten Zelle ist (`entwurf_raster.js` `weite` merkt sich die letzten zwölf Fragen), das größte Rechteck und der einzelne Weg (`entwurf_form.js`).
+- **Am Hang** ging die Hälfte der Zeit in den Erdaushub (`formen_rein.js` `bilanz`). Ob ein Punkt auf einem Platz liegt, fragt er zuerst dessen Kasten (`rand().drin`, `aus`). Die Höhe vor und nach einem Platz kommt aus einem Durchgang statt aus zweien. Wer dieselben Plätze noch einmal legt, misst nicht neu (`FORMENREIN.merke`).
+- **Die Preise** kommen zuletzt, weil dafür jedes Ding gebaut wird. Was in mehreren Gärten steht, wird es nur einmal (beim Reihenhaus die Hälfte).
+- **Mehrere Rechenwerke teilen sich ein Regal** (`gbau/gb_entwurf.js` `geteilt`): drei ab acht Kernen, zwei ab vier, eines am Handy und wo der Prozessor auch die Bilder zeichnet. Jedes zeichnet jeden n-ten Garten. Wer bleibt, entscheidet sich aus den Noten aller (`ENTWMOTOR.bleiben`), also gleich, egal wie viele es sind. Die Helfer gehen, sobald das Regal steht; fällt einer aus, zeichnet das erste seinen Teil mit. `?faeden=n` stellt die Zahl ein.
+- **Der Anfang:** Das Regal wartete anderthalb Sekunden und sah dann nach, ob die Pflanzen da sind; waren sie es nicht, noch einmal beim nächsten Anlass. Jetzt holt es sie selbst und beginnt, sobald das erste Bild steht und sie da sind (`entwurf_ein.js` `beginne`). Am Handy bleibt es dabei, dass erst das Aufklappen etwas zeichnet, und in Falkos Garten ohne Wunsch zeichnet weiter niemand etwas.
+- **Die Ansage** rechnet je Garten 0,2 Sekunden und eine je 8.000 m², am Hang 0,3 mehr, geteilt durch die Rechenwerke, und stellt sich nach den ersten Plänen darauf ein, wie schnell dieser Rechner ist.
+- **Beim nächsten Besuch wird nichts mehr gezeichnet** (`entw_lager.js`, nur im Planer, nicht in Falkos Garten). Ein fertiges Regal bleibt im Browser, gepackt 300 bis 600 kB, die letzten acht. Jedes Rechenwerk legt seinen Teil selbst ab, und das erste gibt beim nächsten Mal alles auf einmal aus, mit Preisen. Der Name ist ein Abdruck aus Grundstück, Wünschen, Klima, Boden, Pflanzen und dem Rechenwerk selbst: Ändert sich etwas davon, wird neu gezeichnet. `?ohnevorrat` schaltet es ab, `?vorrat=neu` zeichnet einmal neu.
+
+  | Sekunden nach dem ersten Bild, zwei Rechenwerke | erster Besuch: alle Pläne | mit allen Preisen | Prozessor | nächster Besuch: alles | Prozessor |
+  |---|---|---|---|---|---|
+  | 1.000 m² | 3,5 | 8,8 | 27 | 0,5 | 5 |
+  | 1.560 m² am Hang | 7,3 | 21,6 | 64 | 0,7 | 5 |
+  | 6.700 m² | 12,2 | 30,7 | 85 | 0,8 | 6 |
+
+- **Was vom Gerät soll, geht ganz:** Wer sich an einem fremden Rechner abmeldet und seine Gärten mitnimmt (`ABLAGE.vergiss`), nimmt auch Luftbild, Höhen, Pläne und ferne Landschaft mit (`gp-dienste`, `gp-plaene`, `gp-vorrat`, `gp-ferne`).
+- **Prüfen:** `planer_tempo_motor`, `planer_tempo_helfer`, `planer_vorschlaege_teile`, `planer_plaene_lager` (Einheiten; sie zählen Schritte, keine Zeit) und `planer_plaene` (Browser). Wer am Motor etwas schneller macht, vergleicht mit dem alten Stand: `viz3/extra/entwurf/testfeld.mjs` zeichnet alle Grundstücke, und die Gärten müssen auf das Byte dieselben sein.
 
 ## Stand 27.12.2026 (Hang)
 

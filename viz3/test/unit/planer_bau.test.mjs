@@ -193,6 +193,55 @@ test('plants stay within their size and have their colours', () => {
     );
   }
 });
+// how much of what one sees of a plant is blossom, looked at straight from one of four sides, in points of two centimetres
+function bluehend(E, seite, punkt = 0.02) {
+  const [x0, , , x1, y1] = E.box,
+    w = 2 * max(-x0, x1) + 0.4,
+    b = Math.ceil(w / punkt),
+    h = Math.ceil((y1 + 0.1) / punkt),
+    Z = new Float64Array(b * h).fill(Infinity),
+    V = new Uint8Array(b * h),
+    sicht = (x, z) => [[x, -z], [z, x], [-x, z], [-z, -x]][seite]; // prettier-ignore
+  for (const t of E.L)
+    for (let i = 0; i < t.idx.length; i += 3) {
+      const I = [0, 1, 2].map(k => t.idx[i + k]),
+        P = I.map(j => {
+          const [u, tief] = sicht(t.pos[j * 3], t.pos[j * 3 + 2]);
+          return [(u + w / 2) / punkt, t.pos[j * 3 + 1] / punkt, tief];
+        }),
+        [A, B, C] = P,
+        d = (B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1]),
+        [u0, u1, v0, v1] = [0, 1].flatMap(k => [floor(min(...P.map(p => p[k]))), floor(max(...P.map(p => p[k])))]);
+      if (abs(d) < 1e-9) continue;
+      for (let v = max(0, v0); v <= min(h - 1, v1); v++)
+        for (let u = max(0, u0); u <= min(b - 1, u1); u++) {
+          const q = [u + 0.5 - A[0], v + 0.5 - A[1]],
+            f = (q[0] * (C[1] - A[1]) - (C[0] - A[0]) * q[1]) / d,
+            g = ((B[0] - A[0]) * q[1] - q[0] * (B[1] - A[1])) / d,
+            z = A[2] + f * (B[2] - A[2]) + g * (C[2] - A[2]),
+            o = v * b + u;
+          if (min(f, g, 1 - f - g) < 0 || z >= Z[o]) continue;
+          Z[o] = z;
+          V[o] = t.far[I[0] * 3] > t.far[I[0] * 3 + 1] ? 2 : 1;
+        }
+    }
+  return V.filter(v => v === 2).length / V.filter(v => v > 0).length;
+}
+test('what is in bloom shows it from every side, and its leaves too', () => {
+  for (const [kind, size] of [
+    ['vine', [0.6, 2.1, 0.6]],
+    ['vine', [2, 1.8, 0.3]],
+    ['shrub', [1, 0.55, 0.85]],
+    ['shrub', [0.3, 0.3, 0.3]],
+    ['flower', [0.5, 0.4, 0.5]],
+    ['herb', [0.4, 0.4, 0.4]],
+  ]) {
+    // prettier-ignore
+    const E = baue([{ is: 'plant', kind, at: [0, 0, 0], size, color: '#3f7a2c', bloom: '#e070d0' }]),
+      L = [0, 1, 2, 3].map(s => bluehend(E, s));
+    assert.ok(min(...L) > 0.05 && max(...L) < 0.5, `${kind} ${size}: ${L.map(v => v.toFixed(3))}`);
+  }
+});
 test('nobody sees through a shrub: behind its leaves stands a body with leaves drawn on it, about as bright as they are', () => {
   for (const kind of ['shrub', 'flower']) {
     const E = baue([{ is: 'plant', kind, at: [0, 0, 0], size: [0.5, 0.5, 0.5], leaf: 0.03 }]);

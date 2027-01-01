@@ -179,6 +179,7 @@ export const GGNUTZEN = (() => {
       flue,
       sauna: (!!R.baenke || !!n.sauna) && n.fest === 'ofen', // natur-haeuser: a barrel's stove (n.sauna)
       zuber: !!n.zuber,
+      strom: !!n.strom, // planer: a sauna that runs on current
       i: n.d ? n.i : -1,
     });
     const wer = d ? d.name : n.label,
@@ -192,13 +193,22 @@ export const GGNUTZEN = (() => {
       label: () => {
         const z = GGFEUER.zustand(key);
         if (!z || PLAY.seat || !lebt(id) || !seite(id, n)) return null;
+        if (n.strom) return (z.brennt ? 'Ofen ausschalten' : 'Ofen einschalten') + ' · ' + wer;
         return (z.brennt ? 'Holz nachlegen' : z.holz ? 'Feuer anzünden' : 'Holz einlegen') + ' · ' + wer;
       },
       pos: posOf(id, n),
       run: () => {
         const z = GGFEUER.zustand(key);
         if (!z) return;
-        if (z.brennt) {
+        if (n.strom) {
+          if (z.brennt) GGFEUER.loesche(key);
+          else if (GGFEUER.einlegen(key) || z.holz) GGFEUER.anzuenden(key);
+          denke(
+            z.brennt
+              ? 'Der Ofen ist aus. Die Steine bleiben noch eine Weile heiß.'
+              : 'Der Saunaofen heizt. In einer guten halben Stunde hat die Kabine 80 °C.'
+          );
+        } else if (z.brennt) {
           GGFEUER.nachlegen(key);
           denke('Nachlegen, wenn nur noch Glut ist – zwei, drei Scheite, nicht vollstopfen.');
         } else if (z.holz) {

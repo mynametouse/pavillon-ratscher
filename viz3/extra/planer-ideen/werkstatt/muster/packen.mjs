@@ -25,6 +25,9 @@ const LOOKS = {
   'lounge-holz': 'a wooden garden sofa with cushions|an outdoor sofa made of wood',
   'tisch-bistro': 'a folding metal bistro table|a small square metal garden table',
   'schirm-ampel': 'a cantilever parasol with a side post|a hanging patio umbrella',
+  nistkasten: 'a wooden nesting box with a round hole|a birdhouse on a pole',
+  'spielhaus-stelzen': 'a wooden playhouse for children on stilts|a playhouse on posts with a ladder',
+  'fass-halb': 'a half whiskey barrel planter|a half wooden barrel with plants or water',
 };
 // what it is called in the garden: nothing the picture may not show (English: viz3/src/grund/sprache/en/gg.json)
 const NAMEN = {
@@ -85,9 +88,26 @@ const NAMEN = {
   'laterne-pfosten': 'Gartenlaterne',
   holzlager: 'Holzlager',
   spielhaus: 'Spielhaus',
+  nistkasten: 'Nistkasten',
+  'spielhaus-stelzen': 'Stelzenhaus',
+  'fass-halb': 'Halbes Fass',
+  korbsessel: 'Korbsessel',
+  feuerring: 'Feuerstelle',
+  'schuppen-pult': 'Geräteschuppen',
+  haengematte: 'Hängematte',
+  bruecke: 'Gartenbrücke',
+  kompost: 'Komposter',
+  bienenstock: 'Bienenstock',
+  tipi: 'Tipi',
+  trampolin: 'Trampolin',
 };
 // a detail that makes another outline of it is a pattern of its own: { its id: [the pattern, the detail, its value] }
-const EIGEN = { 'schirm-ampel': ['schirm', 'mast', 'side'] };
+const EIGEN = {
+  'schirm-ampel': ['schirm', 'mast', 'side'],
+  nistkasten: ['vogelhaus', 'form', 'nestbox'],
+  'spielhaus-stelzen': ['spielhaus', 'stand', 'stilts'],
+  'fass-halb': ['fass', 'cut', 'half'],
+};
 // what stands in gardens too and has no pattern (yet): who is nearer to one of these is not built as something else. As soon as there is a pattern of that name the sentences are its own
 export const KEINS = {
   figur: 'a stone statue|a garden figurine|a garden gnome|an animal sculpture',
