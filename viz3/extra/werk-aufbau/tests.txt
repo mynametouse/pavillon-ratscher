@@ -1,0 +1,8 @@
+# werk-aufbau (Falko, 1.1.2027, 20:56, F23): beim Aufbau von Dingen aus Bildern zusehen (docs/planer/ideen.md). „#website“ holt Bilder und Modelle der Website dazu.
+#website
+planer_ideen_aufbau:garten
+planer_ideen_aufbau:fertig,ideen
+planer_ideen_aufbau:handy
+planer_ideen:bau
+garten_schau
+garten_aufbau
