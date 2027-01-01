@@ -1,10 +1,12 @@
 // A thing built after its plan, beside the page (grund/ideen/bau_*.js; asked by id_bau.js): reading the plan, its parts as geometry and the surfaces drawn for it take a few tenths of a
 // second, and nobody should feel them.
-//   { nr, op: 'baue', plan: a text with the plan in it, or the plan, ziel } → { nr, plan, text, hinweise, L, B, mass, farbe, dreiecke, stuecke, geraten, ms } or { nr, fehler }
+//   { nr, op: 'baue', plan: a text with the plan in it, or the plan, ziel, foto } → { nr, plan, text, hinweise, L, B, mass, farbe, dreiecke, stuecke, geraten, passt, ms } or { nr, fehler }
+//     foto: { breit, hoch, M, px }, the picture it stands in, and what was cut out of it: then it is laid over that (bau_passt.js), and takes its colours from there. passt: how it lies
 //     L: its bodies, B: its drawn surfaces (bau_stoff.js netze takes both); in metres, in the middle and on the ground, its front to −z as every thing of the garden has it
 //     text: the plan as short as it goes, to be kept      farbe: the colour of it all together      geraten: how much of it no picture showed (0 … 1)
 import { BAUBILD } from '../ideen/bau_bild.js';
 import { BAUFORM } from '../ideen/bau_form.js';
+import { BAUPASST } from '../ideen/bau_passt.js';
 import { BAUPLAN } from '../ideen/bau_plan.js';
 
 // into the middle, onto the ground, its front where the garden has it
@@ -26,7 +28,7 @@ function farbe(L, mats) {
   let g = 1e-9;
   for (const { mat, pos, idx } of L) {
     const m = mats[mat];
-    if (!m || m.kind === 'glass' || m.kind === 'water') continue;
+    if (!m || /glass|water|glow/.test(m.kind)) continue;
     let f = 0;
     for (let i = 0; i < idx.length; i += 3) {
       const [a, b, c] = [idx[i] * 3, idx[i + 1] * 3, idx[i + 2] * 3],
@@ -39,10 +41,23 @@ function farbe(L, mats) {
   }
   return g > 1e-6 ? Q.map(v => Math.min(255, Math.round(v / g)).toString(16).padStart(2, '0')).join('') : '9a9a90'; // prettier-ignore
 }
-function baue({ plan: roh, ziel }) {
+// as broad, as deep and as coloured as the photograph has it
+function passe(plan, foto) {
+  const E = BAUFORM.baue(plan, { ziel: 4000, schatten: false });
+  if (!E.dreiecke) return null;
+  const q = BAUPASST.passe(E, foto.M, plan.view, foto);
+  // (another thing than the one in the picture, or a cut that took half of it: then the plan is right as it is)
+  if (q.deckt < 0.45) return null;
+  for (const [k, f] of Object.entries(BAUPASST.farben(E, q, foto.M, plan.mats, foto))) plan.mats[k].color = f;
+  plan.fit = [q.sx, 1, q.sz].map((v, e) => v * (plan.fit ? plan.fit[e] : 1));
+  plan.view = { turn: q.turn, tilt: q.tilt };
+  return { ...q, sx: 1, sz: 1 };
+}
+function baue({ plan: roh, ziel, foto }) {
   const t = performance.now(),
     { plan, hinweise, fehler } = BAUPLAN.lies(roh);
   if (!plan) return { fehler };
+  const passt = foto ? passe(plan, foto) : null;
   const E = BAUFORM.baue(plan, ziel ? { ziel } : {});
   if (!E.dreiecke) return { fehler: 'keine Teile' };
   const B = {};
@@ -50,7 +65,7 @@ function baue({ plan: roh, ziel }) {
     const b = idx.length && plan.mats[mat] && BAUBILD.male(plan.mats[mat]);
     if (b) B[mat] = b;
   }
-  return { plan, text: BAUPLAN.kurz(plan), hinweise, L: E.L, B, mass: stelle(E), farbe: farbe(E.L, plan.mats), dreiecke: E.dreiecke, stuecke: E.stuecke, geraten: E.geraten, ms: Math.round(performance.now() - t) }; // prettier-ignore
+  return { plan, text: BAUPLAN.kurz(plan), hinweise, L: E.L, B, mass: stelle(E), farbe: farbe(E.L, plan.mats), dreiecke: E.dreiecke, stuecke: E.stuecke, geraten: E.geraten, passt, ms: Math.round(performance.now() - t) }; // prettier-ignore
 }
 self.onmessage = ({ data: { nr, op, ...q } }) => {
   let aus;

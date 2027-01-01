@@ -73,11 +73,14 @@ export const BAUBILD = (() => {
     stripes: [0.06, 0.06],
     checks: [0.06, 0.06],
     corrugated: [0.076, 1],
+    shingles: [0.2, 0.16],
   };
   function fugen(m) {
     const k = m.pattern || (m.kind === 'brick' ? 'brick' : '');
+    if (k === 'bands') return m.bands && [0.24, m.bands.reduce((s, q) => s + q[1], 0)];
     if (!FUGE[k]) return null;
     const j = m.joint || [];
+    if (k === 'shingles') return [j[0] || (m.kind === 'clay' ? 0.21 : m.kind === 'felt' ? 0.33 : 0.2), j[1] || (m.kind === 'clay' ? 0.33 : 0.16)]; // prettier-ignore
     if (k === 'planks') return [FUGE.planks[0], j[0] ? min(...j.filter(Boolean)) : FUGE.planks[1]];
     if (k === 'boards') return [j[0] || FUGE.boards[0], FUGE.boards[1]];
     return [j[0] || FUGE[k][0], j[1] || (k === 'brick' || k === 'tiles' ? (j[0] ? (k === 'brick' ? j[0] * 0.31 : j[0]) : FUGE[k][1]) : j[0] || FUGE[k][1])]; // prettier-ignore
@@ -92,7 +95,8 @@ export const BAUBILD = (() => {
         n = [max(2, round(1.1 / w)), 2 * max(1, round(0.62 / h / 2))],
         tile = [n[0] * w, n[1] * h],
         c = lin(m.color),
-        f = lin(m.color2 || (versetzt ? 'a9a398' : 'b3aea4')),
+        // (mortar is pale; between slabs there is shade and dust)
+        f = m.color2 ? lin(m.color2) : versetzt ? lin('a9a398') : c.map(v => 0.42 * v + 0.012),
         alt = m.worn ?? 0.35,
         fuge = min(0.011, 0.16 * min(w, h)),
         rund = min(0.012, 0.16 * min(w, h)),
@@ -208,6 +212,80 @@ export const BAUBILD = (() => {
         },
       };
     },
+    // shingles, slates, roof tiles: every row lies on the one below it, its lower edge thick and with shade under it
+    schindel(m) {
+      const [w, h] = fugen(m),
+        ton = m.kind === 'clay',
+        pappe = m.kind === 'felt',
+        n = [max(2, round(1.2 / w)), 2 * max(1, round(1 / h / 2))],
+        tile = [n[0] * w, n[1] * h],
+        c = lin(m.color),
+        alt = m.worn ?? 0.35,
+        dick = ton ? 0.014 : pappe ? 0.0035 : m.kind === 'stone' ? 0.005 : 0.01,
+        faser = m.kind === 'wood' || m.kind === 'paint',
+        A = wolke(tile, faser ? 0.006 : 0.012, 3, 141, faser ? [1, 30] : [1, 1]),
+        B = wolke(tile, 0.14, 3, 149),
+        M = wolke(tile, 0.05, 4, 151),
+        moos = lin('6f7350');
+      return {
+        tile,
+        rau: m.gloss ? 0.95 - 0.7 * m.gloss : 0.9,
+        P(x, y, P) {
+          const jj = floor(y / h),
+            j = ((jj % n[1]) + n[1]) % n[1],
+            v = y / h - jj, // from its lower edge up
+            xs = !ton && j % 2 ? x + w / 2 : x,
+            i = ((floor(xs / w) % n[0]) + n[0]) % n[0],
+            z = zufall(i, j, 21),
+            zz = zufall(i, j, 27),
+            u = (xs / w) % 1,
+            // (a pantile is a wave, all others lie flat with a gap between them)
+            seite = (0.5 - abs(u - 0.5)) * w,
+            luecke = ton ? 0 : 1 - stufe(0.001, 0.004, seite - 0.0015 * (zz - 0.5)),
+            unten = v * h - (ton || pappe ? 0 : 0.012 * (z - 0.5) + 0.006), // (split by hand: no row ends quite even)
+            drauf = stufe(0, 0.0025, unten),
+            a = A(x + z * 5, y),
+            b = B(x, y),
+            // (a roll, then a hollow; the roll lies over the edge of its neighbour)
+            rolle = u < 0.4,
+            rund = !ton ? 0 : rolle ? sin((PI * u) / 0.4) : -0.5 * sin((PI * (u - 0.4)) / 0.6),
+            tief = stufe(0.9, 1, v) * 0.55 + (1 - drauf) * 0.7,
+            hell =
+              (0.74 + 0.5 * z) *
+              (0.78 + 0.44 * a) *
+              (0.84 + 0.32 * b) *
+              (1 - min(0.85, tief)) *
+              (1 - 0.8 * luecke) *
+              (ton ? (0.8 + 0.3 * rund) * (1 - 0.6 * stufe(0.03, 0, min(u, 1 - u))) : 1),
+            g = alt > 0.3 ? stufe(0.55, 0.7, M(x, y) + 0.1 * (1 - v)) * (alt - 0.2) : 0;
+          P[0] = dick * (1 - 0.85 * v) * drauf + 0.0008 * (a - 0.5) - dick * 0.8 * luecke + 0.03 * rund;
+          for (let k = 0; k < 3; k++)
+            P[k + 1] = mix(c[k] * hell * (1 + 0.14 * (zz - 0.5) * (k - 1)), moos[k] * (0.4 + a) * (1 - 0.7 * tief), g);
+        },
+      };
+    },
+    // roofing felt: strewn with fine grit, joined in broad strips
+    pappe(m) {
+      const tile = [1, 1],
+        c = lin(m.color),
+        alt = m.worn ?? 0.3,
+        K = wolke(tile, 0.004, 2, 161),
+        A = wolke(tile, 0.16, 4, 163);
+      return {
+        tile,
+        rau: 0.97,
+        P(x, y, P) {
+          const k = K(x, y),
+            a = A(x, y),
+            // (one joint to the metre, a little smear of tar along it)
+            naht = stufe(0.004, 0, abs(y - 0.5)),
+            teer = stufe(0.03, 0.008, abs(y - 0.5) + 0.012 * (a - 0.5)) * 0.35,
+            hell = (0.5 + 1 * k) * (1 - 0.5 * alt + alt * a) * (1 - teer) * (1 - 0.4 * naht);
+          P[0] = 0.0012 * k + 0.0015 * (a - 0.5) + (y > 0.5 ? 0 : 0.002 * stufe(0, 0.02, y));
+          for (let q = 0; q < 3; q++) P[q + 1] = c[q] * hell;
+        },
+      };
+    },
     // sheet in waves
     welle(m) {
       const w = fugen(m)[0],
@@ -233,8 +311,8 @@ export const BAUBILD = (() => {
     },
     // woven: level strands over and under the upright ones
     geflecht(m) {
-      const s = m.joint ? m.joint[0] : 0.012,
-        n = 2 * round(0.24 / s / 2),
+      const s = m.joint ? max(0.005, min(0.06, m.joint[m.joint.length - 1])) : 0.015,
+        n = 2 * max(2, round(0.24 / s / 2)),
         tile = [n * s * 1.6, n * s],
         sx = s * 1.6,
         c = lin(m.color),
@@ -249,16 +327,17 @@ export const BAUBILD = (() => {
             u = x / sx - i - 0.5,
             v = y / s - j - 0.5,
             oben = (i + j) % 2 === 0,
-            // the level strand: high where it passes before the upright one
-            quer = sqrt(max(0, 1 - (v * 2.1) ** 2)) * (0.55 + (oben ? 1 : -1) * 0.45 * sin(PI * (u + 0.5))),
-            hoch = sqrt(max(0, 1 - (u * 2.6) ** 2)) * (oben ? 0.15 : 0.75),
+            // the level strand bulges where it passes before the upright one, and goes in behind the next
+            quer = sqrt(max(0, 1 - (v * 2.04) ** 2)) * (0.5 + (oben ? 1 : -1) * 0.5 * sin(PI * (u + 0.5))),
+            hoch = sqrt(max(0, 1 - (u * 2.3) ** 2)) * (oben ? 0.1 : 0.62),
             h = max(quer, hoch, 0),
             ton =
-              (0.8 + 0.4 * zufall(((j % n) + n) % n, 4)) *
+              (0.82 + 0.36 * zufall(((j % n) + n) % n, 4, (((i % n) + n) % n) >> 2)) *
               (0.8 + 0.4 * A(x, y)) *
-              (0.8 + 0.4 * B(x, y)) *
-              (0.25 + 0.75 * h);
-          P[0] = h * s * 0.35;
+              (0.84 + 0.32 * B(x, y)) *
+              // (light comes to what stands out; between the strands it is nearly black)
+              (0.1 + 1.02 * h ** 0.8);
+          P[0] = h * s * 0.5;
           P[1] = c[0] * ton;
           P[2] = c[1] * ton;
           P[3] = c[2] * ton;
@@ -267,29 +346,44 @@ export const BAUBILD = (() => {
     },
     // cloth: threads, and what is printed on it
     tuch(m) {
-      const j = m.pattern && fugen(m),
+      const S = m.bands,
+        gesamt = S ? S.reduce((s, q) => s + q[1], 0) : 0,
+        quer = m.pattern === 'bands',
+        j = !S && m.pattern && fugen(m),
         k = j ? max(1, round(0.48 / (2 * j[0]))) : 1,
-        tile = j ? [2 * j[0] * k, 2 * j[0] * k] : [0.48, 0.48],
+        tile = S ? (quer ? [0.24, gesamt] : [gesamt, 0.24]) : j ? [2 * j[0] * k, 2 * j[0] * k] : [0.48, 0.48],
+        // (where each of them ends, and its colour)
+        ende = S ? S.map((_, i) => S.slice(0, i + 1).reduce((s, q) => s + q[1], 0)) : [],
+        toene = S ? S.map(q => lin(q[0])) : [],
         c = lin(m.color),
         d = lin(m.color2 || 'f0ece2'),
-        n = round(tile[0] / 0.003),
+        n = tile.map(v => max(1, round(v / 0.003))),
+        web = m.kind === 'cloth' ? 1 : 0.15,
         A = wolke(tile, 0.1, 3, 51),
         F = wolke(tile, 0.004, 1, 53);
       return {
         tile,
-        rau: 0.95,
+        rau: 0.95 - 0.5 * (m.gloss ?? 0),
         P(x, y, P) {
-          const fx = sin((2 * PI * x * n) / tile[0]),
-            fy = sin((2 * PI * y * n) / tile[1]),
+          const fx = sin((2 * PI * x * n[0]) / tile[0]),
+            fy = sin((2 * PI * y * n[1]) / tile[1]),
+            wo = quer ? y : x,
+            b = S
+              ? max(
+                  0,
+                  ende.findIndex(v => wo < v)
+                )
+              : 0,
             t =
               m.pattern === 'stripes'
                 ? (x / (2 * j[0])) % 1 < 0.5
                 : m.pattern === 'checks'
                   ? (x / (2 * j[0])) % 1 < 0.5 !== (y / (2 * j[0])) % 1 < 0.5
                   : true,
-            hell = (0.88 + 0.24 * A(x, y)) * (0.92 + 0.08 * fx * fy) * (0.9 + 0.2 * F(x, y)),
-            q = t ? c : d;
-          P[0] = 0.00035 * (fx + fy);
+            hell =
+              (0.88 + 0.24 * A(x, y)) * (1 - 0.08 * web + 0.08 * web * fx * fy) * (1 - 0.1 * web + 0.2 * web * F(x, y)),
+            q = S ? toene[b] : t ? c : d;
+          P[0] = 0.00035 * web * (fx + fy);
           P[1] = q[0] * hell;
           P[2] = q[1] * hell;
           P[3] = q[2] * hell;
@@ -406,12 +500,14 @@ export const BAUBILD = (() => {
   };
   function welches(m) {
     const p = m.pattern;
+    if (p === 'shingles') return MUSTER.schindel(m);
     if (m.kind === 'brick') return MUSTER.stein(m, p !== 'tiles');
     if (m.kind === 'cloth') return MUSTER.tuch(m);
     if (p === 'tiles') return MUSTER.stein(m, false);
     if (p === 'boards' || p === 'planks') return MUSTER.bretter(m, p === 'planks');
     if (p === 'corrugated') return MUSTER.welle(m);
-    if (p === 'stripes' || p === 'checks') return MUSTER.tuch(m);
+    if (p === 'stripes' || p === 'checks' || p === 'bands') return MUSTER.tuch(m);
+    if (m.kind === 'felt') return MUSTER.pappe(m);
     if (m.kind === 'paint') return MUSTER.lack(m);
     if (m.kind === 'wicker') return MUSTER.geflecht(m);
     if (m.kind === 'rust') return MUSTER.rost(m);
