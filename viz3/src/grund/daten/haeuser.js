@@ -10,6 +10,7 @@
 //     in several pieces, the largest first        HAEUSER.form(dach, wand) → the first of them | null
 //   HAEUSER.funktion('31001_2463' | 'Garage') → 'garage'     '' not known     null: no house (a wall, a bridge)
 //   HAEUSER.ehrlich(haus, funktion) → the same house, or with less in it: heights and roofs that only fill a gap in the model are marked or go
+//   HAEUSER.unvermessen(haus) → the same as if nobody had measured it: no heights, no roof, both marks
 //   HAEUSER.dachflaechen(haus) → its flaechen, or the faces its kind of roof makes on four corners, or null         HAEUSER.einfach(haus): would the latter do as well?
 // az: where the ridge points (0 north, clockwise, below 180). A single pitch (pult) tells more: it falls to the right of az, so az goes up to 360.
 // Heights count from the lowest ground along the walls (that is where the official model puts a building's 0); daten.js turns them to the ground in the house's middle.
@@ -459,8 +460,9 @@ export const HAEUSER = (() => {
       hoch = Math.max(...schraeg.map(e => e.oben)),
       zwei = R.find(r => r !== eins && zwischen(r.fall, eins.fall) > 156),
       alle = summe(schraeg),
+      // (an edge has two ends: a point alone is none, in however many triangles it stands)
       teilt = (a, b) =>
-        a.E.some(e => b.E.some(f => e.dreiecke.flat().filter(p => f.dreiecke.some(t => t.includes(p))).length > 1));
+        a.E.some(e => b.E.some(f => [...new Set(e.dreiecke.flat())].filter(p => f.dreiecke.some(t => t.includes(p))).length > 1)); // prettier-ignore
     const neigung = Math.round(mittel(eins.E, e => e.neigung));
     if (!zwei || zwei.plan < 0.12 * eins.plan) {
       if (eins.plan > 0.62 * alle)
@@ -480,7 +482,9 @@ export const HAEUSER = (() => {
       ridge = ((zwei.fall - eins.fall + 360) % 360) - 180, // how far the two are from opposite
       achse = (eins.fall + ridge / 2 + 90 + 360) % 180,
       traufe = mittel(gross, e => e.unten),
-      R0 = { az: Number.isFinite(achse) ? achse : az, traufe, first: hoch, neigung };
+      // the ridge: how long both main slopes stay at the top
+      spitzen = new Set(haupt.flatMap(e => (e.oben > hoch - 0.35 ? e.dreiecke.flat() : []))),
+      R0 = { az: Number.isFinite(achse) ? achse : az, traufe, first: hoch, neigung, spitzen };
     // many small directions: a round or many-sided spire
     if (R.length >= 6 && eins.plan < 0.3 * alle) return { ...R0, dach: 'zelt' };
     // a steep lower and a flatter upper slope on both sides
@@ -495,9 +499,7 @@ export const HAEUSER = (() => {
     if (quer.length >= 2 && !teilt(quer[0], quer[1])) {
       const tief = mittel(quer.slice(0, 2).flatMap(r => r.E), e => e.unten); // prettier-ignore
       if (tief > traufe + 0.2 * (hoch - traufe)) return { ...R0, dach: 'krueppelwalm' };
-      // the ridge: how long both main slopes stay at the top
-      const spitzen = new Set(haupt.flatMap(e => (e.oben > hoch - 0.35 ? e.dreiecke.flat() : [])));
-      return { ...R0, dach: 'walm', spitzen };
+      return { ...R0, dach: 'walm' };
     }
     return { ...R0, dach: 'sattel' };
   }
@@ -699,7 +701,10 @@ export const HAEUSER = (() => {
       const F = gerade(R.map(i => P[i]), 0.05); // prettier-ignore
       return inhalt(F) > 0 === !k ? F : F.reverse();
     });
-    const D = dachart(E);
+    const D = dachart(E),
+      halb = D.traufe + 0.5 * (D.first - D.traufe);
+    // a gable climbs to the top at its ends, a hip nowhere: its eaves run all around the house
+    if (/^(sattel|krueppelwalm)$/.test(D.dach) && !flaechen.flat().some(p => p[2] > halb && Math.abs(GBFORM.abstand(grund[0], p[0], p[1])) < 0.3)) D.dach = 'walm'; // prettier-ignore
     if (D.dach === 'walm') {
       // no ridge to speak of: a tent
       const top = [...D.spitzen].map(i => S3.P[i]).filter(p => p[2] > D.first - 0.35),
@@ -825,18 +830,22 @@ export const HAEUSER = (() => {
   // ================ what was never measured ================
   // Without data the surveyors put up a box: of 9 m in Baden-Württemberg and Bavaria (https://bayernlabs.bayern.de/mam/ldbv/dateien/lod2_kundeninformation.pdf), of 3 m in Saxony, Berlin and
   // Thuringia (47, 14 and 14 of the 106 found in 143 quarters), everywhere for what is under 25 m². Flat houses of three storeys and bungalows are as high: a box has its height to the
-  // centimetre, and no roof around is nearly as high (rund: the other houses). And the top of a canopy that is higher than any canopy is the roof of the house above it, which the laser hit instead
+  // centimetre, and no roof around is nearly as high (rund: the other houses). And the top of a canopy that is higher than any canopy is the roof of the house above it, which the laser hit instead.
+  // A dwelling whose roof is lower than a door was a building site when they measured: nine of ten such stand there by now, up to 16 m high (Potsdam, Chemnitz, Berlin)
+  const ohneDach = ({ flaechen, traufe, first, neigung, az, ...o }) => o, // eslint-disable-line no-unused-vars
+    unvermessen = h => ({ ...ohneDach(h), dach: 'unbekannt', hoeheGeschaetzt: true, dachGeschaetzt: true });
   function ehrlich(h, zweck, rund = []) {
     const a = Math.abs(inhalt(h.grundriss)),
-      { flaechen, traufe, first, neigung, ...o } = h,
+      { first } = h,
       kiste = z => Math.abs(first - z) < 0.006;
-    if (/^(ueberdachung|carport)$/.test(zweck) && a < 40 && first > 4) return { ...o, dach: 'flach', az: 0, traufe: 2.6, first: 2.6, hoeheGeschaetzt: true }; // prettier-ignore
+    if (/^(ueberdachung|carport)$/.test(zweck) && a < 40 && first > 4) return { ...ohneDach(h), dach: 'flach', az: 0, traufe: 2.6, first: 2.6, hoeheGeschaetzt: true }; // prettier-ignore
+    if (a >= 40 && first < 1.9 && /^(haus|(wohn|ferien|bauern|forst)haus|wohnheim|buero)$/.test(zweck || nachGroesse(a, first))) return unvermessen(h); // prettier-ignore
     if (h.dach !== 'flach' || !(kiste(3) || (kiste(9) && a >= 25))) return h;
     const nah = q => q !== h && q.dach === 'flach' && !(Math.abs(q.first - first) < 0.006) && Math.abs(q.first - first) < 0.35; // prettier-ignore
     if (a >= 25 && rund.filter(nah).length > 2) return h;
     return kiste(3) && (a < 40 || /garage|carport|ueberdachung|schuppen|gartenhaus|stall|technik/.test(zweck || nachGroesse(a, first))) // prettier-ignore
       ? { ...h, hoeheGeschaetzt: true, dachGeschaetzt: true }
-      : { ...o, dach: 'unbekannt', hoeheGeschaetzt: true, dachGeschaetzt: true };
+      : unvermessen(h);
   }
   // what it is for when nobody says: by its size
   const nachGroesse = (a, hoch) => (a < 14 ? 'schuppen' : a < 60 && hoch < 4.2 ? 'garage' : 'haus');
@@ -938,5 +947,18 @@ export const HAEUSER = (() => {
     const jahr = String(stand || new Date().getFullYear()).slice(0, 4);
     return { haeuser, quelle: haeuser.length ? { ...QUELLE, von: `${QUELLE.von} ${jahr} (Daten verändert)`, stand: jahr } : null, hinweise }; // prettier-ignore
   }
-  return { hole, suche, b3dm, form, formen, funktion, nachGroesse, ehrlich, einfach, dachflaechen, WURZEL };
+  return {
+    hole,
+    suche,
+    b3dm,
+    form,
+    formen,
+    funktion,
+    nachGroesse,
+    ehrlich,
+    unvermessen,
+    einfach,
+    dachflaechen,
+    WURZEL,
+  };
 })();
