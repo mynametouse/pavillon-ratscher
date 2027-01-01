@@ -320,6 +320,9 @@ export const ENTWURF = (() => {
     const quer = (D.hecken || []).filter(h => h.quer).length;
     if (quer)
       sag({ was: T(quer > 1 ? 'Hecken quer im Garten' : 'Hecke quer im Garten'), satz: T(quer > 1 ? 'Jede reicht nur bis über die Mitte, einmal von links, einmal von rechts. Der Weg geht um sie herum, und hinter jeder beginnt ein neuer Raum.' : 'Sie reicht nur bis über die Mitte. Der Weg geht um sie herum, und dahinter beginnt ein neuer Raum.') }, { quer: true }); // prettier-ignore
+    const z = D.einfriedung;
+    if (z)
+      sag({ was: T(z.name), satz: z.schreber ? T('Rundum {h} m hoch, {n} m lang, dahinter wachsen die Beeren.', { h: z.h, n: Math.round(z.m) }) + ' ' + T('Üblich sind am Weg höchstens 0,80 bis 1,25 m (Gartenordnungen von Frankfurt, Hannover und Berlin), es gilt die eurer Anlage.') : T('Wo keine Hecke Platz hat, schließt er den Garten ab: {h} m hoch, {n} m lang.', { h: z.h, n: Math.round(z.m) }) + ' ' + T('Direkt auf der Grenze baut man ihn gemeinsam mit den Nachbarn.') }, { einfriedung: true }); // prettier-ignore
     if ((D.ranken || []).length)
       sag({ was: T('Grüne Wände'), satz: T('Ein Streifen Erde von {cm} cm und ein Gerüst reichen, dann wächst an der Wand ein ganzes Beet nach oben.', { cm: 40 }) }, { ranken: true }); // prettier-ignore
     if (D.abendbank)
