@@ -65,6 +65,13 @@ export const SCHREBERTOR = (() => {
       haeuser = [...bestand.filter(d => d.typ === 'haus'), ...((U && U.haeuser) || [])].filter(h => h.grundriss),
       // (a hut right behind it: nobody gets in there)
       zu = ([x, y, u, v]) => haeuser.some(h => [0.2, 0.9, 1.6, 2.3].some(t => [-0.5, 0.5].some(s => GBFORM.drin(h.grundriss, x - u * t - v * s, y - v * t + u * s)))), // prettier-ignore
+      // (a trunk or a shrub where one would step in)
+      pflanzen = bestand.filter(d => /^(baum|strauch)$/.test(d.typ) && Number.isFinite(d.x + d.y)),
+      imWeg = ([x, y, u, v]) =>
+        pflanzen.some(d => {
+          const hinein = (x - d.x) * u + (y - d.y) * v;
+          return hinein > -0.8 && hinein < 3 && abs((d.x - x) * v - (d.y - y) * u) < (d.typ === 'baum' ? 0.9 : (d.krone || 1) / 2 + 0.4); // prettier-ignore
+        }),
       lang = max(...seiten.map(s => s.laenge));
     let best = null;
     for (const { laenge, B } of seiten) {
@@ -77,7 +84,7 @@ export const SCHREBERTOR = (() => {
         if (laenge > 4 && min(t, laenge - t) < ECKE) return;
         // … and on it one place before the other: rather in the middle
         const nah = [i - 1, i, i + 1].filter(j => B[j]),
-          w = S + 0.1 * (mittel(nah.map(j => 1 - B[j][4])) + 0.5 * mittel(nah.map(j => k[j])) - abs(t / laenge - 0.5)) - (zu(b) ? 1.5 : 0); // prettier-ignore
+          w = S + 0.1 * (mittel(nah.map(j => 1 - B[j][4])) + 0.5 * mittel(nah.map(j => k[j])) - abs(t / laenge - 0.5)) - (zu(b) ? 1.5 : 0) - (imWeg(b) ? 0.6 : 0); // prettier-ignore
         if (!best || w > best.w + 1e-9) best = { w, p: [r2(b[0]), r2(b[1])] };
       });
     }

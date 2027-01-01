@@ -71,6 +71,21 @@ test('a hut that stands at the way: the gate is beside it, and on another side w
   assert.ok(Math.abs(ganz[0] - 6) < 0.1 && ganz[1] > -4, String(ganz));
 });
 
+test('nobody walks against a trunk: the gate is beside the tree that stands behind it, on the same side', () => {
+  const S = SCHREBERTOR.rand(G, karte(sued)),
+    baum = (x, y, mehr) => ({ typ: 'baum', id: 'b' + x, x, y, krone: 5, hoehe: 6, ...mehr }),
+    im = (...B) => SCHREBERTOR.finde(paket({ bestand: B }), S);
+  const t = im(baum(0.2, -9));
+  assert.ok(Math.abs(t[1] + 10) < 0.1 && Math.abs(t[0] - 0.2) > 1 && Math.abs(t[0]) < 3, String(t));
+  // one that stands in the middle of the garden is in nobody's way, nor is a neighbour's behind the hedge
+  nah(im(baum(0.2, 0)), [0, -10]);
+  // a wide shrub takes more room than a trunk
+  const s = im({ typ: 'strauch', id: 's1', x: 0, y: -8.6, krone: 3, hoehe: 2 });
+  assert.ok(Math.abs(s[1] + 10) < 0.1 && Math.abs(s[0]) > 1.8, String(s));
+  // trees all along the side: it stays there all the same, beyond the others there are gardens
+  assert.ok(Math.abs(im(...[-5, -3.5, -2, -0.5, 1, 2.5, 4, 5.5].map(x => baum(x, -9)))[1] + 10) < 0.1);
+});
+
 test('the packet gets its gate, and the fence that runs there a door in it; one somebody has set stays', () => {
   const S = SCHREBERTOR.rand(G, karte(sued)),
     ring = { typ: 'zaun', id: 'z1', linie: [[-6, 10], [-6, -10], [6, -10], [6, 10]] }, // prettier-ignore
