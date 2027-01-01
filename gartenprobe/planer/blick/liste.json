@@ -16,5 +16,10 @@
   "datei": "tiefe-ce718644.bin",
   "mb": 19.93,
   "gz": true
+ },
+ "still": {
+  "datei": "ort-still-3a7b7812.wasm",
+  "mb": 10.59,
+  "js": "ort-still-fb90b300.js"
  }
 }
