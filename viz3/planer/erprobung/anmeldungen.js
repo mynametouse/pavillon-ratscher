@@ -1,10 +1,11 @@
 // Who wants to test (docs/planer/landingpage.md), in the administration (verwaltung.js): the list behind the landing page. He invites from his own mail program, the text and the link stand in
 // it already, and the day is remembered with the same click.
 import { FRAGEN } from './startseite/fragen.js';
+import MARKE from './startseite/marke.json' with { type: 'json' };
 const AUF_EINMAL = 10; // (a longer mail link is cut off by some programs)
 const TEXT = link => `Hallo,
 
-du möchtest den Gartenplaner testen, danke dafür. Hier ist dein Link:
+du möchtest ${MARKE.name} testen, danke dafür. Hier ist dein Link:
 ${link}
 
 Es dauert rund 30 Minuten und geht am besten am Laptop. Sieben kleine Aufgaben führen dich durch, und an jeder Stelle kannst du sagen, was hakt und was dir fehlt.
@@ -17,7 +18,7 @@ export const einladung = (an, von, hier) => {
   const L = [].concat(an),
     text = TEXT(new URL('./?von=' + (von || 'landung'), hier).href);
   // (several at once: each of them sees only himself)
-  return `mailto:${L.length === 1 ? L[0] : ''}?${L.length > 1 ? 'bcc=' + L.join(',') + '&' : ''}subject=${encodeURIComponent('Dein Link zum Testen')}&body=${encodeURIComponent(text)}`;
+  return `mailto:${L.length === 1 ? L[0] : ''}?${L.length > 1 ? 'bcc=' + L.join(',') + '&' : ''}subject=${encodeURIComponent(MARKE.name + ': dein Link zum Testen')}&body=${encodeURIComponent(text)}`;
 };
 export function anmeldungen({ E, v, tu, zweimal, tag, viele }) {
   const L = v.liste || [],
