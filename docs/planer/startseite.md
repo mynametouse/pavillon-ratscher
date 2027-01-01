@@ -72,6 +72,7 @@ Aufnahmen liegen unterwegs in `/tmp/startseite` (`ARBEIT=…` ändert das), nich
 - `garten.json`: das Paket des Gartens. `bahn.py`: der Weg der Kamera. `drehen.py`: was in welcher Aufnahme steht, wann die Wellen laufen, die Uhr, der Apfelbaum, der Tisch. `welle.py`: wo auf dem Boden jeder Bildpunkt liegt, daraus entsteht der Rand der Welle. `film.js`, `tisch.js`: was dafür im Planer selbst läuft.
 - Eine Aufnahme zuerst mit einzelnen Sekunden ansehen: `$B drehen.py drei 41 46.5` dauert gut eine Minute. Bei diesen Einzelbildern fehlen die Lampen, sie gehen erst ein Bild später an.
 - Die Bildmitte sitzt 14 % rechts der Mitte (`SX`): Am Laptop stehen links die Worte, am Handy schneidet das Fenster dort ab.
+- `stand.py`: die Einzelbilder der Landingpage und das Vorschaubild neben einem Link (`vorschau.jpg`), ohne Film (`landingpage.md`, „Die Bilder neu aufnehmen“). Dafür genügen die ersten beiden Zeilen oben (bauen, Server).
 - Lampen gehen erst mit `GGABEND.alle(true)` an, sonst wartet der Planer auf den Zufall.
 - Am Ende einmal alle fünf Sekunden ansehen: `python3 schnitt.py $(seq 0 5 60)`.
 - Geprobt am 31.12.2026 im gemeinsamen Stand (`planer/mit-schau` 0f75cd9cc): Garten, gedruckte Mappe und Tisch kommen genau wie im Film heraus. Der ganze Durchlauf in einem Zug ist noch nicht wiederholt.
