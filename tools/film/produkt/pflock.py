@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 SCHNITT = [('p1', 0.3, 2.25), ('p2', 0.0, 3.75), ('p3', 0.25, 3.75), ('p4', 0.0, 2.25), ('p5', 0.0, 4.5), ('p6', 0.0, 3.0), ('p7', 0.1, 2.25), ('p7b', 0.1, 1.5), ('p8', 0.0, 5.25)]
 AB = {}; t = 0
 for s, von, lang in SCHNITT: AB[s] = (t, von, lang); t += lang
-DAUER = t; LICHT = 'tag'
+DAUER = t; LICHT = 'tag'; WAECHST = AB['p8'][0] + 0.75  # (the garden begins to grow)
 T = lambda s, u: AB[s][0] + u - AB[s][1]  # (a second of a scene as a second of the film)
 # what is said: second of the film, the part of the recording, the sentence (None: it goes on with the one before)
 STIMME = [(0.35, 'wozu', 'Wozu eigentlich Pflöcke?'), (2.45, 'papier', 'Auf dem Papier passt alles.'), (4.3, 'draussen', 'Aber passt es auch draußen?'), (6.25, 'zwei', 'Zwei Maßbänder, zwei Hausecken.'), (8.6, 'treffen', 'Wo sie sich treffen: ein Pflock.'), (9.87, 'pflock', None), (12.25, 'schnur', 'Dann spannst du die Schnur.'), (14.1, 'gross', 'So groß wird es wirklich.'),
@@ -75,8 +75,8 @@ def bild_(s, u, t):
     """scene s at its second u, second t of the film"""
     n = int(round(u * FPS)); rein = lambda a, b: weich((u - a) / (b - a))
     if s == 'p8':
-        k = weich((u - 0.95) / 2.5) * 0.35 + np.clip((u - 0.95) / 2.5, 0, 1) * 0.65; a = look(groesse(roh('p8a', n)), LICHT) if k < 1 else None; m = marken('p8a', n)
-        if a is not None and m: a = strecke(a, m['a'], m['b'], zahl(m['m']), (1 - rein(0.9, 1.25)) * rein(0.05, 0.3), True)
+        k = weich((t - WAECHST) / 2.5) * 0.35 + np.clip((t - WAECHST) / 2.5, 0, 1) * 0.65; a = look(groesse(roh('p8a', n)), LICHT) if k < 1 else None; m = marken('p8a', n)
+        if a is not None and m: a = strecke(a, m['a'], m['b'], zahl(m['m']), (1 - rein(0.7, 1.0)) * rein(0.02, 0.2), True)
         im = a if k <= 0 else look(groesse(roh(NACHHER, n)), 'gold' if NACHHER == 'p8c' else LICHT); im = welle(a, im, fern(NACHHER, n, 15.5), k, 0.10, 0.16) if 0 < k < 1 else im
         q = weich((t - DAUER + 2.1) / 0.5)
         if q: w = worte('Stimme: elevenlabs.io     Musik: „Felicity“ von Scott Buckley, CC BY 4.0', 23, (255, 255, 255), 0.9); im = lege(im, w, (B - w.shape[1]) / 2, H - 78, q * 0.96)
@@ -125,8 +125,9 @@ def ton_():
     TOENE += schritte(T('p5', 0.1), T('p5', 2.5), -19, je=0.53, k=2) + [(T('p5', 0.2), 'wusch', -25, dict(s=3.2, a=200, b=1900, spitze=0.72)), (T('p5', 2.75), 'glocke', -23, dict(n=[73, 80, 85], d=0.1))]
     TOENE += schritte(T('p6', 0.1), T('p6', 2.0), -17, 0.1, 0.56, 1) + schritte(T('p6', 0.32), T('p6', 2.0), -18, -0.3, 0.58, 4) + [(T('p6', 1.05), 'plopp', -22, dict(p=-0.1))]
     TOENE += [(T('p7', 0.32), 'plopp', -15, dict(p=0.1)), (T('p7', 0.5), 'papier', -24, dict(s=0.7)), (T('p7', 1.42), 'plumps', -19)] + [(T('p7b', u), 'schlegel', -5.5, dict(n=i % 3 + 1)) for i, u in enumerate(S['p7b'])] + [(T('p7', 1.55), 'glocke', -24, dict(n=[85]))]
-    TOENE += schritte(T('p8', 0.1), T('p8', 5.0), -24, 0.1, 0.56, 1) + [(T('p8', 0.55), 'schwung', -13, dict(s=1.5)), (T('p8', 0.9), 'wusch', -15, dict(s=3.0, a=170, b=3200, spitze=0.42)), (T('p8', 1.0), 'glocke', -18, dict(n=[73, 80, 85, 89, 92], d=0.11))] + [(T('p8', 1.15 + 0.17 * i), 'plopp', -30, dict(p=((i * 37) % 11 - 5) / 7)) for i in range(11)]
-    MUSIK = [(0, 0, DAUER, -3.5, 0.0, 1.4)]; KURVE = [(0, 0), (11, 0), (AB['p5'][0] + 2, 1), (AB['p8'][0] + 1, 3.5), (DAUER - 1.5, 3), (DAUER, -16)]
+    TOENE += schritte(T('p8', 0.1), T('p8', 5.0), -24, 0.1, 0.56, 1) + [(WAECHST - 0.4, 'schwung', -13, dict(s=1.5)), (WAECHST - 0.05, 'wusch', -15, dict(s=3.0, a=170, b=3200, spitze=0.42)), (WAECHST, 'glocke', -18, dict(n=[73, 80, 85, 89, 92], d=0.11))] + [(WAECHST + 0.2 + 0.17 * i, 'plopp', -30, dict(p=((i * 37) % 11 - 5) / 7)) for i in range(11)]
+    # (from its bar at 12.0 s: the next part, at 36.0, begins when the garden begins to grow)
+    MUSIK = [(0, 12.0, 12.0 + DAUER, -3.0, 0.25, 0.0)]; KURVE = [(0, -6), (10, -5), (AB['p5'][0] + 2, -3.5), (WAECHST - 0.3, -2), (WAECHST, 2.5), (DAUER - 1.9, 2.5), (DAUER, -18)]
     ton.mische(dict(stimme=[(a, w) for a, w, _ in STIMME], musik=MUSIK, kurve=KURVE, toene=TOENE), DAUER, Z + '/ton.wav', spuren=Z + '/spur')
 
 

@@ -180,7 +180,8 @@
 
   // 2: over her shoulder: on the sheet everything fits; she lowers it: the lawn, empty
   szene('p2', 4.6, async () => {
-    await P.planblatt(); const F = await mensch('helferin'), Z = blatt(), x = -0.9, y = -8.9, K = (a, b, k) => { const q = fahrt(a, b, k); q[7] = 1 / mix(1 / a[7], 1 / b[7], k); return q; };
+    await P.planblatt(); const F = await mensch('helferin'), Z = blatt(), x = -0.9, y = -8.9, // (the head turns evenly: what goes from a to b is its place and the two angles of its look, not the point it looks at)
+      wohin = q => { const d = [q[3] - q[0], q[4] - q[1], q[5] - q[2]]; return [atan2(d[0], d[1]), Math.asin(d[2] / hypot(...d))]; }, K = (a, b, k) => { const q = fahrt(a, b, k), [u, v] = [wohin(a), wohin(b)], w = mix(u[0], v[0], k), h = mix(u[1], v[1], k), l = (q[7] = 1 / mix(1 / a[7], 1 / b[7], k)); q[3] = q[0] + sin(w) * cos(h) * l; q[4] = q[1] + cos(w) * cos(h) * l; q[5] = q[2] + sin(h) * l; return q; };
     return { zeige: t => { const ab = von(t, 2.1, 3.0); F.stelle(x, y, z(x, y), 0); liest(F, Z, x, y, 0, { vor: 0.38 + 0.02 * ab, h: 1.2 - 0.34 * ab, neig: 48 - 34 * ab, dreh: -15 * (1 - ab), an: ab > 0.05 ? [-1.2, 1, z(x, y, mix(1.1, 0.9, ab))] : null }); F.takt(DT); },
       kam: t => { const k = von(t, 1.95, 3.2), h = 0.03 * P.ruhig(t / 2.2, 0.3); const q = K([-0.59, -9.0 + h, 1.84 - h, -0.875, -8.5, 1.175, 36, 0.87], [-0.45, -9.55, 1.68, -1.15, 0, 0.75, 46, 9], k); return welt(q); } };
   }, { blende: 0.01, proben: 10 });
@@ -215,9 +216,10 @@
   szene('p5', 4.6, async () => {
     const F = await mensch('helferin'), x = RECHTS - 0.36, a = 2.4, b = Y0 + 0.42, S = 2.7;
     return { vor: 1.0, zeige: t => {
-      const k = P.ruhig((t + 0.9) / (S + 0.9), 0.12), y = mix(a, b, k), g = z(x, y), zu = von(t, S - 0.25, S + 0.35), los = t > S + 0.75; t < S ? F.geh([x, y, g, 180], DT) : F.stelle(x, y, g, 180);
-      const h = los ? null : [mix(x + 0.26, RECHTS - 0.03, zu), mix(y - 0.3, Y0 + 0.06, zu), g + mix(0.84, KNOTEN + 0.03, zu)];
-      F.frei(los ? { L: null, R: null, an: [-1.2, -6, g + 0.6] } : { L: { p: h, art: 'greif', r: 0.006 }, R: zu > 0.1 ? { p: [RECHTS - 0.07, Y0 + 0.03, g + KNOTEN - 0.02 + 0.3 * (1 - zu)], art: 'greif', r: 0.006 } : null, an: zu > 0.1 ? [RECHTS, Y0, g + 0.2] : [x + 0.2, y - 4, g + 0.6] }); F.takt(DT); stecke(ENG, { offen: h });
+      // (she walks, ties it to the last peg, gets up again with empty hands)
+      const k = P.ruhig((t + 0.9) / (S + 0.9), 0.12), y = mix(a, b, k), g = z(x, y), zu = von(t, S - 0.25, S + 0.35), auf_ = von(t, S + 0.6, S + 1.5), los = t > S + 1.55, hin = (p, q, k) => p.map((v, i) => mix(v, q[i], k)); t < S ? F.geh([x, y, g, 180], DT) : F.stelle(x, y, g, 180);
+      const l = hin([mix(x + 0.26, RECHTS - 0.03, zu), mix(y - 0.3, Y0 + 0.06, zu), g + mix(0.84, KNOTEN + 0.03, zu)], [x + 0.25, y - 0.1, g + 0.84], auf_), q = hin([RECHTS - 0.07, Y0 + 0.03, g + KNOTEN - 0.02 + 0.3 * (1 - zu)], [x - 0.25, y - 0.1, g + 0.84], auf_), h = auf_ > 0 ? null : l;
+      F.frei(los ? { L: null, R: null, an: [-1.2, -6, g + 0.6] } : { L: { p: l, art: 'greif', r: 0.006 }, R: zu > 0.1 ? { p: q, art: 'greif', r: 0.006 } : null, an: auf_ > 0.35 ? [-1.2, -6, g + 0.6] : zu > 0.1 ? [RECHTS, Y0, g + 0.2] : [x + 0.2, y - 4, g + 0.6] }); F.takt(DT); stecke(ENG, { offen: h });
     }, marken: () => ({ links: feldecken(LINKS(ENG)), rechts: feldecken(RECHT), platz: feldecken(PLATZ) }), kam: t => { const k = P.ruhig(min(1, t / 4.0), 0.34), q = fahrt([0.5, -7.4, 1.5, -1.25, 0.4, 0.75, 42, 7.5], HOCH, k); q[2] = mix(1.5, HOCH[2], k * k * (1.6 - 0.6 * k)); return welt(q); } };
   }, { blende: 0.004, proben: 4 });
 
@@ -240,7 +242,7 @@
   // … and knocked in where it stands now
   szene('p7b', 1.8, async () => {
     const F = await mensch('helferin'), f = feld(), n = [0.06, -0.998];
-    return { vor: 1.0, zeige: t => { const hoch = sinkt(t, 0.3, 0.03, 2), g = z(WEIT, Y0); stecke(WEIT, { nah: [WEIT, Y0, g + hoch - 0.07] }); f.P[0].setz(WEIT, Y0, hoch); F.stelle(WEIT + n[0] * 0.6, Y0 + n[1] * 0.6, g, atan2(-n[0], -n[1]) / D2R); schlaegt(F, WEIT, Y0, hoch, n, t < 0 ? 0.0001 : min(t, 1.38)); }, kam: t => welt(fahrt([-0.72, -0.95, 0.98, -2.16, -2.75, 0.4, 37, 2.3], [-0.85, -1.1, 0.92, -2.17, -2.75, 0.4, 36, 2.1], P.ruhig(t / 1.8, 0.3))) };
+    return { vor: 1.0, zeige: t => { const hoch = sinkt(t, 0.3, 0.03, 2), g = z(WEIT, Y0); stecke(WEIT, { nah: [WEIT, Y0, g + hoch - 0.07] }); f.P[0].setz(WEIT, Y0, hoch); F.stelle(WEIT + n[0] * 0.6, Y0 + n[1] * 0.6, g, atan2(-n[0], -n[1]) / D2R); schlaegt(F, WEIT, Y0, hoch, n, t < 0 ? 0.0001 : min(t, 1.38)); }, kam: t => welt(fahrt([-0.7, -0.92, 1.0, -2.16, -2.75, 0.45, 39, 2.3], [-0.82, -1.06, 0.95, -2.17, -2.75, 0.45, 38.5, 2.15], P.ruhig(t / 1.8, 0.3))) };
   }, { blende: 0.014, proben: 7 });
 
   // 8: the garden grows into its lines; both walk down the way, side by side (a: as it was staked out, b: as it is built; laid over each other by how far everything lies from the house)
