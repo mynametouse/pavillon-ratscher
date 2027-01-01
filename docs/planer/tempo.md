@@ -48,13 +48,29 @@ Falko: „Der erste Garten holt rund 28 MB. Was erst später gebraucht wird, kom
 | | vor dem ersten Bild | danach |
 |---|---|---|
 | Laptop vorher | 20,4 MB | 11,5 MB |
-| Laptop jetzt | 16,3 MB | 4,3 MB |
+| Laptop jetzt | 13,7 MB | 1,9 MB |
 | Handy vorher | 19,6 MB | 11,5 MB |
-| Handy, leichte Bilder | 11,2 MB | 5,6 MB |
+| Handy jetzt | 8,4 MB | 0,3 MB |
+
+Das Größte ist das Programm: 5,0 MB, am Laptop dazu 1,5 für den Zeichner neben der Seite. Der erste Klick mit Ton holte alle Aufnahmen, 6 MB; jetzt sind es 1,9, am Handy 1,1.
+
+In Sekunden, Handy, erster Besuch, bis zum ersten Bild (Grafikkarte nachgeahmt, Rechnen auf dieser Maschine gemessen, „langsam“ heißt vierfach gebremst):
+
+| | ganz | warten auf die Leitung | übersetzen | rechnen | warten auf die Karte |
+|---|---|---|---|---|---|
+| langsames Handy, 10 Mbit/s | 13,7 | 4,2 | 0,7 | 7,8 | 1,0 |
+| langsames Handy, 50 Mbit/s | 10,5 | 0,7 | 0,7 | 7,8 | 1,3 |
+| schnelles Handy, 10 Mbit/s | 9,7 | 5,6 | 0,2 | 2,4 | 1,5 |
+| schnelles Handy, 50 Mbit/s | 5,8 | 1,2 | 0,2 | 2,3 | 2,1 |
+
+Ein halb so schweres Programm brächte auf dem langsamen Handy 2,2 Sekunden bei 10 Mbit/s und eine halbe bei 50, aber nur beim ersten Besuch nach jedem neuen Stand. Weniger Rechnen hilft bei jedem Besuch.
 
 **Leichte Bilder** (`viz3/planer/leicht/`, `leicht.js`): Von 133 Bildern der Website gibt es eine Fassung in AVIF, für Handys in halber Größe, für den Boden dort in einem Viertel. Die Seite fragt zuerst nach ihr. Kann der Browser AVIF nicht, ist die Datei kaputt oder fehlt sie, kommt still das Original. Relief und Glanz sind mit voller Farbe gepackt (4:4:4), sonst bekämen Putz und Pflaster Streifen; Glanz genügt überall in halber Größe.
 - **Neues oder geändertes Bild auf der Website:** `python3 viz3/planer/leicht/machen.py` (ein bis zwei Sekunden je Bild), dann ansehen. Bis dahin bleibt der Planer beim Original: Der Bau vergleicht jedes mit Gits Namen dafür (`liste.json`) und sagt, welche er weglässt. `planer_leicht:frisch` wird dann rot.
 - Neue Bilder, die jeder Garten braucht, gehören in `ARTEN` in `machen.py`.
+- **Himmelslicht** (`hdri/`, 2,2 MB): Es liegt als kleines Bild da (93 kB), in dem die Kubikwurzel des Lichts steht. `LEICHT.licht(url)` rechnet zurück, Wände und Boden werden auf ein Prozent genau so hell. Gibt ein Browser andere Zahlen heraus, als im Bild stehen, kommt das Original.
+- **Der alte Apfelbaum** (`models/island_tree_02`): ohne seine Blätter, die der Planer nie zeichnet (`OHNE` in `machen.py`), mit leichten Bildern 0,6 statt 2,4 MB. Zeichnet jemand sie doch wieder, muss die Zeile weg.
+- **Lange Aufnahmen** (`snd/`, nur am Handy): so fein, wie ein Handy sie ohnehin auspackt. Lautstärke in jeder Tonhöhe bis 10 kHz auf ein halbes Dezibel gleich, die Schleifen genau so lang.
 - `LEICHT.fuer(url)` nennt die leichte Fassung, `LEICHT.ton(url)` die mittlere Farbe eines Fotos. In Falkos Garten gibt es `window.LEICHT` nicht.
 
 **Fotos auf Abruf** (`grund/tempo/bilder.js`): Das Programm legt beim Start die Stoffe von allem an, was man bauen kann. Ihre Fotos holt es erst, wenn etwas daraus im Garten steht (vorher 45 Fotos, 6,4 MB, für niemanden). Bis das Foto da ist, hat die Fläche seine mittlere Farbe.
@@ -63,7 +79,13 @@ Falko: „Der erste Garten holt rund 28 MB. Was erst später gebraucht wird, kom
 - `map.image` ist bis dahin leer. Wer die Farbe eines Fotos wissen will, fragt `FEIN.ton(map)`.
 - In Modulen immer `window.BILDER?.…`: Falkos Garten und die Zeichner neben der Seite haben es nicht.
 
-Tests: `planer_leicht.py` (`frisch`, `live`, `laptop`, `handy`, `alt`, `spaet`; auch mit `BROWSER=webkit`), `unit/planer_leicht.test.mjs`, `unit/planer_tempo_fein.test.mjs`.
+**Figur und Geräusche auf Abruf:** Die Spielfigur (1,3 MB) kommt, wenn jemand hineingeht; auf dem Weg nach unten ist Zeit dafür. Bis dahin ist `AVATAR.fig` leer. Geräusche holt die Seite erst, wenn wirklich jemand tippt oder klickt, und dann nur Schritte, Türen, Wind und Vögel; jede andere Aufnahme, wenn sie zum ersten Mal zu hören sein soll (`audio/ton_lager.js`, am Handy schon seit V63).
+
+**Zeichner auf Abruf:** Die Vorlagen im Regal zeichnet ein Programm neben der Seite (`lazy/entwurf`). Am Handy ist das Regal zugeklappt; er kommt, wenn es jemand öffnet (`ENTEIN.vor(true)`, nur mit `SITE.tempo`).
+
+`vorrat.txt` nennt, was schon auf der Karte geholt wird: die Originale, daraus wird die Fassung für dieses Gerät. Ein zweites Wort (`laptop`, `handy`) gilt nur dort.
+
+Tests: `planer_leicht.py` (`frisch`, `live`, `laptop`, `handy`, `alt`, `spaet`; auch mit `BROWSER=webkit`), `unit/planer_leicht.test.mjs`, `unit/planer_tempo_fein.test.mjs`, `unit/ton_lager.test.mjs`.
 
 ## Der Ladebildschirm (31.12.2026, F16)
 

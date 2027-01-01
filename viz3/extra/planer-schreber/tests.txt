@@ -1,0 +1,3 @@
+# planer-schreber (F9, F17 package 3): one garden out of a colony of allotments and its huts, read from the aerial photo (docs/planer/schreber.md)
+planer_schreber
+planer_schreber_laube

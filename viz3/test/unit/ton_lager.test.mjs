@@ -82,3 +82,25 @@ test('ein Browser ohne eigenen Auspacker nimmt den, der spielt', async () => {
   assert.equal(n, 2);
   assert.equal(BUF.step_grass.length, 2);
 });
+
+test('eine leichtere Fassung zuerst; was fehlt oder kaputt ist, kommt, wie es ist – und an einem Rechner in voller Feinheit', async () => {
+  const w = welt({ tot: new Set(['leicht/owl_02.mp3']) }),
+    BUF = {},
+    L = tonLager({
+      ctx: {},
+      man: MAN,
+      basis: 'snd/',
+      rate: 48000,
+      leicht: u => (/owl|wind/.test(u) ? u.replace('snd/', 'leicht/') : null),
+      da: (k, b) => (BUF[k] ||= []).push(b),
+    });
+  L.hole('owl');
+  await ruhe();
+  assert.deepEqual(w.geholt.slice(2), ['leicht/owl_01.mp3', 'leicht/owl_02.mp3', 'snd/owl_02.mp3']);
+  assert.equal(BUF.owl.length, 2);
+  assert.deepEqual(w.gebaut, [48000]);
+  w.tot.add('leicht/amb_wind.mp3').add('snd/amb_wind.mp3');
+  L.hole('amb_wind');
+  await ruhe();
+  assert.deepEqual(w.geholt.slice(5), ['leicht/amb_wind.mp3', 'snd/amb_wind.mp3'], 'gar nicht da: kein drittes Mal');
+});

@@ -35,6 +35,7 @@ export const IDSICHT = (() => {
     wagen: 'gartenhaus',
     baumhaus: 'gartenhaus spielhaus',
     spielhaus: 'gartenhaus',
+    altglas: 'gewaechshaus orangerie gartenhaus teehaus steingarten',
     gewaechshaus: 'orangerie',
     orangerie: 'gewaechshaus gartenhaus',
     pavillon: 'gartenhaus',
@@ -58,8 +59,8 @@ export const IDSICHT = (() => {
   // the surest of these alone: one roof over one's head, one house in a corner, one kind of timber
   const HOLZ = ['holzhell', 'holzdunkel', 'weiss'];
   const EINS = [
-    ['pergola', 'pavillon', 'segel', 'schirm', 'orangerie', 'gewaechshaus', 'teehaus'],
-    ['gartenhaus', 'orangerie', 'gewaechshaus', 'teehaus', 'sauna', 'wagen', 'jurte'],
+    ['pergola', 'pavillon', 'segel', 'schirm', 'orangerie', 'altglas', 'gewaechshaus', 'teehaus'],
+    ['gartenhaus', 'orangerie', 'altglas', 'gewaechshaus', 'teehaus', 'sauna', 'wagen', 'jurte'],
     ['esstisch', 'bistro', 'picknicktisch'],
     HOLZ,
     ['feuerstelle', 'feuerschale', 'kamin', 'pizzaofen'],
@@ -96,7 +97,19 @@ export const IDSICHT = (() => {
     const beste = g => Object.entries(b).filter(([id]) => g(IDWORTE.von(id).g)).sort((p, q) => q[1] - p[1])[0] || ['', 0]; // prettier-ignore
     if (blick) {
       // two names for a house of glass: with nothing to sit on in it, it is there for the plants (looked at on 25 photos of the 1,500 it was tried with)
-      if (b.gewaechshaus >= 0.4 && b.orangerie > b.gewaechshaus && beste(g => g === 'sitzen')[1] < 0.5)
+      // one of old windows is both, and more: where it is surer than a plain greenhouse and a shed it is meant (none of 1,500 photos was called one wrongly), else it is only offered
+      if (b.altglas) {
+        const meint =
+          b.altglas > Math.max(...['gewaechshaus', 'gartenhaus', 'teehaus', 'pavillon'].map(c => b[c] || 0));
+        if (!meint) b.altglas = Math.min(b.altglas, 0.35);
+        else if (b.altglas >= 0.5 && b.orangerie) b.orangerie = Math.min(b.orangerie, b.altglas * 0.9);
+      }
+      if (
+        b.gewaechshaus >= 0.4 &&
+        b.orangerie > b.gewaechshaus &&
+        !(b.altglas >= 0.5) &&
+        beste(g => g === 'sitzen')[1] < 0.5
+      )
         [b.gewaechshaus, b.orangerie] = [b.orangerie, b.gewaechshaus];
       // succulents in pots are no rock garden, however much they look like one
       if (b.steingarten >= 0.5 && b.kuebel > b.steingarten * 0.8 && b.sukkulente >= 0.4) b.steingarten = 0.45;
@@ -204,6 +217,7 @@ export const IDSICHT = (() => {
     sauna: 'sauna',
     pavillon: 'pavillon',
     teehaus: 'pavillon',
+    altglas: 'gewaechs',
     gewaechshaus: 'gewaechs',
     orangerie: 'gewaechs',
   };

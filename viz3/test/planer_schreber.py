@@ -4,28 +4,11 @@
 import sys, os, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
+from planer_schreber_muster import DREH, FARBEN, GAERTEN, SCHRAEG, dreh, ort
 port = sys.argv[1]
 OUT = lib.out('planer_schreber'); ck = lib.Checks('planer_schreber'); errs = []
 URL = f'http://localhost:{port}/planer/neu.html'; LON, LAT = M.KOLONIE; K = math.cos(math.radians(LAT))
 
-# ---- the colony: gardens of 13 × 23 m on both sides of paths, 14 degrees off north, each with hedge, hut, shadow, beds and a tree ----
-BR, TI, WEG, DREH = 13.0, 23.0, 2.6, math.radians(14)
-dreh = lambda x, y: (math.cos(DREH) * x - math.sin(DREH) * y, math.sin(DREH) * x + math.cos(DREH) * y)
-GAERTEN, FARBEN = {}, []
-def kasten(x, y, b, h, farbe): FARBEN.append(([dreh(x, y), dreh(x + b, y), dreh(x + b, y + h), dreh(x, y + h)], farbe))
-kasten(-128, -128, 256, 256, (178, 170, 152))
-for r in range(-5, 5):
-    y0 = r * TI + (r // 2) * WEG
-    for i in range(-9, 9):
-        x0 = i * BR; z = lambda k: ((i * 7919 + r * 104729 + k * 31337) % 1009) / 1009
-        g = z(1) * 26 - 13; GAERTEN[i, r] = [dreh(x0, y0), dreh(x0 + BR, y0), dreh(x0 + BR, y0 + TI), dreh(x0, y0 + TI)]
-        kasten(x0, y0, BR, TI, (52 + int(8 * z(2)), 76 + int(8 * z(3)), 42)); h = .5                                          # the hedge round it
-        kasten(x0 + h, y0 + h, BR - 2 * h, TI - 2 * h, (int(104 + g), int(132 + g * .8), int(78 + g * .5)))                   # lawn
-        o = 3 if r % 2 else TI - 8; hx = x0 + 1.4 + z(4) * 5
-        kasten(hx + .8, y0 + o - .9, 4.6, 5.2, (44, 56, 40)); kasten(hx, y0 + o, 4.4, 5, [(154, 84, 62), (132, 132, 130), (96, 82, 74)][int(z(5) * 3)])
-        for b in range(2 + int(z(6) * 3)): kasten(x0 + 1.5 + b * 2.1, y0 + (12 if r % 2 else 4), 1.3, 5.5, (124, 102, 76))    # beds
-        tx, ty = x0 + 3 + z(7) * 7, y0 + (18.5 if r % 2 else 12.5); FARBEN.append(([dreh(tx + 1.9 * math.cos(a), ty + 1.9 * math.sin(a)) for a in [k * math.pi / 5 for k in range(10)]], (70, 98, 52)))
-ort = lambda x, y: (LON + x / (M.R * K) * 180 / math.pi, LAT + y / M.R * 180 / math.pi)
 mitte = lambda P: (sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P))
 def drin(P, x, y): return sum((a[1] > y) != (b[1] > y) and x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0] for a, b in zip(P, P[1:] + P[:1])) % 2 == 1
 def gleich(A, B):
@@ -61,6 +44,8 @@ with lib.browser() as b:
     ck('a click finds the garden under it, wherever one clicks', min(werte) > .75, werte); t = sagt(pg)
     ck('it is a garden of its own: the words say so', s['garten']['wie'] == 'foto' and 'Welcher Garten ist es?' in t and 'Das ist mein Garten' in t and 'Vom Luftbild abgelesen' in t and 'Schrebergarten in der Anlage „Musterkolonie“' in t and 'Flurstück 9' not in t, t[:900])
     ck('near enough to see its hedges', pg.evaluate('PLANER.karte.ort().zoom') > 19.9, pg.evaluate('PLANER.karte.ort()'))
+    x, y = mitte(GAERTEN[SCHRAEG]); pg.evaluate('p => PLANER.karte.zeige(p[0], p[1], 19.6, { sofort: true })', list(ort(x + 4, y - 3))); ruhe(pg); klick(pg, x, y); gefunden(pg); s = stand(pg); bild(pg, '2-garten-schraeg')
+    ck('a garden a way cuts a corner off is found as well', gleich(ring(pg), GAERTEN[SCHRAEG]) > .85, [len(s['P']), round(gleich(ring(pg), GAERTEN[SCHRAEG]), 2)])
     ck('nobody’s name and no address leaves with the question', [q for a, q in G if a == 'osm'] and all('allotments' in q and 'name' not in q for a, q in G if a == 'osm'), [q for a, q in G if a == 'osm'][:1])
 
     # ---- another suggestion, the whole colony, back, by hand ----
