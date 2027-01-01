@@ -24,7 +24,7 @@ export const ALLES = (() => {
         {
           id: 'finden',
           name: T('Grundstück finden'),
-          satz: T('Adresse eingeben: Grenze, Häuser, Gelände, Bäume und Hecken kommen von selbst.'),
+          satz: T('Adresse eingeben: Grenze, Häuser, Gelände, Bäume, Hecken und Höfe kommen von selbst.'),
           weg: T('Startseite, „Neuer Garten“'),
           fehlt: T('Niedrige Hecken bleiben im Luftbild manchmal unentdeckt.'),
           seite: 'neu.html',
@@ -142,14 +142,27 @@ export const ALLES = (() => {
           name: T('Ideen aus Pinterest & Instagram'),
           satz: T('Das Ding aus dem Bild steht in 3D im Garten, so gut, wie ein einziges Foto es zeigt.'),
           tu: T(
-            'Rahm bei Pinterest oder Instagram mit Win+Umschalt+S ein Bild oder die ganze Pinnwand ein und drück hier Strg+V. Klick im Bild auf ein Ding, dann „In meinen Garten“.'
+            'Klick auf „Pinterest“ und nenn deinen Namen dort: Deine Pinnwände stehen im Fenster. Oder drück Strg+V für ein kopiertes Bild. Klick darin auf ein Ding, dann „In meinen Garten“.'
           ),
           finger: T(
-            'Mach Bildschirmfotos und wähl sie hier aus, auch mehrere auf einmal. Tipp im Bild auf ein Ding, dann „In meinen Garten“.'
+            'Tipp auf „Pinterest“ und nenn deinen Namen dort, oder wähl Bildschirmfotos aus, auch mehrere. Tipp im Bild auf ein Ding, dann „In meinen Garten“.'
           ),
           weg: T('links oben „Idee aus Pinterest, Instagram, Foto“'),
-          fehlt: T('Beim Link einer Pinnwand zählen nur die Worte: Pinterest gibt die Bilder nicht zum Erkennen frei.'),
+          fehlt: T('Geheime Pinnwände und Gemerktes bei Instagram gehen nur am Rechner, über „Anderes Fenster“.'),
           auf: ['tu', 'ideen'],
+          braucht: 'platz',
+        },
+        {
+          id: 'bildsuche',
+          name: T('Bilder suchen im Planer'),
+          satz: T('Freie Fotos zu einem Wort. Ein Klick auf ein Ding darin, und es steht in 3D im Garten.'),
+          tu: T(
+            'Klick auf „Bildsuche“ und schreib, was du suchst, zum Beispiel Gartenbank aus Holz. Wähl ein Bild, klick darin auf ein Ding, dann „In meinen Garten“.'
+          ),
+          weg: T('links oben „Idee aus Pinterest, Instagram, Foto“, „Bildsuche“'),
+          fehlt: T('Gesucht wird in freien Sammlungen, nicht im ganzen Netz.'),
+          auf: ['tu', 'ideen'],
+          da: '#gpideen [data-id=quelle][data-w=suche]',
           braucht: 'platz',
         },
         {
