@@ -84,6 +84,10 @@ planer_ideen:sammlung
 planer_ideen:muster
 planer_ideen_ki:laptop
 planer_ideen_ki:nein,handy
+planer_ideen:frage
+planer_ideen_claude:tuer
+planer_ideen_blatt:laptop
+planer_ideen_blatt:nein,handy
 planer_absteck
 planer_schau:laptop
 planer_schau:handy,ohne
