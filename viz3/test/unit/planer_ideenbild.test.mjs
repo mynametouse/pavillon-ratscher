@@ -166,7 +166,10 @@ test('the sentences of the small model are those of the list', () => {
     B = fs.readFileSync(new URL(L.worte.datei, ort)),
     n = B.readUInt32LE(0),
     K = JSON.parse(B.subarray(4, 4 + n).toString('utf8'));
-  assert.deepEqual([...K.id].sort(), IDWORTE.LISTE.map(c => c.id).sort());
+  // (m:… are the plans of the pattern book, m:-… what is in no book: bau_wahl.js)
+  const buch = new Set(JSON.parse(fs.readFileSync(new URL('muster.json', ort), 'utf8')).map(m => m.id));
+  assert.deepEqual(K.id.filter(i => !i.startsWith('m:')).sort(), IDWORTE.LISTE.map(c => c.id).sort());
+  for (const i of K.id) if (/^m:[^-]/.test(i)) assert.ok(buch.has(i.slice(2)), `${i} is no plan of the book`);
   assert.equal(B.length, 4 + n + K.von.length * 768);
   assert.equal(K.f.length, K.von.length);
   assert.equal(K.mehr.length, K.id.length);
