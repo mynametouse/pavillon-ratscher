@@ -1,0 +1,74 @@
+{
+ "v": 1,
+ "name": "Hochbeet aus Bohlen mit Gemüse",
+ "kind": "hochbeet",
+ "auch": ["gemuesebeet", "kraeuter"],
+ "size": [1.65, 1.45, 0.95],
+ "view": {"turn": -30, "tilt": 20},
+ "guess": "Hinten und an den Seiten liegen dieselben Bohlen, innen halten Pfosten in den Ecken und in der Mitte.",
+ "mats": {
+  "bohlen": {"kind": "wood", "color": "#ad8658"},
+  "rand": {"kind": "wood", "color": "#b58e61"},
+  "erde": {"kind": "soil", "color": "#43352a"},
+  "stab": {"kind": "wood", "color": "#a98c5c"},
+  "tomate": {"kind": "plastic", "color": "#c5341f", "gloss": 0.5},
+  "salat": {"kind": "leaves", "color": "#b4d45e"},
+  "salat2": {"kind": "leaves", "color": "#9fc750"},
+  "rippe": {"kind": "leaves", "color": "#d2e2a0"}
+ },
+ "groups": {
+  "blatt": [
+   {"is": "plate", "plane": "front", "at": 0, "thick": 0.003, "outline": [[0, 0], [0.022, 0.05], [0.05, 0.11], [0.062, 0.165], [0.05, 0.215], [0.02, 0.235], [0, 0.228], [-0.02, 0.235], [-0.05, 0.215], [-0.062, 0.165], [-0.05, 0.11], [-0.022, 0.05]], "mat": "salat", "smooth": true},
+   {"is": "bar", "from": [0, 0, 0.002], "to": [0, 0.19, 0.002], "thick": [0.01, 0.005], "mat": "rippe"}
+  ],
+  "blatt2": [
+   {"is": "plate", "plane": "front", "at": 0, "thick": 0.003, "outline": [[0, 0], [0.022, 0.05], [0.05, 0.11], [0.062, 0.165], [0.05, 0.215], [0.02, 0.235], [0, 0.228], [-0.02, 0.235], [-0.05, 0.215], [-0.062, 0.165], [-0.05, 0.11], [-0.022, 0.05]], "mat": "salat2", "smooth": true},
+   {"is": "bar", "from": [0, 0, 0.002], "to": [0, 0.19, 0.002], "thick": [0.01, 0.005], "mat": "rippe"}
+  ],
+  "kopf": [
+   {"is": "group", "use": "blatt2", "at": [0, 0, 0.02], "rot": [52, 0, 0], "repeat": {"n": 6, "around": [0, 0, 0]}},
+   {"is": "group", "use": "blatt", "at": [0.008, 0.01, 0.018], "rot": [32, 0, 6], "repeat": {"n": 5, "around": [0, 0, 0]}},
+   {"is": "group", "use": "blatt", "at": [0.01, 0.02, 0.008], "rot": [12, 0, -8], "scale": 0.9, "repeat": {"n": 4, "around": [0, 0, 0]}}
+  ]
+ },
+ "parts": [
+  {"is": "box", "at": [0, 0.0853, 0.434], "size": [1.6, 0.1416, 0.032], "mat": "bohlen", "repeat": {"n": 5, "step": [0, 0.1466, 0]}, "mirror": "z", "round": 0.004},
+  {"is": "box", "at": [0.784, 0.0853, 0], "size": [0.032, 0.1416, 0.834], "mat": "bohlen", "repeat": {"n": 5, "step": [0, 0.1466, 0]}, "mirror": "x", "round": 0.004},
+  {"is": "box", "at": [0.733, 0.37, 0.383], "size": [0.07, 0.74, 0.07], "mat": "bohlen", "mirror": "xz"},
+  {"is": "box", "at": [0, 0.37, 0.398], "size": [0.07, 0.74, 0.04], "mat": "bohlen", "mirror": "z"},
+  {"is": "box", "at": [0, 0.763, 0.423], "size": [1.65, 0.034, 0.1], "mat": "rand", "mirror": "z", "round": 0.005},
+  {"is": "box", "at": [0.773, 0.763, 0], "size": [0.1, 0.034, 0.746], "mat": "rand", "mirror": "x", "round": 0.005},
+  {"is": "box", "at": [0, 0.34, 0], "size": [1.53, 0.66, 0.83], "mat": "erde"},
+  {"is": "group", "use": "kopf", "at": [-0.6, 0.668, 0.25], "rot": [0, 0, 0], "scale": 0.86},
+  {"is": "group", "use": "kopf", "at": [-0.36, 0.668, 0.26], "rot": [0, 41, 0], "scale": 0.78},
+  {"is": "group", "use": "kopf", "at": [-0.6, 0.668, 0.02], "rot": [0, 82, 0], "scale": 0.78},
+  {"is": "group", "use": "kopf", "at": [-0.37, 0.668, 0.03], "rot": [0, 123, 0], "scale": 0.88},
+  {"is": "group", "use": "kopf", "at": [-0.13, 0.668, 0.25], "rot": [0, 164, 0], "scale": 0.84},
+  {"is": "group", "use": "kopf", "at": [-0.14, 0.668, 0.02], "rot": [0, 205, 0], "scale": 0.74},
+  {"is": "group", "use": "kopf", "at": [0.08, 0.668, 0.26], "rot": [0, 246, 0], "scale": 0.72},
+  {"is": "plant", "kind": "herb", "at": [0.3, 0.668, 0.24], "size": [0.24, 0.22, 0.22], "color": "#5f8b3c"},
+  {"is": "plant", "kind": "grass", "at": [0.52, 0.668, 0.22], "size": [0.2, 0.3, 0.2], "color": "#6f9a4a"},
+  {"is": "plant", "kind": "herb", "at": [0.56, 0.668, -0.02], "size": [0.24, 0.18, 0.22], "color": "#7ea052"},
+  {"is": "plant", "kind": "herb", "at": [0.25, 0.668, -0.03], "size": [0.22, 0.16, 0.2], "color": "#4f7d3a"},
+  {"is": "bar", "from": [-0.55, 0.618, -0.29], "to": [-0.55, 1.448, -0.29], "thick": 0.014, "mat": "stab", "round": true},
+  {"is": "plant", "kind": "shrub", "at": [-0.55, 0.668, -0.29], "size": [0.26, 0.62, 0.24], "color": "#4d7a38"},
+  {"is": "ball", "at": [-0.48, 0.868, -0.19], "size": [0.048, 0.045, 0.048], "mat": "tomate"},
+  {"is": "ball", "at": [-0.61, 0.968, -0.19], "size": [0.048, 0.045, 0.048], "mat": "tomate"},
+  {"is": "ball", "at": [-0.52, 1.088, -0.19], "size": [0.048, 0.045, 0.048], "mat": "tomate"},
+  {"is": "bar", "from": [-0.18, 0.618, -0.29], "to": [-0.18, 1.448, -0.29], "thick": 0.014, "mat": "stab", "round": true},
+  {"is": "plant", "kind": "shrub", "at": [-0.18, 0.668, -0.29], "size": [0.26, 0.5704, 0.24], "color": "#4d7a38"},
+  {"is": "ball", "at": [-0.11, 0.852, -0.19], "size": [0.048, 0.045, 0.048], "mat": "tomate"},
+  {"is": "ball", "at": [-0.24, 0.944, -0.19], "size": [0.048, 0.045, 0.048], "mat": "tomate"},
+  {"is": "ball", "at": [-0.15, 1.0544, -0.19], "size": [0.048, 0.045, 0.048], "mat": "tomate"},
+  {"is": "bar", "from": [0.19, 0.618, -0.29], "to": [0.19, 1.448, -0.29], "thick": 0.014, "mat": "stab", "round": true},
+  {"is": "plant", "kind": "shrub", "at": [0.19, 0.668, -0.29], "size": [0.26, 0.651, 0.24], "color": "#4d7a38"},
+  {"is": "ball", "at": [0.26, 0.878, -0.19], "size": [0.048, 0.045, 0.048], "mat": "tomate"},
+  {"is": "ball", "at": [0.13, 0.983, -0.19], "size": [0.048, 0.045, 0.048], "mat": "tomate"},
+  {"is": "ball", "at": [0.22, 1.109, -0.19], "size": [0.048, 0.045, 0.048], "mat": "tomate"},
+  {"is": "bar", "from": [0.55, 0.618, -0.29], "to": [0.55, 1.448, -0.29], "thick": 0.014, "mat": "stab", "round": true},
+  {"is": "plant", "kind": "shrub", "at": [0.55, 0.668, -0.29], "size": [0.26, 0.589, 0.24], "color": "#4d7a38"},
+  {"is": "ball", "at": [0.62, 0.858, -0.19], "size": [0.048, 0.045, 0.048], "mat": "tomate"},
+  {"is": "ball", "at": [0.49, 0.953, -0.19], "size": [0.048, 0.045, 0.048], "mat": "tomate"},
+  {"is": "ball", "at": [0.58, 1.067, -0.19], "size": [0.048, 0.045, 0.048], "mat": "tomate"}
+ ]
+}
