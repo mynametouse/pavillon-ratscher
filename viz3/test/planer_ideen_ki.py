@@ -7,7 +7,7 @@
 import sys, os, re, json, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
-port = sys.argv[1]; HIER = os.path.dirname(os.path.abspath(__file__)); TEILE = lib.parts(['laptop', 'nein', 'handy']); OUT = lib.out('planer_ideen_ki'); ck = lib.Checks('planer_ideen_ki'); errs = []; NETZ = []
+port = sys.argv[1]; HIER = os.path.dirname(os.path.abspath(__file__)); TEILE = lib.parts(['laptop', 'nein', 'handy']); OUT = lib.out('planer_ideen_ki'); ck = lib.Checks('planer_ideen_ki'); errs = []; NETZ = []; DURCH = []
 BILD = open(os.path.join(HIER, '..', 'planer', 'beispiele', 'bilder', 'ecke-abendbank-tag.webp'), 'rb').read(); BANK = (.5, .6) # (where the bench is, as the window crops it)
 def antwort(n):
     with open(os.path.join(HIER, '..', 'extra', 'planer-ideen-ki', 'antworten', n + '.json'), encoding='utf8') as f: return f.read()
@@ -23,7 +23,7 @@ def seite(b, w=1280, h=720, sprache='', darf=True, vorher='', **kw):
 def ding(pg):
     """the picture into the window and a tap on the bench"""
     pg.evaluate("b => { const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], 'bild.webp', { type: 'image/webp' })); document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }", base64.b64encode(BILD).decode())
-    pg.wait_for_function("IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!document.querySelector('#gpideen .gp-id-bild canvas.b')"); r = pg.evaluate("(r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideen .gp-id-bild').getBoundingClientRect())"); (pg.touchscreen.tap if finger(pg) else pg.mouse.click)(r[0] + r[2] * BANK[0], r[1] + r[3] * BANK[1])
+    pg.wait_for_function("IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!document.querySelector('#gpideen .gp-id-bild canvas.b')"); DURCH.extend(pg.evaluate(HINDURCH)); r = pg.evaluate("(r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideen .gp-id-bild').getBoundingClientRect())"); (pg.touchscreen.tap if finger(pg) else pg.mouse.click)(r[0] + r[2] * BANK[0], r[1] + r[3] * BANK[1])
     pg.wait_for_function("!IDEEN.ding.S.laeuft && !!IDEEN.ding.S.M"); pg.wait_for_selector('#gpideen [data-id=kiauf]')
 finger = lambda pg: pg.evaluate("matchMedia('(pointer: coarse)').matches")
 text = lambda pg: pg.inner_text('#gpideen')
@@ -31,6 +31,10 @@ bild = lambda pg, n: lib.page_shot(pg, OUT, n)
 fremd = lambda: [u for u in NETZ if not re.match(rf'(https?://localhost:{port}|data:|blob:)', u)]
 STEHT = "GBAU.state.items.flatMap(i => (i.o && i.o.moebel) || []).map(m => m.d)"
 ABLAGE = """async () => { const q = {}; for (const i of await navigator.clipboard.read()) for (const t of i.types) q[t] = t.startsWith('text') ? await (await i.getType(t)).text() : await new Promise(async ja => { const r = new FileReader(); r.onload = () => ja(r.result.split(',')[1]); r.readAsDataURL(await i.getType(t)); }); return q; }"""
+# what of the garden answers when one taps the picture in the window, at 25 places (the press alone: the window itself waits for the click)
+HINDURCH = """async () => { const c = document.querySelector('#gpideen .gp-id-bild canvas.b'), r = c.getBoundingClientRect(), aus = []; GG.waehle(null);
+  for (let i = 0; i < 25; i++) { for (const k of ['pointerdown', 'pointerup']) c.dispatchEvent(new PointerEvent(k, { bubbles: true, cancelable: true, composed: true, button: 0, pointerId: 1, isPrimary: true, clientX: r.x + r.width * (.1 + .2 * (i % 5)), clientY: r.y + r.height * (.1 + .2 * Math.floor(i / 5)) }));
+    await new Promise(q => setTimeout(q, 0)); if (GG.sel) { aus.push(GG.sel.art + ' ' + GG.sel.id); GG.waehle(null); } } return aus; }"""
 # what the picture shows: its size, how grey it is at its edge and how strong its colours are where the bench stands
 SCHAU = """async b => { const i = await createImageBitmap(new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))])), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
   const mitte = (x, y, w, h) => { const d = g.getImageData(x * i.width, y * i.height, w * i.width, h * i.height).data; let hell = 1e9, n = 0, s = 0; for (let j = 0; j < d.length; j += 4) { const q = (d[j] + d[j + 1] + d[j + 2]) / 3; hell = Math.min(hell, q); s += q; n++; } return [Math.round(hell), Math.round(s / n)]; };
@@ -78,7 +82,8 @@ with lib.browser() as b:
 
     if 'handy' in TEILE:
         NETZ.clear(); pg = seite(b, 390, 780, sprache='en', vorher="navigator.canShare = q => !!(q.files && q.files.length); navigator.share = async q => { window.GETEILT = { namen: q.files.map(f => [f.name, f.type, f.size]), text: q.text || '', dabei: await navigator.clipboard.readText() }; };", is_mobile=True, has_touch=True, locale='en-GB')
-        pg.evaluate('IDEEN.zeige(true)'); ding(pg); pg.locator('#gpideen [data-id=kiauf]').scroll_into_view_if_needed(); pg.wait_for_timeout(400); bild(pg, '9-handy-knopf'); pg.tap('#gpideen [data-id=kiauf]'); pg.wait_for_selector('#gpideen [data-id=kiteil]'); pg.wait_for_timeout(900); t = text(pg); bild(pg, '10-handy')
+        pg.evaluate('IDEEN.zeige(true)'); ding(pg); ck('a finger anywhere on the picture chooses nothing in the garden behind the window', DURCH == [], DURCH[:5])
+        pg.locator('#gpideen [data-id=kiauf]').scroll_into_view_if_needed(); pg.wait_for_timeout(400); bild(pg, '9-handy-knopf'); pg.tap('#gpideen [data-id=kiauf]'); pg.wait_for_selector('#gpideen [data-id=kiteil]'); pg.wait_for_timeout(900); t = text(pg); bild(pg, '10-handy')
         r = pg.evaluate("(r => [r.left, r.right, r.height, innerWidth])(document.querySelector('#gpideen [data-id=kiteil]').getBoundingClientRect())"); ck('on a phone, in English: it fits a finger, and nothing German is left', r[0] >= 0 and r[1] <= r[3] and r[2] >= 40 and not re.search(r'\b(und|nicht|deine|Bild|Antwort|einfügen|kopieren|Auftrag)\b', t), [r, t])
         pg.tap('#gpideen [data-id=kiteil]'); pg.wait_for_function('!!window.GETEILT'); q = pg.evaluate('GETEILT'); ck('the picture goes by „Share“, the question lies in the clipboard before', len(q['namen']) == 1 and q['namen'][0][1] == 'image/jpeg' and q['namen'][0][2] > 5000 and q['dabei'].startswith('Please describe'), q if len(str(q)) < 400 else str(q)[:400])
         # (the window of a telephone is low: what comes next has to come by itself)
