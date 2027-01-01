@@ -291,7 +291,9 @@ export const ENTVORN = (() => {
       // (… on the other side: right beside the place, or below it where the place ends before)
       untenN = raederN ? 2 : kahl ? Math.max(0.35, gangN + 0.1) : tiefe + 0.05;
     let yT = y1, // how far the garden side is taken along the way
+      hb = 1.03, // … and how much of the street by the hut
       tonnen = null;
+    const fuerTonnen = (P, drei) => z.flaeche({ id: 'stell', art: 'stell', name: 'Platz für die Tonnen', kurz: 'Tonnen', belag: V.belag, vorn: true, raum: 'stell', P, grund: drei ? T('Drei Tonnen in einer Hütte mit bepflanztem Dach, gleich am Tor und mit der Seite zum Weg: Man rollt sie heraus, ohne ins Beet zu treten.') : T('Zwei Tonnen in einer Hütte mit bepflanztem Dach, gleich am Tor: Man rollt sie heraus, ohne ins Beet zu treten.') }); // prettier-ignore
     const box = (f, breite, garten) => {
       for (const [id, l] of m2 > 24
         ? [
@@ -301,12 +303,18 @@ export const ENTVORN = (() => {
         : [['al-tonnenbox', 1.51]]) {
         // prettier-ignore
         if (breite < 1.05 || y1 - l < (garten ? unten(0) : untenN) + 0.05) continue;
-        tonnen = z.flaeche({ id: 'stell', art: 'stell', name: 'Platz für die Tonnen', kurz: 'Tonnen', belag: V.belag, vorn: true, raum: 'stell', P: quer(f, 0, y1 - l - 0.06, 1.03, y1 + 0.02), grund: l > 2 ? T('Drei Tonnen in einer Hütte mit bepflanztem Dach, gleich am Tor und mit der Seite zum Weg: Man rollt sie heraus, ohne ins Beet zu treten.') : T('Zwei Tonnen in einer Hütte mit bepflanztem Dach, gleich am Tor: Man rollt sie heraus, ohne ins Beet zu treten.') }); // prettier-ignore
+        tonnen = fuerTonnen(quer(f, 0, y1 - l - 0.06, 1.03, y1 + 0.02), l > 2);
         z.ding(id, 'Hütte für die Tonnen', f(0.53), y1 - l / 2 - 0.02, garten ? -s : s, 0);
         if (garten) yT = y1 - l - 0.2;
         return true;
       }
-      return false;
+      // (the way along the wall leaves it no room beside the way to the door: then it lies along the street, and its doors open onto that one)
+      if (!(garten ? gangG : gangN) || breite < 1.75 || y1 - 0.95 < yw + 0.04) return false;
+      hb = 1.58;
+      tonnen = fuerTonnen(quer(f, 0, yw - 0.02, hb, y1 + 0.02));
+      z.ding('al-tonnenbox', 'Hütte für die Tonnen', f(hb / 2), y1 - 0.47, 0, -1);
+      if (garten) yT = yw;
+      return true;
     };
     const boxN = breitN >= 1.05 && box(N, breitN, false),
       boxG = !boxN && box(X, breitG, true);
@@ -340,7 +348,7 @@ export const ENTVORN = (() => {
       // the free part of the garden side: beyond bins and bicycles its whole depth, before them what lies between them and the wall
       const quer = (f, t0, y0, t1, y1) => z.rechteck(Math.min(f(t0), f(t1)), y0, Math.max(f(t0), f(t1)), y1),
         radG = raeder && !((raederN || raederH) && boxN),
-        t0 = radG ? 2.15 : boxG ? 1.25 : 0.35,
+        t0 = radG ? 2.15 : boxG ? hb + 0.22 : 0.35,
         M = { t0, t1: breitG - 0.45, y0: unten(t0) + 0.1, y1: d - Math.max(saum, 0.45) },
         weit = M.t1 - M.t0,
         hoch = M.y1 - M.y0,
@@ -352,7 +360,7 @@ export const ENTVORN = (() => {
         ta = gangG ? 0.02 : Math.max(0.02, (aussen - eg) * s), // (where the place before the door ends on this side)
         an = gangG ? 0.01 : 0.12, // (a seat begins right at the way, before a wall a hand from it)
         te = breitG - 0.3,
-        tu = boxG ? 1.2 : 0; // … and what stands at the gate on it
+        tu = boxG ? hb + 0.17 : 0; // … and what stands at the gate on it
       let baum = V.eigen === 'hochbeet' || mitRaum ? null : stammplatz();
       const amStamm = (x, y, bw, bd) =>
           baum &&
@@ -691,7 +699,7 @@ export const ENTVORN = (() => {
             [tc + h + 0.06, yc + h + 0.06, ym],
           ].entries()) {
             const [xa, xb] = [x, x + a - 0.06];
-            if (boxG && y2 > yT && xa < 1.3) continue;
+            if (boxG && y2 > yT && xa < hb + 0.27) continue;
             z.flaeche({ id: 'parterre', art: 'beet', still: i > 0, vorn: true, name: 'Beete mit Buchskante', pflanzung: ['bauern', 'rosen', 'kraeuter', 'bauern'][i], P: quer(X, xa, y0, xb, y2), grund: i ? '' : T('Links und rechts dasselbe Maß, innen darf es durcheinander wachsen: Ringelblumen neben Rosen, dahinter Salbei.') }); // prettier-ignore
           }
         },
@@ -749,7 +757,7 @@ export const ENTVORN = (() => {
         const luecke = b / 2 + 0.2,
           seiten = [[0.3, xg - luecke], [xg + luecke, w - 0.3]].filter(q => q[1] - q[0] > 0.7), // prettier-ignore
           // (t metres of each side are taken by what stands at the gate)
-          weg = { [s]: radG ? 2.05 : boxG ? 1.2 : 0, [-s]: boxN ? 1.2 : 0 },
+          weg = { [s]: radG ? 2.05 : boxG ? hb + 0.17 : 0, [-s]: boxN ? hb + 0.17 : 0 },
           gruen = seiten.map(q => (q[0] > xg ? [Math.max(q[0], xw + b / 2 + weg[1]), q[1]] : [q[0], Math.min(q[1], xw - b / 2 - weg[-1])])).filter(q => q[1] - q[0] > 0.7); // prettier-ignore
         if (V.rand === 'zaun' || V.rand === 'latten')
           for (const q of seiten) z.linie('zaun-frei', 'Zaun', [[q[0] - 0.2 * (q[0] < 0.5), d - 0.14], [q[1] + 0.2 * (q[1] > w - 0.5), d - 0.14]], 0.12, { zaun: V.rand === 'latten' ? 'lattenzaun' : 'kastanie', h: V.rand === 'latten' ? 0.9 : 0.8 }, { farbe: '#8a6a48' }); // prettier-ignore
@@ -760,7 +768,7 @@ export const ENTVORN = (() => {
             else z.hecke([[q[0], d - 0.5], [q[1], d - 0.5]], { art: V.rand === 'wolke' ? 'wolke' : 'schnitt', b: 0.5, h: 0.75, vorn: true }); // prettier-ignore
           }
         else if (V.rand === 'beeren')
-          for (let t = radG ? 2.6 : boxG ? 1.7 : 0.8; t < breitG - 0.6; t += 1.35) z.strauch(X(t), d - 0.75, 'beeren', { vorn: true, eng: true }); // prettier-ignore
+          for (let t = radG ? 2.6 : boxG ? hb + 0.67 : 0.8; t < breitG - 0.6; t += 1.35) z.strauch(X(t), d - 0.75, 'beeren', { vorn: true, eng: true }); // prettier-ignore
       }
       // ---- 6 the tree; where the garden is too shallow for one, a fruit tree trained flat along the wall is as much of a tree as there can be
       const spalier = () => {

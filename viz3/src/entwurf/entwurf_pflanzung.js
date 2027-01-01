@@ -723,8 +723,8 @@ export const ENTPFLANZ = (() => {
           const k = R.zelle(...R.lok(p[0], p[1])),
             t = vorTor(p) < 0.9;
           if (k >= 0 && L.vorn && L.gebiet[k] === L.vorn) return true;
-          // (in a garden with a hedge only beside the house, where that has no room)
-          if (kranz && !W.schreber && !(k >= 0 && L.dH[k] < 2.8)) return true;
+          // (in a garden with a hedge only where that has no room: beside the house, and where a way takes its place)
+          if (kranz && !W.schreber && !(k >= 0 && (L.dH[k] < 2.8 || WEGE.some(q => strich(p, q.L, (q.b || 1) / 2 + 1.1))))) return true; // prettier-ignore
           if (amBach(p) || HAUS.some(P => GBFORM.abstand(P, p[0], p[1]) > -0.25) || HEUTE.some(f => strich(p, f.L, (f.b || 0.1) / 2 + 0.65))) return true; // prettier-ignore
           if (t) return !W.schreber;
           return (
