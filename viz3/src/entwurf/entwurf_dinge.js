@@ -336,6 +336,7 @@ export const ENTDINGE = (() => {
       }
     if (q.szenen) for (const e of ecken) ecke(D, e, q, items, pflanzen);
     halbschatten(items, pflanzen);
+    if (D.L.site.formen || D.L.site.ring) elektrisch(items, D.L.site);
     if (da('ding')) lichter(D, items, moebel, pflanzen);
     const t = D.text || {},
       alle = passend(items, D.L.site, loecher, Q =>
@@ -595,6 +596,14 @@ export const ENTDINGE = (() => {
       aus.push({ name: 'Hecke', P: [[x0 + nx, y0 + ny], [x1 + nx, y1 + ny], [x1 - nx, y1 - ny], [x0 - nx, y0 - ny]] }); // prettier-ignore
     }
     return aus;
+  }
+  // a wood stove keeps five metres from every house (sparks; gbau/gb_regeln.js). Where the plot does not have them its sauna runs on current (gbau/gb_sauna.js)
+  function elektrisch(items, site) {
+    for (const it of items.filter(q => /^sauna/.test(q.typ) && !q.o.ofen)) {
+      const P = GBFORM.welt(it, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [(a * it.o.w) / 2, (b * it.o.d) / 2])), // prettier-ignore
+        nah = b => Math.min(...P.map(p => -GBFORM.abstand(b.foot, p[0], p[1])), ...b.foot.map(p => -GBFORM.abstand(P, p[0], p[1]))) < 5; // prettier-ignore
+      if ((site.buildings || []).some(nah)) it.o = { ...it.o, ofen: 'strom' };
+    }
   }
   // a ready-made corner on the place the design keeps for it: turned as it likes to look, at its tree or wall, and out of the way of all that stands round it
   // the trees of the design keep off the flowers that need the sun (entwurf_pflanzung.js); what a ready-made corner brings along, trees as well as beds, is known only now. A bed a crown will

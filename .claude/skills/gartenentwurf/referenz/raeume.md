@@ -11,12 +11,15 @@ Größe in Metern. „Eng“ gilt für Gärten unter 190 m².
 | Arbeitshof (Schuppen, Kompost, Holz) | 3,6 × 2,8 bis 6 × 3,8 | Ecke mit der wenigsten Sonne, beim Gemüse, außerhalb des Blicks von der Terrasse | in der Hauptblickrichtung |
 | Spielplatz | mit Schaukel 13 bis 22 m² und 4,5 m lang, sonst 9 bis 21, eng ab 3,6 nur der Sandkasten | von der Terrasse zu sehen, 5 bis 12 m entfernt, mittags nicht in der prallen Sonne | hinter dem Haus, näher als 5 m an offenem Wasser |
 | Teich | Durchmesser 3 bis 6,8, eng ab 2,4, gewünscht notfalls ein Miniteich ab 1,2 | tiefste Stelle, frei von Kronen, von der Terrasse zu sehen, sechs bis neun Stunden Sonne | über dem Haus, im Laub, näher als 10 m an einem Bach, wo kleine Kinder spielen |
+| Teich, wenn der Garten vom Wasser handelt | 30 bis 90 m², knapp ein Zehntel des Gartens, ab etwa 380 m² Garten (E) | vor der Terrasse, gewählt noch vor der Wiese; ein Deck mit Bank an dem Ufer, von dem man abends auf das Wasser sieht | am fernen Rand, neben dem Haus |
 | Feuerplatz | Durchmesser 3,4 bis 4,6, gewünscht notfalls 2,8 | mehr als 6 m vom Haus, 3 m von der Grenze, frei von Kronen | unter Bäumen |
 | Häuschen | Laube 3,4 × 3,4, Sauna 3,4 × 3, Gewächshaus 3,6 × 2,6, Werkstatt 5 × 4 | → `bauten.md` | – |
 | Vorgarten | – | Weg zur Haustür, Räder und Tonnen am Tor, der Rest eine zusammenhängende Pflanzung oder Blumenrasen | – |
 | Seitenstreifen | ab 1 m | fester Durchgang, Holz, Regentonne, Schattenpflanzen; ab 5,5 m Breite ein Teil des Gartens | – |
 
 **Ein Weg endet an dem, wohin er führt**, nicht am Rand des Rasens davor. Die letzten Schritte zu Hängematte, Tafel, Steg oder Bank sind Trittsteine im Gras, auch um eine Mauer oder ein Beet herum bis an die offene Seite.
+
+**Was den Garten ausmacht, sieht man von der Terrasse.** Die lange Tafel, der Teich, der Rosenbogen: vor ihr, mit freiem Blick und höchstens 25 m weit weg (E). Weiter draußen ist es nur noch ein Punkt in der Wiese, neben dem Haus hat es niemand gesucht.
 
 **Die Abendsonne gehört zu jedem Garten.** Hat weder die Terrasse noch der zweite Sitzplatz am Abend Sonne, kommt eine Bank dorthin, wo es am längsten hell ist: an den Rand von Rasen oder Wiese, die Bepflanzung im Rücken, nah an einem Weg.
 
