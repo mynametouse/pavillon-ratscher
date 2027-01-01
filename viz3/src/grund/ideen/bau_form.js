@@ -118,7 +118,7 @@ export const BAUFORM = (() => {
   function schnitt([a, b], rund, fein, fase) {
     if (rund) {
       // (a wire as thin as a pencil is round with eight sides)
-      const n = max(6, round((3 + 140 * min(0.1, max(a, b)) + 90 * max(0, max(a, b) - 0.1)) * fein) * 2);
+      const n = max(6, round((2.2 + 140 * min(0.1, max(a, b)) + 90 * max(0, max(a, b) - 0.1)) * fein) * 2);
       return { glatt: true, P: Array.from({ length: n }, (_, i) => [(a / 2) * cos((2 * PI * i) / n), (b / 2) * sin((2 * PI * i) / n)]) }; // prettier-ignore
     }
     const f = fase ? min(0.006, a * 0.14, b * 0.14) : 0,
