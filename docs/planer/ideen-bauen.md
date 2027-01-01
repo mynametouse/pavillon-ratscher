@@ -167,7 +167,15 @@ Falko, 1.1.2027: „um zu sehen wie es stück um stück sinnvoll entsteht und wa
 3. Nichts hängt in der Luft (`ordne`): Was noch keinen Halt hat, wartet. Liegt der Halt in einem späteren Schritt darunter, kommt er früher.
 4. Höchstens neun Schritte. Je Schritt ein Name und ein Satz, warum er jetzt kommt (`WORTE`, `ANDERS`). Neue Sätze bitte so einfach wie die da sind, und ins Englische (`sprache/en/gg.json`).
 
-**Gebaut, Bausatz, gekauft:** `made` aus der Anleitung, sonst nach Name, Stoff und Größe. Gekauftes hat nur „Hinstellen“ und danach, was man selbst einfüllt (Erde, Pflanze, Wasser, Holz). Es kommt aus einem Karton, ab 2,3 m steht es daneben.
+5. Was rundum gleich ist (Bögen, Handlauf am Achteck), kommt im selben Schritt, auch wenn es schräg steht.
+6. Ein Haus zum Hineingehen (`bau_haus.js`): Das Türblatt kommt ganz und mit den Fenstern, ein eingezogener Boden zuerst.
+
+**Gebaut, Bausatz, gekauft:** `made` aus der Anleitung, sonst nach Name, Stoff und Größe. Gekauftes hat nur einen Schritt und danach, was man selbst einfüllt (Erde, Pflanze, Wasser, Holz). Wie es an seinen Platz kommt (`weise`):
+
+- **Auspacken** (`karton`, das Übliche): Der Karton steht von Anfang an da, wo das Ding hinkommt. Zwei Klappen gehen auf, die vier Seiten klappen nach außen und liegen auf dem Rasen, auch am Hang. Dann werden sie um das Ding herum auf einen Stapel daneben gelegt. Das Ding selbst bewegt sich nicht. Eine Seite ohne Platz (Wand dahinter) bleibt stehen und wird am Ding entlang herausgezogen.
+- **Hinstellen** (`heben`): nur Kleines unter rund 0,6 m (Topf, Laterne) wird aus seinem Karton gehoben.
+- **Hinrollen** (`rollen`): Was auf richtigen Rädern steht (ab 28 cm), rollt, die Räder drehen sich. Eine Schubkarre wird geschoben, Rad voraus.
+- **Hinstellen** (`tragen`): Über 2,3 m hoch gibt es keinen Karton. Es wird aufrecht und dicht über dem Boden getragen.
 
 **Der Film** (`bau_film.js`): Vorher liegt alles neben der Baustelle. Langes auf einem Stapel, Breites auf einem zweiten (auf der anderen Seite, wenn dort Platz ist), Kleines in einer Kiste, Töpfe und Pflanzen in Reihen, Erde und Steine als Haufen, der kleiner wird, Wasser im Eimer. Jedes Teil fliegt im Bogen an seinen Platz, viele zugleich. Türen, Fenster und Stühle kommen als Ganzes. Ein Netz je Stoff wie beim fertigen Ding, dieselben Oberflächen, kein neues Programm der Grafikkarte; neu geschrieben werden nur die Punkte der Teile, die gerade fliegen. Ein Gartenhaus (139 Teile) ist nach rund 80 ms bereit und läuft 28 Sekunden.
 
