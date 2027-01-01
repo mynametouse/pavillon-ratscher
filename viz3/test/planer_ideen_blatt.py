@@ -27,7 +27,8 @@ def bringe(pg, N):
     """several pictures at once into the window"""
     L = [[n + '.webp', base64.b64encode(open(os.path.join(HIER, '..', 'planer', 'beispiele', 'bilder', n + '.webp'), 'rb').read()).decode()] for n in N]
     pg.evaluate("L => { const d = new DataTransfer(); for (const [n, b] of L) d.items.add(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], n, { type: 'image/webp' })); document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }", L)
-    pg.wait_for_function("n => IDEEN.U.seite === 'brett' && document.querySelectorAll('#gpideen .gp-id-samm li').length === n", arg=len(N))
+    # (they are tiles until somebody asks for something out of all of them)
+    pg.wait_for_selector('#gpideen [data-id=ausallen]'); pg.evaluate("document.querySelector('#gpideen [data-id=ausallen]').click()"); pg.wait_for_function("n => IDEEN.U.seite === 'brett' && document.querySelectorAll('#gpideen .gp-id-samm li').length === n", arg=len(N))
 text = lambda pg: pg.inner_text('#gpideen')
 bild = lambda pg, n: lib.page_shot(pg, OUT, n)
 fremd = lambda: [u for u in NETZ if not re.match(rf'(https?://localhost:{port}|data:|blob:)', u)]

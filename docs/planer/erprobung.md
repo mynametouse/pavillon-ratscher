@@ -19,6 +19,7 @@ Wer mitmacht, behält seinen Garten: Die siebte Aufgabe bietet ein Konto an, nie
 | Postausgang im Browser: nichts geht ohne Netz verloren, keine Koordinaten in Fehlerzeilen | `post.js` |
 | Dienst und Tabellen (legt der Dienst selbst an) | `dienst/dienst.js`, `schema.js`; Claude-Zugang `zugang.js`; Impressum in die Seiten `seiten.js` |
 | „Genau nachbauen“: Dinge aus Bildern baut Claude mit Falkos Schlüssel nach, gezählt und gedeckelt (`ideen-claude.md`) | `dienst/nachbau.js` |
+| Nachgebautes steht für alle in der Bibliothek, mit eigener Datenbank `gartendinge` (`ideen-regal.md`) | `dienst/dinge.js`, `bibliothek.js`, `dingbild.js` |
 | Auswertung | `auswertung.js`, Rechnung `rechnen.js` |
 | Zusammenbau der Website | `bauen.py <Ordner>` (331 MB, 2.500 Dateien), Vorschau `VORSCHAU=ja` |
 | Werkzeuge | `tools/erprobung/`: `server.mjs` (dasselbe hier am Rechner), `laufzeit.sh` (der Dienst in Cloudflares echter Laufzeit), `cloudflare.sh` (online stellen), `feedback.mjs` (Rückmeldungen für Claude), `aufgabe.md` (Text der täglichen Aufgabe), `ansturm.py` (Generalprobe), `beispiel.mjs` |

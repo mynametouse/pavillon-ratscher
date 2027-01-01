@@ -15,7 +15,7 @@ Alles liegt in `viz3/planer/erprobung/startseite/`, sie rührt an keine Datei de
 | Mappe | was gedruckt herauskommt |
 | Gut zu wissen | woher die Daten kommen, dass es Schätzungen sind, was man braucht, wo die Gärten bleiben |
 
-**Der Name** steht an einer einzigen Stelle: `name` in `marke.json`, dort steht auch die eigene Domain. Dieselbe Datei liest die Landingpage der Testphase (`landingpage.md`). „Gartenplaner“ ist der Arbeitstitel, unter dem die Seite online gehen darf (Falko, 1.1.2027, 13:19: „startseite darf online gehen aber spricht dich ab. nimm als namen einen arbeitstitel“).
+**Der Name** steht an einer einzigen Stelle: `name` in `marke.json`, dort steht auch die eigene Domain. Dieselbe Datei liest die Landingpage der Testphase (`landingpage.md`). Seit dem 1.1.2027, 21:48, heißt das Werkzeug **Plotanica** (Falkos Wahl; was geprüft ist und was noch fehlt: `landingpage.md`, „Der Name“). „Gartenplaner“ war der Arbeitstitel und bleibt das Wort für die Sache.
 
 ## Die Minute
 

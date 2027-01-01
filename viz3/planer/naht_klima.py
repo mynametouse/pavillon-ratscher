@@ -100,7 +100,6 @@ TEXT = {
          '    for (const p of STANDORTREGAL.liste(M.LAYERS.flatMap(l => db.list.filter(q => q.schicht === l)))) {\n        const layer = p.schicht,\n          F = M.finalSize(p),\n'),
         ("          text: [p.art, p.text].filter(Boolean).join(' – '),\n", "          text: [p.art, p.text, STANDORTREGAL.satz(p)].filter(Boolean).join(' – '),\n          zeichen: STANDORTREGAL.zeichen(p),\n"),
         ("    kopf: () => (GPLAN.ready ? '' : '<p class=\"gg-leise\">Die Pflanzen", "    klick: t => STANDORTREGAL.klick(t),\n    kopf: () => (GPLAN.ready ? STANDORTREGAL.kopf(() => GG.neu(), GG.bibliothek.gruppe) : '<p class=\"gg-leise\">Die Pflanzen"),
-        ("${e.steht ? '<i class=\"gg-da\">steht schon da</i>' : ''}", "${e.steht ? '<i class=\"gg-da\">steht schon da</i>' : e.zeichen || ''}"),
     ],
     'gplan/gplan_rules.js': [
         dazu("import { GPMODEL as M } from './gplan_model.js';\n", RECHT + ORT),

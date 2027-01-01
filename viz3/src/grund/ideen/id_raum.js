@@ -2,10 +2,10 @@
 // Somebody taps the grill in a picture and wants this grill, not one like it. A network says how far away every pixel is (Depth Anything V2 Small), and out of that come the whole outline
 // of the thing and its body (raum_*.js): on this device, beside the page (id_auge.js raum, koerper), no service is asked. What the picture does not show is added as such things are
 // (raum_art.js), and the window says so.
-//   await IDRAUM.gleich()                 may the network come without asking? 20 MB once: yes on a computer, or when it is here already; a telephone and whoever saves data is asked first
-//   IDRAUM.bereit(canvas, name)           gets a picture ready while one still looks for what to tap
+//   await IDRAUM.gleich()                 may the network come without asking? 20 MB once: yes on a computer, or when it is here already; on a telephone, and where data is saved, it is said first
 //   await IDRAUM.mache({ c, bild, punkte, maske, was, hoehe, M }, umriss)  → the body or null: none could be made; umriss(M): its whole outline, a few seconds earlier (as IDFORM.schneide);
 //                                         M: that outline, when somebody knows it already (IDAUGE.ganz)
+//   await IDRAUM.umriss({ c, bild, punkte, maske })  → that outline alone (id_ding.js ganzer), or null
 //   IDRAUM.seite(K)                       the side the picture shows, in degrees from its front
 //   IDRAUM.buehne(K)                      → a canvas on which it turns; a finger or the mouse turns it on
 //   await IDRAUM.stueck(K, { was, name, hoehe, farbe, url })  → what IDEIGEN.dazu keeps of it
@@ -28,9 +28,6 @@ export const IDRAUM = (() => {
     const spart = !!(navigator.connection && navigator.connection.saveData);
     return S.hier || !(FINGERWORT.nur() || spart);
   }
-  async function bereit(c, bild) {
-    if (await gleich()) IDAUGE.raum(c, bild);
-  }
   async function mache({ c, bild, punkte, maske, was, hoehe, M: schon }, umriss) {
     const t = performance.now(),
       U = await IDAUGE.raum(c, bild, punkte, maske);
@@ -49,6 +46,12 @@ export const IDRAUM = (() => {
     // (nor is what falls to pieces, four chairs in a row or a chair before a hedge: raum_heil.js)
     if (K.eins < 0.85) return null;
     return (S.K = { ...K, M, bild });
+  }
+
+  async function umriss({ c, bild, punkte, maske }) {
+    const U = await IDAUGE.raum(c, bild, punkte, maske);
+    if (U) S.hier = true;
+    return U && U.m ? IDFORM.schneide(U, null, c.width, c.height, 360) : null;
   }
 
   // from where the picture shows it, seen from its front, in degrees (the body was turned to stand square: raum_koerper.js dreh)
@@ -135,5 +138,5 @@ export const IDRAUM = (() => {
       dreiecke: [K.idx.length / 3, K.idx.length / 3],
     };
   }
-  return { S, gleich, bereit, mache, seite, buehne, stueck };
+  return { S, gleich, mache, umriss, seite, buehne, stueck };
 })();

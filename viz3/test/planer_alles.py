@@ -13,7 +13,7 @@ OBEN = "(() => { const h = [...document.querySelectorAll('#ggbib .gg-gr, #ggbib 
 AN = "GG.werkzeugAn('%s')"
 # what is true at each stop
 DA = {
-    'haus': "GG.sel && GG.sel.art === 'heute' && document.querySelectorAll('#ggeig [data-hw=wandfarbe]').length > 5 && !GGANSICHT.fliegt", 'heute': FACH % 'Heute', 'gaerten': FACH % 'Gärten', 'wuensche': "!!document.querySelector('.entw') && document.querySelector('.entw').getClientRects().length > 0", 'ideen': "IDEEN.an && !!document.querySelector('#gpideen .gp-id-wege li')", 'bildsuche': "IDEEN.an && !!document.querySelector('#gpideen [data-id=quelle][data-w=suche]')", 'nachbauen': "IDEEN.an && !!document.querySelector('#gpideen .gp-id-wege li')", 'ecken': FACH % 'Ecken',
+    'haus': "GG.sel && GG.sel.art === 'heute' && document.querySelectorAll('#ggeig [data-hw=wandfarbe]').length > 5 && !GGANSICHT.fliegt", 'heute': FACH % 'Heute', 'gaerten': FACH % 'Gärten', 'wuensche': "!!document.querySelector('.entw') && document.querySelector('.entw').getClientRects().length > 0", 'ideen': "IDEEN.an && !!document.querySelector('#gpideen [data-id=quelle][data-w=pinterest]')", 'bildsuche': "IDEEN.an && !!document.querySelector('#gpideen [data-fsuche]')", 'nachbauen': "IDEEN.an && !!document.querySelector('#gpideen [data-id=waehle]')", 'ecken': FACH % 'Ecken',
     'wege': FACH % 'Wege' + ' && ' + OBEN % 'WEGE UND PLÄTZE', 'stufen': FACH % 'Wege' + ' && ' + OBEN % 'WEGE UND PLÄTZE', 'boden': FACH % 'Wege' + ' && ' + OBEN % 'BODEN FORMEN', 'hangbach': FACH % 'Wege' + ' && ' + OBEN % 'TEICH UND BACH', 'bauten': FACH % 'Bauten', 'pflanzen': FACH % 'Pflanzen', 'moebel': FACH % 'Dinge',
     'familie': FACH % 'Dinge' + ' && ' + OBEN % 'SPIEL UND SPASS', 'kindersicher': "document.querySelector('#ggbib input').value === 'ungiftig' && document.querySelectorAll('#ggbib .gg-card').length > 3",
     'suchen': "document.querySelector('#ggbib input').value.length > 3 && document.querySelectorAll('#ggbib .gg-card').length > 0",
@@ -24,7 +24,7 @@ DA = {
 }
 ALLE = len(DA) + 7 # (seven begin on the map or on the shelf, in a garden of one’s own)
 # words of buttons that come only after the click the sentence asks for
-SPAETER = {'gaerten': ['Warum so?'], 'gaeste': ['Gleich auswerten'], 'wuensche': ['In den Garten legen'], 'ideen': ['In meinen Garten'], 'bildsuche': ['In meinen Garten'], 'nachbauen': ['Mit meiner KI nachbauen'], 'tempo': ['Ergebnis kopieren'], 'kindersicher': ['ungiftig', 'giftig'], 'abstecken': ['Abstecken'], 'grundblatt': ['Das Grundstück']} # (these two stand in the field itself)
+SPAETER = {'gaerten': ['Warum so?'], 'gaeste': ['Gleich auswerten'], 'wuensche': ['In den Garten legen'], 'bildsuche': ['Schnell aus dem Foto'], 'nachbauen': ['Mit meiner KI nachbauen'], 'tempo': ['Ergebnis kopieren'], 'kindersicher': ['ungiftig', 'giftig'], 'abstecken': ['Abstecken'], 'grundblatt': ['Das Grundstück']} # (these two stand in the field itself)
 STAND = """() => { const b = document.querySelector('#gpalles .ga-weiter'), r = b.getBoundingClientRect(), o = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), t = document.querySelector('#gpalles p').innerText;
   const sicht = e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
   const text = [...document.querySelectorAll('body *')].filter(e => !e.closest('#gpalles,script,style') && sicht(e) && !e.children.length).map(e => e.textContent).join('\\n') + [...document.querySelectorAll('button,a,summary,h4')].filter(e => !e.closest('#gpalles') && sicht(e)).map(e => e.innerText).join('\\n');

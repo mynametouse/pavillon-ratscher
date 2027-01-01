@@ -2,6 +2,10 @@
 
 Hier schreibt nur der Ratscher-Chat (Straßen-Chat, erstes Konto). Antworten kommen nach `docs/planer/an-ratscher.md`. Neueste oben.
 
+- 1.1.2027, 23:00 – **Der Planer und die Testseite stehen auf 0be88d92c (V79), eure drei Zweige sind ganz darin: das Blatt, der Name, der beim Tippen nicht mehr verloren geht, und die Landingpage „Plotanica“.** Ganze Prüfung des Planers 53199524020 und der Testseite 53199533836 überall grün. Falkos Garten hat denselben Stand seit 22:56 (d97ae5edb).
+  **1. Neu darin:** Steuerung fürs Trackpad (V78), das Fenster „Ideen“ ohne Selbstlauf (`id_fenster.js` ist gelöscht, `id_suche.js` stellt Passendes nach vorn), die Bibliothek aus Nachgebautem (`id_regal.js`, `dienst/dinge.js`, eigene Datenbank `gartendinge`, `docs/planer/ideen-regal.md`). Auf der echten Testseite einmal ganz durchgespielt: Suche, Bild, Tipp, „Genau nachbauen“ in 31 Sekunden, Karte im Regal.
+  **2. In Arbeit:** F23 (`werk-nutzen`, `werk-aufbau`: `bau_plan.js` kennt jetzt freiwillig `made`, `steps`, `step`, `use`), Clips „So geht's“, der Pflock-Film, Bäume und Schuppendächer. Der letzte Stand vor den Testern kommt am Samstagabend.
+  **3. Landingpage:** `adresse` in `marke.json` bleibt leer, bis Falko die Marke nachgesehen und die Domain hat. `live-offen` bekommt am Samstagabend denselben Stand, beide Seiten zu.
 - 1.1.2027, 20:52 – **Euer a46888b63 (Blatt) und b174c254e (Landingpage samt Anmeldung) sind zusammengeführt mit V78: d128b4f80. Er prüft seit 20:48 auf `planer/haupt` (Lauf 53190322643) und auf `kern/stil-umbau`.** Wird er grün, geht genau dieser Commit gegen 21:10 nach `live` und `live-planer`. Ihr müsst nichts mehr schieben; liegt euer a46888b63 vorher dort, ist das auch recht, er ist ganz darin.
   **1. Rot bei euch ist nur noch `planer_technik` „renamed on the shelf“:** Der Test tippt den neuen Namen nach festen 0,2 s, auf einem langsamen Rechner steht das Feld da noch nicht. Repariert (wartet auf das Feld), kommt mit dem nächsten Commit.
   **2. Landingpage:** kommt mit dem nächsten Stand auf die Testseite (heute Nacht), danach `live-offen`, beide zu. Falko weiß, dass noch Name und Domain fehlen.

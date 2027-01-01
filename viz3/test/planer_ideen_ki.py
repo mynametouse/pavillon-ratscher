@@ -8,7 +8,7 @@ import sys, os, re, json, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]; HIER = os.path.dirname(os.path.abspath(__file__)); TEILE = lib.parts(['laptop', 'nein', 'handy']); OUT = lib.out('planer_ideen_ki'); ck = lib.Checks('planer_ideen_ki'); errs = []; NETZ = []; DURCH = []
-BILD = open(os.path.join(HIER, '..', 'planer', 'beispiele', 'bilder', 'ecke-abendbank-tag.webp'), 'rb').read(); BANK = (.5, .6) # (where the bench is, as the window crops it)
+BILD = open(os.path.join(HIER, '..', 'planer', 'beispiele', 'bilder', 'ecke-abendbank-tag.webp'), 'rb').read(); BANK = (.5, .6) # (where the bench is in it)
 def antwort(n):
     with open(os.path.join(HIER, '..', 'extra', 'planer-ideen-ki', 'antworten', n + '.json'), encoding='utf8') as f: return f.read()
 
@@ -23,7 +23,7 @@ def seite(b, w=1280, h=720, sprache='', darf=True, vorher='', **kw):
 def ding(pg):
     """the picture into the window and a tap on the bench"""
     pg.evaluate("b => { const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], 'bild.webp', { type: 'image/webp' })); document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }", base64.b64encode(BILD).decode())
-    pg.wait_for_function("IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!document.querySelector('#gpideen .gp-id-bild canvas.b')"); DURCH.extend(pg.evaluate(HINDURCH)); r = pg.evaluate("(r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideen .gp-id-bild').getBoundingClientRect())"); (pg.touchscreen.tap if finger(pg) else pg.mouse.click)(r[0] + r[2] * BANK[0], r[1] + r[3] * BANK[1])
+    pg.wait_for_function("IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!document.querySelector('#gpideengross canvas.b')"); DURCH.extend(pg.evaluate(HINDURCH)); r = pg.evaluate("(r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideengross canvas.b').getBoundingClientRect())"); (pg.touchscreen.tap if finger(pg) else pg.mouse.click)(r[0] + r[2] * BANK[0], r[1] + r[3] * BANK[1])
     pg.wait_for_function("!IDEEN.ding.S.laeuft && !!IDEEN.ding.S.M"); pg.wait_for_selector('#gpideen [data-id=kiauf]')
 finger = lambda pg: pg.evaluate("matchMedia('(pointer: coarse)').matches")
 text = lambda pg: pg.inner_text('#gpideen')
@@ -31,8 +31,8 @@ bild = lambda pg, n: lib.page_shot(pg, OUT, n)
 fremd = lambda: [u for u in NETZ if not re.match(rf'(https?://localhost:{port}|data:|blob:)', u)]
 STEHT = "GBAU.state.items.flatMap(i => (i.o && i.o.moebel) || []).map(m => m.d)"
 ABLAGE = """async () => { const q = {}; for (const i of await navigator.clipboard.read()) for (const t of i.types) q[t] = t.startsWith('text') ? await (await i.getType(t)).text() : await new Promise(async ja => { const r = new FileReader(); r.onload = () => ja(r.result.split(',')[1]); r.readAsDataURL(await i.getType(t)); }); return q; }"""
-# what of the garden answers when one taps the picture in the window, at 25 places (the press alone: the window itself waits for the click)
-HINDURCH = """async () => { const c = document.querySelector('#gpideen .gp-id-bild canvas.b'), r = c.getBoundingClientRect(), aus = []; GG.waehle(null);
+# what of the garden answers when one taps the picture over it, at 25 places (the press alone: the picture itself waits for the click)
+HINDURCH = """async () => { const c = document.querySelector('#gpideengross canvas.b'), r = c.getBoundingClientRect(), aus = []; GG.waehle(null);
   for (let i = 0; i < 25; i++) { for (const k of ['pointerdown', 'pointerup']) c.dispatchEvent(new PointerEvent(k, { bubbles: true, cancelable: true, composed: true, button: 0, pointerId: 1, isPrimary: true, clientX: r.x + r.width * (.1 + .2 * (i % 5)), clientY: r.y + r.height * (.1 + .2 * Math.floor(i / 5)) }));
     await new Promise(q => setTimeout(q, 0)); if (GG.sel) { aus.push(GG.sel.art + ' ' + GG.sel.id); GG.waehle(null); } } return aus; }"""
 # what the picture shows: its size, how grey it is at its edge and how strong its colours are where the bench stands
@@ -47,8 +47,9 @@ ROH = antwort('strandkorb'); KORB = json.loads(ROH)['name']; WAGEN = antwort('sc
 with lib.browser() as b:
     if 'laptop' in TEILE:
         NETZ.clear(); pg = seite(b); ding(pg); bild(pg, '1-knopf'); ck('a tapped thing offers it, in one button', 'Mit meiner KI nachbauen' in text(pg), text(pg)); leg(pg, 'vorher')
-        pg.click('#gpideen [data-id=kiauf]'); pg.wait_for_selector('#gpideen [data-id=kikopie][aria-busy=false]'); pg.wait_for_timeout(700); t = text(pg); bild(pg, '2-schritte')
-        ck('three short steps, and who sees the picture', all(w in t for w in ('Bild und Auftrag kopieren', 'ChatGPT', 'Claude', 'Gemini', 'Antwort einfügen', 'sieht nur der Chat')), t); ck('opening it does nothing to the clipboard, and nothing leaves the page', pg.evaluate('navigator.clipboard.readText()') == 'vorher' and not fremd(), fremd()[:3])
+        pg.evaluate('window.M0 = IDEEN.ding.S.M; 0'); pg.wait_for_timeout(1500); ck('until then the piece stays as it was cut out', pg.evaluate("IDEEN.ding.S.M === window.M0 && !IDEEN.ding.S.raum"))
+        pg.click('#gpideen [data-id=kiauf]'); pg.wait_for_function('IDEEN.ding.S.M !== window.M0 || !!(IDEEN.ding.S.maske && IDEEN.ding.S.maske.ganz)'); pg.wait_for_selector('#gpideen [data-id=kikopie][aria-busy=false]'); pg.wait_for_timeout(700); t = text(pg); bild(pg, '2-schritte')
+        ck('whoever takes this way sends the whole bench: cut out whole at once, or better now, out of the depth of the picture. Nothing is built for that', pg.evaluate("(q => (IDEEN.ding.S.maske.ganz ? q(IDEEN.ding.S.M) > .25 : q(IDEEN.ding.S.M) > 1.15 * q(window.M0)) && !IDEEN.ding.S.raum && !IDEEN.ding.S.B)(M => M.y1 - M.y0)"), pg.evaluate("[window.M0, IDEEN.ding.S.M].map(M => [M.x0, M.y0, M.x1, M.y1])")); ck('three short steps, and who sees the picture', all(w in t for w in ('Bild und Auftrag kopieren', 'ChatGPT', 'Claude', 'Gemini', 'Antwort einfügen', 'sieht nur der Chat')), t); ck('opening it does nothing to the clipboard, and nothing leaves the page', pg.evaluate('navigator.clipboard.readText()') == 'vorher' and not fremd(), fremd()[:3])
         ck('the chats open beside the planner and learn nothing of it', pg.evaluate("[...document.querySelectorAll('.gp-id-ki a')].map(a => a.target === '_blank' && /noreferrer/.test(a.rel) && new URL(a.href).protocol === 'https:' && !new URL(a.href).search)") == [True] * 3)
         # (a few seconds after the tap the depth of the picture cuts better: the picture follows; and where it is a small piece, the whole photograph stands beside it)
         KLEIN = "(() => { const i = document.querySelector('#gpideen .gp-id-ki .b img'); return i && i.complete ? [i.src, i.naturalWidth / i.naturalHeight] : ['', 0]; })()"; erst = pg.evaluate(KLEIN)

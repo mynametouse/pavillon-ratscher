@@ -1,0 +1,4 @@
+# werk-dinge (Falko, 1.1.2027, 19:22): Nachgebautes steht für alle in der Bibliothek, mit eigener Datenbank (docs/planer/ideen-regal.md); zusammen mit V78 und werk-bilder
+# Zweite Runde. Die erste (53191516680) war grün in planer_ideen_regal:regal, :hinauf, :stumm, :handy, planer_ideen_claude:tuer, planer_ideen_ki:laptop, planer_ideen:bau, natur_bildidee:ecke,raum,foto,
+# natur_bildidee:link, natur_ordnung, v27_menue; rot war nur eine neue Frage in natur_bildidee:tuer, die zu streng gestellt war
+natur_bildidee:tuer
