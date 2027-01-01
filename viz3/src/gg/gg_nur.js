@@ -145,9 +145,8 @@ export const GGNUR = (() => {
     if (Z.weg && !Z.t) Z.t = setTimeout(() => weg(''), ms);
   }
   const kam = () => [P.az, P.el, P.r, P.tgt[0], P.tgt[1], P.tx, P.ty, P.th, P.yaw, P.pitch].map(v => +v || 0);
-  // over the garden itself (the picture, the handles in it) – not over a window or the quick bar
-  const imBild = e =>
-    !!(e.target && stage.contains(e.target) && !(e.target.closest && e.target.closest('.gg-griff-schnell')));
+  // over the garden itself (the picture, the handles in it) – not over a window
+  const imBild = e => !!(e.target && stage.contains(e.target));
   const O = { capture: true, passive: true };
   window.addEventListener(
     'pointerdown',

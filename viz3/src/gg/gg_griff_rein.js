@@ -1,5 +1,5 @@
 // ===================== feat/garten-griff 1: the maths of touching things in the garden mode – pure (GGGRIFFREIN) =====================
-// What gg/gg_geist.js, gg_griff.js and gg_schnell.js calculate without the 3D scene or the page, so that it runs in node
+// What gg/gg_geist.js and gg_griff.js calculate without the 3D scene or the page, so that it runs in node
 // (viz3/test/unit/garten_griff.test.mjs): where a ray meets the ground, where the preview stands on foot and how it is turned, what the
 // adviser says about one candidate at one place, staking out lines and areas, what a ray picks, the quick bar's list, and how shapes on
 // the ground are drawn into the picture. Site coordinates: metres, x east, y north, z up; az = compass direction of a thing's local x
@@ -486,40 +486,6 @@ export const GGGRIFFREIN = (() => {
       return [x + Math.sin(a) * r, y + Math.cos(a) * r];
     });
 
-  // ---------------- the quick bar ----------------
-  // entries { a: art, i: id, t: when used (a counter) }. A thing used again keeps its place (the keys 1–8 stay what they were); a new
-  // one comes first and pushes the others on; when the bar is full the one not used for the longest time goes.
-  function schnellNimm(l, a, i, n = 8) {
-    const t = l.reduce((m, e) => Math.max(m, e.t || 0), 0) + 1,
-      hit = l.find(e => e.a === a && e.i === i);
-    if (hit) return l.map(e => (e === hit ? { a, i, t } : e));
-    const out = [{ a, i, t }, ...l];
-    while (out.length > n) {
-      let k = 1;
-      for (let j = 2; j < out.length; j++) if ((out[j].t || 0) < (out[k].t || 0)) k = j;
-      out.splice(k, 1);
-    }
-    return out;
-  }
-  // the saved bar: { v: 1, l: [{ a: 'bau' | 'pflanze', i: id, t: number }] }, at most 8
-  const schnellOk = v =>
-    v === null ||
-    (!!v &&
-      typeof v === 'object' &&
-      v.v === 1 &&
-      Array.isArray(v.l) &&
-      v.l.length <= 8 &&
-      v.l.every(
-        e =>
-          !!e &&
-          typeof e === 'object' &&
-          (e.a === 'bau' || e.a === 'pflanze') &&
-          typeof e.i === 'string' &&
-          e.i.length > 0 &&
-          e.i.length < 80 &&
-          Number.isFinite(e.t)
-      ));
-
   // ---------------- into the picture ----------------
   // a point of the site in the scene's axes
   const szene = (x, y, z) => [x, z, -y];
@@ -557,6 +523,79 @@ export const GGGRIFFREIN = (() => {
   function punkt(p, V, Pm, W, H) {
     const r = insBild([p], V, Pm, W, H, { nah: 0.05, zu: false });
     return r.length ? r[0] : null;
+  }
+  // ---------------- a large one: where its cross lies ----------------
+  // P: a polygon in the picture, R: [left, right, top, bottom] of what is free of it → { anteil: how much of the free picture it takes up, x, y: the place in it that lies farthest from its edge } or null
+  function mitteIm(P, R) {
+    const schneide = (Q, innen, mit) => {
+        const aus = [];
+        Q.forEach((b, i) => {
+          const a = Q[(i + Q.length - 1) % Q.length],
+            ia = innen(a),
+            ib = innen(b);
+          if (ia !== ib) aus.push(mit(a, b));
+          if (ib) aus.push(b);
+        });
+        return aus;
+      },
+      bei = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k],
+      [l, r, t, b] = R;
+    if (!(r - l > 40) || !(b - t > 40)) return null;
+    let Q = P;
+    Q = schneide(Q, p => p[0] >= l, (p, q) => bei(p, q, (l - p[0]) / (q[0] - p[0]))); // prettier-ignore
+    Q = schneide(Q, p => p[0] <= r, (p, q) => bei(p, q, (r - p[0]) / (q[0] - p[0]))); // prettier-ignore
+    Q = schneide(Q, p => p[1] >= t, (p, q) => bei(p, q, (t - p[1]) / (q[1] - p[1]))); // prettier-ignore
+    Q = schneide(Q, p => p[1] <= b, (p, q) => bei(p, q, (b - p[1]) / (q[1] - p[1]))); // prettier-ignore
+    if (Q.length < 3) return null;
+    let f = 0;
+    Q.forEach((q, i) => {
+      const p = Q[(i + 1) % Q.length];
+      f += q[0] * p[1] - p[0] * q[1];
+    });
+    const X = Q.map(q => q[0]),
+      Y = Q.map(q => q[1]),
+      x0 = Math.min(...X),
+      y0 = Math.min(...Y),
+      w = Math.max(...X) - x0,
+      h = Math.max(...Y) - y0,
+      N = 14;
+    let best = null;
+    for (let i = 1; i < N; i++)
+      for (let k = 1; k < N; k++) {
+        const x = x0 + (w * i) / N,
+          y = y0 + (h * k) / N;
+        let drin = false,
+          d = 1e9;
+        for (let n = 0; n < Q.length; n++) {
+          const [ax, ay] = Q[n],
+            [bx, by] = Q[(n + 1) % Q.length],
+            L = (bx - ax) ** 2 + (by - ay) ** 2 || 1,
+            u = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L));
+          d = Math.min(d, Math.hypot(x - ax - (bx - ax) * u, y - ay - (by - ay) * u));
+          if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) drin = !drin;
+        }
+        // (two places as good as each other: the one nearer the middle, so that it does not jump about while the view turns)
+        const g = d - 0.05 * Math.hypot(x - x0 - w / 2, y - y0 - h / 2);
+        if (drin && (!best || g > best.g)) best = { g, x, y };
+      }
+    return best && { anteil: Math.abs(f / 2) / ((r - l) * (b - t)), x: best.x, y: best.y };
+  }
+  // the convex hull of points in the picture
+  function huelle(P) {
+    const S = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]),
+      halb = L => {
+        const H = [];
+        for (const p of L) {
+          while (H.length > 1) {
+            const [a, b] = H.slice(-2);
+            if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
+            H.pop();
+          }
+          H.push(p);
+        }
+        return H.slice(0, -1);
+      };
+    return S.length < 3 ? S : halb(S).concat(halb(S.reverse()));
   }
   const pfad = (P2, closed = true) =>
     P2.length < 2 ? '' : 'M' + P2.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('L') + (closed ? 'Z' : '');
@@ -600,10 +639,10 @@ export const GGGRIFFREIN = (() => {
     strahlKrone,
     kandidaten,
     amKlick,
+    mitteIm,
+    huelle,
     ring,
     kreis,
-    schnellNimm,
-    schnellOk,
     szene,
     insBild,
     punkt,

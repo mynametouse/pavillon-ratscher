@@ -630,7 +630,6 @@ gg/gg_zufuss_rein.js        # V65 moving things while one stands in the garden: 
 gg/gg_geist.js              # feat/garten-griff the translucent preview of a catalogue thing, a group or a plant, its outline and label over the picture (GGGEIST)
 gg/gg_griff.js              # feat/garten-griff on foot: the preview at the crosshair, wheel, click, Q, Alt, E takes up; Vogelblick: setting, choosing, dragging, the ring; staking out (GGGRIFF)
 gg/gg_schild.js             # v25-menue a name for what one points at while the menus are away (GGSCHILD)
-gg/gg_schnell.js            # feat/garten-griff the quick bar: eight things at hand on foot and in the Vogelblick, keys 1–8, kept through SAVE (GGSCHNELL)
 # feat/garten-modelle: the things of the garden mode's library – furniture and small things, free models (CC0) and built ones
 # natur-aussen: the things for outside of 22.12.2026, each kind in a file of its own (pure; gathered by gg/gg_dinge_daten.js)
 gg/gg_dinge_hilf.js         # natur-aussen what they are made with: grown posts, split logs, broken stones, cushions, thrown cloths – pure (GGHILF)

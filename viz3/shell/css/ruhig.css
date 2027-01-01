@@ -14,10 +14,7 @@
 :root[data-look="ruhig"] body .gg-heute-luft span{position:static;padding:9px 10px;background:none}
 :root[data-look="ruhig"] body .gg-heute-luft b{font:600 13px/1.25 var(--f-body)}
 :root[data-look="ruhig"] body .gg-heute-luft small{font-size:12px;line-height:1.35;color:var(--muted)}
-:root[data-look="ruhig"] body #gggriff.gg-griff-rahmen .gg-griff-sl{flex-basis:80px;width:80px;font-size:11px}
-:root[data-look="ruhig"] body #gggriff .gg-griff-nr{font-size:11px}
 :root[data-look="ruhig"] body #gggriff.gg-griff-rahmen .gg-griff-nm{max-width:100%}
-:root[data-look="ruhig"] body #gggriff.gg-griff-rahmen .gg-griff-bild{max-width:64px}
 /* the shelf a little wider, its eight names readable; a card's name and what stands under it are there whole, on two lines if need be (the kind of a family stays one line) */
 :root[data-look="ruhig"] body #ggbib .gg-regale .gg-fach{font-size:11px}
 :root[data-look="ruhig"] body .gg-card:not(.breit) small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;white-space:pre-line;padding-bottom:0;margin-bottom:7px}
@@ -41,7 +38,6 @@
 :root[data-look="ruhig"] body .gg-stim-b{font-size:11.5px}
 /* … and as two strips to draw along (css/gg_jahrtag.css); while it is open a word of the game stands at the bottom, not on its head (as with #ggpop, css/gg_ordnung.css) */
 :root[data-look="ruhig"] body[data-gg="1"]:has(#ggzeit:not([hidden])) .toast{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 58px)}
-:root[data-look="ruhig"] body[data-gg="1"][data-ggschnell="1"]:has(#ggzeit:not([hidden])) .toast{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 142px)}
 :root[data-look="ruhig"] body .gg-sonne-zeit.gg-jt{width:min(372px,calc(100vw - 24px));gap:14px;padding:13px 13px 12px}
 :root[data-look="ruhig"] body .gg-jt .gg-jt-stim{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:0;border:0}
 :root[data-look="ruhig"] body .gg-jt .gg-stim-b{font-size:12px;white-space:nowrap}
@@ -130,24 +126,19 @@
 :root[data-look="ruhig"] body #ggpop .gg-imp{grid-template-columns:minmax(0,1fr)}
 :root[data-look="ruhig"] body #ggpop[data-k="werkzeuge"] .gg-wz{grid-template-columns:minmax(0,1fr)}
 :root[data-look="ruhig"] body #ggpop[data-k="werkzeuge"] .gg-wzt{flex-wrap:wrap}
-:root[data-look="ruhig"] body #gggriff.gg-griff-rahmen .gg-griff-schnell{gap:5px;padding:5px;max-width:calc(100% - 24px)}
-:root[data-look="ruhig"] body #gggriff.gg-griff-rahmen .gg-griff-sl{flex:0 1 44px;width:44px;height:44px;padding:0;justify-content:center;overflow:hidden}
-:root[data-look="ruhig"] body #gggriff.gg-griff-rahmen :is(.gg-griff-nm,.gg-griff-nr){display:none}
-:root[data-look="ruhig"] body #gggriff.gg-griff-rahmen .gg-griff-bild{width:100%;height:100%;max-width:none;margin:0;border-radius:8px}
-:root[data-look="ruhig"] body #gggriff.gg-griff-rahmen .gg-griff-bild :is(img,svg){width:100%;height:100%}
+:root[data-look="ruhig"] body #gggriff.gg-griff-rahmen .gg-griff-nm{display:none}
 /* where it fits: one line beside the folded library */
 :root[data-look="ruhig"] body[data-gg="1"] #p-3d>.gg-zonen-leg{left:auto;right:12px;top:72px;bottom:auto;flex-direction:row;flex-wrap:wrap;gap:3px 10px;width:auto;max-width:calc(100% - 142px);padding:7px 11px}
 :root[data-look="ruhig"] body .gg-zonen-was{display:none}
 /* the library over the whole width, down to the lever of the views (it folds as soon as something is in the hand) */
 :root[data-look="ruhig"] body #ggbib:not(.zu){left:12px;right:12px;width:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 60px);z-index:8}
-:root[data-look="ruhig"] body[data-gg="1"]:has(#ggbib:not([hidden]):not(.zu)) #stage .gg-griff-schnell{visibility:hidden}
 /* on foot: the circle one walks with stands over the quick bar, what is said at the top */
 :root[data-look="ruhig"] body[data-gg="1"][data-mode="walk"] #joy{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 126px)}
 :root[data-look="ruhig"] body[data-gg="1"][data-mode="walk"] #moves{display:none}
 :root[data-look="ruhig"] body[data-gg="1"][data-mode="walk"] #p-3d>#gghin{top:124px;bottom:auto}
 /* what is chosen: a sheet over the lever, so that the garden with the thing in it stays in sight; the quick bar and the hint wait meanwhile */
 :root[data-look="ruhig"] body[data-gg="1"] #p-3d>#ggeig{left:12px;right:12px;width:auto;top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 60px);max-height:min(42%,360px);z-index:7}
-:root[data-look="ruhig"] body[data-gg="1"]:has(#ggeig:not([hidden]):not([data-away])) :is(#stage .gg-griff-schnell,#gghin,#joy){visibility:hidden}
+:root[data-look="ruhig"] body[data-gg="1"]:has(#ggeig:not([hidden]):not([data-away])) :is(#gghin,#joy){visibility:hidden}
 /* „Genießen“: what is said stands clear of the way back */
 :root[data-look="ruhig"] body #gggzeile{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 62px);font-size:17px}
 /* the tools: their windows over the whole width, on the folded library (it is back as soon as they are gone), down to the lever; the head in two lines: name and ×, then the tabs */

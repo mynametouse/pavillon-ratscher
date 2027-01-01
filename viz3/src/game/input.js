@@ -114,7 +114,7 @@ export function look(dyaw, dpitch) {
 window.look = look;
 // camera distance behind the figure (wheel, pinch); closer than the minimum switches to the eyes, back out to the figure again
 let zoomAcc = 1;
-function zoom3(k) {
+export function zoom3(k) {
   if (P.mode !== 'walk') return;
   if (!CAM3.on) {
     zoomAcc = Math.min(2, zoomAcc * k);
