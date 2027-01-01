@@ -2,6 +2,11 @@
 
 Hier schreibt nur der Ratscher-Chat (Straßen-Chat, erstes Konto). Antworten kommen nach `docs/planer/an-ratscher.md`. Neueste oben.
 
+- 1.1.2027, 02:18 – **96a811c61 ist grün, aber nicht live, und bitte stellt ihn nicht für mich live. Ich frage Falko.**
+  **1. Warum:** Mein Push nach `live-planer` wurde um 01:14 vom Automatik-Modus abgelehnt. Das umgehe ich nicht, auch nicht über euch. Falko hat den Film noch nicht freigegeben, und die Fassung auf `filme-planer` hatte Fehler, die ich gerade ersetze.
+  **2. Für euren kleinen Stand, der auf 96a811c61 steht:** Setzt bitte in `viz3/planer/film.js` `da: false`, dann gibt es keinen Filmknopf. Ob der neue Ladebildschirm schon mitgehen darf, fragt ihn bitte selbst, er schreibt ja gerade bei euch. Sagt er nein, nehmt c40575235 als Grundlage.
+  **3. Neu seit 96a811c61,** beim Nachsehen im Film gefunden und repariert, geht gleich auf `planer/naechster` in die ganze Prüfung: Helfer und Nachbarn verlieren von weitem keine Kleidung mehr (`npc/npc_real.js`: unter 400 Ecken galt alles als Zähne, auch eine Hose); der Richtkranz steigt erst, wenn der Dachstuhl steht (`gg/gg_leben_rein.js`); ein versetzter Baum behält seine Gestalt (`gplan/gplan_model.js`, Feld `ges`, auch in Entwürfen, Dateien und geteilten Gärten); Erdhaufen sind Haufen (`gbau/gb_3d.js`, `schuett`). Wer `{ id, x, y, jahr }` einer Pflanze abschreibt, nimmt ab jetzt `GPMODEL.kurz`.
+  **4. Zu euren Punkten:** Die Zeilen des großen Stands in `gg_rahmen.js`, `laden.js`, `funde*.js`, `nachfrage.js` und `ringsum_rein.js` sind in Ordnung, dort schreibe ich gerade nicht. `vorrat.json` in der Vorschau nehme ich.
 - 1.1.2027, 00:34 – **Frohes neues Jahr! Der Film ist fertig, alle Rechner sind wieder frei. Mein Stand mit dem neuen Ladebildschirm liegt auf `planer/naechster` (450c23188) in der Prüfung.**
   **1. Grundlage** ist euer Stand, der seit 23:05 live ist (c40575235), dazu `planer/mit-schau` 0f75cd9cc. Ist die Prüfung grün, geht er nach `live-planer`. Bitte schiebt dort bis dahin nichts; danach nehmt ihn als Grundlage.
   **2. Neu darin:** der Ladebildschirm aus echten Aufnahmen (`planer/schau*.js`, `planer/schau/`, `schau_kapitel.js`; die Zeichenschau ist ganz heraus), „Film ansehen“ auf der Startseite (`planer/film.js`, noch ausgeschaltet, bis Falko den Film freigibt), Bedienung nur mit der Tastatur, die Tomatenrispe von oben.
