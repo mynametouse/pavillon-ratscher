@@ -5,6 +5,7 @@
 //   PASSEND.huetten([haus …]) → the same houses; those that are towers only because a tree stands over them get the height of a hut or of one storey
 //   PASSEND.nebenbei(funktion, area) → does it stand beside a house?     PASSEND.kasten(outline) → { breite: the short side of the smallest box around it, az: where its long side points }
 //   PASSEND.strecke(outline, x, y, [a, b]) → how far the outline reaches from a point along a direction (length 1): [back (below 0), on], the piece it lies in or the nearest one; null: none
+//   PASSEND.offen({ umriss, loecher }) → outlines without courts that together are the same     PASSEND.wandAnWand(outline, outline) → do the two stand wall to wall?
 //   PASSEND.aufBoden(haus, hoehe) → the same house, its heights counted from the ground in its middle instead of the lowest ground along its walls
 //   PASSEND.amHang(mauer, hoehe) → a wall that holds a slope, no higher than the ground it holds; any other wall as it was
 //   PASSEND.amWasser(mauer, waters) → a wall around a basin, as high as its rim is; any other as it was
@@ -39,6 +40,9 @@ export const PASSEND = (() => {
     });
     return { breite: best[1], az: (Math.round((best[2] * 1800) / Math.PI + 3600) % 1800) / 10 };
   }
+
+  const wandAnWand = (P, Q) =>
+    [[P, Q], [Q, P]].some(([A, B]) => A.some(p => Math.abs(GBFORM.abstand(B, p[0], p[1])) < 0.5)); // prettier-ignore
 
   function strecke(P, x, y, [a, b]) {
     const T = [];
@@ -263,5 +267,5 @@ export const PASSEND = (() => {
     });
   }
 
-  return { haus, huetten, nebenbei, kasten, strecke, hang, aufBoden, amHang, amWasser, gefasst };
+  return { haus, huetten, nebenbei, kasten, strecke, offen, wandAnWand, hang, aufBoden, amHang, amWasser, gefasst };
 })();

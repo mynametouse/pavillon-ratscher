@@ -1,12 +1,16 @@
 // The true roofs come anew each time a garden is opened and are never kept (src/grund/daten/frisch.js), against the made-up services of daten/muster.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { GRUND } from '../../src/grund/grund_schema.js';
 import { GRUNDGEO } from '../../src/grund/grund_geo.js';
 import { DATEN } from '../../src/grund/daten/daten.js';
 import { DACHLICHT } from '../../src/grund/daten/dachlicht.js';
 import { FRISCH } from '../../src/grund/daten/frisch.js';
+import { VORAB } from '../../src/grund/daten/frisch_vorab.js';
 import { MUSTER } from '../../src/grund/daten/muster.js';
+import { STUECK } from '../../src/grund/daten/stueck.js';
 import { FUNDEREIN } from '../../src/grund/baeume/funde_rein.js';
 import { FOTO } from './planer_daten_foto.mjs';
 
@@ -247,6 +251,41 @@ test('where the state gives its measured heights away, a new house has the form 
     nie = await FRISCH.hole(paket, { zeit: 300, pause: async () => {}, holen: u => (/geobasis-bb/.test(u) ? new Promise(() => {}) : holen(u)) }); // prettier-ignore
   assert.equal(nie, paket);
   assert.ok(performance.now() - t < 1500);
+});
+
+test('a new house with a terrace on its lower part stands there at both heights; the heights are read in pieces', async () => {
+  const { netz, behalten } = await lage(),
+    wahr = [FOTO.haus(64, 65, 12, 7, 'flach', 6.2, 6.2), FOTO.haus(64, 72, 12, 3, 'flach', 3.1, 3.1)],
+    paket = { ...behalten, bestand: [...behalten.bestand, umriss('neu', 64, 65, 12, 10)] },
+    gelesen = new Set(),
+    { weise } = STUECK;
+  STUECK.weise = (L, tu) => (L.forEach(h => gelesen.add(h.id)), weise(L, tu));
+  const H = haeuser(await FRISCH.hole(paket, { ...netz, holen: misst(FOTO.oben(wahr), netz.holen) }).finally(() => (STUECK.weise = weise))), // prettier-ignore
+    h = H.find(q => q.id === 'neu'),
+    Z = (h.flaechen || []).map(F => F[0][2]).sort((p, q) => q - p);
+  assert.ok(H.some(q => q.quelle === 'lod2' && q.sicher));
+  assert.equal(h.dach, 'flach');
+  assert.ok(Z.length === 2 && Math.abs(Z[0] - 6.2) < 0.45 && Math.abs(Z[1] - 3.1) < 0.45, JSON.stringify(Z));
+  assert.ok(Math.abs(h.first - Z[0]) < 0.01, `${h.first}`);
+  assert.ok(gelesen.has('neu'));
+});
+
+test('what the first page needs of this comes without the judges of the roofs: they weigh 29 kB', () => {
+  // (the photo's net, the heights, the neighbours: asked for when a garden opens, planer/laden.js)
+  const da = new Set(),
+    lies = f => {
+      if (da.has(f)) return;
+      da.add(f);
+      for (const [, g] of readFileSync(f, 'utf8').matchAll(/from '(\.[^']+)'/g))
+        lies(fileURLToPath(new URL(g, pathToFileURL(f))));
+    };
+  lies(fileURLToPath(new URL('../../src/grund/daten/frisch_vorab.js', import.meta.url)));
+  assert.ok([...da].some(f => /haeuser\.js$/.test(f)));
+  assert.deepEqual(
+    [...da].filter(f => /dach(licht|probe|hoch)|nachbardach|anbau|oberflaeche/.test(f)),
+    []
+  );
+  for (const k of ['offen', 'voraus']) assert.equal(FRISCH[k], VORAB[k]);
 });
 
 function rechteck(P) {

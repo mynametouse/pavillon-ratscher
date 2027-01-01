@@ -122,6 +122,35 @@ test('in a new quarter the houses the photo shows speak for the one it hardly sh
   // where the photo is older than the houses they tell nothing
   assert.equal(zeig({ flach: 0.2, leer: 0.77 }), 'sattel');
 });
+test('houses wall to wall and of one size have one kind of roof: the row decides together', () => {
+  // how flat each looks on the photo: in the row two of five are in doubt, and the others are not
+  const schein = [0.12, 0.7, 0.1, 0.72, 0.08],
+    reihe = weit => schein.map((f, i) => umriss(6 * i + weit * i, 0, 6, 10)),
+    daecher = (L, f = k => schein[k], w = {}) => {
+      const sicht = h => (k => ({ flach: f(k), laengs: 0.1 * (1 - f(k)), quer: 0.9 * (1 - f(k)), walm: 0, leer: 0 }))(L.indexOf(h)); // prettier-ignore
+      return NACHBARDACH.rate(L, { sicht, ...w }).map(h => h.dach);
+    };
+  assert.deepEqual(daecher(reihe(0)), ['sattel', 'sattel', 'sattel', 'sattel', 'sattel']);
+  // with a gap between them each has its own
+  assert.deepEqual(daecher(reihe(9)), ['sattel', 'flach', 'sattel', 'flach', 'sattel']);
+  // … and so it is the other way round
+  assert.deepEqual(
+    daecher(reihe(0), k => 1 - schein[k]),
+    ['flach', 'flach', 'flach', 'flach', 'flach']
+  );
+  // the block of flats at the end of the row is another house
+  const mit = [...reihe(0), umriss(30, -6, 30, 14)];
+  assert.equal(daecher(mit, k => (k < 5 ? schein[k] : 0.9))[5], 'flach');
+  // one that was measured speaks, too, but what the heights see of a house weighs more
+  const neben = [
+    haus(-6, 0, 6, 10, 'sattel', 5.6, 9.8, { az: 90 }),
+    umriss(0, 0, 6, 10),
+    haus(6, 0, 6, 10, 'sattel', 5.6, 9.8, { az: 90 }),
+  ];
+  assert.equal(daecher(neben, () => 0.9)[1], 'sattel');
+  const hoch = () => ({ flach: 0.99, laengs: 0, quer: 0.01, walm: 0, pult: 0, mass: { flach: [6.2, 6.2] }, neben: 0.1, mittel: 6, hang: 0 }); // prettier-ignore
+  assert.equal(daecher(neben, () => 0.9, { hoch })[1], 'flach');
+});
 test('looking takes time: the photo is asked about the forty nearest', () => {
   const gefragt = new Set(),
     viele = Array.from({ length: 60 }, (_, i) => umriss(20 * (i % 10), 20 * Math.floor(i / 10), 12, 9));
@@ -173,6 +202,21 @@ test('a pent roof the heights show: its low side and its heights', () => {
   assert.deepEqual([a.dach, a.az, a.traufe, a.first, a.hoeheGeschaetzt], ['pult', 270, 2.8, 4.9, undefined]);
   assert.ok(a.dachGeschaetzt, 'nine in ten are not sure enough');
   assert.equal(wie(0.2).dach, 'sattel');
+});
+test('a house with a terrace or a low wing: the higher part has its form, the lower one a flat roof', () => {
+  const u = umriss(-8, -4.5, 17, 9),
+    teile = { haupt: eck(-8, -4.5, 12, 9), neben: [{ P: eck(4, -4.5, 5, 9), z: 3.1 }] },
+    M = { flach: [6.2, 6.2], laengs: [5, 9] },
+    wie = o => NACHBARDACH.rate([u, ...strasse], { hoch: h => (h === u ? { ...hoch(o, M)(), teile } : null) })[0],
+    [f, g] = [wie({ flach: 0.97 }), wie({ laengs: 0.97 })];
+  assert.deepEqual([f.dach, f.traufe, f.first], ['flach', 6.2, 6.2]);
+  assert.deepEqual(f.flaechen.map(F => [F.length, ...new Set(F.map(p => p[2]))]), [[4, 6.2], [4, 3.1]]); // prettier-ignore
+  assert.deepEqual([g.dach, g.az, g.traufe, g.first], ['sattel', 90, 5, 9]);
+  assert.equal(g.flaechen.length, 3);
+  assert.deepEqual([...new Set(g.flaechen.flat().map(p => p[2]))].sort(), [3.1, 5, 9]);
+  assert.equal(f.grundriss, u.grundriss);
+  // (a wing lower down stays where nobody measured the heights of the form that won)
+  assert.equal(wie({ quer: 0.97 }).flaechen, undefined);
 });
 test('a large building beside houses, a heating plant, has the heights that were measured; a garage under a tree has not', () => {
   const t = umriss(0, 0, 24, 16, { funktion: 'technik' }),
