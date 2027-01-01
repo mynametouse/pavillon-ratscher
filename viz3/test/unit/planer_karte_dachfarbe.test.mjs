@@ -152,6 +152,29 @@ test('flat roofs keep the colour they have today', () => {
   assert.ok(steil.dachfarbe);
 });
 
+test('the huts of an allotment: also a flat one has its colour, and a light roof is as light as the photo shows it', () => {
+  const laube = (x, y, o) => haus(x, y, { funktion: 'laube', grundriss: RECHTECK(x - 3, y - 2, x + 3, y + 2), traufe: 2.3, first: 2.3, dach: 'flach', ...o }), // prettier-ignore
+    H = [
+      laube(-25, 20),
+      laube(0, 20),
+      laube(25, 20, { dach: 'sattel', first: 3.1 }),
+      laube(-25, -20),
+      haus(0, -20),
+      haus(25, -20),
+    ],
+    farbe = [SONNE.hell, SONNE.rot, SONNE.grau, SONNE.schwarz, SONNE.hell, SONNE.ziegel],
+    L = farbig(H, bild(H.flatMap((h, i) => seiten(h, farbe[i], farbe[i])))),
+    [weiss, rot, grau, schwarz, haus2] = L;
+  assert.ok(hell(weiss) > 140 && hell(haus2) < 115, L.map(h => h.dachfarbe).join());
+  assert.ok(hell(schwarz) + 15 < hell(grau) && hell(grau) + 30 < hell(weiss), L.map(h => h.dachfarbe).join());
+  assert.ok(roete(rot) > 4, rot.dachfarbe);
+  // a dwelling in the shade beside a white hut does not get a white roof
+  const im = haus(-25, 0),
+    neben = laube(-25, 12),
+    [, dunkel] = farbig([neben, im, haus(25, 0)], bild([...seiten(neben, SONNE.hell, SONNE.hell), ...seiten(im, SCHATTEN, SCHATTEN), ...seiten(haus(25, 0), SONNE.grau)])); // prettier-ignore
+  assert.ok(dunkel.dachfarbeGeschaetzt && hell(dunkel) < 115, dunkel.dachfarbe);
+});
+
 test('one odd house takes nobody his colour, and nothing keeps the garden from opening', () => {
   const H = [haus(-12, 0), { typ: 'haus', id: 'x' }, haus(12, 0)],
     L = farbig(H, bild([...seiten(H[0], SONNE.ziegel), ...seiten(H[2], SONNE.grau)]));

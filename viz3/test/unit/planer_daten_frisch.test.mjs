@@ -149,6 +149,30 @@ test('the photo of the surroundings has its say, and nobody waits for it longer 
   for (const p of [spaet, kaputt]) assert.deepEqual(haeuser(p).map(h => h.quelle), haeuser(ohne).map(h => h.quelle)); // prettier-ignore
 });
 
+test('a hut in a colony of allotments stays one when the official house comes over it: that one knows its form and its height, not what it is', () => {
+  const kasten = (x, b = 6, t = 4) => [[x, 0], [x + b, 0], [x + b, t], [x, t]], // prettier-ignore
+    karte = (x, mehr) => ({ typ: 'haus', grundriss: kasten(x), quelle: 'basemap', funktion: 'laube', traufe: 2.2, first: 3, dach: 'sattel', hoeheGeschaetzt: true, dachGeschaetzt: true, ...mehr }), // prettier-ignore
+    amt = (x, mehr) => ({ typ: 'haus', grundriss: kasten(x), quelle: 'lod2', funktion: 'wohnhaus', traufe: 2.4, first: 2.4, dach: 'flach', ...mehr }), // prettier-ignore
+    p = { ort: ORT, grenze: [[-5, -5], [15, -5], [15, 15], [-5, 15]], bestand: [{ ...karte(0), id: 'haus1' }], umgebung: { radius: 120, haeuser: [karte(30), karte(60), karte(90, { funktion: 'haus', funktionGeschaetzt: true })] } }, // prettier-ignore
+    H = [amt(0), amt(30, { traufe: 1.7, first: 2.5, dach: 'sattel' }), amt(60, { traufe: 1.2, first: 4.9, dach: 'walm' }), amt(90, { traufe: 2.4 })], // prettier-ignore
+    q = FRISCH.lege(p, H, null),
+    [eigen, niedrig, baum, haus] = [q.bestand[0], ...q.umgebung.haeuser];
+  assert.deepEqual([eigen, niedrig, baum, haus].map(h => h.funktion), ['laube', 'laube', 'laube', 'wohnhaus']); // prettier-ignore
+  assert.deepEqual([eigen.id, eigen.traufe, eigen.first, eigen.dach, eigen.hoeheGeschaetzt], ['haus1', 2.4, 2.4, 'flach', undefined]); // prettier-ignore
+  // (walls one can stand at; and no tree for a roof)
+  assert.deepEqual([niedrig.traufe, niedrig.first], [2.05, 2.85]);
+  assert.ok(baum.traufe < 2.6 && baum.first < 3.6, JSON.stringify(baum));
+});
+
+test('… and one the official houses do not have takes nothing from the houses of its street', () => {
+  const kasten = (x, y, b, t) => [[x, y], [x + b, y], [x + b, y + t], [x, y + t]], // prettier-ignore
+    laube = { typ: 'haus', grundriss: kasten(0, 0, 9, 6), quelle: 'basemap', funktion: 'laube', traufe: 2.2, first: 3.4, dach: 'sattel', hoeheGeschaetzt: true, dachGeschaetzt: true }, // prettier-ignore
+    haus = x => ({ typ: 'haus', grundriss: kasten(x, 20, 11, 9), quelle: 'basemap', funktion: 'wohnhaus', traufe: 4.4, first: 7, dach: 'unbekannt', hoeheGeschaetzt: true, dachGeschaetzt: true }), // prettier-ignore
+    p = { ort: ORT, grenze: kasten(-5, -5, 20, 20), bestand: [], umgebung: { radius: 120, haeuser: [laube, haus(0), haus(15), haus(30), haus(45)] } }, // prettier-ignore
+    q = FRISCH.lege(p, [0, 15, 30, 45].map(x => ({ typ: 'haus', grundriss: kasten(x, 20, 11, 9), quelle: 'lod2', funktion: 'wohnhaus', traufe: 6.2, first: 9.8, dach: 'sattel', az: 90 })), null); // prettier-ignore
+  assert.deepEqual(q.umgebung.haeuser[0], laube);
+});
+
 // ---------------- houses the official model does not have (nachbardach.js, dachlicht.js) ----------------
 const umriss = (id, x, y, b, t) => ({ id, typ: 'haus', grundriss: FOTO.eck(x, y, b, t), dach: 'unbekannt', traufe: 4.4, first: 8, hoeheGeschaetzt: true, dachGeschaetzt: true, quelle: 'basemap', funktion: 'wohnhaus' }); // prettier-ignore
 

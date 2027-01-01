@@ -17,6 +17,7 @@ import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUND } from '../grund_schema.js';
 import { LAND } from '../karte/laender.js';
 import { OBERFLAECHE } from '../karte/oberflaeche.js';
+import { SCHREBERHAUS } from '../karte/schreber_haus.js';
 import { DACHHOCH } from './dachhoch.js';
 import { DACHLICHT } from './dachlicht.js';
 import { DACHPROBE } from './dachprobe.js';
@@ -70,9 +71,12 @@ export const FRISCH = (() => {
           if (o[k] === undefined) delete q[k];
           else q[k] = o[k];
         }
-        if (o.funktion && !o.funktionGeschaetzt) q.funktion = o.funktion;
+        // (what stands in a colony of allotments is a hut, whatever the offices call it: karte/schreber_haus.js)
+        const laube = h.funktion === 'laube';
+        if (o.funktion && !o.funktionGeschaetzt && !laube) q.funktion = o.funktion;
         delete q.geschosse;
-        return PASSEND.aufBoden(q, boden);
+        const f = PASSEND.aufBoden(q, boden);
+        return laube ? SCHREBERHAUS.huette(f) : f;
       },
       nach = new Map(
         da.map(({ h, m, neu, bedeckt }) => {

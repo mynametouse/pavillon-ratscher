@@ -4,6 +4,7 @@
 //   { v: 1, id, name,
 //     ort:      { lat, lon, land: 'DE', bundesland: 'TH', hoehe (m above the sea), zeitzone },
 //     grenze:   [[x, y] …]                 metres, x east, y north, origin = ort (grund_geo.js); counter-clockwise, not closed
+//     tor:      [x, y]                     may be missing: where one comes in, a place at the border (karte/schreber_tor.js). Else grund_ort.js torVon knows a likely one
 //     gelaende: { x0, y0, schritt, nx, ny, z: [cm …], fern?: { the same, coarser } }   z[j * nx + i] at (x0 + i · schritt, y0 + j · schritt), above ort.hoehe
 //     bestand:  [ thing … ]                what stands on the property today, each { id, typ, quelle?, sicher? (0 … 1, none: as good as sure), … } – the kinds: ARTEN below
 //     umgebung: { radius, haeuser: [haus …], baeume: [[x, y, krone, hoehe, art?] …], wege: [weg …], wasser: [wasser …], flaechen: [flaeche …], linien: [hecke | zaun | mauer …] }
@@ -132,6 +133,8 @@ export const GRUND = (() => {
     if (p.gelaende && !(gitter(p.gelaende) && (!p.gelaende.fern || gitter(p.gelaende.fern))))
       fehler.push('Das Gelände ist unvollständig.');
     if (fehler.length) return aus();
+    // (somewhere else than at the border it is no gate)
+    if ('tor' in p && !(paar(p.tor) && Math.abs(GBFORM.abstand(p.grenze, p.tor[0], p.tor[1])) < 2)) delete p.tor;
     p.id = String(p.id || 'garten').slice(0, 60);
     p.name = String(p.name || 'Mein Garten').slice(0, 80);
     if (!zahl(o.hoehe)) o.hoehe = 0;
