@@ -10,7 +10,8 @@
 //   GGPAPIER.drucke()          a new window with all of it (the click opens it, then it fills)
 //   GGPAPIER.html()            the document without pictures
 //   GGPAPIER.mit               what only the page around it knows: { heute() → { flaechen: [{ art, P }], wege: [{ L, b }], linien: [{ typ, L, b }] } paving, ways, hedges and fences of today, hoehen() → [{ z, haupt, zu, P }] contour lines,
-//                              hoehenWas: metres above what, quellen() → [{ was: [], von, lizenz, stand, link }] where maps and pictures come from }
+//                              hoehenWas: metres above what, quellen() → [{ was: [], von, lizenz, stand, link }] where maps and pictures come from,
+//                              grund() → what the sheet „Das Grundstück“ shows (gg_papier_grund.js), asked only when somebody prints }
 // Every picture is taken in one go and everything put back in the same task: neither the view nor anything that moves ever sees the borrowed camera. Larger than the
 // window it is made of tiles.
 import * as THREE from 'three';
@@ -54,7 +55,7 @@ import { GGDATEN } from './gg_dinge_daten.js';
 import { GGTEILE } from './gg_teile.js';
 import { GGGARTENPLAN } from './gg_gartenplan.js';
 export const GGPAPIER = (() => {
-  const M = { heute: null, hoehen: null, hoehenWas: '', quellen: null };
+  const M = { heute: null, hoehen: null, hoehenWas: '', quellen: null, grund: null };
   const S = { n: 0, fertig: 0, ms: 0, bilder: 0 },
     safe = (f, d) => {
       try {
@@ -644,6 +645,8 @@ export const GGPAPIER = (() => {
         });
       });
     if (!B || w.closed) return;
+    await atem();
+    D.grund = grund();
     schreibe(BLATT.heft(D, E, B, { schrift, handy: safe(() => handy(D, E), null) }));
     // (the height of a line is only right once its typeface is there)
     await Promise.race([safe(() => w.document.fonts.ready, null), new Promise(r => setTimeout(r, 4000))]);
@@ -651,10 +654,18 @@ export const GGPAPIER = (() => {
     w.document.querySelector('.gp-druck').addEventListener('click', () => w.print());
     S.fertig++;
   }
+  // the property as it is today: the hours of sun all over it take a moment. In English it goes with what puts its words into it (gg_papier_grund.js)
+  const grund = () =>
+    safe(() => {
+      const G = M.grund ? M.grund() : null,
+        S = window.SPRACHE;
+      return G && S && S.an ? { ...G, u: t => S.u(t) } : G;
+    }, null);
   // its words and drawings without a picture, at once (the tests read them)
   function html() {
     const D = lies(),
       E = BLATT.entwurf(D);
+    D.grund = grund();
     return BLATT.heft(D, E, {}, { handy: safe(() => handy(D, E), null) });
   }
   return { S, html, lies, oben, blick, flug, licht, stunde, ruhe, orte, bilder, drucke, abstecken, artName, mit: M };

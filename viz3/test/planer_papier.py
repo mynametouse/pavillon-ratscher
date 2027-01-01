@@ -1,7 +1,7 @@
 # „Gartenplan drucken“ (viz3/src/gg/gg_papier.js and its three pure neighbours): from the button to the sheets. A window opens on the click and says how far it is; then there are
 # sheets of A4: nothing is cut off, every picture is there, the drawings are as large on the paper as their scale says, the same number means the same thing everywhere, and
 # afterwards the garden's day, hour and camera are what they were. On a slope: contour lines with their heights.
-# A narrow garden of 168 m² is drawn at 1:100, in two parts beside each other.
+# A narrow garden of 168 m² is drawn at 1:100, in two parts beside each other. One sheet shows the property as it is today: with a ruler the lengths written at its sides are true.
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_papier        one part only: planer_papier:eben   planer_papier:hang   planer_papier:reihe
 import sys, os, json, time, re, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -35,7 +35,7 @@ with lib.browser() as b:
         pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel={"eben" if name == "reihe" else name}&gg&novoegel', wait_until='load')
         pg.wait_for_function('window.PAV_LOADED', timeout=120000)
         pg.wait_for_function("document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=30000)
-        # nothing planned yet: three sheets, the last one to draw into
+        # nothing planned yet: four sheets, the last one to draw into
         if name == 'eben':
             pg.click('#ggtop [data-gg=listen]'); pg.wait_for_selector('[data-akt=gartenplan]:not([disabled])')
             with pg.expect_popup(timeout=60000) as pi:
@@ -43,7 +43,7 @@ with lib.browser() as b:
             w = pi.value; t0 = time.time()
             while time.time() - t0 < 400 and not E('GGPAPIER.S.fertig'): pg.wait_for_timeout(250)
             L = w.evaluate("[document.querySelectorAll('.blatt').length, [...document.querySelectorAll('h2')].map(e => e.textContent), document.body.innerText.includes('noch nichts geplant')]")
-            ck('an empty garden: three sheets, the last one to draw into', L == [3, ['Der Plan', 'Zum Einzeichnen'], True], j(L)); w.close()
+            ck('an empty garden: four sheets, the last one to draw into', L == [4, ['Der Plan', 'Das GrundstückWie es heute ist', 'Zum Einzeichnen'], True], j(L)); w.close()
             pg.click('#ggtop [data-gg=listen]')
         E('GPLAN.loadData().then(() => 0)'); n = E(SCHMAL if name == 'reihe' else DINGE); E('(() => { for (let i = 0; i < 12; i++) GAME.step(0.05); })()'); pg.wait_for_timeout(600)
         ck(name + ': there is something to print', n >= 6, str(n))
@@ -77,6 +77,14 @@ with lib.browser() as b:
         ck(name + ': sheets of A4, each numbered', B['n'] >= 6 and B['gross'] == 0 and B['fuss'] == [f'{i + 1} von {B["n"]}' for i in range(B['n'])] and B['streifen'] == 0, j([B['n'], B['gross'], B['fuss'][:3], B['streifen']]))
         ck(name + ': nothing is cut off at the end of a sheet', not B['ab'], j(B['ab']))
         ck(name + ': every picture is there', len(B['bilder']) >= 3 and min(B['bilder']) > 8000 and B['breit'] == 0, j([B['bilder'], B['breit']]))
+        # the property as it is today (gg/gg_papier_grund.js): one millimetre of its drawing is one on the paper, and every length at a side is the length of that side
+        G = w.evaluate("""() => { const L = [...document.querySelectorAll('.blatt.lage')], s = L[0] && L[0].querySelector('.gp-lage'); if (!s) return null;
+          const K = [...s.querySelectorAll('circle[r=".75"]')].map(e => [+e.getAttribute('cx'), +e.getAttribute('cy')]);
+          return { n: L.length, mm: s.getBoundingClientRect().width * 25.4 / 96 / s.viewBox.baseVal.width, m: +L[0].querySelector('.gp-ms b').textContent.split(':')[1].replace('.', ''),
+            seiten: K.map((a, i) => ((b) => Math.hypot(a[0] - b[0], a[1] - b[1]))(K[(i + 1) % K.length])), mass: [...s.querySelectorAll('text[font-size="2.9"]')].map(e => parseFloat(e.textContent.replace(',', '.'))),
+            teile: [...L[0].querySelectorAll('h3')].map(e => e.firstChild.textContent), sonne: [...L[0].querySelectorAll('.kl em')].map(e => +e.textContent.replace(/\\D/g, '').slice(0, -1) || 0) }; }""")
+        ck(name + ': the property on a sheet of its own', bool(G) and G['n'] == 1 and G['teile'][:2] == ['Sonne und Schatten', 'Gelände und Boden'] and 'Vorher fragen' in G['teile'] and any(t.startswith('Abstand zur Grenze in ') for t in G['teile']), j(G))
+        ck(name + ': … and true to scale, side by side', bool(G) and abs(G['mm'] - 1) < 0.01 and len(G['mass']) >= 3 and all(any(abs(s * G['m'] / 1000 - v) < 0.08 for s in G['seiten']) for v in G['mass']), j(G))
         for want in ('Der Plan', 'Bauen und pflanzen', 'Bauten, Wege und Flächen', 'Bäume und Sträucher', 'Stauden, Gräser und Kräuter', 'So wird jedes Beet bepflanzt', 'Material zum Bestellen', 'Gut zu wissen'):
             ck(f'{name}: „{want}“', any(want in t for t in B['titel']), j(B['titel']))
         # the bar on the paper, with a ruler: metres × 1000 / scale
@@ -86,7 +94,7 @@ with lib.browser() as b:
         # what the first sheet says it costs is what the list adds up to
         S = [int(re.sub(r'\D', '', t)) for t in B['summen']]
         ck(name + ': the first sheet and the shopping list come to the same sum', len(S) == 2 and S[0] > 100 and S[0] == S[1], j(B['summen']))
-        if name == 'reihe': ck('reihe: drawn at 1:100, two parts on one sheet, each says where it goes on (after it the pegs on one drawing: planer_absteck)', M[1:] == [100, 150] and B['teile'] == ['Teil 1', 'Teil 2'] and B['werk'] == 2 and 'weiter in Teil 2' in B['text'] and 'weiter in Teil 1' in B['text'], j([M, B['teile'], B['werk']]))
+        if name == 'reihe': ck('reihe: drawn at 1:100, two parts on one sheet, each says where it goes on (after it the pegs on one drawing: planer_absteck)', M[1:] == [150, 100, 150] and B['teile'] == ['Teil 1', 'Teil 2'] and B['werk'] == 2 and 'weiter in Teil 2' in B['text'] and 'weiter in Teil 1' in B['text'], j([M, B['teile'], B['werk']]))
         if name == 'hang': ck('hang: contour lines, with their heights', B['linien'] > 3 and len(B['hoehen']) > 1 and all(re.fullmatch(r'\d+(,\d+)?', h) for h in B['hoehen']), j([B['linien'], B['hoehen'][:8]]))
         else: ck(name + ': no contour lines on level ground', B['linien'] == 0, str(B['linien']))
         try:

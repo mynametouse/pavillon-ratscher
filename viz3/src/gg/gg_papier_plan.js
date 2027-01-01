@@ -197,8 +197,8 @@ export const GGPAPIERPLAN = (() => {
   // ---------------- the drawing to build by ----------------
   const text = (x, y, t, o = {}) =>
     `<text x="${f(x)}" y="${f(y)}"${o.dreh ? ` transform="rotate(${f(o.dreh)} ${f(x)} ${f(y)})"` : ''} dy=".35em" text-anchor="${o.an || 'middle'}" font-size="${o.gr || 2.3}" fill="${o.farbe || TINTE}"${o.fett ? ' font-weight="600"' : ''} stroke="#fff" stroke-width="${o.hof ?? 0.7}" stroke-linejoin="round" paint-order="stroke">${esc(t)}</text>`; // prettier-ignore
-  // so that it can be read from below or from the right
-  const lesbar = w => (w > 90.01 ? w - 180 : w <= -89.99 ? w + 180 : w);
+  // so that it can be read from below or from the right: what stands upright, or nearly, runs upwards
+  const lesbar = w => (w > 80 ? w - 180 : w <= -100 ? w + 180 : w);
   // the shortest way from an outline or a point to the border: { a: on the thing, b: on the border, d }
   function zurGrenze(P, G) {
     let best = null;
@@ -460,6 +460,7 @@ export const GGPAPIERPLAN = (() => {
     zug,
     knopf,
     text,
+    lesbar,
     esc,
     abs,
     ceil,

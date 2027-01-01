@@ -1,10 +1,12 @@
 // ===================== planer: what the garden on paper learns from the property itself =====================
-// gg/gg_papier.js is for every garden and knows no place. What is paved today, the contour lines of the ground as it is shaped, whose maps and pictures it rests on
-// come from here.
+// gg/gg_papier.js is for every garden and knows no place. What is paved today, the contour lines of the ground as it is shaped, whose maps and pictures it rests on,
+// and all of the sheet „Das Grundstück“ come from here.
 import { GGPAPIER } from '../../gg/gg_papier.js';
 import { BAULINIETOR } from '../bau/bau_linie_tor.js';
 import { ENTWLAGE } from '../entwuerfe/entw_lage.js';
 import { FORMENPLAN } from '../formen/formen_plan.js';
+import { LAGEBLATT } from '../karte/lage_blatt.js';
+import { STANDORT } from '../klima/standort.js';
 import { LINIEN } from './linien.js';
 import { QUELLENTAFEL } from './quellen.js';
 
@@ -22,4 +24,5 @@ if (G)
       (FORMENPLAN.an ? FORMENPLAN.linien() : []).map(l => ({ z: l.z, haupt: !!l.haupt, zu: !!l.zu, P: l.P })),
     hoehenWas: G.ort && +G.ort.hoehe ? 'Meter über dem Meer' : 'in Metern',
     quellen: () => QUELLENTAFEL.liste(),
+    grund: () => LAGEBLATT.aus(G, { klima: STANDORT.klima(), boden: STANDORT.boden() }),
   });
