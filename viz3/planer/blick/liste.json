@@ -27,5 +27,10 @@
   "datei": "hand-0b6b0687.bin",
   "mb": 3.43,
   "gz": true
+  },
+ "still": {
+  "datei": "ort-still-3a7b7812.wasm",
+  "mb": 10.59,
+  "js": "ort-still-fb90b300.js"
  }
 }

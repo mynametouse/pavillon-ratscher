@@ -9,10 +9,13 @@
 //                                        covers it, in the measures and colours of the picture; K.muster: which one, K.sicher: 2 it is such a thing, 1 it may be one; K.luftig: how much of it one sees through (0 … 1). Two or three seconds
 //                                        a second argument: the K somebody sees already, from a poorer cut: it stays that thing, null: as it is (bau_wahl.js vorher)
 //   await IDBAU.buehne(K, view)          → a canvas on which it turns (bau_buehne.js)      view: { turn, tilt }, from where the picture shows it
+//   await IDBAU.waechst(text, K0, gilt)  → K with K.el, that canvas: what stands so far in a plan that is still being written, or null. K0: the one before it, which goes; gilt(): is it still wanted
 //   await IDBAU.stueck(K, { was, name, hoehe, url, view })   → what IDEIGEN.dazu keeps of it: the plan, and a small picture
+//   IDBAU.weg(K)                         gives back what it took of the graphics card
 //   IDBAU.seite(K)                       the side the picture shows, in degrees from its front, as the garden counts them
-//   IDBAU.S.wer = async ({ bild, umriss, was, name, sprache }) → a text with the plan in it, or null          who understands pictures, if somebody does: two canvases of the same
-//                                        size (the piece with a little around it; white where the thing is). As long as there is nobody, „Gebaut“ is there only with a plan at hand
+//   IDBAU.S.wer = async ({ bild, umriss, was, name, sprache, halb }) → a text with the plan in it, or null    who understands pictures, if somebody does: two canvases of the same
+//                                        size (the piece with a little around it; white where the thing is). halb(text): what is written of it so far, and one sees it grow. As long as
+//                                        there is nobody, „Gebaut“ is there only with a plan at hand
 import { BASE } from '../../core/head.js';
 import { SAVE } from '../../core/save.js';
 import { BAUBUEHNE } from './bau_buehne.js';
@@ -153,6 +156,19 @@ export const IDBAU = (() => {
   const netze = K => (K.netze = K.netze || BAUSTOFF.netze(K, BAUBUEHNE.stoff)),
     blick = (K, view) => view || K.passt || K.view || K.plan.view;
   const buehne = async (K, view) => BAUBUEHNE.zeige(await netze(K), K.mass, blick(K, view));
+  async function waechst(plan, vor, gilt) {
+    const da = (vor && vor.B) || {},
+      K = await arbeite({ op: 'baue', plan, halb: Object.keys(da) });
+    if (K.fehler) return null;
+    K.B = { ...da, ...K.B };
+    const G = await netze(K);
+    if (!gilt()) return void weg(K);
+    K.el = BAUBUEHNE.zeige(G, K.mass, K.plan.view, true);
+    weg(vor);
+    return K;
+  }
+  // (gives back what it took of the graphics card)
+  const weg = async K => K && (await K.netze).traverse(n => n.isMesh && (n.geometry.dispose(), n.material.dispose()));
   // (a picture of it from any side: { turn, tilt }, without one from where the photograph was taken; schatten: false: nothing on the ground beside it)
   const bild = async (K, n, view) => BAUBUEHNE.bild(await netze(K), K.mass, blick(K, view), n);
   // (the garden counts the other way round: gg/gg_szenen.js dorthin)
@@ -189,5 +205,5 @@ export const IDBAU = (() => {
   const plan = SAVE.keys().find(k => /-gbau-v1$/.test(k.key)),
     stehen = plan && SAVE.get(plan.key);
   if (stehen && Object.keys(SAVE.get(BAUMIT.K)).length) BAUMIT.raeum(JSON.stringify(stehen));
-  return { S, kennt, baue, muster, buehne, bild, seite, stueck };
+  return { S, kennt, baue, muster, buehne, waechst, weg, bild, seite, stueck };
 })();

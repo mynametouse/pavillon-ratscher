@@ -18,6 +18,7 @@ Wer mitmacht, behält seinen Garten: Die siebte Aufgabe bietet ein Konto an, nie
 | Was der Tester sieht: Band, Knopf, Karte, Fenster | `mitmachen.js`, `stil.js`; Begrüßung `willkommen.js`, `seiten/index.html` |
 | Postausgang im Browser: nichts geht ohne Netz verloren, keine Koordinaten in Fehlerzeilen | `post.js` |
 | Dienst und Tabellen (legt der Dienst selbst an) | `dienst/dienst.js`, `schema.js`; Claude-Zugang `zugang.js`; Impressum in die Seiten `seiten.js` |
+| „Genau nachbauen“: Dinge aus Bildern baut Claude mit Falkos Schlüssel nach, gezählt und gedeckelt (`ideen-claude.md`) | `dienst/nachbau.js` |
 | Auswertung | `auswertung.js`, Rechnung `rechnen.js` |
 | Zusammenbau der Website | `bauen.py <Ordner>` (331 MB, 2.500 Dateien), Vorschau `VORSCHAU=ja` |
 | Werkzeuge | `tools/erprobung/`: `server.mjs` (dasselbe hier am Rechner), `laufzeit.sh` (der Dienst in Cloudflares echter Laufzeit), `cloudflare.sh` (online stellen), `feedback.mjs` (Rückmeldungen für Claude), `aufgabe.md` (Text der täglichen Aufgabe), `ansturm.py` (Generalprobe), `beispiel.mjs` |
@@ -27,7 +28,7 @@ Wer mitmacht, behält seinen Garten: Die siebte Aufgabe bietet ein Konto an, nie
 
 - Zweig `erprobung/<name>`: Schnellprüfung, Einheitentests, Dienst in Cloudflares Laufzeit, die Gänge eines Testers in Chromium, Firefox und Safaris Engine.
 - Alles grün: derselbe Stand nach `live-erprobung`. Das stellt die **Vorschau** nach `…/pavillon-ratscher/gartenprobe/` (speichert nichts, die Auswertung zeigt 23 erfundene Leute) und, sobald
-  Falkos Schlüssel `CLOUDFLARE_API_TOKEN` in den GitHub-Secrets liegt, die **echte Seite** nach `https://gartenprobe.pages.dev`.
+  Falkos Schlüssel `CLOUDFLARE_API_TOKEN` in den GitHub-Secrets liegt, die **echte Seite** nach `https://gartenprobe.pages.dev`. Liegt dort auch `ANTHROPIC_API_KEY`, geht „Genau nachbauen“ auf; der Lauf sagt es als Hinweis „Nachbau“.
 - **Online seit dem 31.12.2026, 12:05.** Die Datenbank liegt nachweislich in der EU (`jurisdiction=eu`, das Online-Stellen schreibt es als Hinweis an den Lauf).
   50 Leute gleichzeitig am echten Dienst: 400 Anfragen in 4,8 Sekunden, keine ging verloren.
 - Falko öffnet dort einmal `/auswertung`: Passwort festlegen, Impressum eintragen, „Test öffnen“. Vorher kann niemand mitmachen. Name und Anschrift stehen nur in der Datenbank, nie im Repo.
@@ -64,6 +65,8 @@ Minute, jeder mit einem eigenen Grundstück. Die Orte sind Museen und Gedenkstä
 Hamburg, Schleswig-Holstein und Sachsen-Anhalt antworten Rechenzentren nicht, Menschen zu Hause schon (`karte.md`). Einer sah sein Haus nur von weit oben (Hausnummer steht dort im Straßennamen, behoben), einem
 kam das Skript mit einem Klick zuvor. Nominatim antwortete allen, die kleinen OpenStreetMap-Server brauchten länger als die eiligen Besucher warteten; Häuser, Bäume und Hecken kommen aus anderen Quellen.
 Von der Einwilligung bis zur Grenze vergingen auf einem freien Rechner 6 bis 20 Sekunden, bis der Garten steht 30 bis 55.
+
+**1.1.2027, auf dem iPhone** (Apples Simulator, `handy/planer-<n>` und `handy/tester-<n>`, `docs/features/auf-dem-handy.md`, „Prüfen“): Vier Fehler, die keine Prüfung in Chromium, Firefox und WebKit unter Linux gezeigt hatte. „Meine Gärten“ blieb nach dem ersten Garten weiß (ein Vorgang der Datenbank in `pagehide`), die Zeichnungen auf den Karten hielten die Grafik bis zu einer Minute an, die Bilderkennung bekam keinen Speicher, und auf der Testseite fehlte ihr Programm ganz (404, auch am Laptop). Vor jedem größeren Schritt des Tests lohnt ein Push auf `handy/tester-<n>`.
 
 ## Grenzen, die man kennen muss
 

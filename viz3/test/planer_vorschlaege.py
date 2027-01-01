@@ -29,8 +29,8 @@ with lib.browser() as b:
     def warte(js, s=150):
         try: pg.wait_for_function(js, timeout=s * 1000, polling=300); return True
         except Exception: return False
-    def auf():
-        pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=eben&gg&novoegel', wait_until='load')
+    def auf(mehr=''):
+        pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=eben&gg&novoegel{mehr}', wait_until='load')
         pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.ENTEIN", timeout=150000)
     # (the last price stands in the page one frame after it is known, and without a graphics card a frame may take seconds: the page itself is asked)
     def gezeichnet(): return warte(f"ENTEIN.stand.fertig && !ENTEIN.stand.laeuft && ENTEIN.stand.preise.every(p => p > 0) && (K => K.length === ENTEIN.stand.karten.length && K.every(k => k.b > 0 && k.t.includes('€')))({KARTEN})")
@@ -79,7 +79,8 @@ with lib.browser() as b:
         tippe('[data-e=antwort][data-id=sauna]'); pg.wait_for_timeout(400); foto(pg, OUT, f'{ORT}-frage'); tippe('.entw [data-e=zu]'); pg.wait_for_selector('.entw', state='detached', timeout=30000)
         ck('the cards are drawn again with the wish', gezeichnet() and E("document.querySelector('[data-entein=alle]').textContent") == 'Wünsche ändern', json.dumps(E('ENTEIN.stand'))[:200])
         lege(ERSTE, 'the garden with the sauna somebody asked for'); ck('… has it', E("GBAU.state.items.some(it => /sauna/.test(it.typ))"), E("[...new Set(GBAU.state.items.map(it => it.typ))].join(' ')")[:300])
-        auf(); warte("document.querySelectorAll('.gg-card [data-vorlage]').length > 3", 60); frueh = E("[ENTEIN.stand.karten.length, ENTEIN.stand.plaetze[2]]"); pg.locator('.gg-card').nth(2).click(timeout=150000)
+        # (as a first visit: a shelf that has been drawn is there at once the next time, planer_plaene:wieder)
+        auf('&ohnevorrat'); warte("document.querySelectorAll('.gg-card [data-vorlage]').length > 3", 60); frueh = E("[ENTEIN.stand.karten.length, ENTEIN.stand.plaetze[2]]"); pg.locator('.gg-card').nth(2).click(timeout=150000)
         ck('a click on a garden that is not drawn yet: it is laid as soon as it is', frueh[0] == 0 and warte("ENTEIN.stand.gezeigt && !ENTEIN.stand.wird") and E('ENTEIN.stand.gezeigt') == frueh[1], f"{frueh}, {E('ENTEIN.stand.gezeigt')}"); gezeichnet()
         ck('after a reload the wish is still there', E("document.querySelector('[data-entein=alle]').textContent") == 'Wünsche ändern'); frage()
         ck('… and marked in the window', E("document.querySelector('[data-e=antwort][data-id=sauna]').getAttribute('aria-pressed')") == 'true')

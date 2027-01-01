@@ -180,6 +180,11 @@ with lib.browser() as b:
 
     def schild():
         E("leer()")
+        # (the ways were looked at on foot, where the panel keeps small: back up into the air)
+        E("GG.ansicht('vogel')")
+        for _ in range(60):
+            steps(1)
+            if E("GG.ansichtNow() === 'vogel' && !document.body.dataset.ggFlug"): break
         i = setz('wegweiser')
         E(f"GG.waehle('bau', {i})")
         steps(2)

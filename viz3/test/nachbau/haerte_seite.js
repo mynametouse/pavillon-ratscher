@@ -282,7 +282,7 @@ window.HAERTE = (() => {
   let RUHIG = null;
   // what belongs to a view (the small map on foot, the plan's scale) and hints that go by themselves: no windows
   const NEBENHER =
-    /toast|hint|npcsub|winote|ggeig|gghin|ggwerk|gggriff|qtrack|ortinfo|gg-ansicht-mini|topsvg|topscale|sitebar|widaten|geoattr|stancetag|ggleben|ggschild/i;
+    /toast|hint|npcsub|winote|ggeig|gghin|ggwerk|gggriff|qtrack|ortinfo|gg-ansicht-mini|topsvg|topscale|sitebar|widaten|geoattr|stancetag|ggleben|ggschild|gggwink|gggzeile/i;
   // back to the plain workplace: nothing in the hand, nothing chosen, no window – with Esc alone, as a person would do it
   async function esc(wo, max = 7) {
     const fertig = () =>
@@ -476,6 +476,12 @@ window.HAERTE = (() => {
         for (let i = 0; i < 60 && !f(); i++) await bildDa();
       };
     if (!k) return fund('Regal fehlt', fach);
+    // (while the garden is enjoyed the shelves are put away: they too show again what they should when that ends)
+    if (window.GGGENUSS && GGGENUSS.an) {
+      GGGENUSS.ende();
+      await steht(() => !GGGENUSS.an);
+      await ruhe(2);
+    }
     // (folded – on foot, in a narrow window, beside two others – the library keeps what it showed last: V64)
     if (q('#ggbib.zu')) {
       klick(q('#ggbib [data-bib=auf]'));

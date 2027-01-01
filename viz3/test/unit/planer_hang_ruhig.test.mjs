@@ -17,9 +17,9 @@ const DA = new Map(),
 function garten(ort, id, erde = 'lehm') {
   const k = [ort, id, erde].join();
   if (!DA.has(k)) {
-    // (a plot of the test field, one of the invented properties with a yard and a pond, or one only the places of the acceptance know)
+    // (a plot of the test field, one of the invented properties with a yard and a pond, or one of the places of the acceptance as the planner gets it: those only they know, or with a * before the name)
     const s = FELD[ort] && FELD[ort](),
-      P = s ? null : grundstueck(MUSTER.has(ort) ? ort : JSON.parse(execFileSync(process.execPath, ['--no-warnings', ORTE, ort], { maxBuffer: 1 << 28 }))), // prettier-ignore
+      P = s ? null : grundstueck(MUSTER.has(ort) ? ort : JSON.parse(execFileSync(process.execPath, ['--no-warnings', ORTE, ort.replace('*', '')], { maxBuffer: 1 << 28 }))), // prettier-ignore
       site = s
         ? { ...s, land: 'BY', formen: true, ort: { ...s.ort, bundesland: 'BY', boden: BODEN[erde] } }
         : ideenOrt(P);
@@ -141,4 +141,16 @@ test('the round beds of a part keep inside the border', () => {
 
 test('a workshop stands three metres from the border, also where its yard lies at the edge of the plot', () => {
   assert.deepEqual(orange(garten('gross', 'skandinavisch')), []);
+});
+
+test('the path of a ready corner ends before the border', () => {
+  assert.deepEqual(orange(garten('ecke', 'waldgarten')), []);
+});
+
+test('on a large plot a fire keeps three metres from the border, or a bowl by the seat does', () => {
+  assert.deepEqual(orange(garten('*eben1800', 'rosengarten')), []);
+});
+
+test('a shepherd’s hut for guests stands three metres from the border with all its length', () => {
+  assert.deepEqual(orange(garten('*halle25000', 'wassergarten')), []);
 });

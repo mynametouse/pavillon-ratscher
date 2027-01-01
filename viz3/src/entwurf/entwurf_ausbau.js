@@ -205,13 +205,9 @@ export const ENTAUSBAU = (() => {
         const E = ENTECKEN.finde(id),
           M = E ? E.r : q.r;
         if (!M) return null;
-        const c = rund(
-          z,
-          [M[0] * 0.98, M[1]],
-          q.wert || (p => 0.5 + 0.2 * (p.r / M[1])),
-          q.rand ?? 1.5,
-          /^bach/.test(id)
-        );
+        // (where a part is too narrow for all the air round it, what the garden is about lies closer to its edge)
+        const suche = rand => rund(z, [M[0] * 0.98, M[1]], q.wert || (p => 0.5 + 0.2 * (p.r / M[1])), rand, /^bach/.test(id)), // prettier-ignore
+          c = suche(q.rand ?? 1.5) || ((z.thema || []).includes(id) && suche(0.9));
         if (!c) return null;
         const g = c.r > M[1] * 0.97 && (!H || hubR(c.m, M[1]) < 0.8) ? 1 : 0,
           r = g ? M[1] : M[0];
@@ -230,11 +226,12 @@ export const ENTAUSBAU = (() => {
       // (in the depth of its part, not at the near edge: a place to walk to)
       hinten = (z, m) => clamp(0.5 + (feld(dT, m[0], m[1]) - feld(dT, z.mitte[0], z.mitte[1])) / (1.4 * Math.sqrt(z.m2)), 0, 1), // prettier-ignore
       mittig = (z, m) => glocke(weit(m, z.mitte), 0, 0.42 * Math.sqrt(z.m2)),
-      // is all of a figure free ground of its part?
+      STAEMME = (L.site.trees || []).map(t => R.lok(t[0], t[1])),
+      // is all of a figure free ground of its part? (one may walk under the crown of a tree of today, but nothing stands on its trunk)
       passt = (z, m, w, d, g, rand = 0.2) => {
         const F = rahmen(m, g);
         for (const a of [-0.5, -0.25, 0, 0.25, 0.5]) for (const b of [-0.5, -0.25, 0, 0.25, 0.5]) if (feld(z.tief, ...F(a * w, b * d)) <= rand) return false; // prettier-ignore
-        return true;
+        return !STAEMME.some(q => weit(q, m) < (w + d) / 2 + 0.3 && GBFORM.abstand(vier(m, w, d, g), q[0], q[1]) > -0.3); // prettier-ignore
       },
       bett = (P, pflanzung, name, q = {}) => {
         const Q = P.map(p => (p.length > 2 ? p : [...p]));
@@ -245,7 +242,7 @@ export const ENTAUSBAU = (() => {
     for (const id of A.thema || []) {
       const Z = (ENTBEREICH.ECKEN[id] || []).flatMap(a => B.filter(z => z.art === a)),
         r = ENTECKEN.finde(id).r[0],
-        gross = Z.filter(z => z.m2 > 90 + 1.4 * (2 * r + 3) ** 2),
+        gross = Z.filter(z => ENTBEREICH.fasst(z.m2, r, ((K.ecken || [])[0] || [])[0] === id)),
         z = gross.find(z => !z.thema) || gross.sort((a, b) => b.m2 / b.thema.length - a.m2 / a.thema.length)[0];
       if (z) (z.thema ||= []).push(id);
     }
@@ -405,7 +402,8 @@ export const ENTAUSBAU = (() => {
       gast(z) {
         const wert = p => 0.4 * ruhig(p.m) + 0.3 * clamp(mittel(L.morgen, p) / 3.5, 0, 1) + 0.3 * hinten(z, p.m),
           f =
-            ecke(z, 'schaeferwagen', { r: [6.7, 8.5], name: 'Schäferwagen', wert, rand: 1.2 }) ||
+            // (the wagon reaches to 1.8 m from the edge of its place, and it has to stay three from the border)
+            ecke(z, 'schaeferwagen', { r: [6.7, 8.5], name: 'Schäferwagen', wert: p => (feld(L.dG, ...p.m) > Math.max(6.7, p.r) + 1.3 + 0.5 * R.q ? wert(p) : 0), rand: 1.2 }) || // prettier-ignore
             bank(z, wert, 'Platz für ein Zelt', 2.4);
         if (f) z.ziele.push(f.m);
       },
@@ -441,7 +439,8 @@ export const ENTAUSBAU = (() => {
         innen = w => inWelt(vier(q.m, 6.2, 5.1, w)).every(p => GBFORM.abstand(L.site.boundary, p[0], p[1]) > 3.05),
         S = [g, g + 90, g - 90, g + 180],
         blick = S.find(w => sonnig(w) && innen(w)) ?? S.find(innen) ?? S.find(sonnig) ?? g;
-      sache('baumhaus', 'Baumhaus', q.m, 6, 3.8, (blick + 360) % 360, { bau: true, farbe: '#b08a5e' });
+      // (its veranda reaches farther out than its back: the middle of both is the middle of the place)
+      sache('baumhaus', 'Baumhaus', rahmen(q.m, blick)(0, -0.62), 6, 3.8, (blick + 360) % 360, { m: q.m, P: inWelt(vier(q.m, 6, 3.8, blick)).map(e => [e[0], e[1]]), bau: true, farbe: '#b08a5e' }); // prettier-ignore
       return f;
     }
 
@@ -753,9 +752,19 @@ export const ENTAUSBAU = (() => {
           return { e, s, ws, vor, vorn, hinten, m, g: laengs ? e.g + 180 + s * 90 : e.g };
         },
         geht = c => c.vor === null || (c.e.B > 4.9 && c.e.T > 6 && (c.vorn > 1.8 || c.e.B > 7.2)),
-        innen = c => inWelt(vier(c.m, c.ws, 2.5, c.g)).every(p => GBFORM.abstand(L.site.boundary, p[0], p[1]) > 3.05),
+        amRand = p => GBFORM.abstand(L.site.boundary, p[0], p[1]) > 3.05,
+        innen = c => inWelt(vier(c.m, c.ws, 2.5, c.g)).every(amRand),
+        // (and one still gets to both walls with a brush)
+        HAEUSER = (L.site.buildings || []).filter(b => b.foot && b.foot.length > 2),
+        frei = c => {
+          const P = inWelt(vier(c.m, c.ws, 2.5, c.g)),
+            Q = P.flatMap((a, i) =>
+              [0, 0.25, 0.5, 0.75].map(t => [0, 1].map(j => a[j] + t * (P[(i + 1) % 4][j] - a[j])))
+            );
+          return !HAEUSER.some(b => Q.some(p => GBFORM.abstand(b.foot, p[0], p[1]) > -1.1));
+        },
         S = [5, 4, 3.2].flatMap(l => E.flatMap(e => [null, 0, 0.5, 1].flatMap(vor => [1, -1].map(s => platz({ e, s, l, vor }))))).filter(geht), // prettier-ignore
-        W = S.find(innen) || S[0],
+        W = S.find(c => innen(c) && frei(c)) || S.find(innen) || S[0],
         { e, s } = W;
       const P = eckig(q.P),
         F0 = rahmen(e.m, e.g + 180),
@@ -764,13 +773,22 @@ export const ENTAUSBAU = (() => {
         [Bq, Tq] = [e.B, e.T];
       z.garten = nimmIn(z, { id: z.id + '-hof', art: 'hof', name: 'Werkhof', still: true, m: q.m, w: q.w, d: q.d, quer: !!gw, hofInnen: true, grund: T('Fester Boden, auf dem ein Anhänger wenden kann, und alles Gerät an einem Ort.') }, R.maske(P), P); // prettier-ignore
       sache('werkschuppen', 'Werkschuppen', W.m, W.ws, 2.5, W.g, { bau: true, farbe: '#a8825a', o: { w: r2(W.ws), d: 2.5 } }); // prettier-ignore
-      // (a metre between the two to walk through)
+      // (a metre between the two to walk through; its roof counts at the border too, so it stands a step farther in where the yard reaches that near)
+      const lager = [1, 1.3, 1.6, 2].flatMap(b => [0, 0.2, 0.5, 1].filter(a => a <= Math.max(0, Bq - 4.7 - W.ws)).map(a => F(Bq / 2 - 1.9 - a, Tq - b))); // prettier-ignore
       if (Bq > 9.9)
-        sache('holzlager', 'Holzlager', F(Bq / 2 - 1.9, Tq - 1), 3, 1.1, g0 + 180, {
-          bau: true,
-          farbe: '#8a6240',
-          o: {},
-        });
+        sache(
+          'holzlager',
+          'Holzlager',
+          lager.find(m => inWelt(vier(m, 3, 1.1, g0)).every(amRand)) || lager[0],
+          3,
+          1.1,
+          g0 + 180,
+          {
+            bau: true,
+            farbe: '#8a6240',
+            o: {},
+          }
+        );
       // (the shed reaches over them where the yard is narrow: then they stand where more of it is free, before the shed or behind it)
       const eng = Bq < 7,
         dahinter = eng && W.hinten > W.vorn,
@@ -1135,7 +1153,9 @@ export const ENTAUSBAU = (() => {
     const imBlick = (m, r) => !!weitblick && ENTFORM.segD(m[0], m[1], tm, weitblick.m) < r * 0.6 + 1.6 && weit(m, weitblick.m) > 1.5; // prettier-ignore
     // trees: how many each part gets, so that all together stay within what a picture bears
     const WUNSCH = { obst: 60, wald: 31, wild: 105, wiese: 300, teich: 190, fest: 130, spiel: 150, tiere: 130, weide: 420, gast: 85, ruhe: 90, stauden: 190, werk: 120 }, // prettier-ignore
-      viel = B.reduce((n, z) => n + z.m2 / (WUNSCH[z.art] || 1e9), 0),
+      // (a grove below 650 square metres is one of small trees: 15 square metres for each)
+      kleinerHain = z => z.art === 'wald' && z.m2 < 650,
+      viel = B.reduce((n, z) => n + z.m2 / (kleinerHain(z) ? 15 : WUNSCH[z.art] || 1e9), 0),
       weiter = Math.max(1, Math.sqrt(viel / GRENZE.baeume(teilung.m2)));
     const baum = (z, m, q) => {
       if (feld(z.tief, ...m) < (q.innen ?? 1) || (!q.frech && imBlick(m, q.r || 3))) return false;
@@ -1298,11 +1318,20 @@ export const ENTAUSBAU = (() => {
       },
       wald(z) {
         // dense at the back, lighter where the way and the clearing are; the same kinds stand together
-        // (a small one of small trees, closer together: or it would be three trees and no wood)
-        const a = Math.sqrt(31 / 0.72) * weiter * clamp(0.72 + z.m2 / 3000, 0.78, 1);
-        streu(z, m => a * (0.86 + 0.3 * zufall(Math.round(m[0] / 9), Math.round(m[1] / 9))), 1.7).forEach((m, i) => {
-          const saum = feld(z.tief, ...m) < 4.2;
-          baum(z, m, { liste: saum ? 'saum' : 'wald', wozu: 'hain', i: Math.floor(m[0] / 11) * 3 + Math.floor(m[1] / 11) + (i % 4 ? 0 : 1), dicht: 0.74, r: 3 }); // prettier-ignore
+        // (a small one of small trees, so close that their crowns touch: or it would be four trees in a meadow and no wood)
+        const jung = kleinerHain(z),
+          darf = (o.abstand ? o.abstand(jung ? 4.5 : 9, 'baum') : jung ? 2 : 3) + 0.15,
+          a = (jung ? 3.7 : Math.sqrt(31 / 0.72) * clamp(0.72 + z.m2 / 3000, 0.78, 1)) * weiter;
+        // (a wood begins right beside its way: one walks under the crowns, and the trunks stand a metre off)
+        streu(
+          z,
+          m => a * (0.86 + 0.3 * zufall(Math.round(m[0] / 9), Math.round(m[1] / 9))),
+          jung ? 0.95 : 1.2,
+          (m, k) =>
+            L.dG[k] >= darf && !baeume.some(b => weit(b.m, m) < (b.r || 2) + 1.9) && !feuer.some(f => weit(f, m) < 5.6)
+        ).forEach((m, i) => {
+          const saum = jung || feld(z.tief, ...m) < 4.2;
+          baum(z, m, { liste: saum ? 'saum' : 'wald', wozu: 'hain', i: Math.floor(m[0] / 11) * 3 + Math.floor(m[1] / 11) + (i % 4 ? 0 : 1), dicht: jung ? 0.8 : 0.74, r: jung ? 2.2 : 3 }); // prettier-ignore
         });
         buesche(z, 1.2, 2.6, 'schatten', (k, m) => zufall(Math.round(m[0] / 7), Math.round(m[1] / 7) + 9) < 0.55);
       },

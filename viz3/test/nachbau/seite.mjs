@@ -1254,6 +1254,8 @@ export function baue({ dist, suche = '', speicher = {} }) {
     addListener: nix,
   }));
   setze('history', { replaceState: nix, pushState: nix, back: nix, state: null });
+  // (names are words, digits and dashes here: what CSS.escape does to them is nothing; anything else gets its backslash)
+  setze('CSS', { escape: q => String(q).replace(/[^\w\-\u0080-\uffff]/g, z => '\\' + z), supports: () => true });
   setze(
     'getComputedStyle',
     e =>

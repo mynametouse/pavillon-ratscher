@@ -1,6 +1,7 @@
 // ===================== planer: the far land of the last gardens, kept in the browser (FERNELAGER) =====================
 // What ferne_daten.js took out of the maps, so that a garden asks for its 1.5 MB only once. A database of its own, gp-ferne; nothing in it is lost when it goes.
 //   await FERNELAGER.lies(id, v) → LAND | null (none, or of another shape than v: ferne_daten.js V)      await FERNELAGER.schreib(id, LAND) → true | false      never throws (no store, a full one, an old browser: then it is fetched again)
+//   await FERNELAGER.weg([ids])   these go
 export const FERNELAGER = (() => {
   const NAME = 'gp-ferne',
     VIELE = 8; // gardens; the one looked at longest ago goes first
@@ -41,5 +42,14 @@ export const FERNELAGER = (() => {
       return false;
     }
   }
-  return { NAME, lies, schreib };
+  async function weg(ids) {
+    try {
+      const T = (await auf()).transaction('land', 'readwrite').objectStore('land');
+      for (const id of ids) await wart(T.delete(id));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  return { NAME, lies, schreib, weg };
 })();

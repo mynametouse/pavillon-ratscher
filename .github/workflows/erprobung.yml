@@ -78,6 +78,7 @@ jobs:
       - name: Browser-Tests
         env:
           BROWSER: ${{ matrix.welcher }}
+          STILLE: 9
         run: |
           set +e +o pipefail
           xvfb-run -a python viz3/test/run.py --serve ${{ startsWith(matrix.teil, 'konto:') && format('planer_{0}', matrix.teil) || format('planer_erprobung:{0}', matrix.teil) }} 2>&1 | tee "$RUNNER_TEMP/lauf.txt"; s=${PIPESTATUS[0]}
@@ -106,6 +107,8 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.R2_ACCOUNT_ID }}
       WRANGLER_SEND_METRICS: 'false'
+      # (only the test site gets it: tools/erprobung/cloudflare.sh)
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

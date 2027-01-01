@@ -11,6 +11,7 @@ planer_vorschlaege:regal,fenster
 planer_worte
 planer_papier:hang,reihe
 planer_vorschlaege:wunsch
+planer_plaene
 planer_fotos
 planer_ideen:brett,insta
 planer_pruefer
