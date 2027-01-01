@@ -8,6 +8,8 @@ Port: first CLI argument of every test (test server: bash tools/csp/start8951.sh
 import os, sys, time, json, base64, contextlib
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required']
+# tools/ci/lavapipe.sh: Mesa's lavapipe draws in place of SwiftShader (31.12.2026: a picture of the product film took ten times as long on GitHub's machines as here, where lavapipe draws)
+if os.environ.get('PAV_LAVAPIPE') == '1': ARGS = ['--use-angle=vulkan', '--ignore-gpu-blocklist', '--disable-gpu-compositing', '--disable-gpu-rasterization', '--disable-accelerated-2d-canvas', '--disable-gpu-watchdog', '--autoplay-policy=no-user-gesture-required']
 
 def stand(sha):
     """a commit to compare with is in this repository afterwards. Only what is not here already is fetched: fetched with a depth, a commit counts as the beginning of history in

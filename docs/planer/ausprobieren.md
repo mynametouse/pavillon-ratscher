@@ -37,3 +37,11 @@ Für Falko (F2, 28.12.2026). Jeder Weg beginnt auf der Startseite https://myname
 | **Tempo messen** | im 3D-Garten Menü → „Hilfe“ → „Leistungstest“. Der Text, der dann dasteht, hilft uns sehr | |
 | **Einfache Ansicht** | im 3D-Garten Menü → „Einstellungen“ → „Grafik“ → „Einfache Ansicht“. Für langsame Rechner; stürzt die Grafik beim Laden ab, kommt sie von selbst | |
 | **Zurück zu deinem Garten** | wenn du aus deinem Garten kommst: „Ratscher“ ist die erste Karte unter „Meine Gärten“, dazu „Zurück zu Falkos Garten“ im Menü | |
+
+## Schneller zeichnen auf GitHub (seit dem 1.1.2027)
+
+Chromium zeichnete dort mit SwiftShader. `tools/ci/lavapipe.sh` holt Mesas lavapipe, `viz3/test/lib.py` startet Chromium dann damit (`PAV_LAVAPIPE=1`). Dieselben elf Prüfungen brauchten auf einem Rechner 19 statt 41 Minuten und blieben alle grün, zum Beispiel `planer_formen:hang,plan` 93 statt 451 Sekunden, `planer_englisch_3d:weg` 134 statt 432.
+
+- Eingebaut in `planer.yml` (Seite im Browser) und `film.yml`. Die Aufgabe „Zeichenprogramme sammeln“ bleibt bei SwiftShader, damit die Liste der Programme dieselbe ist wie bisher.
+- Findet das Skript lavapipe nicht, zeichnet SwiftShader wie zuvor, und es steht „note“ im Protokoll.
+- Prüfen, Feature und das Prüfpaket von Falkos Garten sind noch nicht umgestellt.
