@@ -23,7 +23,7 @@ for (const f of JSON.parse(fs.readFileSync(`${ort}/gaerten_SN.json`))) {
       for (let a = -2; a <= 2; a++) for (let c = -2; c <= 2; c++) if (a * a + c * c <= 5) V.push(w[(Math.floor((48 - y) * 2) + c) * 192 + Math.floor((x + 48) * 2) + a]);
       return V.includes(1) ? 1 : V.includes(2) ? 2 : 0;
     };
-  for (const g of f.g) HECKENSPUR.anGrenze(L, g.slice(0, String(g[0]) === String(g.at(-1)) ? -1 : undefined)).forEach((q, k) => q.grenze && am.add(k));
+  for (const g of f.g) HECKENSPUR.anGrenze(L, g.slice(0, String(g[0]) === String(g.at(-1)) ? -1 : undefined)).forEach(q => q.ganz && am.add(L.findIndex(h => h.z === q.z))); // (its piece of a line carries the line's signs)
   L.forEach((q, k) => {
     const V = Array.from({ length: Math.round(q.l * 2) }, (_, i) => (i + 0.5) / 2 / q.l).map(t => an(q.a[0] + (q.b[0] - q.a[0]) * t, q.a[1] + (q.b[1] - q.a[1]) * t)),
       teil = v => V.filter(x => x === v).length / V.length;

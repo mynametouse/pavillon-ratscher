@@ -4,7 +4,9 @@
 // What runs along the border runs exactly along it: so people plant, and so it looks right on the plan.
 //   HECKENSPUR.suche(K) → [{ a: [x, y], b: [x, y], breite, s, l }]      metres of the property; s 0 … 1: about how often such a hedge is one
 //   HECKENSPUR.sucheStueck(K, o)        the same as a generator, one line after the other: whoever runs it can let the page have its turn between them
-//   HECKENSPUR.anGrenze(L, ring) → the same hedges; what runs along the border runs exactly along it, round its bends, too: { …, a, b, p: [[x, y] …], grenze: true }
+//   HECKENSPUR.anGrenze(L, ring) → the same hedges; what runs along the border runs exactly along it, round its bends, too: { …, a, b, p: [[x, y] …], grenze: true }.
+//                                       One that goes on past a corner becomes pieces: one for each side it stands at, and the neighbours' (without grenze).
+//                                       ganz: most of the side or of the hedge lies there, which speaks for a hedge
 //   HECKENSPUR.seite(K, line) → { anteil, s, abstand, breite }        a side of the border: the part of it along which the photo shows a hedge, how sure, how far beside the line it runs
 //                                                                     (metres, positive: to the left of the way the line runs)
 //   HECKENSPUR.ecken(Z) → Z             those along two sides that nearly meet close the corner; Z: [{ p: [[x, y] …], breite, … }]
@@ -24,6 +26,8 @@ export const HECKENSPUR = (() => {
     NAH = 0.8, // m: so far beside the line a cell still belongs to it
     BEI = 2, // m: a hedge that far from the border is the border's …
     SCHIEF = 3.2, // … and may end so far from it: on a dull photo the line runs a little askew
+    TEIL = 3, // m: what stands beside the border for so long is the border's, too, even if most of it does not. That it is a hedge has to be clear without the border, then
+    REST = 3, // m: what goes on past the corner of the property and is longer than this is a hedge, too: the neighbours'. A shorter stump belongs to nobody
     FERN = 12, // m: a house farther off says nothing
     KURZ_KLAR = 3, // under 8 m a line has to be the clearer the shorter it is (so much in logits for one of no length)
     ECKE = 2.5, // m: hedges of two sides that end so near to each other meet at the corner
@@ -287,34 +291,52 @@ export const HECKENSPUR = (() => {
       for (let i = 1; i < P.length; i++) W.push(W[i - 1] + hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
       return { P, W, l: W[W.length - 1] };
     });
-    return L.map(q => {
-      const n = max(1, round(q.l)),
-        [ux, uy] = [(q.b[0] - q.a[0]) / q.l, (q.b[1] - q.a[1]) / q.l],
-        orte = Array.from({ length: n + 1 }, (_, i) => [q.a[0] + (ux * q.l * i) / n, q.a[1] + (uy * q.l * i) / n]);
+    // (a hedge goes on behind the neighbours' gardens, or round a step in the border: what is left of it past the corner is a piece of its own, and as sure)
+    const aus = [],
+      warten = L.slice();
+    for (let q; (q = warten.shift());) {
+      const l0 = hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) || 1e-9,
+        n = max(1, round(l0)),
+        [ux, uy] = [(q.b[0] - q.a[0]) / l0, (q.b[1] - q.a[1]) / l0],
+        orte = Array.from({ length: n + 1 }, (_, i) => [q.a[0] + (ux * l0 * i) / n, q.a[1] + (uy * l0 * i) / n]);
       let best = null;
       for (const s of S) {
         const N = orte.map(p => neben(s, p)),
-          drin = N.flatMap((z, i) => (z.t > -0.5 && z.t < s.l + 0.5 ? [i] : [])), // (it may go on along the neighbour's)
+          drin = N.flatMap((z, i) => (z.t > -0.5 && z.t < s.l + 0.5 ? [i] : [])),
           [i, k] = [drin[0], drin[drin.length - 1]],
           mit = drin.length && abs(N[k].t - N[i].t); // so many metres beside this side
-        if (mit < 0.6 * min(s.l, q.l) || mit < 1) continue;
+        const ganz = mit >= 0.6 * min(s.l, l0);
+        if (mit < (ganz ? 1 : TEIL)) continue;
         const O = drin.map(i => N[i].o),
           o = O.reduce((z, v) => z + v, 0) / O.length;
         if (abs(o) > BEI || max(...O.map(abs)) > SCHIEF) continue;
-        const p = stueck(s, min(N[i].t, N[k].t), max(N[i].t, N[k].t), o);
-        if (N[i].t > N[k].t) p.reverse();
+        // as far as the line runs, and to the corner exactly where it goes on past it
+        const um = N[i].t > N[k].t,
+          t0 = i > 0 ? (um ? s.l : 0) : clamp(N[i].t, 0, s.l),
+          t1 = k < n ? (um ? 0 : s.l) : clamp(N[k].t, 0, s.l),
+          p = stueck(s, min(t0, t1), max(t0, t1), o);
+        if (um) p.reverse();
         const [a, b] = [p[0], p[p.length - 1]],
           l = hypot(b[0] - a[0], b[1] - a[1]) || 1e-9;
         if (abs(ux * (b[0] - a[0]) + uy * (b[1] - a[1])) / l < 0.985) continue;
-        const weiter = (e, von, bis) => [e[0] + orte[bis][0] - orte[von][0], e[1] + orte[bis][1] - orte[von][1]];
-        if (i > 0) p.unshift(weiter(a, i, 0));
-        if (k < n) p.push(weiter(b, k, n));
-        if (!best || mit > best.mit) best = { mit, p: gerade(p) };
+        if (!best || mit > best.mit) best = { mit, ganz, a, b, p: gerade(p) };
       }
-      if (!best) return q;
-      const { p } = best;
-      return { ...q, a: p[0], b: p[p.length - 1], p, grenze: true, s: sicher({ ...q, grenze: true }) };
-    });
+      if (!best) {
+        aus.push(q);
+        continue;
+      }
+      const { a, b, p, ganz } = best,
+        s = ganz ? max(q.s, sicher({ ...q, grenze: true })) : q.s;
+      aus.push({ ...q, a, b, p, grenze: true, ganz, s });
+      for (const [e, z] of [
+        [a, q.a],
+        [b, q.b],
+      ]) {
+        const d = (z[0] - e[0]) * ux + (z[1] - e[1]) * uy; // (how far it goes on from there)
+        if ((z === q.a ? -d : d) > REST) warten.push({ ...q, s, a: e, b: [e[0] + ux * d, e[1] + uy * d] });
+      }
+    }
+    return aus;
   }
   // hedges along two sides that both end near the corner between them close it: each goes on to the outer edge of the other. Z: [{ p: [[x, y] …], breite }]
   function ecken(Z) {

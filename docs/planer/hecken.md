@@ -19,7 +19,7 @@ RINGFOTO.antwort(G, dinge, art, seiten, alle); // was eine Antwort an den Hecken
 |---|---|
 | `hecken_netz.js` | Foto auf 25 cm bringen, in Stücken durchs Netz, eigener Worker |
 | `netz_schnell.js` | die Faltung in WebAssembly, vier Zellen auf einmal (745 Bytes, aus `tools/planer/hecken/falte.wat`). Kann der Browser das nicht, rechnet `SCHREBERNETZ` aus `karte/schreber_netz.js` |
-| `hecken_spur.js` | aus der Karte werden Linien: Ein Gartentor beendet keine Hecke, eine Einfahrt schon; auf Dächern steht keine; an der Grenze läuft sie genau an der Grenze entlang, auch um ihre Biegungen (vier von zehn Grundstücken haben eine), je Seite eine, und zwei schließen die Ecke |
+| `hecken_spur.js` | aus der Karte werden Linien: Ein Gartentor beendet keine Hecke, eine Einfahrt schon; auf Dächern steht keine; an der Grenze läuft sie genau an der Grenze entlang, auch um ihre Biegungen (vier von zehn Grundstücken haben eine), je Seite eine, und zwei schließen die Ecke. Läuft sie hinter den Nachbargärten weiter, wird sie an der Ecke des Grundstücks geteilt: ein Stück gehört in den Garten, der Rest den Nachbarn |
 | `ringsum_foto.js` | was angekreuzt ist und was eine Antwort daran ändert |
 | `baeume_finde.js` | nimmt mit `o.hecken` die Karte des Netzes, sonst wie bisher; `nebenbei` hält die Seite nicht auf |
 | `viz3/planer/netz/hecken.json`, `.bin` | die Gewichte (111 kB), Herkunft in `LIESMICH_hecken.txt` |
@@ -37,18 +37,21 @@ RINGFOTO.antwort(G, dinge, art, seiten, alle); // was eine Antwort an den Hecken
 
 ## Wie gut
 
-Gemessen am 31.12.2026 an Grundstücken, die das Netz beim Lernen nicht gesehen hat (ganze Zellen von 2 km zurückgehalten). Eine Seite zählt, wenn an mindestens 60 % ihrer Länge eine Hecke steht.
+Gemessen am 31.12.2026 und 1.1.2027 an Grundstücken, die das Netz beim Lernen nicht gesehen hat (ganze Zellen von 2 km zurückgehalten). Eine Seite zählt, wenn an mindestens 60 % ihrer Länge eine Hecke steht.
+Gezählt wird, was danach in Schritt 3 im Garten steht, nicht was irgendwo auf dem Foto gefunden ist.
 Wahrheit in Sachsen: die amtlichen Laserhöhen (25 cm). In den acht anderen Ländern (BB BE BW MV NI RP SL TH): Hecken, die jemand in OpenStreetMap gezeichnet hat; ob an den übrigen Seiten keine steht, weiß dort niemand.
 
-| | Seiten mit Hecke | sicher gesehen | mit den unsicheren | Seiten ohne | dort fälschlich sicher |
+| | Seiten mit Hecke | sicher im Garten | mit den unsicheren | Seiten ohne | dort fälschlich sicher |
 |---|---|---|---|---|---|
-| Sachsen, 600 Gärten, vorher | 284 | 10 % | 22 % | 683 | 2,5 % |
-| Sachsen, erster Stand (netz allein) | 284 | 71 % | 85 % | 683 | 7,5 % |
-| Sachsen, jetzt (`GEWICHT` mit 16 Zahlen) | 284 | **70 %** | 83 % | 683 | **4,0 %** |
-| acht Länder, 266 Gärten, vorher | 187 | 17 % | 31 % | – | – |
-| acht Länder, erster Stand | 187 | 72 % | 80 % | – | – |
-| acht Länder, jetzt | 187 | **70 %** | 77 % | – | – |
+| Sachsen, 600 Gärten, vorher | 284 | 10 % | 20 % | 683 | 2,2 % |
+| Sachsen, erster Stand | 284 | 62 % | 73 % | 683 | 6,3 % |
+| Sachsen, jetzt | 284 | **70 %** | 80 % | 683 | **3,7 %** |
+| acht Länder, 266 Gärten, vorher | 187 | 17 % | 30 % | – | – |
+| acht Länder, erster Stand | 187 | 57 % | 65 % | – | – |
+| acht Länder, jetzt | 187 | **71 %** | 76 % | – | – |
 
+- **Hecken, die weiterlaufen.** Oft läuft eine Hecke hinter einer ganzen Reihe von Gärten entlang; ein Drittel der Länge, die an den Grenzen gefunden wird, gehört den Nachbarn. Der erste Stand sah auf dem Foto genauso viele (beide Male 70 %),
+  rechnete eine solche Hecke aber ganz dem Nachbarn zu, und im Garten fehlte sie. Jetzt wird sie an der Ecke des Grundstücks geteilt. Biegt die Grenze ab und die Hecke läuft quer durch den Garten weiter, gehört auch das zum Garten.
 - **Lieber eine Hecke zu wenig als eine, die es nicht gibt.** Wie streng geurteilt wird, ist eine Zahl (die erste in `GEWICHT`). Über Kreuz gemessen, jede Hälfte der sächsischen Gärten mit dem, was die andere gelehrt hat:
 
   | Strenge | Sachsen gefunden | dort fälschlich | acht Länder gefunden |
@@ -99,6 +102,7 @@ Neu lernen: `python tools/planer/hecken/lernen.py holen`, `lehren`, `gaerten`, `
 
 ## Fallen
 
+- **Messen, was im Garten ankommt.** Das Messprogramm zählte erst, was auf dem Foto gefunden war; dass jede siebte davon nie im Garten stand, fiel erst beim Ansehen in 3D auf. `messen.mjs` geht jetzt durch `funde_rein.js` wie die Seite.
 - **Ein größeres Netz bringt nichts** (nachgemessen, 226.742 statt 109.064 Gewichte und 1.790 sächsische Ausschnitte mehr): bei gleich vielen falschen 70 % in Sachsen, aber nur 64 statt 70 % in den acht anderen Ländern. Auch zwei Blicke
   auf dasselbe Foto (gespiegelt) oder beide Netze zusammen sind nicht besser. Die Grenze setzt die Wahrheit, an der gemessen wird: Knapp die Hälfte der „falschen“ ist gar nicht falsch.
 - „Eine gute Zelle in der Nähe genügt“ als Lernziel macht aus Hecken Punktmuster. Es muss das ganze Stück Linie rücken.

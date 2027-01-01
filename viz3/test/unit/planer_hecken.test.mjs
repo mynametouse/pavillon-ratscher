@@ -69,19 +69,57 @@ test('a line a little askew still runs along the border, one that leaves it does
   assert.ok(!an(-9.8, -3).grenze);
 });
 
-test('a border that bends a little: the hedge goes round with it, and on along the neighbour’s', () => {
+test('a border that bends a little: the hedge goes round with it; what goes on past the corner is the neighbour’s', () => {
   // the side in the south bends twice by 15°; the net shows the hedge half a metre inside as one straight line, which goes on past the corner in the east
   const G = [[-15, -8], [-5, -10.7], [5, -10.7], [15, -8], [15, 10], [-15, 10]], // prettier-ignore
-    [q] = HECKENSPUR.anGrenze([{ a: [-14, -9.3], b: [20, -9.3], breite: 1, l: 34, s: 0.8, z: Array(15).fill(0) }], G),
-    weg = (x, y) => Math.min(...G.map((g, i) => HECKEN.abst(g, G[(i + 1) % G.length], x, y)));
+    [q, rest, ...mehr] = HECKENSPUR.anGrenze(
+      [{ a: [-14, -9.3], b: [20, -9.3], breite: 1, l: 34, s: 0.8, z: Array(15).fill(0) }],
+      G
+    ),
+    weg = (x, y) => Math.min(...[0, 1, 2].map(i => HECKEN.abst(G[i], G[i + 1], x, y))); // (the side in the south)
   assert.ok(q.grenze && q.p.length >= 4, JSON.stringify(q.p));
   const D = q.p
     .slice(0, 4)
     .map(p => weg(p[0], p[1]))
     .sort((a, b) => a - b); // (as far off everywhere, whatever the line of the net did)
   assert.ok(D[3] - D[0] < 0.25, JSON.stringify(D));
-  assert.ok(Math.abs(q.p.at(-1)[0] - 20) < 0.6, 'on past the corner'); // prettier-ignore
+  assert.ok(Math.abs(q.p.at(-1)[0] - 15) < 0.8, `as far as the corner, not ${q.p.at(-1)}`); // prettier-ignore
   assert.deepEqual([q.a, q.b], [q.p[0], q.p.at(-1)]);
+  assert.ok(!rest.grenze && !mehr.length && Math.abs(rest.b[0] - 20) < 0.6 && Math.hypot(rest.a[0] - q.b[0], rest.a[1] - q.b[1]) < 1e-6, JSON.stringify(rest)); // prettier-ignore
+});
+
+test('one hedge behind a whole row of gardens: each garden has its piece of it', () => {
+  // a garden six metres wide in the middle of a row, the hedge runs 34 m along all their backs
+  const schmal = [[-3, -12], [3, -12], [3, 9], [-3, 9]], // prettier-ignore
+    L = HECKENSPUR.suche(karte([[-17, 8.6, 17, 8.6, 1.3, 1]])),
+    A = HECKENSPUR.anGrenze(L, schmal),
+    [mein, ...nein] = [A.filter(q => q.grenze), A.filter(q => !q.grenze)].flat();
+  assert.equal(A.length, 3);
+  assert.ok(mein.grenze && nein.every(q => !q.grenze));
+  const X = mein.p.map(p => p[0]).sort((a, b) => a - b);
+  assert.ok(Math.abs(X[0] + 3) < 0.01 && Math.abs(X.at(-1) - 3) < 0.01, `from corner to corner: ${X}`);
+  assert.ok(mein.s >= 0.5, `as sure as the whole hedge is: ${mein.s}`);
+  // in the garden itself: one hedge along the back, the rest is known as the neighbours'
+  const Z = FUNDEREIN.neu({ v: 1, id: 'g', name: 'g', ort: { lat: 52, lon: 13 }, grenze: schmal, bestand: [], umgebung: {}, quellen: [] }); // prettier-ignore
+  Z.finde(
+    A.map(q => ({ typ: 'hecke', linie: q.p || [q.a, q.b], breite: 1, hoehe: 1.8, sicher: q.s, quelle: 'luftbild' }))
+  );
+  assert.equal(Z.dinge.length, 1);
+  assert.equal(RINGSUM.steht([[-3, 9], [3, 9]], Z.dinge).art, 'hecke'); // prettier-ignore
+  assert.equal(Z.aussen.length, 2);
+  // a border with a step in it: the same hedge stands along both parts of it
+  const stufe = [[-16, -10], [16, -10], [16, 9], [2, 9], [2, 8.2], [-16, 8.2]], // prettier-ignore
+    B = HECKENSPUR.anGrenze(L, stufe).filter(q => q.grenze);
+  assert.equal(B.length, 2, JSON.stringify(B.map(q => q.p)));
+  assert.ok(Math.abs(B.reduce((l, q) => l + Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]), 0) - 32) < 2.5);
+  // the border steps back behind it: the hedge goes on across the garden, and is still the same one
+  const C = HECKENSPUR.anGrenze(L, [[-16, -10], [16, -10], [16, 12.5], [0, 12.5], [0, 9], [-16, 9]]); // prettier-ignore
+  assert.deepEqual(C.map(q => !!q.grenze), [true, false]); // prettier-ignore
+  assert.ok(C[1].s === C[0].s && C[0].s > L[0].s && Math.abs(lang(C[1]) - 17.5) < 1, `${C.map(q => q.s)}`);
+  // most of it belongs to the neighbours, five metres of it stand at a long side: they come along, but only as sure as the line itself is
+  const [stueck] = HECKENSPUR.anGrenze(L, [[12, -12], [40, -12], [40, 9], [12, 9]]); // prettier-ignore
+  assert.ok(stueck.grenze && !stueck.ganz && stueck.s === L[0].s, JSON.stringify(stueck));
+  assert.ok(lang(stueck) > 4.5 && lang(stueck) < 6, `${lang(stueck)} m`);
 });
 
 test('the shadow of a wall is no hedge: what lies along the line counts as well as the map', () => {

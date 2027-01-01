@@ -61,6 +61,9 @@ function wahr(L, f, w) {
 async function miss(ort, laender) {
   const { BAEUME } = await import(new URL('baeume/baeume_finde.js', S)),
     { HECKENNETZ } = await import(new URL('baeume/hecken_netz.js', S)),
+    { FUNDEREIN } = await import(new URL('baeume/funde_rein.js', S)),
+    // what of it stands in the garden afterwards: that is what people see in step 3 (what belongs to the neighbours does not count)
+    imGarten = (grenze, X) => FUNDEREIN.neu({ v: 1, id: 'g', name: 'g', ort: { lat: 52, lon: 13 }, grenze, bestand: [], umgebung: {}, quellen: [] }).finde(X).dinge,
     holen = async p => new Response(fs.readFileSync(new URL(p, NETZ))),
     T = {};
   for (const land of laender)
@@ -78,7 +81,7 @@ async function miss(ort, laender) {
         const bild = { data: { data, width: b - a, height: d - c }, x0: a * 0.2 - W, y0: W - c * 0.2, mProPx: 0.2 },
           o = { grenze: G, haeuser: f.h.map(grundriss => ({ grundriss })) };
         for (const [name, L] of [['ohne Netz', BAEUME.finde(bild, o)], ['mit Netz', await HECKENNETZ.finde(bild, { ...o, holen })]]) {
-          const H = L.filter(q => q.typ === 'hecke'),
+          const H = imGarten(G, L).filter(q => q.typ === 'hecke'),
             z = ((T[land === 'SN' ? 'Sachsen (Laser)' : 'andere Länder (gezeichnet)'] ||= {})[name] ||= { hat: 0, da: 0, fest: 0, ohne: 0, falsch: 0, falschFest: 0 });
           for (const s of RINGSUM.seiten(G)) {
             if (s.laenge < 4) continue;
