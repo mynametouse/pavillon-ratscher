@@ -590,27 +590,41 @@ test('asked with a picture, the program beside the page lays the thing over it a
   assert.equal(anders.passt, null);
   nah(anders.mass[0] / anders.mass[1], 1.5 / 0.8, 0.02, 'as the plan says');
 });
-test('a bush hangs over half of a hut: it stays as broad as the one says who saw the whole photograph', async () => {
-  const huette = { name: 'Hütte', size: [2.4, 2.6, 2], mats: { platte: { kind: 'wood', color: '#a8643c' }, bein: { kind: 'felt', color: '#55585c' } }, parts: [{ is: 'box', at: [0, 1.1, 0], size: [2.2, 2.2, 1.8], mat: 'platte' }, { is: 'box', at: [0, 2.4, 0], size: [2.4, 0.4, 2], mat: 'bein' }] }, // prettier-ignore
-    F = foto(BAUPLAN.lies(huette).plan, { ...LAGE, turn: 9, tilt: 6 }, TON),
-    { b, h, a, x0, x1, ...rest } = F.M,
-    // (what was cut out ends where the leaves begin)
-    n = Math.round(b * 0.62),
-    halb = (L, k, Art) => Art.from({ length: n * h * k }, (_, i) => L[((i / (n * k)) | 0) * b * k + (i % (n * k))]),
-    M = { ...rest, b: n, h, a: halb(a, 1, Uint8Array), x0, x1: x0 + ((x1 - x0) * n) / b },
-    K = await frage({ plan: JSON.stringify({ ...huette, view: { turn: 8, tilt: 6 } }), foto: { ...F, M, px: halb(F.px, 4, Uint8ClampedArray) } }); // prettier-ignore
+// (a hut, and a bush that hangs over its right side: what was cut out ends where the leaves begin)
+const huette = { name: 'Hütte', size: [2.4, 2.6, 2], mats: { platte: { kind: 'wood', color: '#a8643c' }, bein: { kind: 'felt', color: '#55585c' } }, parts: [{ is: 'box', at: [0, 1.1, 0], size: [2.2, 2.2, 1.8], mat: 'platte' }, { is: 'box', at: [0, 2.4, 0], size: [2.4, 0.4, 2], mat: 'bein' }] }; // prettier-ignore
+function halb(F, wie) {
+  const { b, h, a, x0, x1, ...rest } = F.M,
+    n = Math.round(b * wie),
+    teil = (L, k, Art) => Art.from({ length: n * h * k }, (_, i) => L[((i / (n * k)) | 0) * b * k + (i % (n * k))]);
+  return { ...F, M: { ...rest, b: n, h, a: teil(a, 1, Uint8Array), x0, x1: x0 + ((x1 - x0) * n) / b }, px: teil(F.px, 4, Uint8ClampedArray) }; // prettier-ignore
+}
+test('a bush hangs over half of a hut: it stays as broad and as brown as the one says who saw the whole photograph', async () => {
+  const F = foto(BAUPLAN.lies(huette).plan, { ...LAGE, turn: 9, tilt: 6 }, { platte: [158, 126, 66], bein: [84, 88, 94] }), // prettier-ignore
+    P = JSON.stringify({ ...huette, view: { turn: 8, tilt: 6 } }),
+    K = await frage({ plan: P, foto: halb(F, 0.62) });
   nah(K.mass[0] / K.mass[1], 2.4 / 2.6, 0.05, 'broad, ' + JSON.stringify(K.passt));
   nah(K.mass[2] / K.mass[1], 2 / 2.6, 0.05, 'deep');
+  assert.equal(K.plan.mats.platte.color, 'a8643c');
+  // (all of it was cut out: then the photograph knows its colour)
+  assert.notEqual((await frage({ plan: P, foto: F })).plan.mats.platte.color, 'a8643c');
+});
+test('left and right mixed up: a whole outline says so, a piece of one does not', async () => {
+  const P = turn => JSON.stringify({ ...huette, view: { turn, tilt: 8 } }),
+    F = turn => foto(BAUPLAN.lies(huette).plan, { ...LAGE, turn, tilt: 8 }, TON),
+    ganz = await frage({ plan: P(30), foto: F(-34) }),
+    stueck = await frage({ plan: P(24), foto: halb(F(28), 0.4) });
+  nah(ganz.plan.view.turn, -34, 8, 'the other side, ' + JSON.stringify(ganz.passt));
+  nah(stueck.plan.view.turn, 24, 20, 'as the plan says, ' + JSON.stringify(stueck.passt));
 });
 test('whoever saw that only a part was cut out says so: then the whole thing is not pressed into it', async () => {
   const F = foto(BAUPLAN.lies(tisch(1.5, 1)).plan, LAGE, TON),
-    P = { ...tisch(1.15, 1), view: { turn: 12, tilt: 20 } },
+    P = { ...tisch(1.4, 1), view: { turn: 12, tilt: 20 } },
     [ganz, teil] = [await frage({ plan: JSON.stringify(P), foto: F }), await frage({ plan: JSON.stringify({ ...P, cut: 'part' }), foto: F })]; // prettier-ignore
   assert.ok(ganz.passt && !ganz.plan.cut);
   assert.equal(teil.passt, null);
   assert.equal(teil.plan.cut, 'part');
   assert.equal(teil.plan.mats.platte.color, '4a5a66');
-  nah(teil.mass[0] / teil.mass[1], 1.15 / 0.8, 0.02, 'as the plan says');
+  nah(teil.mass[0] / teil.mass[1], 1.4 / 0.8, 0.02, 'as the plan says');
   // (and it is still known when the thing comes back; any other word means nothing)
   assert.equal(BAUPLAN.lies(teil.text).plan.cut, 'part');
   assert.equal(BAUPLAN.lies({ ...P, cut: 'whole' }).plan.cut, undefined);

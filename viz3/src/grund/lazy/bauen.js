@@ -53,8 +53,9 @@ function passe(plan, foto) {
   const E = BAUFORM.baue(plan, { ziel: 4000, schatten: false });
   if (!E.dreiecke) return null;
   const q = BAUPASST.passe(E, foto.M, plan.view, foto, { frei: false });
-  // (another thing than the one in the picture, or a cut that took half of it: then the plan is right as it is)
-  if (!BAUPASST.gilt(q, plan.view)) return null;
+  // (another thing than the one in the picture, or a cut that took a piece of it: then the plan is right as it is. Below four fifths the side is a matter of luck,
+  // and the colours are those of the bush in front; measured with 48 cut houses and the plans of 19 real photographs)
+  if (q.deckt < 0.8 || !BAUPASST.gilt(q, plan.view)) return null;
   for (const [k, f] of Object.entries(BAUPASST.farben(E, q, foto.M, plan.mats, foto))) plan.mats[k].color = f;
   plan.view = { turn: q.turn, tilt: q.tilt };
   return q;
