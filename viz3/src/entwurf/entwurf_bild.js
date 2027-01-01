@@ -131,6 +131,8 @@ export const ENTBILD = (() => {
       b = o.b || 640,
       pt = P => P.map(p => r2(p[0]) + ',' + r2(p[1])).join(' '),
       rundweg = P => (P.some(p => !p[2]) ? GBFORM.kurve(P, true, 0.35) : P),
+      // (an area as one path, with what lies in the middle of it left out)
+      ringe = f => [f.P, ...(f.loecher || [])].map(Q => 'M' + rundweg(Q).map(p => r2(p[0]) + ' ' + r2(p[1])).join('L') + 'Z').join(''), // prettier-ignore
       // the joints of slabs, bricks and setts run with the walls of the house, and begin at its garden door
       [ox, oy] = L.R.welt(0, 0),
       fuge = (n, bx, by, d, dick) => `<pattern id="${id}${n}" width="${bx}" height="${by}" patternUnits="userSpaceOnUse" patternTransform="translate(${r2(ox)} ${r2(oy)}) rotate(${r2((Math.atan2(L.R.U[1], L.R.U[0]) * 180) / Math.PI)})"><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="${dick}"/></pattern>`, // prettier-ignore
@@ -190,13 +192,15 @@ export const ENTBILD = (() => {
         rand = { rasen: '#8fb863', wasser: '#4f8fb5', terrasse: '#a89c8a', platz: '#b9a985', kueche: '#8f7550', hof: '#a99f8c', spiel: '#c9b278', stell: '#a39c8f', wiese: '#a9c26c', obst: '#a3bd70', hain: '#86a96f' }[f.art]; // prettier-ignore
       // (the ground of a part: with what lies in the middle of it left out, and a little wider, so that nothing shows between two of them)
       if (f.basis) {
-        const d = [f.P, ...(f.loecher || [])].map(Q => 'M' + rundweg(Q).map(p => r2(p[0]) + ' ' + r2(p[1])).join('L') + 'Z').join(''), // prettier-ignore
+        const d = ringe(f),
           z = D.ausbau.zonen[f.zone - 1],
           g = GRUND[{ teich: 'uferwiese', wild: 'wild', weide: 'weide' }[z.art] || f.art] || GRUND.rasen;
         s += `<path d="${d}" fill="${BODEN[z.art] || farbe}" fill-rule="evenodd" stroke="${BODEN[z.art] || farbe}" stroke-width=".5" stroke-linejoin="round"/><path d="${d}" fill="url(#${id}${g[0]})" fill-rule="evenodd"/>`; // prettier-ignore
         continue;
       }
-      s += `<polygon points="${P}" fill="${farbe}"${rand ? ` stroke="${rand}" stroke-width=".1"` : ''}/>`;
+      // (an island of an allotment that holds a fire place or a pool: one looks through to it)
+      if (f.insel && f.loecher && D.gezeichnet) s += `<path d="${ringe(f)}" fill="${farbe}" fill-rule="evenodd"/>`;
+      else s += `<polygon points="${P}" fill="${farbe}"${rand ? ` stroke="${rand}" stroke-width=".1"` : ''}/>`;
       if ((f.art === 'terrasse' || f.art === 'platz') && !/^(kies|splitt|mulch)$/.test(f.belag)) s += `<polygon points="${P}" fill="url(#${id}${{ holz: 'h', klinker: 'k', pflaster: 's' }[f.belag] || 'p'})"/>`; // prettier-ignore
       if (f.art === 'wiese' || f.art === 'obst' || f.art === 'hain')
         GBFORM.streu(rundweg(f.P), 0.9, f.nr || 1, 0.3)

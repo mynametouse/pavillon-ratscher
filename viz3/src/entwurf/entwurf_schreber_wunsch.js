@@ -209,8 +209,9 @@ export const ENTPARWUNSCH = (() => {
         // prettier-ignore
         const h = E.z.sonne(...m);
         if (h < 3.5 || E.z.feld(E.L.krone, ...m) || E.z.feld(E.L.dH, ...m) < 1.6) return null;
-        // (seen from the table, not behind the hut)
-        return 0.12 * Math.min(7, h) - 0.09 * Math.max(0, vonTerrasse(Z, E, m) - 3) - (E === Zi[0] ? 0 : 0.8);
+        // (seen from the table, not behind the hut, and not beside the sand)
+        const sand = Z.raum.spiel ? Math.hypot(...Z.raum.spiel.m.map((v, i) => v - E.z.p(...m)[i])) : 9;
+        return 0.12 * Math.min(7, h) - 0.09 * Math.max(0, vonTerrasse(Z, E, m) - 3) - (E === Zi[0] ? 0 : 0.8) - 0.6 * Math.max(0, 4.5 - sand); // prettier-ignore
       }
     );
     if (!p) return;
@@ -218,11 +219,11 @@ export const ENTPARWUNSCH = (() => {
       eckig = !(V.weg || {}).weich && !V.feucht,
       luft = 0.1,
       f = teich(E, K[0] + luft, K[1] + luft, K[2] - luft, K[3] - luft, { eckig, name: eckig ? 'Wasserbecken' : 'Kleiner Teich', grund: m2 => T('{m2} m² Wasser, flach genug für Amseln und Igel: Bis acht erlauben die meisten Anlagen.', { m2 }) }); // prettier-ignore
-    if (f) stanze(E, f);
+    if (f) stanze(E, f).drin = true; // (drawn above the gravel or the bed it lies in)
   }
   // a bowl with a fire: where no seat of the plan was large enough for it (entwurf_schreber_teile.js sitz) it gets one of its own
   function feuer(Z, Zi) {
-    const p = suche(Z, Zi, [[3.2, 3.2], [2.9, 2.9], [2.8, 2.4], [2.4, 2.8]], (E, K, m) => feuerGeht(E, ...m) && !E.z.feld(E.L.krone, ...m) ? 0.3 * Math.min(4, E.z.abend(...m)) + 0.05 * Math.min(8, vonTerrasse(Z, E, m)) : null); // prettier-ignore
+    const p = suche(Z, Zi, [[3.2, 3.2], [2.9, 2.9], [2.8, 2.4], [2.4, 2.8], [2.75, 2.25], [2.25, 2.75]], (E, K, m) => feuerGeht(E, ...m) && !E.z.feld(E.L.krone, ...m) ? 0.3 * Math.min(4, E.z.abend(...m)) + 0.05 * Math.min(8, vonTerrasse(Z, E, m)) : null); // prettier-ignore
     if (!p) return;
     const { E, K } = p,
       quer = K[2] - K[0] >= K[3] - K[1];
@@ -234,7 +235,7 @@ export const ENTPARWUNSCH = (() => {
       merke = s => ((Z.klein.statt = Z.klein.statt || {}).haeuschen = s);
     if (da) return merke(da);
     // (its long side to the south, if there is room for it like that: first the boxes that lie so)
-    const formen = E => (Math.abs(E.z.himmel(90)[0]) > 0.7 ? [[3.2, 2.3], [2.6, 2.3], [2.3, 3.2], [2.3, 2.6]] : [[2.3, 3.2], [2.3, 2.6], [3.2, 2.3], [2.6, 2.3]]), // prettier-ignore
+    const formen = E => (Math.abs(E.z.himmel(90)[0]) > 0.7 ? [[3.2, 2.3], [2.6, 2.3], [2.3, 3.2], [2.3, 2.6], [2.5, 2.25], [2.25, 2.5]] : [[2.3, 3.2], [2.3, 2.6], [3.2, 2.3], [2.6, 2.3], [2.25, 2.5], [2.5, 2.25]]), // prettier-ignore
       p = suche(Z, Zi, formen(Zi[0]), (E, K, m) => {
         const h = mittel(E.z.sonne, K),
           k = Z.raum.kueche,
