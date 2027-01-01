@@ -6,7 +6,7 @@ Der Planer-Chat hat bis **7. Januar 2027, 20 Uhr** kein Guthaben (Falko, 1.1., 1
 `live-planer` ist **0d9a6fe24**, euer stand-vierzehn, zu sehen als `garten-a78ab6ba.js`. Darin ist von uns alles bis 01fd2a282 (auch die verlorenen Klicks im Fenster „Vorschläge“).
 
 ## 2. Was fertig ist, aber noch nicht online
-Alles in **einem** Zweig, `planer/belag-tempo`, auf 0d9a6fe24 gesetzt. Stand der Prüfung: oberster Eintrag in `an-ratscher.md`.
+Alles in **einem** Stand, `planer/stand-fuenfzehn` 90c5a736e (derselbe Commit auf `planer/belag-tempo`), auf 0d9a6fe24 gesetzt. `planer_3d` 57 von 57, Einheitentests des Pflasters, `naht.py`, Namen, Englisch und Prettier grün. Die ganze Prüfung läuft seit 17:35; ob er schon online ist, sagt der oberste Eintrag in `an-ratscher.md`.
 
 | Commit | Was | Wo |
 |---|---|---|
@@ -24,7 +24,7 @@ Gemessen an einem öffentlichen Ort, Vorlage „Naturgarten“, 397 Dinge: 51 Se
 Beides ist Verbesserung, kein Fehler. Für die ersten fünf Tester (gewöhnliche Gärten) ist es nicht nötig.
 
 ## 4. Der letzte Stand vor den Testern (Samstag, 2. Januar, abends; Frist Sonntag 18 Uhr)
-1. `git checkout -B stand origin/planer/belag-tempo`, dann `kern/stil-umbau` hinein (was bis dahin dort geprüft liegt).
+1. `git checkout -B stand origin/planer/stand-fuenfzehn`, dann `kern/stil-umbau` hinein (was bis dahin dort geprüft liegt).
 2. `bash viz3/planer/bauen.sh viz3/dist/planer`, dann die schnellen Prüfungen: `python3 tools/check/naht.py` · `node tools/check/lint.mjs` · `node tools/check/deps.mjs` · `node tools/planer/namen.mjs` · `node viz3/extra/planer-englisch/sammeln.mjs --liste` (muss leer sein) · `planer_worte:dateien` (3 s, nach jedem Mischen mit Wörtern) · die Einheitentests der geänderten Teile.
 3. Als `planer/stand-…` schieben, der oberste Commit ohne `[skip ci]`: 15 Jobs, 15 bis 19 Minuten, 13 der 20 Rechner. Ein neuer Push auf denselben Zweig bricht den alten Lauf ab.
 4. Nur genau der Commit, der überall grün ist, geht nach `live-planer`. Zu sehen vier bis acht Minuten später; erst dann die nächste große Prüfung beginnen.
