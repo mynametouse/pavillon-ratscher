@@ -4,9 +4,13 @@
 //   RAUMLAGE.lage({ px, b, h, d, N, kante }) → { W, H, C, Z }     px: the picture (RGBA, b × h)      d: the network's answer, N × N      C: its colours 0 … 1      Z: nearness, about 0 … 1
 //   RAUMLAGE.boden(L) → { e: [a, c, d], anteil } or null          the ground: nearness = a·x + c·y + d (a plane in the world is one in x, y and 1 / distance, too)
 //   RAUMLAGE.hoehen(L, B) → Float32Array                          how high above the ground each point is, in heights of the camera: 1 − ground / point. That needs no measure at all
+//   RAUMLAGE.kamera(L) → { f, cx, cy }                            the camera in steps of the grid: how far its eye is from the picture, and where it looks (a piece of a picture has its own, raum_nah.js)
 //   RAUMLAGE.keim(n)                                              numbers that look like chance, and are the same every time
 export const RAUMLAGE = (() => {
   const { abs, max, min, round, floor, exp } = Math;
+  const FELD = 52, // the picture's long side as an angle: between a telephone and a portrait lens
+    NAH = 0.35, // what the network's nearness is usually short of
+    kamera = ({ W, H, kam }) => kam || { f: (0.5 * max(W, H)) / Math.tan((FELD * Math.PI) / 360), cx: W / 2 - 0.5, cy: H / 2 - 0.5 }; // prettier-ignore
   const keim = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
   function lage({ px, b, h, d, N, kante = 320 }) {
     const f = min(1, kante / max(b, h)),
@@ -83,15 +87,19 @@ export const RAUMLAGE = (() => {
   }
   // ---------------- the ground ----------------
   // three points of the lower half make a plane; the one most others lie on, and hardly any below, is it
-  function boden({ W, H, Z }, zufall = keim(7)) {
-    const y0 = floor(H * 0.45),
+  function boden(L, zufall = keim(7)) {
+    const { W, H, Z } = L,
+      { f, cx, cy } = kamera(L),
+      y0 = floor(H * 0.45),
       P = [];
     for (let i = 0; i < 1400; i++) {
       const x = floor(zufall() * W),
         y = y0 + floor(zufall() * (H - y0));
       P.push([x, y, Z[y * W + x]]);
     }
-    const eins = () => P[floor(zufall() * P.length)];
+    const eins = () => P[floor(zufall() * P.length)],
+      // (a fence behind a bench is a plane, too: for that to be the ground one would have to look down on it steeply)
+      steil = ([a, c, e]) => a * cx + c * cy + e + NAH > 1.5 * c * f;
     let best = null,
       top = 0;
     for (let t = 0; t < 700; t++) {
@@ -107,10 +115,12 @@ export const RAUMLAGE = (() => {
         e = p[2] - a * p[0] - c * p[1];
       // (nearer further down, and hardly tilted sideways)
       if (c * H < 0.25 || abs(a) > c * 0.5) continue;
+      if (steil([a, c, e])) continue;
       let s = 0;
       for (const [x, y, z] of P) {
         const g = a * x + c * y + e;
-        if (g <= 0.02) s -= 0.25;
+        if (g <= 0.02)
+          s -= 0.08; // (beyond its horizon nothing is known of it: the nearness is short of a constant)
         else {
           const k = 1 - g / z;
           s += abs(k) < 0.035 ? 1 : k < -0.06 ? -0.8 : 0;
@@ -136,7 +146,7 @@ export const RAUMLAGE = (() => {
         }
       best = loese(M, R) || best;
     }
-    return { e: best, anteil: top / P.length };
+    return steil(best) ? null : { e: best, anteil: top / P.length };
   }
   // three equations with three unknowns (Gauss)
   function loese(M, R) {
@@ -163,5 +173,5 @@ export const RAUMLAGE = (() => {
       }
     return E;
   }
-  return { lage, boden, hoehen, loese, keim };
+  return { lage, boden, hoehen, kamera, loese, keim, FELD, NAH };
 })();
