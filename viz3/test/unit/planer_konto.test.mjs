@@ -479,7 +479,7 @@ test('Claude sees numbers, not people, and releases only when Falko lets him and
     return B.frage(art, weg, d, { authorization: `Claude probe-konto ${zeit} ${Buffer.from(u).toString('base64url')}` });
   };
   const v = await claude('GET', 'verwaltung');
-  assert.deepEqual([v.s, v.j.konten, v.j.zahlen], [200, undefined, { konten: 1, tester: 1, gaerten: 0 }]);
+  assert.deepEqual([v.s, v.j.konten, v.j.zahlen], [200, undefined, { konten: 1, tester: 1, gaerten: 0, liste: 0 }]);
   assert.ok(!JSON.stringify(v.j).includes('@'));
   const gib = stand => claude('POST', 'verwaltung', { tu: 'funktion', id: 'konto', stand });
   assert.equal((await gib('frei')).s, 403, 'not without leave');

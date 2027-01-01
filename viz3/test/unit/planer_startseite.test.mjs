@@ -80,7 +80,7 @@ test('every picture is there, none is heavy, and the film fits a phone', () => {
 test('it is set into the site: nothing is left open, notes of ours stay at home, one version for all its pieces', () => {
   const Z = mkdtempSync(join(tmpdir(), 'startseite-'));
   try {
-    execFileSync('python3', [join(ORT, 'setzen.py'), Z, 'https://beispiel.example/', 'offen'], { stdio: 'pipe' });
+    execFileSync('python3', [join(ORT, 'setzen.py'), Z, 'https://beispiel.example/'], { stdio: 'pipe' });
     const t = readFileSync(join(Z, 'index.html'), 'utf8'),
       V = t.match(/start\/start\.js\?v=(\w{8})/)[1];
     assert.doesNotMatch(t, /\{\{|<!--/);
@@ -102,7 +102,7 @@ test('it is set into the site: nothing is left open, notes of ours stay at home,
 test('the product film, with its voice, is offered where it lies beside the page, and only there', () => {
   const Z = mkdtempSync(join(tmpdir(), 'startseite-')),
     setz = () => {
-      execFileSync('python3', [join(ORT, 'setzen.py'), Z, '', 'offen'], { stdio: 'pipe' });
+      execFileSync('python3', [join(ORT, 'setzen.py'), Z], { stdio: 'pipe' });
       return readFileSync(join(Z, 'index.html'), 'utf8');
     };
   try {

@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """setzen.py: puts the public start page and the landing page of the test phase into the built website (docs/planer/startseite.md, landingpage.md). ../bauen.py does it for SEITE=offen,
 alone it goes into a site that is built already:
-    python3 viz3/planer/erprobung/startseite/setzen.py <folder>/seite [https://address] [test|offen]
-marke.json is the one place for the product's name, its own domain (empty: the address the site is built for) and the phase. „test“: the landing page is <seite>/index.html. „offen“: the
-start page is, and the landing page lies beside it, as mittesten.html. <seite>/start/ holds style, scripts, pictures and film of both. They are written for the root of the site: planer/,
-hilfe, datenschutz … lie beside them. Where the product film lies there as well (planer/film/, ../bauen.py puts it there), the pages offer it: <!--FILM--> … <!--/FILM-->, and film.js."""
+    python3 viz3/planer/erprobung/startseite/setzen.py <folder>/seite [https://address]
+<seite>/index.html is the start page, <seite>/mittesten.html the landing page: which of the two stands at the root is a switch in the administration (../../konto/dienst/tor.js). marke.json is
+the one place for the product's name and its own domain (empty: the address the site is built for). <seite>/start/ holds style, scripts, pictures and film of both. They are written for the root
+of the site: planer/, hilfe, datenschutz … lie beside them. Where the product film lies there as well (planer/film/, ../bauen.py puts it there), the pages offer it: <!--FILM--> … <!--/FILM-->,
+and film.js."""
 import hashlib, json, os, re, shutil, subprocess, sys
 HIER = os.path.dirname(os.path.abspath(__file__)); VIZ = os.path.abspath(os.path.join(HIER, '../../..'))
 EINGANG = os.path.join(VIZ, 'src/grund/ideen/id_eingang.js')  # (the entrance for ideas; as long as it is not there, the button leads to the example garden)
 MARKE = json.load(open(os.path.join(HIER, 'marke.json'), encoding='utf8'))
+SEITEN = {'index.html': 'index.html', 'mittesten.html': 'landung.html'}
 TEILE = ('start.css', 'start.js', 'minute.js', 'landung.css')
 lies = lambda *o: open(os.path.join(HIER, *o), encoding='utf8').read()
 
@@ -34,11 +36,10 @@ def loeschen():
     return f"{int(t)}. {'Januar Februar März April Mai Juni Juli August September Oktober November Dezember'.split()[int(m) - 1]} {j}"
 
 
-def setze(ziel, adresse='', phase=''):
+def setze(ziel, adresse=''):
     start = os.path.join(ziel, 'start'); shutil.rmtree(start, ignore_errors=True); os.makedirs(start)
-    adresse = (MARKE['adresse'] or adresse).rstrip('/'); S = {'index.html': 'landung.html'} if (phase or MARKE['phase']) == 'test' else {'index.html': 'index.html', 'mittesten.html': 'landung.html'}
-    T = {z: seite(f) for z, f in S.items()}; dazu = ['dabei.js']; film = os.path.exists(os.path.join(ziel, 'planer', 'film', 'planer.mp4'))
-    if os.path.exists(EINGANG) and 'index.html' in S.values(): dazu.append('ideen.js'); T['index.html'] = T['index.html'].replace(' id="idee"', ' id="idee" data-eingang')
+    adresse = (MARKE['adresse'] or adresse).rstrip('/'); T = {z: seite(f) for z, f in SEITEN.items()}; dazu = ['dabei.js']; film = os.path.exists(os.path.join(ziel, 'planer', 'film', 'planer.mp4'))
+    if os.path.exists(EINGANG): dazu.append('ideen.js'); T['index.html'] = T['index.html'].replace(' id="idee"', ' id="idee" data-eingang')
     if film: dazu.append('film.js')
     for f in dazu: packe(f, start)
     s = int(re.search(r'dauer: (\d+)', open(os.path.join(VIZ, 'planer', 'film.js'), encoding='utf8').read())[1])
@@ -50,12 +51,12 @@ def setze(ziel, adresse='', phase=''):
         else: shutil.copy2(os.path.join(HIER, f), os.path.join(start, f))
     for z, t in T.items():
         if not film: t = re.sub(r'<!--FILM-->.*?<!--/FILM-->', '', t, flags=re.S)
-        W = {'NAME': MARKE['name'], 'V': V, 'ADRESSE': adresse, 'HIER': f'{adresse}/{"" if z == "index.html" else z[:-5]}', 'DAUER': f'{s // 60}:{s % 60:02d}', 'LOESCHEN': loeschen()}
+        W = {'NAME': MARKE['name'], 'V': V, 'ADRESSE': adresse, 'DAUER': f'{s // 60}:{s % 60:02d}', 'LOESCHEN': loeschen()}
         for k, v in W.items(): t = t.replace('{{' + k + '}}', v)
         t = re.sub(r'<!--.*?-->', '', t, flags=re.S)
-        if '{{' in t: sys.exit(f'startseite/{S[z]}: a place is left open: ' + t[t.index('{{'):][:40])
+        if '{{' in t: sys.exit(f'startseite/{SEITEN[z]}: a place is left open: ' + t[t.index('{{'):][:40])
         open(os.path.join(ziel, z), 'w', encoding='utf8').write(t)
     return V
 
 
-if __name__ == '__main__': print('start page', setze(*sys.argv[1:4]), '→', sys.argv[1])
+if __name__ == '__main__': print('start page', setze(*sys.argv[1:3]), '→', sys.argv[1])

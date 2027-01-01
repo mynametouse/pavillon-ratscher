@@ -1,5 +1,5 @@
-// The landing page of the test phase (docs/planer/landingpage.md): name, domain and which page comes first stand in one file, the shared pieces are the start page's own, no door leads into
-// the planner, and it promises nothing that is not so – without a browser (with one: test/planer_landung.py)
+// The landing page of the test phase (docs/planer/landingpage.md): name and domain stand in one file, the shared pieces are the start page's own, no door leads into the planner, and it
+// promises nothing that is not so – without a browser (with one: test/planer_landung.py). The service behind its field, and which of the two pages stands first: planer_liste.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -15,29 +15,26 @@ const ORT = new URL('../../planer/erprobung/startseite/', import.meta.url).pathn
   Z = mkdtempSync(join(tmpdir(), 'landung-')),
   setz = (wohin, ...wie) => (execFileSync('python3', [join(ORT, 'setzen.py'), join(Z, wohin), ...wie], { stdio: 'pipe' }), f => readFileSync(join(Z, wohin, f), 'utf8'));
 test.after(() => rmSync(Z, { recursive: true, force: true }));
-const TEST = setz('test', 'https://beispiel.example/', 'test'),
-  SEITE = TEST('index.html'),
+const TEST = setz('test', 'https://beispiel.example/'),
+  SEITE = TEST('mittesten.html'),
   sichtbar = SEITE.slice(SEITE.indexOf('<body'))
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;/g, ' ')
     .replace(/\s+/g, ' ');
 
-test('name, domain and phase stand in one file, and nowhere else on the page', () => {
-  assert.deepEqual(Object.keys(MARKE), ['name', 'adresse', 'phase']);
-  assert.ok(MARKE.name && ['test', 'offen'].includes(MARKE.phase) && (!MARKE.adresse || /^https:\/\/[^/]+$/.test(MARKE.adresse)));
+test('name and domain stand in one file, and nowhere else on the page', () => {
+  assert.deepEqual(Object.keys(MARKE), ['name', 'adresse']);
+  assert.ok(MARKE.name && (!MARKE.adresse || /^https:\/\/[^/]+$/.test(MARKE.adresse)));
   for (const f of ['landung.html', 'landung.css', 'dabei.js', 'fragen.js', 'setzen.py']) assert.doesNotMatch(lies(f).replace(/Der Gartenplaner, der/g, '').replace(/Ein Gartenplaner, der/g, ''), new RegExp(MARKE.name + '\\b'), f); // prettier-ignore
   assert.ok(SEITE.includes(`<a class="marke" href="./">${MARKE.name}</a>`));
 });
 
-test('in the test phase it is the first page; before and after it lies beside the start page', () => {
+test('it lies beside the start page, and calls the root its address: there it stands while the test runs', () => {
   assert.match(SEITE, /<h1 id="titel">Geh heute durch deinen Garten von morgen\.<\/h1>/);
   assert.ok(SEITE.includes(`<link rel="canonical" href="${MARKE.adresse || 'https://beispiel.example'}/">`));
-  const O = setz('offen', 'https://beispiel.example', 'offen');
-  assert.match(O('index.html'), /planer\/neu\.html|form class="adresse"/);
-  assert.doesNotMatch(O('index.html'), /class="adresse dabei"/);
-  assert.match(O('mittesten.html'), /class="adresse dabei"/);
-  assert.ok(O('mittesten.html').includes('/mittesten">'));
-  assert.ok(!existsSync(join(Z, 'test/mittesten.html')));
+  assert.match(SEITE, /<form class="adresse dabei"/);
+  assert.match(TEST('index.html'), /<form class="adresse"/);
+  assert.doesNotMatch(TEST('index.html'), /mittesten|adresse dabei|dabei\.js/);
 });
 
 test('what both pages have is written once: the minute, the sheets on the table, the foot', () => {
