@@ -33,7 +33,7 @@ test('words go to Pixabay with the key, nothing of the tester; pictures come bac
   assert.deepEqual(q, { key: '123-geheim', q: 'gartenhaus aus holz', lang: 'de', image_type: 'photo', safesearch: 'true', per_page: String(SUCHT.je), page: '1' }); // prettier-ignore
   assert.ok(!env.RUFE[0].href.includes(ID(1)) && !t.includes('geheim'));
   assert.equal(j.L.length, 2);
-  assert.deepEqual(j.L[0], { nr: 1001, klein: 'https://pixabay.com/get/g1_340.jpg', gross: 'https://pixabay.com/get/g1_1280.jpg', b: 4000, h: 3000, worte: 'gartenhaus, garten, holz', von: 'Erna', url: 'https://pixabay.com/photos/haus-1001/' }); // prettier-ignore
+  assert.deepEqual(j.L[0], { nr: 1001, klein: 'https://cdn.pixabay.com/photo/1__340.jpg', winzig: 'https://cdn.pixabay.com/photo/1_150.jpg', gross: 'https://pixabay.com/get/g1_1280.jpg', b: 4000, h: 3000, worte: 'gartenhaus, garten, holz', von: 'Erna', url: 'https://pixabay.com/photos/haus-1001/' }); // prettier-ignore
 });
 
 test('the same words once a day, whoever asks; another page and another language are another question', async () => {
@@ -101,7 +101,7 @@ test('it does not answer, it has no more pages, and somebody asks too often', as
 });
 
 test('only addresses of Pixabay itself come back', () => {
-  const L = lies({ hits: [foto(1, { largeImageURL: 'https://boese.example.com/a.jpg' }), foto(2, { webformatURL: 'http://pixabay.com/get/x_640.jpg' }), foto(3, { pageURL: 'javascript:alert(1)' }), foto(4), null].filter(Boolean) }); // prettier-ignore
+  const L = lies({ hits: [foto(1, { largeImageURL: 'https://boese.example.com/a.jpg' }), foto(2, { previewURL: 'http://cdn.pixabay.com/photo/x_150.jpg' }), foto(3, { pageURL: 'javascript:alert(1)' }), foto(4), null].filter(Boolean) }); // prettier-ignore
   assert.deepEqual(L.map(e => e.nr), [1004]); // prettier-ignore
   assert.deepEqual(lies(null), []);
 });

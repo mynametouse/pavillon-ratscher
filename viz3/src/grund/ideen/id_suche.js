@@ -554,6 +554,7 @@ kids : Kinder, Kind`;
     pixabay: j =>
       ((j && j.L) || []).map(r => ({
         klein: sicher(r.klein, /(^|\.)pixabay\.com$/),
+        winzig: sicher(r.winzig, /(^|\.)pixabay\.com$/),
         gross: sicher(r.gross, /(^|\.)pixabay\.com$/),
         b: +r.b || 0,
         h: +r.h || 0,

@@ -247,7 +247,7 @@ test('one of the questions silent: the other one is enough; nobody: it is said; 
 test('where there is a door to Pixabay it is asked first, as it was typed, in English only where that is not enough; shut it is not knocked at again', async t => {
   const TUER = 'https://gartenprobe.example.com/api/bildsuche?id=abc';
   IDSUCHE.EIGEN.von = () => TUER;
-  const pix = (n, von, mehr = {}) => ({ ok: true, alle: n, L: Array.from({ length: n }, (_, i) => ({ nr: von + i, klein: `https://pixabay.com/get/g${von + i}_340.jpg`, gross: `https://pixabay.com/get/g${von + i}_1280.jpg`, b: 4000, h: 3000, worte: 'rosenbogen, garten, rosen', von: `P${i % 15}`, url: `https://pixabay.com/photos/x-${von + i}/`, ...mehr })) }); // prettier-ignore
+  const pix = (n, von, mehr = {}) => ({ ok: true, alle: n, L: Array.from({ length: n }, (_, i) => ({ nr: von + i, klein: `https://cdn.pixabay.com/photo/${von + i}__340.jpg`, winzig: `https://cdn.pixabay.com/photo/${von + i}_150.jpg`, gross: `https://pixabay.com/get/g${von + i}_1280.jpg`, b: 4000, h: 3000, worte: 'rosenbogen, garten, rosen', von: `P${i % 15}`, url: `https://pixabay.com/photos/x-${von + i}/`, ...mehr })) }); // prettier-ignore
   let R = [];
   t.mock.method(globalThis, 'fetch', async adr => {
     const u = new URL(adr);
@@ -259,7 +259,13 @@ test('where there is a door to Pixabay it is asked first, as it was typed, in En
   assert.deepEqual(R.map(u => [u.hostname, u.searchParams.get('q'), u.searchParams.get('sprache')]), [['gartenprobe.example.com', 'Rosenbogen Metall', 'de'], ['gartenprobe.example.com', 'metal rose arch', 'en']]); // prettier-ignore
   assert.equal(A.length, 20);
   assert.ok(
-    A.every(e => e.lizenz === 'Pixabay' && e.url.startsWith('https://pixabay.com/') && e.name === 'rosenbogen, garten')
+    A.every(
+      e =>
+        e.lizenz === 'Pixabay' &&
+        e.url.startsWith('https://pixabay.com/') &&
+        e.name === 'rosenbogen, garten' &&
+        e.winzig.endsWith('_150.jpg')
+    )
   );
   assert.equal(
     new Set(A.map(e => e.nr)).size,
@@ -280,5 +286,5 @@ test('where there is a door to Pixabay it is asked first, as it was typed, in En
 });
 test('a picture of another address than Pixabay’s own never gets in', () => {
   const [a] = lies.pixabay({ L: [{ nr: 1, klein: 'https://boese.example.com/a.jpg', gross: 'https://pixabay.com/get/a.jpg', worte: '<b>x</b>', von: 'P', url: 'https://pixabay.com/' }] }); // prettier-ignore
-  assert.deepEqual([a.klein, a.name], ['', 'x']);
+  assert.deepEqual([a.klein, a.winzig, a.name], ['', '', 'x']);
 });

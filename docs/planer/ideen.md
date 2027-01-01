@@ -43,9 +43,13 @@ Falko, 1.1.2027, 13:17 (F20): „ich würde natürlich gern direkt auf mein Inst
 
 - **Pixabay zuerst, wo es eine Tür dorthin gibt** (Falko, 1.1.2027, angeklickt: „Pixabay, kostenlos“). Die freien Sammlungen sind Archive; Pixabay hat Fotos von heute und versteht Deutsch. Es will einen Schlüssel, der
   liegt als Secret `PIXABAY_API_KEY` bei GitHub und kommt mit `tools/erprobung/cloudflare.sh` zur Testseite, zur öffentlichen nie. Gefragt wird über den eigenen Dienst (`GET /api/bildsuche`, `dienst/bildsuche.js`), für Tester
-  und mit `gp-tuer` auch aus Falkos Garten: 300 Fragen je Person und Tag, zusammen 6.000, dieselben Worte nur einmal am Tag (das verlangt Pixabay). Kommen von dort genug Bilder, wird niemand sonst gefragt. Ohne
-  Schlüssel antwortet die Tür „zu“, und die Suche läuft wie zuvor. Pixabay wird unter den Bildern genannt, auch das verlangt es; seine Adressen gelten nur für den Augenblick, das gewählte Bild liegt danach im
-  Browser. **Noch nicht gesehen** (1.1.2027, 18:20): wie gut die Bilder zu den Wörtern passen, und ob `pixabay.com/get/…` sich lesen lässt oder über `holebild` kommen muss. Alles ist mit gespielten Antworten geprüft.
+  und mit `gp-tuer` auch aus Falkos Garten: 300 Fragen je Person und Tag, zusammen 6.000, dieselben Worte nur einmal am Tag für alle (das verlangt Pixabay; gemerkt werden Wort und Treffer in der Tabelle `suche`, nicht wer gefragt hat). Kommen von
+  dort genug Bilder, wird niemand sonst gefragt. Ohne Schlüssel antwortet die Tür „zu“, und die Suche läuft wie zuvor. Pixabay wird unter den Bildern genannt, auch das verlangt es; seine Adressen gelten nur für
+  den Augenblick, das gewählte Bild liegt danach im Browser.
+- **Pixabay bremst an zwei Stellen** (gemessen am 1.1.2027 mit dem ersten Schlüssel). Die Schnittstelle: Von Fragen dicht hintereinander kam nur die erste durch, mit acht Sekunden Abstand jede, obwohl 100 je Minute
+  versprochen sind. Darum fragt der Dienst nach 1,6 und 3,2 Sekunden noch einmal und sagt sonst, was Pixabay geantwortet hat (`dort`, `grenze`), und der Planer fragt erst mit dem Wort, wie es dasteht, und auf Englisch
+  nur, wenn das nicht reicht. Die Bilder: `pixabay.com/get/…` sagt nach gut dreißig auf einmal „429“. Die kleinen kommen deshalb aus dem Lager (`cdn.pixabay.com`, 90 in 8 Sekunden ohne Nein; `__340` passt zur Kachel,
+  das genannte `_150` ist die Reserve). Das große (`…_1280.jpg`) darf jede Seite lesen; sagt Pixabay dort „zu oft“, holt es unser Dienst.
 
 - **Wörter:** Beide Dienste verstehen Englisch besser als Deutsch. `DINGE` (rund 300 Dinge, 800 deutsche Wörter) und `WIE` (Farben, Stoffe, Formen, Stile) machen aus „Gartenbank aus Holz, weiß“ die Fragen „white wooden garden bench“ und „garden bench“, dazu „Gartenbank“, wie es dasteht. „Metallpavillon“ zerlegt sie selbst. Was nicht in der Liste steht, wird gefragt, wie es getippt ist. Ein neues Wort: eine Zeile `englisch / anders gesagt : Deutsch, Deutsch`; beide Dienste wollen jedes Wort einer Frage finden, also kurz bleiben.
 - **Reihenfolge** (`wert`): Das Wort im Titel zählt am meisten, dann in den Schlagwörtern. Karten, Zeichnungen, Museen, Landschaften, Innenräume, Feiern, Tiere und alte Aufnahmen kommen nach hinten (`HINTEN`), außer man sucht genau das. Nacktes und Grausames kommt nie (`NIE`; Commons filtert nichts). Von einem Urheber höchstens zwei Bilder unter zwanzig.

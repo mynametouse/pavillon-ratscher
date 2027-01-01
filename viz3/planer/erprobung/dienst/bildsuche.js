@@ -26,8 +26,10 @@ export const lies = j =>
   ((j && j.hits) || [])
     .map(h => ({
       nr: +h.id || 0,
-      // (the picture of 640 points stands there as 180, 340 and 960 as well, its document says)
-      klein: dort(String(h.webformatURL || '').replace(/_640(\.\w+)$/, '_340$1')),
+      // (a page full of tiles at once is too much for pixabay.com/get/…, after some thirty it says 429. The small ones lie in its store as well, where that is no trouble: the size for a tile,
+      // and the one its document names, should the other be gone one day)
+      klein: dort(String(h.previewURL || '').replace(/_150(\.\w+)$/, '__340$1')),
+      winzig: dort(h.previewURL),
       gross: dort(h.largeImageURL || h.webformatURL),
       b: +h.imageWidth || 0,
       h: +h.imageHeight || 0,
