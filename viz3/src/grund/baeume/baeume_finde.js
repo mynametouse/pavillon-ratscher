@@ -733,6 +733,7 @@ export const BAEUME = (() => {
   return {
     finde,
     nebenbei,
+    luft,
     krone,
     ausgleich,
     kahl,
