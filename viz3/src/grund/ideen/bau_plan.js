@@ -1,0 +1,365 @@
+// ===================== planer: the building plan of a thing (BAUPLAN, pure) =====================
+// Somebody who understands pictures – a model at a service, the chat a visitor has anyway – looks at a photograph and says what the thing in it is made of: its parts, their measures, what they
+// are made of, and what has to be behind it. That is a plan (JSON; format: docs/planer/ideen.md, „Die Bauanleitung“), and bau_form.js builds it. Nothing of the photograph is in it.
+// What comes from a model is never quite right: here it is read kindly – a fence of words round it, a comma too many, „0,5 m“ –, put right where it can be, and kept within bounds.
+//   BAUPLAN.lies(text or object) → { plan, hinweise: [what was put right] } or { fehler }
+//   BAUPLAN.stuecke(plan) → [{ is, mat, q: the part, M: its place (12 numbers, three columns and a shift), nr, seen }]   every single piece: groups opened, rows and rings counted out, mirrored
+//   BAUPLAN.STOFFE   the kinds of material      BAUPLAN.kurz(plan) → the same as short as it goes, to be kept and sent
+// Metres; the origin on the ground under its middle, x to the right, y up, z towards whoever stands before its front.
+export const BAUPLAN = (() => {
+  const { abs, max, min, round, sin, cos, PI, hypot } = Math,
+    RAD = PI / 180;
+  const STOFFE = [
+      'wood',
+      'paint',
+      'metal',
+      'rust',
+      'stone',
+      'concrete',
+      'brick',
+      'clay',
+      'glass',
+      'cloth',
+      'wicker',
+      'plastic',
+      'soil',
+      'gravel',
+      'water',
+      'leaves',
+      'straw',
+    ],
+    // (what else they are called)
+    AUCH = { timber: 'wood', holz: 'wood', bamboo: 'wood', bark: 'wood', painted: 'paint', 'painted wood': 'paint', lack: 'paint', steel: 'metal', iron: 'metal', aluminium: 'metal', aluminum: 'metal', chrome: 'metal', brass: 'metal', copper: 'metal', zinc: 'metal', 'corten steel': 'rust', corten: 'rust', marble: 'stone', granite: 'stone', slate: 'stone', rock: 'stone', plaster: 'concrete', cement: 'concrete', bricks: 'brick', masonry: 'brick', terracotta: 'clay', ceramic: 'clay', ceramics: 'clay', porcelain: 'clay', fabric: 'cloth', textile: 'cloth', canvas: 'cloth', leather: 'cloth', rope: 'straw', rattan: 'wicker', earth: 'soil', dirt: 'soil', mulch: 'soil', sand: 'gravel', pebbles: 'gravel', foliage: 'leaves', hedge: 'leaves', moss: 'leaves', grass: 'leaves', thatch: 'straw', rubber: 'plastic', resin: 'plastic' }, // prettier-ignore
+    FORMEN = ['box', 'bar', 'tube', 'chain', 'lathe', 'plate', 'panel', 'loft', 'ball', 'plant', 'group'],
+    PFLANZEN = ['succulent', 'herb', 'grass', 'shrub', 'vine', 'flower'],
+    // (more would be too much for a garden full of things)
+    ENDE = { teile: 400, stuecke: 2600, punkte: 64, weite: 30 };
+
+  // ---------------- the JSON in what a model says ----------------
+  function aus(text) {
+    let t = String(text).replace(/^\uFEFF/, ''); // prettier-ignore
+    const zaun = /```(?:json5?|JSON)?\s*([\s\S]*?)```/.exec(t);
+    if (zaun && zaun[1].includes('{')) t = zaun[1];
+    const a = t.indexOf('{');
+    if (a < 0) return null;
+    t = t.slice(a);
+    const e = t.lastIndexOf('}'),
+      ganz = e > 0 ? t.slice(0, e + 1) : t;
+    for (const s of [ganz, sauber(ganz), ergaenzt(sauber(t))]) {
+      try {
+        const o = JSON.parse(s);
+        if (o && typeof o === 'object') return o;
+      } catch {}
+    }
+    return null;
+  }
+  // comments, commas too many, curly quotes: outside of strings
+  function sauber(t) {
+    let aus = '',
+      in_ = false;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (in_) {
+        aus += c;
+        if (c === '\\') aus += t[++i] ?? '';
+        else if (c === '"') in_ = false;
+        continue;
+      }
+      if (c === '"') in_ = true;
+      if (c === '/' && t[i + 1] === '/') {
+        while (i < t.length && t[i] !== '\n') i++;
+        aus += '\n';
+        continue;
+      }
+      if (c === '/' && t[i + 1] === '*') {
+        i = t.indexOf('*/', i + 2);
+        if (i < 0) break;
+        i++;
+        continue;
+      }
+      if (c === '…') continue;
+      aus += /[“”„]/.test(c) ? '"' : c;
+    }
+    return aus.replace(/,(\s*[}\]])/g, '$1').replace(/([[,:]\s*)\+(?=[\d.])/g, '$1').replace(/([[,:]\s*-?)\.(\d)/g, '$10.$2'); // prettier-ignore
+  }
+  // an answer that broke off: what is complete of it
+  function ergaenzt(t) {
+    const S = [];
+    let in_ = false,
+      gut = null;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (in_) {
+        if (c === '\\') i++;
+        else if (c === '"') in_ = false;
+        continue;
+      }
+      if (c === '"') in_ = true;
+      else if (c === '{' || c === '[') S.push(c === '{' ? '}' : ']');
+      else if (c === '}' || c === ']') {
+        S.pop();
+        // (after a whole part)
+        if (c === '}' && S.length && S[S.length - 1] === ']') gut = [i + 1, [...S]];
+        if (!S.length) return t.slice(0, i + 1);
+      }
+    }
+    return gut ? t.slice(0, gut[0]) + gut[1].reverse().join('') : t;
+  }
+
+  // ---------------- what it says, put right ----------------
+  const zahl = (v, sonst = 0) => {
+      if (typeof v === 'string') v = parseFloat(v.replace(',', '.')) * (/\dcm\b|\d\s*cm\b/.test(v) ? 0.01 : /\d\s*mm\b/.test(v) ? 0.001 : 1); // prettier-ignore
+      return Number.isFinite(v) ? v : sonst;
+    },
+    grenze = (v, a, b) => max(a, min(b, v)),
+    weit = v => grenze(zahl(v), -ENDE.weite, ENDE.weite),
+    punkt = (v, n = 3) => {
+      if (v && !Array.isArray(v) && typeof v === 'object')
+        v = n === 2 ? [v.x ?? v.u, v.y ?? v.v ?? v.z] : [v.x, v.y, v.z];
+      return Array.isArray(v) && v.length >= n ? v.slice(0, n).map(weit) : null;
+    },
+    punkte = (v, n, k = 2) => (Array.isArray(v) ? v.map(p => punkt(p, n)).filter(Boolean).slice(0, ENDE.punkte) : []).length >= k ? v.map(p => punkt(p, n)).filter(Boolean).slice(0, ENDE.punkte) : null, // prettier-ignore
+    masse = (v, n = 3) => {
+      if (typeof v === 'number' || typeof v === 'string') v = Array(n).fill(v);
+      return Array.isArray(v) && v.length ? Array.from({ length: n }, (_, i) => grenze(abs(zahl(v[i] ?? v[v.length - 1], 0.02)), 0.0015, ENDE.weite)) : null; // prettier-ignore
+    },
+    NAMEN = { white: 'f2f1ec', black: '242424', grey: '8c8c88', gray: '8c8c88', brown: '7a5638', red: 'a83a2c', green: '5b7a4a', blue: '48688a', yellow: 'd9b64a', orange: 'c9743a', beige: 'd8c9ae', silver: 'b9bcbd', gold: 'b8953f', pink: 'd59aa6', purple: '77597f', turquoise: '4fa39b', terracotta: 'b5673f', cream: 'ece3cd', anthracite: '3c3f42', copper: 'a9683f', teal: '2f7472' }, // prettier-ignore
+    farbe = (v, sonst) => {
+      if (typeof v !== 'string') return sonst;
+      const t = v
+        .trim()
+        .toLowerCase()
+        .replace(/^#|^0x/, '');
+      if (/^[0-9a-f]{6}([0-9a-f]{2})?$/.test(t)) return t.slice(0, 6);
+      if (/^[0-9a-f]{3}$/.test(t)) return [...t].map(c => c + c).join('');
+      const m = /^rgba?\((\d+)[, ]+(\d+)[, ]+(\d+)/.exec(t);
+      if (m) return [1, 2, 3].map(i => min(255, +m[i]).toString(16).padStart(2, '0')).join(''); // prettier-ignore
+      return NAMEN[t] || sonst;
+    },
+    FARBE = { wood: '9c7a54', paint: 'e4e2da', metal: '6f7376', rust: '8a5236', stone: '9a958a', concrete: 'b0aca3', brick: '9c5a44', clay: 'b5673f', glass: 'cfdcd4', cloth: 'd9d2c3', wicker: 'a98a62', plastic: 'd0d0cc', soil: '4b3a2c', gravel: 'a8a296', water: '5f8a90', leaves: '5c7c46', straw: 'c2a86c' }, // prettier-ignore
+    eins = (v, sonst) => (v === undefined || v === null || v === '' ? sonst : grenze(zahl(v, sonst), 0, 1));
+  function stoff(m, name) {
+    if (typeof m === 'string') m = { kind: m };
+    m = m && typeof m === 'object' ? m : {};
+    const roh = String(m.kind || m.type || name || '').toLowerCase().trim(),
+      kind = STOFFE.includes(roh) ? roh : AUCH[roh] || STOFFE.find(s => roh.includes(s)) || (Object.entries(AUCH).find(([k]) => roh.includes(k)) || [])[1] || 'wood'; // prettier-ignore
+    const aus = { kind, color: farbe(m.color ?? m.colour, FARBE[kind]) };
+    if (m.color2 !== undefined) aus.color2 = farbe(m.color2, FARBE[kind]);
+    for (const k of ['worn', 'gloss', 'clear']) if (eins(m[k]) !== undefined) aus[k] = eins(m[k]);
+    const j = m.joint && masse(m.joint, 2);
+    if (j) aus.joint = j;
+    if (typeof m.pattern === 'string' && /^(stripes|checks|boards|planks|tiles|corrugated)$/.test(m.pattern))
+      aus.pattern = m.pattern;
+    return aus;
+  }
+  // one part: null when nothing can be made of it
+  function teil(p, stoffe, gruppen, H) {
+    if (!p || typeof p !== 'object') return null;
+    let is = String(p.is || p.type || p.shape || '').toLowerCase();
+    is = { cube: 'box', cuboid: 'box', cushion: 'box', beam: 'bar', cylinder: 'bar', rod: 'bar', post: 'bar', pipe: 'tube', curve: 'tube', revolve: 'lathe', turned: 'lathe', board: 'plate', extrude: 'plate', polygon: 'plate', quad: 'panel', sheet: 'panel', roof: 'panel', sphere: 'ball', ellipsoid: 'ball', skin: 'loft' }[is] || is; // prettier-ignore
+    if (!FORMEN.includes(is)) return void H.add('form ' + (is || '?'));
+    const q = { is },
+      fehlt = was => void H.add(is + ': ' + was);
+    if (is !== 'group') {
+      const m = typeof p.mat === 'string' ? p.mat : p.material;
+      q.mat = m in stoffe ? m : Object.keys(stoffe).find(k => k.toLowerCase() === String(m).toLowerCase());
+      if (!q.mat && is !== 'plant') {
+        // (a kind of material where the name of one should stand)
+        const k = typeof m === 'string' && m ? m : 'wood';
+        stoffe[k] = stoffe[k] || stoff(k, k);
+        q.mat = k;
+      }
+    }
+    if (is === 'box' || is === 'ball') {
+      q.at = punkt(p.at ?? p.center ?? p.position);
+      q.size = masse(p.size);
+      if (!q.at || !q.size) return fehlt('at, size');
+      if (p.round) q.round = grenze(zahl(p.round), 0, 0.5 * min(...q.size));
+    } else if (is === 'bar') {
+      q.from = punkt(p.from);
+      q.to = punkt(p.to);
+      q.thick = masse(p.thick ?? p.size ?? 0.04, 2);
+      if (!q.from || !q.to || hypot(...q.from.map((v, i) => v - q.to[i])) < 1e-3) return fehlt('from, to');
+      if (p.round) q.round = true;
+      // (a beam that tapers, a cone)
+      const e = p.end !== undefined && masse(p.end, 2);
+      if (e) q.end = e;
+    } else if (is === 'tube') {
+      q.path = punkte(p.path ?? p.points, 3);
+      q.thick = masse(p.thick ?? 0.03, 2);
+      if (!q.path) return fehlt('path');
+      if (p.closed) q.closed = true;
+      if (p.round === false) q.round = false;
+    } else if (is === 'chain') {
+      q.path = punkte(p.path ?? p.points ?? [p.from, p.to], 3);
+      q.thick = masse(p.thick ?? 0.005, 1)[0];
+      q.link = masse(p.link ?? q.thick * 7, 1)[0];
+      if (!q.path) return fehlt('path');
+    } else if (is === 'lathe') {
+      const at = Array.isArray(p.at)
+        ? p.at.length > 2
+          ? p.at.map(weit)
+          : [weit(p.at[0]), 0, weit(p.at[1])]
+        : [0, 0, 0];
+      q.at = at.slice(0, 3);
+      q.profile = punkte(p.profile ?? p.points, 2);
+      if (!q.profile) return fehlt('profile');
+      q.profile = q.profile.map(([r, y]) => [abs(r), y]);
+      if (zahl(p.sides) >= 3) q.sides = grenze(round(zahl(p.sides)), 3, 24);
+    } else if (is === 'plate') {
+      q.plane = { front: 'front', back: 'front', side: 'side', left: 'side', right: 'side', top: 'top', bottom: 'top', ground: 'top' }[String(p.plane || 'front').toLowerCase()] || 'front'; // prettier-ignore
+      q.at = Array.isArray(p.at) ? weit(p.at[{ front: 2, side: 0, top: 1 }[q.plane]] ?? p.at[0]) : weit(p.at);
+      q.thick = masse(p.thick ?? 0.02, 1)[0];
+      q.outline = punkte(p.outline ?? p.points, 2, 3);
+      if (!q.outline) return fehlt('outline');
+      const L = (Array.isArray(p.holes) ? p.holes : []).map(h => punkte(h, 2, 3)).filter(Boolean);
+      if (L.length) q.holes = L;
+      if (p.smooth) q.smooth = true;
+    } else if (is === 'panel') {
+      q.corners = punkte(p.corners ?? p.points, 3, 3);
+      if (!q.corners) return fehlt('corners');
+      q.corners = q.corners.slice(0, 4);
+      q.thick = masse(p.thick ?? 0.01, 1)[0];
+      if (p.sag) q.sag = grenze(zahl(p.sag), -2, 2);
+    } else if (is === 'loft') {
+      q.axis = ['x', 'y', 'z'].includes(p.axis) ? p.axis : 'y';
+      q.rings = (Array.isArray(p.rings) ? p.rings : [])
+        .map(r => (Array.isArray(r) ? r : r && [...(r.at || [0, 0, 0]), ...(r.size || [0.1, 0.1]), r.square, r.turn]))
+        .filter(r => r && r.length >= 5 && r.slice(0, 5).every(v => Number.isFinite(zahl(v, NaN))))
+        .slice(0, ENDE.punkte)
+        .map(r => [weit(r[0]), weit(r[1]), weit(r[2]), abs(weit(r[3])), abs(weit(r[4])), eins(r[5], 0), zahl(r[6])]);
+      if (q.rings.length < 2) return fehlt('rings');
+    } else if (is === 'plant') {
+      const k = String(p.kind || '').toLowerCase();
+      q.kind = PFLANZEN.find(s => k.includes(s)) || { fern: 'herb', bush: 'shrub', hedge: 'shrub', tree: 'shrub', ivy: 'vine', climber: 'vine', rose: 'flower', cactus: 'succulent', lavender: 'flower', moss: 'herb' }[k] || 'herb'; // prettier-ignore
+      q.at = punkt(p.at ?? p.position);
+      q.size = masse(p.size ?? 0.3);
+      if (!q.at) return fehlt('at');
+      q.color = farbe(p.color, { succulent: '7f9a82', herb: '5f8347', grass: '7d9450', shrub: '4f7040', vine: '4c7040', flower: '5f8347' }[q.kind]); // prettier-ignore
+      if (p.bloom) q.bloom = farbe(p.bloom, 'd9a0b4');
+    } else {
+      q.use = String(p.use || p.group || '');
+      if (!gruppen || !(q.use in gruppen)) return fehlt(q.use || 'use');
+      q.at = punkt(p.at) || [0, 0, 0];
+      if (p.scale !== undefined)
+        q.scale = Array.isArray(p.scale) ? masse(p.scale) : grenze(abs(zahl(p.scale, 1)), 0.01, 50);
+    }
+    const dreh = Array.isArray(p.rot)
+      ? [0, 1, 2].map(i => zahl(p.rot[i]) % 360)
+      : p.rot
+        ? [0, zahl(p.rot) % 360, 0]
+        : null;
+    if (dreh && dreh.some(v => v)) q.rot = dreh;
+    const R = [p.repeat].flat().filter(r => r && typeof r === 'object').slice(0, 2).map(r => {
+        const n = grenze(round(zahl(r.n ?? r.count, 1)), 1, 400),
+          step = punkt(r.step);
+        if (step) return { n, step };
+        const around = punkt(r.around) || (Array.isArray(r.around) && r.around.length === 2 ? [weit(r.around[0]), 0, weit(r.around[1])] : [0, 0, 0]);
+        return { n, around, axis: ['x', 'y', 'z'].includes(r.axis) ? r.axis : 'y', angle: zahl(r.angle, 360) };
+      }).filter(r => r.n > 1); // prettier-ignore
+    if (R.length) q.repeat = R;
+    const s = String(p.mirror || '').toLowerCase();
+    if (/[xz]/.test(s)) q.mirror = (s.includes('x') ? 'x' : '') + (s.includes('z') ? 'z' : '');
+    if (p.seen === false) q.seen = false;
+    return q;
+  }
+  function lies(x) {
+    const o = typeof x === 'string' ? aus(x) : x;
+    if (!o || typeof o !== 'object') return { fehler: 'kein JSON' };
+    const H = new Set(),
+      roh = o.parts || (o.plan && o.plan.parts) ? (o.parts ? o : o.plan) : null;
+    if (!roh || !Array.isArray(roh.parts)) return { fehler: 'keine Teile' };
+    const mats = {};
+    for (const [k, m] of Object.entries(roh.mats || roh.materials || {})) mats[k] = stoff(m, k);
+    // groups that use groups: each only what stands before it
+    const groups = {};
+    for (const [k, L] of Object.entries(roh.groups || {})) groups[k] = (Array.isArray(L) ? L : (L && L.parts) || []).slice(0, ENDE.teile).map(p => teil(p, mats, groups, H)).filter(Boolean); // prettier-ignore
+    const parts = roh.parts.slice(0, ENDE.teile).map(p => teil(p, mats, groups, H)).filter(Boolean); // prettier-ignore
+    if (!parts.length) return { fehler: 'keine Teile' };
+    const view = roh.view && typeof roh.view === 'object' ? roh.view : {},
+      plan = {
+        v: 1,
+        name: String(roh.name || '').slice(0, 60),
+        kind: typeof roh.kind === 'string' ? roh.kind.slice(0, 30) : '',
+        size: masse(roh.size) || null,
+        view: { turn: grenze(zahl(view.turn), -180, 180), tilt: grenze(zahl(view.tilt, 10), -30, 89) },
+        guess: String(roh.guess || '').slice(0, 300),
+        mats,
+        groups,
+        parts,
+      };
+    return { plan, hinweise: [...H] };
+  }
+
+  // ---------------- every single piece ----------------
+  // a place: [xx, xy, xz, yx, yy, yz, zx, zy, zz, tx, ty, tz], the three columns first
+  const EINS = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+    mal = (A, B) => {
+      const C = Array(12);
+      for (let j = 0; j < 4; j++)
+        for (let i = 0; i < 3; i++) C[j * 3 + i] = A[i] * B[j * 3] + A[3 + i] * B[j * 3 + 1] + A[6 + i] * B[j * 3 + 2] + (j === 3 ? A[9 + i] : 0); // prettier-ignore
+      return C;
+    },
+    schub = ([x, y, z]) => [1, 0, 0, 0, 1, 0, 0, 0, 1, x, y, z],
+    dreh = (axis, w) => {
+      const [s, c] = [sin(w), cos(w)];
+      return axis === 'x' ? [1, 0, 0, 0, c, s, 0, -s, c, 0, 0, 0] : axis === 'y' ? [c, 0, -s, 0, 1, 0, s, 0, c, 0, 0, 0] : [c, s, 0, -s, c, 0, 0, 0, 1, 0, 0, 0]; // prettier-ignore
+    },
+    // turned about x, then y, then z
+    drehung = R => (R ? [['z', R[2]], ['y', R[1]], ['x', R[0]]].reduce((M, [a, w]) => (w ? mal(M, dreh(a, w * RAD)) : M), EINS) : EINS), // prettier-ignore
+    groesse = s =>
+      Array.isArray(s) ? [s[0], 0, 0, 0, s[1], 0, 0, 0, s[2], 0, 0, 0] : [s, 0, 0, 0, s, 0, 0, 0, s, 0, 0, 0],
+    SPIEGEL = { x: [-1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], z: [1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0] };
+  // where a part's own middle is: it is turned about that
+  const MITTE = {
+    box: q => q.at,
+    ball: q => q.at,
+    plant: q => q.at,
+    group: q => q.at,
+    lathe: q => q.at,
+    bar: q => q.from.map((v, i) => (v + q.to[i]) / 2),
+    tube: q => [0, 1, 2].map(i => q.path.reduce((s, p) => s + p[i], 0) / q.path.length),
+    chain: q => [0, 1, 2].map(i => q.path.reduce((s, p) => s + p[i], 0) / q.path.length),
+    panel: q => [0, 1, 2].map(i => q.corners.reduce((s, p) => s + p[i], 0) / q.corners.length),
+    loft: q => [0, 1, 2].map(i => q.rings.reduce((s, p) => s + p[i], 0) / q.rings.length),
+    plate: q => {
+      const [u, v] = [0, 1].map(i => (min(...q.outline.map(p => p[i])) + max(...q.outline.map(p => p[i]))) / 2);
+      return q.plane === 'front' ? [u, v, q.at] : q.plane === 'side' ? [q.at, v, u] : [u, q.at, v];
+    },
+  };
+  // (the parts whose measures are said from their middle stand there, all others where they say)
+  const AMORT = new Set(['box', 'ball', 'plant', 'group', 'lathe']);
+  function stuecke(plan, ende = ENDE.stuecke) {
+    const L = [];
+    let nr = 0;
+    const gib = (Q, M0, seen, tief) => {
+      for (const q of Q) {
+        const m = MITTE[q.is](q),
+          eigen = AMORT.has(q.is) ? mal(schub(m), drehung(q.rot)) : q.rot ? mal(mal(schub(m), drehung(q.rot)), schub(m.map(v => -v))) : EINS; // prettier-ignore
+        let W = [EINS];
+        for (const r of q.repeat || []) {
+          const T = [];
+          for (let k = 0; k < r.n; k++)
+            T.push(r.step ? schub(r.step.map(v => v * k)) : mal(mal(schub(r.around), dreh(r.axis, (k * r.angle * RAD) / (abs(r.angle) >= 359 ? r.n : r.n - 1))), schub(r.around.map(v => -v)))); // prettier-ignore
+          W = T.flatMap(t => W.map(w => mal(t, w)));
+        }
+        for (const s of q.mirror || '') W = [...W, ...W.map(w => mal(SPIEGEL[s], w))];
+        nr++;
+        for (const w of W) {
+          if (L.length >= ende) return;
+          const M = mal(M0, mal(w, eigen)),
+            da = seen && q.seen !== false;
+          if (q.is !== 'group') L.push({ is: q.is, mat: q.mat, q, M, nr, seen: da });
+          else if (tief < 4) gib(plan.groups[q.use] || [], q.scale ? mal(M, groesse(q.scale)) : M, da, tief + 1);
+        }
+      }
+    };
+    gib(plan.parts, EINS, true, 0);
+    return L;
+  }
+
+  // ---------------- as short as it goes ----------------
+  const rund = v => (typeof v === 'number' ? round(v * 1e4) / 1e4 : Array.isArray(v) ? v.map(rund) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, w]) => [k, rund(w)])) : v), // prettier-ignore
+    kurz = plan => JSON.stringify(rund(plan));
+  return { lies, stuecke, kurz, aus, STOFFE, PFLANZEN, FORMEN, ENDE, mal, schub, drehung, EINS };
+})();
