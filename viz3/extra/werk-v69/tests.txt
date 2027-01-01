@@ -3,3 +3,5 @@
 natur_bildidee
 natur_ordnung garten_rahmen natur_menue:einstieg,schmal,eig garten_ansicht
 natur_laden:start natur_papier:mappe
+# … und was am Entwurfs-Motor neu ist (kleine Gärten, Pflanzungen), an Falkos Grundstück
+natur_vorlagen:naturgarten,familiengarten,wassergarten v25_stimmig:kurz,bauerngarten,japanisch,modern,mediterran natur_entwurf:regal garten_ideen natur_szenen
