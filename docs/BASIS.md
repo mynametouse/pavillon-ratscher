@@ -52,6 +52,7 @@ In dieser Reihenfolge, das Nützlichste für Falko zuerst. „In die Basis bring
 | Boden formen, Stützmauern, Stufen | `grund/formen/`, `naht_formen.py` | Planer-Chat | Ratscher-Chat | offen |
 | Ganze Gärten nach Fragen | `entwurf/`, `grund/entwurf_ein.js`, `grund/entwuerfe/` | schon ohne Ort | Ratscher-Chat | **V56, 28.12.** Eine Vorlagenbibliothek für beide Seiten: fünfzehn Gärten in `entwurf/entwurf_vorlagen.js`, jedes Thema einmal (Falko, 28.12. 15:52). Neue Themen kommen nur dorthin, keine eigene Liste daneben. Dazu das Fenster mit den Wünschen; `gg/gg_ort.js` liest seinen Garten so, wie der Motor ihn braucht. Ohne Boden formen, bis das hängt |
 | Eigene Fotos neben dem Plan, vorher und nachher | `grund/fotos/` | Planer-Chat | Ratscher-Chat | offen |
+| Ideen aus Pinterest, Instagram und Fotos, ein Ding aus einem Bild in 3D | `grund/ideen/`, `grund/lazy/ideen.js`, `planer/blick/` | Planer-Chat | Ratscher-Chat | **V69, 1.1.2027.** Dateien kommen aus dem Ordner des Planers (`id_ort.js`) |
 | Häuser mit echten Fenstern, Dächern und Gauben | `grund/bau/` | Planer-Chat | Ratscher-Chat | offen |
 | Klima, Boden und Recht jedes Landes | `grund/klima/` | Planer-Chat | später, Thüringen steckt schon drin | später |
 | Worte für Finger, Knöpfe statt Tasten, ein Fenster auf einmal | `grund/sprache/finger.js`, `gg/gg_finger.js`, `gg/gg_fenster_rein.js` | schon ohne Ort | `boot/geraet.js` schaltet sie ein | **V60, 30.12.** Regeln für neue Sätze: `docs/features/auf-dem-handy.md` |

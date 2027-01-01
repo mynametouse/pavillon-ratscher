@@ -161,11 +161,25 @@ export const BAUPLAN = (() => {
     } else if (aus.pattern === 'bands') aus.pattern = 'stripes';
     return aus;
   }
+  // (an AI that took "is" for a name – "is": "Seitenwand", "outline": … – has still said what it is by what it has, 1.1.2027)
+  const hat = (q, n) => Array.isArray(q) && q.length >= n,
+    gestalt = p =>
+      typeof p.use === 'string' ? 'group'
+      : hat(p.outline, 3) ? 'plate'
+      : hat(p.profile, 2) ? 'lathe'
+      : hat(p.rings, 2) ? 'loft'
+      : hat(p.corners, 3) ? 'panel'
+      : hat(p.path, 2) ? (p.link !== undefined ? 'chain' : 'tube')
+      : hat(p.from, 3) && hat(p.to, 3) ? 'bar'
+      : PFLANZEN.includes(p.kind) && p.at ? 'plant'
+      : hat(p.at, 3) && hat(p.size, 3) ? 'box'
+      : ''; // prettier-ignore
   // one part: null when nothing can be made of it
   function teil(p, stoffe, gruppen, H) {
     if (!p || typeof p !== 'object') return null;
     let is = String(p.is || p.type || p.shape || '').toLowerCase();
     is = { cube: 'box', cuboid: 'box', cushion: 'box', beam: 'bar', cylinder: 'bar', rod: 'bar', post: 'bar', pipe: 'tube', curve: 'tube', revolve: 'lathe', turned: 'lathe', board: 'plate', extrude: 'plate', polygon: 'plate', quad: 'panel', sheet: 'panel', roof: 'panel', sphere: 'ball', ellipsoid: 'ball', skin: 'loft' }[is] || is; // prettier-ignore
+    if (!FORMEN.includes(is)) is = gestalt(p) || is;
     if (!FORMEN.includes(is)) return void H.add('form ' + (is || '?'));
     const q = { is },
       fehlt = was => void H.add(is + ': ' + was);
@@ -288,6 +302,8 @@ export const BAUPLAN = (() => {
     if (!parts.length) return { fehler: 'keine Teile' };
     const view = roh.view && typeof roh.view === 'object' ? roh.view : {},
       // (so much broader, higher, deeper than its parts say: bau_passt.js has laid it over the photograph)
+      // (and what is at this height comes to that one, all of it as high as before: the seat, the eaves)
+      bend = Array.isArray(roh.bend) && roh.bend.length === 2 && roh.bend.map(v => grenze(zahl(v), 0, ENDE.weite)),
       fit = Array.isArray(roh.fit) && roh.fit.length === 3 && roh.fit.map(v => grenze(zahl(v, 1), 0.5, 2)),
       plan = {
         v: 1,
@@ -300,6 +316,7 @@ export const BAUPLAN = (() => {
         groups,
         parts,
         ...(fit && fit.some(v => abs(v - 1) > 1e-3) ? { fit } : {}),
+        ...(bend && bend[0] > 0.01 && bend[1] > 0.01 && abs(bend[0] - bend[1]) > 1e-3 ? { bend } : {}),
       };
     return { plan, hinweise: [...H] };
   }

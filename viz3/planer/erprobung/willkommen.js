@@ -2,6 +2,8 @@
 //   /freunde, /verein, /probelauf, /offen lead here as ?von=… (bauen.py _redirects)          ?vorab  opens the test before it begins (for looking at it)
 import { POST } from './post.js';
 import { GAERTEN } from './aufgaben.js';
+import { FILM } from '../film.js';
+import { FILMSPIEL } from '../../src/grund/ablage/film_spiel.js';
 const $ = id => document.getElementById(id),
   P = POST.mach({ lager: localStorage, holen: (...a) => fetch(...a) }),
   Q = new URLSearchParams(location.search),
@@ -27,6 +29,27 @@ fetch('api/stand')
 if (da && !da.ende) {
   $('hin').textContent = 'Weitermachen';
   $('hin').href = 'planer/';
+}
+// the product film, before anybody has to decide anything (<main data-film>: bauen.py says whether it lies beside the page); nothing of it is fetched before the click
+if (FILM.da && document.querySelector('main').dataset.film) {
+  const k = $('film'), d = document.createElement('dialog'), zu = document.createElement('button'), p = document.createElement('p'), fuss = document.createElement('div'), ort = f => 'planer/' + f;
+  k.querySelector('small').textContent = `${Math.floor(FILM.dauer / 60)}:${String(FILM.dauer % 60).padStart(2, '0')}`;
+  k.hidden = false;
+  d.className = 'film';
+  d.setAttribute('aria-label', 'Der Gartenplaner im Film');
+  Object.assign(zu, { type: 'button', className: 'taste', textContent: 'Schließen', onclick: () => d.close() });
+  Object.assign(p, { className: 'leise', role: 'status' });
+  fuss.append(p, zu);
+  k.onclick = () => {
+    const v = Object.assign(document.createElement('video'), { controls: true, playsInline: true, preload: 'none', poster: ort(FILM.poster) });
+    v.setAttribute('aria-label', 'Der Gartenplaner im Film');
+    for (const [s, name, vtt] of FILM.untertitel) v.append(Object.assign(document.createElement('track'), { kind: 'subtitles', srclang: s, label: name, src: ort(vtt) }));
+    d.replaceChildren(v, fuss);
+    if (!d.isConnected) document.body.append(d);
+    d.showModal();
+    d.addEventListener('close', FILMSPIEL.spiele(v, ort(FILMSPIEL.welche(FILM)), (was, n) => (p.textContent = was === 'holt' ? `Der Film wird geholt: ${n} %` : was ? 'Der Film lässt sich in diesem Browser nicht abspielen.' : '')), { once: true });
+  };
+  d.onclick = e => e.target === d && d.close(); // (a click beside it)
 }
 $('form').onsubmit = e => {
   e.preventDefault();

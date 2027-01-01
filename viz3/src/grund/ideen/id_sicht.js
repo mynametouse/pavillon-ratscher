@@ -111,6 +111,8 @@ export const IDSICHT = (() => {
         beste(g => g === 'sitzen')[1] < 0.5
       )
         [b.gewaechshaus, b.orangerie] = [b.orangerie, b.gewaechshaus];
+      // a fire in a dark opening looks like a lit screen at night: a cinema only where nothing speaks for a fire
+      if (b.kino && Math.max(...['kamin', 'pizzaofen', 'feuerstelle', 'feuerschale', 'grill'].map(c => b[c] || 0)) > 0.4 * b.kino) b.kino = Math.min(b.kino, 0.3); // prettier-ignore
       // succulents in pots are no rock garden, however much they look like one
       if (b.steingarten >= 0.5 && b.kuebel > b.steingarten * 0.8 && b.sukkulente >= 0.4) b.steingarten = 0.45;
     }

@@ -443,6 +443,12 @@ test('a camera puts the thing where the picture has it, as tall as there', () =>
   let [o, u] = [9, -9];
   for (let i = 1; i < Q.length; i += 3) ((o = min(o, Q[i])), (u = max(u, Q[i])));
   nah(u - o, LAGE.s, 0.08, 'its height');
+  // (the piece of the picture it takes has all of it in it, and little else)
+  const U = BAUPASST.umfang([1.5, 0.8, 1], LAGE),
+    G = BAUPASST.wirf(H, LAGE);
+  let w = [9, 9, -9, -9];
+  for (let i = 0; i < G.length; i += 3) w = [min(w[0], G[i]), min(w[1], G[i + 1]), max(w[2], G[i]), max(w[3], G[i + 1])]; // prettier-ignore
+  w.forEach((v, i) => nah(v, U[i], 0.012, 'side ' + i));
 });
 test('laid over its photograph a thing gets the measures it has there, whatever the plan says', () => {
   const wahr = BAUPLAN.lies(tisch(1.5, 1)).plan,
@@ -451,6 +457,7 @@ test('laid over its photograph a thing gets the measures it has there, whatever 
     [1.5, 1, 24, 14],
     [1.15, 1, 12, 20],
     [1.9, 1.3, 38, 8],
+    [1.5, 1, -24, 14], // (left and right mixed up)
   ]) {
     const P = BAUPLAN.lies(tisch(b, t)).plan,
       t0 = performance.now(),
@@ -508,6 +515,29 @@ test('asked with a picture, the program beside the page lays the thing over it a
     anders = await frage({ plan: P, foto: stab });
   assert.equal(anders.passt, null);
   nah(anders.mass[0] / anders.mass[1], 1.15 / 0.8, 0.02, 'as the plan says');
+});
+test('a cut that took half of a thing turns it nowhere: the plan is right as it is', async () => {
+  // a broad bench hanging in a high frame; the finger met the bench only
+  const mats = { platte: { kind: 'paint', color: '#4a5a66' }, bein: { kind: 'paint', color: '#d8d2c4' } },
+    bank = [
+      { is: 'box', at: [0, 0.46, 0], size: [1.7, 0.1, 0.55], mat: 'platte' },
+      { is: 'box', at: [0, 0.8, -0.3], size: [1.7, 0.6, 0.1], rot: [-12, 0, 0], mat: 'platte' },
+    ],
+    rahmen = [
+      { is: 'bar', from: [1.05, 0, 0.7], to: [1, 1.9, 0], thick: 0.06, mat: 'bein', mirror: 'xz' },
+      { is: 'bar', from: [-1, 1.9, 0], to: [1, 1.9, 0], thick: 0.06, mat: 'bein' },
+      { is: 'box', at: [0, 2, 0], size: [2.2, 0.04, 1.3], mat: 'bein' },
+    ],
+    view = { turn: -35, tilt: 12 },
+    alles = { name: 'Schaukel', size: [2.2, 2, 1.4], view, mats, parts: [...bank, ...rahmen] },
+    lage = { turn: -33, tilt: 11, f: 1.2, s: 0.5, u: 0, v: 0 },
+    F = foto(BAUPLAN.lies(alles).plan, lage, TON),
+    halb = foto(BAUPLAN.lies({ ...alles, parts: bank }).plan, { ...lage, s: 0.17, v: 0.04 }, TON),
+    [ganz, nur] = [await frage({ plan: JSON.stringify(alles), foto: F }), await frage({ plan: JSON.stringify(alles), foto: halb })]; // prettier-ignore
+  assert.ok(ganz.passt && ganz.passt.deckt > 0.8, 'all of it: laid over it, ' + JSON.stringify(ganz.passt));
+  assert.equal(nur.passt, null, JSON.stringify(nur.passt));
+  assert.deepEqual(nur.plan.view, view);
+  assert.equal(nur.plan.fit, undefined);
 });
 test('timber: no slat and no post wears the dark joints of the photographed boards, and round a bend the grain goes on', () => {
   const T = [
