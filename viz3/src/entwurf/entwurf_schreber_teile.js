@@ -219,7 +219,7 @@ export const ENTPARTEILE = (() => {
     f.fertig = true;
     // (a fire was asked for: then it burns here, where there is room round it)
     const feuer = (E.W.fest || {}).feuer && !E.Z.raum.feuer && q.moebel !== 'tafel' && Math.min(w, t) > 2.25 && Math.max(w, t) > 2.6 && feuerGeht({ ...E, z }, xm, ym) && !z.feld(E.L.krone, xm, ym); // prettier-ignore
-    if (feuer) ((E.Z.raum.feuer = f), (f.grund = [f.grund, feuerSatz(E, E.z.rein(z.p(xm, ym)))].filter(Boolean).join(' '))); // prettier-ignore
+    if (feuer) ((E.Z.raum.feuer = f), (f.kurz = f.kurz === 'Bank' ? 'Feuer' : f.kurz), (f.grund = [f.grund, feuerSatz(E, E.z.rein(z.p(xm, ym)))].filter(Boolean).join(' '))); // prettier-ignore
     if (rund) f.r = r;
     if (q.drin) (q.drin.loecher = q.drin.loecher || []).push(z.dichtP(f.P).map(p => [p[0], p[1]]));
     const S = {
@@ -236,7 +236,7 @@ export const ENTPARTEILE = (() => {
   }
   // ---------------- what stands there ----------------
   // sand of two square metres and a tent to play in, one behind the other or side by side: nothing of it higher than 1,50 m, all of it gone in an afternoon
-  //   imRasen: it lies in the grass, without an edge of its own    nah: metres from the terrace, said with it
+  //   imRasen: it lies in the grass or on gravel, without a ground of its own    nah: metres from the terrace, said with it
   function spielplatz(E, x0, y0, x1, y1, q = {}) {
     const { z } = E,
       s = 1.4, // (no site asks for less)

@@ -8,8 +8,8 @@ import { ENTWORTE } from './entwurf_worte.js';
 export const ENTPARZELLEB = (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     T = ENTWORTE.T,
-    { sonneSatz } = ENTTEILE,
-    { TEICH, SONNE, kasten, kreis, oval, inhalt, ohne, als, kueche, beet, reihen, rasen, teich, sitz, spielplatz, stanze, bogen, schluessel, teil, stapel, saum, nische, schluss, hauptweg, quer, komma } = ENTPARTEILE; // prettier-ignore
+    { feuerGeht, sonneSatz } = ENTTEILE,
+    { TEICH, SONNE, kasten, kreis, oval, inhalt, ohne, als, kueche, beet, reihen, rasen, teich, sitz, spielplatz, bogen, schluessel, teil, stapel, saum, nische, schluss, hauptweg, quer, komma } = ENTPARTEILE; // prettier-ignore
 
   // a way swings through a meadow; in its bays lie a small pond and round beds one reaches from the middle
   const naturgarten = {
@@ -394,7 +394,9 @@ export const ENTPARZELLEB = (() => {
           q.m = [(q.l((q.y0 + q.y1) / 2) + q.r((q.y0 + q.y1) / 2)) / 2, (q.y0 + q.y1) / 2];
         }
       }
-      const bank = INSELN.filter(q => q.y0 > d * 0.3 && q.b > 1.6 && q.y1 - q.y0 > 1.9).sort((p, q) => z.abend(...q.m) - z.abend(...p.m) || q.y0 - p.y0)[0], // prettier-ignore
+      const heiss = (E.W.fest || {}).feuer, // (a fire was asked for: where one may burn)
+        brennt = q => +(!heiss || (feuerGeht(E, ...q.m) && !z.feld(E.L.krone, ...q.m))),
+        bank = INSELN.filter(q => q.y0 > d * 0.3 && q.b > 1.6 && q.y1 - q.y0 > 1.9).sort((p, q) => brennt(q) - brennt(p) || z.abend(...q.m) - z.abend(...p.m) || q.y0 - p.y0)[0], // prettier-ignore
         B = INSELN.filter(q => q !== bank).sort((p, q) => z.sonne(...q.m) - z.sonne(...p.m)),
         gemuese = new Set(B.slice(0, Math.max(2, Math.round(B.length * 0.4)))),
         // (the island next to the terrace is one of sand, where children play)
@@ -406,13 +408,14 @@ export const ENTPARZELLEB = (() => {
       for (const q of INSELN) {
         const [x, y] = q.m;
         if (q === bank) {
-          const [b, t] = [Math.min(2.4, q.b), Math.min(2.2, q.y1 - q.y0)];
+          // (a fire wants more room, and may take it from the gravel round it)
+          const [b, t] = heiss ? [Math.min(2.7, q.b + 0.5), Math.min(2.5, q.y1 - q.y0 + 0.5)] : [Math.min(2.4, q.b), Math.min(2.2, q.y1 - q.y0)]; // prettier-ignore
           sitz(E, x - b / 2, y - t / 2, x + b / 2, y + t / 2, { nach: x > w / 2 ? 'links' : 'rechts', belag: 'kies', name: 'Bank im Kies', kurz: 'Bank', grund: T('Ringsum duftet der Thymian, am stärksten abends nach einem heißen Tag.') }); // prettier-ignore
           continue;
         }
         if (q === sand) {
           const [b, t] = [Math.min(2.3, q.b), Math.min(3.6, q.y1 - q.y0)];
-          stanze(E, spielplatz(E, x - b / 2, y - t / 2, x + b / 2, y + t / 2));
+          spielplatz(E, x - b / 2, y - t / 2, x + b / 2, y + t / 2, { imRasen: true }); // (it stands on the gravel: nothing is cut out of that)
           continue;
         }
         // (its corners rounded, its sides along the stream)
