@@ -41,7 +41,7 @@
    {"is": "box", "at": [0.535, 0.1296, 0.038], "size": [0.27, 0.06, 0.014], "mat": "laden", "mirror": "x"},
    {"is": "box", "at": [0.535, 0.5904, 0.038], "size": [0.27, 0.06, 0.014], "mat": "laden", "mirror": "x"},
    {"is": "box", "at": [0, -0.16, 0.1], "size": [0.72, 0.15, 0.16], "mat": "holz", "round": 0.004},
-   {"is": "plant", "kind": "flower", "at": [0, -0.1, 0.1], "size": [0.66, 0.24, 0.22], "color": "#4f7a38", "bloom": "#cf3a36"}
+   {"is": "plant", "kind": "flower", "at": [0, -0.1, 0.1], "size": [0.66, 0.24, 0.22], "color": "#4f7a38", "bloom": "#cf3a36", "leaf": 0.055}
   ],
   "tuer": [
    {"is": "box", "at": [0.405, 0.94, 0.004], "size": [0.08, 1.88, 0.055], "mat": "weiss", "mirror": "x"},

@@ -1,0 +1,61 @@
+{
+ "v": 1,
+ "name": "Vogelhaus",
+ "looks": "a birdhouse on a pole|a bird feeder house|a wooden bird table with a roof",
+ "give": [0.2, 0.2],
+ "kind": "vogelhaus",
+ "kinds": {"vogelhaus": 1, "insektenhotel": 0.15},
+ "turns": 180,
+ "vary": {"form": ["feeder", "nestbox"], "stand": ["post", "none"], "roof": ["boards", "thatch"]},
+ "knots": {"y": [0.7, 0.3, 1.2]},
+ "size": [0.56, 1.54, 0.56],
+ "view": {"turn": -28, "tilt": 4},
+ "guess": "Hinten ist das Futterhaus offen wie vorn, der Pfosten steht auf einem Kreuz aus Kanthölzern.",
+ "mats": {
+  "pfosten": {"kind": "wood", "color": "#a07a50"},
+  "boden": {"kind": "wood", "color": "#b98f61"},
+  "giebel": {"kind": "wood", "color": "#b98f61"},
+  "dach": {"kind": "wood", "color": "#7d5f45", "pattern": "shingles", "joint": [0.045, 0.05]},
+  "first": {"kind": "wood", "color": "#7d5f45"},
+  "reet": {"kind": "straw", "color": "#b09a6a"},
+  "glas": {"kind": "glass", "color": "#e3ecea", "clear": 0.9},
+  "korn": {"kind": "soil", "color": "#b08b55"},
+  "dunkel": {"kind": "plastic", "color": "#1c1815"}
+ },
+ "groups": {
+  "haus": [
+   {"is": "box", "at": [0, 0.011, 0], "size": [0.38, 0.022, 0.3], "mat": "boden", "if": "form=feeder"},
+   {"is": "box", "at": [0, 0.036, 0.142], "size": [0.38, 0.03, 0.016], "mat": "boden", "mirror": "z", "if": "form=feeder"},
+   {"is": "box", "at": [0.182, 0.036, 0], "size": [0.016, 0.03, 0.268], "mat": "boden", "mirror": "x", "if": "form=feeder"},
+   {"is": "box", "at": [0.16, 0.1095, 0.12], "size": [0.022, 0.175, 0.022], "mat": "pfosten", "mirror": "xz", "if": "form=feeder"},
+   {"is": "box", "at": [0, 0.189, 0.12], "size": [0.36, 0.024, 0.02], "mat": "pfosten", "mirror": "z", "if": "form=feeder"},
+   {"is": "plate", "plane": "side", "at": 0.16, "thick": 0.014, "outline": [[-0.13, 0.197], [0.13, 0.197], [0, 0.2915]], "mat": "giebel", "mirror": "x", "if": "form=feeder"},
+   {"is": "plate", "plane": "front", "at": 0.035, "thick": 0.004, "outline": [[-0.075, 0.03], [0.075, 0.03], [0.075, 0.227], [-0.075, 0.227]], "mat": "glas", "mirror": "z", "if": "form=feeder"},
+   {"is": "box", "at": [0.078, 0.11, 0], "size": [0.01, 0.165, 0.09], "mat": "pfosten", "mirror": "x", "if": "form=feeder"},
+   {"is": "box", "at": [0, 0.075, 0], "size": [0.144, 0.105, 0.058], "mat": "korn", "if": "form=feeder"},
+   {"is": "box", "at": [0, 0.029, 0], "size": [0.2, 0.014, 0.14], "mat": "korn", "if": "form=feeder"},
+   {"is": "bar", "from": [0.2, 0.034, -0.1], "to": [0.2, 0.034, 0.1], "thick": 0.01, "mat": "pfosten", "round": true, "mirror": "x", "if": "form=feeder"},
+   {"is": "panel", "corners": [[-0.235, 0.152, 0.205], [0.235, 0.152, 0.205], [0.235, 0.3009, 0], [-0.235, 0.3009, 0]], "thick": 0.016, "mat": "dach", "mirror": "z", "if": ["form=feeder", "roof=boards"]},
+   {"is": "box", "at": [0, 0.3129, 0], "size": [0.48, 0.018, 0.045], "mat": "first", "if": ["form=feeder", "roof=boards"]},
+   {"is": "panel", "corners": [[-0.235, 0.147, 0.217], [0.235, 0.147, 0.217], [0.235, 0.3097, 0], [-0.235, 0.3097, 0]], "thick": 0.044, "mat": "reet", "mirror": "z", "if": ["form=feeder", "roof=thatch"]},
+   {"is": "tube", "path": [[-0.241, 0.3499, 0], [0, 0.3539, 0], [0.241, 0.3499, 0]], "thick": 0.058, "mat": "reet", "if": ["form=feeder", "roof=thatch"]},
+   {"is": "box", "at": [0, 0.008, 0], "size": [0.17, 0.016, 0.17], "mat": "boden", "if": "form=nestbox"},
+   {"is": "plate", "plane": "front", "at": 0.077, "thick": 0.016, "outline": [[-0.085, 0], [0.085, 0], [0.085, 0.27], [-0.085, 0.27]], "mat": "giebel", "holes": [[[0.0, 0.20299999999999999], [0.008999999999999998, 0.20058845726811989], [0.015588457268119894, 0.194], [0.018, 0.185], [0.015588457268119896, 0.176], [0.008999999999999998, 0.1694115427318801], [2.2043642384652355e-18, 0.167], [-0.009000000000000001, 0.1694115427318801], [-0.01558845726811989, 0.176], [-0.018, 0.185], [-0.015588457268119894, 0.194], [-0.009000000000000008, 0.20058845726811989]]], "if": "form=nestbox"},
+   {"is": "box", "at": [0, 0.155, -0.077], "size": [0.17, 0.31, 0.016], "mat": "giebel", "if": "form=nestbox"},
+   {"is": "plate", "plane": "side", "at": 0.077, "thick": 0.016, "outline": [[-0.069, 0.016], [0.069, 0.016], [0.069, 0.27], [-0.069, 0.305]], "mat": "giebel", "mirror": "x", "if": "form=nestbox"},
+   {"is": "box", "at": [0, 0.185, 0.063], "size": [0.06, 0.06, 0.004], "mat": "dunkel", "if": "form=nestbox"},
+   {"is": "panel", "corners": [[-0.11, 0.274, 0.135], [0.11, 0.274, 0.135], [0.11, 0.326, -0.097], [-0.11, 0.326, -0.097]], "thick": 0.018, "mat": "dach", "if": "form=nestbox"},
+   {"is": "bar", "from": [0, 0.135, 0.081], "to": [0, 0.135, 0.13], "thick": 0.009, "mat": "pfosten", "round": true, "if": "form=nestbox"},
+   {"is": "box", "at": [0, 0.135, -0.096], "size": [0.05, 0.47, 0.022], "mat": "pfosten", "seen": false, "if": "form=nestbox"}
+  ]
+ },
+ "parts": [
+  {"is": "box", "at": [0, 0.61, 0], "size": [0.05, 1.22, 0.05], "mat": "pfosten", "if": "stand=post"},
+  {"is": "box", "at": [0, 0.02, 0], "size": [0.56, 0.04, 0.05], "mat": "pfosten", "if": "stand=post"},
+  {"is": "box", "at": [0, 0.021, 0], "size": [0.05, 0.04, 0.56], "mat": "pfosten", "if": "stand=post"},
+  {"is": "bar", "from": [0.215, 0.035, 0], "to": [0.018, 0.3, 0], "thick": [0.034, 0.034], "mat": "pfosten", "repeat": {"n": 4, "around": [0, 0, 0]}, "if": "stand=post"},
+  {"is": "bar", "from": [0.15, 1.208, 0], "to": [0.02, 1.05, 0], "thick": [0.028, 0.028], "mat": "pfosten", "repeat": {"n": 4, "around": [0, 0, 0]}, "if": ["stand=post", "form=feeder"]},
+  {"is": "group", "use": "haus", "at": [0, 0.012, 0], "if": "stand=none"},
+  {"is": "group", "use": "haus", "at": [0, 1.22, 0], "if": "stand=post"}
+ ]
+}

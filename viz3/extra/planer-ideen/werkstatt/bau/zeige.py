@@ -23,6 +23,8 @@ def buendel(nach):
     for n in ('bau_plan', 'bau_form', 'bau_bild', 'bau_stoff', 'id_ort'):
         shutil.copy(os.path.join(VIZ, 'src', 'grund', 'ideen', n + '.js'), os.path.join(q, 'grund', 'ideen'))
     shutil.copy(os.path.join(HIER, 'assets.js'), os.path.join(q, 'core'))
+    # (id_ort.js asks it whether this is the planner's own page: it is)
+    open(os.path.join(q, 'core', 'save.js'), 'w').write('export const SAVE = { raum: "p" };')
     t = open(os.path.join(HIER, 'werk.js'), encoding='utf8').read().replace('../../../../src/', './')
     open(os.path.join(q, 'werk.js'), 'w', encoding='utf8').write(t)
     r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', os.path.join(q, 'werk.js'), '--bundle', '--format=esm', '--log-level=error', '--outfile=' + os.path.join(nach, 'werk.js')],

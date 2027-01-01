@@ -79,6 +79,12 @@ const NAMEN = {
   'brunnen-schalen': 'Schalenbrunnen',
   grill: 'Kugelgrill',
   wagen: 'Schäferwagen',
+  vogelhaus: 'Vogelhaus',
+  sandkasten: 'Sandkasten',
+  fass: 'Holzfass',
+  'laterne-pfosten': 'Gartenlaterne',
+  holzlager: 'Holzlager',
+  spielhaus: 'Spielhaus',
 };
 // a detail that makes another outline of it is a pattern of its own: { its id: [the pattern, the detail, its value] }
 const EIGEN = { 'schirm-ampel': ['schirm', 'mast', 'side'] };

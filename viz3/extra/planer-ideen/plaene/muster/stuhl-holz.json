@@ -2,26 +2,32 @@
  "v": 1,
  "name": "Gartenstuhl aus Holz",
  "kind": "esstisch",
- "auch": ["bistro", "bank", "holzsessel"],
+ "kinds": {"esstisch": 0.7, "bistro": 0.6, "holzsessel": 0.35, "bank": 0.2},
+ "turns": 0,
+ "vary": {"arms": ["yes", "no"], "back": ["upright", "level"], "cushion": ["no", "yes"]},
+ "knots": {"y": [0.42, 0.38, 0.48]},
  "size": [0.612, 0.9, 0.61],
  "view": {"turn": -30, "tilt": 12},
  "guess": "Hinten stehen die Pfosten der Lehne bis zum Boden durch, unter dem Sitz halten Zargen und ein Steg die Beine.",
  "mats": {
   "gestell": {"kind": "wood", "color": "#b2875a"},
   "sitz": {"kind": "wood", "color": "#b98f61"},
-  "lehne": {"kind": "wood", "color": "#b98f61"}
+  "lehne": {"kind": "wood", "color": "#b98f61"},
+  "auflage": {"kind": "cloth", "color": "#dcd6c8"}
  },
  "groups": {
   "lehne": [
    {"is": "box", "at": [0, 0.075, 0], "size": [0.494, 0.046, 0.024], "mat": "lehne"},
    {"is": "plate", "plane": "front", "at": 0, "thick": 0.026, "outline": [[-0.247, 0.352], [-0.247, 0.408], [-0.16, 0.424], [-0.06, 0.432], [0.06, 0.432], [0.16, 0.424], [0.247, 0.408], [0.247, 0.352]], "mat": "lehne"},
-   {"is": "box", "at": [-0.186, 0.225, 0.001], "size": [0.036, 0.27, 0.013], "mat": "lehne", "repeat": {"n": 7, "step": [0.062, 0, 0]}}
+   {"is": "box", "at": [-0.186, 0.225, 0.001], "size": [0.036, 0.27, 0.013], "mat": "lehne", "repeat": {"n": 7, "step": [0.062, 0, 0]}, "if": "back=upright"},
+   {"is": "box", "at": [0, 0.152, 0.001], "size": [0.494, 0.052, 0.016], "mat": "lehne", "repeat": {"n": 3, "step": [0, 0.076, 0]}, "if": "back=level"}
   ]
  },
  "parts": [
   {"is": "plate", "plane": "side", "at": 0.2675, "thick": 0.045, "outline": [[-0.168, 0], [-0.168, 0.4], [-0.176, 0.455], [-0.2735, 0.895], [-0.283, 0.9], [-0.303, 0.9], [-0.3095, 0.892], [-0.2185, 0.455], [-0.213, 0.4], [-0.213, 0]], "mat": "gestell", "mirror": "x"},
-  {"is": "box", "at": [0.2675, 0.313, 0.245], "size": [0.045, 0.626, 0.045], "mat": "gestell", "mirror": "x"},
-  {"is": "plate", "plane": "top", "at": 0.638, "thick": 0.024, "outline": [[0.2435, -0.226], [0.29, -0.226], [0.303, -0.1], [0.306, 0.12], [0.306, 0.262], [0.3, 0.286], [0.284, 0.301], [0.262, 0.301], [0.246, 0.286], [0.24, 0.262], [0.24, -0.1]], "mat": "gestell", "mirror": "x"},
+  {"is": "box", "at": [0.2675, 0.313, 0.245], "size": [0.045, 0.626, 0.045], "mat": "gestell", "mirror": "x", "if": "arms=yes"},
+  {"is": "box", "at": [0.2675, 0.207, 0.245], "size": [0.045, 0.414, 0.045], "mat": "gestell", "mirror": "x", "if": "arms=no"},
+  {"is": "plate", "plane": "top", "at": 0.638, "thick": 0.024, "outline": [[0.2435, -0.226], [0.29, -0.226], [0.303, -0.1], [0.306, 0.12], [0.306, 0.262], [0.3, 0.286], [0.284, 0.301], [0.262, 0.301], [0.246, 0.286], [0.24, 0.262], [0.24, -0.1]], "mat": "gestell", "mirror": "x", "if": "arms=yes"},
   {"is": "box", "at": [0, 0.383, 0.245], "size": [0.49, 0.062, 0.022], "mat": "gestell"},
   {"is": "box", "at": [0, 0.383, -0.19], "size": [0.49, 0.062, 0.022], "mat": "gestell"},
   {"is": "box", "at": [0.2675, 0.383, 0.027], "size": [0.024, 0.062, 0.391], "mat": "gestell", "mirror": "x"},
@@ -34,6 +40,7 @@
   {"is": "box", "at": [0, 0.411, 0.012], "size": [0.488, 0.02, 0.062], "mat": "sitz", "rot": [0, 0, 0], "round": 0.004},
   {"is": "box", "at": [0, 0.4125, -0.058], "size": [0.488, 0.02, 0.062], "mat": "sitz", "rot": [2, 0, 0], "round": 0.004},
   {"is": "box", "at": [0, 0.4165, -0.128], "size": [0.488, 0.02, 0.062], "mat": "sitz", "rot": [4, 0, 0], "round": 0.004},
+  {"is": "box", "at": [0, 0.449, 0.045], "size": [0.47, 0.056, 0.45], "mat": "auflage", "round": 0.025, "if": "cushion=yes"},
   {"is": "group", "use": "lehne", "at": [0, 0.455, -0.1975], "rot": [-12.5, 0, 0]}
  ]
 }

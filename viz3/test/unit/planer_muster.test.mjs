@@ -81,7 +81,7 @@ function foto(id, { wahl = {}, lage = LAGE, sx = 1, sz = 1, bend, toene = {} } =
     { plan } = BAUPLAN.lies({ ...BAUMUSTER.plan(m, { ...BAUMUSTER.vorgabe(m), ...wahl }), fit: [sx, 1, sz], bend }),
     E = BAUFORM.baue(plan, { schatten: false }),
     B = BAUPASST.bild(E, lage, BILD, 420),
-    farbe = k => toene[k] || [0, 2, 4].map(i => parseInt(((plan.mats[k] || {}).color || '9aa08a').slice(i, i + 2), 16) * 0.8); // prettier-ignore
+    farbe = (k, i, j) => (typeof toene[k] === 'function' ? toene[k](i, j) : toene[k] || [0, 2, 4].map(i => parseInt(((plan.mats[k] || {}).color || '9aa08a').slice(i, i + 2), 16) * 0.8)); // prettier-ignore
   let [x0, y0, x1, y1] = [B.b, B.h, 0, 0];
   B.nr.forEach((v, i) => {
     if (v < 0) return;
@@ -95,7 +95,7 @@ function foto(id, { wahl = {}, lage = LAGE, sx = 1, sz = 1, bend, toene = {} } =
       const v = B.nr[(j + y0) * B.b + i + x0],
         o = j * M.b + i;
       M.a[o] = v < 0 ? 0 : 255;
-      px.set(v < 0 ? [70, 110, 50, 255] : [...farbe(E.L[v].mat), 255], o * 4);
+      px.set(v < 0 ? [70, 110, 50, 255] : [...farbe(E.L[v].mat, i, j), 255], o * 4);
     }
   return { ...BILD, M, px, plan, E };
 }
@@ -160,6 +160,20 @@ test('its colours are those of the picture, dark day or bright', () => {
       rgb = f => [0, 2, 4].map(i => parseInt(f.slice(i, i + 2), 16)),
       w = rgb(P.mats[wand].color.replace('#', ''));
     assert.ok(w[0] > 1.5 * w[1] && w[0] > 1.5 * w[2], `${wand}: ${w} (${hell})`);
+  }
+});
+test('what grows in a pot has the green and the blossoms of the picture, and none where it has none', () => {
+  const rgb = f => [0, 2, 4].map(i => parseInt(f.slice(i, i + 2), 16));
+  for (const blueht of [true, false]) {
+    const blatt = (i, j) => (blueht && (i >> 2) % 3 === 0 && (j >> 2) % 3 === 0 ? [236, 196, 40] : [86, 120, 52]),
+      F = foto('topf-rund', { toene: { '·': blatt, '·k': blatt, topf: [176, 92, 62] } }),
+      P = BAUWAHL.fertig(BAUWAHL.waehle(BUCH, alle('topf-rund'), F), F),
+      G = P.parts.filter(p => p.is === 'plant');
+    assert.ok(G.length);
+    for (const { color } of G) assert.ok(rgb(color)[1] > rgb(color)[0] + 10 && rgb(color)[1] > rgb(color)[2] + 30, color); // prettier-ignore
+    const B = G.filter(p => p.bloom).map(p => rgb(p.bloom));
+    if (!blueht) assert.deepEqual(B, []);
+    else assert.ok(B.length && B.every(([r, g, b]) => r > 190 && g > 140 && b < 110), JSON.stringify(B));
   }
 });
 test('a lamp post is no bench: what does not cover it says so', () => {

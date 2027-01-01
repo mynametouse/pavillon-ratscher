@@ -19,10 +19,17 @@ export const BAUWAHL = (() => {
     if (!DA.has(k)) {
       const { plan } = BAUPLAN.lies(BAUMUSTER.plan(m, wahl)),
         E = plan && BAUFORM.baue(plan, { ziel: 2500, schatten: false });
-      DA.set(k, E && E.dreiecke ? { plan, H: { ...BAUPASST.haufen(E), give: m.give, um: m.turns } } : null);
+      DA.set(k, E && E.dreiecke ? { plan, H: { ...BAUPASST.haufen(E), give: m.give, um: m.turns }, gruen: E.L.map(t => t.mat[0] === '·'), blueht: pflanzen(plan).some(p => p.bloom) } : null); // prettier-ignore
     }
     return DA.get(k);
   }
+  const pflanzen = plan => [...plan.parts, ...Object.values(plan.groups).flat()].filter(p => p.is === 'plant');
+  // (does it bloom in the picture, and in the pattern too? So much better fits what does)
+  const bluete = ({ H, gruen, blueht }, q, P) => {
+    if (!gruen.includes(true)) return 0;
+    const { anteil } = BAUPASST.laub(H, gruen, q, P.F[2]);
+    return blueht ? (anteil > 0.08 ? 0.03 : -0.04) : anteil > 0.12 ? -0.03 : 0;
+  };
   // (two ways to stand there, far from each other)
   const fern = (a, b) => Math.abs(a.turn - b.turn) + Math.abs(a.tilt - b.tilt) + 60 * Math.abs(Math.log(a.sx / b.sx)) > 25; // prettier-ignore
   // (a height in between, as a part of the whole height)
@@ -59,12 +66,14 @@ export const BAUWAHL = (() => {
       // other measures first, then one detail after the other, as it stands there
       let { wahl, K } = e,
         r = BAUPASST.fein(K.H, P, e.r.q, { stufe: 2, m: 8, weit: 0.7, zuege: 110, knoten: knoten(e.m, K.H) });
+      r.w += bluete(K, r.q, P);
       for (const k of Object.keys(e.m.vary || {})) {
         let best = null;
         for (const a of BAUMUSTER.andere(e.m, wahl, k)) {
           const Q = koerper(e.m, a);
           if (!Q) continue;
           const s = BAUPASST.fein(Q.H, P, { ...r.q }, { stufe: 2, m: 8, weit: 0.3, zuege: 34, knoten: knoten(e.m, Q.H) }); // prettier-ignore
+          s.w += bluete(Q, s.q, P);
           if (!best || s.w > best.s.w) best = { s, a, Q };
         }
         // (the usual one where it makes no difference)
@@ -87,6 +96,19 @@ export const BAUWAHL = (() => {
       E = BAUFORM.baue(plan, { ziel: 4000, schatten: false }),
       h = E.box[4] - E.box[1];
     for (const [k, v] of Object.entries(BAUPASST.toene(E, q, foto.M, plan.mats, foto))) Object.assign(plan.mats[k], v);
+    // (what grows in it: the same green, the same blossoms, or none)
+    const G = pflanzen(plan);
+    if (G.length) {
+      const { blatt, bluete, anteil } = BAUPASST.laub(BAUPASST.haufen(E), E.L.map(t => t.mat[0] === '·'), q, BAUPASST.platz(foto.M, foto).F[3]), // prettier-ignore
+        hell = f => [0, 2, 4].reduce((s, i) => s + parseInt(f.slice(i, i + 2), 16) * [0.3, 0.59, 0.11][i / 2], 1),
+        mal = (f, z) => [0, 2, 4].map(i => Math.round(min(255, parseInt(f.slice(i, i + 2), 16) * z)).toString(16).padStart(2, '0')).join(''), // prettier-ignore
+        h0 = hell(G[0].color);
+      for (const p of G) {
+        if (blatt) p.color = mal(blatt, max(0.8, min(1.25, hell(p.color) / h0)));
+        if (p.bloom && bluete && anteil > 0.08) p.bloom = bluete;
+        else delete p.bloom;
+      }
+    }
     plan.fit = [q.sx, 1, q.sz];
     if (q.k0) plan.bend = [q.k0, q.k1].map(k => E.box[1] + k * h);
     plan.view = { turn: q.turn, tilt: q.tilt };

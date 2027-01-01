@@ -2,7 +2,10 @@
  "v": 1,
  "name": "Gartentisch aus Holz",
  "kind": "esstisch",
- "auch": ["picknicktisch"],
+ "kinds": {"esstisch": 1, "picknicktisch": 0.3},
+ "turns": 180,
+ "vary": {"legs": ["posts", "cross"], "boards": ["long", "cross"]},
+ "knots": {"y": [0.66, 0.45, 1.0]},
  "size": [1.8, 0.75, 0.9],
  "view": {"turn": -30, "tilt": 16},
  "guess": "Unter der Platte laufen Zargen um, drei Querleisten halten die Bretter zusammen.",
@@ -10,12 +13,26 @@
   "platte": {"kind": "wood", "color": "#b98f61"},
   "gestell": {"kind": "wood", "color": "#b2875a"}
  },
+ "groups": {
+  "kreuz1": [
+   {"is": "plate", "plane": "side", "at": 0, "thick": 0.052, "outline": [[-0.2781, -0.2499], [-0.1831, -0.1645], [-0.1831, 0.7631], [-0.2781, 0.6778]], "mat": "gestell"}
+  ],
+  "kreuz2": [
+   {"is": "plate", "plane": "side", "at": 0, "thick": 0.046, "outline": [[0.1831, -0.1645], [0.2781, -0.2499], [0.2781, 0.6778], [0.1831, 0.7631]], "mat": "gestell"}
+  ]
+ },
  "parts": [
-  {"is": "box", "at": [0, 0.735, -0.377], "size": [1.8, 0.03, 0.1465], "mat": "platte", "round": 0.004, "repeat": {"n": 6, "step": [0, 0, 0.1508]}},
-  {"is": "box", "at": [0, 0.675, 0.36], "size": [1.56, 0.09, 0.024], "mat": "gestell", "mirror": "z"},
-  {"is": "box", "at": [0.81, 0.675, 0], "size": [0.024, 0.09, 0.7], "mat": "gestell", "mirror": "x"},
+  {"is": "box", "at": [0, 0.735, -0.377], "size": [1.8, 0.03, 0.1465], "mat": "platte", "round": 0.004, "repeat": {"n": 6, "step": [0, 0, 0.1508]}, "if": "boards=long"},
+  {"is": "box", "at": [-0.8255, 0.735, 0], "size": [0.1465, 0.03, 0.9], "mat": "platte", "round": 0.004, "repeat": {"n": 12, "step": [0.1501, 0, 0]}, "if": "boards=cross"},
+  {"is": "box", "at": [0, 0.675, 0.36], "size": [1.56, 0.09, 0.024], "mat": "gestell", "mirror": "z", "if": "legs=posts"},
+  {"is": "box", "at": [0.81, 0.675, 0], "size": [0.024, 0.09, 0.7], "mat": "gestell", "mirror": "x", "if": "legs=posts"},
+  {"is": "plate", "plane": "front", "at": 0.36, "thick": 0.072, "outline": [[-0.846, 0.72], [-0.846, 0.6], [-0.836, 0], [-0.782, 0], [-0.774, 0.6], [-0.774, 0.72]], "mat": "gestell", "mirror": "xz", "if": "legs=posts"},
   {"is": "box", "at": [0.4, 0.706, 0], "size": [0.07, 0.028, 0.696], "mat": "gestell", "mirror": "x", "seen": false},
   {"is": "box", "at": [0, 0.706, 0], "size": [0.07, 0.028, 0.696], "mat": "gestell", "seen": false},
-  {"is": "plate", "plane": "front", "at": 0.36, "thick": 0.072, "outline": [[-0.846, 0.72], [-0.846, 0.6], [-0.836, 0], [-0.782, 0], [-0.774, 0.6], [-0.774, 0.72]], "mat": "gestell", "mirror": "xz"}
+  {"is": "group", "use": "kreuz1", "at": [0.6, 0, 0], "rot": [41.941302425904176, 0, 0], "mirror": "x", "if": "legs=cross"},
+  {"is": "group", "use": "kreuz2", "at": [0.6, 0, 0], "rot": [-41.941302425904176, 0, 0], "mirror": "x", "if": "legs=cross"},
+  {"is": "box", "at": [0.6, 0.692, 0], "size": [0.06, 0.056, 0.78], "mat": "gestell", "mirror": "x", "if": "legs=cross"},
+  {"is": "box", "at": [0, 0.345, 0], "size": [1.24, 0.085, 0.045], "mat": "gestell", "if": "legs=cross"},
+  {"is": "box", "at": [0.645, 0.345, 0], "size": [0.03, 0.05, 0.09], "mat": "gestell", "mirror": "x", "if": "legs=cross"}
  ]
 }
