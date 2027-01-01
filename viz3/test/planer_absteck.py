@@ -31,8 +31,8 @@ STAND = """() => ({ jetzt: document.querySelector('.was b').textContent, zahl: d
   reihen: [...document.querySelectorAll('.pflock .wahl')].map(e => [...e.children].map(k => k.textContent.trim())), fertig: document.querySelectorAll('.pflock.fertig').length, breit: document.documentElement.scrollWidth, karte: document.querySelectorAll('.jetzt svg path[stroke="#955c0c"]').length })"""
 
 # what it is good for: a picture (and the film, once there is one), two sentences, a way on – the first time it is opened, afterwards a button at the end of the list
-WOZU = """() => { const w = document.querySelector('.wozu'), k = [...document.querySelectorAll('.fuss button')].find(e => e.textContent === 'Wozu Pflöcke?'); if (!w) return { da: false, knopf: !!k && !k.hidden }; const r = w.getBoundingClientRect(), i = w.querySelector('img'), g = w.querySelector('.gut').getBoundingClientRect(), l = w.querySelector('.los');
-  return { da: true, oben: Math.round(r.top), text: w.innerText, bild: !!i && i.complete && i.naturalWidth > 0, gut: [Math.round(g.height), Math.round(g.bottom)], film: !l.hidden, knopf: !!k && !k.hidden, vor: !!(w.compareDocumentPosition(document.querySelector(innerWidth < 860 ? '.jetzt' : '.pflock')) & 4) }; }"""
+WOZU = """() => { const w = document.querySelector('.wozu'), k = [...document.querySelectorAll('.fuss button')].find(e => e.textContent === 'Wozu Pflöcke?'); if (!w) return { da: false, knopf: !!k && !k.hidden }; const r = w.getBoundingClientRect(), i = w.querySelector('img'), g = w.querySelector('.gut').getBoundingClientRect(), l = w.querySelector('.los'), v = w.querySelector('video');
+  return { da: true, oben: Math.round(r.top), text: w.innerText, bild: !!i && i.complete && i.naturalWidth > 0, gut: [Math.round(g.height), Math.round(g.bottom)], film: !!v || (!!l && !l.hidden), laeuft: !!v, knopf: !!k && !k.hidden, vor: !!(w.compareDocumentPosition(document.querySelector(innerWidth < 860 ? '.jetzt' : '.pflock')) & 4) }; }"""
 FILM = os.path.exists(os.path.join(lib.ROOT, 'viz3/planer/schau/pflock/pflock.mp4'))
 
 with lib.browser() as b:
@@ -87,7 +87,7 @@ with lib.browser() as b:
         ck('any other peg is ticked in the list, and one stays where one is', S['jetzt'] == '1d' and S['zahl'] == '4 von 71', j([S['jetzt'], S['zahl']]))
         pg.locator('.pflock', has=pg.locator('b', has_text=re.compile('^3c$'))).locator('.wahl').tap(); S = E(STAND); ck('a tap on a line brings that peg up', S['jetzt'] == '3c' and S['laengen'] == 'A 6,16 B 1,52', j([S['jetzt'], S['laengen']]))
         pg.goto('about:blank'); pg.goto(SEITE + '#' + LISTE); pg.wait_for_selector('.pflock'); S = E(STAND); ck('coming back one goes on where one was', S['zahl'] == '4 von 71' and S['jetzt'] == '1d' and S['fertig'] == 4 and not E(WOZU)['da'], j([S['jetzt'], S['zahl']]))
-        pg.locator('.fuss button', has_text='Wozu Pflöcke?').tap(); pg.wait_for_timeout(700); w = E(WOZU); ck('… the button brings it back, at the top', w['da'] and w['vor'] and abs(w['oben']) < 40, j(w)); pg.tap('.wozu .gut'); E('scrollTo(0, 0)')
+        pg.locator('.fuss button', has_text='Wozu Pflöcke?').tap(); pg.wait_for_timeout(700); w = E(WOZU); ck('… the button brings it back, at the top, and the film begins', w['da'] and w['vor'] and abs(w['oben']) < 40 and w['laeuft'] == FILM, j(w)); pg.tap('.wozu .gut'); E('scrollTo(0, 0)')
         # the house is 14 cm longer than in the plan
         F = pg.locator('.probe input').first; F.fill('6,14'); F.press('Enter'); F.blur(); T = E(STAND); sagt = E("document.querySelector('.sagt').innerText")
         a, a2 = [[z(t) for t in S['reihen'][0][1:]], [z(t) for t in T['reihen'][0][1:]]]

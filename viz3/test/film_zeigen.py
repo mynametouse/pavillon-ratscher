@@ -76,10 +76,10 @@ class Dreh:
         if self.n % 25 == 0: sag(self.name, self.n)
     def warte(self, n):
         for _ in range(n): self.bild()
-    def geh(self, x, y, n):
-        """the pointer goes there in n pictures, as a hand moves: soft at both ends"""
+    def geh(self, x, y, n, echt=True):
+        """the pointer goes there in n pictures, as a hand moves: soft at both ends (echt=False: only the drawn one, where a pointer that rests opens something, for a picture takes long here)"""
         a, b = self.Z['x'], self.Z['y']
-        for i in range(1, n + 1): k = sanft(i / n); self.Z.update(x=a + (x - a) * k, y=b + (y - b) * k); self.pg.mouse.move(self.Z['x'], self.Z['y']); self.bild()
+        for i in range(1, n + 1): k = sanft(i / n); self.Z.update(x=a + (x - a) * k, y=b + (y - b) * k); echt and self.pg.mouse.move(self.Z['x'], self.Z['y']); self.bild()
     def zeig(self, was='maus', an=True, n=6, bild=True):
         for i in range(1, n + 1):
             self.Z[was] = round(sanft(i / n) if an else 1 - sanft(i / n), 3)
@@ -88,7 +88,7 @@ class Dreh:
     def los(self): self.Z['druck'] = False; self.pg.mouse.up()
     def klick(self, n=3):
         """pressed for a moment, as it looks; the click itself at once (between two pictures a window may draw itself anew, and a button that is another one by then hears nothing)"""
-        self.Z['druck'] = True; self.ring = 1; self.warte(n); self.pg.mouse.down(); self.pg.mouse.up(); self.Z['druck'] = False; self.warte(3)
+        self.Z['druck'] = True; self.ring = 1; self.warte(n); self.pg.mouse.move(self.Z['x'], self.Z['y']); self.pg.mouse.down(); self.pg.mouse.up(); self.Z['druck'] = False; self.warte(3)
     def pad(self, dx, dy, n, weg):
         """two fingers on the trackpad: the wheel of every picture, and the two dots that go along; weg: how far they go over it"""
         for i in range(1, n + 1):
@@ -160,8 +160,8 @@ def zufuss(b, j):
 
 def heute(b, j):
     """what the maps do not know: a tree that stands there, out of the shelf „Heute“; the shed, clicked, and its real roof"""
-    D = Dreh(b, 'heute', j, garten=''); pg = D.pg; D.bibliothek(True); pg.click('#ggbib [data-fach=dinge]'); pg.wait_for_timeout(2500); D.blick([6.5, -15.1], 17, 200, 34); D.hin(600, 440); D.warte(4); D.geh(*D.mitte('#ggbib [data-fach=heute]'), 14); D.klick(); pg.wait_for_timeout(1500); D.marke('the shelf'); D.warte(5)
-    D.geh(*D.mitte('#ggbib .gg-arten-n'), 9); D.klick(); pg.wait_for_selector('#ggbib .gg-arten-t [data-teil=obst]'); pg.wait_for_timeout(900); D.marke('the kinds'); D.warte(3); D.geh(*D.mitte('#ggbib .gg-arten-t [data-teil=obst]'), 8); D.klick(); pg.wait_for_timeout(900)
+    D = Dreh(b, 'heute', j, garten=''); pg = D.pg; D.bibliothek(True); pg.click('#ggbib [data-fach=dinge]'); pg.wait_for_timeout(2500); D.blick([6.0, -15.0], 17, 200, 34); D.hin(600, 440); D.warte(4); D.geh(*D.mitte('#ggbib [data-fach=heute]'), 14); D.klick(); pg.wait_for_timeout(1500); D.marke('the shelf'); D.warte(5)
+    D.geh(*D.mitte('#ggbib .gg-arten-n'), 9, False); D.klick(); pg.wait_for_selector('#ggbib .gg-arten-t [data-teil=obst]'); pg.wait_for_timeout(900); D.marke('the kinds'); D.warte(3); D.geh(*D.mitte('#ggbib .gg-arten-t [data-teil=obst]'), 8); D.klick(); pg.wait_for_timeout(900)
     D.geh(*D.mitte('#ggbib .gg-art[aria-label^=Apfel]'), 8); D.klick(); pg.wait_for_timeout(900); D.marke('a tree in the hand'); haus = D.pix(8.6, -16.4, 1.7); L = [D.pix(*p, 0) for p in ((3.2, -15.4), (4.4, -12.2), (8.8, -11.6))]; sag('the shed', haus, 'places', L)
     D.geh(*next(q for q in L if 400 < q[0] < 900 and 300 < q[1] < 620), 17); D.warte(3); D.klick(); pg.wait_for_timeout(1200); D.marke('it stands'); D.warte(18); pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     D.geh(*haus, 13); D.klick(); pg.wait_for_selector('#ggeig [data-hw=dach]'); pg.wait_for_timeout(900); D.marke('the shed is chosen'); D.warte(6); D.geh(*D.mitte('#ggeig [data-hw=dach][title=Ziegel]'), 14); D.klick(); pg.wait_for_timeout(1500); D.marke('its roof'); D.warte(26); D.fertig()
@@ -216,7 +216,7 @@ def foto(b, j=1):
     D.pg.context.close(); return L[0]
 
 
-def orte(b, j):
+def bild(b, j):
     """a picture that was copied somewhere, a click on what one likes in it, „Genau nachbauen“, and it stands in the garden"""
     F, wo = foto(b); d = http.server.ThreadingHTTPServer(('localhost', 0), Tuer); d.daemon_threads = True; threading.Thread(target=d.serve_forever, daemon=True).start()
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'extra', 'planer-ideen-ki', 'antworten', 'strandkorb.json'), encoding='utf8') as f: Tuer.TEXT = '```json\n' + f.read() + '\n```'
@@ -234,17 +234,11 @@ def orte(b, j):
     for i in range(1, 15): Tuer.BIS[0] = int(len(Tuer.TEXT) * (0.12 + 0.8 * i / 14)); pg.wait_for_timeout(700); D.warte(2)
     E("window.UHR = performance.now(); 0"); Tuer.BIS[0] = len(Tuer.TEXT); pg.wait_for_function("IDEEN.ding.S.bau === 'da' && !IDEEN.ding.S.denkt", timeout=240000); pg.wait_for_timeout(900); D.marke('built: ' + E("JSON.stringify([IDEEN.ding.S.name, IDEEN.ding.S.B && IDEEN.ding.S.B.mass])")); D.warte(5)
     for i in range(42): E("window.UHR += 300; 0"); pg.wait_for_timeout(90); D.bild()
-    D.marke('it has turned'); E("window.UHR = 0"); D.geh(*D.mitte('#gpideen [data-id=dhin]'), 13); D.klick(); pg.wait_for_function("window.GGSZENEN && GGSZENEN.faengt()", timeout=120000); pg.wait_for_timeout(900); D.marke('the garden'); D.steh(20)
-    for i in range(8):
-        D.steh(12); pg.screenshot(path=os.path.join(D.ordner, f'ort{i}.jpg'), type='jpeg', quality=90, timeout=180000); sag('place', i, E("JSON.stringify(GGSZENEN.S && [GGSZENEN.S.x, GGSZENEN.S.y, GGSZENEN.S.platz])")); k = pg.locator('#gpideen [data-id=dort]')
-        if not k.count(): break
-        k.first.click(); pg.wait_for_timeout(1500)
-    return D.fertig()
-    D.warte(28)
+    D.marke('it has turned'); E("window.UHR = 0"); D.geh(*D.mitte('#gpideen [data-id=dhin]'), 13); D.klick(); pg.wait_for_function("window.GGSZENEN && GGSZENEN.faengt()", timeout=120000); pg.wait_for_timeout(900); D.marke('the garden'); D.warte(28)
     D.geh(*D.mitte('#gpideen [data-id=dhin]'), 9); D.klick(); pg.wait_for_function("!GGSZENEN.faengt()", timeout=60000); pg.wait_for_timeout(900); D.marke('it stands'); D.warte(30); D.fertig()
 
 
-SZENEN = {f.__name__: f for f in (umsehen, umstellen, setzen, zufuss, heute, behalten, foto, orte)}
+SZENEN = {f.__name__: f for f in (umsehen, umstellen, setzen, zufuss, heute, behalten, foto, bild)}
 def main():
     teil, _, rest = (sys.argv[2] if len(sys.argv) > 2 else 'probe').partition('/')
     with lib.browser() as b:
