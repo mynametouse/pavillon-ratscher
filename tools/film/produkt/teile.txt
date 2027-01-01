@@ -2,7 +2,4 @@
 #
 planer_zeigen:laptop
 planer_zeigen:handy
-planer_zeigen:sparsam,englisch
 planer_zeigen:falko
-planer_absteck
-planer_ankunft

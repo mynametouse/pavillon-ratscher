@@ -10,6 +10,7 @@
 import { $, stage } from '../../core/head.js';
 import { KERN } from '../../core/kern.js';
 import { P } from '../../game/walkable.js';
+import { GBAU } from '../../gbau/gb_modus.js';
 import { GGFINGER } from '../../gg/gg_finger.js';
 import { FILMSPIEL } from '../ablage/film_spiel.js';
 import { stil } from '../karte/stil.js';
@@ -104,7 +105,7 @@ export const GGZEIG = (() => {
     });
     return el;
   }
-  const bild = id => `<img src="${pfad(`zeigen/${id}.webp`)}" alt="" loading="lazy" decoding="async">`,
+  const bild = (id, gross) => `<img src="${pfad(`zeigen/${id}.webp`)}" alt="" ${gross ? 'decoding="sync"' : 'loading="lazy" decoding="async"'}>`, // prettier-ignore
     dauer = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
   function male() {
     const G = GG(),
@@ -147,9 +148,9 @@ export const GGZEIG = (() => {
       wie = f ? k.finger || k.wie : k.wie;
     halt();
     el.querySelector('.gz-karte').innerHTML =
-      `<div class="gz-bild">${bild(id)}<video ${F ? 'hidden' : 'muted loop aria-hidden="true" tabindex="-1"'} playsinline preload="none"></video><button type="button" class="gz-spiel" data-zeig="spiel" hidden>${F ? `${T('Film ansehen')} (${dauer(F.dauer)})` : T('Abspielen')}</button></div>` +
-      `<h4>${esc(k.wozu)}</h4><p>${esc(wie)}</p>${H && H.length ? hand(H) : ''}` +
-      `<footer><button type="button" class="gg-btn pri" data-zeig="los">${T('Ausprobieren')}</button><button type="button" class="gg-btn" data-zeig="weiter">${T('Weiter')}</button></footer>`;
+      `<div class="gz-bild">${bild(id, true)}<video ${F ? 'hidden' : 'muted loop aria-hidden="true" tabindex="-1"'} playsinline preload="none"></video><button type="button" class="gz-spiel" data-zeig="spiel" hidden>${F ? `${T('Film ansehen')} (${dauer(F.dauer)})` : T('Abspielen')}</button></div>` +
+      `<div class="gz-text"><h4>${esc(k.wozu)}</h4><p>${esc(wie)}</p></div>${H && H.length ? hand(H) : ''}` +
+      `<footer><button type="button" class="gg-btn pri" data-zeig="los">${T('Ausprobieren')}</button><button type="button" class="gg-btn" data-zeig="weiter">${T('Nächster Clip')}</button></footer>`;
     el.querySelectorAll('.gz-liste button').forEach((b, i) => {
       const an = RN.IDS[i] === id;
       b.setAttribute('aria-current', String(an));
@@ -251,14 +252,16 @@ export const GGZEIG = (() => {
   // ---------------- there, at the place itself ----------------
   const sichtbar = e => !!e && e.getClientRects().length > 0,
     q = s => [...document.querySelectorAll(s)].find(sichtbar) || null;
-  // what a card opens, and what the ring goes round
+  // what a card opens, and what the ring goes round (feld: somebody writes there; oben: his thumb is needed below); leer: where nothing is planned yet, and the card needs something (its words then: leer in zeigen_rein.js)
+  const etwas = () => safe(() => GBAU.state.items.length > 0, true),
+    fach = id => ({ tu: G => G.bibliothek.zeige(id), ring: () => q('#ggbib .gg-liste :is(.gg-card,.gg-gr)') });
   const HIN = {
     umsehen: { tu: G => G.ansicht('vogel') },
-    gehen: { tu: G => G.ansicht('fuss'), ring: () => (finger() ? q('#joy') : null) },
-    gaerten: { tu: G => G.bibliothek.zeige('gaerten'), ring: () => q('#ggbib .gg-liste .gg-card') },
-    umstellen: { tu: G => G.ansicht('vogel') },
-    setzen: { tu: G => G.bibliothek.suche(), ring: () => q('#ggbib input') },
-    zeichnen: { tu: G => G.bibliothek.zeige('wege'), ring: () => q('#ggbib .gg-liste .gg-card') },
+    gehen: { tu: G => G.ansicht('fuss'), ring: () => (finger() ? q('#joy') : null), oben: true },
+    gaerten: fach('gaerten'),
+    umstellen: { tu: G => G.ansicht('vogel'), leer: fach('dinge') },
+    setzen: { tu: G => G.bibliothek.suche(), ring: () => q('#ggbib input'), feld: true },
+    zeichnen: fach('wege'),
     bild: { tu: () => window.IDEEN && window.IDEEN.zeige(true), ring: () => null },
     licht: {
       tu: () => {
@@ -268,7 +271,7 @@ export const GGZEIG = (() => {
       ring: () => q('#ggzeit'),
     },
     ernte: { tu: G => G.tue('gartenjahr'), ring: () => null },
-    bauen: { tu: G => G.ansicht('vogel') },
+    bauen: { tu: G => G.ansicht('vogel'), leer: fach('bauten') },
     plan: { tu: G => G.zeigeFenster('listen'), ring: () => q('#ggpop [data-akt="gartenplan"]') },
     pfloecke: { tu: G => G.zeigeFenster('listen'), ring: () => q('#ggpop [data-akt="abstecken"]') },
     behalten: { tu: G => G.zeigeFenster('entwplus'), ring: () => q('#ggpop [data-akt="teilen"]') },
@@ -277,20 +280,33 @@ export const GGZEIG = (() => {
   function probiere(id) {
     const G = GG(),
       k = RN.von(id),
-      h = HIN[id];
+      leer = !!(HIN[id] && HIN[id].leer && !etwas()),
+      h = leer ? HIN[id].leer : HIN[id];
     zu();
     if (!G || !k || !h) return false;
     S.hin = id;
     safe(() => h.tu(G));
-    zeige(k, h);
+    zeige(k, h, (leer && k.leer) || (finger() && k.jetztFinger) || k.jetzt);
     return true;
   }
-  function zeige(k, h) {
+  // where the line lies: above the bar with the views, which makes room itself for what opens below it. On a phone below the bar at the top as long as only the garden is there (the thumb
+  // steers below), and where somebody writes below the field, the lower half belongs to the keys then
+  function ort(w, h, z) {
+    const klein = innerWidth < 760,
+      bar = q('#gghebel'),
+      v = bar && bar.getBoundingClientRect(),
+      b = zettel.e.offsetWidth / 2;
+    if (klein && h.feld) return z ? `top:${Math.round(z.getBoundingClientRect().bottom - w.top + 16)}px` : null;
+    if (!v || (klein && !h.ring) || (klein && h.oben)) return '';
+    const mitte = klein ? w.width / 2 : Math.max(b + 12, Math.min(w.width - b - 12, v.left - w.left + v.width / 2));
+    return `top:auto;left:${Math.round(mitte)}px;bottom:${Math.round(w.bottom - v.top + 12)}px`;
+  }
+  function zeige(k, h, wort) {
     weg(true);
     const e = document.createElement('div');
     e.className = 'gz-zettel';
     e.setAttribute('role', 'status');
-    e.innerHTML = `<p>${esc((finger() && k.jetztFinger) || k.jetzt)}</p><button type="button" data-z="weiter">${T('Was kann ich noch?')}</button><button type="button" data-z="zu" aria-label="${T('Schließen')}">×</button>`; // prettier-ignore
+    e.innerHTML = `<p>${esc(wort)}</p><button type="button" data-z="weiter">${T('Was kann ich noch?')}</button><button type="button" data-z="zu" aria-label="${T('Schließen')}">×</button>`; // prettier-ignore
     const r = document.createElement('i');
     r.className = 'gz-ring';
     r.hidden = true;
@@ -321,7 +337,8 @@ export const GGZEIG = (() => {
         r.style.cssText = `left:${Math.round(b.left - w.left - 7)}px;top:${Math.round(b.top - w.top - 7)}px;width:${Math.round(b.width + 14)}px;height:${Math.round(b.height + 14)}px`; // prettier-ignore
       }
       r.hidden = !z;
-      // (it lies where it covers nothing it speaks of: at the lower edge, on a phone below the bar at the top)
+      const wo = ort(w, h, z);
+      if (wo !== null && wo !== Z.wo) e.style.cssText = Z.wo = wo;
       if ((getan && jetzt - getan > 9000) || jetzt - t0 > 30000) weg();
     };
     Z.uhr = setInterval(male1, 120);
@@ -340,9 +357,9 @@ export const GGZEIG = (() => {
   }
 
   const CSS = `
-#gpzeig{position:absolute;inset:0;z-index:32;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(20,22,16,.44);font:400 15px/1.45 var(--f-body);color:var(--ink)}
+#gpzeig{position:absolute;inset:0;z-index:32;display:flex;align-items:center;justify-content:center;padding:10px;background:rgba(20,22,16,.44);font:400 15px/1.45 var(--f-body);color:var(--ink)}
 #gpzeig[hidden]{display:none}
-#gpzeig .gz-k{box-sizing:border-box;display:flex;flex-direction:column;width:min(960px,100%);max-height:100%;border-radius:18px;background:var(--paper);box-shadow:0 24px 70px rgba(0,0,0,.45);overflow:hidden}
+#gpzeig .gz-k{box-sizing:border-box;display:flex;flex-direction:column;width:min(1120px,100%,max(700px,calc((100vh - 244px) * 1.7778 + 294px)));max-height:100%;border-radius:18px;background:var(--paper);box-shadow:0 24px 70px rgba(0,0,0,.45);overflow:hidden}
 #gpzeig .gz-k.tasten{width:min(720px,100%)}
 #gpzeig header{display:flex;flex:none;align-items:center;gap:14px;padding:12px 14px 12px 20px;border-bottom:1px solid var(--line)}
 #gpzeig h3{margin:0;font:700 21px/1.15 var(--f-display)}
@@ -357,18 +374,19 @@ export const GGZEIG = (() => {
 #gpzeig .gz-liste button[aria-current=true]{background:rgb(127 127 110/.2);font-weight:600}
 #gpzeig .gz-liste img{display:block;flex:none;width:60px;height:34px;border-radius:7px;object-fit:cover;background:var(--plate)}
 #gpzeig .gz-liste a{flex:none;padding:10px 8px 4px 10px;color:var(--muted);font-size:14px;text-underline-offset:3px}
-#gpzeig .gz-karte{display:flex;flex-direction:column;min-width:0;padding:14px 18px 16px;overflow-y:auto}
-#gpzeig .gz-bild{position:relative;flex:none;width:100%;aspect-ratio:16/9;max-height:calc(100vh - 300px);border-radius:12px;overflow:hidden;background:#2b2d26}
+#gpzeig .gz-karte{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 22px;align-content:start;min-width:0;padding:12px 18px;overflow-y:auto}
+#gpzeig :is(.gz-bild,.gz-hand){grid-column:1/-1}
+#gpzeig .gz-bild{position:relative;width:100%;aspect-ratio:16/9;max-height:calc(100vh - 240px);border-radius:12px;overflow:hidden;background:#2b2d26}
 #gpzeig .gz-bild :is(img,video){position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
 #gpzeig .gz-bild video{opacity:0;transition:opacity .25s}
 #gpzeig .gz-bild video.an{opacity:1}
 #gpzeig .gz-spiel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-height:46px;padding:0 20px;border:0;border-radius:999px;background:rgb(24 24 22/.82);color:#fffaf0;font:600 15px/1 var(--f-body);cursor:pointer}
 #gpzeig .gz-spiel[hidden]{display:none}
-#gpzeig .gz-karte h4{margin:12px 0 3px;font:700 19px/1.25 var(--f-display);text-wrap:balance}
+#gpzeig .gz-karte h4{margin:10px 0 3px;font:700 19px/1.25 var(--f-display);text-wrap:balance}
 #gpzeig .gz-karte p{margin:0;max-width:66ch;color:var(--muted);text-wrap:pretty}
-#gpzeig .gz-hand{display:flex;flex-wrap:wrap;gap:8px 20px;margin:10px 0 0;padding:0;list-style:none}
-#gpzeig .gz-hand li{display:flex;align-items:center;gap:9px;max-width:210px;font-size:14px;line-height:1.25}
-#gpzeig .gz-hand svg{flex:none;width:58px;height:40px;overflow:visible}
+#gpzeig .gz-hand{display:flex;gap:8px 20px;order:3;margin:11px 0 0;padding:0;list-style:none}
+#gpzeig .gz-hand li{display:flex;align-items:center;gap:8px;max-width:210px;font-size:14px;line-height:1.25}
+#gpzeig .gz-hand svg{flex:none;width:54px;height:37px;overflow:visible}
 #gpzeig .gz-hand :is(.g,.r){fill:none;stroke:currentColor;stroke-width:1.7;opacity:.62}
 #gpzeig .gz-hand .r{stroke:var(--larch);opacity:1;stroke-width:2}
 #gpzeig .gz-hand .g.an{fill:var(--larch);stroke:var(--larch);opacity:.9}
@@ -376,12 +394,16 @@ export const GGZEIG = (() => {
 #gpzeig .gz-hand .d{fill:none;stroke:var(--larch);stroke-width:1.8}
 #gpzeig .gz-hand .w{fill:var(--paper);stroke:var(--larch);stroke-width:2.4}
 #gpzeig .gz-hand .k{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#gpzeig footer{display:flex;gap:10px;margin-top:14px}
-#gpzeig footer .gg-btn{min-height:42px;padding:0 20px;font-size:15px}
+#gpzeig footer{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+#gpzeig footer .gg-btn{justify-content:center;min-height:36px;padding:0 20px;font-size:15px}
 #gpzeig .gz-tasten{padding:14px 20px 18px;overflow-y:auto}
 #gpzeig .gz-tasten h4{margin:0 0 8px;font:600 15px/1.3 var(--f-body);color:var(--muted)}
+#gpzeig .gg-hilfe{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px 20px;margin:0;font-size:14.5px;line-height:1.5}
+#gpzeig .gg-hilfe dt{font-weight:600}
+#gpzeig .gg-hilfe dd{margin:0;color:var(--muted)}
+#gpzeig .gg-hilfe .gg-key{min-width:18px;height:20px;padding:0 5px;color:var(--ink);vertical-align:1px}
 #gpzeig :focus-visible,.gz-zettel :focus-visible{outline:2px solid var(--larch);outline-offset:2px}
-.gz-zettel{position:absolute;z-index:33;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 66px);transform:translateX(-50%);box-sizing:border-box;display:flex;align-items:center;gap:10px;width:max-content;max-width:min(620px,calc(100% - 24px));padding:9px 10px 9px 18px;border-radius:16px;background:rgba(24,24,22,.9);color:#fffaf0;font:500 15.5px/1.35 var(--f-body);box-shadow:0 8px 28px rgba(0,0,0,.34)}
+.gz-zettel{position:absolute;z-index:33;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 66px);transform:translateX(-50%);box-sizing:border-box;display:flex;align-items:center;gap:10px;width:max-content;max-width:min(760px,calc(100% - 24px));padding:9px 10px 9px 18px;border-radius:16px;background:rgba(24,24,22,.9);color:#fffaf0;font:500 15.5px/1.35 var(--f-body);box-shadow:0 8px 28px rgba(0,0,0,.34)}
 .gz-zettel p{flex:1 1 auto;min-width:0;margin:0;text-wrap:balance}
 .gz-zettel button{flex:none;min-height:36px;padding:0 13px;border:1px solid rgb(255 250 240/.42);border-radius:999px;background:none;color:inherit;font:600 13.5px/1 var(--f-body);white-space:nowrap;cursor:pointer}
 .gz-zettel button[data-z=zu]{width:36px;padding:0;border:0;font-size:20px}
@@ -420,13 +442,21 @@ export const GGZEIG = (() => {
 #gpzeig .gz-reiter button{min-height:44px;flex:1}
 #gpzeig .gz-zu{width:44px;height:44px}
 #gpzeig .gz-innen{display:flex;flex-direction:column-reverse;justify-content:flex-end}
-#gpzeig .gz-karte{padding:12px 16px 8px;overflow:visible}
+#gpzeig .gz-karte{display:block;padding:12px 16px 8px;overflow:visible}
+#gpzeig .gz-hand{flex-wrap:wrap}
 #gpzeig .gz-bild{max-height:none}
+#gpzeig footer{flex-direction:row;gap:10px;margin-top:14px}
 #gpzeig footer .gg-btn{min-height:48px;flex:1}
+#gpzeig .gg-hilfe{grid-template-columns:1fr;gap:1px}
+#gpzeig .gg-hilfe dd{margin:0 0 9px}
 #gpzeig .gz-liste{border-right:0;border-top:1px solid var(--line);overflow:visible;padding:10px 10px calc(18px + env(safe-area-inset-bottom,0px))}
 #gpzeig .gz-liste button{min-height:52px;font-size:15.5px}
 #gpzeig .gz-liste img{width:72px;height:41px}
-.gz-zettel{bottom:auto;top:calc(max(8px,env(safe-area-inset-top,0px)) + 62px);width:calc(100% - 20px);max-width:none;padding-left:14px;font-size:15px}
+.gz-zettel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;bottom:auto;top:calc(max(8px,env(safe-area-inset-top,0px)) + 62px);width:calc(100% - 20px);max-width:none;padding:9px 6px 7px 16px;font-size:15px}
+.gz-zettel p{text-wrap:pretty}
+.gz-zettel button{min-height:40px}
+.gz-zettel button[data-z=zu]{grid-area:1/2;align-self:start;width:40px;margin-top:-4px}
+.gz-zettel button[data-z=weiter]{justify-self:start;padding:0;border:0;text-decoration:underline;text-decoration-color:rgb(255 250 240/.5);text-underline-offset:4px}
 }`;
   // (a card that is open when the view changes keeps its clip; whoever goes on foot, into the plan or away from the garden is not followed by a line about somewhere else)
   KERN.on('gbau:modus', d => d && d.on === false && (zu(), weg()));

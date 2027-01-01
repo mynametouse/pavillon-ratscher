@@ -7684,7 +7684,7 @@
 "Mit einer Maus zoomt das Rad.": "With a mouse, the wheel zooms.",
 "Ziehen: drehen": "Drag: turn",
 "Zwei Finger zur Seite: drehen": "Two fingers sideways: turn",
-"Zwei Finger auf und ab: näher, weiter": "Two fingers up and down: closer, further",
+"Zwei Finger auf und ab: zoomen": "Two fingers up and down: zoom",
 "Ein Finger: drehen": "One finger: turn",
 "Zwei Finger: schieben und näher holen": "Two fingers: move and zoom",
 "Zieh irgendwo über den Garten: Er dreht sich.": "Drag anywhere across the garden: it turns.",
@@ -7762,5 +7762,10 @@
 "Oben auf den runden Knopf mit dem Buchstaben tippen.": "Tap the round button with the letter at the top.",
 "Mit dem Link sehen andere deinen Garten auf ihrem eigenen Gerät.": "With the link, others see your garden on their own device.",
 "So geht es: kurze Clips, Tasten und Gesten (?)": "How it works: short clips, keys and gestures (?)",
-"Kurze Clips zu allem, was man tun kann, und die Tasten": "Short clips of everything you can do, and the keys"
+"Kurze Clips zu allem, was man tun kann, und die Tasten": "Short clips of everything you can do, and the keys",
+"Nächster Clip": "Next clip",
+"Hol dir zuerst etwas in den Garten.": "Get something for the garden first.",
+"Dann klick es an und zieh es an einen anderen Platz.": "Then click it and drag it to another place.",
+"Hol dir zuerst eine Laube in den Garten.": "Get a garden house for the garden first.",
+"„Zuschauen“ steht dann auf ihrer Karte.": "“Watch” is then on its card."
 }
