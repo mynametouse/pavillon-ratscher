@@ -244,22 +244,28 @@ test('one of the questions silent: the other one is enough; nobody: it is said; 
 });
 
 // ---------------- the door to Pixabay (erprobung/dienst/bildsuche.js) ----------------
-test('where there is a door to Pixabay it is asked first, in both languages; what it has is enough, and shut it is not knocked at again', async t => {
+test('where there is a door to Pixabay it is asked first, as it was typed, in English only where that is not enough; shut it is not knocked at again', async t => {
   const TUER = 'https://gartenprobe.example.com/api/bildsuche?id=abc';
   IDSUCHE.EIGEN.von = () => TUER;
-  const pix = (n, von, mehr = {}) => ({ ok: true, alle: n, L: Array.from({ length: n }, (_, i) => ({ nr: von + i, klein: `https://pixabay.com/get/g${von + i}_340.jpg`, gross: `https://pixabay.com/get/g${von + i}_1280.jpg`, b: 4000, h: 3000, worte: 'rosenbogen, garten, rosen', von: `P${i % 15}`, url: `https://pixabay.com/photos/x-${von + i}/`, ...mehr })) }); // prettier-ignore
+  const pix = (n, von, mehr = {}) => ({ ok: true, alle: n, L: Array.from({ length: n }, (_, i) => ({ nr: von + i, klein: `https://cdn.pixabay.com/photo/${von + i}__340.jpg`, winzig: `https://cdn.pixabay.com/photo/${von + i}_150.jpg`, gross: `https://pixabay.com/get/g${von + i}_1280.jpg`, b: 4000, h: 3000, worte: 'rosenbogen, garten, rosen', von: `P${i % 15}`, url: `https://pixabay.com/photos/x-${von + i}/`, ...mehr })) }); // prettier-ignore
   let R = [];
   t.mock.method(globalThis, 'fetch', async adr => {
     const u = new URL(adr);
     R.push(u);
     if (u.pathname !== '/api/bildsuche') return { ok: true, status: 200, json: async () => ({ query: { pages: viele(24, 9000, c, 'Hydrangea') } }) }; // prettier-ignore
-    return u.searchParams.get('q') === 'hydrangea' || /Hortensie/.test(u.searchParams.get('q')) ? { ok: false, status: 503, json: async () => ({}) } : { ok: true, status: 200, json: async () => pix(20, u.searchParams.get('sprache') === 'de' ? 100 : 110) }; // prettier-ignore
+    return u.searchParams.get('q') === 'hydrangea' || /Hortensie/.test(u.searchParams.get('q')) ? { ok: false, status: 503, json: async () => ({}) } : { ok: true, status: 200, json: async () => pix(u.searchParams.get('sprache') === 'de' && /Rosen/.test(u.searchParams.get('q')) ? 12 : 24, u.searchParams.get('sprache') === 'de' ? 100 : 106) }; // prettier-ignore
   });
   const A = await IDSUCHE.suche('Rosenbogen aus Metall');
   assert.deepEqual(R.map(u => [u.hostname, u.searchParams.get('q'), u.searchParams.get('sprache')]), [['gartenprobe.example.com', 'Rosenbogen Metall', 'de'], ['gartenprobe.example.com', 'metal rose arch', 'en']]); // prettier-ignore
   assert.equal(A.length, 20);
   assert.ok(
-    A.every(e => e.lizenz === 'Pixabay' && e.url.startsWith('https://pixabay.com/') && e.name === 'rosenbogen, garten')
+    A.every(
+      e =>
+        e.lizenz === 'Pixabay' &&
+        e.url.startsWith('https://pixabay.com/') &&
+        e.name === 'rosenbogen, garten' &&
+        e.winzig.endsWith('_150.jpg')
+    )
   );
   assert.equal(
     new Set(A.map(e => e.nr)).size,
@@ -267,6 +273,9 @@ test('where there is a door to Pixabay it is asked first, in both languages; wha
     'both languages bring the same ones: each once, also without a title'
   );
   assert.equal(IDSUCHE.EIGEN.da, true);
+  R = [];
+  await IDSUCHE.suche('Hollywoodschaukel');
+  assert.deepEqual(R.map(u => u.searchParams.get('sprache')), ['de'], 'enough of them: one question'); // prettier-ignore
   R = [];
   const B = await IDSUCHE.suche('Hortensie');
   assert.ok(B.length > 10 && B.every(e => e.lizenz !== 'Pixabay') && R.some(u => u.hostname === 'commons.wikimedia.org'), 'shut: the free collections'); // prettier-ignore
@@ -277,5 +286,5 @@ test('where there is a door to Pixabay it is asked first, in both languages; wha
 });
 test('a picture of another address than Pixabay’s own never gets in', () => {
   const [a] = lies.pixabay({ L: [{ nr: 1, klein: 'https://boese.example.com/a.jpg', gross: 'https://pixabay.com/get/a.jpg', worte: '<b>x</b>', von: 'P', url: 'https://pixabay.com/' }] }); // prettier-ignore
-  assert.deepEqual([a.klein, a.name], ['', 'x']);
+  assert.deepEqual([a.klein, a.winzig, a.name], ['', '', 'x']);
 });

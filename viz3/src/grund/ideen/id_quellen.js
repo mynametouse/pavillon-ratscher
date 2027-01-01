@@ -43,12 +43,17 @@ export const IDQUELLEN = (() => {
       D.el('input', { type: 'text', ['data-f' + art]: '', value: S.tipp[art] ?? wert, placeholder: platz, 'aria-label': name, autocomplete: 'off', spellcheck: 'false', maxlength: '120' }), // prettier-ignore
       D.el('button', { type: 'submit', class: 'gg-btn' }, knopf)
     );
-  // (many small pictures at once, and a collection refuses some of them for a moment: asked again twice; what does not come then has no tile)
+  // (many small pictures at once, and a collection refuses some of them for a moment: asked again twice, or for a smaller one where there is one; what does not come then has no tile.
+  // Until it is there the tile stays plain: no torn picture, no words in it)
   function nochmal(ev) {
     const m = ev.target,
-      n = (m.dataset.mal = +(m.dataset.mal || 0) + 1);
+      n = (m.dataset.mal = +(m.dataset.mal || 0) + 1),
+      { sonst } = m.dataset;
     if (n > 2) return void m.closest('li')?.remove();
-    setTimeout(() => m.isConnected && (m.src = m.src), 900 * n); // eslint-disable-line no-self-assign
+    m.style.opacity = '0';
+    m.addEventListener('load', () => (m.style.opacity = ''), { once: true });
+    delete m.dataset.sonst;
+    setTimeout(() => m.isConnected && (m.src = sonst || m.src), sonst ? 0 : 900 * n);
   }
   // (an old photograph without colour, an engraving: nobody makes a thing for the garden out of that. It is seen on the small picture, and its tile goes)
   function grau(ev) {
@@ -61,7 +66,7 @@ export const IDQUELLEN = (() => {
   }
   function bildchen(p) {
     const offen = p.bunt && /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(p.klein), // (these may be read)
-      m = D.el('img', { ...(offen ? { crossorigin: 'anonymous' } : {}), src: p.klein, alt: p.text || '', loading: 'lazy', referrerpolicy: 'no-referrer' }); // prettier-ignore
+      m = D.el('img', { ...(offen ? { crossorigin: 'anonymous' } : {}), ...(p.sonst ? { 'data-sonst': p.sonst } : {}), src: p.klein, alt: p.text || '', loading: 'lazy', referrerpolicy: 'no-referrer' }); // prettier-ignore
     m.addEventListener('error', nochmal);
     if (offen) m.addEventListener('load', grau);
     return m;
@@ -150,7 +155,7 @@ export const IDQUELLEN = (() => {
       SUCHE.von && form('suche', S.wort, T('Orangerie, Pergola aus Holz …'), T('Suchen'), T('Wonach suchst du?')),
       S.sucht && !S.L && wartet(T('Sucht Bilder …')),
       S.L && S.L.length > 0 && D.el('p', { class: 'leise' }, T('Tippe ein Bild an, dann auf das Ding darin, das du haben möchtest.')), // prettier-ignore
-      S.L && S.L.length > 0 && kacheln('suchbild', S.L.map(e => ({ klein: e.klein, bunt: true, text: [e.titel || e.name, e.von, e.lizenz].filter(Boolean).join(' · ') }))), // prettier-ignore
+      S.L && S.L.length > 0 && kacheln('suchbild', S.L.map(e => ({ klein: e.klein, sonst: e.winzig, bunt: true, text: [e.titel || e.name, e.von, e.lizenz].filter(Boolean).join(' · ') }))), // prettier-ignore
       S.fehlt && D.el('p', { class: 'gp-id-hin', role: 'status' }, S.fehlt),
       S.L && S.mehr && D.knopf('suchmehr', { class: 'gg-btn', 'aria-busy': String(S.sucht) }, S.sucht ? T('Sucht Bilder …') : T('Mehr zeigen')), // prettier-ignore
       IDFENSTER.kann() && D.el('h4', {}, SUCHE.von ? T('Noch mehr Auswahl') : T('Bildsuche')),
