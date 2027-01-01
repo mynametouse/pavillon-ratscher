@@ -61,14 +61,23 @@ export const VIEL = {
   sued: paket({ ort: { lat: -33.9, lon: 18.4, land: 'ZA', hoehe: 0 }, bestand: [haus(Q(-5, 5, 10, 8))], boden: null }),
 }; // prettier-ignore
 
-// German → English as the page of the 3D garden has it (sprache.js), the small table first
+// German → English as the page of the 3D garden has it (sprache.js), the small table first; offen: what nobody has translated
+export const offen = new Set();
 export const englisch = (() => {
   let u = null;
   const lies = n => JSON.parse(readFileSync(new URL(`${S}grund/sprache/en/${n}`, import.meta.url), 'utf8')),
     alle = () => readdirSync(new URL(S + 'grund/sprache/en/', import.meta.url)).filter(n => n.endsWith('.json'));
-  return t => (u = u || UEBERSETZER.baue({ ...Object.assign({}, ...alle().map(lies)), ...lies('klein.json') }))(t);
+  return t =>
+    (u = u || UEBERSETZER.baue({ ...Object.assign({}, ...alle().map(lies)), ...lies('klein.json') }, { offen }))(t);
 })();
-export const grund = (p, o = {}) => LAGEBLATT.aus(p, { klima: KLIMA.schaetze(p.ort), boden: p.boden || null, ...o });
+// (the sun is counted for a tenth to half a second: once for each property)
+const GRUND = new WeakMap();
+export function grund(p, o = null) {
+  if (!o && GRUND.has(p)) return GRUND.get(p);
+  const g = LAGEBLATT.aus(p, { klima: KLIMA.schaetze(p.ort), boden: p.boden || null, ...o });
+  if (!o) GRUND.set(p, g);
+  return g;
+}
 // the folder of a garden nobody has planned anything in
 export function heft(p, o = {}, g = grund(p)) {
   const D = {

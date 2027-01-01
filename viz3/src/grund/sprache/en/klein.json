@@ -2194,7 +2194,7 @@
 "{mm} mm im Jahr, das ist viel.": "{mm} mm a year, which is a lot.",
 "{mm} mm im Jahr.": "{mm} mm a year.",
 "Gelände und Boden": "Ground and soil",
-"{m2} m². Für Garten und Wege bleiben {frei} m².": "{m2} m². That leaves {frei} m² for garden and paths.",
+"Für Garten und Wege bleiben {frei} m².": "That leaves {frei} m² for garden and paths.",
 "Uneben, bis zu {d} m Unterschied.": "Uneven, up to {d} m of difference.",
 "Etwa {p} % nach {himmel}, insgesamt {d} m.": "About {p} % towards the {himmel}, {d} m in all.",
 "Ein 4 m tiefer Sitzplatz braucht eine {hoch} hohe Mauer oder Böschung.": "A seating area 4 m deep needs a wall or bank {hoch} high.",

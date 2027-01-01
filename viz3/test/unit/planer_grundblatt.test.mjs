@@ -6,8 +6,6 @@ globalThis.window = globalThis;
 const S = '../../src/';
 const { GRUND } = await import(S + 'grund/grund_schema.js');
 const { ENTWMUSTER } = await import(S + 'grund/entwuerfe/entw_muster.js');
-const { KLIMA } = await import(S + 'grund/klima/klima.js');
-const { LAGEBLATT } = await import(S + 'grund/karte/lage_blatt.js');
 const { LAGEPLAN } = await import(S + 'grund/karte/lageplan.js');
 const { LAGESONNE } = await import(S + 'grund/karte/lage_sonne.js');
 const { LAGEWORTE } = await import(S + 'grund/karte/lage_worte.js');
@@ -16,24 +14,12 @@ const { LAND } = await import(S + 'grund/karte/laender.js');
 const { GBFORM } = await import(S + 'gbau/gb_form.js');
 const { GGPAPIERREIN: R } = await import(S + 'gg/gg_papier_rein.js');
 const { GGPAPIERGRUND: G } = await import(S + 'gg/gg_papier_grund.js');
-const { GGPAPIERBLATT } = await import(S + 'gg/gg_papier_blatt.js');
+const { Q, haus, paket, FELD, VIEL, grund, heft, englisch, offen } = await import('./planer_grundblatt_hilfe.mjs');
 
 const { abs, cos, hypot, max, min, round, sin, PI } = Math,
-  Q = (x, y, w, d) => [[x, y], [x + w, y], [x + w, y + d], [x, y + d]], // prettier-ignore
-  nah = (a, b, t, was) => assert.ok(abs(a - b) <= t, `${was || ''} ${a} statt ${b}`),
-  haus = (P, hoehe = 8, o = {}) => ({ id: 'haus-1', typ: 'haus', grundriss: P, traufe: hoehe, first: hoehe, dach: 'flach', funktion: 'wohnhaus', ...o }); // prettier-ignore
-// 20 × 40 metres, level, the street in the north
-function paket(o = {}, h = () => 0) {
-  const z = [];
-  for (let j = 0; j < 71; j++) for (let i = 0; i < 71; i++) z.push(round(100 * h(i - 35, j - 35)));
-  return {
-    v: 1, id: 'test-muster', name: 'Mustergarten', ort: { lat: 52.5, lon: 13.4, land: 'DE', bundesland: 'BE', hoehe: 0 }, grenze: Q(-10, -20, 20, 40),
-    gelaende: { x0: -35, y0: -35, schritt: 1, nx: 71, ny: 71, z }, bestand: [], quellen: [],
-    umgebung: { haeuser: [], wege: [{ typ: 'weg', linie: [[-60, 24], [60, 24]], breite: 6 }], baeume: [], linien: [], wasser: [], flaechen: [] }, ...o,
-  }; // prettier-ignore
-}
-const grund = (p, o = {}) => LAGEBLATT.aus(p, { klima: KLIMA.schaetze(p.ort), boden: null, ...o }),
-  blatt = (p, o) => ((g) => ({ ...G.blatt({ grenze: p.grenze, grund: g }), grund: g }))(grund(p, o)), // prettier-ignore
+  j = v => JSON.stringify(v),
+  nah = (a, b, t, was) => assert.ok(abs(a - b) <= t, `${was || ''} ${a} statt ${b}`);
+const blatt = (p, o) => ((g) => ({ ...G.blatt({ grenze: p.grenze, grund: g }), grund: g }))(grund(p, o)), // prettier-ignore
   teil = (g, id) => Object.fromEntries((g.worte[id] || { zeilen: [] }).zeilen.map(z => [z.wer || z.was, z.text || z.was])); // prettier-ignore
 
 test('the sun: all day on open land, early and late behind a row of houses, the other way round in the south', () => {
@@ -59,9 +45,16 @@ test('the sun: all day on open land, early and late behind a row of houses, the 
     neben = { ...paket().umgebung, haeuser: [haus(Q(-60, -5, 50, 10), 14), haus(Q(10, -5, 50, 10), 14)] },
     N = LAGESONNE.karte(paket({ ...reihe, umgebung: neben })),
     s = LAGESONNE.karte(paket({ ...reihe, umgebung: neben, ort: { lat: -33.9, lon: 18.4, land: 'ZA', hoehe: 0 } }));
-  for (const [wo, K, lat] of [['Berlin', N, 52.5], ['Kapstadt', s, -33.9]])
-    for (const nord of [1, -1]) nah(LAGESONNE.wert(K, 0, 6 * nord), soll(lat, nord), 0.4, `${wo}, ${nord > 0 ? 'nördlich' : 'südlich'} am Haus`);
-  assert.ok(soll(52.5, 1) < 5.5 && soll(52.5, -1) > 9 && soll(-33.9, -1) < soll(-33.9, 1), 'im Mai liegt der Schatten auf der Seite des Pols');
+  for (const [wo, K, lat] of [
+    ['Berlin', N, 52.5],
+    ['Kapstadt', s, -33.9],
+  ])
+    for (const nord of [1, -1])
+      nah(LAGESONNE.wert(K, 0, 6 * nord), soll(lat, nord), 0.4, `${wo}, ${nord > 0 ? 'nördlich' : 'südlich'} am Haus`);
+  assert.ok(
+    soll(52.5, 1) < 5.5 && soll(52.5, -1) > 9 && soll(-33.9, -1) < soll(-33.9, 1),
+    'im Mai liegt der Schatten auf der Seite des Pols'
+  );
   // (noon reaches the ground again where the shadow of fourteen metres ends: the sun stands 57.5 degrees high, nine metres away)
   assert.ok(LAGESONNE.wert(N, 0, 16) > 10, 'weit weg vom Haus');
   nah(N.m2.sonne + N.m2.halb + N.m2.schatten, 600, 15, 'ohne das Haus');
@@ -69,7 +62,6 @@ test('the sun: all day on open land, early and late behind a row of houses, the 
   const m2 = N.stufen.map(q => q.L.reduce((a, P) => a + abs(GRUND.inhalt(P)), 0));
   assert.ok(N.stufen.map(q => q.unter).join() === '12,9,6,3' && m2[0] >= m2[1] && m2[1] >= m2[2] && m2[2] > 60, j(m2)); // prettier-ignore
 });
-const j = v => JSON.stringify(v);
 
 test('where the sun rises and sets in June and December', () => {
   const B = LAGESONNE.rand(52.5).map(q => [q.monat, round(q.az)]);
@@ -129,7 +121,11 @@ test('the map: contour lines only where it falls, ten at most; what stands there
 });
 
 test('the square metres in sun and shade add up to what is left for the garden', () => {
-  for (const P of [paket({ bestand: [haus(Q(-9, -5, 18, 10))] }), ...Object.values(ENTWMUSTER.ORTE).map(o => o.paket())]) { // prettier-ignore
+  for (const P of [
+    paket({ bestand: [haus(Q(-9, -5, 18, 10))] }),
+    ...Object.values(ENTWMUSTER.ORTE).map(o => o.paket()),
+  ]) {
+    // prettier-ignore
     const g = grund(P),
       zahl = t => +t.replace(/[^\d,]/g, '').replace(',', '.'),
       frei = zahl(/bleiben ([\d.]+) m²/.exec(teil(g, 'gelaende')['Größe'])[1]),
@@ -142,13 +138,19 @@ test('in every state: its own distances with their law, and whom to ask', () => 
   const alle = Object.keys(LAND.NAME);
   assert.equal(alle.length, 16);
   for (const land of alle) {
-    const p = paket({ ort: { lat: 51, lon: 10, land: 'DE', bundesland: land, hoehe: 0 }, bestand: [haus(Q(-5, 5, 10, 8))] }),
+    const p = paket({
+        ort: { lat: 51, lon: 10, land: 'DE', bundesland: land, hoehe: 0 },
+        bestand: [haus(Q(-5, 5, 10, 8))],
+      }),
       { worte: W } = grund(p),
       alles = j(W);
     assert.ok(!/NaN|undefined|null m|\{\w+\}/.test(alles), land + ': ' + alles.slice(0, 300));
     assert.ok(W.abstand.titel.startsWith('Abstand zur Grenze i'), land + ' ' + W.abstand.titel);
     assert.ok(/(BO|BauO|HBauO|BbgBO)/.test(W.abstand.gesetz) && W.abstand.fuss === 'Ein Hinweis, keine Zusage.', land + ' ' + W.abstand.gesetz); // prettier-ignore
-    assert.ok(W.abstand.zeilen.some(z => z.was === 'Garage, Gartenhaus'), land);
+    assert.ok(
+      W.abstand.zeilen.some(z => z.was === 'Garage, Gartenhaus'),
+      land
+    );
     assert.equal(W.fragen.zeilen.length, 6);
     // (Bavaria keeps no list of encumbrances)
     assert.equal(W.fragen.zeilen[0].was.includes('Baulasten'), land !== 'BY', land);
@@ -174,7 +176,10 @@ test('what a map has answered is not asked for again; a plan and an area that ho
 });
 
 test('in a colony of allotments its own law and the club, not the distances of the state', () => {
-  const p = paket({ kleingarten: { name: 'Morgentau', stand: '2026-12-30' }, bestand: [haus(Q(-3, 5, 5, 4), 3, { funktion: 'laube' })] }),
+  const p = paket({
+      kleingarten: { name: 'Morgentau', stand: '2026-12-30' },
+      bestand: [haus(Q(-3, 5, 5, 4), 3, { funktion: 'laube' })],
+    }),
     { worte: W } = grund(p);
   assert.equal(W.abstand.titel, 'Im Schrebergarten');
   assert.ok(/24 m².*Heute stehen hier 20 m²/.test(W.abstand.zeilen[0].text) && W.abstand.zeilen[1].text.includes('267 m²'), j(W.abstand)); // prettier-ignore
@@ -196,16 +201,6 @@ test('abroad nothing is said of a law nobody looked up, and without climate, soi
 });
 
 // ---------------- the sheet ----------------
-const FELD = {
-  ...Object.fromEntries(Object.entries(ENTWMUSTER.ORTE).map(([k, o]) => [k, o.paket()])),
-  leer: paket(),
-  hang: paket({ bestand: [haus(Q(-5, 5, 10, 8)), { typ: 'baum', x: 0, y: -10, krone: 6, hoehe: 8, art: 'apfel' }] }, (x, y) => 0.2 * y),
-  schmal: paket({ bestand: [haus(Q(-8.7, 5, 18.2, 10))] }),
-  winzig: paket({ grenze: Q(-3, -4, 6, 8) }),
-  weit: paket({ grenze: [[-30, -8], [31, -9], [30, 9], [-30, 8]] }),
-  riesig: paket({ grenze: Q(-140, -120, 300, 260) }),
-}; // prettier-ignore
-
 test('the map: the whole property with room for its lengths, at a scale one can measure with', () => {
   for (const [k, p] of Object.entries(FELD)) {
     const { m, html, wo } = blatt(p),
@@ -213,7 +208,10 @@ test('the map: the whole property with room for its lengths, at a scale one can 
       ecken = [...html.matchAll(/<circle cx="([-\d.]+)" cy="([-\d.]+)" r=".75"/g)].map(q => [+q[1], +q[2]]);
     assert.ok(R.BILD.includes(m) || m >= 1000, `${k} 1:${m}`);
     assert.ok(w <= 186 && h <= 246 && h > 60, `${k} ${wo} ${w} × ${h}`);
-    assert.ok(ecken.length >= 3 && ecken.every(([x, y]) => x > 6 && y > 6 && x < w - 6 && y < h - 6), `${k} ${j(ecken)}`);
+    assert.ok(
+      ecken.length >= 3 && ecken.every(([x, y]) => x > 6 && y > 6 && x < w - 6 && y < h - 6),
+      `${k} ${j(ecken)}`
+    );
     // the lengths at its sides are those of the sides
     const L = [...html.matchAll(/font-size="2.9"[^>]*>([\d.,]+)\sm</g)].map(q => +q[1].replace('.', '').replace(',', '.')), // prettier-ignore
       seiten = p.grenze.map((a, i) => ((b) => hypot(a[0] - b[0], a[1] - b[1]))(p.grenze[(i + 1) % p.grenze.length])); // prettier-ignore
@@ -244,14 +242,35 @@ test('the words on the map do not lie on each other, and all of them on the map'
 });
 
 test('in the folder: between the pictures and the work, and none where nobody knows the property', () => {
-  const p = FELD.schmal,
-    D = {
-      name: 'Muster', entwurf: 'A', titel: '', tag: '2026-12-31', grenze: p.grenze, haus: [], alt: { flaechen: [], wege: [], linien: [] }, baeume: [], dinge: [], gehoelze: [], arten: {},
-      einkauf: { eur: 0, fracht: '', gruppen: [] }, bestellen: {}, jahre: [], umbau: [], heute: 2026, leute: 2, summe: { eur: 0, eigen: 0, std: 0 }, hinweise: [], hoehen: [], quellen: [], boden: null,
-    }, // prettier-ignore
-    heft = D => GGPAPIERBLATT.heft(D, GGPAPIERBLATT.entwurf(D, { ohne: true }), {}, {}),
-    titel = h => [...h.matchAll(/<h2[^>]*>([^<]+)/g)].map(q => q[1]);
-  assert.deepEqual(titel(heft({ ...D, grund: grund(p) })), ['Der Plan', 'Das Grundstück', 'Zum Einzeichnen']);
-  assert.deepEqual(titel(heft(D)), ['Der Plan', 'Zum Einzeichnen']);
-  assert.ok(!heft(D).includes('.gp-lage'));
+  const titel = h => [...h.matchAll(/<h2[^>]*>([^<]+)/g)].map(q => q[1]);
+  assert.deepEqual(titel(heft(FELD.schmal)), ['Der Plan', 'Das Grundstück', 'Zum Einzeichnen']);
+  assert.deepEqual(titel(heft(FELD.schmal, {}, null)), ['Der Plan', 'Zum Einzeichnen']);
+  assert.ok(!heft(FELD.schmal, {}, null).includes('.gp-lage'));
+});
+
+test('in English: put into the language before the sheet is set, lengths with a point, the law under its own name', () => {
+  const p = paket({
+      bestand: [haus(Q(-5, 5, 10, 8)), { typ: 'baum', x: 0, y: -10, krone: 6, hoehe: 5, art: 'apfel' }],
+    }),
+    g = grund(p),
+    { html } = G.blatt({ grenze: p.grenze, grund: { ...g, u: englisch } }),
+    lies = (t, re) => [...t.matchAll(re)].map(q => q[1]);
+  // the signs for the pencil are the first letters of what they stand for, each another one
+  assert.deepEqual(lies(html, /<span><i>(\w)<\/i>/g), ['W', 'E', 'R', 'M', 'N']);
+  assert.deepEqual([...new Set(lies(html, /font-size="2.9"[^>]*>([^<]+)</g))].sort(), ['20.0\u00a0m', '40.0\u00a0m']);
+  assert.ok(
+    html.includes('>Apple tree, 5\u00a0m<') && html.includes('<b>Trees</b> One, 5\u00a0m high.'),
+    /<b>Trees.*?<\/p>/.exec(html)[0]
+  );
+  assert.ok(
+    html.includes(g.worte.abstand.gesetz) && html.includes('A pointer, not a guarantee: §'),
+    g.worte.abstand.gesetz
+  );
+  // (the German words stay with the garden: it may be printed in the other language next)
+  assert.equal(g.worte.titel, 'Das Grundstück');
+  // … and whatever can be said of a property is in the tables
+  for (const q of Object.values(VIEL)) G.blatt({ grenze: q.grenze, grund: { ...grund(q), u: englisch } });
+  assert.deepEqual([...offen], []);
+  englisch('Ein Satz, den niemand übersetzt hat.');
+  assert.equal(offen.size, 1);
 });
