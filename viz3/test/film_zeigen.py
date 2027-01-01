@@ -95,6 +95,7 @@ class Dreh:
             k = sanft(i / n); d = (sanft(i / n) - sanft((i - 1) / n)) * n; self.Z['finger'] = [[-22 - dx * weg / 2 + dx * weg * k, -4 - dy * weg / 2 + dy * weg * k], [22 - dx * weg / 2 + dx * weg * k, 6 - dy * weg / 2 + dy * weg * k]]
             self.pg.mouse.wheel(round(-dx * 11 * d, 2), round(-dy * 11 * d, 2)); self.bild()
     def hin(self, x, y): self.Z.update(x=x, y=y, maus=1); self.pg.mouse.move(x, y)
+    def marke(self, was): sag(self.name, 'from picture', self.n + 1, was)  # (what is where: for the table of zeigen_schneiden.py)
     def mitte(self, wahl): r = self.pg.locator(wahl).first.bounding_box(); return r['x'] + r['width'] / 2, r['y'] + r['height'] / 2
     def karte(self, *namen):
         """the first card of the open shelf with one of these names, all of it in sight"""
@@ -190,8 +191,8 @@ class Tuer(http.server.BaseHTTPRequestHandler):
 
 
 def foto(b, j=1):
-    """a picture as somebody finds it somewhere: the planner's own beach chair on a little place of its own, seen from where it stood when the plan of it was written (28° to the left of its
-    front, 13° from above) → JPEG"""
+    """a picture as somebody finds it somewhere: the planner's own beach chair on a little place of its own, a little to the right in it, seen from where it stood when the plan of it was
+    written (28° to the left of its front, 13° from above) → JPEG, and where in it the chair is (parts of the width and the height)"""
     from PIL import Image
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'natur_szenen.py'), encoding='utf8') as f: hilfe = next(ast.literal_eval(k.value) for k in ast.parse(f.read()).body if isinstance(k, ast.Assign) and getattr(k.targets[0], 'id', '') == 'HELP')
     D = Dreh(b, 'foto', garten=''); E = D.E; D.bibliothek(False); E(hilfe); q = json.loads(E("JSON.stringify(NSZ.setz('abendbank', 1, 0))")); sag('the place', q)
@@ -199,31 +200,32 @@ def foto(b, j=1):
       const s = GBAU.add('ding', x, y, { az, genau: true, o: { w: 1.5, d: 1.4, h: 1.7, moebel: [{ d: 'al-strandkorb', x: 0, y: 0, az: 90 }] } }); GG.waehle(null); return JSON.stringify({ x, y, az, id: s && s.id ? s.id : s }); }""", q)); sag('the chair', k)
     D.pg.wait_for_timeout(2500); D.steh(60); E("try { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 17 * 60 + 40; DN.update(true); } catch (e) {}"); D.steh(20); L = []
     for i, (w, r, el) in enumerate([(28, 3.5, 13), (28, 4.3, 14), (-28, 3.6, 13)][:3 if j > 1 else 1]):
-        v = math.radians(k['az'] - 90 + w); h = math.radians(el); p = [k['x'] + math.sin(v) * r * math.cos(h), k['y'] + math.cos(v) * r * math.cos(h)]; gier = (math.degrees(v) + 180) % 360
+        v = math.radians(k['az'] - 90 + w); h = math.radians(el); p = [k['x'] + math.sin(v) * r * math.cos(h), k['y'] + math.cos(v) * r * math.cos(h)]; gier = (math.degrees(v) + 180 - 6) % 360
         E("([x, y, h, g, n]) => { if (GAME.setView3) GAME.setView3(false); GAME.view(x, y, KERN.ground(x, y) + h, g, n, 46); DIRTY.shadow = DIRTY.frame = true; for (let i = 0; i < 6; i++) GAME.step(0.025); }", [*p, 0.78 + r * math.sin(h), gier, -el])
-        d = base64.b64decode(E("(() => { GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/jpeg', .95).split(',')[1]; })()")); im = Image.open(io.BytesIO(d)).convert('RGB'); w_ = min(im.width, im.height * 1.45); im = im.crop((int((im.width - w_) / 2), 0, int((im.width + w_) / 2), im.height)); im.thumbnail((1500, 1040), Image.LANCZOS); o = io.BytesIO(); im.save(o, 'JPEG', quality=92); L.append(o.getvalue()); open(os.path.join(D.ordner, f'{i + 1:04d}.jpg'), 'wb').write(L[-1]); sag('picture', im.size, len(L[-1]))
+        d = base64.b64decode(E("(() => { GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/jpeg', .95).split(',')[1]; })()")); im = Image.open(io.BytesIO(d)).convert('RGB'); w_ = min(im.width, im.height * 1.45); x, y = D.pix(k['x'], k['y'], 0.85); wo = [x / W * im.width / w_, y / H]; im = im.crop((0, 0, int(w_), im.height)); im.thumbnail((1500, 1040), Image.LANCZOS); o = io.BytesIO(); im.save(o, 'JPEG', quality=92); L.append((o.getvalue(), wo)); open(os.path.join(D.ordner, f'{i + 1:04d}.jpg'), 'wb').write(L[-1][0]); sag('picture', im.size, len(L[-1][0]), wo)
     D.pg.context.close(); return L[0]
 
 
 def bild(b, j):
     """a picture that was copied somewhere, a click on what one likes in it, „Genau nachbauen“, and it stands in the garden"""
-    F = foto(b); d = http.server.ThreadingHTTPServer(('localhost', 0), Tuer); d.daemon_threads = True; threading.Thread(target=d.serve_forever, daemon=True).start()
+    F, wo = foto(b); d = http.server.ThreadingHTTPServer(('localhost', 0), Tuer); d.daemon_threads = True; threading.Thread(target=d.serve_forever, daemon=True).start()
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'extra', 'planer-ideen-ki', 'antworten', 'strandkorb.json'), encoding='utf8') as f: Tuer.TEXT = '```json\n' + f.read() + '\n```'
     Tuer.BIS[0] = 0
     # (the stage on which the thing turns follows the clock of the clip, not the one on the wall)
     D = Dreh(b, 'bild', j, vorher=f";window.PLANER_NACHBAU = () => 'http://localhost:{d.server_port}/api/nachbau?id=aaaaaaaaaaaaaaaaaaaaaaaa'; {{ const r = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => r(t => f(window.UHR || t)); }}"); E, pg = D.E, D.pg
-    D.bibliothek(True); D.blick([-1.6, -1.2], 19, 200, 38); D.hin(560, 330); D.warte(4); D.geh(*D.mitte('.gp-id-tuer'), 14); D.klick(); pg.wait_for_selector('#gpideen'); pg.wait_for_timeout(700); D.warte(5)
+    D.bibliothek(True); D.blick([-1.6, -1.2], 19, 200, 38); D.hin(560, 330); D.warte(4); D.geh(*D.mitte('.gp-id-tuer'), 14); D.klick(); pg.wait_for_selector('#gpideen'); pg.wait_for_timeout(700); D.marke('the window'); D.warte(5)
     r = pg.locator('#gpideen .gp-id-ein').bounding_box(); D.Z.update(cx=r['x'] + r['width'] / 2, cy=r['y'] + r['height'] / 2); D.zeig('chip', True, 4); D.Z['chipan'] = True; D.warte(4)
     E("b => { const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], 'strandkorb.jpg', { type: 'image/jpeg' })); document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }", base64.b64encode(F).decode())
     pg.wait_for_function("IDEEN.U.I && IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!document.querySelector('#gpideengross canvas.b')", timeout=120000); pg.wait_for_timeout(500); D.Z.update(chip=0, chipan=False); D.warte(8)
-    r = json.loads(E("JSON.stringify((r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideengross canvas.b').getBoundingClientRect()))")); D.geh(r[0] + r[2] * 0.5, r[1] + r[3] * 0.56, 15); D.klick()
-    pg.wait_for_function("!IDEEN.ding.S.laeuft && !!IDEEN.ding.S.M", timeout=300000); pg.wait_for_selector('#gpideen [data-id=dilos]', timeout=60000); pg.wait_for_timeout(600); sag('cut out', E("IDEEN.ding.S.name || IDEEN.ding.S.was")); D.warte(9)
-    D.geh(*D.mitte('#gpideen [data-id=dilos]'), 13); D.klick(); pg.wait_for_selector('#gpideen .gp-id-direkt.laeuft', timeout=60000); D.warte(3)
-    for i in range(1, 13): Tuer.BIS[0] = int(len(Tuer.TEXT) * (0.12 + 0.8 * i / 12)); pg.wait_for_timeout(700); D.warte(2)
-    E("window.UHR = performance.now(); 0"); Tuer.BIS[0] = len(Tuer.TEXT); pg.wait_for_function("IDEEN.ding.S.bau === 'da' && !IDEEN.ding.S.denkt", timeout=240000); pg.wait_for_timeout(900); sag('built', E("JSON.stringify([IDEEN.ding.S.name, IDEEN.ding.S.B && IDEEN.ding.S.B.mass])")); D.warte(5)
-    for i in range(44): E("window.UHR += 290; 0"); pg.wait_for_timeout(90); D.bild()
-    E("window.UHR = 0"); D.geh(*D.mitte('#gpideen [data-id=dhin]'), 13); D.klick(); pg.wait_for_function("window.GGSZENEN && GGSZENEN.faengt()", timeout=120000); pg.wait_for_timeout(900); D.warte(28)
-    D.geh(*D.mitte('#gpideen [data-id=dhin]'), 9); D.klick(); pg.wait_for_function("!GGSZENEN.faengt()", timeout=60000); pg.wait_for_timeout(900); D.warte(30); D.fertig()
+    r = json.loads(E("JSON.stringify((r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideengross canvas.b').getBoundingClientRect()))")); D.marke('the picture'); D.geh(r[0] + r[2] * wo[0], r[1] + r[3] * wo[1], 15); D.klick()
+    pg.wait_for_function("!IDEEN.ding.S.laeuft && !!IDEEN.ding.S.M", timeout=300000); pg.wait_for_selector('#gpideen [data-id=dilos]', timeout=60000); pg.wait_for_timeout(600); D.marke('cut out'); D.warte(9)
+    D.geh(*D.mitte('#gpideen [data-id=dilos]'), 13); D.klick(); pg.wait_for_selector('#gpideen .gp-id-direkt.laeuft', timeout=60000); r = pg.locator('#gpideen').bounding_box(); D.geh(r['x'] + r['width'] * 0.3, 596, 9)  # (out of the way of what grows now)
+    D.marke('it grows')
+    for i in range(1, 15): Tuer.BIS[0] = int(len(Tuer.TEXT) * (0.12 + 0.8 * i / 14)); pg.wait_for_timeout(700); D.warte(2)
+    E("window.UHR = performance.now(); 0"); Tuer.BIS[0] = len(Tuer.TEXT); pg.wait_for_function("IDEEN.ding.S.bau === 'da' && !IDEEN.ding.S.denkt", timeout=240000); pg.wait_for_timeout(900); D.marke('built: ' + E("JSON.stringify([IDEEN.ding.S.name, IDEEN.ding.S.B && IDEEN.ding.S.B.mass])")); D.warte(5)
+    for i in range(42): E("window.UHR += 300; 0"); pg.wait_for_timeout(90); D.bild()
+    D.marke('it has turned'); E("window.UHR = 0"); D.geh(*D.mitte('#gpideen [data-id=dhin]'), 13); D.klick(); pg.wait_for_function("window.GGSZENEN && GGSZENEN.faengt()", timeout=120000); pg.wait_for_timeout(900); D.marke('the garden'); D.warte(28)
+    D.geh(*D.mitte('#gpideen [data-id=dhin]'), 9); D.klick(); pg.wait_for_function("!GGSZENEN.faengt()", timeout=60000); pg.wait_for_timeout(900); D.marke('it stands'); D.warte(30); D.fertig()
 
 
 SZENEN = {f.__name__: f for f in (umsehen, umstellen, setzen, zufuss, behalten, foto, bild)}

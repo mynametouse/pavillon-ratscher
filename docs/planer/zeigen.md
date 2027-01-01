@@ -14,7 +14,7 @@ Es gilt für den allgemeinen Planer und für Falkos Garten, am Laptop und am Han
 ## Wo man es findet
 
 - „?“ unten an der Leiste mit den Ansichten, die Taste ?, „Werkzeuge“ → „So geht es“, die Suche.
-- Beim allerersten Besuch steht in der Karte „Das ist dein Garten, wie er heute ist“ ein Hinweis „Kurz zeigen, wie es geht“ (`grund/pruefer/ankunft.js`). Mehr drängt sich nicht auf.
+- Beim allerersten Besuch steht in der Karte „Das ist dein Garten, wie er heute ist“ ein kleines Bild mit Abspielzeichen: „Kurz zeigen, wie es geht“ (`grund/pruefer/ankunft.js`). Mehr drängt sich nicht auf.
 - Die Abhakliste der Pflöcke (`planer/abstecken.html`) zeigt beim ersten Öffnen oben, wozu Pflöcke gut sind, mit dem Film. Danach steht am Ende der Liste ein Knopf „Wozu Pflöcke?“.
 
 ## Wo es steht
@@ -39,12 +39,16 @@ Die Clips werden einzeln und erst beim Ansehen geholt, als Ganzes: So spielt sie
 python3 tools/planer/zeigen_schneiden.py <Ordner mit den Szenen> licht plan
 ```
 
-**Mit Händen.** Umsehen, Hindurchgehen, Umstellen, Dazusetzen und Behalten sind im Planer selbst aufgenommen, mit echtem Zeiger, auf einem erfundenen Grundstück. Jede Szene ist eine Funktion in `film_zeigen.py` (`umsehen`, `zufuss`, `umstellen`, `setzen`, `behalten`). So ändert man eine:
+**Mit Händen.** Umsehen, Hindurchgehen, Umstellen, Dazusetzen, „Etwas aus einem Bild“ und Behalten sind im Planer selbst aufgenommen, mit echtem Zeiger, auf einem erfundenen Grundstück. Jede Szene ist eine Funktion in `film_zeigen.py` (`umsehen`, `zufuss`, `umstellen`, `setzen`, `bild`, `behalten`). So ändert man eine:
 
 1. Die Szene anpassen und die Zeilen in `tools/film/produkt/teile.txt` setzen: erste Zeile `@-`, zweite `#`, dann je Clip `film_zeigen:umstellen/8` (jedes achte Bild, in ein paar Minuten zu sehen) oder `film_zeigen:umstellen` (alle).
 2. Auf einen Zweig `film/<name>` schieben; GitHub zeichnet, die Bilder liegen drei Tage als Artefakt bereit (`.github/workflows/film.yml`).
 3. Das Artefakt auspacken und schneiden: `python3 tools/planer/zeigen_schneiden.py <Ordner> umstellen`. Ein Ordner voller Bilder (`umstellen/0001.jpg` …) gilt als Szene.
 4. Ansehen, dann `node --test viz3/test/unit/planer_zeigen.test.mjs`: Länge, Größe unter 600 kB, H.264, Inhaltsverzeichnis vorn, zu jeder Karte ein Bild.
+
+Findet jeder Klick seinen Knopf? Das zeigt ein Lauf ohne den gezeichneten Garten, auch ohne Grafikkarte in ein paar Minuten: `OHNE=1 TIER=schnell python3 viz3/test/run.py --serve film_zeigen:umstellen/12`.
+
+**„Etwas aus einem Bild“** (`bild`) zeigt den ganzen Weg im Fenster „Ideen“. Das Foto darin ist eine Aufnahme aus dem Planer selbst (`foto`: der Strandkorb auf einem Platz mit Blumen), fremde Bilder kommen nicht vor. Die Antwort der KI ist echt, aber aufgehoben (`viz3/extra/planer-ideen-ki/antworten/strandkorb.json`): Eine gespielte Tür gibt sie im Takt der Bilder heraus, es kostet nichts.
 
 Eine Karte ohne Clip trägt `still: true`, dann steht nur das Bild da.
 

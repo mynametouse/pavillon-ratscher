@@ -1,5 +1,5 @@
 # „So geht's“ (src/grund/zeigen/, docs/planer/zeigen.md) as somebody uses it who sees the garden for the first time
-#   laptop   the one hint on the first card, „?“, „Werkzeuge“ and the search all lead there; nothing is fetched before; each of the thirteen cards, and where „Ausprobieren“ leads; the keys; Esc
+#   laptop   the one hint on the first card (a small picture with a play sign), „?“, „Werkzeuge“ and the search all lead there; no clip is fetched before; each of the thirteen cards, and where „Ausprobieren“ leads; the keys; Esc
 #   handy    the same on a phone, where the window fills the screen and the words are those for a finger
 #   sparsam  somebody who wants nothing that moves, or saves data: pictures, and a key that starts the clip
 #   englisch the window in English, no German word left
@@ -18,9 +18,9 @@ STAND = """() => { const w = document.querySelector('#gpzeig .gz-k'); if (!w || 
   const los = w.querySelector('[data-zeig=los]'), L = los && los.getBoundingClientRect(), v = w.querySelector('video'), b = w.querySelector('.gz-bild img');
   return { offen: true, oben: w.contains(mitte), rect: [r.left, r.top, r.right, r.bottom].map(Math.round), id: GGZEIG.S.id, seite: GGZEIG.S.seite, zahl: w.querySelectorAll('.gz-liste button').length, wozu: t('h4'), wie: t('.gz-karte p'), haende: [...w.querySelectorAll('.gz-hand span')].map(e => e.innerText),
     los: L ? [Math.round(L.top), Math.round(L.bottom)] : null, bild: !!b && b.complete && b.naturalWidth > 0, video: v ? [!v.hidden, v.paused, Math.round(v.currentTime * 10) / 10, v.classList.contains('an'), (v.currentSrc || '').slice(0, 5)] : null, spiel: (e => !!e && !e.hidden)(w.querySelector('.gz-spiel')), rollt: !!k && k.scrollHeight > k.clientHeight + 1 }; }"""
-# the line at the place itself, and what the ring goes round
-DORT = """() => { const z = document.querySelector('.gz-zettel'), r = document.querySelector('.gz-ring'); if (!z) return null; const q = z.getBoundingClientRect(), k = r && !r.hidden ? r.getBoundingClientRect() : null, in1 = b => b.left >= -8 && b.top >= -8 && b.right <= innerWidth + 8 && b.bottom <= innerHeight + 8;
-  return { text: z.querySelector('p').innerText, drin: in1(q), ring: k ? [k.left, k.top, k.width, k.height].map(Math.round) : null, ringDrin: !k || in1(k), deckt: !!k && !(q.right < k.left || q.left > k.right || q.bottom < k.top || q.top > k.bottom) }; }"""
+# the line at the place itself, what the ring goes round, and the words of an open window the line lies on
+DORT = """() => { const z = document.querySelector('.gz-zettel'), r = document.querySelector('.gz-ring'), p = document.querySelector('#ggpop:not([hidden])'); if (!z) return null; const q = z.getBoundingClientRect(), k = r && !r.hidden ? r.getBoundingClientRect() : null, in1 = b => b.left >= -8 && b.top >= -8 && b.right <= innerWidth + 8 && b.bottom <= innerHeight + 8, auf = b => !(q.right <= b.left || q.left >= b.right || q.bottom <= b.top || q.top >= b.bottom);
+  return { text: z.querySelector('p').innerText, drin: in1(q), ring: k ? [k.left, k.top, k.width, k.height].map(Math.round) : null, ringDrin: !k || in1(k), deckt: !!k && auf(k), fenster: !!p && p.getClientRects().length > 0 && auf(p.getBoundingClientRect()) }; }"""
 # what each „Ausprobieren“ has to have opened
 HIN = {'umsehen': "GG.ansichtNow() === 'vogel'", 'gehen': "GG.ansichtNow() === 'fuss'", 'gaerten': "document.getElementById('ggbib').dataset.fach === 'gaerten' && !document.getElementById('ggbib').classList.contains('zu')", 'umstellen': "GBAU.state.items.length ? GG.ansichtNow() === 'vogel' : document.getElementById('ggbib').dataset.fach === 'dinge'",
        'setzen': "document.activeElement && !!document.activeElement.closest('#ggbib') && document.activeElement.tagName === 'INPUT'", 'zeichnen': "document.getElementById('ggbib').dataset.fach === 'wege' && !document.getElementById('ggbib').classList.contains('zu')",
@@ -45,17 +45,17 @@ def karten(M, handy, alle=True):
         if not alle: continue
         M.tipp('#gpzeig [data-zeig="los"]'); da = M.bis(HIN[id], 20); M.ruhe(1500 if handy else 900); D = E(DORT); M.bild('dort_' + id)
         if not da or E('GGZEIG.offen'): tot.append(id)
-        if not D or not D['drin'] or not D['ringDrin'] or D['deckt']: dort.append([id, D])
+        if not D or not D['drin'] or not D['ringDrin'] or D['deckt'] or D['fenster']: dort.append([id, D])
         # (back to the bird's view with nothing open)
         E("(() => { GGZEIG.zettelWeg(); for (let i = 0; i < 6 && GGFENSTER.offen().length; i++) GGFENSTER.esc(); GG.ansicht('vogel'); })()"); M.ruhe(700)
     ck(f'{M.teil}: each has its picture, says what for and how, and its buttons are in sight without scrolling', not schlecht, j(schlecht)[:900])
-    if alle: ck(f'{M.teil}: „Ausprobieren“ leads to the place', not tot, j(tot)); ck(f'{M.teil}: a line says what to do there, and covers nothing it speaks of', not dort, j(dort)[:900])
+    if alle: ck(f'{M.teil}: „Ausprobieren“ leads to the place', not tot, j(tot)); ck(f'{M.teil}: a line says what to do there, and covers neither what it speaks of nor an open window', not dort, j(dort)[:900])
 
 
 with lib.browser() as b:
     if 'laptop' in TEILE:
         M = auf(b, 'laptop', 'eben'); E = M.E; ck('the garden is there', steht(M)); M.bis('window.ANKUNFT && ANKUNFT.offen', 60); M.ruhe(1200); M.bild('ankunft')
-        ck('nothing of the clips is fetched before somebody asks', not M.geholt, j(M.geholt[:5])); M.tipp('#gpankunft [data-an=zeigen]'); ck('the first card has one hint, and it leads to „So geht’s“', M.bis('GGZEIG.offen', 20)); M.ruhe(1500); S = E(STAND); print('  ', j(S), flush=True); M.bild('fenster')
+        ck('before somebody asks there is the one picture on the first card, no clip', set(M.geholt) == {'umsehen.webp'}, j(M.geholt[:5])); M.tipp('#gpankunft [data-an=zeigen]'); ck('the first card has one hint, and it leads to „So geht’s“', M.bis('GGZEIG.offen', 20)); M.ruhe(1500); S = E(STAND); print('  ', j(S), flush=True); M.bild('fenster')
         ck('it lies on top and all of it in the window', S['oben'] and S['rect'][0] >= 0 and S['rect'][1] >= 0 and S['rect'][2] <= 1280 and S['rect'][3] <= 631, j(S['rect'])); ck('it begins with looking round', S['id'] == 'umsehen' and S['zahl'] == 13, j([S['id'], S['zahl']]))
         ck('only pictures and the one clip are fetched', sum(q.endswith('.mp4') for q in M.geholt) <= 1, j(M.geholt)); M.pg.keyboard.press('Escape'); M.ruhe(900); ck('Esc closes it, the first card is there again', not E('GGZEIG.offen') and E("ANKUNFT.offen && document.getElementById('gpankunft').style.visibility === ''"))
         M.tipp('#gpankunft [data-an=selbst]'); M.ruhe(600); M.tipp('#gghebel [data-hilfe]'); ck('„?“ opens it', M.bis('GGZEIG.offen', 20)); karten(M, False)
