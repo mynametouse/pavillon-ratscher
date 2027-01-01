@@ -357,6 +357,23 @@ test('a garden gets as many corners as it has: four, five where a way cuts one o
     }
 });
 
+test('a corner that lies on the way is cut off where the way runs, one that is only a little too far out is not', () => {
+  const ganz4 = [[-12, -20], [12, -20], [12, 20], [-12, 20]], // prettier-ignore
+    ab = [[-12, -20], [5, -20], [12, -13], [12, 20], [-12, 20]], // prettier-ignore
+    schraeg = [[-12, -20], [12, -14], [12, 20], [-12, 20]]; // prettier-ignore
+  for (const grad of [0, 23, 58, 140]) {
+    // the piece the net holds for this garden has all four corners; what it says of “inside of any garden” knows the way
+    const m = einGarten(gedreht(ganz4, grad)),
+      erster = F => SCHREBERWAHL.waehle({ kante: m.K, innen: einGarten(gedreht(F, grad)).M, mein: m.M, n: 144 }, 0.5, 72, 72)[0].P; // prettier-ignore
+    const P = erster(ab);
+    assert.equal(P.length, 5, `${grad}°: cut`);
+    for (const q of gedreht(ab, grad)) assert.ok(Math.min(...P.map(p => Math.hypot(p[0] - q[0], p[1] - q[1]))) < 2.3, `${grad}°: ${q.map(Math.round)}`); // prettier-ignore
+    assert.ok(deckt(P, gedreht(ab, grad)) > 0.97, `${grad}°: ${deckt(P, gedreht(ab, grad)).toFixed(3)}`);
+    assert.equal(erster(ganz4).length, 4, `${grad}°: nothing to cut`);
+    assert.equal(erster(schraeg).length, 4, `${grad}°: a side that slants is no cut corner`);
+  }
+});
+
 test('two pieces on the map: the one under the click counts, the other pulls at nothing', () => {
   const A = gedreht([[-10, -16], [10, -16], [10, 16], [-10, 16]], 10, 60, 72), // prettier-ignore
     B = gedreht([[-9, -14], [9, -14], [9, 14], [-9, 14]], 10, 100, 80), // prettier-ignore
@@ -408,6 +425,17 @@ test('two huts a metre apart are two, a crumb is none', () => {
   const L = SCHREBERLAUBE.daecher(dachkarte(kiste(50, 50, 10, 8, 20), kiste(62.5, 54.5, 10, 8, 20), kiste(100, 100, 2, 2, 0)), 144); // prettier-ignore
   assert.equal(L.length, 2);
   assert.deepEqual(SCHREBERLAUBE.daecher(new Float32Array(144 * 144), 144), []);
+});
+
+test('two huts that touch at a corner are two, not one that stands slanting between them; a hut with a porch is one', () => {
+  for (const grad of [0, 20]) {
+    const um = (x, y, b, t) => kiste(70 + x * Math.cos((grad * Math.PI) / 180) - y * Math.sin((grad * Math.PI) / 180), 70 + x * Math.sin((grad * Math.PI) / 180) + y * Math.cos((grad * Math.PI) / 180), b, t, grad), // prettier-ignore
+      [A, B] = [um(-6, -5, 12, 9), um(5, 4, 11, 12)],
+      L = SCHREBERLAUBE.daecher(dachkarte(A, B), 144);
+    assert.equal(L.length, 2, `${grad}°`);
+    for (const P of [A, B]) assert.ok(L.some(d => deckt(d.P, P) > 0.7), `${grad}°: ${L.map(d => deckt(d.P, P).toFixed(2))}`); // prettier-ignore
+    assert.equal(SCHREBERLAUBE.daecher(dachkarte(um(0, 0, 14, 10), um(8.5, -2, 4, 5)), 144).length, 1, `a porch, ${grad}°`); // prettier-ignore
+  }
 });
 
 // a garden of 12 × 24 m, 40 m east of the place: its hut, a shed, and the hut of a neighbour

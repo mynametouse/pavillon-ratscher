@@ -101,8 +101,38 @@ export const SCHREBERLAUBE = (() => {
       wert: w,
     };
   }
-  const dach = (S, halb, richtungen) => richtungen && richtungen.length ? richtungen.map(r => rechteck(S, halb, [r])).reduce((a, b) => (b.wert > a.wert ? b : a)) : rechteck(S, halb), // prettier-ignore
-    daecher = (L, n, { ab = 0.5, halb = 0.6, richtungen = null } = {}) => stuecke(L, n, ab).map(S => dach(S, halb, richtungen)); // prettier-ignore
+  const dach = (S, halb, richtungen) => richtungen && richtungen.length ? richtungen.map(r => rechteck(S, halb, [r])).reduce((a, b) => (b.wert > a.wert ? b : a)) : rechteck(S, halb); // prettier-ignore
+
+  // Two huts that touch are one piece, and one rectangle over both would stand slanting between them. Cut where the boxes about the parts are smallest; it is two when they
+  // describe the piece clearly better than one does
+  const BESSER = 1.15,
+    TEIL = 20; // cells (5 m²): the least of a part
+  function einzeln(S, halb, richtungen) {
+    const eins = dach(S, halb, richtungen),
+      { M, m } = S,
+      Z = [];
+    for (let o = 0; o < m * m; o++) if (M[o] > 0.5) Z.push([(o % m) + 0.5, floor(o / m) + 0.5]);
+    let gut = null;
+    const kasten = A => [0, 1].reduce((f, k) => { const V = A.map(p => p[k]); return f * (max(...V) - min(...V) + 1); }, 1); // prettier-ignore
+    for (const w of richtungen && richtungen.length ? richtungen : [0, 1, 2, 3, 4, 5].map(i => (i * PI) / 12)) {
+      const [c, z] = [cos(w), sin(w)],
+        Q = Z.map(([x, y]) => [x * c + y * z, y * c - x * z]);
+      for (const k of [0, 1]) {
+        const V = Q.map(q => q[k]);
+        for (let t = min(...V) + 2; t < max(...V) - 2; t++) {
+          const A = Q.filter(q => q[k] < t),
+            B = Q.filter(q => q[k] >= t);
+          if (A.length < TEIL || B.length < TEIL) continue;
+          const f = kasten(A) + kasten(B);
+          if (!gut || f < gut.f) gut = { f, t, n: k ? [-z, c] : [c, z] };
+        }
+      }
+    }
+    if (!gut) return [eins];
+    const zwei = [1, -1].map(s => dach({ ...S, M: M.map((v, o) => (s * (((o % m) + 0.5) * gut.n[0] + (floor(o / m) + 0.5) * gut.n[1] - gut.t) < 0 ? v : 0)) }, halb, richtungen)); // prettier-ignore
+    return zwei[0].wert + zwei[1].wert > BESSER * eins.wert ? zwei : [eins];
+  }
+  const daecher = (L, n, { ab = 0.5, halb = 0.6, richtungen = null } = {}) => stuecke(L, n, ab).flatMap(S => einzeln(S, halb, richtungen)); // prettier-ignore
 
   // how much garden lies round a roof, 0 to 1: the mean of the net’s other map in a band of two metres about it
   function ringsum(I, n, P) {
