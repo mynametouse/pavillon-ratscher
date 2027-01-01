@@ -11,6 +11,7 @@ export const bank = {
   id: 'bank',
   looks: 'a wooden garden bench|a white wooden bench|a park bench with iron legs',
   kinds: { bank: 1, schaukel: 0.25, lounge: 0.2, stammbank: 0.3 },
+  behind: true,
   vary: { back: ['level', 'upright', 'cross', 'none'], arms: ['yes', 'no'], legs: ['wood', 'iron'], slats: [4, 3, 5, 6] }, // prettier-ignore
   knots: { y: [0.43, 0.36, 0.56] },
   size: [1.5, 0.9, 0.62],

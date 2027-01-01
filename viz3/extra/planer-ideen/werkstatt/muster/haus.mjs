@@ -80,7 +80,8 @@ export const hausGiebel = {
   parts: [
     box([0, 0.03, 0], [2 * B + 0.06, 0.1, 2 * T + 0.06], 'floor'),
     giebel(T - 0.015, [loch(0, 0.06, 0.86, 1.85)], { if: 'door=middle|glass' }),
-    giebel(T - 0.015, [loch(-0.55, 0.06, 0.82, 1.82), loch(0.52, 1.0, 0.62, 0.62)], { if: 'door=side' }),
+    giebel(T - 0.015, [loch(-0.55, 0.06, 0.82, 1.82), loch(0.52, 1.0, 0.62, 0.62)], { if: ['door=side', 'windows!=none'] }), // prettier-ignore
+    giebel(T - 0.015, [loch(-0.55, 0.06, 0.82, 1.82)], { if: ['door=side', 'windows=none'] }),
     giebel(T - 0.015, [loch(0, 0.06, 1.52, 1.85)], { if: 'door=double|barn' }),
     giebel(-T + 0.015, []),
     wand('side', B - 0.015, [[-T, 0.05], [T, 0.05], [T, E], [-T, E]], [loch(0, 1.0, 0.8, 0.66)], 'wall', { if: 'windows=two|one' }), // prettier-ignore
@@ -116,7 +117,7 @@ export const hausGiebel = {
     ...fluegel(0, T, 1.5, 1.83, { if: 'door=double' }),
     ...fluegel(0, T, 1.5, 1.83, { if: 'door=barn' }, true),
     ...tuer(-0.55, T, 0.8, 1.8, { if: 'door=side' }),
-    ...fenster(0.52, 1.0, T, 0.6, 0.62, { if: 'door=side' }),
+    ...fenster(0.52, 1.0, T, 0.6, 0.62, { if: ['door=side', 'windows!=none'] }),
     { is: 'group', use: 'side', at: [B, 0, 0], rot: [0, 90, 0], if: 'windows=two|one' },
     { is: 'group', use: 'side', at: [-B, 0, 0], rot: [0, -90, 0], if: 'windows=two' },
     bar([B, 0.05, T], [B, E - 0.02, T], [0.1, 0.1], 'trim', { mirror: 'xz' }),
@@ -137,21 +138,24 @@ export const hausGiebel = {
 };
 // the same turned: its door under the eaves, the ridge runs across
 const GIEBEL2 = [[-1.1, 0.05], [1.1, 0.05], [1.1, 2.02], [0, 2.78], [-1.1, 2.02]]; // prettier-ignore
+const FRONT2 = [[-1.5, 0.05], [1.5, 0.05], [1.5, 2.02], [-1.5, 2.02]]; // prettier-ignore
 export const hausTraufe = {
   v: 1,
   id: 'haus-traufe',
   like: 'haus-giebel',
   kinds: { gartenhaus: 0.9, spielhaus: 0.3, sauna: 0.4, orangerie: 0.3 },
-  vary: { door: ['middle', 'side', 'glass', 'double', 'barn'], side: ['closed', 'window'], roof: ['shingles', 'sheet'], porch: ['no', 'yes'] }, // prettier-ignore
+  vary: { door: ['middle', 'side', 'glass', 'double', 'barn'], windows: ['yes', 'no'], side: ['closed', 'window'], roof: ['shingles', 'sheet'], porch: ['no', 'yes'] }, // prettier-ignore
   knots: { y: [2.02, 1.5, 2.4] },
   size: [3.5, 2.85, 2.7],
   mats: STOFFE,
   parts: [
     box([0, 0.03, 0], [3.06, 0.1, 2.26], 'floor'),
-    wand('front', 1.085, [[-1.5, 0.05], [1.5, 0.05], [1.5, 2.02], [-1.5, 2.02]], [loch(0, 0.06, 0.9, 1.84), loch(0.98, 0.95, 0.66, 0.72), loch(-0.98, 0.95, 0.66, 0.72)], 'wall', { if: 'door=middle' }), // prettier-ignore
-    wand('front', 1.085, [[-1.5, 0.05], [1.5, 0.05], [1.5, 2.02], [-1.5, 2.02]], [loch(-0.78, 0.06, 0.88, 1.84), loch(0.6, 0.95, 1.1, 0.72)], 'wall', { if: 'door=side' }), // prettier-ignore
-    wand('front', 1.085, [[-1.5, 0.05], [1.5, 0.05], [1.5, 2.02], [-1.5, 2.02]], [loch(0, 0.06, 1.64, 1.88)], 'wall', { if: 'door=glass|barn' }), // prettier-ignore
-    wand('front', 1.085, [[-1.5, 0.05], [1.5, 0.05], [1.5, 2.02], [-1.5, 2.02]], [loch(0, 0.06, 1.52, 1.86), loch(1.16, 1.12, 0.4, 0.62), loch(-1.16, 1.12, 0.4, 0.62)], 'wall', { if: 'door=double' }), // prettier-ignore
+    ...[
+      ['middle', [loch(0, 0.06, 0.9, 1.84)], [loch(0.98, 0.95, 0.66, 0.72), loch(-0.98, 0.95, 0.66, 0.72)]],
+      ['side', [loch(-0.78, 0.06, 0.88, 1.84)], [loch(0.6, 0.95, 1.1, 0.72)]],
+      ['double', [loch(0, 0.06, 1.52, 1.86)], [loch(1.16, 1.12, 0.4, 0.62), loch(-1.16, 1.12, 0.4, 0.62)]],
+    ].flatMap(([d, T, G]) => [['yes', [...T, ...G]], ['no', T]].map(([w, L]) => wand('front', 1.085, FRONT2, L, 'wall', { if: [`door=${d}`, `windows=${w}`] }))), // prettier-ignore
+    wand('front', 1.085, FRONT2, [loch(0, 0.06, 1.64, 1.88)], 'wall', { if: 'door=glass|barn' }),
     wand(
       'front',
       -1.085,
@@ -171,15 +175,15 @@ export const hausTraufe = {
     { is: 'group', use: 'side', at: [1.5, 0, 0], rot: [0, 90, 0], if: 'side=window' },
     { is: 'group', use: 'side', at: [-1.5, 0, 0], rot: [0, -90, 0], if: 'side=window' },
     ...tuer(0, 1.1, 0.88, 1.82, { if: 'door=middle' }),
-    ...fenster(0.98, 0.95, 1.1, 0.64, 0.72, { if: 'door=middle' }),
-    ...fenster(-0.98, 0.95, 1.1, 0.64, 0.72, { if: 'door=middle' }),
+    ...fenster(0.98, 0.95, 1.1, 0.64, 0.72, { if: ['door=middle', 'windows=yes'] }),
+    ...fenster(-0.98, 0.95, 1.1, 0.64, 0.72, { if: ['door=middle', 'windows=yes'] }),
     ...tuer(-0.78, 1.1, 0.86, 1.82, { if: 'door=side' }),
-    ...fenster(0.6, 0.95, 1.1, 1.08, 0.72, { if: 'door=side' }),
+    ...fenster(0.6, 0.95, 1.1, 1.08, 0.72, { if: ['door=side', 'windows=yes'] }),
     ...tuer(-0.41, 1.1, 0.8, 1.84, { if: 'door=glass' }, true),
     ...tuer(0.41, 1.1, 0.8, 1.84, { if: 'door=glass' }, true),
     ...fluegel(0, 1.1, 1.5, 1.83, { if: 'door=double' }),
-    ...fenster(1.16, 1.12, 1.1, 0.38, 0.62, { if: 'door=double' }),
-    ...fenster(-1.16, 1.12, 1.1, 0.38, 0.62, { if: 'door=double' }),
+    ...fenster(1.16, 1.12, 1.1, 0.38, 0.62, { if: ['door=double', 'windows=yes'] }),
+    ...fenster(-1.16, 1.12, 1.1, 0.38, 0.62, { if: ['door=double', 'windows=yes'] }),
     ...fluegel(0, 1.1, 1.62, 1.85, { if: 'door=barn' }, true),
     bar([1.5, 0.05, 1.1], [1.5, 2.0, 1.1], [0.1, 0.1], 'trim', { mirror: 'xz' }),
     ...['roof', 'sheet'].map(m => ({ is: 'panel', corners: [[-1.74, 2.82, 0], [1.74, 2.82, 0], [1.74, 1.93, 1.34], [-1.74, 1.93, 1.34]], thick: 0.045, mat: m, mirror: 'z', if: 'roof=' + (m === 'roof' ? 'shingles' : 'sheet') })), // prettier-ignore
