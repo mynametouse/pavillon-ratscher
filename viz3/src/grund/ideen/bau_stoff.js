@@ -1,7 +1,8 @@
 // ===================== planer: the surfaces of a built thing (BAUSTOFF) =====================
 // What the materials of a plan (bau_plan.js) look like in the garden. Timber, paint, clay and gravel are photographs (planer/blick/stoff/, as the greenhouse of old windows has them), put into the
 // colour the plan names; bricks, boards, tiles, sheet, cloth, wicker, rust and stone were drawn out of numbers (bau_bild.js, beside the page); glass and water are clear.
-//   await BAUSTOFF.netze({ L, B, plan }) → a THREE.Group      L: the bodies (bau_form.js), B: the drawn surfaces by the name of their material
+//   await BAUSTOFF.netze({ L, B, plan }, make) → a THREE.Group      L: the bodies (bau_form.js), B: the drawn surfaces by the name of their material      make: how a material is made, by
+//     itself the garden's own way (core/assets.js plain)
 import * as THREE from 'three';
 import { ANISO, plain } from '../../core/assets.js';
 export const BAUSTOFF = (() => {
@@ -39,7 +40,10 @@ export const BAUSTOFF = (() => {
     return S.bilder.get(k);
   }
   function gemalt(B, feld, farbig) {
-    const t = new THREE.DataTexture(B[feld], B.b, B.h, THREE.RGBAFormat);
+    // (the garden and the stage show the same picture)
+    const da = (B.fertig = B.fertig || {});
+    if (da[feld]) return da[feld];
+    const t = (da[feld] = new THREE.DataTexture(B[feld], B.b, B.h, THREE.RGBAFormat));
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.magFilter = THREE.LinearFilter;
     t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -49,7 +53,7 @@ export const BAUSTOFF = (() => {
     t.needsUpdate = true;
     return t;
   }
-  async function stoff(name, q, B) {
+  async function stoff(name, q, B, plain) {
     const gloss = q.gloss ?? 0;
     let m;
     if (name === '·') {
@@ -91,10 +95,10 @@ export const BAUSTOFF = (() => {
     m.name = 'bau-' + (q ? q.kind : 'blatt');
     return m;
   }
-  async function netze({ L, B = {}, plan }) {
+  async function netze({ L, B = {}, plan }, mache = plain) {
     const G = new THREE.Group(),
       M = await Promise.all(
-        L.map(t => stoff(t.mat, plan.mats[t.mat] || { kind: 'leaves', color: '5c7c46' }, B[t.mat]))
+        L.map(t => stoff(t.mat, plan.mats[t.mat] || { kind: 'leaves', color: '5c7c46' }, B[t.mat], mache))
       );
     L.forEach((t, i) => {
       if (!t.idx.length) return;

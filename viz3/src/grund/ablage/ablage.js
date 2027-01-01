@@ -25,7 +25,7 @@ export const ABLAGE = (() => {
     STAENDE = 5,
     PAUSE = 10 * 60e3, // so long one plans on before the state before is kept
     FRIST = 30 * 864e5, // in the bin
-    WICHTIG = ['gbau-v1', 'gplan-v1', 'site', 'gbumbau-heute-v1', 'pfade-v1', 'gg-zonen-v2', 'vs-v1', 'vs-wasser-eur', 'vs-strom-eur', 'gg-geld-v1', 'gg-vor-v1', 'pflege-v1', 'stil-v1', 'boden-v1', 'haus-aussehen-v1']; // prettier-ignore
+    WICHTIG = ['gbau-v1', 'gplan-v1', 'site', 'gbumbau-heute-v1', 'pfade-v1', 'gg-zonen-v2', 'vs-v1', 'vs-wasser-eur', 'vs-strom-eur', 'gg-geld-v1', 'gg-vor-v1', 'pflege-v1', 'stil-v1', 'boden-v1', 'haus-aussehen-v1', 'ideen-bau-v1']; // prettier-ignore
   const kopie = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v))),
     neueId = () => 'g-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8).padEnd(6, '0');
   // a short sign for a text: the same text, the same sign (53 bits, after cyrb53 – public domain)
