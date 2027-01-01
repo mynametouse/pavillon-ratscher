@@ -25,6 +25,8 @@
 import * as ORT from 'onnxruntime-web/wasm';
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
 import { IDGANZ } from '../ideen/id_ganz.js';
+import { IDHAUS } from '../ideen/id_haus.js';
+import { RAUMART } from '../ideen/raum_art.js';
 import { RAUMLAGE } from '../ideen/raum_lage.js';
 import { RAUMUMRISS } from '../ideen/raum_umriss.js';
 import { RAUMNAH } from '../ideen/raum_nah.js';
@@ -422,6 +424,21 @@ async function umrisse(q) {
 // ---------------- the whole thing under a point ----------------
 // many outlines are tried, each looked at alone by the eye, and the most complete one is cut out once more from close by (grund/ideen/id_ganz.js)
 let KOPF = null;
+// what the eye has of a thing alone on a plain ground: is that a building? (the concepts of whole pictures, weighted as for one look: see blick)
+function istBau(e, K) {
+  const Z = K.mehr.map(() => -99);
+  for (let o = 0; o < K.von.length; o++) {
+    const c = K.von[o];
+    if (c >= Z.length) continue;
+    let s = 0;
+    for (let j = 0, q = o * D; j < D; j++) s += e[j] * K.v[q + j];
+    Z[c] = Math.max(Z[c], 112.9 * s * K.f[o] - 16.77);
+  }
+  const top = Math.max(...Z),
+    grenze = Math.min(K.hi, Math.max(K.lo, top - K.unter)),
+    { a, grund, mehr } = K.eng;
+  return RAUMART.istBau(Z.map((z, c) => [K.id[c], '', 1 / (1 + Math.exp(-(a[0] * (z - grenze) + a[1] * grenze + grund + mehr[c])))]).sort((p, q) => q[2] - p[2])); // prettier-ignore
+}
 async function dasGanze({ bild, px, b, h, punkt, spur }) {
   const t0 = performance.now(),
     P = new Uint8ClampedArray(px),
@@ -462,11 +479,14 @@ async function dasGanze({ bild, px, b, h, punkt, spur }) {
           IDGANZ.ruhig(ein, i * F, N, o, Q, G.w, G.h);
         });
         const e = (await S.run({ bild: new ort.Tensor('float32', ein, [T.length, 3, N, N]) })).e.data;
-        T.forEach((_, i) => E.push(e.slice(i * D, (i + 1) * D)));
+        T.forEach((o, i) => (E.push(e.slice(i * D, (i + 1) * D)), o && (o.e = E[E.length - 1])));
       }
       return E;
     },
-    [best] = await IDGANZ.finde({ schneide, blicke, kopf, tipp: punkt, w: G.w, h: G.h, spur }),
+    V = await IDGANZ.finde({ schneide, blicke, kopf, tipp: punkt, w: G.w, h: G.h, spur }),
+    // (a house without the deck it stands on)
+    bau = !!V.length && istBau(V[0].e, await worte()),
+    best = bau ? IDHAUS.ohneDeck(V) : V[0],
     t2 = performance.now();
   if (!best) return { m: null };
   // Once more from close by. That is another look, and now and then it takes something else for the thing: then the outline stays what was chosen, a little coarser
@@ -488,6 +508,7 @@ async function dasGanze({ bild, px, b, h, punkt, spur }) {
   return {
     ...M,
     ganz: 1 / (1 + Math.exp(-best.s)),
+    bau,
     kasten: k,
     passt,
     spur,
