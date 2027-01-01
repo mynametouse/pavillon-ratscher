@@ -512,6 +512,8 @@ export const BAUFILM = (() => {
       const w = steps.findIndex(s => s.id === 'wand' || s.id === 'dach');
       for (const t of T) t.innen = (t.k > max(w, 0) && t.b[0] > B[0] + 0.12 * (B[3] - B[0]) && t.b[3] < B[3] - 0.12 * (B[3] - B[0]) && t.b[2] > B[2] + 0.1 * (B[5] - B[2]) && t.b[5] < B[5] - 0.06 * (B[5] - B[2]) && t.b[4] < B[1] + 0.88 * (B[4] - B[1])); // prettier-ignore
     }
+    // (a house in the garden has its doors on hinges of their own: once all is there those hang, and not these too)
+    const haengt = alles => L.forEach(N => N.sah || (N.netz.visible = !alles));
     const F = {
       N: steps.length,
       dauer: D,
@@ -519,6 +521,7 @@ export const BAUFILM = (() => {
       netze: L.map(N => N.netz),
       zeit(k, t) {
         if (K) K.visible = true;
+        haengt(k >= steps.length);
         if (P) ((P.G.visible = true), P.auf(k > ganz.k ? 1 : k < ganz.k ? 0 : weich(grenze((t - 0.2) / 0.8, 0, 1))));
         F.da = 0;
         for (const q of T) {
@@ -533,6 +536,7 @@ export const BAUFILM = (() => {
       stelle(n) {
         for (const k of [K, P && P.G, ...H.map(h => h.G)]) if (k) k.visible = false;
         for (const q of T) setz(q, q.k < n ? 1 : -1);
+        haengt(n >= steps.length);
         return schick();
       },
       weg() {

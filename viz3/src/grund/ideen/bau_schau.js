@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { T } from '../grund_text.js';
 import { KERN } from '../../core/kern.js';
 import { plain } from '../../core/assets.js';
+import { DOORS } from '../../core/geo.js';
 import { GB3D } from '../../gbau/gb_3d.js';
 import { GGAUFBAU } from '../../gg/gg_aufbau.js';
 import { GGINNEN } from '../../gg/gg_innen.js';
@@ -46,11 +47,13 @@ export const BAUSCHAU = (() => {
   const stoff = (k, f, mach = plain) => (STOFF[k] = STOFF[k] || mach({ color: f, roughness: 0.92 }));
 
   // ---------------- the slider: up to this step, and nothing else ----------------
-  // what belongs to the whole thing alone: its shade on the ground, what stands on it, its flames (gg/gg_dinge_schein.js) → a function: show them, or not
+  // what belongs to the whole thing alone: its shade on the ground, what stands on it, its flames (gg/gg_dinge_schein.js), the leaves that hang on their hinges (id_eigen.js; the film has its own)
+  // → a function: show them, or not
   const drumherum = D => {
     const L = [...D.L.group.children.filter(c => c.userData.echt), ...D.drauf.map(t => t.g).filter(Boolean)].map(n => [n, n.visible]); // prettier-ignore
     return ganz => {
       for (const [e, war] of L) e.visible = war && ganz;
+      for (const k of D.L.doors) if (DOORS[k]) DOORS[k].group.visible = ganz;
       D.g.userData.baut = !ganz;
     };
   };

@@ -6,7 +6,9 @@ import fs from 'node:fs';
 import * as THREE from 'three';
 import { BAUFILM } from '../../src/grund/ideen/bau_film.js';
 import { BAUFORM } from '../../src/grund/ideen/bau_form.js';
+import { BAUHAUS } from '../../src/grund/ideen/bau_haus.js';
 import { BAUMUSTER } from '../../src/grund/ideen/bau_muster.js';
+import { BAUORTE } from '../../src/grund/ideen/bau_orte.js';
 import { BAUPLAN } from '../../src/grund/ideen/bau_plan.js';
 import { BAUSCHRITTE } from '../../src/grund/ideen/bau_schritte.js';
 
@@ -143,9 +145,8 @@ test('a plan that says it itself is followed, and what it gives no step to goes 
 });
 
 // ---------------- the film ----------------
-function koerper(plan) {
-  const E = BAUFORM.baue(plan, { ziel: 6000, schatten: false }),
-    [x, y, z] = [(E.box[0] + E.box[3]) / 2, E.box[1], (E.box[2] + E.box[5]) / 2],
+function koerper(plan, E = BAUFORM.baue(plan, { ziel: 6000, schatten: false })) {
+  const [x, y, z] = [(E.box[0] + E.box[3]) / 2, E.box[1], (E.box[2] + E.box[5]) / 2],
     G = new THREE.Group();
   for (const t of E.L) {
     // (as lazy/bauen.js puts it: its front to −z)
@@ -154,7 +155,9 @@ function koerper(plan) {
     for (const [n, a, k] of [['position', t.pos, 3], ['normal', t.nor, 3], ['uv', t.uv, 2], ['color', t.far, 3]]) g.setAttribute(n, new THREE.BufferAttribute(a, k)); // prettier-ignore
     g.setIndex(new THREE.BufferAttribute(t.idx, 1));
     g.userData.st = t.st;
-    G.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial()));
+    const n = new THREE.Mesh(g, new THREE.MeshBasicMaterial());
+    if (t.teil) n.userData.blatt = t.teil;
+    G.add(n);
   }
   return G;
 }
@@ -213,6 +216,56 @@ test('the film: everything lies beside its place first, moves without a jump, an
     assert.equal(G.children.length, war.length, id + ': nothing of the film stays');
     assert.ok(
       G.children.every(n => n.visible),
+      id
+    );
+  }
+});
+test('a house one can walk into: its doors come with the windows, each in one piece, a floor laid for it comes first; its leaves on their hinges are not there twice', () => {
+  for (const [id, flaechen] of [
+    ['schuppen-pult', 1],
+    ['haus-giebel', 0],
+    ['gartenhaus*', 0],
+  ]) {
+    // prettier-ignore
+    // (as lazy/bauen.js goes about it)
+    const plan = P.get(id),
+      S = BAUPLAN.stuecke(plan),
+      K = BAUORTE.koerper(plan),
+      R = BAUORTE.raster(K),
+      H = BAUHAUS.sieh(plan, K, R),
+      E = BAUFORM.baue(plan, { ziel: 9000, schatten: false, trenne: H.trenne });
+    BAUHAUS.mach(plan, E, H);
+    const q = BAUSCHRITTE.film(plan, H, E.L),
+      alle = q.steps.flatMap(s => s.stuecke);
+    assert.equal(q.S.length, S.length + flaechen, id);
+    assert.deepEqual([...alle].sort((a, b) => a - b), [...q.S.keys()], id + ': every piece once'); // prettier-ignore
+    for (const t of E.L) for (let i = 0; i < t.st.length; i += 3) assert.ok(t.st[i] < q.S.length && t.st[i + 1] + t.st[i + 2] <= t.pos.length / 3, id + ' ' + t.mat); // prettier-ignore
+    if (flaechen) assert.ok(q.steps[0].id === 'boden' && q.steps[0].stuecke.includes(S.length), `${id}: ${q.steps.map(s => s.id)}`); // prettier-ignore
+    const wer = S.map((s, i) => H.trenne(s, i)),
+      da = q.steps.findIndex(s => s.id === 'fenster');
+    wer.forEach((w, i) => w && assert.ok(q.steps[da].stuecke.includes(i), `${id}: ${w}, piece ${i}`));
+    // in the garden its leaves hang on their hinges, and those of its own body rest (id_eigen.js)
+    const G = koerper(plan, E),
+      L = G.children.filter(n => n.userData.blatt);
+    for (const n of L) n.visible = false;
+    const F = BAUFILM.neu(G, q);
+    for (const w of new Set(wer.filter(Boolean))) assert.equal(F.teile.filter(t => t.L.some(i => wer[i] === w)).length, 1, `${id}: ${w} in one piece`); // prettier-ignore
+    const netze = F.netze.filter((_, i) => L.includes(G.children[i]));
+    assert.ok(netze.length >= L.length && L.length, id);
+    for (const [k, da] of [
+      [0, true],
+      [F.N, false],
+      [F.N - 1, true],
+    ]) {
+      // prettier-ignore
+      F.zeit(k, 0);
+      assert.ok(netze.every(n => n.visible === da), `${id}: step ${k}`); // prettier-ignore
+      F.stelle(k);
+      assert.ok(netze.every(n => n.visible === da), `${id}: up to step ${k}`); // prettier-ignore
+    }
+    F.weg();
+    assert.ok(
+      G.children.every(n => n.visible === !n.userData.blatt),
       id
     );
   }
