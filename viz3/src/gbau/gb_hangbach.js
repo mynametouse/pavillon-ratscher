@@ -5,7 +5,7 @@
 // (The older brook, staked in straight pieces that each lie level on the highest ground under them, is for level ground: gb_bau.js klein, 'wasserlauf'.)
 // Parts for the tests and the steps: u.becken: n – the water of the basin n, u.fall: n – the lip and the fall at its lower end, u.kern: n – what carries it
 // B.info.bach: { lang, breit (of the water), becken: [[x, y] of every upper end …], bis: [x, y] its lower end, lh, watt, mm, liter }
-//   GBHANGBACH.bergab(P, boden) → the line from above to below        .rat(typ, B, { bach }) and .gelaende(it, B, boden) → what the adviser says
+//   GBHANGBACH.bergab(P, boden) → the line from above to below        .rat(typ, B, { bach }), .gelaende(it, B, boden) and .kosten(it, B, material) → what the adviser says
 import { GBFORM } from './gb_form.js';
 import { GBUFER } from './gb_bachufer.js';
 export const GBHANGBACH = (() => {
@@ -14,7 +14,7 @@ export const GBHANGBACH = (() => {
     { rnd } = GBFORM,
     { mix } = GBUFER,
     PI = Math.PI,
-    ZW = 0.024, // the water over the ground at a basin's upper end
+    ZW = 0.04, // the water over the ground at a basin's upper end: on level ground too it has to stand over the gravel
     TIEF = 0.62; // so far down the fall and what carries a basin reach: a slope of 45 in a hundred on the longest basin
   const STEINE = [
     { id: 'kalk', name: 'Muschelkalk', text: 'hell und warm, die Kanten gebrochen' },
@@ -24,7 +24,7 @@ export const GBHANGBACH = (() => {
   const NAME = { kalk: 'Uferstein Muschelkalk', sand: 'Uferstein Sandstein', grau: 'Uferstein Findlinge' };
   // pump and hose by the water's width: 1000 to 1500 litres an hour for every ten centimetres (gb_regeln.js quellTipp), one size up because it has to be lifted up a slope
   const PUMPEN = [
-    { bis: 0.3, lh: 6000, watt: 65, mm: 32, becken: 240 },
+    { bis: 0.36, lh: 6000, watt: 65, mm: 32, becken: 240 },
     { bis: 9, lh: 10000, watt: 110, mm: 38, becken: 400 },
   ];
   // the line by its length: an(s) → { x, y, w: where it runs to }
@@ -60,15 +60,28 @@ export const GBHANGBACH = (() => {
       b = F.b || 1.2,
       Q = bahn(F),
       n = Math.max(1, Math.round(Q.lang / Math.max(0.5, Math.min(0.85, 0.5 * b)))),
-      lb = Q.lang / n, // a basin's length
       W = 0.2 * b, // half the water's width where a basin is widest
       k0 = Math.round(Q.lang * 10) + Math.round(b * 10),
+      // where each basin begins: no two alike, a long pool and then a hurried step
+      mal = Array.from({ length: n }, (_, i) => 0.64 + 0.8 * rnd(i, k0 + 17)),
+      an0 = mal.reduce((A, v) => [...A, A[A.length - 1] + v], [0]).map((v, _, A) => (v * Q.lang) / A[A.length - 1]),
       gr = Math.max(0.75, Math.min(1.3, b / 1.2)), // the stones grow with the brook
       Z = U.kit(K, o, -o.d / 2),
       hart = o.stein === 'grau' ? 6 : 10,
       // half the water's width u of the way along a basin: a pool, and a notch between two stones at its end
       weit = (i, u) =>
-        W * (0.66 + 0.34 * Math.sin(PI * Math.pow(Math.max(0, Math.min(1, u)), 0.8))) * (0.92 + 0.16 * rnd(i, k0)),
+        // (and the longer it is, the wider)
+        W *
+        (0.66 + 0.34 * Math.sin(PI * Math.pow(Math.max(0, Math.min(1, u)), 0.8))) *
+        (0.8 + 0.12 * rnd(i, k0) + 0.14 * mal[i]),
+      // the strands it falls in: [how far beside the middle, half its width], both in parts of the lip's half width; the strong one on one side, then on the other
+      straenge = i => {
+        const sg = rnd(i, k0 + 61) < 0.5 ? 1 : -1;
+        return [
+          [sg * (0.38 + 0.14 * rnd(i, k0 + 63)), 0.3 + 0.08 * rnd(i, k0 + 65)],
+          [-sg * (0.5 + 0.16 * rnd(i, k0 + 67)), 0.16 + 0.08 * rnd(i, k0 + 69)],
+        ];
+      },
       // a stone with a level top at zTop over its foot, rooted in the ground
       stein = (q, r, zTop, k, u) => {
         const sz = u.sz || 1;
@@ -94,10 +107,10 @@ export const GBHANGBACH = (() => {
       becken = [];
     // the ground it lies on: washed gravel, running out into the grass
     const bett = GBFORM.band(Q.L, b * 0.8, { natur: 1, k: k0, kappe: 0.6 }).P;
-    Z.boden('u_kies', bett, { q: 0.24, saum: 0.16, hoch: 0.028 });
+    Z.boden('u_kies', bett, { q: 0.24, saum: 0.16, hoch: 0.02 });
     for (let i = 0; i < n; i++) {
-      const s0 = i * lb,
-        s1 = s0 + lb,
+      const [s0, s1] = [an0[i], an0[i + 1]],
+        lb = s1 - s0, // its length
         A = Q.an(s0),
         E = Q.an(s1),
         fuss = [A.x, A.y],
@@ -136,18 +149,26 @@ export const GBHANGBACH = (() => {
         wl.push([q.x, q.y, ZW, weit(i, j / 7)]);
       }
       Z.teil('u_wasser', 'wasserband', [M.x, M.y, 0], W, { L: wl, fuss, becken: i });
-      // over the lip: dark and smooth, and where it falls it turns white. As far out as water runs that leaves a sill with half a metre a second
-      const bogen = [],
-        fall = [];
-      for (let j = 0; j <= 10; j++) {
-        const u = j / 10,
-          q = Q.an(s1 - 0.02 + 0.03 * Math.min(1, u * 4) + 0.14 * u),
-          p = [q.x, q.y, ZW + 0.003 - TIEF * Math.pow(u, 2.1), lippe * (1 - 0.16 * u) + 0.006 * Math.sin(u * 9 + k)];
-        if (j <= 2) bogen.push(p);
-        if (j >= 2) fall.push(p);
-      }
+      // over the lip: dark and smooth, and there it parts into strands, a strong one and a thin one, with the wet stone between them.
+      // As far out as water runs that leaves a sill with half a metre a second
+      const weg = (j, a) => {
+          const u = j / 10,
+            s = s1 - 0.02 + 0.03 * Math.min(1, u * 4) + 0.14 * u;
+          return [Q.neben(s, a), ZW + 0.003 - TIEF * Math.pow(u, 2.1), u];
+        },
+        bogen = [0, 1, 2].map(j => {
+          const [q, z, u] = weg(j, 0);
+          return [q.x, q.y, z, lippe * (1 - 0.16 * u)];
+        });
       Z.teil('u_wasser', 'wasserband', [E.x, E.y, 0], 0.2, { L: bogen, fuss, fall: i });
-      Z.teil('u_strahl', 'wasserband', [E.x, E.y, 0], 0.2, { L: fall, fuss, fall: i });
+      for (const [a, h] of straenge(i)) {
+        const fall = [];
+        for (let j = 2; j <= 10; j++) {
+          const [q, z, u] = weg(j, a * lippe);
+          fall.push([q.x, q.y, z, h * lippe * (1 - 0.2 * u) + 0.005 * Math.sin(u * 9 + k + a)]);
+        }
+        Z.teil('u_strahl', 'wasserband', [E.x, E.y, 0], 0.2, { L: fall, fuss, fall: i });
+      }
       // the sill: one flat stone right across, and a boulder at either end that holds it
       stein(Q.an(s1 - 0.1), 0.2, ZW - 0.008, k + 1, {
         fuss,
@@ -173,47 +194,35 @@ export const GBHANGBACH = (() => {
         }
       }
     }
-    // ---- white water: streaks in every fall, froth where it falls in, flakes that drift off and thin out
+    // ---- white water: streaks in every fall, and froth where it falls in (not on the pools: from close by, flakes that drift there are scraps of paper)
     for (let i = 0; i < n; i++) {
-      const s1 = (i + 1) * lb,
+      const s1 = an0[i + 1],
         E = Q.an(s1),
         k = k0 * 5 + i * 37,
         lippe = weit(i, 1),
         oben = [],
         unten = [],
-        V = Q.an(i * lb);
-      for (let j = 0; j < 4; j++) {
-        const q = Q.neben(s1 + 0.005, (j - 1.5) * lippe * 0.44);
-        oben.push([
-          q.x,
-          q.y,
-          ZW - 0.004,
-          q.w,
-          2.62 + 0.2 * rnd(j, k),
-          0.3 + 0.1 * rnd(j, k + 3),
-          lippe * 0.5,
-          'schaum',
-          1.04,
-        ]);
-      }
+        V = Q.an(an0[i]);
+      straenge(i).forEach(([a, h], j) => {
+        const q = Q.neben(s1 + 0.005, a * lippe);
+        oben.push([q.x, q.y, ZW - 0.004, q.w, 2.62 + 0.2 * rnd(j, k), 0.22 + 0.16 * rnd(j, k + 3), lippe * h * 0.95, 'schaum', 0.8]); // prettier-ignore
+      });
       Z.teil('u_gruen', 'karten', [E.x, E.y, 0], 0.3, { L: oben, fuss: [V.x, V.y] });
       const letzte = i === n - 1,
         z0 = letzte ? 0.02 : ZW + 0.006;
-      for (let j = 0; j < 8; j++) {
-        const nah = j < 6,
-          t = nah ? 0.13 * rnd(j, k + 7) : 0.17 + 0.16 * (j - 6) + 0.1 * rnd(j, k + 7),
-          q = Q.neben(s1 + 0.05 + t, (rnd(j, k + 11) - 0.5) * 1.5 * lippe),
-          l = nah ? 0.13 + 0.07 * rnd(j, k + 13) : 0.085 - 0.02 * (j - 6),
-          w = nah ? rnd(j, k + 17) * 6.28 : q.w + (rnd(j, k + 17) - 0.5) * 1.6;
-        if (letzte && !nah) continue;
-        unten.push([q.x - (Math.cos(w) * l) / 2, q.y - (Math.sin(w) * l) / 2, z0 + (j % 5) * 0.0015, w, PI / 2, l, l * 0.74, 'schaum', nah ? 1 : 0.55]); // prettier-ignore
+      for (let j = 0; j < 3; j++) {
+        const q = Q.neben(s1 + 0.05 + 0.08 * rnd(j, k + 7), ((j - 1) * 0.5 + 0.4 * (rnd(j, k + 11) - 0.5)) * lippe),
+          l = 0.085 + 0.045 * rnd(j, k + 13),
+          w = rnd(j, k + 17) * 6.28;
+        unten.push([q.x - (Math.cos(w) * l) / 2, q.y - (Math.sin(w) * l) / 2, z0 + j * 0.0015, w, PI / 2, l, l * 0.74, 'schaum', 1]); // prettier-ignore
       }
       Z.teil('u_gruen', 'karten', [E.x, E.y, 0], 0.4, { L: unten, fuss: [E.x, E.y] });
     }
     // ---- the gravel it lies in: pebbles at the water's edge, and stones at its foot that hide where the ground falls away
     const S = []; // what stands beside the water: [x, y, r]
     for (let i = 0; i < n; i++) {
-      const s0 = i * lb,
+      const s0 = an0[i],
+        lb = an0[i + 1] - s0,
         A = Q.an(s0),
         k = k0 * 7 + i * 53,
         am = [],
@@ -312,6 +321,7 @@ export const GBHANGBACH = (() => {
   }
   // ---------------------------------------------------------------- what is said of it ----------------------------------------------------------------
   const de = (v, n = 1) => v.toFixed(n).replace('.', ',');
+  const tausend = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.');
   // a line over the ground as water runs: from above to below, whichever way it was drawn (gg/gg_zeichnen.js)
   const bergab = (P, boden) => {
     const [a, z] = [P[0], P[P.length - 1]];
@@ -369,9 +379,27 @@ export const GBHANGBACH = (() => {
           `Auf der Packung steht die Menge ohne Höhe. In dieser Höhe müssen noch etwa ${Math.round(X.breit * 90) * 100} Liter in der Stunde ankommen, das zeigt die Kennlinie der Pumpe. Faustregel: 1,5 bis 2 Liter in der Minute für jeden Zentimeter Wasserbreite.`
         )
       );
-    if (steil > 0.5)
+    if (steil > 0.7)
       aus.push(sag('hint', 'bach-steil', `Bachlauf am Hang: Das Gelände fällt hier um ${Math.round(steil * 100)} cm je Meter.`, 'So steil halten flache Becken nicht. Den Lauf schräg über den Hang führen, oder das Wasser dort über eine Mauer fallen lassen.')); // prettier-ignore
     return aus;
+  }
+  // … and what it costs (gb_modus.js, which knows the sum of its list): once, and every year for the current. 214 days from April to October, ten hours each
+  const CENT = 37; // (households in Germany 2026 on average 37.3: bdew.de, Strompreisanalyse October 2026)
+  function kosten(it, B, material) {
+    const X = B.extra && B.extra.bach;
+    if (!X || !(material > 0)) return [];
+    const stufe = material < 1000 ? 50 : 100,
+      bau = Math.max(stufe, Math.round(material / stufe) * stufe),
+      strom = Math.round((((X.watt * 214 * 10) / 1000) * CENT) / 1000) * 10;
+    return [
+      {
+        id: it.id,
+        lvl: 'tipp',
+        k: 'bach-kosten',
+        text: `Bachlauf am Hang: Folie, Steine, Kies, Pumpe und Pflanzen kosten rund ${tausend(bau)} €, der Strom rund ${strom} € im Jahr.`,
+        grund: `Beides ist geschätzt, die Arbeit kommt dazu. Beim Strom gerechnet mit ${X.watt} Watt von April bis Oktober, zehn Stunden am Tag, und 37 Cent je Kilowattstunde (BDEW, Oktober 2026). Eine Zeitschaltuhr spart die Nacht, und im Winter kommt die Pumpe heraus.`,
+      },
+    ];
   }
   const form = (b = 1.2) => ({
     p: [
@@ -430,6 +458,6 @@ export const GBHANGBACH = (() => {
     klein: { [ID]: baue },
     ganz: {},
   };
-  return { ID, SORTEN, STEINE, NAME, PUMPEN, bahn, bergab, rat, gelaende };
+  return { ID, SORTEN, STEINE, NAME, PUMPEN, bahn, bergab, rat, gelaende, kosten };
 })();
 if (typeof window !== 'undefined') window.GBHANGBACH = GBHANGBACH;

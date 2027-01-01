@@ -52,6 +52,15 @@ test('on any slope its water stands level in every basin, above the ground, and 
   }
 });
 
+test('on level ground too one sees its water: it stands over the gravel it lies in', () => {
+  const B = bau(),
+    kies = B.parts.filter(p => p.m === 'u_kies' && p.u.P && p.u.hoch),
+    oben = Math.max(...kies.map(p => p.u.hoch));
+  assert.ok(kies.length, 'no bed of gravel');
+  for (const p of B.parts.filter(q => q.m === 'u_wasser' && q.u.becken != null))
+    for (const q of punkte(p, () => 0)) assert.ok(q.z > oben + 0.012, `basin ${p.u.becken}: its water at ${q.z}, the gravel at ${oben}`); // prettier-ignore
+});
+
 test('the water falls from each basin into the next, and nothing stands in the air', () => {
   const B = bau();
   for (const g of [0.03, 0.12, 0.26, 0.45]) {
@@ -70,6 +79,46 @@ test('the water falls from each basin into the next, and nothing stands in the a
       for (const q of P) assert.ok(Math.min(...P.filter(r => Math.hypot(r.x - q.x, r.y - q.y) < 0.05).map(r => r.z)) < boden(q.x) + 0.01, `slope ${g}: body ${p.u.kern} hangs in the air`); // prettier-ignore
     }
   }
+});
+
+test('it falls in strands between which one sees the wet stone, not as a sheet of white', () => {
+  const B = bau(),
+    lippen = new Map(B.parts.filter(p => p.m === 'u_wasser' && p.u.fall != null).map(p => [p.u.fall, p.u.L[0]]));
+  assert.ok(lippen.size >= 8);
+  const weiss = B.parts
+    .filter(p => p.m === 'u_gruen' && p.u.L && p.u.L.some(q => q.includes('schaum') && q[4] > 2))
+    .flatMap(p => p.u.L); // (hanging, not lying)
+  for (const [i, l] of lippen) {
+    const F = B.parts.filter(p => p.m === 'u_strahl' && p.u.fall === i),
+      breit = F.reduce((s, p) => s + p.u.L[p.u.L.length >> 1][3], 0) / l[3],
+      hell = weiss.filter(q => Math.hypot(q[0] - l[0], q[1] - l[1]) < 2 * l[3]).reduce((s, q) => s + q[6], 0) / (2 * l[3]); // prettier-ignore
+    assert.ok(F.length >= 2, `fall ${i}: one sheet`);
+    assert.ok(breit > 0.35 && breit < 0.75, `fall ${i}: water over ${Math.round(100 * breit)} % of the sill`);
+    assert.ok(hell > 0.15 && hell < 0.5, `fall ${i}: white over ${Math.round(100 * hell)} % of it`);
+  }
+});
+
+test('no two basins are alike: a long pool, then a hurried step', () => {
+  const L = bau().extra.bach.becken.map(([x, y], i, A) => (i ? Math.hypot(x - A[i - 1][0], y - A[i - 1][1]) : 0)).slice(1), // prettier-ignore
+    [kurz, lang] = [Math.min(...L), Math.max(...L)];
+  assert.ok(lang > 1.5 * kurz, `all between ${kurz.toFixed(2)} and ${lang.toFixed(2)} m`);
+  assert.ok(kurz > 0.3 && lang < 1.1, `${kurz.toFixed(2)} to ${lang.toFixed(2)} m`);
+});
+
+test('froth stays where the water falls in: no flakes drift about on the pools like scraps of paper', () => {
+  const B = bau(),
+    faelle = B.parts.filter(p => p.m === 'u_strahl' && p.u.fall != null),
+    karten = B.parts.filter(p => p.m === 'u_gruen' && p.u.L && p.u.L.some(q => q.includes('schaum')));
+  assert.ok(faelle.length >= 8 && karten.length >= 8);
+  let n = 0;
+  for (const p of karten)
+    for (const q of p.u.L.filter(q => q.includes('schaum'))) {
+      // (from the nearest end of a fall, the card's own size counted in)
+      const d = Math.min(...faelle.map(f => f.u.L.at(-1)).map(z => Math.hypot(z[0] - q[0], z[1] - q[1])));
+      assert.ok(d < 0.3, `a flake ${d.toFixed(2)} m from the next fall`);
+      n++;
+    }
+  assert.ok(n / faelle.length <= 9, `${(n / faelle.length).toFixed(1)} pieces of froth for each fall`);
 });
 
 test('a wider one is wider water, a longer one has more basins, and the stone is a choice', () => {
@@ -136,5 +185,22 @@ test('the adviser says how it is built, how high the pump has to lift it, and wh
   assert.match(hub.grund, /3700 Liter/);
   assert.deepEqual(sagt(x => 0.25 * x).map(w => [w.lvl, w.k]), [['hint', 'bach-bergauf']]); // prettier-ignore
   assert.deepEqual(sagt(x => (x < 0 ? -0.25 * x : 0.2 * x)).map(w => w.k), ['bach-bergauf']); // prettier-ignore
-  assert.deepEqual(sagt(x => -0.7 * x).map(w => w.k), ['bach-hub', 'bach-steil']); // prettier-ignore
+  // (the bank round a pond falls one metre in one and a half: that it can do)
+  assert.deepEqual(
+    sagt(x => -0.66 * x).map(w => w.k),
+    ['bach-hub']
+  );
+  assert.deepEqual(sagt(x => -0.8 * x).map(w => w.k), ['bach-hub', 'bach-steil']); // prettier-ignore
+});
+
+test('what it costs is said as an estimate: once to build it, and every year for the pump', () => {
+  const it = { id: 1, typ: ID, x: 0, y: 0, az: 90, o: { f: BAHN } },
+    [k, ...mehr] = GBHANGBACH.kosten(it, bau(), 1834);
+  assert.deepEqual(mehr, []);
+  assert.deepEqual([k.id, k.lvl, k.k], [1, 'tipp', 'bach-kosten']);
+  // 110 W, ten hours a day from April to October, 37 cents: 87 €
+  assert.match(k.text, /rund 1\.800 €.*rund 90 € im Jahr/);
+  assert.match(k.grund, /geschätzt/i);
+  assert.match(k.grund, /110 Watt.*37 Cent.*BDEW/);
+  assert.match(GBHANGBACH.kosten(it, bau({ f: { ...BAHN, b: 0.8 } }), 640)[0].text, /rund 650 €.*rund 50 € im Jahr/); // prettier-ignore
 });

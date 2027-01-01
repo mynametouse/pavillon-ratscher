@@ -558,7 +558,7 @@ export const GBAU = (() => {
     // what only the terrain knows: water lies level
     for (const it of ST.items) {
       // (planer-gutachten: a brook down the slope, drawn as a line: the height its pump lifts)
-      if (it.typ === GBHANGBACH.ID && KERN.ground) U.warns.push(...GBHANGBACH.gelaende(it, built(it), KERN.ground));
+      if (it.typ === GBHANGBACH.ID && KERN.ground) U.warns.push(...GBHANGBACH.gelaende(it, built(it), KERN.ground), ...GBHANGBACH.kosten(it, built(it), GBLISTE.summe(built(it)).alles)); // prettier-ignore
       // (garten-wasser V21f: every pond; a brook's pieces lie level too – it runs down in steps)
       const art = GBKAT.wasser(it.typ),
         inf = art ? GB3D.info(it.id) : null;

@@ -2270,7 +2270,7 @@ export const ENTPLAN = (() => {
         fremdes = R.weite(maske(k => L.bau[k] || L.wasser[k] || L.stamm[k] || (art[k] && art[k] !== See.nr && !OFFEN.includes(flaechen[art[k] - 1].art)))), // prettier-ignore
         festes = B.fest.map(Q => R.maske(Q)),
         vomDeck = R.weite(maske(k => festes.some(F => F[k]))),
-        gut = maske(k => L.innen[k] && L.dG[k] > rand && L.dH[k] > b / 2 + 0.9 && fremdes[k] > b / 2 + 0.15 && vomDeck[k] > 0.45), // prettier-ignore
+        gut = maske(k => L.innen[k] && (!L.vorn || L.gebiet[k] !== L.vorn) && L.dG[k] > rand && L.dH[k] > b / 2 + 0.9 && fremdes[k] > b / 2 + 0.15 && vomDeck[k] > 0.45), // prettier-ignore
         zelle = p => {
           const k = R.zelle(...R.lok(p[0], p[1]));
           return k >= 0 && gut[k] ? k : -1;
@@ -2279,23 +2279,43 @@ export const ENTPLAN = (() => {
         n = U.length,
         m = [U.reduce((s, p) => s + p[0] / n, 0), U.reduce((s, p) => s + p[1] / n, 0)],
         vorn = aufTerrasse([tm[0], tb.v1]),
-        // from a point uphill, step by step, as far as it is free and never runs down again: each(way, rise, seen)
+        vornW = R.welt(...vorn),
+        // how high the ground lies once the pond stands on its level step, in metres: a bank of one in one and a half round it (src/grund/entwuerfe/entw_hang.js). On the step itself nothing falls
+        luft = See.ecke ? 0.3 : 0.5,
+        [zSee, nSee] = R.maske(See.P).reduce(([z, j], drin, k) => (drin ? [z + hoch(R.welt(...R.ort(k))) / 100, j + 1] : [z, j]), [0, 0]), // prettier-ignore
+        eben = zSee / (nSee || 1),
+        hoehe = p => {
+          const d = Math.max(0, -GBFORM.abstand(See.P, p[0], p[1]) - luft) / 1.5;
+          return clamp(hoch(p) / 100, eben - d, eben + d);
+        },
+        // from a point uphill, step by step, as far as it is free and never runs down again: each(way, its height)
         hinauf = (von, r, bis, h, je) => {
           for (let d = 0.35; d <= bis + 1e-6; d += 0.35) {
             const p = [von[0] + r[0] * d, von[1] + r[1] * d],
               k = zelle(p);
             if (k < 0) return null;
-            const z = hoch(p) / 100;
-            h.z0 ??= z;
-            if (z < h.hoch - 0.06) return null;
+            const z = hoehe(p);
+            if (z < h.hoch - 0.06 || z > h.z + 0.3) return null; // (nor over a wall)
+            h.z = z;
             h.hoch = Math.max(h.hoch, z);
             h.n++;
+            if (z < eben + 0.05) h.flach += 0.35;
             if (sicht[k]) h.seh++;
-            if (je) je(d, p);
+            if (herz) h.herz += herz[k] / herzM;
+            if (je) je(d, z, h);
           }
           return h;
         },
-        RI = Array.from({ length: 24 }, (_, g) => [Math.cos((g * Math.PI) / 12), Math.sin((g * Math.PI) / 12)]);
+        RI = Array.from({ length: 24 }, (_, g) => [Math.cos((g * Math.PI) / 12), Math.sin((g * Math.PI) / 12)]),
+        // how deep in the open middle a place lies, 0 … 1: a lawn is one piece, and water runs along its edge, not through its heart
+        herz = raum.mitte ? R.weite(maske(k => art[k] !== raum.mitte.nr)) : null,
+        herzM = herz ? herz.reduce((a, b) => Math.max(a, b), 0.1) : 1,
+        // where one walks to from the terrace: the brook lies across as few of these as can be
+        gaenge = Object.values(raum).filter(f => f && f.m && /^(platz|kueche|hof|spiel)$/.test(f.art)).map(f => [f, R.welt(...f.m)]), // prettier-ignore
+        quert = (p, q, [f, z]) => {
+          const s = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+          return s(vornW, z, p) * s(vornW, z, q) < 0 && s(p, q, vornW) * s(p, q, z) < 0 ? (f === See ? 2 : 1) : 0;
+        };
       let best = null;
       for (const q of U) {
         // (two hands over the water, out over the shore, and there it may bend once)
@@ -2304,17 +2324,19 @@ export const ENTPLAN = (() => {
         for (let g = 0; g < 24; g++) {
           if ((q[0] - m[0]) * RI[g][0] + (q[1] - m[1]) * RI[g][1] < 0.3 * l0) continue;
           for (const l of [1.05, 2.1, 3.15]) {
-            const h = hinauf(u, RI[g], l, { hoch: -1e9, n: 0, seh: 0 });
+            const h = hinauf(u, RI[g], l, { z: eben, hoch: eben, n: 0, seh: 0, flach: 0, herz: 0 });
             if (!h) break;
             const knie = [u[0] + RI[g][0] * l, u[1] + RI[g][1] * l];
             for (let w = -6; w <= 6; w++) {
               const r = RI[(g + w + 24) % 24];
-              hinauf(knie, r, 9.5, { ...h }, (d, p) => {
-                const lang = l + d,
-                  fall = hoch(p) / 100 - h.z0;
-                if (lang < 3.5 || fall < Math.max(0.5, 0.07 * lang) || fall > 0.45 * lang) return;
+              hinauf(knie, r, 11, { ...h }, (d, z, q) => {
+                const p = [knie[0] + r[0] * d, knie[1] + r[1] * d],
+                  lang = l + d,
+                  frei = lang - q.flach,
+                  fall = z - eben;
+                if (frei < 3.6 || fall < Math.max(0.55, 0.07 * frei)) return;
                 const mitte = R.lok(knie[0] + (r[0] * d) / 2, knie[1] + (r[1] * d) / 2),
-                  wert = 0.4 * Math.min(1, lang / 8) + 0.3 * (sicht[R.zelle(...mitte)] ? 1 : 0) + 0.2 * glocke(weit(mitte, vorn), 5, 7) + 0.1 * Math.min(1, fall / 1.5) - 0.02 * Math.abs(w); // prettier-ignore
+                  wert = 0.3 * Math.min(1, frei / 7) + 0.25 * (q.seh / q.n) + 0.2 * glocke(weit(mitte, vorn), 5, 7) + 0.25 * Math.min(1, fall / 1.6) - 0.35 * (q.herz / q.n) - 0.03 * q.flach - 0.02 * Math.abs(w) - 0.12 * gaenge.reduce((s, z) => s + Math.max(quert(u, knie, z), quert(knie, p, z)), 0); // prettier-ignore
                 if (!best || wert > best.wert) best = { wert, u, knie, r, d };
               });
             }
@@ -2324,11 +2346,17 @@ export const ENTPLAN = (() => {
       if (!best) return null;
       // it winds as far as there is room; never a straight ditch where it need not be one
       const quer = [-best.r[1], best.r[0]],
-        bei = (t, a) => [0, 1].map(i => r2(best.knie[i] + best.r[i] * best.d * (1 - t) + quer[i] * a));
-      for (const a of best.d > 2.5 ? [0.7, -0.7, 0.5, -0.5, 0.3, -0.3, 0.15, -0.15, 0] : [0]) {
-        const LW = [bei(0, 0), ...(best.d > 2.5 ? [bei(0.36, a), bei(0.72, -0.6 * a)] : []), best.knie.map(r2), best.u.map(r2)], // prettier-ignore
+        bei = (t, a) => [0, 1].map(i => r2(best.knie[i] + best.r[i] * best.d * (1 - t) + quer[i] * a)),
+        // a bend every three and a half metres, now to one side, now to the other, the wider ones further up
+        nB = best.d > 2.5 ? Math.max(2, Math.round(best.d / 3.5)) : 0,
+        BG = Array.from({ length: nB }, (_, i) => [(i + 1.08 - 0.16 * (i % 2)) / (nB + 1), (i % 2 ? -0.75 : 1) * (1 - 0.1 * i)]), // prettier-ignore
+        unten = weit(best.knie, best.u) + 0.1;
+      for (const a of nB ? [0.7, -0.7, 0.5, -0.5, 0.3, -0.3, 0.15, -0.15, 0] : [0]) {
+        const LW = [bei(0, 0), ...BG.map(([t, v]) => bei(t, v * a)), best.knie.map(r2), best.u.map(r2)],
           dicht = GBFORM.kurve(LW, false, 0.25);
-        if (a && !dicht.every(p => zelle(p) >= 0)) continue;
+        let tief = Infinity; // (so far down it has come: from there it may not climb by more than a hand)
+        // (only what winds: the last piece, over the shore, is the straight one that was found free)
+        if (a && !dicht.every(p => weit(p, best.u) < unten || (zelle(p) >= 0 && hoehe(p) < tief + 0.08 && (tief = Math.min(tief, hoehe(p))) < 1e9))) continue; // prettier-ignore
         const f = {
             id: 'bach',
             art: 'bach',
@@ -2337,10 +2365,11 @@ export const ENTPLAN = (() => {
             dicht,
             b,
             drueber: true,
+            stein: K.id === 'japanisch' ? 'grau' : 'kalk', // (that of the garden's other rocks)
             grund: T('Oben kommt das Wasser zwischen Steinen heraus und fällt von Becken zu Becken in den Teich.'),
           },
           // (half a metre of grass stays on both sides: a bed beside it would hide it from whoever sits)
-          Z = R.linie(dicht, b + 1.2);
+          Z = R.linie(dicht, b + 1 + R.q);
         for (let k = 0; k < R.n; k++) if (Z[k] && (!L.innen[k] || L.bau[k])) Z[k] = 0;
         for (let k = 0; k < R.n; k++) if (Z[k] && art[k] && !OFFEN.includes(flaechen[art[k] - 1].art)) Z[k] = 0;
         return (raum.bach = nimm(f, Z));
@@ -2637,6 +2666,8 @@ export const ENTPLAN = (() => {
     inseln();
     fuelle();
     yield;
+    // (water runs where the slope wants it, and a way can go round: so the brook comes first)
+    bach();
     // ways: first the one people walk every day, then the others; they branch off what is there
     const schmaler = t.garten < 160;
     if (raum.hof) hofVorn(raum.hof);
@@ -2676,8 +2707,6 @@ export const ENTPLAN = (() => {
       }
     }
     for (const f of flaechen.filter(x => /^fuell/.test(x.id))) if (f.m2 > 30) fuehre(f, 'tritt', 0.7, 'Pfad');
-    // (down to the pond where there is one, before the rest of the slope is planted)
-    bach();
     // (across what the ways have left of a slope)
     baender();
     // the parts of a large plot get what they are there for (entwurf_ausbau.js)
