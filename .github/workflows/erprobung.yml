@@ -25,19 +25,32 @@ jobs:
     name: Schnellprüfung und Einheitentests
     if: startsWith(github.ref, 'refs/heads/erprobung/')
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
+    # (they lay hundreds of gardens by now: two machines share them, as in planer.yml)
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: ['1/2', '2/2']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Bauen, Lint, Format, Abhängigkeiten, Typen
+        if: startsWith(matrix.teil, '1/')
         run: UNIT=0 bash tools/check.sh
-      - name: Einheitentests des Planers
-        run: node --no-warnings --test viz3/test/unit/planer_*.test.mjs
       # the service in Cloudflare's own machine room (workerd), not only in our stand-in for it
       - name: Der Dienst in Cloudflares Laufzeit
+        if: startsWith(matrix.teil, '1/')
         run: bash tools/erprobung/laufzeit.sh
+      - name: Werkzeuge und Seite
+        if: ${{ !startsWith(matrix.teil, '1/') }}
+        run: |
+          npm ci --prefix viz3 --no-audit --no-fund --silent
+          npm ci --prefix tools/check --no-audit --no-fund --silent
+          python3 viz3/build.py --fast
+      - name: Einheitentests des Planers
+        run: node --no-warnings --test --test-concurrency="$(nproc)" --test-shard="${{ matrix.teil }}" viz3/test/unit/planer_*.test.mjs
 
   gang:
     name: ${{ matrix.teil }} in ${{ matrix.welcher }}
@@ -78,6 +91,7 @@ jobs:
       - name: Browser-Tests
         env:
           BROWSER: ${{ matrix.welcher }}
+          STILLE: 9
         run: |
           set +e +o pipefail
           xvfb-run -a python viz3/test/run.py --serve ${{ startsWith(matrix.teil, 'konto:') && format('planer_{0}', matrix.teil) || format('planer_erprobung:{0}', matrix.teil) }} 2>&1 | tee "$RUNNER_TEMP/lauf.txt"; s=${PIPESTATUS[0]}
@@ -106,6 +120,8 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.R2_ACCOUNT_ID }}
       WRANGLER_SEND_METRICS: 'false'
+      # (only the test site gets it: tools/erprobung/cloudflare.sh)
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

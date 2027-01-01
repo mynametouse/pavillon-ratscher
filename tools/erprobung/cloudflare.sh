@@ -35,6 +35,10 @@ A=$(adresse)
 if [ -z "$A" ]; then $W pages project create "$N" --production-branch main --compatibility-date 2026-12-01 > /dev/null; A=$(adresse); fi
 [ -n "$A" ] || { echo "::error title=Cloudflare::Das Projekt $N lässt sich nicht anlegen"; exit 1; }
 ADRESSE="https://$A" DB_ID="$DB_ID" KONTEN_ID="$KONTEN_ID" python3 viz3/planer/erprobung/bauen.py "$P"
+# the key for exact copies of things out of pictures (erprobung/dienst/nachbau.js): Falko lays it down as a secret of this repository, it goes to the test site only and nobody can read it there
+if [ "$SEITE" = test ] && [ -n "${ANTHROPIC_API_KEY:-}" ]; then
+  printf '%s' "$ANTHROPIC_API_KEY" | tr -d '[:space:]' | $W pages secret put ANTHROPIC_API_KEY --project-name "$N" > /dev/null && echo "::notice title=Nachbau::Der Schlüssel für Claude liegt bei der Testseite." || echo "::warning title=Nachbau::Der Schlüssel für Claude ließ sich nicht ablegen."
+elif [ "$SEITE" = test ]; then echo "::warning title=Nachbau::Das Secret ANTHROPIC_API_KEY fehlt, „Genau nachbauen“ bleibt zu."; fi
 (cd "$P" && $W pages deploy --project-name "$N" --branch main --commit-dirty=true | tail -3)
 # does it answer, with its databases?
 for i in $(seq 1 24); do

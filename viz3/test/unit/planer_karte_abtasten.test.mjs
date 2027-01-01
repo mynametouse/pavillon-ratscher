@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ABTAST } from '../../src/grund/karte/abtasten.js';
+import { GBFORM } from '../../src/gbau/gb_form.js';
 
 const B = 700,
   H = 560,
@@ -130,4 +131,61 @@ test('an arc stays an arc', () => {
     r = ABTAST.parzelle(karte([[P, GARTEN]]), B, H, [350, 250]);
   assert.ok(Math.abs(inhalt(P) - inhalt(r.ring)) / umfang(P) < 0.6);
   assert.ok(r.ring.length >= 10 && r.ring.length <= 20, String(r.ring.length));
+});
+
+test('a jog of a few decimetres never makes the border cross itself', () => {
+  // (made up; each of them did, and the way on stayed shut: „Die roten Seiten kreuzen sich“)
+  for (const P of [
+    [
+      [371, 250],
+      [274, 321],
+      [153, 345],
+      [78, 271],
+      [113, 124],
+      [126, 126],
+      [213, 41],
+      [312, 118],
+    ],
+    [
+      [348, 241],
+      [325, 337],
+      [227, 360],
+      [232, 348],
+      [132, 364],
+      [59, 255],
+      [32, 153],
+      [69, 107],
+      [196, 94],
+      [261, 102],
+      [315, 159],
+    ],
+    [
+      [318, 249],
+      [271, 330],
+      [156, 372],
+      [71, 322],
+      [36, 149],
+      [141, 116],
+      [248, 88],
+      [329, 143],
+      [345, 131],
+    ],
+    [
+      [365, 227],
+      [298, 279],
+      [293, 271],
+      [245, 319],
+      [128, 320],
+      [102, 280],
+      [26, 188],
+      [101, 108],
+      [218, 32],
+      [270, 116],
+      [371, 128],
+    ],
+  ]) {
+    const r = ABTAST.parzelle(karte([[P, GARTEN]]), B, H, [210, 210]);
+    assert.ok(r.ring && !GBFORM.kreuzt(r.ring), JSON.stringify(r.ring?.map(p => p.map(Math.round))));
+    assert.ok(Math.abs(inhalt(P) - inhalt(r.ring)) / umfang(P) < 0.6, `${inhalt(r.ring)} statt ${inhalt(P)}`);
+  }
 });

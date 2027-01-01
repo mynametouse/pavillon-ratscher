@@ -1,0 +1,3 @@
+# werk-v70c: the same program as abc2f62e7, whose whole list (viz3/extra/werk-v70b) was green but for one limit that lay too close to what it measures: this check again, and the first look
+smoke
+natur_flaechen:teich

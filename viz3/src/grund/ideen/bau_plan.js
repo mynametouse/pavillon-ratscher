@@ -297,6 +297,32 @@ export const BAUPLAN = (() => {
     if (p.seen === false) q.seen = false;
     return q;
   }
+  // A bar's two measures are „level, across it“ and „the other way“. Whoever writes down the brace of a door, the boards along a gable or a trellis thinks as with a post: how broad it looks, how
+  // deep it goes. Then it stood on edge and stuck out of the door as a thin line: in 4 of 19 plans after real photographs (1.1.2027), and in seven of our own patterns. So a board that leans
+  // within a wall lies with its broad side in that wall, unless its like lie close beside it (a roof, the back of a chair) or it is as broad as a ramp
+  function breitseite(L) {
+    const S = L.filter(q => q.is === 'bar' && !q.round).map(q => ({ q, d: q.to.map((v, i) => v - q.from[i]) }));
+    for (const { q, d } of S) {
+      const [a, b] = q.thick,
+        l = hypot(...d),
+        steil = abs(d[1]) / l,
+        quer = [2, 0].find(i => abs(d[i]) < 0.02 * l),
+        nah = 3.5 * a;
+      if (a < 1.3 * b || a > min(0.13, 0.22 * l) || quer === undefined || steil < 0.1 || steil > (quer ? 0.97 : 0.85)) continue; // prettier-ignore
+      if (q.rot && (q.rot[0] || q.rot[2])) continue;
+      const reihe = (q.repeat || []).some(r => !r.step || (abs(r.step[quer]) > 1e-4 && abs(r.step[quer]) < nah)),
+        zwilling = (q.mirror || '').includes('xyz'[quer]) && 2 * abs(q.from[quer]) < nah,
+        daneben = S.some(p => p.q !== q && abs(p.q.from[quer] - q.from[quer]) > 1e-4 && abs(p.q.from[quer] - q.from[quer]) < nah && [0, 1, 2].every(i => abs(p.d[i] - d[i]) < 0.05 * l && (i === quer || abs(p.q.from[i] - q.from[i]) < 0.05 * l))); // prettier-ignore
+      if (reihe || zwilling || daneben) continue;
+      q.thick = [b, a];
+      if (q.end) q.end = [q.end[1], q.end[0]];
+    }
+    return L;
+  }
+  const preis = p => {
+    const [a, b] = Array.isArray(p) && p.length === 2 ? p.map(v => zahl(v)) : [0, 0];
+    return a >= 1 && b >= a && b <= 5e5 && b / a <= 12 ? [a, b] : null;
+  };
   function lies(x) {
     const o = typeof x === 'string' ? aus(x) : x;
     if (!o || typeof o !== 'object') return { fehler: 'kein JSON' };
@@ -307,14 +333,16 @@ export const BAUPLAN = (() => {
     for (const [k, m] of Object.entries(roh.mats || roh.materials || {})) mats[k] = stoff(m, k);
     // groups that use groups: each only what stands before it
     const groups = {};
-    for (const [k, L] of Object.entries(roh.groups || {})) groups[k] = (Array.isArray(L) ? L : (L && L.parts) || []).slice(0, ENDE.teile).map(p => teil(p, mats, groups, H)).filter(Boolean); // prettier-ignore
-    const parts = roh.parts.slice(0, ENDE.teile).map(p => teil(p, mats, groups, H)).filter(Boolean); // prettier-ignore
+    for (const [k, L] of Object.entries(roh.groups || {})) groups[k] = breitseite((Array.isArray(L) ? L : (L && L.parts) || []).slice(0, ENDE.teile).map(p => teil(p, mats, groups, H)).filter(Boolean)); // prettier-ignore
+    const parts = breitseite(roh.parts.slice(0, ENDE.teile).map(p => teil(p, mats, groups, H)).filter(Boolean)); // prettier-ignore
     if (!parts.length) return { fehler: 'keine Teile' };
     const view = roh.view && typeof roh.view === 'object' ? roh.view : {},
       // (so much broader, higher, deeper than its parts say: bau_passt.js has laid it over the photograph)
       // (and what is at this height comes to that one, all of it as high as before: the seat, the eaves)
       bend = Array.isArray(roh.bend) && roh.bend.length === 2 && roh.bend.map(v => grenze(zahl(v), 0, ENDE.weite)),
       fit = Array.isArray(roh.fit) && roh.fit.length === 3 && roh.fit.map(v => grenze(zahl(v, 1), 0.5, 2)),
+      // (and what is turned is so many times as broad at this height: its belly, its rim, out of the photograph)
+      form = Array.isArray(roh.form) && roh.form.length > 1 && roh.form.length <= 64 && roh.form.every(p => Array.isArray(p) && p.length === 2 && p.every(v => typeof v === 'number' && v === v)) && roh.form.map(([y, f]) => [grenze(y, -1, ENDE.weite), grenze(f, 0.3, 3)]).sort((a, b) => a[0] - b[0]), // prettier-ignore
       plan = {
         v: 1,
         name: String(roh.name || '').slice(0, 60),
@@ -322,6 +350,8 @@ export const BAUPLAN = (() => {
         size: masse(roh.size) || null,
         view: { turn: grenze(zahl(view.turn), -180, 180), tilt: grenze(zahl(view.tilt, 10), -30, 89) },
         guess: String(roh.guess || '').slice(0, 300),
+        // (what such a thing costs, as whoever wrote the plan knows it: [from, to] in euro; id_preis.js)
+        ...(preis(roh.price) ? { price: preis(roh.price) } : {}),
         // (what was cut out of the photograph is only a part of it: bau_passt.js must not press the whole thing into that)
         ...(roh.cut === 'part' ? { cut: 'part' } : {}),
         mats,
@@ -329,6 +359,7 @@ export const BAUPLAN = (() => {
         parts,
         ...(fit && fit.some(v => abs(v - 1) > 1e-3) ? { fit } : {}),
         ...(bend && bend[0] > 0.01 && bend[1] > 0.01 && abs(bend[0] - bend[1]) > 1e-3 ? { bend } : {}),
+        ...(form ? { form } : {}),
       };
     return { plan, hinweise: [...H] };
   }

@@ -825,6 +825,8 @@ export const BAUFORM = (() => {
       const innen = { shrub: 0.94, flower: 0.86, herb: 0.66 }[kind] || 0,
         Z = min(n(innen ? 600 : 900), max(n(36), round((flaechen / (gross * gross)) * (innen ? 1.25 : 1.9) * fein)));
       if (innen) N.kern = kern(R, h, innen, gross, c, rnd);
+      // (where it is in bloom: every so many leaves, from how high up. All over a flower, a shrub and a climber, at the top of a herb)
+      const [je, ab] = { flower: [4, -0.1], shrub: [5, -0.7], vine: [6, -1], herb: [3, 0.1] }[kind] || [5, -0.7];
       for (let i = 0; i < Z; i++) {
         const t = (i + 0.5) / Z,
           a = i * 2.39996 + rnd(-0.2, 0.2),
@@ -840,18 +842,23 @@ export const BAUFORM = (() => {
           aus = eins([r[0] / max(R[0], 0.05), (y * 1.2 + 0.35) / max(h / 2, 0.05), r[2] / max(R[1], 0.05)]),
           seit = eins(kreuz(aus, [rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)])),
           g = rnd(0.72, 1.18) * (1 - tiefe * 1.6) * (0.72 + 0.28 * ((y + 1) / 2));
-        if (b && kind === 'flower' && y > -0.1 && i % 4 === 0) bluete(N, dazu(p, aus, gross * 0.35), gross * 0.55, b, rnd);
+        if (b && y > ab && i % je === 0) {
+          // (the leaves of a climber fill the whole of its place, its blossoms sit where the light is: outside)
+          const s = flach ? 1 / max(0.05, abs(r[0]), abs(r[2])) : 1;
+          bluete(N, dazu([p[0] * s, p[1], p[2] * s], aus, gross * 0.35), gross * 0.55, b, rnd, kind === 'flower' ? null : aus); // prettier-ignore
+        }
         else blatt(N, p, dazu(seit, aus, 0.45), aus, gross * rnd(0.8, 1.25), gross * rnd(0.5, 0.72), 0.12, hell(0.62 * g), hell(1.12 * g), 2, 0.8); // prettier-ignore
       }
-      if (b && kind !== 'flower') for (let i = 0; i < n(9); i++) bluete(N, [rnd(-0.8, 0.8) * R[0], h * rnd(0.55, 1), rnd(-0.2, 0.95) * R[1]], gross * 0.45, b, rnd); // prettier-ignore
     }
     return N;
   }
-  function bluete(N, p, r, c, rnd) {
+  // (a flower in a bed looks up, one on the side of a shrub looks away from it: aus)
+  function bluete(N, p, r, c, rnd, aus = null) {
     const n = 6,
       a0 = rnd(0, 6),
       k = rnd(0.85, 1.12),
-      hoch = eins([rnd(-0.3, 0.3), 1, rnd(-0.1, 0.5)]);
+      oben = [rnd(-0.3, 0.3), 1, rnd(-0.1, 0.5)],
+      hoch = eins(aus ? dazu(aus, oben, 0.45) : oben);
     for (let i = 0; i < n; i++) {
       const a = a0 + (2 * PI * i) / n,
         v = eins(dazu(dazu([sin(a), 0, cos(a)], hoch, -skal([sin(a), 0, cos(a)], hoch)), hoch, 0.35));
@@ -1010,8 +1017,30 @@ export const BAUFORM = (() => {
         for (let e = 0; e < 3; e++) t.nor[i + e] = n[e];
       }
   }
+  // broader here and narrower there than its turned parts say (plan.form: [[height, times], …], read off a photograph: bau_profil.js)
+  function geschwellt(S, F) {
+    const an = y => {
+        const i = F.findIndex(p => p[0] >= y);
+        if (i < 1) return F[i ? F.length - 1 : 0][1];
+        const [a, b] = [F[i - 1], F[i]];
+        return a[1] + ((b[1] - a[1]) * (y - a[0])) / (b[0] - a[0] || 1);
+      },
+      // (a belly needs points on the way)
+      dicht = P =>
+        P.flatMap((p, i) => {
+          if (!i) return [p];
+          const a = P[i - 1],
+            n = max(1, ceil(hypot(p[0] - a[0], p[1] - a[1]) / 0.015));
+          return Array.from({ length: n }, (_, k) => [0, 1].map(e => a[e] + ((p[e] - a[e]) * (k + 1)) / n));
+        });
+    return S.map(s => {
+      const [xx, , , , yy, , , , zz, tx, ty, tz] = s.M;
+      if (s.is !== 'lathe' || s.q.sides || hypot(tx, tz) > 0.02 || min(xx, yy, zz) < 0.999) return s;
+      return { ...s, q: { ...s.q, profile: dicht(s.q.profile).map(([r, y]) => [r * an(y + ty), y]) } };
+    });
+  }
   function baue(plan, { ziel = 42000, schatten = true } = {}) {
-    const S = BAUPLAN.stuecke(plan);
+    const S = plan.form ? geschwellt(BAUPLAN.stuecke(plan), plan.form) : BAUPLAN.stuecke(plan);
     let E = null;
     for (let stufe = 0; stufe < 4; stufe++) if ((E = einmal(plan, S, stufe)).n <= ziel) break;
     const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity],

@@ -106,6 +106,8 @@ export const ENTPFLANZ = (() => {
     while (L.length < n) L.push(['apfel-remo', geht(['zwetsche-stanley']) ? 'zwetsche-stanley' : 'apfel-remo', 'apfel-rewena'][L.length % 3]); // prettier-ignore
     return L.map(id => OBST.get(id));
   }
+  // what the ground under shrubs is planted with: for the shade, for the sun, for the sun in chippings (gbau/gb_pflanzung.js)
+  const DECKE = ['teppich', 'polster', 'kiesbeet'];
   // the colours a planting has from above in June, for the drawing only
   const TON = {
     stauden: ['#5f8f4f', '#7fae5c', '#c65f86', '#e9b44c', '#f2ede0', '#7a63a8'],
@@ -1375,14 +1377,81 @@ export const ENTPFLANZ = (() => {
       }
     }
     // … and what lies under and before the shrubs, in few large pieces: high grass, mown once a year, or bark
+    // (in a garden of the planner no bark lies open: it is planted where one sits beside it or walks past, with what suits the garden, and grass grows farther off)
     D.grund = [];
     {
-      const grund = K.grund || (weich ? 'saum' : 'mulch');
-      const X = maske(k => klasse[k] === 2 || klasse[k] > 3);
-      for (const U of R.umriss(X, { tol: 1.05 * R.q, kanten, kreise, ecke: 32 })) {
-        const m2 = GBFORM.inhalt(U.P) - (U.loecher || []).reduce((a, Q) => a + GBFORM.inhalt(Q), 0);
-        if (m2 > 0.7 && U.P.length > 2) D.grund.push({ art: grund, P: U.P, loecher: U.loecher, m2: r2(m2), nr: 400 + D.grund.length, name: grund === 'saum' ? 'Hohes Gras' : 'Rindenmulch' }); // prettier-ignore
+      const grund = K.grund || (weich ? 'saum' : 'mulch'),
+        dicht = grund === 'mulch' && (L.site.formen || L.site.ring) && K.unter,
+        NAME = { saum: 'Hohes Gras', mulch: 'Rindenmulch', teppich: 'Bodendecker', polster: 'Bodendecker', kiesbeet: 'Kiesbeet' }, // prettier-ignore
+        ins = (was, X) => {
+          for (const U of R.umriss(X, { tol: 1.05 * R.q, kanten, kreise, ecke: 32 })) {
+            const m2 = GBFORM.inhalt(U.P) - (U.loecher || []).reduce((a, Q) => a + GBFORM.inhalt(Q), 0);
+            if (m2 > 0.7 && U.P.length > 2) D.grund.push({ art: was, P: U.P, loecher: U.loecher, m2: r2(m2), nr: 400 + D.grund.length, name: NAME[was] }); // prettier-ignore
+          }
+        },
+        X = maske(k => klasse[k] === 2 || klasse[k] > 3);
+      if (dicht) {
+        const N = nahbei(X),
+          U = decke(N);
+        DECKE.forEach((was, i) =>
+          ins(
+            was,
+            maske(k => N[k] && U[k] === i)
+          )
+        );
+        ins(
+          'saum',
+          maske(k => X[k] && !N[k])
+        );
+      } else ins(grund, X);
+    }
+    // what closes the ground there: in the shade other kinds than in the sun, and chippings only where they stay lying (up to one in five). One kind for every few steps, little pieces go along
+    // with the larger one beside them
+    function decke(N) {
+      const U = new Uint8Array(R.n),
+        hell = maske(k => N[k] && klasse[k] === 2),
+        zu = seeds(hell, R.teile(hell), 7),
+        H = [];
+      for (let k = 0; k < R.n; k++) {
+        if (!N[k]) continue;
+        U[k] = 0;
+        if (zu[k] < 0) continue;
+        const h = H[zu[k]] || (H[zu[k]] = { n: 0, s: 0 });
+        h.n++;
+        h.s += L.relief ? L.relief.steil[k] : 0;
       }
+      for (let k = 0; k < R.n; k++) if (N[k] && zu[k] >= 0) U[k] = K.unter === 'kiesbeet' && H[zu[k]].s / H[zu[k]].n <= 0.2 ? 2 : 1; // prettier-ignore
+      for (const i of [0, 1, 2]) {
+        const T = R.teile(maske(k => N[k] && U[k] === i)),
+          neben = T.m2.map(() => [0, 0, 0]);
+        for (let k = 0; k < R.n; k++)
+          if (T.nr[k] >= 0) for (const j of [k - 1, k + 1, k - R.nu, k + R.nu]) if (N[j] && U[j] !== i) neben[T.nr[k]][U[j]]++; // prettier-ignore
+        for (let k = 0; k < R.n; k++) {
+          const B = T.nr[k] >= 0 && T.m2[T.nr[k]] < 4 ? neben[T.nr[k]] : null,
+            b = B ? B.indexOf(Math.max(...B)) : -1;
+          if (b >= 0 && B[b]) U[k] = b;
+        }
+      }
+      return U;
+    }
+    // the part of it beside which one sits or walks. What is left over in little pieces goes to the larger one beside it
+    function nahbei(X) {
+      const ist = re => maske(k => art[k] && re.test(flaechen[art[k] - 1].art)),
+        sitz = R.weite(ist(/^(terrasse|platz)$/)),
+        lauf = R.weite(ist(/^(weg|bestand|hof|kueche|spiel)$/)),
+        N = maske(k => X[k] && (sitz[k] <= 4 || lauf[k] <= 1.7));
+      for (const [an, m2] of [
+        [1, 3],
+        [0, 7],
+      ]) {
+        // prettier-ignore
+        const T = R.teile(maske(k => X[k] && !!N[k] === !!an)),
+          neben = new Uint8Array(T.m2.length);
+        for (let k = 0; k < R.n; k++)
+          if (T.nr[k] >= 0 && [k - 1, k + 1, k - R.nu, k + R.nu].some(i => X[i] && !!N[i] !== !!an)) neben[T.nr[k]] = 1;
+        for (let k = 0; k < R.n; k++) if (T.nr[k] >= 0 && T.m2[T.nr[k]] < m2 && neben[T.nr[k]]) N[k] = an ? 0 : 1;
+      }
+      return N;
     }
     // the outline of a bed lies on the straight edges beside it. (A narrow one between two of them may be drawn to the wrong one and shrink to a thread: then it reaches less far for them)
     function umrisse(X, m2) {

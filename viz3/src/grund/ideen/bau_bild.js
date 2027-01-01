@@ -190,7 +190,8 @@ export const BAUBILD = (() => {
     lack(m) {
       const tile = [0.6, 1.2],
         c = lin(m.color),
-        alt = m.worn ?? 0.15,
+        // (paint of which nothing is said is whole: a garden house in dark grey boards had brown spots all over, 1.1.2027)
+        alt = m.worn ?? 0,
         d = lin(m.color2 || '8d8272'),
         A = wolke(tile, 0.006, 2, 121, [1, 60]),
         F = wolke(tile, 0.045, 5, 127, [0.55, 3.2]),

@@ -2,7 +2,7 @@
  "v": 1,
  "name": "Breiter Holzsessel",
  "kind": "holzsessel",
- "kinds": {"holzsessel": 1, "bank": 0.2, "liege": 0.15},
+ "kinds": {"holzsessel": 1, "bank": 0.2, "liege": 0.15}, "behind": true,
  "turns": 0,
  "vary": {"back": ["round", "straight"], "cushion": ["no", "yes"]},
  "knots": {"y": [0.37, 0.3, 0.45]},

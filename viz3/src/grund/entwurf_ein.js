@@ -355,7 +355,10 @@ export const ENTEIN = (() => {
     begonnen = true;
     do await LADETAKT.warte(etwa() ? 1500 : 60);
     while (!window.PAV_LOADED);
-    if (!GPLAN.ready && !etwa()) await Promise.resolve(GPLAN.loadData()).catch(() => 0);
+    if (!GPLAN.ready && !etwa()) {
+      if (!zu()) GBENTWURF.ruf(); // (on a slow machine it took six seconds to start, once the plants were there)
+      await Promise.resolve(GPLAN.loadData()).catch(() => 0);
+    }
     begonnen = vor(true) || S.laeuft;
   }
   // (what a garden costs and what it asks for: one line, with its room from the start, or the cards below would move once the price is there. Without a photo the plan is all there is to

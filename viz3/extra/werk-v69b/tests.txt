@@ -11,4 +11,4 @@ natur_hirnholz
 natur_tierchen:garten
 v25_haerte:heil+speichern+wechsel
 v25_haerte:nachbau=bestand
-v25_haerte:nachbau=zufall
+# (v25_haerte:nachbau=zufall stays with the night list, branch „nacht“: three random players, 18,000 acts, a few finds that are the stand-in page's own)

@@ -24,7 +24,9 @@ export const ENTGUETE = (() => {
     // (a field in rows is hoed, not weeded by hand)
     ACKER = je('gemuese') * 0.5,
     // what closes the ground weeds itself half
-    DICHT = /^(graeser|praerie|schatten)$/;
+    DICHT = /^(graeser|praerie|schatten)$/,
+    // … and under the shrubs, planted in large groups, it is as good as closed from its third summer on (pflege/pf_werte.js DICHT)
+    DECKE = { teppich: 0.4, polster: 0.4, kiesbeet: 0.5 };
   // what to say when a wish finds no place
   const FEHLT = {
     obst: 'Obst braucht Sonne: Für einen Baum oder Beeren ist hier kein Platz, der genug davon hat.',
@@ -275,6 +277,7 @@ export const ENTGUETE = (() => {
     if (D.beete && D.beete.length) {
       // (a bed that is an area of the design has been counted with them)
       for (const b of D.beete) if (!b.flaeche) h += b.m2 * (b.acker ? ACKER : b.pflanzung === 'gemuese' ? STUNDEN.kueche : STUNDEN[b.art] * (DICHT.test(b.pflanzung) && b.art === 'beet' ? 0.55 : 1)); // prettier-ignore
+      for (const g of D.grund || []) h += g.m2 * STUNDEN.beet * (DECKE[g.art] || 0);
       for (const c of D.hecken || []) h += laenge(c.dicht || c.L) * (c.b || 0.8) * je(c.art === 'schnitt' || c.art === 'buchs' ? 'hecke' : 'wildhecke'); // prettier-ignore
       // (a fruit tree: pruned once a year)
       h += (D.baeume || []).filter(b => b.wozu === 'obst').length * 0.7;

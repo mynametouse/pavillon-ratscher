@@ -22,8 +22,8 @@
   ]
  },
  "parts": [
-  {"is": "box", "at": [0, 0.735, -0.377], "size": [1.8, 0.03, 0.1465], "mat": "platte", "round": 0.004, "repeat": {"n": 6, "step": [0, 0, 0.1508]}, "if": "boards=long"},
-  {"is": "box", "at": [-0.8255, 0.735, 0], "size": [0.1465, 0.03, 0.9], "mat": "platte", "round": 0.004, "repeat": {"n": 12, "step": [0.1501, 0, 0]}, "if": "boards=cross"},
+  {"is": "box", "at": [0, 0.735, -0.377], "size": [1.8, 0.03, 0.1465], "mat": "platte", "round": 0.004, "n": "boards", "repeat": {"n": 6, "step": [0, 0, 0.1508]}, "if": "boards=long"},
+  {"is": "box", "at": [-0.8255, 0.735, 0], "size": [0.1465, 0.03, 0.9], "mat": "platte", "round": 0.004, "n": "across", "repeat": {"n": 12, "step": [0.1501, 0, 0]}, "if": "boards=cross"},
   {"is": "box", "at": [0, 0.675, 0.36], "size": [1.56, 0.09, 0.024], "mat": "gestell", "mirror": "z", "if": "legs=posts"},
   {"is": "box", "at": [0.81, 0.675, 0], "size": [0.024, 0.09, 0.7], "mat": "gestell", "mirror": "x", "if": "legs=posts"},
   {"is": "plate", "plane": "front", "at": 0.36, "thick": 0.072, "outline": [[-0.846, 0.72], [-0.846, 0.6], [-0.836, 0], [-0.782, 0], [-0.774, 0.6], [-0.774, 0.72]], "mat": "gestell", "mirror": "xz", "if": "legs=posts"},
