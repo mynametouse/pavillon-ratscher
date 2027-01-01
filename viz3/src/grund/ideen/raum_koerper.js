@@ -724,6 +724,27 @@ export const RAUMKOERPER = (() => {
       F = nurDie(F, t => G[von(F[t * 3])] > 0.01 * top);
       ({ von, G, da } = gruppen(F, n));
     }
+    // (nor is what runs away from the foot of something round to one side only: the rim of a basin the picture cuts off, a stone beside it)
+    if (hinten === 'rund') {
+      const H0 = [];
+      for (let i = 0; i < n; i += 5) if (da[i]) H0.push([raum[i * 3 + 1], 1]);
+      const [hu, ho] = [quantil(H0, 0.01), quantil(H0, 0.99)],
+        ST = 14, // slices of the lowest third
+        nr = i => min(ST, max(0, (((raum[i * 3 + 1] - hu) / (0.34 * (ho - hu) || 1)) * ST) | 0)),
+        S = Array.from({ length: ST + 1 }, () => []);
+      for (let i = 0; i < n; i++) if (da[i]) S[nr(i)].push(raum[i * 3] - M.x);
+      const weit = S.map(Q => {
+        if (Q.length < 12) return Infinity;
+        Q.sort((p, q) => p - q);
+        const [l, r] = [max(0, -Q[(Q.length * 0.01) | 0]), max(0, Q[min(Q.length - 1, (Q.length * 0.99) | 0)])];
+        return max(l, r) > 1.5 * min(l, r) + 0.04 * M.w ? 1.12 * min(l, r) + 0.02 * M.w : Infinity;
+      });
+      if (weit.some((v, k) => k < ST && v < Infinity)) {
+        const drin = i => nr(i) === ST || abs(raum[i * 3] - M.x) < weit[nr(i)];
+        F = nurDie(F, t => drin(F[t * 3]) && drin(F[t * 3 + 1]) && drin(F[t * 3 + 2]));
+        ({ von, G, da } = gruppen(F, n));
+      }
+    }
     const hoehen = [];
     for (let i = 0; i < n; i++) if (da[i]) hoehen.push(raum[i * 3 + 1]);
     hoehen.sort((a, c) => a - c);

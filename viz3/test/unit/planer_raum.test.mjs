@@ -9,6 +9,7 @@ import { RAUMUMRISS } from '../../src/grund/ideen/raum_umriss.js';
 import { RAUMKOERPER } from '../../src/grund/ideen/raum_koerper.js';
 import { RAUMRUNDE } from '../../src/grund/ideen/raum_runde.js';
 import { RAUMART } from '../../src/grund/ideen/raum_art.js';
+import { RAUMHEIL } from '../../src/grund/ideen/raum_heil.js';
 
 const { sin, cos, tan, abs, max, min, sqrt, hypot, PI, floor } = Math,
   N = 518; // the depth network's own grid
@@ -353,6 +354,55 @@ test('RAUMRUNDE: its front has the colour of the picture', () => {
   assert.ok(b > g && g > r, `blue as the box is: ${[r, g, b].map(Math.round)}`);
 });
 
+// ---------------- in one piece and on its feet ----------------
+// boxes: [x, y, z (its foot's middle), w, h, d]
+function klotz(...L) {
+  const pos = [],
+    idx = [];
+  for (const [x, y, z, w, h, d] of L) {
+    const o = pos.length / 3;
+    for (let i = 0; i < 8; i++) pos.push(x + (i & 1 ? w : -w) / 2, y + (i & 2 ? h : 0), z + (i & 4 ? d : -d) / 2);
+    for (const [a, b, c, e] of [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]) idx.push(o + a, o + b, o + c, o + a, o + c, o + e); // prettier-ignore
+  }
+  const hoehe = max(...L.map(q => q[1] + q[4]));
+  return { pos: Float32Array.from(pos), nor: new Float32Array(pos.length), uv: new Float32Array((pos.length / 3) * 2), idx: Uint32Array.from(idx), mass: [1, hoehe, 1] }; // prettier-ignore
+}
+test('RAUMHEIL: what touches belongs together, whatever it is made of', () => {
+  // (a table: four legs, a top two millimetres above them)
+  const K = RAUMHEIL.heil(klotz([0, 0.7, 0, 1.4, 0.04, 0.8], ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [a * 0.6, 0, b * 0.3, 0.06, 0.698, 0.06]))); // prettier-ignore
+  assert.equal(K.eins, 1);
+  assert.equal(K.weg, 0);
+  assert.equal(K.idx.length, 5 * 36);
+});
+test('RAUMHEIL: splinters and scraps in the air go, and it stands on the ground again, as tall as it was to be', () => {
+  const K = RAUMHEIL.heil({ ...klotz([0, 0.2, 0, 0.6, 1, 0.6], [1.1, 0, 0.2, 0.2, 0.02, 0.05], [0.9, 1.5, 0, 0.2, 0.2, 0.2]), mass: [1.5, 1.7, 0.6] }); // prettier-ignore
+  assert.equal(K.eins, 1);
+  assert.ok(K.weg > 0.02 && K.weg < 0.2, 'gone: ' + K.weg);
+  assert.equal(K.pos.length / 3, 8, 'its points go with it');
+  const y = [...K.pos].filter((_, i) => i % 3 === 1);
+  assert.ok(abs(min(...y)) < 1e-6, 'foot');
+  nah(max(...y), 1.7, 1e-5, 'top');
+  nah(K.mass[0], 0.6 * 1.7, 1e-5, 'width grows with it');
+  assert.ok(abs(min(...[...K.pos].filter((_, i) => i % 3 === 0)) + 0.51) < 1e-5, 'in the middle');
+});
+test('RAUMHEIL: three chairs in a row are not one piece', () => {
+  const K = RAUMHEIL.heil(klotz([0, 0, 0, 0.6, 0.9, 0.6], [0.3, 0, 1.2, 0.6, 0.9, 0.6], [0.5, 0, 2.5, 0.6, 0.9, 0.6]));
+  assert.ok(K.eins < 0.4, 'the largest: ' + K.eins);
+  assert.equal(K.weg, 0);
+  assert.equal(RAUMHEIL.stuecke(K.pos, K.idx).L.length, 3);
+});
+test('RAUMHEIL: nothing in, nothing out', () => {
+  const K = RAUMHEIL.heil({ pos: new Float32Array(0), idx: new Uint32Array(0), mass: [1, 1, 1] });
+  assert.equal(K.eins, 0);
+});
+test('RAUMKOERPER: what runs away from the foot of something round to one side stays behind', () => {
+  // (a tub, and a low wall that touches it at the right)
+  const Q = sieh(szene([{ art: 'walze', x: 0, z: 3, r: 0.4, h: 1, y: 0, farbe: [150, 90, 60] }, { art: 'kiste', x: 1.1, z: 3, b: 1.5, h: 0.1, t: 0.2, farbe: [150, 90, 60] }])), // prettier-ignore
+    K = RAUMHEIL.heil(koerper(Q, { hoehe: 1, hinten: 'gedreht', form: 'rund' }));
+  assert.equal(K.hinten, 'rund');
+  assert.ok(K.mass[0] < 1.15, 'width ' + K.mass[0]);
+});
+
 // ---------------- what such things are like ----------------
 test('RAUMART: what one looks through stays open, what grows is taken from the library first', () => {
   assert.equal(RAUMART.von('bank').hinten, 'offen');
@@ -363,4 +413,21 @@ test('RAUMART: what one looks through stays open, what grows is taken from the l
   assert.ok(RAUMART.zuerst('bank', 'sitzen'));
   assert.ok(!RAUMART.zuerst('rosen', 'pflanze'));
   assert.ok(!RAUMART.zuerst('teich', 'wasser'));
+});
+test('RAUMART: its measures say what it cannot be', () => {
+  const Q = (...L) => L.map(([c, g, v]) => [c, g, v]),
+    SESSEL = [0.9, 1, 0.8];
+  // gravel does not stand there; a seat for one is no bench and no lounger, however sure the small model is
+  assert.equal(RAUMART.name(Q(['kies', 'boden', 0.8], ['bank', 'sitzen', 0.5]), SESSEL), 'holzsessel');
+  assert.equal(RAUMART.name(Q(['bank', 'sitzen', 0.82], ['schaukel', 'sitzen', 0.78]), SESSEL), 'holzsessel');
+  assert.equal(RAUMART.name(Q(['liege', 'sitzen', 0.9]), SESSEL), 'holzsessel');
+  assert.equal(RAUMART.name(Q(['ding', 'sonst', 0.2], ['bank', 'sitzen', 0.14]), SESSEL), 'holzsessel');
+  // what it is surely stays
+  assert.equal(RAUMART.name(Q(['strandkorb', 'sitzen', 0.9], ['bank', 'sitzen', 0.5]), SESSEL), 'strandkorb');
+  assert.equal(RAUMART.name(Q(['bank', 'sitzen', 0.9]), [1.7, 1, 0.7]), 'bank');
+  assert.equal(RAUMART.name(Q(['liege', 'sitzen', 0.9]), [0.9, 1, 2.3]), 'liege');
+  assert.equal(RAUMART.name(Q(['brunnen', 'wasser', 0.9]), SESSEL), 'brunnen');
+  assert.equal(RAUMART.name(Q(['kies', 'boden', 0.9]), SESSEL), '');
+  assert.equal(RAUMART.name([], SESSEL), '');
+  assert.ok(RAUMART.passt('kies', 'boden', [3, 0.1, 2]));
 });
