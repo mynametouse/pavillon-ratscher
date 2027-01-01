@@ -77,6 +77,10 @@ planer_ankunft:laptop
 planer_ankunft:handy
 planer_ideen_start
 planer_ideen:bau
+planer_ideen_nutzen:bank
+planer_ideen_nutzen:haus
+planer_ideen_nutzen:klotz
+planer_ideen_nutzen:wagen
 planer_leicht:laptop,handy
 planer_leicht:frisch,live,alt
 planer_programme_vor

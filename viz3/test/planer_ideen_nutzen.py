@@ -42,14 +42,14 @@ def seite(b):
 def auf(pg):
     pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=eben&gg&novoegel'); pg.wait_for_function(DA); pg.evaluate(ZEICHNET, False); pg.evaluate(NU)
 def bild(pg, n): pg.evaluate(ZEICHNET, True); lib.page_shot(pg, OUT, n); pg.evaluate(ZEICHNET, False)
-def fuss(pg): pg.evaluate("GG.waehle(null); GG.ansicht('fuss', { x: 0, y: 0, yaw: 0, fokus: null })"); pg.wait_for_function("GAME.P.mode === 'walk' && !!window.PLAY")
+def fuss(pg): pg.evaluate("GG.waehle(null); GG.ansicht('fuss', { x: 0, y: 0, yaw: 0, fokus: null })"); pg.wait_for_function("() => { GAME.step(.1); return GAME.P.mode === 'walk' && !!window.PLAY && !GGANSICHT.fliegt; }")
 def stell(pg, t, tueren=0):
     id = pg.evaluate(STELL, t); pg.wait_for_function("([id, n]) => !!NU.g(id) && Object.values(DOORS).filter(d => d.gbau === id).length >= n", arg=[id, tueren]); return id
 def weg(pg, id): pg.evaluate("id => GBAU.remove(id)", id); pg.wait_for_function("id => !NU.L(id) && !Object.values(DOORS).some(d => d.gbau === id)", arg=id)
 geh = lambda pg, s, f=1: pg.evaluate("([s, f]) => GAME.step(s, f)", [s, f])
 def taste(pg, soll, was='e'): pg.keyboard.press(was); pg.wait_for_function("s => { GAME.step(.1); return !!(0, eval)(s); }", arg=soll)
-# E at its door: it turns until it is open, or shut
-tuer = lambda pg, id, auf=True: taste(pg, f"NU.tuer({id}).t === {1 if auf else 0}")
+# its door is what E is for; E: it turns until it is open, or shut
+def tuer(pg, id, auf=True): pg.wait_for_function("t => { GAME.step(.05); return !!PLAY.best && PLAY.best.label().endsWith(t); }", arg=' öffnen' if auf else ' schließen'); taste(pg, f"NU.tuer({id}).t === {1 if auf else 0}")
 best = lambda pg: pg.evaluate("PLAY.best ? PLAY.best.label() : ''")
 
 with lib.browser() as b:

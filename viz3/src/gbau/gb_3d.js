@@ -1772,7 +1772,8 @@ export const GB3D = (() => {
       if (d.schiebt) schieben(D, d, r, hx, hy, a, L.gz); // natur-haeuser
       D.label = d.tor ? 'Tor' : d.name || 'Tür'; // natur-haeuser: d.name
       D.gbau = L.it.id;
-      if (!d.tor && !d.blatt && (o.qEisen || o.qSprossen || o.qHolz || o.budget)) GBB3D.tuer(leaf, d, h, o, k => mat(k, o)); // natur-budget: ledges, smith's ironwork, glazing bars
+      if (!d.tor && !d.blatt && (o.qEisen || o.qSprossen || o.qHolz || o.budget))
+        GBB3D.tuer(leaf, d, h, o, k => mat(k, o)); // natur-budget: ledges, smith's ironwork, glazing bars
       L.doors.push(key);
     }
   }
