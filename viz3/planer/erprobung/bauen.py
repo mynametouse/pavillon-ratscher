@@ -23,7 +23,7 @@ def lies(p): return open(p, encoding='utf8').read()
 def schreib(p, t):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, 'w', encoding='utf8') as f: f.write(t)
-MARKE = json.loads(lies(HIER + '/startseite/marke.json'))['name']  # (how the whole thing is called: every page of both websites, and the mails)
+MARKE, EIGEN = (json.loads(lies(HIER + '/startseite/marke.json'))[k] for k in ('name', 'adresse'))  # (how the whole thing is called: every page of both websites, and the mails · the public site's own domain, once there is one)
 
 # ---- what of the big website the planner uses (its program names these folders). Not: the village, the towns, the films, voices, anybody's name ----
 ORDNER = 'basis bewuchs chars ferne film gaerten gartenplaner gbau grass hdri models modus nah natur sky snd tex tex2 tiere tree wetter'.split()
@@ -187,7 +187,7 @@ def main():
     dienste(projekt)
     datenbank = lambda b, n, i: f'\n[[d1_databases]]\nbinding = "{b}"\ndatabase_name = "{n}"\ndatabase_id = "{U(i, "ortlich")}"\n'
     schreib(os.path.join(projekt, 'wrangler.toml'), f'name = "{NAME}"\npages_build_output_dir = "seite"\ncompatibility_date = "2026-12-01"\n\n[vars]\nSEITE = "{"offen" if OFFEN else "test"}"\nFASSUNG = "{U("FASSUNG")}"\n'
-            + ('' if OFFEN else datenbank('DB', 'gartenprobe', 'DB_ID')) + datenbank('KONTEN', 'gartenkonten', 'KONTEN_ID'))
+            + (f'ADRESSE = "{EIGEN}"\n' if OFFEN and EIGEN else '') + ('' if OFFEN else datenbank('DB', 'gartenprobe', 'DB_ID')) + datenbank('KONTEN', 'gartenkonten', 'KONTEN_ID'))
     G = [(os.path.getsize(p), p) for r, _, F in os.walk(ziel) for f in F for p in [os.path.join(r, f)]]
     gross = [p for s, p in G if s > 25 * 1024 * 1024]
     if gross or len(G) > 19500: ende(f'too big for Cloudflare Pages: {len(G)} files, {gross}')
