@@ -1,10 +1,14 @@
 // one garden of a colony of allotments (viz3/src/grund/karte/schreber*.js): the small net’s sums, the outline laid through its answer, and who is asked in which order. All colonies here are invented.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { GBFORM } from '../../src/gbau/gb_form.js';
+import { MVT } from '../../src/grund/daten/mvt.js';
 import { GRUNDGEO } from '../../src/grund/grund_geo.js';
 import { GRUND } from '../../src/grund/grund_schema.js';
 import { SCHREBER } from '../../src/grund/karte/schreber.js';
+import { SCHREBERANLAGE } from '../../src/grund/karte/schreber_anlage.js';
 import { SCHREBERBILD } from '../../src/grund/karte/schreber_bild.js';
+import { SCHREBERHAUS } from '../../src/grund/karte/schreber_haus.js';
 import { SCHREBERLAUBE } from '../../src/grund/karte/schreber_laube.js';
 import { SCHREBERNETZ } from '../../src/grund/karte/schreber_netz.js';
 import { SCHREBERUMRISS } from '../../src/grund/karte/schreber_umriss.js';
@@ -411,10 +415,12 @@ const GARTEN = { ort: { lon: 11.045, lat: 50.975 }, grenze: [[34, -12], [46, -12
   // (a net that has always seen the same roofs; every second look at a place is a mirrored one)
   sieht = (...K) => { const D = dachkarte(...K), S = D.map((_, i) => D[i - 2 * (i % 144) + 143]); let nr = 0; return async (d, n) => (assert.deepEqual([d.length, n], [4 * 288 * 288, 288]), { n: 144, mein: new Float32Array(144 * 144), laube: nr++ % 2 ? S : D }); }, // prettier-ignore
   netz = sieht(kiste(74, 60, 11, 9, 5), kiste(82, 90, 5, 4.6, 5), kiste(104, 62, 10, 8, 5)),
+  // (the federal map knows no colony there: tests ask nobody)
+  leer = async () => new Response('', { status: 404 }),
   foto = { fragen: [], bild: async o => (foto.fragen.push(o), { data: { data: new Uint8ClampedArray(4 * 384 * 384).fill(90), width: 384, height: 384 }, x0: o.kasten[0], y0: o.kasten[3], mProPx: o.mProPx, quelle: { was: 'Luftbild', von: 'Land', lizenz: 'dl-de/by-2-0', link: 'https://example.org' } }) }; // prettier-ignore
 
 test('the huts of a garden come as houses of the packet: walls below the roof, the ridge along the longer side', async () => {
-  const r = await SCHREBERLAUBE.hole(GARTEN, { bild: foto.bild, netz });
+  const r = await SCHREBERLAUBE.hole(GARTEN, { holen: leer, bild: foto.bild, netz });
   // the photo is asked for round the middle of the garden, 96 m wide: room for a second look a little beside
   assert.deepEqual(foto.fragen[0].kasten.map(Math.round), [-8, -48, 88, 48]);
   assert.equal(r.eigene.length, 2);
@@ -434,7 +440,7 @@ test('the huts of a garden come as houses of the packet: walls below the roof, t
 
 test('a garden that lies askew: its hut is turned with it', async () => {
   const schief = gedreht(GARTEN.grenze.map(([x, y]) => [x - 40, y]), 8, 40, 0), // prettier-ignore
-    r = await SCHREBERLAUBE.hole({ ...GARTEN, grenze: schief }, { bild: foto.bild, netz: sieht(kiste(74, 60, 11, 9, -5)) }); // prettier-ignore
+    r = await SCHREBERLAUBE.hole({ ...GARTEN, grenze: schief }, { holen: leer, bild: foto.bild, netz: sieht(kiste(74, 60, 11, 9, -5)) }); // prettier-ignore
   // (eight degrees to the left, as the garden; on the map that has its south below it is minus eight)
   assert.equal(r.eigene.length, 1);
   assert.ok(Math.abs(r.eigene[0].az - 82) < 0.2, `${r.eigene[0].az}`);
@@ -443,20 +449,23 @@ test('a garden that lies askew: its hut is turned with it', async () => {
 test('how sure a hut is: a clear roof is there, a faint one is left out and drawn by whoever knows it', async () => {
   const hell = sieht(kiste(74, 60, 11, 9, 0)),
     blass = async (d, n) => { const r = await hell(d, n); return { ...r, laube: r.laube.map(v => 0.7 * v) }; }, // prettier-ignore
-    [a, b] = [await SCHREBERLAUBE.hole(GARTEN, { bild: foto.bild, netz: hell }), await SCHREBERLAUBE.hole(GARTEN, { bild: foto.bild, netz: blass })]; // prettier-ignore
+    [a, b] = [await SCHREBERLAUBE.hole(GARTEN, { holen: leer, bild: foto.bild, netz: hell }), await SCHREBERLAUBE.hole(GARTEN, { holen: leer, bild: foto.bild, netz: blass })]; // prettier-ignore
   // (of those the map is 0.65 sure of every second one is a hut, of those it is 0.85 sure of nineteen in twenty)
   assert.ok(a.eigene[0].sicher > 0.8 && a.eigene[0].sicher < 1, String(a.eigene[0].sicher));
   assert.deepEqual([b.eigene, b.andere], [[], []]);
 });
 
 test('no photo, no net: no huts, and nobody is disturbed by it', async () => {
-  assert.equal(await SCHREBERLAUBE.hole(GARTEN, { bild: async () => null, netz }), null);
-  assert.equal(await SCHREBERLAUBE.hole(GARTEN, { bild: async () => Promise.reject(new Error('busy')), netz }), null);
-  assert.equal(await SCHREBERLAUBE.hole(GARTEN, { bild: foto.bild, netz: async () => Promise.reject(new Error('404')) }), null); // prettier-ignore
+  assert.equal(await SCHREBERLAUBE.hole(GARTEN, { holen: leer, bild: async () => null, netz }), null);
+  assert.equal(
+    await SCHREBERLAUBE.hole(GARTEN, { holen: leer, bild: async () => Promise.reject(new Error('busy')), netz }),
+    null
+  );
+  assert.equal(await SCHREBERLAUBE.hole(GARTEN, { holen: leer, bild: foto.bild, netz: async () => Promise.reject(new Error('404')) }), null); // prettier-ignore
 });
 
 test('in step 3 the hut is a find like the trees on the photo, and no tree is looked for on a roof', async () => {
-  const r = await SCHREBERLAUBE.hole(GARTEN, { bild: foto.bild, netz }),
+  const r = await SCHREBERLAUBE.hole(GARTEN, { holen: leer, bild: foto.bild, netz }),
     baum = { typ: 'baum', x: 40, y: -6, krone: 4, hoehe: 6, quelle: 'luftbild', sicher: 0.7 },
     fragen = [],
     // (the list a finder gives carries things of its own: hochfund.js)
@@ -472,16 +481,161 @@ test('in step 3 the hut is a find like the trees on the photo, and no tree is lo
 });
 
 test('the huts of the neighbours stand round the garden, where no map has a house already', async () => {
-  const r = await SCHREBERLAUBE.hole(GARTEN, { bild: foto.bild, netz }),
-    leer = { ...GARTEN, bestand: [], umgebung: { radius: 60, haeuser: [] }, quellen: [] },
-    p = SCHREBERLAUBE.trageEin(leer, r);
-  assert.deepEqual([leer.umgebung.haeuser.length, p.umgebung.haeuser.length, p.umgebung.radius], [0, 1, 60]);
+  const r = await SCHREBERLAUBE.hole(GARTEN, { holen: leer, bild: foto.bild, netz }),
+    nackt = { ...GARTEN, bestand: [], umgebung: { radius: 60, haeuser: [] }, quellen: [] },
+    p = SCHREBERLAUBE.trageEin(nackt, r);
+  assert.deepEqual([nackt.umgebung.haeuser.length, p.umgebung.haeuser.length, p.umgebung.radius], [0, 1, 60]);
   assert.equal(p.quellen.length, 1);
   // the same hut drawn on a map, a little beside: that one stays alone
   const da = { typ: 'haus', funktion: 'gartenhaus', grundriss: r.andere[0].grundriss.map(([x, y]) => [x + 0.8, y - 0.5]) }, // prettier-ignore
-    q = SCHREBERLAUBE.trageEin({ ...leer, umgebung: { radius: 60, haeuser: [da] } }, r);
+    q = SCHREBERLAUBE.trageEin({ ...nackt, umgebung: { radius: 60, haeuser: [da] } }, r);
   assert.deepEqual(q.umgebung.haeuser, [da]);
-  assert.equal(SCHREBERLAUBE.trageEin(leer, null), leer);
+  assert.equal(SCHREBERLAUBE.trageEin(nackt, null), nackt);
+});
+
+// ---------------- the whole colony round the garden ----------------
+// the federal map with one colony in it: a ring in metres round the place, and holes in it
+const karte =
+    (ring, ...loecher) =>
+    async url => {
+      const [x, y] = url.match(/15\/(\d+)\/(\d+)\.pbf$/).slice(1).map(Number), // prettier-ignore
+      zu = R => R.map(([a, b]) => { const [u, v] = GRUNDGEO.kachel(15, ...GRUNDGEO.grad(GARTEN.ort, a, b)); return [(u - x) * 4096, (v - y) * 4096].map(q => Math.min(4160, Math.max(-64, Math.round(q)))); }), // prettier-ignore
+      dinge = [{ art: 'flaeche', geo: [{ aussen: zu(ring), loecher: loecher.map(zu) }], werte: { klasse: 'Kleingarten' } }]; // prettier-ignore
+      return new Response(MVT.schreib({ Siedlungsflaeche: { umfang: 4096, dinge: dinge.filter(d => GBFORM.inhalt(d.geo[0].aussen) > 0) } })); // prettier-ignore
+    },
+  rechteck = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], // prettier-ignore
+  // a photo with the roofs of huts painted red on a green ground, and a net that knows a roof by its red: as large as the piece it is shown, like the true one
+  gemalt =
+    (...D) =>
+    async ({ kasten: [x0, y0, x1, y1], mProPx: m }) => {
+      const [b, h] = [(x1 - x0) / m, (y1 - y0) / m].map(Math.round),
+        data = new Uint8ClampedArray(4 * b * h);
+      for (const P of D) {
+        const [u0, u1, v0, v1] = GBFORM.kasten(P);
+        for (let j = Math.max(0, Math.floor((y1 - v1) / m)); j < Math.min(h, (y1 - v0) / m); j++)
+          for (let i = Math.max(0, Math.floor((u0 - x0) / m)); i < Math.min(b, (u1 - x0) / m); i++)
+            if (GBFORM.drin(P, x0 + (i + 0.5) * m, y1 - (j + 0.5) * m)) data[4 * (j * b + i)] = 245;
+      }
+      return { data: { data, width: b, height: h }, x0, y0: y1, mProPx: m, quelle: { was: 'Luftbild', von: 'Land' } };
+    },
+  rotnetz =
+    (blicke = []) =>
+    async (d, n) => {
+      const m = n / 2,
+        laube = new Float32Array(m * m);
+      for (let j = 0; j < n; j++)
+        for (let i = 0; i < n; i++) laube[(j >> 1) * m + (i >> 1)] += d[4 * (j * n + i)] / 1020;
+      blicke.push(n);
+      return { n: m, mein: new Float32Array(m * m), laube };
+    },
+  dach = (x, y, b = 5, t = 4, grad = 0) => gedreht(rechteck(-b / 2, -t / 2, b / 2, t / 2), grad, x, y),
+  mitten = L => L.map(h => mitte(h.grundriss).map(Math.round).join(' ')).sort();
+
+test('where the colony is: the federal map has its areas, not its gardens', async () => {
+  const wo = await SCHREBERANLAGE.wo(GARTEN, { holen: karte(rechteck(-60, -90, 100, 40), rechteck(-40, -80, -20, -60)) }); // prettier-ignore
+  assert.deepEqual([[40, 0], [-50, 30], [99, -89], [-30, -70], [40, 45], [110, 0]].map(p => wo(...p)), [true, true, true, false, false, false]); // prettier-ignore
+  // it has none here, only one farther on, or does not answer
+  assert.equal(await SCHREBERANLAGE.wo(GARTEN, { holen: karte(rechteck(-60, -90, 10, 40)) }), null);
+  assert.equal(await SCHREBERANLAGE.wo(GARTEN, { holen: async () => new Response('', { status: 503 }) }), null);
+});
+
+test('the whole colony stands round the garden: its huts are read from a larger photo, each once, and none beyond it', async () => {
+  const H = [dach(40, 6), dach(58, 4, 5, 4, 20), dach(-20, 30, 6, 4, 20), dach(110, -70, 5, 5), dach(150, 20, 4, 6, 70), dach(-70, -60), dach(20, 100, 6, 5)], // prettier-ignore
+    fragen = [],
+    bild = gemalt(...H),
+    r = await SCHREBERLAUBE.hole(GARTEN, { bild: async o => (fragen.push(o), bild(o)), netz: rotnetz(), holen: karte(rechteck(-60, -90, 170, 70)) }); // prettier-ignore
+  // at once those of the small photo round the garden, as without all this …
+  assert.deepEqual([mitten(r.eigene), mitten(r.andere)], [['40 6'], ['58 4']]);
+  await r.fern;
+  // … then the others. 110 m west and 100 m north the colony has ended, whatever stands there
+  assert.deepEqual(mitten(r.andere), ['-20 30', '110 -70', '150 20', '58 4']);
+  assert.deepEqual(
+    fragen.map(o => Math.round(o.kasten[2] - o.kasten[0])),
+    [96, 240]
+  );
+  const schraeg = r.andere.find(h => Math.round(mitte(h.grundriss)[0]) === -20);
+  assert.ok(Math.min(Math.abs(schraeg.az - 70), Math.abs(schraeg.az - 250)) < 4, `turned: ${schraeg.az}`);
+  for (const h of r.andere) assert.deepEqual([h.funktion, h.quelle], ['laube', 'luftbild']);
+});
+
+test('the far huts wait for nobody: whoever goes on sooner has the near ones, whoever saves data keeps to them', async () => {
+  const H = [dach(40, 6), dach(-20, 30)],
+    holen = karte(rechteck(-90, -130, 170, 130)),
+    stopp = new AbortController(),
+    blicke = [],
+    netz = rotnetz(blicke),
+    r = await SCHREBERLAUBE.hole(GARTEN, { bild: gemalt(...H), netz: async (...a) => (blicke.length === 4 && stopp.abort(), netz(...a)), holen, abbruch: stopp.signal }); // prettier-ignore
+  await r.fern;
+  assert.deepEqual([r.eigene.length, r.andere.length, blicke.length], [1, 0, 5]);
+  const s = await SCHREBERLAUBE.hole(GARTEN, { bild: gemalt(...H), netz: rotnetz(), holen, sparsam: true });
+  await s.fern;
+  assert.equal(s.andere.length, 0);
+  // a colony only OpenStreetMap knows: nobody knows where it ends, so the near ones it is, as they are
+  const o = await SCHREBERLAUBE.hole(GARTEN, { bild: gemalt(...H, dach(58, 4)), netz: rotnetz(), holen: leer }); // prettier-ignore
+  await o.fern;
+  assert.deepEqual(mitten(o.andere), ['58 4']);
+});
+
+test('small houses of the map in the colony are its huts; the clubhouse and the dwellings beside it stay what they are', () => {
+  const h = (x, b, t, mehr) => ({ typ: 'haus', grundriss: rechteck(x, 0, x + b, t), quelle: 'basemap', traufe: 4.04, first: 5.93, dach: 'unbekannt', hoeheGeschaetzt: true, dachGeschaetzt: true, ...mehr }), // prettier-ignore
+    L = [
+      h(0, 7, 5, { funktion: 'haus', funktionGeschaetzt: true }),
+      h(20, 6, 5, { funktion: 'wohnhaus', traufe: 4.4, first: 6.1 }),
+      h(40, 3, 2, { funktion: 'gewerbe' }),
+      h(60, 14, 10, { funktion: 'oeffentlich' }),
+      h(80, 6, 3, { funktion: 'gewaechshaus' }),
+      h(90, 7, 5, { funktion: 'wohnhaus', geaendert: true }),
+      h(200, 7, 5, { funktion: 'wohnhaus' }),
+    ],
+    p = { ort: GARTEN.ort, grenze: GARTEN.grenze, bestand: [L[0], { typ: 'baum', x: 3, y: 9 }], umgebung: { radius: 120, haeuser: L.slice(1) } }, // prettier-ignore
+    q = SCHREBERANLAGE.huetten(p, x => x < 100),
+    N = [q.bestand[0], ...q.umgebung.haeuser];
+  assert.deepEqual(N.map(d => d.funktion), ['laube', 'laube', 'schuppen', 'oeffentlich', 'gewaechshaus', 'wohnhaus', 'wohnhaus']); // prettier-ignore
+  // as high as one builds them, where nobody has measured
+  for (const d of N.slice(0, 3)) assert.ok(d.traufe >= 2 && d.traufe <= 2.4 && d.first > d.traufe && d.first < 3.5 && !d.funktionGeschaetzt, JSON.stringify(d)); // prettier-ignore
+  for (const i of [3, 4, 5, 6]) assert.equal(N[i], L[i]);
+  assert.deepEqual([q.bestand[1], q.umgebung.radius], [p.bestand[1], 120]);
+  // once more changes nothing, and without a colony it is the very same packet
+  assert.deepEqual(
+    SCHREBERANLAGE.huetten(q, x => x < 100),
+    q
+  );
+  assert.equal(SCHREBERANLAGE.huetten(p, null), p);
+  assert.equal(
+    SCHREBERANLAGE.huetten(p, () => false),
+    p
+  );
+});
+
+test('a hut that was measured keeps its height and its roof, unless nobody could stand in it or a tree was measured', () => {
+  const h = mehr => ({ typ: 'haus', funktion: 'laube', grundriss: rechteck(0, 0, 7, 5), quelle: 'lod2', ...mehr }),
+    wie = mehr => { const { traufe, first, dach } = SCHREBERHAUS.huette(h(mehr)); return [traufe, first, dach]; }; // prettier-ignore
+  assert.deepEqual(wie({ traufe: 2.36, first: 2.36, dach: 'flach' }), [2.36, 2.36, 'flach']);
+  assert.deepEqual(wie({ traufe: 2.29, first: 3.23, dach: 'sattel' }), [2.29, 3.23, 'sattel']);
+  assert.deepEqual(wie({ traufe: 1.7, first: 2.5, dach: 'sattel' }), [2.05, 2.85, 'sattel']);
+  const [t, f] = wie({ traufe: 1.16, first: 4.17, dach: 'walm' });
+  assert.ok(t >= 2 && f < 3.6, `${t} ${f}`);
+  const g = SCHREBERHAUS.huette(h({ traufe: 1.7, first: 2.5, dach: 'sattel', flaechen: [[[0, 0, 1.7], [7, 0, 1.7], [7, 2.5, 2.5], [0, 2.5, 2.5]]] })); // prettier-ignore
+  assert.deepEqual(
+    g.flaechen[0].map(p => p[2]),
+    [2.05, 2.05, 2.85, 2.85]
+  );
+});
+
+test('the net is asked by several at once: each gets its own answer', async () => {
+  const { Worker: alt } = globalThis;
+  let da = 0;
+  globalThis.Worker = class { postMessage([x]) { da++; setTimeout(() => this.onmessage({ data: { n: x.length } }), 20); } }; // prettier-ignore
+  globalThis.URL.createObjectURL ||= () => 'blob:x';
+  try {
+    const { SCHREBERNETZ: N } = await import('../../src/grund/karte/schreber_netz.js?zwei'),
+      holen = async u => (/json$/.test(u) ? { ok: true, json: async () => ({ lagen: [] }) } : { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }), // prettier-ignore
+      R = await Promise.race([Promise.all([8, 4, 12].map(n => N.frag(new Uint8ClampedArray(4 * n * n), n, { holen }))), new Promise(ok => setTimeout(ok, 1000, null))]); // prettier-ignore
+    assert.deepEqual(R && R.map(r => r.n), [3 * 64, 3 * 16, 3 * 144]);
+    assert.equal(da, 3);
+  } finally {
+    globalThis.Worker = alt;
+  }
 });
 
 // ---------------- who is asked ----------------
