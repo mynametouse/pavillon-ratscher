@@ -119,3 +119,16 @@ test('an outline that crosses itself loses the small loop, not the lawn', () => 
   // … and cut out of the way it touches
   nah(m2(ENTSCHNITT.ohne(Q, box(0.5, -5, 1.7, 5))), 18.4 - 0.2, 0.25, 'beside the way');
 });
+
+// two houses wall to wall share corners: the second cut met exactly what the first one had left there, and the whole yard was gone (found by the yards of the aerial photo, 1 Jan 2027)
+test('two houses wall to wall: the yard beside them keeps its area, wherever they stand', () => {
+  const a = [[-8, -6], [-8, -10], [-8, -14], [-4, -14], [0, -14], [0, -6]], // prettier-ignore
+    b = [[4, 3], [-2, 3], [-8, 3], [-8, -2], [-8, -6], [0, -6], [4, -6]], // prettier-ignore
+    H = box(-3, -20, 9, 0);
+  for (let x = -12; x < 13; x += 3)
+    for (let y = -12; y < 13; y += 2) {
+      const v = P => P.map(p => [p[0] + x, p[1] + y]);
+      nah(m2(ENTSCHNITT.ohneAlle(v(H), [v(a), v(b)])), 174, 0.1, `um ${x} | ${y}:`);
+      nah(m2(ENTSCHNITT.ohneAlle(v(H), [v(b), v(a)])), 174, 0.1, `um ${x} | ${y}, andersherum:`);
+    }
+});

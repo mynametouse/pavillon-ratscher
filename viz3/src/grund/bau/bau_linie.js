@@ -74,7 +74,9 @@ export const BAULINIE = (() => {
       [/latten|picket|garten/, 'latten'],
       [/brett|plank|board/, 'bretter'],
       [/flecht|weiden(zaun|rut)|hasel|wattle/, 'flecht'],
-      [/koppel|riegel|ranch|holz|wood|halbrund|rail/, 'koppel'],
+      [/koppel|riegel|ranch|halbrund|rail(?!ing)/, 'koppel'],
+      // („wood“ is all a map says of most of them: a garden has pales or boards, rails stand round a paddock)
+      [/holz|wood/, 'holz'],
       [/weide|elektro|electric|stachel|barbed|litze|wildz/, 'weide'],
       [/schmied|metall|metal|eisen|stahl|gitter|iron|railing|kunstschm|alu/, 'metall'],
       [/draht|masch|chain|wire|mesh|geflecht/, 'draht'],
@@ -100,7 +102,8 @@ export const BAULINIE = (() => {
   function sorte(d) {
     const w = String(d.art || '').toLowerCase(),
       A = TAFEL[d.typ],
-      fund = A[w] ? w : ((WORT[d.typ].find(q => q[0].test(w)) || [])[1] ?? SONST[d.typ]),
+      wort = A[w] ? w : ((WORT[d.typ].find(q => q[0].test(w)) || [])[1] ?? SONST[d.typ]),
+      fund = wort !== 'holz' ? wort : d.hoehe >= 1.45 ? 'bretter' : 'latten',
       Z = A[fund],
       h = max(0.15, d.hoehe || Z.h),
       o = { ...Z, art: fund, geschaetzt: !A[w] && !WORT[d.typ].some(q => q[0].test(w)), hoehe: h };

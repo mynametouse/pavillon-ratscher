@@ -4,7 +4,7 @@
  "looks": "a round wicker armchair with cushions|a rattan tub chair|a wicker chair with a curved back",
  "give": [0.12, 0.12],
  "kind": "lounge",
- "kinds": {"lounge": 0.7, "bistro": 0.5, "holzsessel": 0.3, "kissen": 0.3, "haengesessel": 0.1},
+ "kinds": {"lounge": 0.7, "bistro": 0.5, "holzsessel": 0.3, "kissen": 0.3, "haengesessel": 0.1}, "behind": true,
  "vary": {"cushion": ["both", "seat", "none"], "back": ["round", "high"], "legs": ["feet", "skirt"]},
  "knots": {"y": [0.38, 0.28, 0.5]},
  "size": [0.66, 0.82, 0.64],

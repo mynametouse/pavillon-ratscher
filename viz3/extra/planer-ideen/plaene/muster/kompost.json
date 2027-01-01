@@ -17,12 +17,12 @@
  },
  "groups": {
   "fach": [
-   {"is": "box", "at": [0, 0.065, -0.489], "size": [0.98, 0.088, 0.022], "mat": "latten", "repeat": {"n": 7, "step": [0, 0.114, 0]}},
-   {"is": "box", "at": [0, 0.065, 0.489], "size": [0.98, 0.088, 0.022], "mat": "latten", "repeat": {"n": 4, "step": [0, 0.114, 0]}},
-   {"is": "box", "at": [0, 0.521, 0.489], "size": [0.98, 0.088, 0.022], "mat": "latten", "repeat": {"n": 3, "step": [0, 0.114, 0]}, "if": "front=full"}
+   {"is": "box", "at": [0, 0.065, -0.489], "size": [0.98, 0.088, 0.022], "mat": "latten", "n": "slats", "repeat": {"n": 7, "step": [0, 0.114, 0]}},
+   {"is": "box", "at": [0, 0.065, 0.489], "size": [0.98, 0.088, 0.022], "mat": "latten", "n": "low", "repeat": {"n": 4, "step": [0, 0.114, 0]}},
+   {"is": "box", "at": [0, 0.521, 0.489], "size": [0.98, 0.088, 0.022], "mat": "latten", "n": "high", "repeat": {"n": 3, "step": [0, 0.114, 0]}, "if": "front=full"}
   ],
   "wand": [
-   {"is": "box", "at": [0, 0.065, 0], "size": [0.022, 0.088, 0.955], "mat": "latten", "repeat": {"n": 7, "step": [0, 0.114, 0]}}
+   {"is": "box", "at": [0, 0.065, 0], "size": [0.022, 0.088, 0.955], "mat": "latten", "n": "slats", "repeat": {"n": 7, "step": [0, 0.114, 0]}}
   ],
   "haufen": [
    {"is": "box", "at": [0, 0.27, 0], "size": [0.93, 0.54, 0.93], "mat": "erde", "seen": false},

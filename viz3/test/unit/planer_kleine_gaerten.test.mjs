@@ -4,36 +4,12 @@
 // Run: node --test viz3/test/unit/planer_kleine_gaerten.test.mjs       the plots: extra/entwurf/klein.mjs, the pictures: extra/entwurf/testfeld.mjs --klein --orte reihe,hof,ecke
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DB, ENTWLAGE, GBFORM, GBIDEEN, grundstueck, ideenOrt, motor } from './planer_entwuerfe_hilfe.mjs';
-import { KLEIN } from '../../extra/entwurf/klein.mjs';
-import { messe, urteile, muster, anders } from '../../extra/entwurf/messen.mjs';
-const { ENTWURF, ENTVORLAGEN, ENTWMOTOR } = await motor();
+import { DB, ENTWLAGE, GBFORM, GBIDEEN } from './planer_entwuerfe_hilfe.mjs';
+import { alle, dinge, einer, gebiet, imGarten, sonne } from './planer_kleine_hilfe.mjs';
+import { messe, urteile, muster, anders, rundum, aufWegen, engstelle } from '../../extra/entwurf/messen.mjs';
 const REIHE = ['reihe-sued', 'reihe-west', 'reihe-lang-sued', 'reihe-schmal', 'reihe-baum', 'reihe-ende'],
   HOF = ['hof-winzig', 'hof-stadt', 'hof-tief'],
-  ALLE = [...REIHE, ...HOF, 'ecke-klein'],
-  GEMALT = {};
-// all gardens of one plot, each once
-function alle(ort, antworten = {}) {
-  const wer = ort + JSON.stringify(antworten);
-  if (GEMALT[wer]) return GEMALT[wer];
-  // (a sample of the planner itself, just as its page hands it over)
-  const site = ort.startsWith('beispiel:') ? ideenOrt((globalThis.GRUNDSTUECK = grundstueck(ort.slice(9)))) : { ...KLEIN[ort](), land: 'BY', formen: true }; // prettier-ignore
-  if (KLEIN[ort]) {
-    site.ort = { ...site.ort, bundesland: 'BY', boden: { art: 'lehm' } };
-    globalThis.GRUNDSTUECK = { id: 'pruef-' + ort, ort: { land: 'DE', bundesland: 'BY' }, grenze: site.boundary };
-  }
-  const L = ENTWURF.lies(site, antworten);
-  return (GEMALT[wer] = ENTVORLAGEN.fuer(L, antworten).map(({ K }) => {
-    const D = ENTWURF.zeichne(L, K, antworten, { ...ENTWMOTOR.haken(site, DB), versuche: 1 });
-    assert.ok(D, `${ort}/${K.id}: a garden`);
-    return { id: K.id, wo: `${ort}/${K.id}`, D, site, I: ENTWMOTOR.idee(D, site) };
-  }));
-}
-const einer = (ort, id, antworten) => alle(ort, antworten).find(g => g.id === id),
-  dinge = D => D.klein.sachen.map(q => q.ding || q.typ),
-  // hours of sun in the middle of an area
-  sonne = (D, f) => D.L.sonne[Math.max(0, D.L.R.zelle(...f.m))],
-  imGarten = (D, p) => D.L.gebiet[Math.max(0, D.L.R.zelle(...D.L.R.lok(p.x, p.y)))] !== D.L.vorn;
+  ALLE = [...REIHE, ...HOF, 'ecke-klein'];
 
 test('every template is drawn on every one of them, and neither the engine nor the advisers object', () => {
   for (const ort of ALLE) {
@@ -201,5 +177,56 @@ test('beside the terrace of a terraced house stands a screen, in every template 
       for (const m of D.moebel)
         for (const q of W.flat()) assert.ok(m.P ? GBFORM.abstand(m.P, q[0], q[1]) < -0.04 : Math.hypot(q[0] - m.x, q[1] - m.y) > m.r + 0.04, `${wo}: ${m.was} in the screen`); // prettier-ignore
       assert.match(D.flaechen.find(f => f.art === 'terrasse').grund, /Sichtschutz/, wo);
+    }
+});
+
+// (… and its garden lay open in the meadow next door on both sides)
+test('every side of a small garden ends somewhere: at a hedge, a low fence, a wall, a house', () => {
+  for (const ort of ['beispiel:reihe', ...REIHE, 'ecke-klein'])
+    for (const { wo, D, site, I } of alle(ort)) {
+      const r = rundum(D, site, I);
+      assert.ok(r.zu > 0.95 && r.offen < 1.6, `${wo}: ${Math.round(100 * r.zu)} %, ${r.offen} m open in one piece`);
+      // (low enough to talk over, or a screen beside the terrace)
+      for (const q of (D.klein.linien || []).filter(q => q.rand)) assert.ok(q.o.h <= 1.25, `${wo}: a fence of ${q.o.h} m`); // prettier-ignore
+    }
+});
+
+test('a way keeps its breadth: no hedge hangs over it, no bed lies on it, and a wheelbarrow passes the house', () => {
+  for (const ort of [...REIHE, 'ecke-klein', 'ecke-offen'])
+    for (const { wo, D, site, I } of alle(ort)) {
+      const w = aufWegen(D),
+        e = engstelle(D, site, I);
+      assert.ok(w.hecke < 0.3, `${wo}: ${w.hecke} m of way under a hedge`);
+      assert.ok(w.beet < 0.5, `${wo}: ${w.beet.toFixed(1)} m of bed on a way`);
+      assert.ok(!e || e.b > 0.95, `${wo}: ${e && e.b.toFixed(2)} m wide at ${e && e.p}`);
+    }
+});
+
+test('in a front garden of a few metres the way round the house runs along its wall, in one piece, and the bins stay at the gate', () => {
+  for (const ort of ['reihe-ende', 'ecke-klein', 'ecke-offen'])
+    for (const { wo, D, site } of alle(ort)) {
+      const { L } = D,
+        W = D.flaechen.filter(f => f.art === 'weg' && f.linie && /ums Haus|am Haus/.test(f.name)),
+        vorn = p => gebiet(D, p[0], p[1]) === L.vorn,
+        // (from the line of the front wall: beside the house the way goes on past its corner)
+        wand = Math.min(...site.buildings[0].foot.map(p => L.R.lok(p[0], p[1])[1])),
+        zumHaus = p => wand - L.R.lok(p[0], p[1])[1];
+      let n = 0;
+      for (const f of W)
+        for (const p of GBFORM.kurve(
+          f.linie.map(q => q.slice()),
+          false,
+          0.3
+        ).filter(vorn)) {
+          // prettier-ignore
+          n++;
+          assert.ok(zumHaus(p) - f.b / 2 < 0.6, `${wo}: ${(zumHaus(p) - f.b / 2).toFixed(1)} m from the wall`);
+          for (const q of D.flaechen) if (q.P && q !== f && !q.gehbar && /^(platz|stell|beet|kueche)$/.test(q.art)) assert.ok(GBFORM.abstand(q.P, p[0], p[1]) < 0.05, `${wo}: the way runs across ${q.name}`); // prettier-ignore
+        }
+      assert.ok(n > 6, `${wo}: a way along the house`);
+      assert.ok(
+        dinge(D).some(s => /^al-tonnenbox/.test(s)),
+        `${wo}: a place for the bins`
+      );
     }
 });

@@ -3,6 +3,7 @@
 //   node --test viz3/test/unit/planer_sammlung.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import './hilfe_fenster.mjs';
 import { IDFINDEN } from '../../src/grund/ideen/id_finden.js';
 import { IDREIHEN } from '../../src/grund/ideen/id_reihen.js';
 import { GBSZENEN } from '../../src/gbau/gb_szenen.js';

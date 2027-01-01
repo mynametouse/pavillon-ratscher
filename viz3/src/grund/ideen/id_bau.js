@@ -8,6 +8,8 @@
 //   await IDBAU.muster({ c, M })         → K without anybody who understands pictures, or null: that one of our own patterns (bau_muster.js: benches, pergolas, sheds …) that looks like it and
 //                                        covers it, in the measures and colours of the picture; K.muster: which one, K.sicher: 2 it is such a thing, 1 it may be one; K.luftig: how much of it one sees through (0 … 1). Two or three seconds
 //                                        a second argument: the K somebody sees already, from a poorer cut: it stays that thing, null: as it is (bau_wahl.js vorher)
+//                                        K.p, K.gegen: how likely the eye says this kind of thing, and the likeliest of another kind
+//   IDBAU.hat(concept)                   are there patterns of its own for it? (known once the book was asked)
 //   await IDBAU.buehne(K, view)          → a canvas on which it turns (bau_buehne.js)      view: { turn, tilt }, from where the picture shows it
 //   await IDBAU.waechst(text, K0, gilt)  → K with K.el, that canvas: what stands so far in a plan that is still being written, or null. K0: the one before it, which goes; gilt(): is it still wanted
 //   await IDBAU.stueck(K, { was, name, hoehe, url, view })   → what IDEIGEN.dazu keeps of it: the plan, and a small picture
@@ -28,7 +30,7 @@ import { IDEIGEN } from './id_eigen.js';
 import { IDORT } from './id_ort.js';
 import { IDPREIS } from './id_preis.js';
 export const IDBAU = (() => {
-  const S = { w: null, nr: 0, offen: new Map(), fehler: '', ms: 0, gebaut: 0, wer: null, nah: null };
+  const S = { w: null, nr: 0, offen: new Map(), fehler: '', ms: 0, gebaut: 0, wer: null, nah: null, hat: new Set() };
   function arbeite(q) {
     if (!S.w) {
       S.w = new Worker(new URL('lazy/bauen.js', new URL(BASE, document.baseURI)).href, { type: 'module' });
@@ -91,16 +93,15 @@ export const IDBAU = (() => {
     if (!A || !B || !A.nah || !B.nah) return null;
     return { nah: Object.fromEntries(Object.entries(A.nah).map(([id, z]) => [id, (z + 0.5 * B.nah[id]) / 1.5])), wort: A.w }; // prettier-ignore
   }
-  // (the sentences for it, the concepts and the outline have to agree. Measured on cut-outs of 32 photographs: viz3/extra/planer-ideen/werkstatt/muster/. With 34 others, tapped by somebody
-  // who had not seen these, a lounger, a bird bath and a couch became something else: what is shown at once has to cover the outline, to have its edges where the picture has them, and to look
-  // like such a thing to the eye by itself)
-  const sicher = ({ z, p, deckt, kanten, passt }) =>
-    deckt > 0.7 && kanten > 0.12 && z > -4 && deckt + 0.4 * passt.erklaert + 0.45 * kanten > 0.76 && z + 3 * p > -2.6 ? 2 : deckt > 0.55 && z + 3 * p > -4 ? 1 : 0; // prettier-ignore
+  // (the eye and the outline have to agree, and nothing we have no pattern of may be as near: bau_sicher.js. Of 117 outlines out of photographs 38 are shown at once by this, all of them
+  // right, and 65 are offered, 57 of them right; a rule of limits on each number by itself showed 42, and 36 were right)
+  const sicher = ({ einig, deckt }) => (einig > 0.8 && deckt > 0.6 ? 2 : einig > 0.5 && deckt > 0.5 ? 1 : 0);
   async function muster(da, K0 = null) {
     const N = (S.nah = await naehe(da));
     if (!N) return null;
     const vorher = K0 && K0.muster ? { id: K0.muster, wahl: K0.auswahl, deckt: K0.deckt } : null,
       K = await frag({ op: 'waehle', buch: IDORT.zu('blick/muster.json'), ...N, vorher }, da);
+    if (K.hat) S.hat = new Set(K.hat);
     if (K.fehler) console.warn('ideen/id_bau', K.fehler);
     if (K.fehler || K.keins) return null;
     K.sicher = Math.max(sicher(K), K.bleibt ? K0.sicher : 0);
@@ -205,5 +206,6 @@ export const IDBAU = (() => {
   const plan = SAVE.keys().find(k => /-gbau-v1$/.test(k.key)),
     stehen = plan && SAVE.get(plan.key);
   if (stehen && Object.keys(SAVE.get(BAUMIT.K)).length) BAUMIT.raeum(JSON.stringify(stehen));
-  return { S, kennt, baue, muster, buehne, waechst, weg, bild, seite, stueck };
+  const hat = c => S.hat.has(c);
+  return { S, kennt, baue, muster, hat, buehne, waechst, weg, bild, seite, stueck };
 })();

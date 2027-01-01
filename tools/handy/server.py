@@ -74,6 +74,8 @@ GANG = SIMULATOR + """
 })();
 """
 BESUCH = SIMULATOR + "window.GANG_TEIL = '%s';\n" % (sys.argv[4:] or [''])[0].partition(':')[2] + open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'weg_planer.js'), encoding='utf8').read() if PLANER else ''
+# (PROBE=tools/handy/zeichnet.js: no visitor, a question to the drawing instead)
+if os.environ.get('PROBE'): BESUCH = SIMULATOR + open(os.environ['PROBE'], encoding='utf8').read()
 class H(http.server.SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
