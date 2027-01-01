@@ -10,7 +10,7 @@ Womit das Fenster „Ideen“ arbeitet / What the window “Ideas” works with
 2. schere-*.onnx: das Ausschneiden / the scissors
    MediaPipe Interactive Image Segmenter “magic touch” (Google, Apache-2.0, https://ai.google.dev/edge/mediapipe/solutions/vision/interactive_segmenter).
    Changed: rewritten as ONNX, stored in 8 bits.
-3. ONNX Runtime Web 1.22.0: rechnet die Modelle / runs the models
+3. ONNX Runtime Web 1.22.0, am Handy 1.18.0 (ort-still-*): rechnet die Modelle / runs the models, on phones 1.18.0
    Copyright (c) Microsoft Corporation, MIT (https://github.com/microsoft/onnxruntime)
 4. three.js r169 and its GLTFLoader: 3D-Dateien lesen und zeichnen / reads and draws 3D files
    Copyright (c) 2010-2024 three.js authors, MIT (https://github.com/mrdoob/three.js)
