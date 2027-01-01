@@ -17,7 +17,7 @@ ROH = antwort('strandkorb'); KORB = json.loads(ROH)['name']; INS = antwort('inse
 
 class Claude(http.server.BaseHTTPRequestHandler):
     """Claude, played: text is what it answers; bis: so much of it before it waits for WEITER; or code and error"""
-    protocol_version = 'HTTP/1.0'; WIE = {}; RUFE = []; WEITER = threading.Event(); AB = []; REST = [0]
+    protocol_version = 'HTTP/1.0'; WIE = {}; RUFE = []; WEITER = threading.Event(); AB = []; REST = [0]; GRUND = ['heute']
     def log_message(self, *a): pass
     def kopf(self, art='application/json', code=200):
         self.send_response(code); self.send_header('content-type', art); self.send_header('access-control-allow-origin', '*'); self.send_header('access-control-allow-headers', '*, x-api-key, anthropic-version, content-type, anthropic-dangerous-direct-browser-access'); self.end_headers()
@@ -25,7 +25,7 @@ class Claude(http.server.BaseHTTPRequestHandler):
     def nein(self, code, art, satz): self.kopf(code=code); self.wfile.write(json.dumps({'type': 'error', 'error': {'type': art, 'message': satz}}).encode())
     def do_GET(self):
         self.RUFE.append(('GET', self.path, dict(self.headers), ''))
-        if self.path.startswith('/api/nachbau'): self.kopf(); return self.wfile.write(json.dumps({'ok': True, 'rest': self.REST[0]} if self.REST[0] else {'ok': False, 'grund': 'heute'}).encode())
+        if self.path.startswith('/api/nachbau'): self.kopf(); return self.wfile.write(json.dumps({'ok': True, 'rest': self.REST[0]} if self.REST[0] else {'ok': False, 'grund': self.GRUND[0]}).encode())
         if self.headers.get('x-api-key') != KEY: return self.nein(401, 'authentication_error', 'invalid x-api-key')
         self.kopf(); self.wfile.write(b'{"type":"model","id":"claude-sonnet-5-6"}')
     def do_POST(self):
@@ -141,5 +141,15 @@ with lib.browser() as b:
         pg.click('#gpideen [data-id=dierst]'); ding(pg); pg.wait_for_selector('#gpideen [data-id=dilos]'); pg.wait_for_timeout(1800); ck('whoever wants to be asked first is asked first', len(fragen()) == 4 and 'Heute noch 1 Mal' in text(pg), text(pg))
         spiele(text=WAGEN); pg.click('#gpideen [data-id=dilos]'); pg.wait_for_function("IDEEN.ding.S.bau === 'da' && !IDEEN.ding.S.denkt"); ck('… and that click does not take it back', len(fragen()) == 5 and pg.evaluate("localStorage.getItem('gp-nachbau')") == 'frag')
         pg.click('#gpideen [data-id=ganz]'); pg.wait_for_selector('#gpideen .gp-id-bild canvas.b'); tippe(pg, (.3, .5)); SAGT(pg, 'Mehr Nachbauten gehen heute nicht'); pg.wait_for_timeout(500); bild(pg, '33-verbraucht'); ck('used up: it says so, and one’s own chat is offered', len(fragen()) == 5 and pg.locator('#gpideen [data-id=dilos]').count() == 0 and pg.locator('#gpideen [data-id=kiauf]').count() == 1)
-        ck('nobody else was asked', all(u.startswith(DORT + '/api/nachbau') for u in fremd()), [u for u in fremd() if not u.startswith(DORT)][:3])
+        ck('nobody else was asked', all(u.startswith(DORT + '/api/nachbau') for u in fremd()), [u for u in fremd() if not u.startswith(DORT)][:3]); pg.context.close()
+        # (Falko, 1.1.2027, 17:54: the button was gone, and nothing said why) the door does not answer: that is said, and asked again
+        Claude.REST[0] = 0; Claude.GRUND[0] = 'zu'; pg = seite(b, offen=False, vorher=f"window.PLANER_NACHBAU = () => '{DORT}/api/nachbau?id=aaaaaaaaaaaaaaaaaaaaaaaa';"); pg.evaluate('IDEEN.zeige(true)'); ding(pg); SAGT(pg, 'geht gerade nicht'); bild(pg, '34-zu'); ck('the door is shut: it says so, with a button to ask again', pg.locator('#gpideen [data-id=dinoch]').count() == 1 and pg.locator('#gpideen [data-id=kiauf]').count() == 1, text(pg))
+        Claude.REST[0] = 3; Claude.GRUND[0] = 'heute'; pg.click('#gpideen [data-id=dinoch]'); pg.wait_for_selector('#gpideen [data-id=dilos]'); ck('… and then it is there', 'geht gerade nicht' not in text(pg)); pg.context.close()
+        # on the test website without taking part: who may, and the way to it
+        pg = seite(b, offen=False, vorher="window.PLANER_NACHBAU = () => '';"); pg.evaluate('IDEEN.zeige(true)'); ding(pg); SAGT(pg, 'die beim Test mitmachen'); bild(pg, '35-nicht-dabei'); ck('who does not take part reads who may, and comes there by a click', pg.locator('#gpideen .gp-id-dsagt a[href="/"]').count() == 1, text(pg)); pg.context.close()
+        # on GitHub: the button leads to the sign-in, and the light page it ends on lets this browser in; the picture stays where it is
+        pg = seite(b, offen=False, vorher="window.PLANER_FREI = true; window.open = (...a) => { (window.__auf = window.__auf || []).push(a); return null; };"); pg.evaluate('IDEEN.zeige(true)'); ding(pg); pg.wait_for_selector('#gpideen [data-id=difrei]'); bild(pg, '36-frei'); pg.click('#gpideen [data-id=difrei]'); pg.wait_for_function("document.querySelector('#gpideen .gp-id-direkt').innerText.includes('neuen Fenster')"); ck('not let in yet: a click opens the sign-in beside the garden', pg.evaluate('window.__auf') == [['https://gartenprobe.pages.dev/auswertung#nachbau', 'gp-frei']], pg.evaluate('window.__auf'))
+        zwei = pg.context.new_page(); zwei.goto(f'http://localhost:{port}/planer/frei.html#nachbau=' + 'c' * 24, wait_until='load'); t = zwei.inner_text('main'); zwei.screenshot(path=os.path.join(OUT, '37-freigeschaltet.png')); q = zwei.evaluate("[localStorage.getItem('gp-tuer'), location.hash]"); zwei.goto(f'http://localhost:{port}/planer/frei.html', wait_until='load'); u = zwei.inner_text('main'); zwei.close()
+        ck('the light page keeps the number, takes it out of the address and says where it goes on', 'Freigeschaltet' in t and 'Zum Gartenplaner' in t and q == ['c' * 24, ''], [t, q]); ck('… and opened without one it says what is missing', 'Hier fehlt etwas' in u, u)
+        pg.wait_for_function("!document.querySelector('#gpideen [data-id=difrei]')", timeout=20000); ck('the garden hears of it at once', any(u.startswith('https://gartenprobe.pages.dev/api/nachbau?id=' + 'c' * 24) for u in NETZ), NETZ[-3:]); pg.context.close()
 ck('no errors in the page', not errs, errs[:3]); ck.done()

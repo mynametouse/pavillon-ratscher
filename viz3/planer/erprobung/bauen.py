@@ -67,6 +67,7 @@ def main():
         os.makedirs(os.path.join(ziel, 'piper'), exist_ok=True); shutil.copy2(q, os.path.join(ziel, 'piper', f)); n += 1
     shutil.copytree(os.path.join(DIST, 'planer'), os.path.join(ziel, 'planer'))
     shutil.rmtree(os.path.join(ziel, 'planer', 'probe'), ignore_errors=True)  # (pages for our own tests)
+    if os.path.exists(os.path.join(ziel, 'planer', 'frei.html')): os.remove(os.path.join(ziel, 'planer', 'frei.html'))  # (lets a browser in on GitHub only)
     bild(os.path.join(ziel, 'planer/beispiele/start/garten-abend.webp'), 1200, os.path.join(ziel, 'planer/beispiele/start/vorschau.jpg'))  # (the picture a messenger shows beside the link)
 
     # ---- the product film (planer/film.js), if it lies beside the planner's pages (or in the folder FILM). One file may have 25 MB here: then the small copy is the only one ----

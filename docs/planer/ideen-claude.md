@@ -27,12 +27,21 @@ traf in neun von neun Fällen (`ideen-verstehen.md`). Also fragt jetzt der Plane
   Antwort auf fünf alte Fotos probiert, von Claude Sonnet außerhalb des Dienstes: Ofen, Tisch und Pergola stimmen jetzt, Strandhütte und Liegestuhl sind so gut wie vorher.
 - **Gezählt und gedeckelt** (`NACHBAU`): 12 je Tester und Tag, 60 für Falko, zusammen 150 am Tag und 600 im Monat, geschätzt also höchstens rund 60 US-Dollar im Monat. Dazu gilt die Grenze, die
   Falko bei Anthropic setzt. Was nicht begonnen hat, zählt nicht. In der Auswertung unter „Funktionen“ stehen die Zahlen, „Für alle anhalten“ und „Für meinen eigenen Garten freischalten“.
-- **Falkos eigener Garten und der Planer auf GitHub** haben keinen Dienst. Er öffnet je Gerät einmal den Link aus der Auswertung (`…/pavillon-ratscher/#nachbau=<Nummer>`), der Browser merkt sich die
-  Nummer (`gp-tuer`) und fragt die Testseite. „Neuer Link“ macht den alten wertlos.
+- **Falkos eigener Garten und der Planer auf GitHub** haben keinen Dienst. Je Browser wird einmal freigeschaltet: Der Browser merkt sich eine Nummer (`gp-tuer`) und fragt damit die Testseite. „Neuer Link“ in
+  der Auswertung macht die alte Nummer wertlos.
+- **Der Knopf ist immer da** (seit V75). Falko, 1.1.2027, 17:54: „vorhin konnte ich irgendwie via Claude API nachbauen …, und jetzt … konnte [ich] nicht mehr“. In jenem Browser war nie freigeschaltet, und das
+  Fenster sagte nichts davon. Jetzt gilt für jede geschlossene Tür: sagen, was fehlt, und dorthin führen (`zu()`, `feld`, `sagt` in `id_direkt.js`):
+
+  | Wo | Was steht da |
+  |---|---|
+  | GitHub, Browser noch nicht freigeschaltet, oder die Nummer gilt nicht mehr | der Knopf „Genau nachbauen“ mit „Auf diesem Gerät noch nicht freigeschaltet“. Er öffnet `auswertung#nachbau` in einem zweiten Fenster: anmelden, „Hier freischalten“, und die leichte Seite `planer/frei.html` auf GitHub legt die Nummer ab und schließt sich. Der Garten hört davon über das `storage`-Ereignis und macht weiter, das Bild bleibt stehen |
+  | Testseite, ohne mitzumachen | wer darf, und „Mitmachen“ |
+  | Dienst antwortet nicht oder ist angehalten | „geht gerade nicht“ und „Noch einmal versuchen“ |
+  | Menge aufgebraucht | wie bisher |
 - **Der Schlüssel** liegt als Secret `ANTHROPIC_API_KEY` bei GitHub; `tools/erprobung/cloudflare.sh` legt ihn beim Online-Stellen zur Testseite, zur öffentlichen nie. Keine Seite und kein Protokoll
   zeigt ihn. Fehlt er, ist die Tür zu, und alles geht wie ohne sie.
 - **Der Weg der Antwort:** Der Dienst reicht den Strom von Anthropic unverändert durch und rechnet nichts daran, damit er mit den zehn Millisekunden des freien Plans auskommt.
-- **Erprobt** mit einem gespielten Claude: `viz3/test/unit/planer_nachbau.test.mjs`, `planer_ideen_claude.py` (`tuer`), `planer_erprobung.py` (`laptop`).
+- **Erprobt** mit einem gespielten Claude: `viz3/test/unit/planer_nachbau.test.mjs`, `planer_ideen_claude.py` (`tuer`), `planer_erprobung.py` (`laptop`), `natur_bildidee.py` (`tuer`).
 
 Alles Weitere auf dieser Seite gilt dem eigenen Schlüssel.
 
