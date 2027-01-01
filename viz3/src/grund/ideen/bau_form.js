@@ -513,6 +513,8 @@ export const BAUFORM = (() => {
     }
     R.push(rings[m - 1]);
     const n = max(10, round((16 + 24 * min(1, gross)) * fein)),
+      // (the same way round at every height: on a cone the grain would run aslant)
+      um = PI * max(...rings.map(r => abs(r[3]) + abs(r[4]))),
       // across: [width, depth] of a ring lie along these
       [B, T] = axis === 'y' ? [[1, 0, 0], [0, 0, 1]] : axis === 'x' ? [[0, 0, -1], [0, 1, 0]] : [[1, 0, 0], [0, 1, 0]], // prettier-ignore
       J = [];
@@ -529,7 +531,7 @@ export const BAUFORM = (() => {
           x = kern(cos(t)) * w,
           y = kern(sin(t)) * d,
           [u, v] = [x * cos(a) - y * sin(a), x * sin(a) + y * cos(a)];
-        Z.push(punkt(N, dazu(dazu([r[0], r[1], r[2]], B, u), T, v), dazu(dazu([0, 0, 0], B, u / w), T, v / d), (q / n) * PI * (w + d), weg)); // prettier-ignore
+        Z.push(punkt(N, dazu(dazu([r[0], r[1], r[2]], B, u), T, v), dazu(dazu([0, 0, 0], B, u / w), T, v / d), (q / n - 0.5) * um, weg)); // prettier-ignore
       }
       J.push(Z);
     });
@@ -709,6 +711,51 @@ export const BAUFORM = (() => {
     }
   }
 
+  // The photograph of timber shows nine boards side by side, with dark joints between them. On a slat such a joint would be a crack: what is no broader than a few boards lies within one of them.
+  //   (where they begin, how broad they are; the picture shows one metre)
+  const BRETT = [[0.008, 0.106], [0.131, 0.102], [0.249, 0.092], [0.357, 0.093], [0.467, 0.085], [0.568, 0.088], [0.672, 0.095], [0.783, 0.092], [0.891, 0.103]]; // prettier-ignore
+  // the sides of a part: points that hang together over triangles      → { wer: to which one a point belongs, L: [[from, to] …] across the grain }
+  function seiten(N) {
+    const n = N.pos.length / 3,
+      E = Int32Array.from({ length: n }, (_, i) => i),
+      kopf = i => {
+        while (E[i] !== i) i = E[i] = E[E[i]];
+        return i;
+      };
+    for (let t = 0; t < N.idx.length; t += 3) for (const e of [1, 2]) E[kopf(N.idx[t + e])] = kopf(N.idx[t]);
+    // (round a gentle bend it is still the same side)
+    const O = new Map(),
+      nor = i => [N.nor[i * 3], N.nor[i * 3 + 1], N.nor[i * 3 + 2]];
+    for (let i = 0; i < n; i++) {
+      const k = [0, 1, 2].map(e => round(N.pos[i * 3 + e] * 2e4)).join(),
+        A = O.get(k);
+      if (!A) O.set(k, [i]);
+      else {
+        for (const j of A) if (abs(N.uv[i * 2] - N.uv[j * 2]) < 1e-5 && skal(nor(i), nor(j)) > 0.76) E[kopf(i)] = kopf(j); // prettier-ignore
+        A.push(i);
+      }
+    }
+    const K = new Map(),
+      L = [],
+      wer = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+      const k = kopf(i);
+      if (!K.has(k)) (K.set(k, L.length), L.push([Infinity, -Infinity]));
+      const q = L[(wer[i] = K.get(k))];
+      q[0] = min(q[0], N.uv[i * 2]);
+      q[1] = max(q[1], N.uv[i * 2]);
+    }
+    return { wer, L };
+  }
+  // → for each of its sides [factor, shift]
+  const bretter = ({ L }, rnd) =>
+    L.map(([a, b]) => {
+      if (b - a > 0.24) return [1, rnd(0, 3)];
+      const [x, w] = BRETT[floor(rnd(0, 8.999))],
+        f = min(1, w / max(1e-6, b - a));
+      return [f, x + rnd(0, w - (b - a) * f) - a * f];
+    });
+
   // ---------------- all of it ----------------
   // what a part looks like by itself, in its own place (boxes, balls, pots, plants stand about 0, all others where they say)
   function form(q, art, rnd, stufe, fuge = null, muster = false) {
@@ -759,14 +806,17 @@ export const BAUFORM = (() => {
         det = skal(a, Q[0]),
         dreht = det < 0 ? -1 : 1,
         hell = s.is === 'plant' || LICHT.has(art) ? 1 : rnd(0.9, 1.07),
-        [du, dv] = muster ? [0, 0] : FASER.has(art) ? [rnd(0, 3), rnd(0, 3)] : [rnd(0, 1), rnd(0, 1)];
+        [du, dv] = muster ? [0, 0] : FASER.has(art) ? [rnd(0, 3), rnd(0, 3)] : [rnd(0, 1), rnd(0, 1)],
+        seite = art === 'wood' && !muster && (N.seiten = N.seiten || seiten(N)),
+        brett = seite && bretter(seite, rnd);
       for (let i = 0; i < N.pos.length; i += 3) {
         const [x, y, z] = [N.pos[i], N.pos[i + 1], N.pos[i + 2]],
           [u, v, w] = [N.nor[i], N.nor[i + 1], N.nor[i + 2]],
           nn = eins([0, 1, 2].map(e => (Q[0][e] * u + Q[1][e] * v + Q[2][e] * w) * dreht));
         T.pos.push(a[0] * x + b[0] * y + c[0] * z + M[9], a[1] * x + b[1] * y + c[1] * z + M[10], a[2] * x + b[2] * y + c[2] * z + M[11]); // prettier-ignore
         T.nor.push(...nn);
-        T.uv.push(N.uv[(i / 3) * 2] + du, N.uv[(i / 3) * 2 + 1] + dv);
+        const [f, d] = brett ? brett[seite.wer[i / 3]] : [1, du];
+        T.uv.push(N.uv[(i / 3) * 2] * f + d, N.uv[(i / 3) * 2 + 1] + dv);
         if (N.far) T.far.push(N.far[i], N.far[i + 1], N.far[i + 2]);
         else T.far.push(hell, hell, hell);
       }
@@ -864,5 +914,5 @@ export const BAUFORM = (() => {
       }
     }
   }
-  return { baue, form, kasten, kurve, FASER };
+  return { baue, form, kasten, kurve, FASER, BRETT };
 })();
