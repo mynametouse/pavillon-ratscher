@@ -1,5 +1,5 @@
 // planer: the guard of the browser's store. It stands inline at the very top of the planner's page (…/planer/), before any other script, and only there: a plain
-// script, no module. The planner and Falko's own garden (…/pavillon-ratscher/) lie on one address and share one store; what is called pav-… belongs to his
+// script, no module. The planner and Falko's own garden (…/pavillon-ratscher/) lie on one address and share one store; what is called pav-… or ratscher-… belongs to his
 // garden and is never read, changed or deleted from here. The app keeps to that by itself (core/save.js: the room 'gp', SAVE.name). This is the net below it,
 // for code that forgets the rule:
 //   localStorage, sessionStorage   pav-… reads as null, writing and deleting it do nothing; clear() takes only the planner's own names (gp-…)
@@ -12,7 +12,7 @@
   window.PAV_RAUM = 'gp';
   const verstoesse = [];
   window.GP_WACHE = { verstoesse };
-  const fremd = name => /^(pav-|__pav_)/.test(name);
+  const fremd = name => /^(pav-|ratscher-|__pav_)/.test(name); // (ratscher-vorrat: boot/laden_vorrat.js there)
   function merke(art, name) {
     if (verstoesse.length >= 50) return;
     // (the stack: this function, the wrapper below, then whoever called it – Chrome puts a line „Error“ on top)

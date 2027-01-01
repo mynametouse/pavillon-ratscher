@@ -6,11 +6,12 @@
 #   alt      a browser that cannot read them never asks for one
 #   spaet    photos of what nobody has placed are not fetched (grund/tempo/bilder.js); what is placed asks for its own, and a whole garden has them before it is shown
 #   handy, spaet: … and until somebody taps or goes in, neither a recording (audio/ton_lager.js) nor the walking figure is fetched
+#   wieder   whoever comes again gets the trees the first visit has grown out of the browser's store (boot/laden_vorrat.js), the same to the last bit; the store of Falko's garden stays shut
 #   BROWSER=webkit python3 viz3/test/run.py --serve planer_leicht:laptop
 import sys, os, re, json, shutil, subprocess, tempfile, time
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 import lib
-port = int(sys.argv[1]); nur = lib.parts(('frisch', 'live', 'laptop', 'handy', 'alt', 'spaet')); DIST = os.path.join(HIER, '..', 'dist'); LEICHT = os.path.join(HIER, '..', 'planer', 'leicht')
+port = int(sys.argv[1]); nur = lib.parts(('frisch', 'live', 'laptop', 'handy', 'alt', 'spaet', 'wieder')); DIST = os.path.join(HIER, '..', 'dist'); LEICHT = os.path.join(HIER, '..', 'planer', 'leicht')
 ck = lib.Checks('planer_leicht'); errs = []
 if 'frisch' in nur:
     sys.path.insert(0, LEICHT); import machen
@@ -40,15 +41,15 @@ LANGSAM = "{ const q = Object.getOwnPropertyDescriptor(HTMLImageElement.prototyp
 GEDULD = 'window.__langsam = true; { const r = BILDER.ruhig; BILDER.ruhig = () => r(60000); } 0'
 
 
-def garten(b, vor='', kaputt=(), fehlt=(), **k):
-    """the garden „hang“ with an empty cache → (context, page, files asked for, warnings)"""
-    ctx = b.new_context(**{'viewport': {'width': 800, 'height': 450}, **k}); pg = ctx.new_page(); L, W = [], []
+def garten(b, vor='', kaputt=(), fehlt=(), ctx=None, mehr='', **k):
+    """the garden „hang“ with an empty cache (ctx: once more in the same browser) → (context, page, files asked for, warnings)"""
+    ctx = ctx or b.new_context(**{'viewport': {'width': 800, 'height': 450}, **k}); pg = ctx.new_page(); L, W = [], []
     if vor: pg.add_init_script(vor)
     pg.add_init_script("try { localStorage.setItem('gp-willkommen', '1') } catch (e) {}")
     pg.on('request', lambda r: L.append(r.url.split(f':{port}/', 1)[-1].split('?')[0])); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.on('console', lambda m: W.append(m.text[:200]) if m.type in ('warning', 'error') else None)
     for u in kaputt: ctx.route('**/leicht/' + u, lambda r: r.fulfill(body=b'not a picture', content_type='image/avif'))
     for u in fehlt: ctx.route('**/leicht/' + u, lambda r: r.fulfill(status=404, body=''))
-    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang&gg&novoegel', wait_until='commit', timeout=60000)
+    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang&gg&novoegel{mehr}', wait_until='commit', timeout=60000)
     pg.wait_for_function('window.PAV_LOADED && window.DETAIL && DETAIL.ready && BILDER.offen() === 0 && !HOCH.S.wartet', timeout=240000, polling=500)
     return ctx, pg, L, W
 
@@ -67,7 +68,11 @@ def wach(pg, L, was, hoechstens, wind):
 STOFFE = """() => { const M = {}; GAME.scene.traverseVisible(o => { for (const m of o.material ? [o.material].flat() : []) for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap']) { const t = m[k], i = t && t.image, u = i && (i.currentSrc || i.src);
   if (u && !/^(data|blob):/.test(u)) M[u.split('/planer/').pop().replace(/^.*?:\\d+\\//, '')] = i.width; } }); return M; }"""
 LICHT, STAMM = 'hdri/day_1k.hdr.avif', 'models/island_tree_02.glb.json'; BAUM = lambda L: sorted({u for u in L if 'day_1k' in u or 'island_tree' in u})
-if set(nur) & {'laptop', 'handy', 'alt', 'spaet'}:
+# the nets of the trees that stand there: a mark of all their numbers; and what the store says
+BAEUME = """async () => { const h = a => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = 2166136261; for (let i = 0; i < u.length; i++) s = Math.imul(s ^ u[i], 16777619); return s >>> 0; };
+  await LADEVORRAT.sichere(); const S = LADEVORRAT.S, N = new Set(); TREEG.traverse(o => { if (o.isMesh) N.add(o.geometry); });
+  return { baeume: [...new Set([...N].map(g => [...Object.keys(g.attributes).sort().map(n => n + h(g.attributes[n].array)), g.index && h(g.index.array)].join(' ')))].sort(), an: S.an, genommen: S.n, neu: S.neu, wer: Object.keys(S.wer).map(n => n.split(' ')[0]), fehler: S.fehler, lager: await caches.keys(), fremd: GP_WACHE.verstoesse }; }"""
+if set(nur) & {'laptop', 'handy', 'alt', 'spaet', 'wieder'}:
     liste = json.load(open(os.path.join(DIST, 'planer/leicht/liste.json')))
     doppelt = lambda L: sorted({u for u in L if u in liste and 'planer/leicht/' in ' '.join(q for q in L if os.path.splitext(u)[0] + '.avif' in q)})
     with lib.browser() as b:
@@ -90,7 +95,7 @@ if set(nur) & {'laptop', 'handy', 'alt', 'spaet'}:
                 gr = {k: v for k, v in S.items() if k.startswith('leicht/1/')}; ck('… and halves nothing a second time', not an or gr and all(v == (256 if '/natur/' in k or '/laub_' in k or '/linie/' in k else 512) for k, v in gr.items()), {k: v for k, v in gr.items() if v not in (256, 512)} or len(gr))
                 b0 = BAUM(L); da = pg.evaluate("[!!GAME.scene.environment, (() => { let n = 0; GAME.scene.traverse(o => { if (o.isMesh && [o.material].flat().some(m => m.name === 'island_tree_02')) n++; }); return n; })()]"); weg = [w for w in W if 'Datei fehlt' in w]
                 ck('… and what cannot be read comes as it is: light and tree are there', (not an or b0 == ['hdri/day_1k.hdr.json', STAMM, 'planer/leicht/0/' + LICHT, 'planer/leicht/1/' + STAMM]) and da[0] and da[1] and not weg, [b0, da, weg[:2]])
-                zeichner = lambda: [u for u in L if 'lazy/entwurf' in u]; pg.wait_for_timeout(3000); ck('… and nobody draws gardens for a shelf that is folded', pg.evaluate("document.getElementById('ggbib').classList.contains('zu') && !ENTEIN.stand.laeuft") and not zeichner(), zeichner())
+                zeichner = lambda: [u for u in L if 'lazy/entwurf' in u]; pg.wait_for_timeout(3000); ck('… and nobody lists or draws gardens for a shelf that is folded', pg.evaluate("document.getElementById('ggbib').classList.contains('zu') && !ENTEIN.stand.laeuft && !ENTEIN.stand.plaetze.length") and not zeichner(), zeichner())
                 pg.evaluate("document.querySelector('#ggbib [data-bib=auf]').click()"); pg.wait_for_function('ENTEIN.stand.karten.length > 0', timeout=90000); ck('… opened, it fills', len(zeichner()) == 1, zeichner()); wach(pg, L, 'a phone', 1.5, 'planer/leicht/1/snd/amb_wind.mp3' if an else 'snd/amb_wind.mp3'); ctx.close()
         if 'alt' in nur:
             ctx, pg, L, W = garten(b, vor=OHNE); leicht = [u for u in L if u.endswith('.avif')]; ck('a browser that cannot read AVIF never asks for one', not leicht and not pg.evaluate('LEICHT.an'), leicht[:3])
@@ -106,14 +111,19 @@ if set(nur) & {'laptop', 'handy', 'alt', 'spaet'}:
               for (const t of T) { const f = gl.createFramebuffer(), px = new Uint8Array(4), alt = gl.getParameter(gl.FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, GAME.R.properties.get(t).__webglTexture, 0);
                 gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, alt); gl.deleteFramebuffer(f); aus.push([...px]); }
               await new Promise(r => setTimeout(r, 30)); return { warten: T.size, farben: aus, kommt: BILDER.offen() }; }""")
-            neu = sorted({os.path.basename(u) for u in L[n0:] if 'tex/' in u}); print('   the bench asks for', neu, t)
             ck('a bench asks for its photos as soon as it is drawn', t['warten'] >= 1 and t['kommt'] >= 1, t)
             ck('… and has their mean colour until then: no grey, no black', t['farben'] and all(f[3] == 255 and f[0] > f[1] > f[2] for f in t['farben']), t['farben'])
-            pg.wait_for_function('BILDER.offen() === 0', timeout=20000); S = pg.evaluate(STOFFE); ck('… then it wears them', neu and all(any(k.endswith(n) for k in S) for n in neu), [n for n in neu if not any(k.endswith(n) for k in S)])
-            # a whole garden: its photos are sent for while it is built, and nothing stands there without them
-            pg.wait_for_function('ENTEIN.stand.karten.length > 0', timeout=120000)
+            pg.wait_for_function('BILDER.offen() === 0', timeout=20000); S = pg.evaluate(STOFFE); neu = sorted({os.path.basename(u) for u in L[n0:] if 'tex/' in u}); print('   the bench asked for', neu, t); ck('… then it wears them', neu and all(any(k.endswith(n) for k in S) for n in neu), [n for n in neu if not any(k.endswith(n) for k in S)])
+            # a whole garden: its photos are sent for while it is built, and nothing stands there without them (a window as narrow as this one has its shelf folded, and nobody draws gardens for it: the bench is put down, then it is opened)
+            pg.evaluate("GBAU.select(null); 0"); pg.wait_for_timeout(300); pg.evaluate("GG.bibliothek.offen || document.querySelector('#ggbib [data-bib=auf]').click()"); pg.wait_for_function('ENTEIN.stand.karten.length > 0', timeout=120000)
             q = pg.evaluate("""async () => { const kahl = () => { const T = new Set(); GAME.scene.traverseVisible(o => { for (const m of o.material ? [o.material].flat() : []) for (const k of ['map', 'normalMap']) if (m[k] && BILDER.fehlt(m)) T.add(m.name || m.type + ' ' + (o.name || o.parent.name)); }); return [...T]; };
               const n0 = GBAU.state.items.length, id = ENTEIN.stand.karten[0], Q = { id, bilder: 0, ohne: [] }; let an = true; const P = () => { if (!an) return; const n = GBAU.state.items.length; if (n > 3 && n !== n0) { Q.bilder++; for (const k of kahl()) if (!Q.ohne.includes(k)) Q.ohne.push(k); } requestAnimationFrame(P); }; P();
               await ENTEIN.zeige(id); const t = performance.now(); while (Q.bilder < 5 && performance.now() - t < 60000) await new Promise(r => setTimeout(r, 300)); an = false; return { ...Q, gezeigt: ENTEIN.stand.gezeigt, dinge: GBAU.state.items.length - n0 }; }"""); print('   a garden of a template:', q)
             ck('a whole garden is shown with all its photos, not one surface after the other', q['gezeigt'] == q['id'] and q['dinge'] > 5 and q['bilder'] > 4 and not q['ohne'], q); wach(pg, L, 'a laptop', 2.3, 'snd/amb_wind.mp3'); ctx.close()
+        if 'wieder' in nur:
+            ctx, pg, L, W = garten(b); eins = pg.evaluate(BAEUME); pg.close(); ck('the first visit puts the trees it has grown away', eins['an'] and eins['neu'] > 4 and 'baum' in eins['wer'] and not eins['fehler'], {k: v for k, v in eins.items() if k != 'baeume'})
+            ck("… into a store of the planner's own", eins['lager'] == ['gp-vorrat'] and not eins['fremd'], [eins['lager'], eins['fremd'][:2]])
+            _, pg, L, W = garten(b, ctx=ctx); zwei = pg.evaluate(BAEUME); pg.close(); ck('the second visit grows none', zwei['genommen'] == eins['neu'] > 0 and not zwei['neu'], {k: v for k, v in zwei.items() if k != 'baeume'})
+            _, pg, L, W = garten(b, ctx=ctx, mehr='&ohnevorrat'); drei = pg.evaluate(BAEUME); ck('… they are the same, number for number, as without a store', len(eins['baeume']) > 9 and eins['baeume'] == zwei['baeume'] == drei['baeume'] and not drei['genommen'], [len(eins['baeume']), len({*eins['baeume']} ^ {*zwei['baeume']}), len({*eins['baeume']} ^ {*drei['baeume']})])
+            ctx.close()
 ck.errors(errs, ['404']); ck.done()

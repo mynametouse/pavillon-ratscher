@@ -32,7 +32,22 @@ export const BODENECHT = (() => {
   };
   const G = STREAM.GARTEN,
     mitte = [0, 1].map(i => (Math.min(...G.map(q => q[i])) + Math.max(...G.map(q => q[i]))) / 2),
-    KASTEN = { x0: Math.round(mitte[0]) - 50, y0: Math.round(mitte[1]) - 50, s: 100 };
+    // (a hundred metres are a texel to the hand's breadth; a plot longer than that wants to be in it whole)
+    halb = Math.max(50, Math.ceil(Math.max(...[0, 1].flatMap(i => G.map(q => Math.abs(q[i] - mitte[i])))) + 3)),
+    KASTEN = { x0: Math.round(mitte[0]) - halb, y0: Math.round(mitte[1]) - halb, s: 2 * halb };
+  // (planer: SITE.wieseHoch, true or how strongly) What was sown and what is mown, in the order in which one goes over the other (gbau/gb_3d.js window.SITE_KLASSE: 31 a flower
+  // meadow, 4 a hay meadow, 1 lawn, also a way mown through a meadow). The blades round the camera know it already; from above, where there are none, a meadow was as green as the lawn
+  const HEU = { 31: [0.25, 0.85], 4: [0.2, 0.7] };
+  const wuchs = () => {
+    const wie = +((window.SITE || {}).wieseHoch || 0);
+    BODENGLSL.U.uBoJ.value.z = wie;
+    return ((wie && window.SITE_KLASSE) || []).map(({ r, k }) => {
+      const [ux, uy] = [Math.sin((r.az * Math.PI) / 180), Math.cos((r.az * Math.PI) / 180)],
+        ecke = (i, j) => [r.c[0] + i * r.hx * ux - j * r.hy * uy, r.c[1] + i * r.hx * uy + j * r.hy * ux],
+        [hoch, trocken] = (HEU[k & 31] || [0, 0]).map(v => v * wie);
+      return { P: r.P || [ecke(-1, -1), ecke(1, -1), ecke(1, 1), ecke(-1, 1)], hoch, trocken };
+    });
+  };
   // metres from the brook's bank (0 in the ditch); where it runs in a pipe there is none
   const bach = (x, y) => {
     for (const a of [0, 6]) if (STREAM.inDitch(x, y, a)) return Math.max(0, Math.abs(STREAM.across(x, y)) - STREAM.WT);
@@ -226,6 +241,7 @@ export const BODENECHT = (() => {
       zaeune: FENCES.map(f => f.pts).filter(q => q && q.length > 1),
       pfosten: pfosten(p.H),
       bach,
+      wuchs: wuchs(),
     });
     let r = G1.next();
     while (!r.done) {

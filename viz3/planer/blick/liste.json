@@ -11,5 +11,10 @@
  "schere": {
   "datei": "schere-f0f4909a.onnx",
   "mb": 3.33
+ },
+ "tiefe": {
+  "datei": "tiefe-ce718644.bin",
+  "mb": 19.93,
+  "gz": true
  }
 }

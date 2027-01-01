@@ -2,3 +2,4 @@
 #website
 planer_vorschlaege:regal
 planer_formen:hang
+planer_hang:hang,wiese
