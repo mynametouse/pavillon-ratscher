@@ -15,6 +15,7 @@ import { GGDATEN } from '../../gg/gg_dinge_daten.js';
 import { IDBILD } from './id_bild.js';
 import { IDFORM } from './id_form.js';
 import { IDLAGER } from './id_lager.js';
+import { IDPREIS } from './id_preis.js';
 import { IDWORTE } from './id_worte.js';
 export const IDEIGEN = (() => {
   const S = { L: [], da: null, gebaut: 0, ersatz: 0, ms: 0, modell: null, bau: null, mit: () => null, haus: {} },
@@ -40,8 +41,12 @@ export const IDEIGEN = (() => {
         get name() {
           return H ? T(H.name) : (von(q.nr) || S.mit(q.nr) || {}).name || T('Ding aus einem Bild');
         },
+        // (estimated after its kind and its size; its text says so)
+        get preis() {
+          return IDPREIS.mitte(art(), q.mass);
+        },
         get text() {
-          return H ? T(H.text) : q.art === 'bau' ? T('Nach einem Bild Teil für Teil nachgebaut.') : von(q.nr) ? T('Aus deinem Bild gemacht.') : T('Aus einem Bild gemacht, das bei seinem Besitzer geblieben ist. Hier steht es schlicht in Form und Farbe.'); // prettier-ignore
+          return [beschrieben(), IDPREIS.satz(art(), q.mass)].filter(Boolean).join(' ');
         },
         kat: 'deko',
         mass: q.mass,
@@ -49,7 +54,9 @@ export const IDEIGEN = (() => {
         boden: true,
         such: '',
         macht: fertig => void baue(q).then(fertig, () => fertig(null)),
-      };
+      },
+      art = () => (H ? 'altglas' : ((R = {}) => R.was || (R.plan && R.plan.kind) || '')(von(q.nr) || S.mit(q.nr) || undefined)),
+      beschrieben = () => H ? T(H.text) : q.art === 'bau' ? T('Nach einem Bild Teil für Teil nachgebaut.') : von(q.nr) ? T('Aus deinem Bild gemacht.') : T('Aus einem Bild gemacht, das bei seinem Besitzer geblieben ist. Hier steht es schlicht in Form und Farbe.'); // prettier-ignore
     DINGE.set(id, d);
     return d;
   }
