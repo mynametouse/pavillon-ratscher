@@ -23,14 +23,37 @@
     lp.call(g, p); g.useProgram(p); g.clearColor(0, 0, 1, 1); g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLES, 0, 3); const a = new Uint8Array(4); g.readPixels(32, 32, 1, 1, g.RGBA, g.UNSIGNED_BYTE, a); return { mitte: [...a], fehler: g.getError() };
   };
   const klein = (c, w = 480) => { const k = document.createElement('canvas'); k.width = w; k.height = Math.round((c.height / c.width) * w); const g = k.getContext('2d'); g.drawImage(c, 0, 0, k.width, k.height); const d = g.getImageData(0, 0, k.width, k.height).data; let s = [0, 0, 0], q = 0; for (let i = 0; i < d.length; i += 4) { for (let e = 0; e < 3; e++) s[e] += d[i + e]; q += d[i] * d[i]; } const n = d.length / 4; return { mittel: s.map(v => Math.round(v / n)), streut: Math.round(Math.sqrt(Math.max(0, q / n - (s[0] / n) ** 2))), bild: k.toDataURL('image/jpeg', 0.55) }; };
+  // a flat canvas: painted, read, handed to the graphics and read there – the garden's pictures are made that way
+  const flach = () => {
+    const aus = {};
+    for (const [n, o] of [['normal', undefined], ['oft gelesen', { willReadFrequently: true }]])
+      for (const g of [64, 1024]) {
+        const c = document.createElement('canvas'); c.width = c.height = g;
+        const k = c.getContext('2d', o), q = (aus[n + ' ' + g] = {}), t = performance.now();
+        k.fillStyle = '#ff8000'; k.fillRect(0, 0, g, g);
+        try { q.gelesen = [...k.getImageData(g >> 1, g >> 1, 1, 1).data]; } catch (e) { q.gelesen = String(e).slice(0, 80); }
+        q.ms = Math.round(performance.now() - t);
+        try {
+          const w = document.createElement('canvas'); w.width = w.height = 16; const G = w.getContext('webgl2'), T = G.createTexture(), f = G.createFramebuffer(), a = new Uint8Array(4);
+          G.bindTexture(G.TEXTURE_2D, T); G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, G.RGBA, G.UNSIGNED_BYTE, c); G.bindFramebuffer(G.FRAMEBUFFER, f); G.framebufferTexture2D(G.FRAMEBUFFER, G.COLOR_ATTACHMENT0, G.TEXTURE_2D, T, 0); G.readPixels(g >> 1, g >> 1, 1, 1, G.RGBA, G.UNSIGNED_BYTE, a); q.hochgeladen = [...a]; q.fehler = G.getError();
+          G.bindFramebuffer(G.FRAMEBUFFER, null); G.clearColor(0, 1, 0, 1); G.clear(G.COLOR_BUFFER_BIT); k.drawImage(w, 0, 0); q.zurueck = [...k.getImageData(4, 4, 1, 1).data];
+          G.getExtension('WEBGL_lose_context')?.loseContext();
+        } catch (e) { q.schade = String(e).slice(0, 80); }
+      }
+    return aus;
+  };
   (async () => {
     await versuche('dreieck', eigenes);
+    await versuche('flach', flach);
+    // (a page without a garden: that was all)
+    if (!/garten/.test(location.pathname)) return void sag('fertig');
     for (let i = 0; i < 200 && !(window.PAV_LOADED && window.GAME && GAME.R && GAME.scene); i++) await warte(500);
     await warte(12000);
     const R = GAME.R, g = R.getContext(), C = document.querySelector('#stage canvas'), dbg = g.getExtension('WEBGL_debug_renderer_info');
     await versuche('karte', () => ({ karte: dbg && g.getParameter(dbg.UNMASKED_RENDERER_WEBGL), version: g.getParameter(g.VERSION), proben: g.getParameter(g.SAMPLES), groesse: [C.width, C.height], anders: g.getContextAttributes(), umgekehrt: !!(R.state && R.state.buffers.depth.getReversed && R.state.buffers.depth.getReversed()), ext: g.getSupportedExtensions().join(' '), stufe: window.RENDER && RENDER.tier, probe: window.RENDER && RENDER.bench, vorbereitet: window.RENDER && RENDER.prepMs, portion: window.PORTION && PORTION.S, geraet: window.GERAET }));
     const stand = () => { const f = []; for (let i = 0; i < 6; i++) { const e = g.getError(); if (e) f.push(e); } return { f, malt: Z.malt, bilder: Z.bilder, verloren: Z.verloren, weg: g.isContextLost(), F: Z.F, calls: R.info.render.calls, dreiecke: R.info.render.triangles, programme: PR.length, schlecht: PR.filter(([h, p]) => h === g && g.isProgram(p) && !g.getProgramParameter(p, g.LINK_STATUS)).slice(0, 4).map(([, p]) => String(g.getProgramInfoLog(p)).slice(0, 400)) }; };
     const eins = async was => { const t = performance.now(); GAME.shot(); const q = klein(C); return { was, ms: Math.round(performance.now() - t), ...q, ...stand() }; };
+    await versuche('flach, neben dem Garten', flach);
     await versuche('garten', () => eins('wie er ist'));
     // the whole scene in one plain material: is it the materials?
     const T = window.THREE, S = GAME.scene, K = GAME.cam, male = () => { R.setRenderTarget(null); R.render(S, K); };
