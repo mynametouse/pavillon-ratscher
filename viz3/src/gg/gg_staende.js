@@ -28,7 +28,8 @@ export const GGSTAENDE = (() => {
     warte = 0,
     eigen = false; // something was planned in this window since the plan was read
   const alle = () => (SAVE.get(K) || { L: [] }).L;
-  function merke(p = GGDATEI.paket()) {
+  // (without the plans of what was built after pictures: they lie in this browser anyway)
+  function merke(p = GGDATEI.paket(undefined, false)) {
     zuletzt = Date.now();
     const L = alle();
     if (R.leer(p) || R.schon(L, p)) return false;
@@ -60,7 +61,7 @@ export const GGSTAENDE = (() => {
     if (!E || !E.rest) return;
     let n = 0;
     for (const k of GBAU.ALLE.filter(q => GBAU.draftUsed(q))) {
-      const p = GGDATEI.paket([k]),
+      const p = GGDATEI.paket([k], false),
         a = p.entwuerfe[0],
         b = k === E.cur ? neu : E.rest[k] || {};
       if (!a) continue;

@@ -7,7 +7,10 @@
 // – the planned things, the planned plants and what the draft changes of the garden of today (gbau/gb_bestand.js). Loading puts every
 // draft of the file into a free one of the eight (the frame's GG.entwurf.neu: what is broken is left out by GBAU.draftNew, what only a
 // newer version knows waits in the draft – fremd, gbau/gb_fremd.js), nothing that is there is replaced.
-//   GGDATEI.paket(keys?)   the file's object for the drafts named (default: the one shown)     GGDATEI.text(keys?)   as text
+// Beside the drafts (V75): bau: { [number]: { plan, name, view } } – what was built after a picture (grund/ideen/bau_mit.js). In the draft it is only a name that says how large it is and
+// of which colour; without its plan it stood on another device as a plain box.
+//   GGDATEI.paket(keys?, mit)   the file's object for the drafts named (default: the one shown), mit: false: without those plans     GGDATEI.text(keys?)   as text
+//   GGDATEI.MIT.von        who knows those plans: { gib(text) → those of the things this text names | null, nimm(bau) }
 //   GGDATEI.sichere(alle)  download the draft shown, or all that are used → the file's name
 //   GGDATEI.lies(text)     → { ok, n, voll, namen, grund }     GGDATEI.waehleDatei()   the browser's file dialog, then lies
 import { toast } from '../audio/audio.js';
@@ -58,13 +61,12 @@ export const GGDATEI = (() => {
       ...(d.fremd ? { fremd: kopie(d.fremd) } : {}), // v25-haerte: what only a newer version knows (gbau/gb_fremd.js)
     };
   }
-  const paket = keys => ({
-    art: ART,
-    v: 1,
-    ...GBLAGE.marke(),
-    ts: Date.now(),
-    entwuerfe: (keys || [GBAU.state.entw.cur]).map(einer).filter(Boolean),
-  });
+  const MIT = { von: null };
+  function paket(keys, mit = true) {
+    const entwuerfe = (keys || [GBAU.state.entw.cur]).map(einer).filter(Boolean),
+      bau = mit && MIT.von ? MIT.von.gib(JSON.stringify(entwuerfe)) : null;
+    return { art: ART, v: 1, ...GBLAGE.marke(), ts: Date.now(), entwuerfe, ...(bau ? { bau } : {}) };
+  }
   const text = keys => JSON.stringify(paket(keys), null, 1) + '\n';
   // a name for the file: letters, digits, - and _ only
   const sauber = t =>
@@ -105,6 +107,8 @@ export const GGDATEI = (() => {
       j = JSON.parse(t);
     } catch (e) {}
     if (!j || j.art !== ART || j.v !== 1 || !Array.isArray(j.entwuerfe)) return null;
+    // (first the plans: the things are built as soon as their draft is there)
+    if (j.bau && MIT.von) MIT.von.nimm(j.bau);
     j = GBRAHMEN.datei(j, LAGE);
     const db = GPLAN.data && GPLAN.data.db ? GPLAN.data.db.byId : null,
       fin = Number.isFinite,
@@ -210,6 +214,6 @@ export const GGDATEI = (() => {
   (window.GGQ = window.GGQ || []).push(GG => {
     GGr = GG;
   });
-  return { ART, paket, text, sichere, gesichert, lies, lese, sage, waehleDatei };
+  return { ART, MIT, paket, text, sichere, gesichert, lies, lese, sage, waehleDatei };
 })();
 window.GGDATEI = GGDATEI;

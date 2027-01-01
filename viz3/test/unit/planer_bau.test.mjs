@@ -620,6 +620,18 @@ test('a garden takes the plans of its things along: kept with it, in the file, i
   assert.deepEqual(BAUMIT.raeum('{"items":[{"d":"eigen-b3f2h1lece9ea-ab12c"}]}'), ['br55n']);
   assert.ok(BAUMIT.von('ab12c') && !BAUMIT.von('br55n'));
 });
+test('a draft in a link and as a file (V75): the plans of the things it names go along, and nothing here changes under its number', () => {
+  BAUMIT.leg('ab12c', { plan: lies('bank'), name: 'Meine Bank' });
+  BAUMIT.leg('br55n', { plan: lies('brunnen'), name: 'Brunnen' });
+  const G = BAUMIT.gib('[{"d":"eigen-b3f2h1lece9ea-ab12c"}]');
+  assert.deepEqual(Object.keys(G), ['ab12c']);
+  assert.equal(BAUMIT.gib('[{"d":"gartenbank"}]'), null);
+  const her = JSON.parse(JSON.stringify({ ...G, br55n: { plan: lies('bank'), name: 'Etwas anderes' }, neu12: { plan: lies('bank'), name: 'Neu' } })); // prettier-ignore
+  assert.equal(BAUMIT.nimm(her), 1);
+  assert.equal(BAUMIT.von('br55n').name, 'Brunnen');
+  assert.equal(BAUMIT.von('neu12').name, 'Neu');
+  for (const v of ['x', 5, null, [], { ab12x: 'kein Plan' }]) assert.equal(BAUMIT.nimm(v), 0);
+});
 test('a plan from a stranger is bounded: nothing but parts, no more than so many, no text that does something', () => {
   const S = BAUMIT.rein({ ab12c: { plan: { parts: [{ is: 'box', size: [1e9, 1, 1], at: [0, 0, 0], böse: '<script>' }], mats: {}, name: 7 }, name: { toString: 1 }, view: { turn: 1e9, tilt: 'x' } }, '../x': {}, __proto__: { b: 1 } }); // prettier-ignore
   for (const q of Object.values(S)) {

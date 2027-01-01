@@ -6,7 +6,7 @@
 // through, each with the choices the catalogue itself allows (GBKAT.opts keeps nothing else, numbers inside their limits), texts lose what could be markup.
 //   await GGTEILREIN.klein(text) → letters        await GGTEILREIN.gross(letters) → text, throws when it is broken or too large
 //   GGTEILREIN.adresse(basis, letters) → the link       GGTEILREIN.ausAdresse(hash) → letters | null
-//   GGTEILREIN.lies(text) → { j: the file's object with one draft, weg } | null      GGTEILREIN.fein(draft, KAT) → { name, items, pflanzen, best, weg }
+//   GGTEILREIN.lies(text) → { j: the file's object with one draft (and the plans of what was built after pictures), weg } | null      GGTEILREIN.fein(draft, KAT) → { name, items, pflanzen, best, weg }
 export const GGTEILREIN = (() => {
   const ART = 'pavillon-ratscher-entwurf',
     WORT = 'entwurf=1.',
@@ -140,6 +140,8 @@ export const GGTEILREIN = (() => {
       if (obj(l) && zahl(l.phi) && Math.abs(l.phi) <= 360 && paar(l.d) && paar(l.c))
         out.lage = Object.assign({ phi: l.phi, d: [...l.d], c: [...l.c] }, paar(l.w) && { w: [...l.w] }); // (w: where today's workshop stood, v51)
     }
+    // (the plans of what was built after pictures: read part by part, like any plan of a stranger, where they are taken in – grund/ideen/bau_mit.js)
+    if (obj(j.bau)) out.bau = j.bau;
     return { j: out, weg: D.length - items.length + P.length - pflanzen.length };
   }
   // the draft as the catalogue knows it: an unknown kind of thing is left out, of its choices only those that exist and that were made, each inside its limits;
