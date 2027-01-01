@@ -63,7 +63,7 @@
     await steht('rosengarten', 610); if (P.baum) GPLAN.moveTo(P.baum, 10.4, 4.6); const Q = [[7.6, -1.2], [9.4, -0.9], [11.4, 0.1], [12.6, 1.9], [13.2, 4.2], [14.8, 6.1], [17.2, 7.0]], L = 80; let id = 0, war = -1;
     const F = Array.from({ length: L + 1 }, (_, i) => P.bahn(Q, i / L));
     const zieh = n => { if (n === war) return; war = n; if (id) GBAU.remove(id); id = 0; if (n < 4) return; const T = F.slice(0, n + 1).filter((_, i) => i % 6 === 0 || i === n), xs = T.map(p => p[0]), ys = T.map(p => p[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys), x = (a + b) / 2, y = (c + d) / 2;
-      id = GBAU.add('weg-frei', x, y, { az: 0, genau: true, o: { belag: 'kies', rand: 'weich', b: 1.15, w: b - a + 1.2, d: d - c + 1.2, f: { p: T.map(p => [+(p[0] - x).toFixed(2), +(p[1] - y).toFixed(2)]) } } }); P.step(3, 0.02); };
+      id = GBAU.add('weg-frei', x, y, { az: 90, genau: true, o: { belag: 'kies', rand: 'weich', b: 1.15, w: b - a + 1.2, d: d - c + 1.2, f: { p: T.map(p => [+(p[0] - x).toFixed(2), +(p[1] - y).toFixed(2)]) } } }); P.step(3, 0.02); };
     const bis = k => Math.round(L * P.sanft((k - 0.14) / 0.72)); return { proben: 2, blende: 0.002, kam: k => WIESE(0.45 + k * 0.55), je: (n, k) => zieh(bis(k)), punkt: k => P.schirm(...F[bis(k)], 0.05) };
   });
   // ---- building: a summer house from its first stone, then other houses in the same place ----
