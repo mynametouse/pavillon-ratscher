@@ -340,7 +340,7 @@ test('a hut under a tree is no tower, a tower beside its house stays one', () =>
   for (const i of [0, 1, 3, 4, 5]) assert.equal(A[i], L[i], 'untouched: ' + i);
   for (const i of [2, 6]) {
     const h = A[i];
-    assert.ok(h.traufe > 1.9 && h.traufe < 2.7 && h.first > h.traufe && h.first < 4, `a hut: ${h.traufe} ${h.first}`);
+    assert.ok(h.dach === 'flach' && h.traufe > 1.9 && h.traufe < 2.7 && h.first === h.traufe, `a hut: ${h.dach} ${h.traufe} ${h.first}`); // prettier-ignore
     assert.ok(
       h.hoeheGeschaetzt && h.dachGeschaetzt && h.funktionGeschaetzt && !h.flaechen && h.funktion === 'schuppen'
     );

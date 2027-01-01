@@ -20,7 +20,7 @@ class Haus:
         for p in (self.ZUGANG, self.HAUS): shutil.rmtree(p, ignore_errors=True); os.makedirs(p)
         self.W = f'http://localhost:{port}/'
     def auf(self, projekt, port=None, seite='test'):
-        s = subprocess.Popen(['node', '--no-warnings', os.path.join(lib.ROOT, 'tools/erprobung/server.mjs'), projekt, str(port or self.port), self.DB], env=dict(os.environ, ZUGANG=self.ZUGANG, KONTEN=self.KONTEN, SEITE=seite), stdout=subprocess.DEVNULL)
+        s = subprocess.Popen(['node', '--no-warnings', os.path.join(lib.ROOT, 'tools/erprobung/server.mjs'), projekt, str(port or self.port), self.DB], env=dict(os.environ, ZUGANG=self.ZUGANG, KONTEN=self.KONTEN, SEITE=seite, SPIEL=os.path.join(lib.ROOT, 'viz3/extra/planer-ideen-ki/antworten/strandkorb.json')), stdout=subprocess.DEVNULL)
         self.S.append(s); time.sleep(1.5); return f'http://localhost:{port or self.port}/'
     def zu(self):
         for s in self.S: s.terminate()
@@ -71,6 +71,23 @@ class Mensch:
             if self.E("document.querySelector('.mm-karte').hidden"): self.tipp('.mm-knopf')
             self.ruhe(700)
             if not self.E("document.querySelector('.mm-karte').hidden"): return
+    def idee(self, baut=False):
+        """a picture is brought along, as somebody does who has one from Pinterest: it is looked at in the browser, with files of this website only"""
+        self.E("(async () => IDEEN.nimm({ dateien: [new File([await (await fetch('beispiele/bilder/ecke-haengematte-tag.webp')).blob()], 'bild.webp', { type: 'image/webp' })] }))().then(() => 0)")
+        ok = self.bis("/Hängematte/.test((document.querySelector('#gpideen .gp-id-bild') ? document.querySelector('#gpideen') : document.body.firstElementChild).innerText)", 150); self.ruhe(600); self.bild('idee')
+        self.ck(f'{self.teil}: what a picture shows is known on this website too', ok, self.E("(e => e ? e.innerText.slice(0, 200) : 'no window')(document.querySelector('#gpideen')) + ' ' + JSON.stringify([IDEEN.auge.da, IDEEN.auge.fehler])"))
+        if baut: self.nachbau()
+        self.E("IDEEN.zeige(false); 0"); self.ruhe(600)
+    def nachbau(self):
+        """… and the hammock is tapped: on this website Claude builds just that one, without a key (dienst/nachbau.js; here a played one answers, tools/erprobung/server.mjs SPIEL).
+        In Firefox and Safari's engine it is looked at, and said, but does not hold anything up: the tap has been tried there since 1.1.2027 only"""
+        ck = self.ck if os.environ.get('BROWSER', 'chromium') == 'chromium' else lambda was, ok, mehr='': print('DIENSTE', 'yes' if ok else 'NO', was, '' if ok else str(mehr)[:300], flush=True)
+        r = self.E("(r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideen .gp-id-bild').getBoundingClientRect())"); p = (r[0] + r[2] * .5, r[1] + r[3] * .55); (self.pg.touchscreen.tap if self.handy else self.pg.mouse.click)(*p)
+        ok = self.bis("!IDEEN.ding.S.laeuft && !!IDEEN.ding.S.M && !!document.querySelector('#gpideen [data-id=dilos]')", 200); t = self.E("(e => e ? e.innerText : '')(document.querySelector('#gpideen'))"); self.ruhe(500); self.bild('genau')
+        ck(f'{self.teil}: a thing in the picture: one button, and it says who gets the picture', ok and 'Genau nachbauen' in t and 'dafür an Anthropic geschickt' in t and 'Schlüssel' not in t, t[:400])
+        if not ok: return
+        self.tipp('#gpideen [data-id=dilos]'); ok = self.bis("IDEEN.ding.S.bau === 'da' && !IDEEN.ding.S.denkt", 150); self.ruhe(900); self.bild('nachgebaut'); t = self.E("document.querySelector('#gpideen').innerText")
+        ck(f'{self.teil}: … and it stands there, built part by part', ok and 'Von Claude nachgebaut' in t and 'baut Claude es ab jetzt sofort nach' in t, t[:400])
     def id(self): return self.E('MITMACHEN.P.da().id')
     def note(self, n, text=''):
         """answers the question that stands in the card"""

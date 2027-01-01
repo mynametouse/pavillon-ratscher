@@ -1,17 +1,19 @@
 // ===================== planer: the colours of the roofs round the garden, out of the aerial photo (DACHFARBE, pure) =====================
 // How a house looks is drawn by lot, as it is usual in its state (bau/bau_look.js). For roofs that was no better than a coin: red where the neighbour's is grey. The official photo shows
 // them. It is the one that lies on the ground of the 3D garden (luftboden.js) and comes once, while the program loads (planer/laden.js).
-//   DACHFARBE.hole(packet, { bild = LUFTBILD.bild }) → Promise of that photo, or null: abroad, an invented garden, trouble. Never throws
+//   DACHFARBE.hole(packet, { bild = LUFTBILD.bild }) → Promise of that photo, or null: abroad, an invented garden, trouble. Never throws. It stays in the browser (daten/dienstlager.js)
 //   DACHFARBE.lege(packet, photo) → a new packet: every steep roof has its dachfarbe ('#8f4a34'), and the photo stands among the sources. One in the shade or below a tree has the
-//       colour of the nearest roof that is seen well (dachfarbeGeschaetzt: true). The very same packet if the photo says nothing, or in trouble. To be shown, not kept
+//       colour of the nearest roof that is seen well (dachfarbeGeschaetzt: true). The very same packet if the photo says nothing, or in trouble. To be shown, not kept.
+//       Of the huts of an allotment ('laube') also the flat ones
 // A roof is the median of the brighter half of its sunniest side, measured against the grey of the place: its streets in the sun. So neither the camera nor the light counts.
 // What comes out is always a colour roofs have (FAECHER). Measured against OpenStreetMap in twelve towns: docs/planer/karte.md, „Dachfarben“.
 import { GBFORM } from '../../gbau/gb_form.js';
+import { DIENSTLAGER } from '../daten/dienstlager.js';
+import { VORAB } from '../daten/frisch_vorab.js';
 import { HAEUSER } from '../daten/haeuser.js';
 import { ANTEIL } from '../karte/anteil.js';
 import { LAND } from '../karte/laender.js';
 import { LUFTBILD } from '../karte/luftbild.js';
-import { LUFTREIN } from './luftbild_rein.js';
 export const DACHFARBE = (() => {
   const { abs, max, min, round, floor, ceil, log2, sqrt, hypot } = Math,
     RAND = 0.6, // metres along a side's edge that do not count: map and photo differ by that much
@@ -23,7 +25,10 @@ export const DACHFARBE = (() => {
       ['#3b3d41', '#4e5054', '#707276'],
       ['#4b3831', '#65463a', '#80604f'],
       ['#743a2b', '#8f4a34', '#a35f43'],
-    ].map(L => L.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))));
+    ].map(L => L.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)))),
+    // (a hut has felt, corrugated sheets or plastic above it, no tiles: what is light there is nearly white)
+    HELL = [[63, 65, 69], [106, 108, 109], [179, 180, 175]], // prettier-ignore
+    faecher = h => (h.funktion === 'laube' ? [HELL, ...FAECHER.slice(1)] : FAECHER);
   const lin = Float64Array.from({ length: 256 }, (_, v) => (v <= 10 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4)),
     hell = (d, p) => 0.2126 * d[p] + 0.7152 * d[p + 1] + 0.0722 * d[p + 2],
     // a leaf is green and not bluish, as old copper is
@@ -127,18 +132,18 @@ export const DACHFARBE = (() => {
       hell: S.length < 6 ? 0.95 : sqrt(0.95 * rang(S.map(s => s.y), 0.5)), // prettier-ignore
     };
   }
-  function ton(s, m) {
+  function ton(s, m, F) {
     const r = 2 * teil(0.12, m.rot, s.r),
       v = 2 * teil(-1.2, 1.2, log2(s.y / m.hell)),
       [i, j] = [min(1, floor(r)), min(1, floor(v))],
       misch = (a, b, t) => a.map((x, k) => x + (b[k] - x) * t),
       zeile = Z => misch(Z[j], Z[j + 1], v - j);
-    return '#' + misch(zeile(FAECHER[i]), zeile(FAECHER[i + 1]), r - i).map(x => round(x).toString(16).padStart(2, '0')).join(''); // prettier-ignore
+    return '#' + misch(zeile(F[i]), zeile(F[i + 1]), r - i).map(x => round(x).toString(16).padStart(2, '0')).join(''); // prettier-ignore
   }
 
   function faerbe(paket, B) {
     const U = paket.umgebung || {},
-      H = [...paket.bestand.filter(d => d.typ === 'haus'), ...(U.haeuser || [])].filter(h => h.grundriss && h.dach !== 'flach' && !h.dachfarbe), // prettier-ignore
+      H = [...paket.bestand.filter(d => d.typ === 'haus'), ...(U.haeuser || [])].filter(h => h.grundriss && (h.dach !== 'flach' || h.funktion === 'laube') && !h.dachfarbe), // prettier-ignore
       G = grau(paket, B),
       da = H.map(h => ({ h, s: sieh(B, h, G), o: GBFORM.kasten(h.grundriss) })),
       klar = da.filter(q => q.s);
@@ -146,11 +151,11 @@ export const DACHFARBE = (() => {
     const m = massstab(klar.map(q => q.s)),
       weg = (a, b) => hypot(a.o[0] + a.o[1] - b.o[0] - b.o[1], a.o[2] + a.o[3] - b.o[2] - b.o[3]) / 2,
       neu = new Map();
-    for (const q of klar) neu.set(q.h, { ...q.h, dachfarbe: (q.farbe = ton(q.s, m)) });
+    for (const q of klar) neu.set(q.h, { ...q.h, dachfarbe: ton(q.s, m, faecher(q.h)) });
     for (const q of da) {
       if (q.s) continue;
       const n = klar.reduce((a, b) => (weg(q, b) < weg(q, a) ? b : a));
-      if (weg(q, n) <= NAH) neu.set(q.h, { ...q.h, dachfarbe: n.farbe, dachfarbeGeschaetzt: true });
+      if (weg(q, n) <= NAH) neu.set(q.h, { ...q.h, dachfarbe: ton(n.s, m, faecher(q.h)), dachfarbeGeschaetzt: true }); // prettier-ignore
     }
     const wie = L => L.map(d => neu.get(d) || d);
     return {
@@ -170,12 +175,11 @@ export const DACHFARBE = (() => {
     }
   }
 
-  async function hole({ ort, grenze, quellen }, { bild = LUFTBILD.bild } = {}) {
+  async function hole({ ort, grenze, quellen }, { bild = w => LUFTBILD.bild(w, { holen: DIENSTLAGER.ueber() }) } = {}) {
     try {
       // (an invented garden lies in a public park: the photo there has nothing to do with it)
       if (!ort || (quellen || []).some(q => /^erfunden/.test(q.von || '')) || !LAND.bei(ort.lon, ort.lat, 1.5).length) return null; // prettier-ignore
-      const K = LUFTREIN.umland(grenze);
-      return await bild({ ort, kasten: [K.x0, K.y0, K.x1, K.y1], mProPx: K.mProPx });
+      return await bild(VORAB.umland({ ort, grenze }));
     } catch (e) {
       return null;
     }

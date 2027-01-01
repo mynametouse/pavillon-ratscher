@@ -186,6 +186,9 @@ export const PFWERT = (() => {
     kraeuter: 0.9,
     essbar: 0.6, // v27-insel: it covers the ground and comes back by itself
     waldboden: 0.45,
+    teppich: 0.4, // (closed from its third summer on: what comes up is pulled in passing, in February the dry leaves are cut)
+    polster: 0.4,
+    kiesbeet: 0.5,
   };
   // what one does differently from now on: no thing in the plan, but less work. f: what is left of a work, dazu: minutes a year that come with it
   // ([at least, at most], from the hours before it), preis: euros once. All of it assumed (docs/features/natur-pflege.md)

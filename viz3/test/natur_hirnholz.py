@@ -180,6 +180,11 @@ with lib.browser() as b:
 
     def schild():
         E("leer()")
+        # (the ways were looked at on foot, where the panel keeps small: back up into the air)
+        E("GG.ansicht('vogel')")
+        for _ in range(60):
+            steps(1)
+            if E("GG.ansichtNow() === 'vogel' && !document.body.dataset.ggFlug"): break
         i = setz('wegweiser')
         E(f"GG.waehle('bau', {i})")
         steps(2)
@@ -187,6 +192,8 @@ with lib.browser() as b:
         Z = J("[...document.querySelector('[data-wegz=\"0\"]').options].map(o => o.textContent)")
         ck('a board can point to every building, each once', 'zum Bungalow' in Z and len(set(Z)) == len(Z), Z)
         ck('the pavilion is only an idea: no board points to it, one can point to the old garage', 'zum Pavillon' not in Z and 'zur Garage' in Z, Z)
+        # (where it points to stands behind a line: opened as one does it)
+        if not J("document.querySelector('[data-wegz=\"0\"]').getClientRects().length"): pg.click('#ggeig details:has([data-wegz]) > summary'); steps(2); raf(3)
         pg.select_option('[data-wegz="0"]', label='zum Bungalow')
         steps(2)
         raf(3)

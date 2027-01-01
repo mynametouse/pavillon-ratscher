@@ -63,7 +63,11 @@ for (const a of ENTWURF.liste(L, antworten)) { const D = ENTWURF.zeichne(L, a.K,
 | `entwurf_lage.js` | ENTLAGE | Grundstück lesen: Richtung, Sonne, Einblick, Gefälle, Typ, Befunde |
 | `entwurf_form.js` | ENTFORM | bestes Rechteck, bester Kreis, weiche Fläche, bester Weg |
 | `entwurf_plan.js` | ENTPLAN | ein Entwurf: offene Flächen, Räume, Füllung, Wege, Vorgarten |
-| `entwurf_vorlagen.js` | ENTVORLAGEN | **die Vorlagenbibliothek:** fünfzehn Gärten, jedes Thema einmal, und welcher auf ein Grundstück am besten passt |
+| `entwurf_vorn.js` | ENTVORN | Vorgärten bis 80 m²: Weg, Vorplatz, Tonnen, ein Raum je Vorlage. `ENTVORN.nur(L)`: Das ganze Grundstück ist einer, das Haus steht oft hinter der Grenze (`site.nachbartueren`) |
+| `entwurf_klein.js` | ENTKLEIN | Gärten unter 135 m² (Reihenhaus, Hof, kleine Ecke): Räume suchen, Teile hintereinander legen, Weg, Baum, der Platz unter dem alten Baum |
+| `entwurf_klein_teile.js` | ENTTEILE | woraus sie bestehen: `TEIL` (Rasen, Becken, Beete, Kies, Sitzplatz, Arbeitsplatz …) und `THEMEN` (welche Vorlage welche Teile hat, was im Schatten an ihre Stelle tritt) |
+| `entwurf_zeichner.js` | ENTZEICHNER | Lineal und Stift für kleine Gärten: Flächen, Dinge, Bäume auf den Zentimeter in einem Rahmen (`D.klein`), Maße der losen Dinge |
+| `entwurf_vorlagen.js` | ENTVORLAGEN | **die Vorlagenbibliothek:** neunzehn Gärten, jedes Thema einmal, und welcher auf ein Grundstück am besten passt |
 | `entwurf_konzept.js` | ENTKONZEPT | die sieben Arten, wie die Linien eines Gartens laufen, und wie gut jede zum Grundstück passt |
 | `entwurf_pflanzung.js` | ENTPFLANZ | Hecken, Bäume, Sträucher, Beete, Möbel, Bauten |
 | `entwurf_guete.js` | ENTGUETE | zwölf Punkte, Mängel, Pflegestunden |
@@ -75,6 +79,8 @@ for (const a of ENTWURF.liste(L, antworten)) { const D = ENTWURF.zeichne(L, a.K,
 | `entwurf_fenster.js` | ENTFENSTER | die Oberfläche: Vorschläge, Fragen, Zeigen, Ecken, Begründungen |
 | `entwurf_muster.js` | ENTMUSTER | vierzehn erfundene Grundstücke und zufällige |
 | `entwurf.js` | ENTWURF | alles zusammen |
+
+`D.grund` ist, was unter und vor den Sträuchern liegt, in wenigen großen Stücken: `saum` (hohes Gras), `mulch`, und wo eine Vorlage `unter` nennt, im Planer die Bepflanzungen `teppich` (Schatten), `polster` (Sonne, auch Böschung) und `kiesbeet` (Sonne, fast eben) neben allem, wo man sitzt und geht.
 
 Ein Entwurf `D` hat: `flaechen [{ id, art, name, P, m2, grund }]`, `beete`, `wege`, `bauten`, `baeume`, `straeucher`, `hecken`, `zaun`, `moebel`, `raum` (nach Namen), `guete`, `text.warum`. Punkte `[x, y, 1]` sind Ecken, `[x, y]` werden rund.
 
@@ -89,6 +95,10 @@ Gezeichnet wird auf Zellen von 0,2 bis 0,5 m. Alles, was ein Gesetz, eine Wand o
 - Hecken, Bäume und Sträucher: `GBFORM.abstand` zur Grenze und zum Haus (`vomRand`, `vomHaus` in `entwurf_pflanzung.js`).
 - Rasen, Wiese, Beete und Plätze: `passend` in `entwurf_dinge.js` schneidet Häuser, Belag und Wege von heute heraus und lässt nichts über die Grenze. Ein Ding hat höchstens 80 Punkte und reicht höchstens 80 m von seiner Mitte: mehr Punkte werden vereinfacht, was größer ist, liegt in Stücken (`stuecke`).
 - Wege: `schaden` in `entwurf_plan.js` zählt, wo eine Linie durch Wand, Wasser oder Stamm liefe. Dann bleibt sie näher am gefundenen Verlauf.
+
+## Was nur der Planer bekommt
+
+Falkos eigener Garten behält seine sechzehn Entwürfe, wie sie sind. Was sie verändern würde, fragt `L.site.formen || L.site.ring`: Beides haben nur Grundstücke aus dem Planer. So halten es die geschlossene Hecke (`schliesse`), der große Teich (`weiher`) und die Regel, dass man das Hauptstück von der Terrasse sieht (`gesehen`).
 
 ## Etwas ergänzen
 

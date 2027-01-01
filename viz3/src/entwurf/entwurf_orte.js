@@ -35,6 +35,8 @@ export const ENTORTE = (() => {
   }
   const formenVon = F => F.map(form).filter(Boolean);
   const gehoert = (h, v) => !!v.haus && h.id.startsWith('haus-' + v.haus + '|');
+  // what stands in a small garden to the centimetre (entwurf_vorn.js)
+  const sachen = D => ((D.klein || {}).sachen || []).filter(q => q.P);
   function formen(D, i) {
     const v = ((D.text || {}).von || [])[i];
     if (!v) return [];
@@ -45,6 +47,10 @@ export const ENTORTE = (() => {
     if (v.wozu) return (D.baeume || []).filter(b => b.wozu === v.wozu).map(b => ({ x: b.x, y: b.y, r: b.r }));
     if (v.quer) return (D.hecken || []).filter(h => h.quer).map(h => ({ L: h.dicht || h.L, b: h.b }));
     if (v.ranken) return (D.ranken || []).map(q => ({ x: q.x, y: q.y, r: 0.8 }));
+    if (v.sache)
+      return sachen(D)
+        .filter(q => q.name === v.sache)
+        .map(q => ({ P: q.P }));
     if (v.bank) return (D.moebel || []).filter(m => m.was === 'abendbank').map(m => ({ x: m.x, y: m.y, r: 1.3 }));
     if (v.zaun) return (D.zaun || []).filter(L => L.length > 1).map(L => ({ L, b: 0.4 }));
     if (v.durch) return D.durch.filter(q => q.typ === v.durch && q.p).map(q => ({ x: q.p[0], y: q.p[1], r: Math.max(0.9, q.b / 2 + 0.3) })); // prettier-ignore
@@ -59,9 +65,11 @@ export const ENTORTE = (() => {
         ? 'fl-' + v.name
         : v.wozu
           ? 'baum-' + v.wozu
-          : v.quer
-            ? 'hecke-quer'
-            : 'w' + i;
+          : v.sache
+            ? 'sache-' + v.sache
+            : v.quer
+              ? 'hecke-quer'
+              : 'w' + i;
   }
   const HAUS = new WeakMap();
   function haeuser(L) {
@@ -99,10 +107,12 @@ export const ENTORTE = (() => {
     const [u, v] = L.R.lok(x, y),
       k = L.R.zelle(u, v);
     if (k < 0 || !L.innen[k]) return null;
+    const g = sachen(D).find(q => drin(q.P, x, y));
+    if (g) return { t: T(g.name), i: suche(q => q.sache === g.name), id: 'sache-' + g.name, F: sachen(D).filter(q => q.name === g.name).map(q => ({ P: q.P })) }; // prettier-ignore
     const h = (D.hecken || []).find(q => bis(q.dicht || q.L, x, y) < q.b / 2 + 0.1);
     if (h) {
       const i = h.quer ? suche(q => q.quer) : -1;
-      return { t: T(HECKE[h.art] || 'Hecke'), i, id: 'hecke-' + (h.quer ? 'quer' : D.hecken.indexOf(h)), F: i < 0 ? [{ L: h.dicht || h.L, b: h.b }] : formen(D, i) }; // prettier-ignore
+      return { t: T(h.kissen ? 'Eibenkissen' : HECKE[h.art] || 'Hecke'), i, id: 'hecke-' + (h.quer ? 'quer' : D.hecken.indexOf(h)), F: i < 0 ? [{ L: h.dicht || h.L, b: h.b }] : formen(D, i) }; // prettier-ignore
     }
     const f = D.art && D.art[k] ? D.flaechen[D.art[k] - 1] : null;
     if (f) {

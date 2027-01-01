@@ -3,11 +3,14 @@
 // brings its earthworks along: a level area under each place, hut, pond and bench, half a metre larger than what stands on it – in the words of the package that shapes the
 // ground (docs/planer/AUFTRAEGE.md K, src/grund/formen/): { typ: 'boden-eben', x, y, az, o: { f: { p, zu }, h, stufe, rand, boesch } }.
 //   ENTWHANG.ebenen(items, site, bau, stufen?)  → those things, in the order they are dug (none on level ground); stufen: [{ P, eben: 'mauer' | 'boeschung' }] what else shall lie level (a lawn on a slope)
+//   ENTWHANG.anMauern(items, ebenen)       → the same items, every bed ended at the walls of these earthworks (measured: o.erd) and gone on with behind them
 //   ENTWHANG.mit(ebenen, hoehe)            → (x, y) → the height with them (.z: how high each of them lies): inside an outline level, cut as much as filled; a plain stand-in for formen_rein.js in the tests
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GBREGELN } from '../../gbau/gb_regeln.js';
 import { GBNATUR } from '../../gbau/gb_natuerlich.js';
+import { ENTSCHNITT } from '../../entwurf/entwurf_schnitt.js';
 import { drehsinn } from '../grund_ort.js';
+import { FORMENREIN } from '../formen/formen_rein.js';
 import { FORMENWEG } from '../formen/formen_weg.js';
 import { ENTWLAGE } from './entw_lage.js';
 export const ENTWHANG = (() => {
@@ -16,9 +19,9 @@ export const ENTWHANG = (() => {
     MERK = 0.1, // a difference one does not see
     RAND = 0.3, // between a level area and the border
     EINFUSS = 0.25; // half as wide as what stands on one foot
-  // soft things lie on the ground as it is, lines follow it, a string of lights hangs between its posts
+  // soft things lie on the ground as it is, lines follow it (the brook is made of level basins of its own), a string of lights hangs between its posts
   const WEICH =
-    /^(weg-frei|mulchweg|trittsteine|wiese|rasen|beet-frei|stauden|huegel|hecke|wildhecke|zaun|mauer|boden|ufer-|trockenmauer|rosenbogen|lichterkette)/;
+    /^(weg-frei|mulchweg|trittsteine|wiese|rasen|beet-frei|stauden|huegel|hecke|wildhecke|zaun|mauer|boden|ufer-|trockenmauer|rosenbogen|lichterkette|wasserlauf-frei)/;
   // an outline d metres larger all round
   function weiter(P, d) {
     const vz = drehsinn(P),
@@ -49,6 +52,19 @@ export const ENTWHANG = (() => {
     }
     return b - a;
   };
+  // a corner stays one, a bow stays round: where an outline turns by more than 38° at once
+  const ecke = P =>
+    P.map((b, i) => {
+      const a = P[(i + P.length - 1) % P.length],
+        c = P[(i + 1) % P.length],
+        w = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]);
+      return Math.cos(w) < 0.79;
+    });
+  // (a drawn edge has a hundred points, the earth needs those that make its shape: every corner, and as many of a bow as it takes to stay within 4 cm of it)
+  const wenig = P => {
+    const h = Math.floor(P.length / 2);
+    return [...F.duenn(P.slice(0, h + 1), 0.04).slice(0, -1), ...F.duenn([...P.slice(h), P[0]], 0.04).slice(0, -1)];
+  };
   // how wide an outline is, on average, across its length
   const breite = P => {
     const l = Math.max(...P.map(p => Math.max(...P.map(q => Math.hypot(p[0] - q[0], p[1] - q[1])))));
@@ -73,14 +89,6 @@ export const ENTWHANG = (() => {
       out = [],
       flaechen = [],
       hoch = []; // how high each of them lies
-    // a corner stays one, a bow stays round: where an outline turns by more than 38° at once
-    const ecke = P =>
-      P.map((b, i) => {
-        const a = P[(i + P.length - 1) % P.length],
-          c = P[(i + 1) % P.length],
-          w = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]);
-        return Math.cos(w) < 0.79;
-      });
     // the ways, a point every ten centimetres
     const wege = items
       .filter(it => it.typ === 'weg-frei' && it.o && it.o.f)
@@ -193,15 +201,19 @@ export const ENTWHANG = (() => {
         if (o.stufe === 'aus')
           Object.assign(o, { h: r2(tuer - tiefster(flaechen[nachbar], mit(out.slice(0, nachbar), hoehe))), stufe: 'unten' }); // prettier-ignore
       }
-      // a way of only a step or two leads in from another one: the place lies so near to that one's height that two good steps are enough
+      // a way of only a step or two leads in from another one: the place lies so near to that one's height that the steps it has room for are enough, as long as a low wall holds the slope behind it
       if (tuer === undefined)
         for (const W of wege) {
           const [a, b] = [W[0], W[W.length - 1]],
             [da, db] = [F.abstand(P, a.x, a.y), F.abstand(P, b.x, b.y)];
-          if (W.length > 18 || Math.max(da, db) < -0.3) continue;
+          if (W.length > 18 || Math.max(da, db) < -0.6) continue;
           const aussen = da > db ? b : a,
-            z = hoehe(aussen.x, aussen.y);
-          if (Math.abs(eigen - z) > 0.33 && Math.abs(eigen - z) < 0.7) tuer = z + 0.33 * Math.sign(eigen - z);
+            z = hoehe(aussen.x, aussen.y),
+            // (what of it lies neither on the other way nor already on the place: one step to thirty centimetres)
+            frei = W.filter(q => F.abstand(P, q.x, q.y) < -d && !wege.some(V => V !== W && V.some(v => Math.hypot(v.x - q.x, v.y - q.y) < v.r))).length, // prettier-ignore
+            hub = frei < 6 ? 0.165 : 0.33,
+            neu = z + hub * Math.sign(eigen - z);
+          if (Math.abs(eigen - z) > hub && P.every(p => Math.abs(hoehe(p[0], p[1]) - neu) < 1.1)) tuer = neu;
         }
       const f = spanne(P, hoehe);
       if (f < MERK && (tuer === undefined || (nachbar >= 0 && Math.abs(tuer - eigen) < MERK))) return;
@@ -301,11 +313,6 @@ export const ENTWHANG = (() => {
         gross: Math.max(f.hx, f.hy),
       };
     });
-    // (a drawn edge has a hundred points, the earth needs those that make its shape: every corner, and as many of a bow as it takes to stay within 4 cm of it)
-    const wenig = P => {
-      const h = Math.floor(P.length / 2);
-      return [...F.duenn(P.slice(0, h + 1), 0.04).slice(0, -1), ...F.duenn([...P.slice(h), P[0]], 0.04).slice(0, -1)];
-    };
     const innen = (P, A) => P.every(p => GBREGELN.inP(p, A)),
       nah = (P, A) => P.some(p => F.abstand(A, p[0], p[1]) > -0.9),
       // the door a terrace lies before, if there is one: its steps end on it. A door on another side of the house says nothing about the height here
@@ -319,18 +326,30 @@ export const ENTWHANG = (() => {
     const plaetze = U.filter(u => u && u.flach).sort(
       (a, b) => (b.it.st === 'terrasse') - (a.it.st === 'terrasse') || Math.abs(F.inhalt(b.P)) - Math.abs(F.inhalt(a.P))
     );
+    // (a corner that lies on a step of its own in the slope: the step is its level place, with the paving that lies on it for the most part. What stands at its rim stands on the bank)
+    for (const f of stufen) {
+      if (!f.ecke) continue;
+      const st = 'ent-ecke-' + f.ecke,
+        [auf, neben] = [true, false].map(ja =>
+          plaetze.filter(u => u.it.st === st && GBREGELN.inP(F.mitte(u.P), f.P) === ja)
+        ),
+        P = auf.length ? huelle([...f.P, ...auf.flatMap(u => wenig(u.P))]) : f.P;
+      plaetze.splice(0, 1e9, ...plaetze.filter(u => !auf.includes(u) && !neben.includes(u)), { it: { st }, stufe: f, P, auf }, ...neben); // prettier-ignore
+    }
     for (const u of plaetze) {
       const dran = U.filter(
-          v => v && !v.flach && v.gross < 2.3 && v.it.st === u.it.st && nah(v.P, u.P) && !innen(v.P, u.P)
+          v => v && !v.flach && v.gross < 2.3 && v.it.st === u.it.st && !innen(v.P, u.P) && (u.stufe ? F.abstand(u.P, ...F.mitte(v.P)) > -0.65 : nah(v.P, u.P)) // prettier-ignore
         ),
         P = dran.length ? huelle([...wenig(u.P), ...dran.flatMap(v => v.P)]) : wenig(u.P);
       const T = u.it.st === 'terrasse' ? tuer(u.P) : null;
       const drauf = U.filter(v => v && !v.flach && (dran.includes(v) || innen(v.P, u.P))).map(v => v.P);
-      drauf.push(u.P);
-      dazu(P, 0.35, T ? hoehe(T.ax, T.ay) : undefined, drauf);
+      drauf.push(...(u.stufe ? u.auf.map(v => v.P) : [u.P]));
+      if (u.stufe) dazu(P, 0.3, undefined, drauf, u.stufe.eben === 'boeschung');
+      else dazu(P, 0.35, T ? hoehe(T.ax, T.ay) : undefined, drauf);
     }
     // lawns that lie on steps along the slope
     for (const f of stufen) {
+      if (f.ecke) continue;
       const Q = wenig(F.kurve(f.P, true, 0.3));
       dazu(Q, 0.2, undefined, [Q], f.eben === 'boeschung');
     }
@@ -406,5 +425,50 @@ export const ENTWHANG = (() => {
     }
     return Object.assign((x, y) => h(x, y), { z: L.map(q => q.z) });
   }
-  return { ebenen, mit, weiter };
+  // The soil of a bed is a net whose corners lie on the ground (gbau/gb_3d.js drape): where a retaining wall runs through its outline that net would hang across the wall like a cloth. So a bed ends
+  // at the wall and goes on behind it as a bed of its own, each at the height of its side: one at the foot, one on top
+  function anMauern(items, boden) {
+    const W = boden
+      .flatMap(b => {
+        const dick = FORMENREIN.DICK[b.o.mauer] || FORMENREIN.DICK.trocken;
+        return ((b.o.erd && b.o.erd.mauer) || []).flatMap(m => stand(m, dick)).map(P => F.welt(b, P));
+      })
+      .map(P => ({ P, K: F.kasten(P) }));
+    if (!W.length) return items;
+    return items.flatMap(it => {
+      if (it.typ !== 'beet-frei') return [it];
+      const P = F.welt(it, F.umriss(it.o.f)),
+        K = F.kasten(P),
+        da = W.filter(w => w.K[0] < K[1] && w.K[1] > K[0] && w.K[2] < K[3] && w.K[3] > K[2] && ENTSCHNITT.innen(P, w.P).some(Q => F.inhalt(Q) > 0.01)); // prettier-ignore
+      if (!da.length) return [it];
+      const T = ENTSCHNITT.ohneAlle(P, da.map(w => w.P)).filter(Q => F.inhalt(Q) > 0.5 && breite(Q) > 0.25); // prettier-ignore
+      return T.flatMap(roh => {
+        const Q = wenig(roh),
+          E = ecke(Q),
+          t = F.legen(Q.map((p, i) => (E[i] ? [r2(p[0]), r2(p[1]), 1] : [r2(p[0]), r2(p[1])])), { zu: true, az: it.az }); // prettier-ignore
+        return t ? [{ ...it, x: t.x, y: t.y, az: t.az, o: { ...it.o, ...t.o } }] : [];
+      });
+    });
+  }
+  // where a wall stands: its line is the edge of the level place, the wall is to the right of it (formen_mauer.js); three fingers more on both sides. One that runs all round: in two halves
+  function stand(m, dick) {
+    const p = m.p.map(q => [q[0], q[1]]),
+      h = p.length >> 1;
+    return (m.zu ? [p.slice(0, h + 2), [...p.slice(h), ...p.slice(0, 2)]] : [p]).map(L => {
+      const Q = F.duenn(L, 0.02),
+        N = Q.map((b, i) => {
+          const quer = (a, c) => {
+              const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
+              return [(c[1] - a[1]) / l, -(c[0] - a[0]) / l];
+            },
+            u = quer(Q[Math.max(0, i - 1)], Q[Math.max(1, i)]),
+            v = quer(Q[Math.min(Q.length - 2, i)], Q[Math.min(Q.length - 1, i + 1)]),
+            e = Math.max(0.35, 1 + u[0] * v[0] + u[1] * v[1]);
+          return [(u[0] + v[0]) / e, (u[1] + v[1]) / e];
+        }),
+        seite = d => Q.map((q, i) => [q[0] + N[i][0] * d, q[1] + N[i][1] * d]);
+      return ENTSCHNITT.einfach([...seite(-0.05), ...seite(dick + 0.05).reverse()]);
+    });
+  }
+  return { ebenen, anMauern, mit, weiter };
 })();

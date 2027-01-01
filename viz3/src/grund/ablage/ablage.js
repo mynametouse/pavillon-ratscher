@@ -5,7 +5,7 @@
 //   await ABLAGE.schreib(paket)       → { ok, id, grund: '' | 'paket' | 'voll' | 'fehler', text }   call it after every change; a new garden gets its name here (paket.id)
 //         … (paket, { geaendert, merken })     a version from another device (planer/konto/abgleich.js): when it was changed there; merken: what it replaces is kept as a state in any case
 //   await ABLAGE.lies(id)             → paket | null (a copy)
-//   await ABLAGE.liste()              → [{ id, name, flaeche, umfang, angelegt, geaendert, bild (SVG text: RISS.bild), staende (how many), nurHier? }]   the newest first
+//   await ABLAGE.liste()              → [{ id, name, flaeche, umfang, angelegt, geaendert, bild (SVG text: RISS.bild), staende (how many), nurHier?, erfunden? }]   the newest first
 //   await ABLAGE.habe(paket, nurSo)   → the id of this very garden, if it is here already, planned in since it came or not (nurSo: only as it came) | null
 //   await ABLAGE.merke(paket, q)      a link tells of this garden as q, a little simpler than it is: habe(q) finds it, too
 //   await ABLAGE.nenne(id, name)  .kopiere(id)  .weg(id)  .hole(id) (back from the bin)  .geloescht() → like liste(), with weg: since when
@@ -16,6 +16,7 @@
 //   await ABLAGE.zustand()            → { art: 'browser' | 'fluechtig', offen, text }   text: a sentence for the person, '' when all is well
 //   ABLAGE.nachholen()  .hoer(fn) → stop  .neueId()
 //   ABLAGE.WICHTIG                    the names in paket.entwurf.lager (raum.js) that make up the garden; the others – sound, windows, hints – are kept, but change nothing about it
+import { FERNELAGER } from '../ferne/ferne_lager.js';
 import { GRUND } from '../grund_schema.js';
 import { T } from '../grund_text.js';
 import { RISS } from './ablage_riss.js';
@@ -25,7 +26,8 @@ export const ABLAGE = (() => {
     STAENDE = 5,
     PAUSE = 10 * 60e3, // so long one plans on before the state before is kept
     FRIST = 30 * 864e5, // in the bin
-    WICHTIG = ['gbau-v1', 'gplan-v1', 'site', 'gbumbau-heute-v1', 'pfade-v1', 'gg-zonen-v2', 'vs-v1', 'vs-wasser-eur', 'vs-strom-eur', 'gg-geld-v1', 'gg-vor-v1', 'pflege-v1', 'stil-v1', 'boden-v1', 'haus-aussehen-v1']; // prettier-ignore
+    GEDULD = 10e3, // … and so long the database may take for an answer
+    WICHTIG = ['gbau-v1', 'gplan-v1', 'site', 'gbumbau-heute-v1', 'pfade-v1', 'gg-zonen-v2', 'vs-v1', 'vs-wasser-eur', 'vs-strom-eur', 'gg-geld-v1', 'gg-vor-v1', 'pflege-v1', 'stil-v1', 'boden-v1', 'haus-aussehen-v1', 'ideen-bau-v1']; // prettier-ignore
   const kopie = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v))),
     neueId = () => 'g-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8).padEnd(6, '0');
   // a short sign for a text: the same text, the same sign (53 bits, after cyrb53 – public domain)
@@ -121,8 +123,11 @@ export const ABLAGE = (() => {
         });
       return new Promise((ja, nein) => {
         let raus, fehler;
-        t.oncomplete = () => ja(raus);
-        t.onabort = () => nein(fehler || t.error || new Error('abgebrochen'));
+        // (somebody else holds the database and does not let go: better an answer than none. The second look: a page that was busy for so long first hears what has come meanwhile)
+        const uhr = setTimeout(() => setTimeout(() => nein(new Error('antwortet nicht')), 1500), GEDULD),
+          fertig = (wie, was) => (clearTimeout(uhr), wie(was));
+        t.oncomplete = () => fertig(ja, raus);
+        t.onabort = () => fertig(nein, fehler || t.error || new Error('abgebrochen'));
         t.onerror = () => (fehler = fehler || t.error);
         fn({
           lies: (n, id) => frage(t.objectStore(n).get(id)),
@@ -236,6 +241,7 @@ export const ABLAGE = (() => {
         alles,
         von: alt ? alt.von || {} : { [zeichen]: zeichen }, // signs by which it is known again → its own at that time
         bild: RISS.svg(p),
+        ...(GRUND.erfunden(p) && { erfunden: true }),
       };
       if (alt && (merken || z - alt.gemerkt >= PAUSE || bekannt.get(p.id) !== alt.zeichen)) {
         const vorher = await t.lies('pakete', p.id),
@@ -435,12 +441,17 @@ export const ABLAGE = (() => {
         }
         return !!k;
       });
-    const vergiss = ids =>
-      wandle(async t => {
+    // (and what was fetched and worked out for their plots: photos and heights, drawn plans, the far land. All but the last lie there without a name; a garden that stays gets them again.
+    // Three seconds at most: Safari may hold a database shut)
+    async function vergiss(ids) {
+      const weg = ['gp-dienste', 'gp-plaene', 'gp-vorrat'].map(async n => globalThis.caches && caches.delete(n));
+      await Promise.race([Promise.allSettled([...weg, FERNELAGER.weg(ids)]), new Promise(f => setTimeout(f, 3000))]);
+      return wandle(async t => {
         for (const id of ids) for (const n of LAGER) t.weg(n, id);
         for (const id of ids) (nurHier.delete(id), bekannt.delete(id));
         return ids.length > 0;
       });
+    }
     async function nenne(id, name) {
       const n = String(name || '').trim().slice(0, 80); // prettier-ignore
       const p = n && (await lies(id));

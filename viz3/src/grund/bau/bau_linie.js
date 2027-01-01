@@ -4,9 +4,12 @@
 // panels, boards, wrought iron, wire and posts, brick, concrete, plaster, gabions) and what stands in the surroundings, seen from far (H.fein false), is made in bau_linie_teile.js.
 //   BAULINIE.netz({ typ: 'hecke' | 'zaun' | 'mauer', linie, breite?, hoehe?, art? }, H) → bag (bau_netz.js)
 //   BAULINIE.stuecke(d, H) → [line …]: what stands of it where ways, gates and houses leave it open (bau_luecke.js; for those who stop a walker at it)
+//   BAULINIE.tore(d, H) → [gate …]: the open gates in its gaps (bau_linie_tor.js); H.linien: Map(id → thing) the lines of the property as they stand now, without it those of
+//                                   the packet       BAULINIE.tornetz(d, H) → bag: the gates alone
 //   BAULINIE.sorte(d) → { art, form, hoehe, breite, … }: how a thing is read       BAULINIE.STOFFE: its materials
 import { GBLINIE } from '../../gbau/gb_linie.js';
 import { BAUNETZ } from './bau_netz.js';
+import { BAULINIETOR } from './bau_linie_tor.js';
 import { BAULINTEILE as T } from './bau_linie_teile.js';
 import { BAULUECKE } from './bau_luecke.js';
 export const BAULINIE = (() => {
@@ -71,7 +74,9 @@ export const BAULINIE = (() => {
       [/latten|picket|garten/, 'latten'],
       [/brett|plank|board/, 'bretter'],
       [/flecht|weiden(zaun|rut)|hasel|wattle/, 'flecht'],
-      [/koppel|riegel|ranch|holz|wood|halbrund|rail/, 'koppel'],
+      [/koppel|riegel|ranch|halbrund|rail(?!ing)/, 'koppel'],
+      // („wood“ is all a map says of most of them: a garden has pales or boards, rails stand round a paddock)
+      [/holz|wood/, 'holz'],
       [/weide|elektro|electric|stachel|barbed|litze|wildz/, 'weide'],
       [/schmied|metall|metal|eisen|stahl|gitter|iron|railing|kunstschm|alu/, 'metall'],
       [/draht|masch|chain|wire|mesh|geflecht/, 'draht'],
@@ -97,7 +102,8 @@ export const BAULINIE = (() => {
   function sorte(d) {
     const w = String(d.art || '').toLowerCase(),
       A = TAFEL[d.typ],
-      fund = A[w] ? w : ((WORT[d.typ].find(q => q[0].test(w)) || [])[1] ?? SONST[d.typ]),
+      wort = A[w] ? w : ((WORT[d.typ].find(q => q[0].test(w)) || [])[1] ?? SONST[d.typ]),
+      fund = wort !== 'holz' ? wort : d.hoehe >= 1.45 ? 'bretter' : 'latten',
       Z = A[fund],
       h = max(0.15, d.hoehe || Z.h),
       o = { ...Z, art: fund, geschaetzt: !A[w] && !WORT[d.typ].some(q => q[0].test(w)), hoehe: h };
@@ -193,7 +199,8 @@ export const BAULINIE = (() => {
     }
     T.erdstreifen(N, P, Z.breite * (Z.form === 'wild' ? 0.7 : 1), H.hoehe);
   }
-  function zaun(N, d, Z, P, H) {
+  // (am: at its beginning, at its end a gate has its own post)
+  function zaun(N, d, Z, P, H, k, am = []) {
     const gruen = farbe('#2b4429'),
       ring = T.geschlossen(P),
       S = T.strecken(P),
@@ -201,7 +208,7 @@ export const BAULINIE = (() => {
     // stretch by stretch: the post at a corner belongs to the one before it
     S.forEach((L, i) => {
       const K = werkbank(),
-        stoss = { a: { ohne: i > 0 }, e: { ohne: ring && i === S.length - 1 } };
+        stoss = { a: { ohne: i > 0 || !!am[0] }, e: { ohne: i === S.length - 1 && (ring || !!am[1]) } };
       GBLINIE.zaun(K, {}, { zaun: Z.form, h: Z.hoehe, holz, saum: 'kahl', stoss, f: { p: L, b: 0.12 } }, {});
       hinein(N, K.P, m => ({ ln_holz: ['linie-holz'], ln_rinde: ['linie-rinde'], zaunpf: ['linie-stahl', gruen], maschen: ['linie-maschen', gruen] })[m], H.hoehe); // prettier-ignore
     });
@@ -276,22 +283,37 @@ export const BAULINIE = (() => {
     return M.has(d.id);
   }
 
-  const stuecke = (d, H) => BAULUECKE.stuecke(zug(d.linie), d, H);
+  // the gates in its gaps: on the property itself only
+  function tore(d, H) {
+    if (!H.fein || H.fern || !d.id || !H.paket) return [];
+    const D = [...(H.linien ? H.linien.values() : H.paket.bestand || [])].filter(q => TAFEL[q.typ] && Array.isArray(q.linie) && q.linie.length > 1); // prettier-ignore
+    if (!D.some(q => q.id === d.id)) return [];
+    return BAULINIETOR.finde(D.map(q => (q.id === d.id ? d : q)).map(q => ({ d: q, P: zug(q.linie), Z: sorte(q), k: saat(q) })), H, d.id); // prettier-ignore
+  }
+  const stuecke = (d, H, G = tore(d, H)) => BAULUECKE.stuecke(zug(d.linie), d, H, G);
+  function tornetz(d, H, N = BAUNETZ.neu(), G = tore(d, H)) {
+    const Z = sorte(d),
+      k = saat(d);
+    for (const g of G) BAULINIETOR.baue(N, g, Z, k, H.hoehe, Z.teil || knapp(d, H) ? T.HOLZALTER[k % 4] : undefined);
+    return N;
+  }
   function netz(d, H) {
     const N = BAUNETZ.neu(),
       Z = sorte(d),
       k = saat(d),
-      schlank = H.fein && knapp(d, H);
+      schlank = H.fein && knapp(d, H),
+      G = tore(d, H);
     if (d.typ === 'mauer' && Z.form && H.fein && !schlank) {
       const P = zug(d.linie),
         L = BAULUECKE.spannen(P, d, H),
         [a, b] = L[0] || [];
       if (L.length === 1 && a >= 0.8 && lang(P) - b >= 0.8) {
         mauer(N, d, Z, P, H, [(a + b) / 2, b - a]);
-        return N;
+        return tornetz(d, H, N, G);
       }
     }
-    for (const P of stuecke(d, H))
+    const beim = q => G.some(g => [g.p, g.q].some(c => hypot(c[0] - q[0], c[1] - q[1]) < 0.03));
+    for (const P of stuecke(d, H, G))
       if (!H.fein) T.schlicht(N, d.typ, Z, P, H, k);
       else if (schlank) {
         if (d.typ === 'hecke') {
@@ -300,8 +322,9 @@ export const BAULINIE = (() => {
         } else if (d.typ === 'zaun' && Z.form !== 'weidenzaun') T.kistenzaun(N, Z, P, H, k);
         else T.schlicht(N, d.typ, Z, P, H, k);
       } else if (Z.teil) T[Z.teil](N, Z, P, H, k);
-      else ({ hecke, zaun, mauer })[d.typ](N, d, Z, P, H);
-    return N;
+      else if (d.typ === 'zaun') zaun(N, d, Z, P, H, k, [beim(P[0]), beim(P[P.length - 1])]);
+      else ({ hecke, mauer })[d.typ](N, d, Z, P, H);
+    return tornetz(d, H, N, G);
   }
-  return { netz, stuecke, sorte, zug, lang, STOFFE: T.STOFFE, HECKE, ZAUN, MAUER };
+  return { netz, stuecke, tore, tornetz, sorte, zug, lang, STOFFE: T.STOFFE, HECKE, ZAUN, MAUER };
 })();

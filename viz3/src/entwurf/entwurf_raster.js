@@ -18,29 +18,58 @@ export const ENTRASTER = (() => {
       t = clamp(((x - a[0]) * ux + (y - a[1]) * uy) / (ux * ux + uy * uy || 1), 0, 1);
     return Math.hypot(a[0] + t * ux - x, a[1] + t * uy - y);
   }
-  // squared distances along one row or column (Felzenszwalb, Huttenlocher)
-  function eineReihe(f, n, d, v, z) {
-    let k = 0;
-    v[0] = 0;
-    z[0] = -1e20;
-    z[1] = 1e20;
-    for (let q = 1; q < n; q++) {
-      let s;
-      do {
-        const p = v[k];
-        s = (f[q] + q * q - (f[p] + p * p)) / (2 * q - 2 * p);
-      } while (s <= z[k] && --k > -1);
-      k++;
-      v[k] = q;
-      z[k] = s;
-      z[k + 1] = 1e20;
+  // ---- how far to the next cell of m (weite) ----
+  // The engine asks it two thousand times for one shelf of gardens, and half of the questions are the same again: the last ones are kept with their answers.
+  const GEMERKT = 12;
+  let FRAGEN = { wer: null, L: [] },
+    TIEF = new Int32Array(0), // cells down or up to the next one of m in the same column
+    KEHR = new Float64Array(0); // 1 / 2k
+  const KEINE = 1 << 20;
+  // squared distances are whole numbers, so every exact way gives the same answer: first down and up the columns, then along each row the lower envelope of the parabolas
+  // (Felzenszwalb, Huttenlocher), only between two cells of m: nothing beyond them can be nearer
+  function abstaende(B, nu, nv, q) {
+    const n = nu * nv,
+      E = new Float32Array(n);
+    if (TIEF.length < n) TIEF = new Int32Array(n);
+    if (KEHR.length < nu + 2) KEHR = Float64Array.from({ length: nu + 2 }, (_, k) => 1 / (2 * k));
+    const G = TIEF,
+      v = new Int32Array(nu + 1),
+      f = new Float64Array(nu + 1),
+      z = new Float64Array(nu + 1);
+    for (let k = 0; k < nu; k++) G[k] = B[k] ? 0 : KEINE;
+    for (let k = nu; k < n; k++) G[k] = B[k] ? 0 : G[k - nu] + 1;
+    for (let k = n - nu - 1; k >= 0; k--) if (G[k] > G[k + nu]) G[k] = G[k + nu] + 1;
+    for (let j = 0; j < nv; j++) {
+      const r = j * nu;
+      for (let a = 0, b; a < nu; a = b) {
+        b = a + 1;
+        if (!G[r + a]) continue;
+        while (b < nu && G[r + b]) b++;
+        let k = -1;
+        for (let p = a ? a - 1 : 0; p <= b && p < nu; p++) {
+          const g = G[r + p];
+          if (g >= KEINE) continue;
+          const w = g * g + p * p;
+          let s = -1e20;
+          if (k >= 0) while ((s = (w - f[k]) * KEHR[p - v[k]]) <= z[k]) k--;
+          k++;
+          v[k] = p;
+          f[k] = w;
+          z[k] = s;
+        }
+        if (k < 0) {
+          E.fill(Math.min(1e4, 1e6 * q), r + a, r + b);
+          continue;
+        }
+        for (let p = a, l = 0; p < b; p++) {
+          while (l < k && z[l + 1] < p) l++;
+          const h = p - v[l],
+            g = G[r + v[l]];
+          E[r + p] = Math.min(1e4, Math.sqrt(h * h + g * g) * q);
+        }
+      }
     }
-    k = 0;
-    for (let q = 0; q < n; q++) {
-      while (z[k + 1] < q) k++;
-      const p = v[k];
-      d[q] = (q - p) * (q - p) + f[p];
-    }
+    return E;
   }
   function baue(P, O, V, q) {
     const U = [V[1], -V[0]],
@@ -99,24 +128,20 @@ export const ENTRASTER = (() => {
       return m;
     }
     function weite(m) {
-      const g = Math.max(nu, nv),
-        f = new Float64Array(g),
-        d = new Float64Array(g),
-        v = new Int32Array(g),
-        z = new Float64Array(g + 1),
-        D = new Float64Array(n);
-      for (let i = 0; i < nu; i++) {
-        for (let j = 0; j < nv; j++) f[j] = m[j * nu + i] ? 0 : 1e12;
-        eineReihe(f, nv, d, v, z);
-        for (let j = 0; j < nv; j++) D[j * nu + i] = d[j];
+      const B = new Uint8Array((n + 3) & ~3),
+        I = new Int32Array(B.buffer);
+      for (let k = 0; k < n; k++) if (m[k]) B[k] = 1;
+      if (FRAGEN.wer !== ort) FRAGEN = { wer: ort, L: [] };
+      const { L } = FRAGEN;
+      for (const e of L) {
+        let k = 0;
+        while (k < I.length && e.I[k] === I[k]) k++;
+        if (k === I.length) return e.E.slice(); // (whoever asks may write into it)
       }
-      const E = new Float32Array(n);
-      for (let j = 0; j < nv; j++) {
-        for (let i = 0; i < nu; i++) f[i] = D[j * nu + i];
-        eineReihe(f, nu, d, v, z);
-        for (let i = 0; i < nu; i++) E[j * nu + i] = Math.min(1e4, Math.sqrt(d[i]) * q);
-      }
-      return E;
+      const E = abstaende(B, nu, nv, q);
+      L.unshift({ I, E });
+      if (L.length > GEMERKT) L.pop();
+      return E.slice();
     }
     function teile(m) {
       const nr = new Int32Array(n).fill(-1),

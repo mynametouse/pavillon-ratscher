@@ -1,19 +1,26 @@
 // planer: the steps after the border. start.js calls them with the panel, the map and the packet.
-//   funde(el, karte, paket, { hinein(paket) → a sentence | '', fertig(paket), zurueck(), zeichnet() }) → { weg() }        step 3, „Das habe ich gefunden“
+//   funde(el, karte, paket, { hinein(paket) → a sentence | '', fertig(paket), zurueck(), zeichnet() }) → { weg(), paket(), funde, alles }        step 3, „Das habe ich gefunden“
 //       asks the services (src/grund/daten/) for houses, ground, ways and trees, with a bar and a way to stop; what the official ones know is shown at once, OpenStreetMap comes
 //       later by itself. On the photo (src/grund/baeume/) all of it can be put right. „Passt so, in 3D öffnen“ works at any moment, with what is there by then (hinein); fertig:
 //       the name and the file first. zeichnet: from now on the step draws the border itself. A packet that has been here before is not asked for again.
+//       alles: every service has said what it knows. titel, weiter (the main button), fuss (what lies below it), nur (x, y) → is the photo to be searched there,
+//       namen (that nothing new may get): „Grundstück ändern“
 //   hinein(paket) → a sentence, if it did not work                           step 4, „Hineingehen“: onto the shelf (src/grund/ablage/), then the garden in 3D
 import { ABLAGE } from '../src/grund/ablage/ablage.js';
 import { DATEN } from '../src/grund/daten/daten.js';
-import { FRISCH } from '../src/grund/daten/frisch.js';
+import { VORAB } from '../src/grund/daten/frisch_vorab.js';
 import { GRUND } from '../src/grund/grund_schema.js';
 import { T } from '../src/grund/grund_text.js';
 import { FUNDE } from '../src/grund/baeume/funde.js';
+import { FUNDEREIN } from '../src/grund/baeume/funde_rein.js';
+import { IDLAGER } from '../src/grund/ideen/id_lager.js';
 import { BPLAN } from '../src/grund/karte/bplan.js';
 import { HOCHFUND } from '../src/grund/karte/hochfund.js';
+import { HECKENNETZ } from '../src/grund/baeume/hecken_netz.js';
 import { KLEINKARTE } from '../src/grund/karte/kleingartenkarte.js';
 import { NASS } from '../src/grund/karte/nass.js';
+import { SCHREBERANLAGE } from '../src/grund/karte/schreber_anlage.js';
+import { SCHREBERLAUBE } from '../src/grund/karte/schreber_laube.js';
 import { SCHUTZ } from '../src/grund/karte/schutz.js';
 import { SCHUTZBILD } from '../src/grund/karte/schutz_bild.js';
 import { BODEN } from '../src/grund/klima/boden.js';
@@ -22,7 +29,9 @@ import { KLIMA } from '../src/grund/klima/klima.js';
 async function hinein(paket) {
   const r = await ABLAGE.schreib(paket);
   if (!r.ok) return r.text;
-  location.href = 'garten.html?g=' + encodeURIComponent(r.id || paket.id);
+  // (an idea brought on the first page has waited for this garden: src/grund/ideen/id_eingang.js)
+  const idee = (await IDLAGER.wartet().catch(() => false)) ? '&zeig=idee' : '';
+  location.href = 'garten.html?g=' + encodeURIComponent(r.id || paket.id) + idee;
   return '';
 }
 
@@ -37,7 +46,7 @@ function funde(el, karte, paket, o) {
       Object.assign(b, { type: 'button', className: klasse, textContent: text, onclick: fn });
       return b;
     },
-    PASST = T('Passt so, in 3D öffnen');
+    PASST = o.weiter || T('Passt so, in 3D öffnen');
   let F = null, // the step itself, as soon as there is something to show
     stand = paket,
     geht = false,
@@ -51,7 +60,12 @@ function funde(el, karte, paket, o) {
   async function finde(bild, f) {
     if (gesehen && !(await hoch)) hoch = HOCHFUND.fuer(paket);
     gesehen = true;
-    return HOCHFUND.finde(bild, f, hoch, { ort: paket.ort });
+    const L = await SCHREBERLAUBE.samt(huetten, (b, w) =>
+      HOCHFUND.finde(b, w, hoch, { ort: paket.ort, sucht: HECKENNETZ.finde })
+    )(bild, f);
+    if (o.nur && L) for (let i = L.length; i--;) if (!o.nur(...FUNDEREIN.mitte(L[i]))) L.splice(i, 1);
+    if (lauben && L && L.some(d => lauben.eigene.includes(d))) ((steht = true), zeigeAmtliches());
+    return L;
   }
 
   // two lists of sources, each source once
@@ -62,7 +76,10 @@ function funde(el, karte, paket, o) {
     p.quellen = samt(paket.quellen, p.quellen);
     const l = GRUND.lies(p);
     if (!l.paket) console.warn('planer: packet of the services:', l.fehler);
-    return l.paket || paket;
+    // (in a colony of allotments a hedge is no taller than allowed, and a small house is a hut)
+    const q = SCHREBERANLAGE.huetten(KLEINKARTE.trageEin(l.paket || paket, klein), anlage);
+    if (!steht && q.bestand.some(d => d.funktion === 'laube')) ((steht = true), F && zeigeAmtliches());
+    return q;
   }
   // the climate of the place comes beside the houses (Open-Meteo); without it the built-in map speaks (KLIMA.schaetze)
   let klima = null;
@@ -83,14 +100,23 @@ function funde(el, karte, paket, o) {
     bplan = paket.bplan || null;
   const liegt = s => ((schutz = s), zeigeAmtliches());
   // … and whether it is a plot in a colony of allotments, where another law holds (the federal map)
-  let klein = paket.kleingarten || null;
-  if (!klein) KLEINKARTE.fuer(paket).then(k => ((klein = KLEINKARTE.trageEin(paket, k).kleingarten || null), k && zeigeAmtliches())); // prettier-ignore
+  let klein = paket.kleingarten || null,
+    anlage = null, // … that reaches so far (SCHREBERANLAGE.wo): a small house the map knows there is a hut
+    lauben = null, // … and most of its huts stand on no official map: they are read from the photo, the garden’s own ones are finds, those of the neighbours stand round it
+    fern = null, // (… the far ones are still to come: a promise that never fails)
+    steht = (paket.bestand || []).some(d => d.funktion === 'laube'); // (its own one, known already or among the finds)
+  const kolonie = klein ? Promise.resolve(klein) : KLEINKARTE.fuer(paket),
+    wo = kolonie.then(k => (k ? SCHREBERANLAGE.wo(paket) : null)).then(w => (anlage = w)),
+    huetten = kolonie.then(k => (k ? SCHREBERLAUBE.hole(paket, { wo, abbruch: stopp.signal }) : null)).then(r => (lauben = r)); // prettier-ignore
+  huetten.then(r => r && (fern = r.fern.then(() => (fern = null))));
+  if (!klein) kolonie.then(k => ((klein = KLEINKARTE.trageEin(paket, k).kleingarten || null), k && (zeigeAmtliches(), F && !aus && F.neu()))); // prettier-ignore
   if (!schutz) SCHUTZ.fuer(paket, { zuerst: liegt }).then(liegt);
   if (!bplan) BPLAN.fuer(paket).then(b => ((bplan = b), zeigeAmtliches()));
   const benannt = p => {
     if (F) p = F.gemerkt(p);
     if (klima) p = KLIMA.trageEin(p, klima);
     if (boden) p = BODEN.trageEin(p, boden);
+    p = SCHREBERLAUBE.trageEin(SCHREBERANLAGE.huetten(p, anlage), lauben);
     return { ...KLEINKARTE.trageEin(BPLAN.trageEin(SCHUTZ.trageEin(NASS.trageEin(p, nass), schutz), bplan), klein), name: paket.name }; // prettier-ignore
   };
   // on the photo not before its box explains it. Of several development plans the one is hatched that the mouse points at in the list
@@ -150,7 +176,7 @@ function funde(el, karte, paket, o) {
             z.satz,
             z.offen,
             absatz(z.rat, [z]),
-            knopf('', T('Meine Laube einzeichnen'), laube),
+            ...(steht ? [] : [knopf('', T('Meine Laube einzeichnen'), laube)]),
             quelle(z.quellen)
           )
         ),
@@ -188,11 +214,11 @@ function funde(el, karte, paket, o) {
   }
   async function los(p) {
     if (geht) return;
-    // (somebody goes on before the ways and fences are there: a few seconds are waited for them, a second click goes at once)
-    if (rest && !wartet) {
+    // (somebody goes on before the ways and fences are there, or the huts of the colony: a few seconds are waited for them, a second click goes at once)
+    if ((rest || fern) && F && !wartet) {
       wartet = true;
-      F.notiz(T('Einen Augenblick, Wege und Zäune kommen noch. Ein zweiter Klick öffnet sofort.'), true);
-      await Promise.race([rest, new Promise(ok => setTimeout(ok, 10000))]);
+      F.notiz(rest ? T('Einen Augenblick, Wege und Zäune kommen noch. Ein zweiter Klick öffnet sofort.') : T('Einen Augenblick, die Lauben ringsum kommen noch. Ein zweiter Klick öffnet sofort.'), true); // prettier-ignore
+      await Promise.race([rest || fern, new Promise(ok => setTimeout(ok, rest ? 10000 : 3000))]);
       if (aus || geht) return;
       const q = F.paket();
       p = { ...q, quellen: samt(q.quellen, p.quellen) };
@@ -230,8 +256,11 @@ function funde(el, karte, paket, o) {
       foto,
       finde,
       weiter: PASST,
+      titel: o.titel,
+      namen: o.namen,
       fertig: los,
-      fuss: [knopf('gp-fu-link', T('Name ändern oder als Datei speichern'), () => (stopp.abort(), o.fertig(benannt(F.paket()))))], // prettier-ignore
+      hausfrage: () => !klein,
+      fuss: o.fuss || [knopf('gp-fu-link', T('Name ändern oder als Datei speichern'), () => (stopp.abort(), o.fertig(benannt(F.paket()))))], // prettier-ignore
     });
     el.querySelector('.gp-fu>header').after(amtlich);
     zeigeAmtliches();
@@ -246,7 +275,7 @@ function funde(el, karte, paket, o) {
     while (!karte.fertig() && !stopp.signal.aborted) await new Promise(ok => setTimeout(ok, 400));
     if (stopp.signal.aborted || k === dachort) return;
     dachort = k;
-    if (!(await FRISCH.voraus(p, { abbruch: stopp.signal })) && dachort === k) dachort = '';
+    if (!(await VORAB.voraus(p, { abbruch: stopp.signal })) && dachort === k) dachort = '';
   }
   // what is missing, in one sentence: the service's own, or of several only what they would have brought
   const BRINGT = [[/Häuser|Gebäude/, 'Häuser'], [/Gelände|Höhen/, 'Gelände'], [/amtlichen? Karte/, 'Häuser, Wege und Straßen'], [/OpenStreetMap/, 'OpenStreetMap']]; // prettier-ignore
@@ -292,6 +321,9 @@ function funde(el, karte, paket, o) {
     paket: () => (F ? F.paket() : stand),
     get funde() {
       return F;
+    },
+    get alles() {
+      return !!F && !rest;
     },
     weg() {
       aus = true;

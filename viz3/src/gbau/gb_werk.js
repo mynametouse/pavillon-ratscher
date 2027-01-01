@@ -787,7 +787,7 @@ export const GBWERK = (() => {
           c: [r3(S[0]), r3(S[1]), 0],
           r: r3(Math.cbrt((v * 1.25) / ((2 / 3) * Math.PI * 0.55))),
           sz: 0.55,
-          det: 2,
+          schuett: 1 + (Math.round(v * 100) % 40), // (a heap, not a ball: gb_3d.js)
         },
       ],
       { hilf: 'grube', kg: v * 1500, mass: null, lager: 'schuett' }
@@ -3739,9 +3739,9 @@ export const GBWERK = (() => {
     });
   }
   function sauna(W) {
-    const { o } = W,
-      V = W.nimm('Verkleidung'),
-      De = W.nimm('Decke');
+    const V = W.nimm('Verkleidung'),
+      De = W.nimm('Decke'),
+      kw = W.B.facts.strom || 0; // planer: one that runs on current (gbau/gb_sauna.js)
     if (!V.length) return;
     const h = huelleVon(V),
       hm = [(h[0] + h[1]) / 2, (h[2] + h[3]) / 2],
@@ -3759,7 +3759,7 @@ export const GBWERK = (() => {
         griff(T[2], 'klopfen', [p[0] + n[1] * 0.5, p[1] + n[0] * 0.5, p[2] + 0.5], n, { dauer: 5, schnell: i > 0 })
       );
     }
-    W.schritt('daemmung', 8, TX.saunaDaemmen({ m2: m2w + m2d }), {
+    W.schritt('daemmung', 8, TX.saunaDaemmen({ m2: m2w + m2d, strom: kw > 0 }), {
       setzt: [],
       film: X,
       minuten: 60 + (m2w + m2d) * 12,
@@ -3793,7 +3793,7 @@ export const GBWERK = (() => {
         W.teil('deckenbrett-' + (i + 1), 'Deckenbrett ' + (i + 1), p)
       );
       serie(X, L, T, { art: 'setzen', fest: 'klopfen', n: [0, 1] });
-      W.schritt('decke', 8, TX.saunaDecke({ n: L.length, l: h[1] - h[0], m2: m2d }), {
+      W.schritt('decke', 8, TX.saunaDecke({ n: L.length, l: h[1] - h[0], m2: m2d, strom: kw > 0 }), {
         setzt: L,
         film: X,
         minuten: 45 + m2d * 25,
@@ -3845,10 +3845,10 @@ export const GBWERK = (() => {
     if (Of.length) {
       X = film();
       T = W.leute(3);
-      const kgO = 65,
+      const kgO = kw ? 25 : 65,
         a = W.teil('ofenplatte', 'Steinplatte unter dem Ofen', Op),
         b = Hs.map((p, i) => W.teil('hitzeschutz-' + (i + 1), 'Hitzeschutzplatte ' + (i + 1), [p])),
-        c = W.teil('ofen', 'Saunaofen', Of, { kg: kgO, mass: [48, 56, 82] }),
+        c = W.teil('ofen', 'Saunaofen', Of, { kg: kgO, mass: kw ? [43, 43, 75] : [48, 56, 82] }),
         q = mitte(huelleVon(Of));
       for (const e of [a, ...b]) bringen(X, e, T, [0, -1], { art: e === a ? 'legen' : 'setzen' });
       const y = { teil: c.id, mit: T[1], an2: [q[0], q[1] - 0.28, q[2]], n2: [0, -1] },
@@ -3860,7 +3860,11 @@ export const GBWERK = (() => {
         griff(T[2], 'schauen', [q[0], q[1], h[4] + 0.05], [si, -1])
       );
       X.mal(griff(T[2], 'wasserwaage', [q[0], q[1], huelleVon(Of)[5]], [si, -0.6]));
-      W.schritt('ofen', 8, TX.saunaOfen({ kg: kgO }), { setzt: [a, ...b, c], film: X, minuten: 120 });
+      W.schritt('ofen', 8, kw ? TX.saunaStrom({ kg: kgO, kw }) : TX.saunaOfen({ kg: kgO }), {
+        setzt: [a, ...b, c],
+        film: X,
+        minuten: kw ? 60 : 120,
+      });
       const St = W.nimm('Ofenstein');
       if (St.length) {
         X = film();
@@ -3876,7 +3880,17 @@ export const GBWERK = (() => {
           );
         for (const [i, e] of L.entries())
           X.mal(griff(T[0], 'setzen', mitte(huelleVon(e.p)), [si, -0.6], { teil: e.id, dauer: i ? 4 : 6 }));
-        W.schritt('saunasteine', 8, TX.saunaSteine(), { setzt: L, film: X, minuten: 20 });
+        W.schritt('saunasteine', 8, TX.saunaSteine({ strom: kw > 0 }), { setzt: L, film: X, minuten: 20 });
+      }
+      const Sg = W.nimm('Saunasteuerung');
+      if (Sg.length) {
+        X = film();
+        T = W.leute(2);
+        const e = W.teil('steuerung', 'Steuergerät', Sg, { kg: 4, mass: [22, 7, 26] }),
+          p = mitte(huelleVon(Sg.filter(s => s.t === 'box')));
+        bringen(X, e, T, [0, 1], { art: 'setzen' });
+        X.mal(griff(T[0], 'schrauben', p, [0, 1], { dauer: 5 }), griff(T[1], 'schauen', p, [0, 1]));
+        W.schritt('anschluss', 8, TX.saunaAnschluss(), { setzt: [e], film: X, minuten: 90 });
       }
       const Ro = W.nimm('Ofenrohr'),
         Du = W.nimm('Dachdurchführung'),
@@ -3931,10 +3945,9 @@ export const GBWERK = (() => {
         );
         serie(X, L, T, { art: 'setzen', n: e => (mitte(huelleVon(e.p))[1] > 0 ? [si, -0.6] : [0, 1]) });
         X.mal(griff(T[0], 'schauen', [q[0], q[1] - 0.28, q[2]], [0, -1]));
-        W.schritt('probeheizen', 8, TX.saunaFertig(), { setzt: L, film: X, minuten: 180 });
+        W.schritt('probeheizen', 8, TX.saunaFertig({ strom: kw > 0 }), { setzt: L, film: X, minuten: kw ? 90 : 180 });
       }
     }
-    void o;
   }
   // ---------------------------------------------------------------- the end ----------------------------------------------------------------
   function schluss(W, R, haus) {

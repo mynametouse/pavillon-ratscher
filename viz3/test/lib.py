@@ -8,6 +8,8 @@ Port: first CLI argument of every test (test server: bash tools/csp/start8951.sh
 import os, sys, time, json, base64, contextlib
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required']
+# tools/ci/lavapipe.sh: Mesa's lavapipe draws in place of SwiftShader (31.12.2026: a picture of the product film took ten times as long on GitHub's machines as here, where lavapipe draws)
+if os.environ.get('PAV_LAVAPIPE') == '1': ARGS = ['--use-angle=vulkan', '--ignore-gpu-blocklist', '--disable-gpu-compositing', '--disable-gpu-rasterization', '--disable-accelerated-2d-canvas', '--disable-gpu-watchdog', '--autoplay-policy=no-user-gesture-required']
 
 def stand(sha):
     """a commit to compare with is in this repository afterwards. Only what is not here already is fetched: fetched with a depth, a commit counts as the beginning of history in
@@ -51,6 +53,18 @@ def _geduld(b, mal=3, hoechstens=180000):
         f.geduldig = True; return f
     for n in ('wait_for_function', 'wait_for_selector', 'wait_for_url'):
         if not getattr(getattr(Page, n), 'geduldig', False): setattr(Page, n, mit(getattr(Page, n)))
+    # (and once in a few hundred pictures Chrome there says „Unable to capture screenshot“ after a fifth of a second, 1.1.2027; asked again it takes it.
+    # A page that is loaded anew while its first address is still on the way says „Not attached to an active page“, the same)
+    def nochmal(alt, sagt):
+        def f(self, *a, **kw):
+            for i in range(3):
+                try: return alt(self, *a, **kw)
+                except Exception as e:
+                    if i == 2 or sagt not in str(e): raise
+                    self.wait_for_timeout(500)
+        f.geduldig = True; return f
+    for n, sagt in (('screenshot', 'Unable to capture screenshot'), ('reload', 'Not attached to an active page')):
+        if not getattr(getattr(Page, n), 'geduldig', False): setattr(Page, n, nochmal(getattr(Page, n), sagt))
     raum = b.new_context
     def kontext(*a, **kw): c = raum(*a, **kw); c.set_default_timeout(30000 * mal); return c
     b.new_context = kontext
@@ -64,6 +78,13 @@ def _starte(p, welcher):
     raum = b.new_context
     b.new_context = lambda *a, **kw: raum(*a, **{k: v for k, v in kw.items() if k != 'is_mobile'})
     return b
+
+def zuhause(b, **kw):
+    """A window whose stores outlive the page, as in a browser at home: the borrowed ones the tests draw in forget them in Safari's engine the moment a page is left, only a browser with a
+    folder of its own keeps them there (measured on 1.1.2027)."""
+    if b.browser_type.name != 'webkit': return b.new_context(**kw)
+    import tempfile
+    return b.browser_type.launch_persistent_context(tempfile.mkdtemp(), **kw)
 
 @contextlib.contextmanager
 def browser():

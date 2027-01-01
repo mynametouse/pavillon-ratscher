@@ -19,6 +19,7 @@ import { IDPFLANZEN } from './id_pflanzen.js';
 import { IDECKE } from './id_ecke.js';
 import { IDSICHT } from './id_sicht.js';
 import { IDBILD } from './id_bild.js';
+import { IDALTGLAS } from './id_altglas_bau.js';
 import { IDAUGE } from './id_auge.js';
 import { IDLAGER } from './id_lager.js';
 export const IDWERK = (() => {
@@ -41,7 +42,8 @@ export const IDWERK = (() => {
   async function lade(I, datei) {
     const R = lauf(I);
     if (R.bild && !datei) return true;
-    if (datei) R.bild = await IDBILD.datei(datei);
+    // (the file itself stays at hand as long as the page is open: somebody who understands pictures sees more in it, id_ki.js)
+    if (datei) ((R.roh = datei), (R.bild = await IDBILD.datei(datei)));
     if (!R.bild && I.adr) R.bild = await IDBILD.netz(I.adr);
     if (!R.bild && I.art === 'eigen') R.bild = await IDBILD.datei(await IDLAGER.bild(I.id));
     return !!R.bild;
@@ -160,6 +162,7 @@ export const IDWERK = (() => {
       toene: (I.ton && I.toene) || {},
       pflanzen,
       eigen: I.eigen || [],
+      haus: q => IDALTGLAS.id({ ...IDALTGLAS.aus(I), ...q }),
     });
     return GBSZENEN.dazu(R.Z);
   }

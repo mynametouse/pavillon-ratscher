@@ -146,6 +146,21 @@ test('states: one before each stretch of planning, five at most, and they reach 
   assert.equal((await A.liste())[0].staende, 5);
 });
 
+test('before a change of the property itself the state of before is kept, however young it is; not when nothing changed', async () => {
+  const { A, U } = regal();
+  await A.schreib(garten({ name: 'eins' }));
+  U.t += 5e3;
+  await A.schreib(garten({ name: 'zwei' }), { merken: true });
+  assert.deepEqual(
+    (await A.staende('g-eins')).map(s => s.name),
+    ['eins']
+  );
+  U.t += 5e3;
+  await A.schreib(garten({ name: 'zwei' }), { merken: true });
+  assert.equal((await A.staende('g-eins')).length, 1);
+  assert.equal((await A.liste())[0].erfunden, true, 'one of the examples: the card knows it');
+});
+
 test('an earlier state comes back, and what was there is kept instead of it', async () => {
   const { A, U } = regal();
   await A.schreib(garten({ name: 'gestern' }));
@@ -198,6 +213,33 @@ test('thrown away, taken back; after thirty days it is gone for good', async () 
   const B = ABLAGE.mach({ lager, jetzt: () => U.t });
   assert.equal((await B.geloescht()).length, 0);
   assert.deepEqual([(await lager.alle('pakete')).length, (await lager.alle('staende')).length], [0, 0]);
+});
+
+test('off this device for good (signing out at a strange computer): no photo, no plan, no far land of it stays either', async () => {
+  const { A } = regal(),
+    alt = Object.getOwnPropertyDescriptor(globalThis, 'caches'),
+    KISTEN = new Set(['gp-dienste', 'gp-plaene', 'gp-vorrat', 'gp-ideen-v1', 'pav-stimmen']),
+    FERN = [],
+    { FERNELAGER } = await import('../../src/grund/ferne/ferne_lager.js'),
+    { weg } = FERNELAGER;
+  await A.schreib(garten());
+  await A.schreib({ ...garten(), id: 'g-zwei' });
+  Object.defineProperty(globalThis, 'caches', { value: { delete: async n => KISTEN.delete(n) }, configurable: true });
+  FERNELAGER.weg = async ids => void FERN.push(...ids);
+  try {
+    assert.equal((await A.vergiss(['g-eins'])).ok, true);
+  } finally {
+    FERNELAGER.weg = weg;
+    if (alt) Object.defineProperty(globalThis, 'caches', alt);
+    else delete globalThis.caches;
+  }
+  assert.deepEqual([(await A.liste()).map(k => k.id), (await A.geloescht()).length], [['g-zwei'], 0]);
+  // (what belongs to no garden, and what belongs to the other planner, is left alone)
+  assert.deepEqual([...KISTEN], ['gp-ideen-v1', 'pav-stimmen']);
+  assert.deepEqual(FERN, ['g-eins']);
+  // no store for any of this: the garden goes all the same
+  assert.equal((await A.vergiss(['g-zwei'])).ok, true);
+  assert.equal((await A.liste()).length, 0);
 });
 
 test('a new name, a copy', async () => {

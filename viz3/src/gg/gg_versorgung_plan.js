@@ -155,10 +155,11 @@ export const GGVSPLAN = (() => {
           .flatMap(k => N.bedarf(k))
           .filter(q => q.wh),
         W = Math.max(0, ...L.map(q => q.W || 0)),
+        drei = L.some(q => q.drei && q.W === W), // planer: three-phase
         wh = L.reduce((s, q) => s + q.wh, 0),
         U_ = { ac230: 230, dc12: 12, dc48: 48 }[e.netz];
       text = L.length
-        ? `Versorgt ${[...new Set(L.map(q => q.name))].slice(0, 3).join(', ')}. Bis zu ${de(W, 0)} Watt auf einmal, das sind ${de(W / U_)} Ampere, und etwa ${de(wh / 1000)} kWh an einem Tag im Garten.`
+        ? `Versorgt ${[...new Set(L.map(q => q.name))].slice(0, 3).join(', ')}. Bis zu ${de(W, 0)} Watt auf einmal, das sind ${de(W / U_ / (drei ? 3 : 1))} Ampere${drei ? ' auf jedem der drei Leiter' : ''}, und etwa ${de(wh / 1000)} kWh an einem Tag im Garten.`
         : 'Hier hängt noch kein Gerät dran.';
     } else if (['kalt', 'trink', 'warm'].includes(e.netz)) {
       const m = J.monat[6],

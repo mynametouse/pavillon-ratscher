@@ -117,6 +117,8 @@ with lib.browser() as b:
     mitte = pg.evaluate("(() => { const r = PLANER.karte.el.getBoundingClientRect(), p = PLANER.teil.funde.zustand().auf(0, 0); return [p[0] + r.left, p[1] + r.top]; })()"); wahl = lambda: pg.evaluate('PLANER.teil.funde.zustand().wahl')
     pg.click('[data-wz=baum]'); klick(pg, mitte); n = pg.evaluate("PLANER.teil.funde.zustand().dinge.filter(d => d.quelle === 'hand').map(d => d.id)"); pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); w = [wahl()]; klick(pg, mitte); w.append(wahl())
     ck('… and what lies there is chosen with a click', len(n) == 1 and w == [None, n[0]] and pg.locator('#tafel .gp-fu-titel').is_visible(), [n, w]); pg.keyboard.press('Escape')
+    ring = lambda: pg.evaluate("getComputedStyle(PLANER.karte.el, '::after').content") != 'none'
+    w = [ring()]; pg.keyboard.press('ArrowLeft'); w.append(ring()); pg.keyboard.press('ArrowRight'); ck('a ring round the map only for whoever moves it by keys, not for Esc after a click', w == [False, True], w)
     pg.get_by_role('button', name='Name ändern oder als Datei speichern').click(); pg.wait_for_function('PLANER.S.schritt === 4'); p = json.loads(pg.evaluate('JSON.stringify(PLANER.S.paket)')); ck('the border is the same behind step 3', p['grenze'] == g and p['name'] == 'Garten in Musterdorf')
     n = (p.get('nass') or {}).get('flaechen') or []; ck('… and the packet knows where a heavy rain gathers, with the source', [f['ab'] for f in n] == [.1, .3] and all(abs(v) < 40 for f in n for q in f['umriss'] for v in q) and [q['lizenz'] for q in p['quellen'] if 'Starkregen' in q['was']] == ['dl-de/by-2-0'], json.dumps(p.get('nass')))
     a = (p.get('schutz') or {}).get('gebiete') or [{}]; ck('… and which part of it is protected, with the source', len(a) == 1 and a[0].get('art') == 'lsg' and .1 < a[0].get('anteil', 0) < .9 and len(a[0].get('flaechen') or []) >= 1 and [q['lizenz'] for q in p['quellen'] if q['was'] == 'Schutzgebiete'] == ['CC BY 4.0'], json.dumps(p.get('schutz'), ensure_ascii=False))
@@ -315,7 +317,7 @@ with lib.browser() as b:
     pg.get_by_role('button', name='Punkt löschen').tap(); ck('… and is gone', punkte() == 4, punkte())
     pg.get_by_role('button', name='Das ist mein Grundstück').tap(); pg.wait_for_function('PLANER.S.schritt === 3', timeout=20000); pg.locator('.gp-fu-dazu .gp-fu-wz button').first.wait_for(timeout=60000); ruhe(pg, 30000); bild(pg, '14-handy-funde')
     w = pg.evaluate("[...document.querySelectorAll('.gp-fu-dazu .gp-fu-wz button, .gp-fu-weiter')].map(k => k.getBoundingClientRect()).map(r => [r.left, r.right, r.bottom].map(Math.round))")
-    ck('step 3: the six tools and the way into the garden are in sight at once', len(w) == 7 and all(l >= 0 and re <= 390 and u <= 780 for l, re, u in w) and pg.evaluate('document.documentElement.scrollWidth') <= 390, json.dumps(w))
+    ck('step 3: the seven tools and the way into the garden are in sight at once', len(w) == 8 and all(l >= 0 and re <= 390 and u <= 780 for l, re, u in w) and pg.evaluate('document.documentElement.scrollWidth') <= 390, json.dumps(w))
     ctx.close()
     # the page that asks every service once
     ctx, pg, G = seite(b)

@@ -110,6 +110,9 @@ test('phases of any building plan', () => {
   for (const [n, id] of Object.entries(P)) assert.equal(GGLREIN.phaseVon(n), id, n);
   assert.ok(GGLREIN.istStuhl('Dach', 'Sparrenpaar 2 bis 5'));
   assert.ok(!GGLREIN.istStuhl('Dach', 'Schindeln decken'));
+  assert.ok(GGLREIN.istStuhl('Dach', 'Das Dach richten'));
+  // „richten“ as a word of its own: walls are put up, posts lined up, and there is no roof yet (the product film, 1.1.2027: a wreath in the air over bare walls)
+  for (const t of ['Ausrichten und aussteifen', 'Die vier Wände aufrichten', 'Einrichten und Lichter aufhängen', 'Tisch und Verbreiterung ausrichten']) assert.ok(!GGLREIN.istStuhl('Aufstellen', t), t);
 });
 
 test('conditions follow weather, hour, part and way', () => {
@@ -397,8 +400,6 @@ test('skipped to the end and closed: only the card', () => {
 });
 
 test('a machine or a device that is set up gets no wreath, whatever its steps are called', () => {
-  // (v25-maschinen: „Tisch und Verbreiterung ausrichten“ at a table saw set off the topping-out)
-  assert.ok(GGLREIN.istStuhl('Aufstellen', 'Tisch und Verbreiterung ausrichten'));
   const L = laufe({ bau: () => ({ plan: PLAN, name: PLAN.name, typ: 'ws-tischkreissaege', geraet: true }) });
   assert.equal(L.ev.filter(e => e.n === 'leben:richtfest').length, 0);
   assert.equal(GGLEBEN.stand().karte, true, 'the card at the end stays');

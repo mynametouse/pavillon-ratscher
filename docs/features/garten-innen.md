@@ -83,6 +83,7 @@ kleine Birne `globe` leuchtet); Rauch und Dampf sind noch blasse Kugeln.
 |---|---|
 | Laube (jeder Satz) | Hinsetzen auf Bank, Stuhl, Hocker, Sessel, Schaukelstuhl; Hinlegen aufs Tagesbett (nachts „Schlafen bis 7 Uhr“); Licht an/aus am Schalter neben der Tür, Laterne/Lampe anzünden; kleiner Holzofen (`holzofen`): Holz einlegen, anzünden, nachlegen |
 | Sauna | Oben/unten hinsetzen, oben hinlegen; **Saunaofen:** Holz einlegen („aus der Holzkiste“, „vom Holzlager“ oder „aus dem Schuppen“), Feuer anzünden – die Glut im Ofenfenster leuchtet (kalt bleibt sie dunkel), sein Licht flackert, Rauch steigt aus dem Rohr, die Hitze steigt bis 85 °C; **Aufguss · 82 °C · 18 %**: Dampf über den Steinen, Zischen, die Feuchte springt und fällt wieder – nur mit Kübel und heißem Ofen („wenig Wasser, eine Kelle nach der anderen; nie Öl pur auf die Steine“); Saunalampe an der Wand mit Schalter |
+| Sauna mit **Elektro-Ofen** (`o.ofen: 'strom'`, seit 1.1.2027) | „Ofen einschalten“ und „ausschalten“ statt Holz; kein Feuer, kein Rauch, kein Rohr, er bleibt an, bis man ihn ausschaltet. Aufguss wie sonst. In den Eigenschaften einer Sauna steht die Reihe „Ofen: Holzofen, Elektro-Ofen“, ohne Auswahl bleibt es Holz |
 | Feuerstelle | Holz aufschichten, anzünden – Flammen, Funken, Rauch, Licht; „Ans Feuer setzen“ auf jeden Sitzklotz, der Blick ins Feuer |
 | Badezuber | Zuberofen anheizen (Rauch aus dem Rohr), „Ins Fass steigen“ – die Augen knapp über dem Rand, „Aussteigen“ |
 | Schaukel | „Schaukeln“ – der Blick schwingt wie ein Pendel vom Balken (Schwingdauer aus der Seillänge) |
@@ -134,6 +135,10 @@ Werkstattlampe und Kerzenleuchter (je ein eigenes Shader-Programm) stehen in kei
   steht.
 - **Wandregal und Garderobe bleiben eingebaut**, aber an einer Wandstelle ohne Fenster (die alte Einrichtung hängte beide quer über die
   Seitenfenster der Laube). Über einer Bank an der Rückwand sitzen die Bretter höher (1,45 und 1,80 m statt 1,25 und 1,60 m).
+- **Elektro-Ofen** (`gbau/gb_sauna.js`): Ofen mit Steinen, Steuerung außen neben der Tür, Stärke nach den Datenblättern der Hersteller (bis 9 m³ ein Kilowatt
+  je Kubikmeter, 9 kW bis 14 m³, 15 kW bis 25 m³). Liste, Preis, Bauschritte, Pflege, Berater (`gb_regeln.js` `ofen`: Elektrofachkraft, Drehstrom ab 3,6 kW, über
+  12 kW stimmt der Netzbetreiber zu) und Verbrauch (`vs/`) richten sich danach. Der Planer wählt ihn in seinen Vorschlägen, wo bis zum nächsten Haus keine fünf
+  Meter sind (`entwurf/entwurf_dinge.js` `elektrisch`). Prüfung: `planer_sauna_strom.test.mjs`.
 - **Der Saunakübel ist ein Ding** (Holzeimer aus `GGDINGE`), Bänke, Lehne, Ofen mit Steinen, Schutzplatten und Ofenrohr bleiben eingebaut.
 - **Ein Takt, der sofort zurückkehrt:** damit Dinge auch in der offenen Welt stehen (der Gartenmodus lässt seine Bauten nach „Beenden“
   stehen), läuft der Takt `gg/gg_innen` immer, kehrt aber zurück, solange kein geplanter Bau steht, und schaut sonst viermal je Sekunde

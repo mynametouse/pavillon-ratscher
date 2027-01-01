@@ -11,6 +11,7 @@ import { FORMEN } from './gb_mehr_formen.js';
 import { HAEUSER2 } from './gb_mehr_haeuser.js';
 import { AUSSEN2 } from './gb_mehr_aussen.js';
 import { BACH2 } from './gb_mehr_bach.js';
+import { GBHANGBACH } from './gb_hangbach.js'; // a brook of one's own down a slope
 import { HIRNHOLZ } from './gb_mehr_hirnholz.js'; // natur-hirnholz
 import { VERSORGUNG } from './gb_mehr_versorgung.js'; // natur-versorgung
 import { PFLEGEDING } from './gb_mehr_pflege.js'; // v25-roboter
@@ -24,6 +25,7 @@ export const GBMEHR = (() => {
   L.push(WERKBAU2); // v25-werkstatt
   L.push(WSMASCH); // v25-maschinen
   L.push(FERTIGUNG); // v25-fertigung
+  L.push(GBHANGBACH.SORTEN);
   return {
     typen: (H, KLEIN) => L.flatMap(m => (m.typen ? m.typen(H, KLEIN) : [])),
     // natur-aussen: … and what is known by its id only, as a single thing is (gb_katalog.js DING): neither listed among the types nor built from parts

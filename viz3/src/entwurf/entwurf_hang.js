@@ -9,6 +9,7 @@
 //   ENTHANG.steil(L, E, dT, m2)    how steep the ground is that a lawn of m2 square metres takes near the terrace: the share of it steeper than RASEN; .fall(…): metres per metre on average
 //   ENTHANG.halt(L, E, dT, m2)     { art: 'boeschung' | 'mauer', luft: metres a step needs beside it for that }
 //   ENTHANG.kanten(L, f, terrace)  what holds a level place, for the drawing: { mauer: lines, strich: the strokes of a bank } or null
+//   ENTHANG.stufe(L, q, b)          → { P, vor, hub, z, art } the step a place lies on, no larger than what has to stand level there; null on level ground
 //   ENTHANG.stufen(L, E, o)        → [{ Z: cells, P?: corners [u, v], m, hub, m2 }] level steps along the slope, the one nearest to the terrace first
 //        o: { soll: m², m: middle of the terrace, dT, eckig, n, mod, luft, vor: metres to the terrace }
 import { GBFORM } from '../gbau/gb_form.js';
@@ -55,6 +56,31 @@ export const ENTHANG = (() => {
     return h < 0.34 ? 1 : clamp(d / (h / 0.5 + 0.4), 0.05, 1) ** 1.5;
   }
   const engt = (L, weite, h) => (L.relief ? weite.map((w, k) => Math.min(w, (0.5 * h) / (L.relief.steil[k] + 1e-6))) : weite); // prettier-ignore
+  // the step a place lies on (q: { m, r }), b: what of it has to lie level (entwurf_ecken.js EBEN). Its long side runs along the slope, and whoever sits there looks out over the valley
+  // → { P: its corners [u, v], vor: where one looks, hub: metres it cuts through, z: how high it lies, art } or null where the ground is as good as level
+  function stufe(L, q, b) {
+    const H = L.relief;
+    if (!H || !b) return null;
+    const R = L.R;
+    let [x, y, n] = [0, 0, 0];
+    for (let k = 0; k < R.n; k++) {
+      const p = R.ort(k);
+      if (Math.hypot(p[0] - q.m[0], p[1] - q.m[1]) > q.r) continue;
+      [x, y, n] = [x + H.gu[k], y + H.gv[k], n + 1];
+    }
+    const s = Math.hypot(x, y) / (n || 1);
+    if (s * b[1] < 0.3) return null;
+    const l = Math.hypot(x, y),
+      ab = [-x / l, -y / l],
+      quer = [-ab[1], ab[0]],
+      m = [q.m[0] + ab[0] * b[2], q.m[1] + ab[1] * b[2]],
+      // (a foot less than what lies level all round: a way that leads there ends on level ground, src/grund/entwuerfe/entw_hang.js)
+      ecke = (i, j) => [0, 1].map(a => m[a] + (quer[a] * i * (b[0] - 0.5)) / 2 + (ab[a] * j * (b[1] - 0.5)) / 2),
+      P = [ecke(-1, -1), ecke(1, -1), ecke(1, 1), ecke(-1, 1)],
+      k = R.zelle(m[0], m[1]);
+    // (a bank where the place has room for it on its own round, else a low wall)
+    return { P, m, vor: ab, hub: hub(L, { P }), z: k < 0 ? 0 : H.z[k], art: s < 0.4 && b[1] / 2 + (s * b[1]) / 2 / (1 / 1.5 - s) < q.r - 0.1 ? 'boeschung' : 'mauer' }; // prettier-ignore
+  }
   // the free ground nearest to the terrace, so much of it: how steep each cell is
   function naechste(L, E, dT, m2) {
     const S = [];
@@ -244,5 +270,5 @@ export const ENTHANG = (() => {
     }
     return { mauer: mauer.filter(q => q.length > 1), strich };
   }
-  return { hub, mag, treppe, engt, kanten, steil, fall, halt, stufen, RASEN, WAND };
+  return { hub, mag, treppe, engt, kanten, steil, fall, halt, stufe, stufen, RASEN, WAND };
 })();

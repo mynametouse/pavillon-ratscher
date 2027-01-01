@@ -5,7 +5,9 @@
 // never removed – game/walkable.js keeps indices), the doors as hinged doors of the walk controller (core/geo.js DOORS).
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { scene, V } from '../core/head.js';
+import { R as MALER, scene, V } from '../core/head.js';
+import { GERAET } from '../boot/geraet.js';
+import { PORTION } from '../boot/laden_portion.js';
 import { KERN } from '../core/kern.js';
 import { HAEPPCHEN } from '../core/haeppchen.js'; // v26-fluss
 import { ANISO, dimIndoor, grime, markDirty, patchSV, pbrMat, plain } from '../core/assets.js';
@@ -992,6 +994,8 @@ export const GB3D = (() => {
       g.setAttribute('uv', new THREE.BufferAttribute(n.uv, 2));
     } else if (p.t === 'huelle') {
       g = GBKARTEN.huelle(p); // garten-pflanzen: a cut hedge's skin of leaf sprays
+    } else if (p.schuett != null) {
+      g = heap(p);
     } else {
       g = new THREE.IcosahedronGeometry(p.r, p.det ?? 1);
       if (p.knorrig != null) {
@@ -1035,6 +1039,57 @@ export const GB3D = (() => {
       if (k !== 'position' && k !== 'normal' && k !== 'uv' && !(k === 'color' && p.t === 'netz')) n.deleteAttribute(k); // natur-wege: a free surface keeps its colours
     if (p.m === 'eichenrinde') GBKRONE.borke(n); // v25-blick
     return n;
+  }
+  // A heap of loose soil, sand or gravel (a ball with schuett: a seed): as steep as it lies by itself, an uneven rim, a rounded top. It holds as much as the ball it was asked for, and its
+  // slope goes on below the ground: on a hillside it runs down to where the lawn is. (A flattened ball hung there in the air and looked like a potato: the product film, 1.1.2027.)
+  function heap(p) {
+    const s = p.schuett * 1.37,
+      R = p.r * 1.1,
+      H = p.r * 0.78,
+      [sx, sy] = p.s || [1, 1],
+      NA = 40,
+      NR = 15,
+      WEIT = 1.6, // (1: where it meets level ground)
+      P = new THREE.Vector3(),
+      A = new THREE.Vector3(),
+      B = new THREE.Vector3(),
+      pos = [],
+      nor = [],
+      uv = [],
+      ix = [];
+    // the point l (0 the middle, 1 the rim) of the way out in the direction a
+    const ort = (l, a, o) => {
+      const r =
+          R * l * (1 + 0.07 * Math.sin(2 * a + s) + 0.045 * Math.sin(3 * a + s * 2.1) + 0.02 * Math.sin(7 * a + s)),
+        x = Math.cos(a) * r * sx,
+        z = Math.sin(a) * r * sy,
+        lumps = Math.sin(x * 5.1 + s) * Math.cos(z * 4.3 + s * 1.7) + 0.5 * Math.sin(x * 9.7 - z * 8.3 + s);
+      return o.set(x, (H * (1.0173 - Math.sqrt(l * l + 0.035))) / 0.83 + 0.045 * p.r * lumps, z);
+    };
+    for (let i = 0; i <= NR; i++)
+      for (let k = 0; k <= NA; k++) {
+        const l = Math.max(0.004, (i / NR) * WEIT),
+          a = (k / NA) * 2 * Math.PI;
+        ort(l, a, P);
+        ort(l + 0.01, a, A).sub(P);
+        ort(l, a + 0.02, B).sub(P);
+        B.cross(A).normalize();
+        pos.push(P.x, P.y, P.z);
+        nor.push(B.x, B.y, B.z);
+        uv.push(P.x, -P.z);
+        if (i && k) {
+          const q = i * (NA + 1) + k;
+          ix.push(q - NA - 2, q - NA - 1, q, q - NA - 2, q, q - 1);
+        }
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(ix);
+    if (p.rot) g.rotateY(p.rot);
+    g.translate(p.c[0], p.c[2], -p.c[1]);
+    return g;
   }
   // merged geometries of a building's options: kept while a building of that kind stands (moving and turning do not build anew)
   const GEO = new Map();
@@ -1694,7 +1749,8 @@ export const GB3D = (() => {
         // (what it is made of: the pictures of bark, bloom, stone are painted the first time something needs them)
         if (v.G && v.G.list.some(e => HSTOFF.bunt(e.m))) await HBUNT.vorab(luft); // v26-fluss
         for (const e of v.G ? v.G.list : []) {
-          mat(e.m, B.o);
+          const m = mat(e.m, B.o);
+          window.BILDER?.fuer(m); // (planer: … and its photos are sent for, so that nothing stands there plain first)
           await luft();
         }
         // (a thing on free ground is its furnishing: gg/gg_innen.js sets it up when the thing stands)
@@ -1875,11 +1931,14 @@ export const GB3D = (() => {
   // (welle, v26-fluss: awaited between the ground, the buildings and the plants – what is there so far dissolves in, gg/gg_ideen.js)
   async function steige(sagt, ms = 8, welle = null) {
     const N = NACH,
+      // (V69b: on a phone the next few things come when the last ones are drawn. A whole garden handed over at the pace of the page had piled up before the process that draws until Safari
+      // ended it – Apple's simulator, 1.1.2027; the same as with the first picture, boot/laden_portion.js)
+      fertig = () => (GERAET.finger ? PORTION.abwarten(MALER.getContext()) : 0),
       bild = () =>
         new Promise(r => {
           requestAnimationFrame(() => r());
           setTimeout(r, 80);
-        });
+        }).then(fertig);
     if (!N) return;
     const alle = N.reihe.length;
     let sch = 0,

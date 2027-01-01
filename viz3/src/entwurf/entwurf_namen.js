@@ -129,7 +129,7 @@ export const ENTNAMEN = (() => {
       fern = Math.max(16, (x1 - x0) * 0.45),
       gezeigt = Object.entries(o.zeichen || {}).filter(q => (q[1] || []).length).map(q => T(ZEICHEN[q[0]] || q[0]).toLowerCase()); // prettier-ignore
     for (const f of [...D.flaechen, ...(o.beetnamen ? D.beete || [] : [])]) {
-      if (/^(weg|bestand|rinne)$/.test(f.art) || f.id === 'parterre' || f.basis || f.still || f.klein || f.insel)
+      if (/^(weg|bestand|rinne|bach)$/.test(f.art) || f.id === 'parterre' || f.basis || f.still || f.klein || f.insel)
         continue;
       const rest = /^fuell/.test(f.id || '');
       if (rest && f.m2 < 0.03 * (D.gartenM2 || 0)) continue;
@@ -138,7 +138,7 @@ export const ENTNAMEN = (() => {
         lege() {
           // (the same name twice only far apart, and what is left over between other things needs none)
           const m = ort(f),
-            t = T(f.id === 'ziel' ? (f.bank ? 'Bank' : f.ecke ? f.name : 'Sitzplatz') : f.id === 'hof' ? (f.schuppen ? 'Schuppen' : 'Kompost') : KURZ[f.id] || f.name); // prettier-ignore
+            t = T(f.kurz ? f.kurz : f.id === 'ziel' ? (f.bank ? 'Bank' : f.ecke ? f.name : 'Sitzplatz') : f.id === 'hof' ? (f.schuppen ? 'Schuppen' : 'Kompost') : KURZ[f.id] || f.name); // prettier-ignore
           if (
             !m ||
             gezeigt.includes(t.toLowerCase()) ||

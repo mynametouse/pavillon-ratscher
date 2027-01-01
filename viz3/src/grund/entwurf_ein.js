@@ -6,7 +6,7 @@
 // makes a wish. On any other plot the plan is the picture. A click lays the garden into a draft as any other card does. The window „Vorschläge für dein Grundstück“ asks what the
 // garden is to be, takes signs on the plan, says why everything lies where it lies; what was said there lies with the garden and goes into the cards.
 //   ENTEIN.oeffne(zeig)     the window over the 3D garden; zeig: with this garden open (the id of its idea, or its design) → { zu(), S }
-//   ENTEIN.karten() .kopf() .klick(target)      the shelf (gg/gg_ideen.js)       ENTEIN.vor()  true: all cards are drawn; else that begins
+//   ENTEIN.karten() .kopf() .klick(target)      the shelf (gg/gg_ideen.js)       ENTEIN.vor()  true: all cards are drawn; else that begins (vor(true): for the shelf, if it is open)
 //   ENTEIN.zeige(id)        its garden is laid, as a click on the card does (one that is not drawn yet: as soon as it is) → promise
 //   ENTEIN.karte(id)        what is known of it (tests)      ENTEIN.worte(titel)   { name, satz, warum: [{ was, m2, satz }] } of the garden that lies in this draft, null for one's own
 //   ENTEIN.stand            { plaetze: the ids of all places, karten: … of those that are drawn, preise: € or 0, fertig, laeuft, wird, gezeigt, ms, fehler } (tests)
@@ -15,11 +15,13 @@ import { ENTFENSTER } from '../entwurf/entwurf_fenster.js';
 import { ENTGUETE } from '../entwurf/entwurf_guete.js';
 import { ENTVORLAGEN } from '../entwurf/entwurf_vorlagen.js';
 import { ENTWORTE } from '../entwurf/entwurf_worte.js';
+import { GERAET } from '../boot/geraet.js';
 import { BASE } from '../core/head.js';
+import { LADETAKT } from '../boot/laden_takt.js';
 import { LADEVORRAT } from '../boot/laden_vorrat.js'; // natur-start
 import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
-import { FORTSCHRITT } from '../core/haeppchen.js';
+import { FORTSCHRITT, HAEPPCHEN } from '../core/haeppchen.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GBENTWURF } from '../gbau/gb_entwurf.js';
 import { GBAU } from '../gbau/gb_modus.js';
@@ -29,6 +31,7 @@ import { GGORT } from '../gg/gg_ort.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { ENTWMOTOR } from './entwuerfe/entw_motor.js';
 import { STANDORT } from './klima/standort.js';
+import { TEMPO } from './tempo/an.js';
 export const ENTEIN = (() => {
   // (V56: Falko's own garden has the engine on its shelf, too; it comes without a packet and says where it lies)
   if (!window.GRUNDSTUECK) STANDORT.hier({ ort: { ...GGORT.RATSCHER, bundesland: GGORT.RATSCHER.land } });
@@ -105,11 +108,59 @@ export const ENTEIN = (() => {
   // ---------------- the cards ----------------
   // (as a picture, not as a drawing in the page: a plan has some thousand leaves)
   function nimm(k) {
-    const alt = S.karten.get(k.id);
-    if (alt) URL.revokeObjectURL(alt.url);
-    S.karten.set(k.id, { ...k, nr: S.nr, url: adresse(k.bild) });
+    const alt = S.karten.get(k.id),
+      q = { ...k, nr: S.nr, url: GERAET.finger ? (alt ? alt.url : '') : adresse(k.bild) };
+    S.karten.set(k.id, q);
+    if (GERAET.finger) stempel(k.id, q);
+    else if (alt) URL.revokeObjectURL(alt.url);
   }
   const adresse = svg => URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  // V69b: on a phone the plan is a stamp in the corner of the photo, and Safari draws all of its leaves again whenever the shelf is drawn: with sixteen of them the process that draws was busy for
+  // half a minute and more, the garden stood still behind, and once Safari gave it up (Apple's simulator, 1.1.2027). There every plan becomes a small photo, once, one after the other; until
+  // it is there the card shows the one before, or none
+  const STEMPEL = { b: 480, h: 360, uhr: 0 };
+  let druck = Promise.resolve();
+  function stempel(id, q) {
+    druck = druck.then(async () => {
+      if (S.karten.get(id) !== q) return;
+      const svg = adresse(q.bild);
+      let neue = '';
+      try {
+        const I = new Image(),
+          C = Object.assign(document.createElement('canvas'), { width: STEMPEL.b, height: STEMPEL.h }),
+          x = C.getContext('2d', { alpha: false, willReadFrequently: true });
+        // (neither decode() nor toBlob(): both wait for a moment in which the page has nothing to do, and while sixteen gardens are being drawn there is none)
+        await new Promise((ok, aus) => Object.assign(I, { onload: ok, onerror: aus, src: svg }));
+        x.fillStyle = '#eeefe7';
+        x.fillRect(0, 0, C.width, C.height);
+        x.drawImage(I, 0, 0, C.width, C.height);
+        const t = C.toDataURL('image/jpeg', 0.86),
+          B = Uint8Array.from(atob(t.slice(t.indexOf(',') + 1)), z => z.charCodeAt(0));
+        C.width = C.height = 1; // (gives its memory back)
+        if (B.length > 999) neue = URL.createObjectURL(new Blob([B], { type: 'image/jpeg' }));
+      } catch (e) {
+        console.warn('ENTEIN stempel', e);
+      }
+      if (neue) URL.revokeObjectURL(svg);
+      else neue = svg;
+      if (S.karten.get(id) !== q) return URL.revokeObjectURL(neue);
+      // (a card that is being written just now may still ask for the one before)
+      if (q.url) setTimeout(URL.revokeObjectURL.bind(URL), 9000, q.url);
+      q.url = neue;
+      // (the card that is there gets it at once, the shelf is written anew when no other follows)
+      clearTimeout(STEMPEL.uhr);
+      STEMPEL.uhr = setTimeout(neu, 400);
+      for (const k of document.querySelectorAll(`#ggbib [data-vorlage="${id}"]`)) {
+        let b = k.tagName === 'IMG' ? k : k.querySelector('.entein-plan');
+        if (!b) {
+          b = Object.assign(new Image(), { className: 'entein-plan', alt: '', decoding: 'async' });
+          b.dataset.enteinB = '';
+          k.append(b);
+        }
+        b.src = neue;
+      }
+    });
+  }
   function plaetze() {
     const site = GGIDEEN.ort(),
       w = wunsch(),
@@ -140,8 +191,11 @@ export const ENTEIN = (() => {
       }
   }
   const schluessel = w => JSON.stringify([w, { klima: STANDORT.klima(), boden: STANDORT.boden() }]);
-  // are they drawn for the plot and the wishes of now? if not it begins
-  function vor() {
+  // where loading counts nobody lists or draws gardens for a shelf that is folded, as it is on a phone until somebody opens it (a megabyte and a half, and twenty seconds of its processor)
+  const zu = () => TEMPO.an && !!window.GG && GG.bibliothek.offen === false;
+  // are they drawn for the plot and the wishes of now? if not it begins (regal: only the shelf asks)
+  function vor(regal) {
+    if (regal && zu()) return false;
     // (V65: whatever phase is shown – the plot is always the one of today, gg/gg_ideen.js site0; with the pavilion standing there a click on a card failed)
     if (!GPLAN.ready) return false;
     const site = GGIDEEN.ort(),
@@ -161,13 +215,15 @@ export const ENTEIN = (() => {
     if (S.F) S.F.ende(false);
     const n = plaetze().ideen.length;
     Object.assign(S, { site, key, reihe: null, laeuft: true, fehler: '', offen: n });
-    S.F = FORTSCHRITT.neu('entwuerfe', { zeichnen: n * (0.4 + GBFORM.inhalt(site.boundary) / 7000) }, z => {
+    // (measured: a third of a second for each on a common plot, twice that on a slope, a good second on 7,000 m²; several workers share them)
+    const je = (site.boden ? 0.5 : 0.2) + GBFORM.inhalt(site.boundary) / 8000;
+    S.F = FORTSCHRITT.neu('entwuerfe', { zeichnen: (n * je) / GBENTWURF.faeden }, z => {
       S.rest = z.satz; // (the first word comes while S.F is only being made)
       const w = S.laeuft && sagt(),
         p = w && document.querySelector('#ggbib .gg-wort .ee-zwei');
       if (p && p.textContent !== w) p.textContent = w;
     });
-    zeichne(site, S.frage, ++S.nr);
+    HAEPPCHEN.arbeit(zeichne(site, S.frage, ++S.nr));
     return false;
   }
   // every template once, one after the other; then the weaker ones again, and their cards change once more
@@ -189,7 +245,7 @@ export const ENTEIN = (() => {
         if (z.karten) {
           S.offen = z.rest;
           S.F.ist('zeichnen', 1 - z.rest / plaetze().ideen.length);
-          if (!z.rest) S.F.ende(true);
+          if (!z.rest) S.F.ende(!z.vorrat); // (how long it takes is learned only where something was drawn)
         }
         // (one that came out of the window in the meantime is another garden: it has its price from the draft)
         for (const [id, eur] of Object.entries(z.preise || {}))
@@ -291,7 +347,20 @@ export const ENTEIN = (() => {
       },
       { passive: true }
     );
-  let bald = 0;
+  // The shelf is open from the start: the garden first, and as soon as it stands its plans. The plants they need are fetched for them; up to 1 January 2027 the shelf looked a second and a
+  // half later whether they were there, and if not, again when something else had brought them. (Falko's own garden without a wish draws nothing: there it stays as it was)
+  let begonnen = false;
+  async function beginne() {
+    if (begonnen) return;
+    begonnen = true;
+    do await LADETAKT.warte(etwa() ? 1500 : 60);
+    while (!window.PAV_LOADED);
+    if (!GPLAN.ready && !etwa()) {
+      if (!zu()) GBENTWURF.ruf(); // (on a slow machine it took six seconds to start, once the plants were there)
+      await Promise.resolve(GPLAN.loadData()).catch(() => 0);
+    }
+    begonnen = vor(true) || S.laeuft;
+  }
   // (what a garden costs and what it asks for: one line, with its room from the start, or the cards below would move once the price is there. Without a photo the plan is all there is to
   // see, so it is larger than a picture)
   function stil() {
@@ -315,10 +384,10 @@ export const ENTEIN = (() => {
     const E = etwa();
     return E && E[id] ? { preis: E[id][0], stunden: S.std.get(id) ?? E[id][1] } : null;
   };
-  function karten() {
+  function karten(regal) {
     stil();
-    // (the shelf is open from the start: the garden first, then its plans. Where the plants are not there yet, it is tried again when they bring a new shelf)
-    if (!bald) bald = setTimeout(() => vor() || S.laeuft || (bald = 0), 1500);
+    if (regal && zu()) return [];
+    beginne();
     const V = plaetze(),
       E = etwa();
     return V.ideen.map(({ id, name }) => {
@@ -331,7 +400,7 @@ export const ENTEIN = (() => {
         name: k ? k.name : name,
         bild:
           foto(id, E || !k ? '' : k.url) ||
-          `<img class="gg-ideen-skizze" data-entein-b data-vorlage="${id}" src="${(k || V).url}" alt="" decoding="async">`,
+          `<img class="gg-ideen-skizze" data-entein-b data-vorlage="${id}" src="${(k && k.url) || V.url}" alt="" decoding="async">`,
         wird: wird ? GGIDEEN.weg.anteil : undefined,
         zeile: wird
           ? GGIDEEN.weg.satz
@@ -397,8 +466,7 @@ export const ENTEIN = (() => {
     const T = ENTVORLAGEN.finde(k.id) || {},
       I = GGIDEEN.heim(k.idee, k.id),
       alt = T.alt && GBIDEEN.D.gestalt(T.alt.fertig || T.alt.stil),
-      da = st => I.items.some(it => it.st === st),
-      zeig = [...(T.blick || []), ...(T.ecken || []).map(q => 'ent-ecke-' + q[0]), 'ent-ziel', 'terrasse'].filter(da); // prettier-ignore
+      zeig = ENTVORLAGEN.blicke(k.id, I.items, !!window.GRUNDSTUECK);
     // (mehr, V65: on any plot but Falko's own nobody has looked where the first piece stands: gg/gg_fertig.js blicke)
     window.GGFERTIG.gast({ id: 'v:' + k.id, name: k.name, idee: k.satz, hier: '', haus: alt && alt.haus, zeig: [zeig[0], zeig[1] || zeig[0]], mehr: window.GRUNDSTUECK ? zeig.slice(2) : null, sicht: T.sicht }, I); // prettier-ignore
   }
@@ -424,7 +492,7 @@ export const ENTEIN = (() => {
     S.fehler = '';
     S.halt = kommt(id);
     neu();
-    einzeln(id);
+    HAEPPCHEN.arbeit(einzeln(id));
     return { ok: false, spaeter: true };
   }
 
@@ -443,7 +511,7 @@ export const ENTEIN = (() => {
   const nurGarten = () => wunsch().antworten.wo === 'garten';
   function teil() {
     // (there from the first moment the cards are: it had come with the plants, and all gardens moved down a row under one's hand, 30.12.2026, 23:25)
-    if (!plaetze().wo) return '';
+    if (zu() || !plaetze().wo) return '';
     const an = nurGarten();
     return `<button type="button" class="gg-chip sm${an ? ' on' : ''}" data-entein="teil" aria-pressed="${an}" title="${an ? 'Noch einmal klicken: Dann wird das ganze Grundstück neu.' : 'Angeklickt bleibt vor dem Haus alles, wie es heute ist. Neu wird nur der Garten.'}">Nur der Garten</button>`; // prettier-ignore
   }

@@ -7,6 +7,7 @@
 //   Z: as BAULINIE.sorte(d) says (hoehe, breite, art …), P: the line [[x, y, corner?] …], k: a seed
 import { GBLINIE } from '../../gbau/gb_linie.js';
 import { BAUNETZ } from './bau_netz.js';
+import { FOTO } from '../tempo/foto.js';
 import { BODENSTOFFE } from './bau_boden_stoff.js';
 export const BAULINTEILE = (() => {
   const { farbe, mal } = BAUNETZ,
@@ -654,11 +655,12 @@ export const BAULINTEILE = (() => {
   }
   // a skin of leaves whose corners all look the same way would shine as one body: a fifth of the highlight is left (gb_linie_bild.js). And its shady side is not black: leaves let
   // light through and look up to the sky one by one, which the one direction of the skin does not know
+  const MATT = [0.2, 2.2];
   function matt(m) {
     m.onBeforeCompile = sh => {
       sh.fragmentShader = sh.fragmentShader.replace(
         '#include <lights_fragment_end>',
-        '#include <lights_fragment_end>\n  reflectedLight.directSpecular *= 0.2; reflectedLight.indirectSpecular *= 0.2; reflectedLight.indirectDiffuse *= 2.2;'
+        `#include <lights_fragment_end>\n  reflectedLight.directSpecular *= ${MATT[0]}; reflectedLight.indirectSpecular *= ${MATT[0]}; reflectedLight.indirectDiffuse *= ${MATT[1]};`
       );
     };
     m.customProgramCacheKey = () => 'linienblatt';
@@ -724,7 +726,8 @@ export const BAULINTEILE = (() => {
       so = BLATT[art] && BLATT[art][1] === 'so',
       w = so ? leinwand(256) : null,
       tw = so ? textur(S, THREE, w, true, [1.1, 1.1]) : null,
-      m = matt(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.95, envMapIntensity: 0.55 }));
+      m = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.95, envMapIntensity: 0.55 });
+    FOTO.kleide(FOTO.weiss(THREE, m), { mittel: [1, 1, 1], blatt: MATT }); // (the program of walls and roofs)
     const q = c.getContext('2d');
     q.fillStyle = nadel ? '#17240f' : '#1b2c10';
     q.fillRect(0, 0, 512, 512);
@@ -993,5 +996,5 @@ export const BAULINTEILE = (() => {
       },
     },
   };
-  return { STOFFE, jahr, weg, felder, strecken, geschlossen, mauergrund, mauerkoerper, heckenkoerper, kistenzaun, erdstreifen, fuss, saumlaub, schlicht, matte, bretter, gitter, weide, ziegel, beton, putz, gabione, rnd, BLATT, JAHR }; // prettier-ignore
+  return { STOFFE, HOLZALTER, jahr, weg, felder, strecken, geschlossen, mauergrund, mauerkoerper, heckenkoerper, kistenzaun, erdstreifen, fuss, saumlaub, schlicht, matte, bretter, gitter, weide, ziegel, beton, putz, gabione, rnd, BLATT, JAHR }; // prettier-ignore
 })();

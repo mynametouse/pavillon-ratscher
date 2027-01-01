@@ -8,6 +8,7 @@
 //   ENTECKEN.fuer(id, m)      what ENTPLAN wants to hear: an entry of W.ecken
 //   ENTECKEN.vonVorlage(K, L, W)   the corners a template brings to this plot: [{ id, haupt }]
 import { ENTWORTE } from './entwurf_worte.js';
+import { ENTECKBILD } from './entwurf_eckbild.js';
 export const ENTECKEN = (() => {
   const L0 = (id, name, kurz, gruppe, r, sucht, nah, q = {}) => ({
     id,
@@ -51,6 +52,17 @@ export const ENTECKEN = (() => {
     L0('insel-schatten', 'Waldboden unter dem Baum', 'Bärlauch, Farn und Walderdbeeren um den Stamm', 'insel', [3.5, 4], 'baum', 14, { insel: true }),
     L0('insel-pilz', 'Pilz-Ecke', 'Beimpfte Stämme zwischen Farn und Laub', 'insel', [3.4, 4.1], 'schatten', 16, { insel: true }),
   ]; // prettier-ignore
+  // on a slope only what one sits, stands or plays at has to lie level (metres, measured on the things of gbau/gb_szenen_daten.js): [along the slope, across it, how far before the middle].
+  // What grows at its rim stands on the bank. An island (insel) is planting and needs no level ground
+  const EBEN = {
+    fruehstueck: [3.6, 2.7, 0], kaffeetafel: [5, 3.2, 0], grillabend: [5.4, 3.7, 0], sueden: [3.9, 2.7, 0], picknick: [3.6, 2.8, 0.1],
+    abendbank: [3, 2.2, 0.2], leseecke: [3.8, 2.8, 1.3], haengematte: [4.6, 2.6, 0.3], regenplatz: [3.3, 2.4, 0],
+    feuerplatz: [4.8, 4, -0.3], kerzentisch: [3.2, 2.7, 0], sterne: [4.4, 2.6, 0], kino: [6, 6.4, 0],
+    kraeuterspirale: [4, 3.7, 0], trockenmauer: [4.8, 2.8, 0.3], teich: [4.6, 4.2, 0.4], rosenbogen: [4.6, 2.4, -0.3], bienenplatz: [4.4, 3, -0.4], kompostecke: [3.6, 2.6, 0.2],
+    kinderecke: [5.2, 4.2, 0], musikecke: [5, 3.4, -0.2], boule: [7.6, 4.8, 0.7], werkbank: [3.2, 2.6, 0],
+  }; // prettier-ignore
+  // … and how much further from the border than its smallest radius its middle keeps (m, 0.25 where nothing is said): a wall on the border itself is the neighbour's business as well
+  const RAND = { trockenmauer: 0.95 };
   const BY = new Map(LISTE.map(e => [e.id, e])),
     clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     glocke = (x, m, b) => Math.exp(-(((x - m) / b) ** 2)),
@@ -84,7 +96,7 @@ export const ENTECKEN = (() => {
     if ((E.sucht === 'baum' && s < 0.35) || (E.sucht === 'wand' && s < 0.3)) return 0;
     if (E.feuer && (L.dH[k] < 5 || L.krone[k])) return 0;
     if (E.wasser && L.krone[k]) return 0;
-    return 0.62 * s + 0.38 * glocke(d, E.nah, Math.max(4, E.nah * 0.7)) - 0.25 * (L.laut ? L.laut[k] : 0) - (E.insel || E.wasser ? 0 : 0.3 * (L.nass ? L.nass[k] : 0) + (L.steht ? L.steht[k] : 0)); // prettier-ignore
+    return 0.62 * s + 0.38 * glocke(d, E.nah, Math.max(4, E.nah * 0.7)) - 0.25 * (L.laut ? L.laut[k] : 0) - (E.insel || E.wasser ? 0 : 0.3 * (L.nass ? L.nass[k] : 0) + (L.steht ? L.steht[k] : 0)) + (E.wasser && L.nass ? 1.2 * L.nass[k] : 0); // prettier-ignore
   }
   function passend(D, n = 8) {
     const { L, art, flaechen } = D,
@@ -133,5 +145,24 @@ export const ENTECKEN = (() => {
   };
   // what a corner brings along needs no room of its own beside it
   const BRINGT = { feuerplatz: 'feuer', grillabend: 'feuer', teich: 'wasser', kinderecke: 'spiel' };
-  return { LISTE, BRINGT, finde: id => BY.get(id) || null, passend, fuer, vonVorlage, wert, WORT };
+  // a ready-made corner whose front is known (f.ort, f.az): the outline of its water on the site, and what stands in it (entwurf_eckbild.js, drawn from the things themselves)
+  function bild(f) {
+    const E = ENTECKBILD[f.ecke] && ENTECKBILD[f.ecke][f.g || 0];
+    if (!E || f.az === undefined) return null;
+    const a = (f.az * Math.PI) / 180,
+      [c, s] = [Math.sin(a), Math.cos(a)],
+      welt = (x, y) => [f.ort[0] + x * c - y * s, f.ort[1] + x * s + y * c],
+      w = E.teile.find(t => t[0] === '#7db7d8'),
+      wasser = w ? w.slice(1).flatMap((v, i, P) => (i % 2 ? [] : [welt(v, P[i + 1])])) : null;
+    return {
+      wasser,
+      fest: E.teile
+        .filter(t => t.length === 6)
+        .map(t => {
+          const q = (t[5] * Math.PI) / 180;
+          return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [(i * t[3]) / 2, (j * t[4]) / 2]).map(([x, y]) => welt(t[1] + x * Math.cos(q) + y * Math.sin(q), t[2] - x * Math.sin(q) + y * Math.cos(q))); // prettier-ignore
+        }),
+    };
+  }
+  return { EBEN, RAND, LISTE, BRINGT, bild, finde: id => BY.get(id) || null, passend, fuer, vonVorlage, wert, WORT };
 })();

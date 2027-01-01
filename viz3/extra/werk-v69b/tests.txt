@@ -1,0 +1,14 @@
+# werk-v69b: what was red in the night to 1.1.2027 (nacht-garten-1: the tests of Falko's garden that had not run since V67), on today's state; the two fences of today; the diary; nine tools
+v26_werkzeuge
+natur_bildidee
+natur_tagebuch
+garten_huelle:schau
+garten_klar
+natur_erleben:heute,ton,tag
+natur_fertigung:durch
+natur_flaechen:teich
+natur_hirnholz
+natur_tierchen:garten
+v25_haerte:heil+speichern+wechsel
+v25_haerte:nachbau=bestand
+# (v25_haerte:nachbau=zufall stays with the night list, branch „nacht“: three random players, 18,000 acts, a few finds that are the stand-in page's own)

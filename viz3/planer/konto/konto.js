@@ -475,8 +475,8 @@ bereit.then(() => {
   regal().hoer(() => bald());
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      // (the shelf writes at the same moment: a blink later)
-      if (ich.konto) setTimeout(() => gleiche(), 120);
+      // (the shelf writes a blink after that moment, laden.js: a little later still. Who leaves the page does not come here any more)
+      if (ich.konto) setTimeout(() => gleiche(), 600);
     } else if (Date.now() - Z.zuletzt > 15000) bald(300, true);
   });
   W.addEventListener('online', () => bald(500, true));

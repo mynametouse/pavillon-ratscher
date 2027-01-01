@@ -660,6 +660,12 @@ export function mkGroundMat(cut) {
     window.SITE && window.SITE.bodenGemalt
       ? 'bC *= mix( vec3( 1.0 ), clamp( gPaint.rgb / vec3( 0.165, 0.227, 0.074 ), 0.4, 1.6 ), 1.0 - bIn );'
       : '';
+  // (planer: SITE.wieseHoch – a planned meadow is mown twice a year: paler and yellower than the lawn, the ways through it stay green. What is meadow says the map of
+  // garden/boden_echt.js: tall and dry at once; uBoJ.z: how strongly)
+  const HEU =
+    window.SITE && window.SITE.wieseHoch
+      ? 'bC *= mix( vec3( 1.0 ), vec3( 1.38, 1.21, 1.1 ), uBoJ.z * smoothstep( 0.0, 0.1, bM.b ) * ( 1.0 - smoothstep( 0.28, 0.48, bM.a ) ) );'
+      : '';
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     const RD = window.ROADS
@@ -704,7 +710,7 @@ export function mkGroundMat(cut) {
           dt = mix( vec3( dl ), dt, 0.55 );
           float fw = length( fwidth( gW ) );
           vec3 bC = bTon * mix( vec3( 1.0 ), dt, 1.0 - 0.35 * bZ.x );
-          ${GEMALT}
+          ${GEMALT}${HEU}
           // v25-blick: under the turf at one's feet (bewuchs/bw_halm.js) the ground lies in the shade of its leaves; further off the picture is the lawn
           float bT = uBoR.z * ( 1.0 - smoothstep( uBoR.x, uBoR.y, bD ) ) * ( 1.0 - bZ.y );
           bC *= 1.0 - 0.15 * bT;

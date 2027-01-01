@@ -58,6 +58,8 @@ jobs:
           pip install playwright
           # the system packages come from the Ubuntu mirror, which sometimes stalls: bounded, then the browser alone
           timeout 300 python -m playwright install chromium  # (no --with-deps since 23.12.2026: it only fetched fonts for other scripts, 75 s each time)
+          # Mesas lavapipe zeichnet statt SwiftShader, mehrfach so schnell (docs/planer/ausprobieren.md); „softgl“ bleibt beim alten, es prüft genau den
+          [ "${{ matrix.test }}" = softgl ] || source tools/ci/lavapipe.sh
       - name: Bauen wie veröffentlicht
         run: python viz3/build.py --fast --min
       - name: Test ${{ matrix.test }}
@@ -118,6 +120,8 @@ jobs:
           pip install playwright
           # the system packages come from the Ubuntu mirror, which sometimes stalls: bounded, then the browser alone
           timeout 300 python -m playwright install chromium  # (no --with-deps since 23.12.2026: it only fetched fonts for other scripts, 75 s each time)
+          # Mesas lavapipe zeichnet statt SwiftShader, mehrfach so schnell (docs/planer/ausprobieren.md)
+          source tools/ci/lavapipe.sh
       - name: Bauen wie veröffentlicht
         run: python viz3/build.py --fast --min
       - name: Test ${{ matrix.key }}
@@ -235,11 +239,8 @@ jobs:
         run: |
           npm ci --prefix viz3 --no-audit --no-fund
           pip install playwright
-          # the system packages come from the Ubuntu mirror, which sometimes stalls: bounded, then the browser alone
-          # WebKit cannot start without its system packages (the fallback without them ended in a traceback after 1 s). The package mirror
-          # sometimes needs more than 5 min, and a second try only finds apt still holding its lock – so one try with time enough
-          timeout --kill-after=30 900 python -m playwright install --with-deps webkit || echo "Systempakete für WebKit nicht vollständig"
-          python -m playwright install webkit
+          # the system packages come from the Ubuntu mirror, which sometimes stalls: asked again and again, then the browser is started once
+          bash tools/ci/webkit.sh webkit
       - name: Bauen wie veröffentlicht
         run: python viz3/build.py --fast --min
       - name: WebKit mit iPhone-13-Profil

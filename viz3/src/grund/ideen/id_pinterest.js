@@ -3,6 +3,7 @@
 // frame without rights (viz3/planer/pinnwand.html) and only read here, field by field. Nothing of it is kept: an idea remembers the pin's address and what somebody decided about it.
 //   await IDPIN.brett({ nutzer, brett, teil })   → { name, von, url, pins: [{ pin, url, adr, klein, text, farbe }] } or { grund: 'geheim' | 'netz' | 'leer' }
 //   await IDPIN.pins([ids])                      → the same for single pins
+import { IDORT } from './id_ort.js';
 export const IDPIN = (() => {
   let rahmen = null,
     da = null,
@@ -28,7 +29,7 @@ export const IDPIN = (() => {
       });
       setTimeout(() => gut(false), 8000);
     });
-    rahmen.src = new URL('pinnwand.html', document.baseURI).href;
+    rahmen.src = IDORT.zu('pinnwand.html');
     document.body.append(rahmen);
     return da;
   }

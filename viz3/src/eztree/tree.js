@@ -7,6 +7,12 @@ import { loadPreset } from './presets/index';
 import { getBarkTexture, getLeafTexture } from './textures';
 import { Trellis } from './trellis';
 
+// pavillon (tempo): scratch for the loops below
+const DREH = new THREE.Quaternion(),
+  KARTE = new THREE.Quaternion(),
+  PUNKT = new THREE.Vector3(),
+  WINKEL = new THREE.Euler();
+
 export class Tree extends THREE.Group {
   /**
    * @type {RNG}
@@ -149,38 +155,27 @@ export class Tree extends THREE.Group {
       }
 
       // Create the segments that make up this section.
-      let first;
-      for (let j = 0; j < branch.segmentCount; j++) {
-        let angle = (2.0 * Math.PI * j) / branch.segmentCount;
-
-        // Create the segment vertex
-        const vertex = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle))
-          .multiplyScalar(sectionRadius)
-          .applyEuler(sectionOrientation)
-          .add(sectionOrigin);
-
-        const normal = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle))
-          .applyEuler(sectionOrientation)
-          .normalize();
-
-        const uv = new THREE.Vector2(
-          j / branch.segmentCount,
-          (i % 2 === 0) ? 0 : 1,
-        );
-
-        this.branches.verts.push(...Object.values(vertex));
-        this.branches.normals.push(...Object.values(normal));
-        this.branches.uvs.push(...Object.values(uv));
-
-        if (j === 0) {
-          first = { vertex, normal, uv };
-        }
+      // pavillon (tempo): the section's turn worked out once, not twice for every vertex, and nothing thrown away – the same numbers to the last bit
+      const N = branch.segmentCount,
+        { verts, normals, uvs } = this.branches,
+        v0 = verts.length,
+        streifen = i % 2 === 0 ? 0 : 1;
+      DREH.setFromEuler(sectionOrientation);
+      for (let j = 0; j < N; j++) {
+        const angle = (2.0 * Math.PI * j) / N,
+          c = Math.cos(angle),
+          s = Math.sin(angle);
+        PUNKT.set(c, 0, s).multiplyScalar(sectionRadius).applyQuaternion(DREH).add(sectionOrigin);
+        verts.push(PUNKT.x, PUNKT.y, PUNKT.z);
+        PUNKT.set(c, 0, s).applyQuaternion(DREH).normalize();
+        normals.push(PUNKT.x, PUNKT.y, PUNKT.z);
+        uvs.push(j / N, streifen);
       }
 
       // Duplicate the first vertex so there is continuity in the UV mapping
-      this.branches.verts.push(...Object.values(first.vertex));
-      this.branches.normals.push(...Object.values(first.normal));
-      this.branches.uvs.push(1, first.uv.y);
+      verts.push(verts[v0], verts[v0 + 1], verts[v0 + 2]);
+      normals.push(normals[v0], normals[v0 + 1], normals[v0 + 2]);
+      uvs.push(1, streifen);
 
       // Use this information later on when generating child branches
       sections.push({
@@ -189,9 +184,7 @@ export class Tree extends THREE.Group {
         radius: sectionRadius,
       });
 
-      sectionOrigin.add(
-        new THREE.Vector3(0, sectionLength, 0).applyEuler(sectionOrientation),
-      );
+      sectionOrigin.add(PUNKT.set(0, sectionLength, 0).applyQuaternion(DREH));
 
       // Perturb the orientation of the next section randomly. The higher the
       // gnarliness, the larger potential perturbation
@@ -473,36 +466,17 @@ export class Tree extends THREE.Group {
     const W = leafSize;
     const L = leafSize;
 
+    // pavillon (tempo): the twig's turn once for all its corners
+    DREH.setFromEuler(orientation);
     const createLeaf = (rotation) => {
       // Create quad vertices
-      const v = [
-        new THREE.Vector3(-W / 2, L, 0),
-        new THREE.Vector3(-W / 2, 0, 0),
-        new THREE.Vector3(W / 2, 0, 0),
-        new THREE.Vector3(W / 2, L, 0),
-      ].map((v) =>
-        v
-          .applyEuler(new THREE.Euler(0, rotation, 0))
-          .applyEuler(orientation)
-          .add(origin),
-      );
+      KARTE.setFromEuler(WINKEL.set(0, rotation, 0));
+      for (let k = 0; k < 4; k++) {
+        PUNKT.set(k < 2 ? -W / 2 : W / 2, k % 3 ? 0 : L, 0).applyQuaternion(KARTE).applyQuaternion(DREH).add(origin);
+        this.leaves.verts.push(PUNKT.x, PUNKT.y, PUNKT.z);
+      }
 
-      this.leaves.verts.push(
-        v[0].x,
-        v[0].y,
-        v[0].z,
-        v[1].x,
-        v[1].y,
-        v[1].z,
-        v[2].x,
-        v[2].y,
-        v[2].z,
-        v[3].x,
-        v[3].y,
-        v[3].z,
-      );
-
-      const n = new THREE.Vector3(0, 0, 1).applyEuler(orientation);
+      const n = PUNKT.set(0, 0, 1).applyQuaternion(DREH);
       this.leaves.normals.push(
         n.x,
         n.y,

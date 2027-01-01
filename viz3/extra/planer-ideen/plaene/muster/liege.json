@@ -1,0 +1,55 @@
+{
+ "v": 1,
+ "name": "Sonnenliege mit Auflage",
+ "kind": "liege",
+ "kinds": {"liege": 1, "bank": 0.1}, "behind": true,
+ "turns": 0,
+ "vary": {"cushion": ["yes", "no"], "back": ["up", "flat"], "wheels": ["yes", "no"]},
+ "knots": {"y": [0.33, 0.22, 0.42]},
+ "size": [0.77, 0.9, 1.96],
+ "view": {"turn": -55, "tilt": 18},
+ "guess": "Unter der Lehne steht eine Stütze in der Schiene, am Kopfende rollt die Liege auf zwei Rädern.",
+ "mats": {
+  "gestell": {"kind": "wood", "color": "#b2875a"},
+  "latten": {"kind": "wood", "color": "#b98f61"},
+  "auflage": {"kind": "cloth", "color": "#dfd9cb"},
+  "kissen": {"kind": "cloth", "color": "#dfd9cb"},
+  "rad": {"kind": "wood", "color": "#a67c52"},
+  "achse": {"kind": "metal", "color": "#8b8d8e", "gloss": 0.4}
+ },
+ "groups": {
+  "lehne": [
+   {"is": "box", "at": [0.262, 0.004, -0.36], "size": [0.032, 0.04, 0.72], "mat": "latten", "mirror": "x"},
+   {"is": "box", "at": [0, 0.034, -0.045], "size": [0.556, 0.02, 0.066], "mat": "latten", "n": "head", "repeat": {"n": 8, "step": [0, 0, -0.0873]}}
+  ],
+  "ruecken": [
+   {"is": "box", "at": [0, 0.0735, -0.345], "size": [0.585, 0.075, 0.7], "mat": "auflage", "round": 0.032},
+   {"is": "box", "at": [0, 0.126, -0.6], "size": [0.4, 0.085, 0.17], "mat": "kissen", "round": 0.042}
+  ]
+ },
+ "parts": [
+  {"is": "box", "at": [0.315, 0.285, 0], "size": [0.034, 0.085, 1.96], "mat": "gestell", "mirror": "x", "round": 0.005},
+  {"is": "box", "at": [0, 0.285, 0.963], "size": [0.6, 0.085, 0.034], "mat": "gestell"},
+  {"is": "box", "at": [0, 0.285, -0.963], "size": [0.6, 0.085, 0.034], "mat": "gestell"},
+  {"is": "box", "at": [0, 0.262, -0.28], "size": [0.6, 0.05, 0.034], "mat": "gestell"},
+  {"is": "box", "at": [0.2755, 0.1625, 0.8], "size": [0.045, 0.325, 0.07], "mat": "gestell", "mirror": "x"},
+  {"is": "box", "at": [0.2755, 0.185, -0.72], "size": [0.045, 0.28, 0.07], "mat": "gestell", "mirror": "x", "if": "wheels=yes"},
+  {"is": "box", "at": [0.2755, 0.1625, -0.72], "size": [0.045, 0.325, 0.07], "mat": "gestell", "mirror": "x", "if": "wheels=no"},
+  {"is": "box", "at": [0, 0.17, 0.8], "size": [0.5, 0.045, 0.028], "mat": "gestell"},
+  {"is": "bar", "from": [-0.385, 0.105, -0.72], "to": [0.385, 0.105, -0.72], "thick": 0.016, "mat": "achse", "round": true, "if": "wheels=yes"},
+  {"is": "lathe", "at": [0.355, 0.105, -0.72], "profile": [[0.02, -0.018], [0.098, -0.018], [0.105, -0.011], [0.105, 0.011], [0.098, 0.018], [0.02, 0.018]], "mat": "rad", "rot": [0, 0, 90], "mirror": "x", "if": "wheels=yes"},
+  {"is": "lathe", "at": [0.3775, 0.105, -0.72], "profile": [[0, -0.004], [0.03, -0.004], [0.03, 0.004], [0, 0.006]], "mat": "achse", "rot": [0, 0, -90], "mirror": "x", "if": "wheels=yes"},
+  {"is": "box", "at": [0, 0.3375, 0.911], "size": [0.596, 0.02, 0.066], "mat": "latten", "n": "slats", "repeat": {"n": 14, "step": [0, 0, -0.0865]}},
+  {"is": "box", "at": [0.285, 0.318, 0.33], "size": [0.026, 0.022, 1.2], "mat": "gestell", "mirror": "x"},
+  {"is": "group", "use": "lehne", "at": [0, 0.322, -0.262], "rot": [35, 0, 0], "if": "back=up"},
+  {"is": "group", "use": "lehne", "at": [0, 0.3035, -0.262], "if": "back=flat"},
+  {"is": "bar", "from": [0.236, 0.5916, -0.647], "to": [0.236, 0.3, -0.845], "thick": [0.02, 0.034], "mat": "gestell", "mirror": "x", "if": "back=up"},
+  {"is": "bar", "from": [-0.25, 0.5916, -0.647], "to": [0.25, 0.5916, -0.647], "thick": 0.022, "mat": "gestell", "round": true, "if": "back=up"},
+  {"is": "box", "at": [0.245, 0.29, -0.72], "size": [0.03, 0.04, 0.46], "mat": "gestell", "mirror": "x", "if": "back=up"},
+  {"is": "bar", "from": [-0.28, 0.305, -0.845], "to": [0.28, 0.305, -0.845], "thick": 0.022, "mat": "gestell", "round": true, "if": "back=up"},
+  {"is": "box", "at": [0, 0.378, 0.655], "size": [0.585, 0.075, 0.625], "mat": "auflage", "round": 0.032, "if": "cushion=yes"},
+  {"is": "box", "at": [0, 0.378, 0.03], "size": [0.585, 0.075, 0.625], "mat": "auflage", "round": 0.032, "if": "cushion=yes"},
+  {"is": "group", "use": "ruecken", "at": [0, 0.322, -0.262], "rot": [35, 0, 0], "if": ["cushion=yes", "back=up"]},
+  {"is": "group", "use": "ruecken", "at": [0, 0.3035, -0.262], "if": ["cushion=yes", "back=flat"]}
+ ]
+}

@@ -1,0 +1,71 @@
+{
+ "v": 1,
+ "name": "Gartensofa aus Holz",
+ "kind": "lounge",
+ "kinds": {"lounge": 1, "bank": 0.35, "paletten": 0.4}, "behind": true,
+ "turns": 0,
+ "vary": {"seats": ["2", "3", "1"], "arms": ["slats", "closed", "none"], "back": ["level", "upright"]},
+ "knots": {"y": [0.325, 0.25, 0.42]},
+ "size": [1.56, 0.87, 0.84],
+ "view": {"turn": -30, "tilt": 14},
+ "guess": "Hinten hat das Sofa Latten wie an den Seiten, unter den Polstern liegt ein Lattenrost.",
+ "mats": {
+  "gestell": {"kind": "wood", "color": "#b2875a"},
+  "latten": {"kind": "wood", "color": "#b98f61"},
+  "armlehne": {"kind": "wood", "color": "#b98f61"},
+  "polster": {"kind": "cloth", "color": "#dcd6c8"},
+  "kissen": {"kind": "cloth", "color": "#8a9a8c"}
+ },
+ "groups": {
+  "sitz2": [
+   {"is": "box", "at": [0, 0.075, 0], "size": [0.692, 0.15, 0.7], "mat": "polster", "round": 0.048}
+  ],
+  "ruecken2": [
+   {"is": "box", "at": [0, 0.205, 0], "size": [0.68, 0.41, 0.17], "mat": "polster", "round": 0.07}
+  ],
+  "sitz3": [
+   {"is": "box", "at": [0, 0.075, 0], "size": [0.4587, 0.15, 0.7], "mat": "polster", "round": 0.048}
+  ],
+  "ruecken3": [
+   {"is": "box", "at": [0, 0.205, 0], "size": [0.4467, 0.41, 0.17], "mat": "polster", "round": 0.07}
+  ],
+  "sitz1": [
+   {"is": "box", "at": [0, 0.075, 0], "size": [1.392, 0.15, 0.7], "mat": "polster", "round": 0.048}
+  ],
+  "ruecken1": [
+   {"is": "box", "at": [0, 0.205, 0], "size": [1.38, 0.41, 0.17], "mat": "polster", "round": 0.07}
+  ],
+  "kissen": [
+   {"is": "box", "at": [0, 0.19, 0], "size": [0.42, 0.4, 0.13], "mat": "kissen", "round": 0.062}
+  ]
+ },
+ "parts": [
+  {"is": "box", "at": [0.745, 0.295, 0.365], "size": [0.07, 0.59, 0.07], "mat": "gestell", "mirror": "x", "round": 0.005, "if": "arms!=none"},
+  {"is": "box", "at": [0.745, 0.1525, 0.365], "size": [0.07, 0.305, 0.07], "mat": "gestell", "mirror": "x", "round": 0.005, "if": "arms=none"},
+  {"is": "box", "at": [0.745, 0.36, -0.365], "size": [0.07, 0.72, 0.07], "mat": "gestell", "mirror": "x", "round": 0.005},
+  {"is": "box", "at": [0, 0.255, 0.365], "size": [1.42, 0.1, 0.03], "mat": "gestell"},
+  {"is": "box", "at": [0, 0.255, -0.36], "size": [1.42, 0.1, 0.03], "mat": "gestell"},
+  {"is": "box", "at": [0.745, 0.255, 0], "size": [0.03, 0.1, 0.66], "mat": "gestell", "mirror": "x"},
+  {"is": "box", "at": [0, 0.315, -0.285], "size": [1.44, 0.02, 0.075], "mat": "latten", "round": 0.003, "n": "seat", "repeat": {"n": 7, "step": [0, 0, 0.0945]}},
+  {"is": "box", "at": [0, 0.285, 0], "size": [0.06, 0.035, 0.7], "mat": "gestell", "seen": false},
+  {"is": "box", "at": [0.745, 0.605, -0.01], "size": [0.11, 0.03, 0.82], "mat": "armlehne", "mirror": "x", "round": 0.006, "if": "arms=slats"},
+  {"is": "box", "at": [0.745, 0.405, 0], "size": [0.022, 0.07, 0.66], "mat": "gestell", "repeat": {"n": 2, "step": [0, 0.11, 0]}, "mirror": "x", "round": 0.003, "if": "arms=slats"},
+  {"is": "box", "at": [0.745, 0.605, -0.01], "size": [0.11, 0.03, 0.82], "mat": "armlehne", "mirror": "x", "round": 0.006, "if": "arms=closed"},
+  {"is": "box", "at": [0.745, 0.3475, 0], "size": [0.024, 0.085, 0.66], "mat": "gestell", "n": "sides", "repeat": {"n": 3, "step": [0, 0.0875, 0]}, "mirror": "x", "round": 0.002, "if": "arms=closed"},
+  {"is": "box", "at": [0.745, 0.315, 0.035], "size": [0.07, 0.02, 0.73], "mat": "latten", "mirror": "x", "if": "arms=none"},
+  {"is": "box", "at": [0, 0.43, -0.365], "size": [1.42, 0.075, 0.024], "mat": "latten", "n": "rails", "repeat": {"n": 3, "step": [0, 0.105, 0]}, "round": 0.003, "if": "back=level"},
+  {"is": "box", "at": [0, 0.7, -0.365], "size": [1.46, 0.03, 0.085], "mat": "latten", "round": 0.005, "if": "back=level"},
+  {"is": "box", "at": [0, 0.48, -0.382], "size": [0.05, 0.42, 0.02], "mat": "gestell", "if": "back=level"},
+  {"is": "box", "at": [0, 0.685, -0.365], "size": [1.42, 0.06, 0.03], "mat": "gestell", "if": "back=upright"},
+  {"is": "box", "at": [-0.63, 0.48, -0.365], "size": [0.06, 0.36, 0.022], "mat": "latten", "n": "uprights", "repeat": {"n": 13, "step": [0.105, 0, 0]}, "round": 0.003, "if": "back=upright"},
+  {"is": "box", "at": [0, 0.715, -0.365], "size": [1.56, 0.024, 0.09], "mat": "latten", "round": 0.005, "if": "back=upright"},
+  {"is": "group", "use": "sitz2", "at": [-0.35, 0.325, 0.035], "repeat": {"n": 2, "step": [0.7, 0, 0]}, "if": "seats=2"},
+  {"is": "group", "use": "ruecken2", "at": [-0.35, 0.455, -0.215], "rot": [-14, 0, 0], "repeat": {"n": 2, "step": [0.7, 0, 0]}, "if": "seats=2"},
+  {"is": "group", "use": "sitz3", "at": [-0.4667, 0.325, 0.035], "repeat": {"n": 3, "step": [0.4667, 0, 0]}, "if": "seats=3"},
+  {"is": "group", "use": "ruecken3", "at": [-0.4667, 0.455, -0.215], "rot": [-14, 0, 0], "repeat": {"n": 3, "step": [0.4667, 0, 0]}, "if": "seats=3"},
+  {"is": "group", "use": "sitz1", "at": [0.0, 0.325, 0.035], "if": "seats=1"},
+  {"is": "group", "use": "ruecken1", "at": [0.0, 0.455, -0.215], "rot": [-14, 0, 0], "if": "seats=1"},
+  {"is": "group", "use": "kissen", "at": [-0.5, 0.475, -0.045], "rot": [-24, 16, 7]},
+  {"is": "group", "use": "kissen", "at": [0.5, 0.475, -0.045], "rot": [-24, -16, -7]}
+ ]
+}

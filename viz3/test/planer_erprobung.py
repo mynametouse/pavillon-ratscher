@@ -6,7 +6,7 @@
 #   konten   from the message to the improvement: a Claude account reads with its signature, Falko clicks „Verbessern“ in the evaluation, the tester hears of it
 #   echt     a plot of one's own on the real map (public garden of a museum, needs the network: GitHub only)
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_erprobung:seiten
-import json, os, subprocess, sys
+import json, os, shutil, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_seite_hilfe as SEITE
 from planer_seite_hilfe import WORT, IMP, baue
@@ -14,7 +14,11 @@ from planer_seite_hilfe import WORT, IMP, baue
 TEILE = lib.parts(['seiten', 'laptop', 'handy', 'konten'] + (['echt'] if any('echt' in a for a in sys.argv[2:]) else []))
 OUT = lib.out('planer_erprobung'); ck = lib.Checks('planer_erprobung'); errs = []; haus = SEITE.Haus(OUT, int(sys.argv[1]) + 20); W = haus.W; db = haus.sql; ZUGANG = haus.ZUGANG; HAUS = haus.HAUS
 projekt = os.path.join(OUT, 'projekt')
-if not ck('the website is built', baue(projekt)): ck.done()
+# (the product film lies on a branch of its own: the short one of the loading screen stands in for it)
+FILM = os.path.join(OUT, 'film'); os.makedirs(FILM, exist_ok=True); SCHAU = os.path.join(lib.ROOT, 'viz3/planer/schau')
+for a, n in (('schau.mp4', 'planer-klein.mp4'), ('licht.webp', 'planer.webp')): shutil.copy2(os.path.join(SCHAU, a), os.path.join(FILM, n))
+for s in ('de', 'en'): open(os.path.join(FILM, f'planer.{s}.vtt'), 'w', encoding='utf-8').write('WEBVTT\n\n00:00.000 --> 00:02.000\nProbe\n')
+if not ck('the website is built', baue(projekt, FILM=FILM)): ck.done()
 haus.auf(projekt); oeffne_test = haus.oeffne_test
 Mensch = lambda b, teil, handy=False, **kw: SEITE.Mensch(b, teil, ck, errs, OUT, W, handy, **kw)
 def art(a): return [json.loads(z[0]) for z in db('SELECT daten FROM post WHERE art = ? ORDER BY rowid', a)]
@@ -41,11 +45,17 @@ try:
                     if not handy:
                         L = M.E("[...document.querySelectorAll('a[href]')].map(a => a.href).filter(h => h.startsWith(location.origin))"); tot = [l for l in sorted(set(L)) if pg.request.get(l).status != 200]
                         ck(f'{s}: no link of ours leads nowhere', not tot, str(tot[:4]))
+                # the film, before anybody decides: fetched on the click, whole on the screen, gone when it is closed
+                pg.goto(W + 'freunde', wait_until='load'); M.ruhe(300); geholt = []; pg.on('request', lambda r: '.mp4' in r.url and geholt.append(r.url)); v = list(geholt); M.tipp('#film')
+                auf = M.bis("(document.querySelector('dialog.film[open] video') || document.body).getAttribute('src')", 40); M.ruhe(900); M.bild('film'); M.E("(document.querySelector('dialog.film p').textContent = 'Der Film wird geholt: 40 %', 0)"); r = M.E("(() => { const d = document.querySelector('dialog.film').getBoundingClientRect(), k = document.querySelector('dialog.film button').getBoundingClientRect(); return [d.left, d.top, innerWidth - d.right, innerHeight - d.bottom, innerHeight - k.bottom].map(Math.round); })()")
+                ck(f'{M.teil}: the film is fetched on the click only and opens whole on the screen', auf and not v and geholt and min(r) >= 0, str([r, geholt])); M.tipp('dialog.film button'); M.ruhe(300)
+                ck(f'{M.teil}: closed, nothing of it is left', M.E("!document.querySelector('dialog.film[open]') && !document.querySelector('dialog.film video[src]') && document.activeElement.id === 'film'"))
                 ck('looking at the pages sends nothing and keeps nothing', not M.gesendet and M.E('localStorage.length') <= 3, str(M.gesendet) + M.E('Object.keys(localStorage).join()')); M.ctx.close()
             M = Mensch(b, 'dunkel', color_scheme='dark'); M.pg.goto(W + 'offen', wait_until='load'); M.ruhe(300); M.bild('willkommen', voll=True); M.ctx.close()
             M = Mensch(b, 'recht'); M.pg.goto(W + 'planer/neu', wait_until='load'); M.pg.wait_for_selector('#tafel h1, #tafel h2'); M.ruhe(600); M.bild('karte')
             ck('on the map page the legal links stand in the head and nothing lies on them', M.E("(L => L.length === 2 && L.every(a => { const r = a.getBoundingClientRect(); return r.top < 46 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === a; }))([...document.querySelectorAll('.er-recht a')])")); M.ctx.close()
             M = Mensch(b, 'impressum'); M.pg.goto(W + 'datenschutz', wait_until='load'); t = M.pg.inner_text('main'); M.ctx.close(); ck('name and address stand in the privacy page', 'Erika Muster' in t and 'test@example.org' in t and 'bevor der Test beginnt' not in t)
+            r = {f: os.path.exists(os.path.join(projekt, 'seite', f)) for f in ('piper/ort-wasm-simd-threaded.wasm', 'piper/ort-wasm-simd-threaded.mjs', 'planer/blick/liste.json')}; ck('what reads a picture lies on the website', all(r.values()), str(r))
             h = open(os.path.join(projekt, 'seite/planer/garten.html'), encoding='utf8').read()
             ck('the private garden is not named in the pages', not any(w in h.replace('pavillon-ratscher', '') for w in ('Falko', 'Sarah', 'Christoph', 'Schleusingen')), '')
 
@@ -74,6 +84,9 @@ try:
             ck('walking is noticed when one comes back', M.bis("(MITMACHEN.P.da().S || {}).gehen", 40)); M.ruhe(2500); M.note(6)
             # six: the link
             E("PLANER_TEILEN()"); ck('sharing is noticed', M.bis("(MITMACHEN.P.da().S || {}).mitnehmen", 30)); pg.keyboard.press('Escape'); M.ruhe(2500); M.note(6)
+            # (until 1.1.2027 the runtime that reads a picture lay on the big website only, and here nothing in a picture was known)
+            M.idee(baut=True); Z = dict(db("SELECT name, wert FROM zaehler WHERE name LIKE 'nachbau-%'"))
+            if os.environ.get('BROWSER', 'chromium') == 'chromium' or Z: ck('it was counted once: this tester, this day, this month – and nothing else is kept of it', len(Z) == 3 and set(Z.values()) == {1} and not any('/9j/' in json.dumps(z) for z in db('SELECT daten FROM post')), str(Z))
             # seven: keep it. Nobody has to; the message in between and the end are the same for who does not
             M.karte(); ck('the seventh task offers an account, and to go on without one', M.bis("document.querySelector('.mm-karte').innerText.includes('Ohne Konto weiter')", 20)); M.bild('behalten')
             M.tipp('.mm-karte [data-mm=konto]'); ck('… its button opens the window', M.bis("document.querySelector('.ko-form input[type=email]')", 20)); M.ruhe(400); M.bild('konto'); pg.fill('.ko-form input[type=email]', 'tester@example.org'); pg.fill('.ko-form input[type=password]', 'Amsel Regen Spaten'); M.tipp('.ko-form button[type=submit]')
@@ -109,6 +122,7 @@ try:
             M.tipp('.mm-karte [data-mm=zu]')
             for wo in ('fuss', 'plan', 'vogel'):
                 E(f"GG.ansicht('{wo}')"); M.ruhe(4500); s = E("getComputedStyle(document.querySelector('.mm-knopf')).visibility"); ck(f'… nor in the view {wo}', s == 'hidden' or not E(LIEGT), s + str(E(LIEGT))); M.bild('ansicht_' + wo)
+            M.idee()
             # everything deleted: there and here
             ich = M.id(); M.karte(); M.tipp('.mm-karte [data-mm=angaben]'); pg.wait_for_selector('#mitmachen dialog'); M.bild('angaben'); M.tipp('[data-mm=loeschen]'); M.ruhe(2500)
             ck('a tester deletes everything of his own', db('SELECT COUNT(*) FROM post WHERE id = ?', ich) == [(0,)] and db('SELECT COUNT(*) FROM leute WHERE id = ?', ich) == [(0,)] and E("localStorage.getItem('erprobung-v1')") is None); M.ctx.close()

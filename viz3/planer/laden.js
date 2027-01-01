@@ -6,6 +6,7 @@ import { ortVon } from '../src/grund/grund_ort.js';
 import { FRISCH } from '../src/grund/daten/frisch.js';
 import { DACHFARBE } from '../src/grund/welt/dachfarbe.js';
 import { ABLAGE } from '../src/grund/ablage/ablage.js';
+import { AENDERN } from '../src/grund/ablage/aendern_rein.js';
 import { RAUM } from '../src/grund/ablage/raum.js';
 import { RISS } from '../src/grund/ablage/ablage_riss.js';
 import { RISSPLAN } from '../src/grund/ablage/riss_plan.js';
@@ -15,10 +16,24 @@ import { GPFENSTER } from '../src/grund/ablage/gaerten_fenster.js';
 import { TEILFENSTER } from '../src/grund/ablage/teilen_fenster.js';
 import { TEILEN } from '../src/grund/ablage/teilen.js';
 import { LADEWAHL } from './laden_wahl.js';
+import { SCHAU } from './schau.js';
 import { T } from '../src/grund/grund_text.js';
 const Q = new URLSearchParams(location.search);
 // (a website with accounts: its module keeps this shelf and the account alike, planer/konto/konto.js)
 window.PLANER_ABLAGE = ABLAGE;
+// Ways out of the garden. On a phone the page one goes to takes its place in the history: Safari would keep the garden for „back“, more than a gigabyte of it, in the same memory the next
+// garden opens in – and close the page (1.1.2027, in Apple's simulator). Everywhere else „back“ leads into the garden, as it always did
+const klein = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches,
+  geh = (window.PLANER_GEH = wohin => location[klein ? 'replace' : 'assign'](wohin));
+if (klein)
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]'),
+      u = a && !a.target && !a.hasAttribute('download') && new URL(a.href, location.href);
+    if (!u || e.defaultPrevented || e.button || u.origin !== location.origin || u.pathname === location.pathname)
+      return;
+    e.preventDefault();
+    geh(u.href);
+  });
 // No garden to show: a window says why and leads on. (The program's own line, #loading, lies behind the picture, and what would bring it to the front, boot/laden_bild.js, is part of
 // the program that did not come.) Should the garden come after all, the window goes by itself
 const fehler = (titel, satz, mehr) => Object.assign(Error(titel), { titel, satz, ...mehr });
@@ -28,7 +43,7 @@ function halte({ titel, satz, message, konto, nochmal = !titel }) {
   const { E, knopf } = GPFENSTER,
     KO = konto && window.PLANER_KONTO,
     anmelden = KO && !KO.mail && knopf(T('Anmelden'), { tu: 'anmelden', pri: true, onclick: () => (window.addEventListener('gp-konto', () => KO.mail && location.reload()), KO.oeffne('an')) }), // prettier-ignore
-    zurueck = () => location.assign('./'),
+    zurueck = () => geh('./'),
     unten = document.querySelector('#ladebild .lb-unten');
   if (unten) unten.hidden = true;
   halt = GPFENSTER.auf().fenster(
@@ -69,6 +84,7 @@ window.addEventListener('error', e => {
   halte({ message: String(e.message || '').replace(/^Uncaught\s*/, '') });
 });
 window.PAV_ZURUECK = { href: './', text: T('Meine Gärten') };
+let aendern = '';
 // a garden of the shelf (src/grund/ablage/): what was planned in it lies in a room of its own in the small store, gp-<id>-…
 async function vomRegal(id) {
   // (with an account another device may have a newer one: it comes first)
@@ -99,24 +115,37 @@ async function vomRegal(id) {
     a.hidden = false; // (the line of the menu: naht_pruefer.py)
     a.addEventListener('click', e => (e.preventDefault(), window.PLANER_TEILEN()));
   }
+  // „Grundstück ändern“: its border and what stands there, on the map once more (start.js). An invented one is on no map
+  aendern = GRUND.erfunden(p) ? '' : 'neu.html?g=' + encodeURIComponent(id);
+  for (const a of document.querySelectorAll('[data-gp-aendern]')) if (aendern) Object.assign(a, { hidden: false, href: aendern }); // prettier-ignore
   // … and goes back onto the shelf a few seconds after something was planned (window.PLANER_GESICHERT: what lies there now), and when the page is left – should that
   // come too late, the room is still there and the newer of the two holds (RAUM.vor)
-  let stand = p.entwurf ? p.entwurf.stand : 0;
+  let stand = p.entwurf ? p.entwurf.stand : 0,
+    fort = false;
   const sichere = async () => {
+    if (fort) return;
     // (PLANER_WECHSEL: the garden is about to be opened anew with what was planned on another device, konto/konto.js)
     const e = window.PAV_LOADED && !window.PLANER_WECHSEL && RAUM.nach(id);
     if (!e || e.stand === stand) return;
     const alt = stand;
     stand = e.stand;
-    // (only the plan is from here: name, border and trees may have been changed in another window since this one was opened)
+    // (only the plan is from here: name, border and trees may have been changed in another window since this one was opened. It counts the trees of this one: AENDERN tells it the numbers they have now)
     const p1 = (await ABLAGE.lies(id).catch(() => null)) || p;
     if (window.PLANER_WECHSEL) return;
-    if ((await ABLAGE.schreib({ ...p1, entwurf: e })).ok) window.PLANER_GESICHERT = stand;
+    if ((await ABLAGE.schreib(AENDERN.fertig({ ...p, entwurf: e }, p1))).ok) window.PLANER_GESICHERT = stand;
     else if (stand === e.stand) stand = alt; // (once more at the next look)
   };
   setInterval(sichere, 3000);
-  addEventListener('pagehide', sichere);
-  document.addEventListener('visibilitychange', () => document.hidden && sichere());
+  // Left: nobody begins anything with the database now. Safari keeps the page as it is for „back“, with what it has begun still open, and the next page waits for it for ever – „Meine
+  // Gärten“ stayed white on an iPhone after the first garden (iOS 26, in the simulator, 1.1.2027; tools/handy/probe_idb.py). The room gets its mark, which needs no waiting; the first
+  // page brings what is in it onto the shelf (RAUM.heim)
+  addEventListener('pagehide', () => {
+    fort = true;
+    if (window.PAV_LOADED && !window.PLANER_WECHSEL) RAUM.nach(id);
+  });
+  addEventListener('pageshow', e => e.persisted && ((fort = false), sichere()));
+  // … only out of sight, another app or another tab: a blink later, where a page that is being left does not come any more
+  document.addEventListener('visibilitychange', () => document.hidden && setTimeout(sichere, 250));
   return p;
 }
 async function beispiel(b) {
@@ -140,15 +169,26 @@ function einmalWillkommen() {
   trag(alle, k);
   addEventListener('pagehide', () => trag(k, alle, true));
 }
-// what one looks at until the garden stands there: its plan (the sentence and the bar lie below it) – and, the first time, beside it what one could begin with (laden_wahl.js)
+// what one looks at until the garden stands there: the plan of one's plot (the sentence and the bar lie below it), over it the show (schau.js) – and, the first time, beside it what one could
+// begin with (laden_wahl.js)
 function riss(p) {
   const el = document.getElementById('ladebild');
   if (!el) return;
-  const { links, unten } = LADEWAHL.auf(el, p),
+  const wahl = LADEWAHL.auf(el, p),
+    F = SCHAU.frei(el, wahl),
+    { o, u } = F || { o: 0, u: 130 + wahl.unten },
     i = new Image();
   i.alt = '';
-  i.src = RISS.bild(RISS.svg(p, { b: Math.max(320, el.clientWidth), h: Math.max(180, el.clientHeight - 130 - unten), links })); // prettier-ignore
+  i.style.top = o + 'px';
+  i.src = RISS.bild(RISS.svg(p, { b: Math.max(320, el.clientWidth), h: Math.max(180, el.clientHeight - o - u), links: wahl.links })); // prettier-ignore
   el.prepend(i);
+  if (F)
+    try {
+      SCHAU.auf(el, p, F);
+    } catch (e) {
+      console.warn('no show while loading:', e); // (then the plan)
+      el.classList.remove('mit-schau');
+    }
 }
 const id = Q.get('g');
 (id ? vomRegal(id) : beispiel(Q.get('beispiel') || 'eben'))
@@ -164,8 +204,9 @@ const id = Q.get('g');
     document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: window.PLANER_PROGRAMM })); // prettier-ignore
     // … and the photo of the land round it, once: the houses are built in the colours of its roofs, then it becomes the ground (welt/dachfarbe.js, welt/luftboden.js)
     window.GP_UMLAND = DACHFARBE.hole(r.paket);
+    SCHAU.foto(window.GP_UMLAND);
     return Promise.all([
-      FRISCH.hole(r.paket),
+      FRISCH.hole(r.paket, { foto: window.GP_UMLAND }), // (the photo is a witness too: is there a slope at all?)
       Promise.race([window.GP_UMLAND, new Promise(ja => setTimeout(ja, 5000, null))]),
     ]).then(([p, foto]) => DACHFARBE.lege(p, foto));
   })
@@ -177,6 +218,7 @@ const id = Q.get('g');
   .then(p => {
     window.GRUNDSTUECK = p;
     window.SITE = ortVon(p);
+    if (aendern) window.SITE.aendern = aendern; // (said in the shelf „Bestand“ too: gg/gg_bibliothek.js)
     window.SITE.start = ersterBlick(p, window.SITE);
     // … and who looks from above: from the side that shows the most of the garden, all of it in the picture (naht_pruefer.py: gg_ansicht_rein.js, on a phone gb_modus.js)
     window.SITE.punkte = punkteVon(p);

@@ -6,6 +6,11 @@ import { TEILFENSTER } from '../../src/grund/ablage/teilen_fenster.js';
 import { MUSTER } from '../../src/grund/ablage/ablage_muster.js';
 import { GAERTEN } from '../../src/grund/ablage/gaerten.js';
 document.body.style.cssText = 'background:#eceee8;color:#23241f';
+// with the typefaces of the real pages: in those of the system a line may be longer, and the page higher than anybody sees it
+await new Promise(f => {
+  const l = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '../schrift/schrift.css', onload: f, onerror: f }); // prettier-ignore
+  document.head.append(l);
+});
 const P = (window.PROBE = { ABLAGE, RAUM, TEILEN, TEILFENSTER, MUSTER, neu: 0, offen: null, gespeichert: null });
 P.schreib = () => (P.gespeichert = ABLAGE.schreib(P.offen));
 const g = GAERTEN.baue(document.body, {

@@ -11,6 +11,31 @@ Maße ohne Quelle sind Erfahrungswerte.
 - Reine Schotterflächen sind in mehreren Ländern verboten, werden im Sommer heiß und nach drei Jahren doch grün.
 - Vor dem Küchenfenster niedrig bleiben, wer die Straße sehen will.
 
+**Auch 32 m² haben einen Grundriss.** Ein Vorgarten von 8 × 4 m wird gezeichnet wie ein Zimmer, auf den Zentimeter:
+
+1. **Haustür und Tor zuerst.** Zusammen mit dem Vorplatz (1,30 bis 1,60 m tief) nehmen sie ein Drittel. Liegt das Tor nicht vor der Tür, läuft der Weg gerade hinein und an der Wand entlang. Vor der Tür steht nichts, auch kein Topf.
+2. **Tonnen und Räder auf die schmalere Seite**, dicht ans Tor. Dann bleibt die breitere ganz.
+3. **Die breitere Seite ist ein Raum**, sobald sie 3,40 m misst. Was darin steht, macht den Entwurf aus, nicht die Sorte der Blumen:
+   Bank an der Hauswand hinter zwei Metern Stauden · Bank unter dem Rosenbogen am Ende eines schmalen Wegs · Kiesplatz mit Tisch unter dem Baum · Holzkante am Haus, davor Kies, Stein und Ahorn · Kreuz aus Klinker mit vier Beeten · Rundbank um den Stamm · zwei Hochbeete am Weg · Hängesessel im hohen Gras.
+4. **Ein kleiner Baum**, Krone höchstens 4 m. In Bayern steht er 2 m von jeder Grenze, dafür muss der Vorgarten 4 m tief sein; auf 3 m wächst Obst flach am Spalier vor der Wand.
+5. **Mindestens ein Drittel wächst, höchstens ein Viertel ist Kies.** Reicht es nicht, wird der Platz kleiner, nicht das Beet.
+
+Die Haustür gehört oft zu einem Haus, das hinter der Grenze steht (wer nur den Vorgarten plant, hat das Haus nicht auf dem Grundstück). Sie steht dann im Modell des Hauses und nicht bei den eigenen Türen.
+
+## Reihenhausgarten und andere kleine Gärten
+
+Unter 130 m² trägt ein Garten **eine** Idee. Sie bekommt den besten Platz, alles andere tritt zurück.
+
+1. **Terrasse von Wand zu Wand**, 2,60 bis 3,40 m tief. Ein Streifen von 40 cm neben der Terrasse ist verlorener Boden. Auf beiden Seiten steht an den ersten 3 bis 4 m ein Sichtschutz, 1,60 bis 1,80 m hoch: Leisten, Flechtzaun oder eine berankte Wand. Ohne ihn sitzt man am Tisch der Nachbarn. Weiter hinten genügt Pflanzung, sonst wird der Garten zum Schlauch. Die Höhe erlaubt jedes Land anders, und mit den Nachbarn redet man vorher.
+2. **Ein Weg, an der Seite**, auf der die Tür liegt, 0,90 m breit. In der Mitte nur, wenn der Garten davon lebt (Bauerngarten). Gerade oder ein einziger weicher Schwung. Kein Weg, wo man ohnehin über Rasen oder Kies geht.
+3. **Teile hintereinander, nicht nebeneinander:** vorn das Thema, dann Pflanzung quer, dahinter der Sitzplatz. Ab 10 m Länge zwei Räume, ab 14 m drei. Eine Hecke oder ein Strauchband quer macht aus einem Schlauch zwei Zimmer.
+4. **Der Blick von der Terrasse bleibt frei.** Der Baum steht 3,50 m oder mehr entfernt, im hinteren Drittel oder am Rand. Direkt vor dem Tisch wächst nichts über Kniehöhe.
+5. **Höhe trotzdem:** je 8 m² Pflanzung ein Strauch von 1,20 bis 2 m, in den Ecken und hinter der Bank, immer dieselbe Art. Nur Stauden machen einen Garten flach.
+6. **Schuppen hinten**, mit der Tür zum Sitzplatz. Unter 9 m Länge reicht ein Geräteschrank von 1 × 1,70 m. Steht hinten schon einer, läuft der eine Weg am Sitzplatz vorbei bis vor seine Tür oder zweigt rechtwinklig ab. Ein zweiter Weg daneben nimmt dem Garten einen Meter Breite.
+7. **Sandkasten auf den Rasen**, nicht daneben: eine Fläche statt zwei.
+
+**Ein alter Baum** bekommt den schönsten Platz: eine Bank rund um den Stamm auf losem Splitt, Trittsteine dorthin. Im Umkreis von 1,50 m wird nichts gepflastert und nichts gegraben, die Wurzeln liegen dicht unter der Erde.
+
 ## Terrasse
 
 - Tiefe zuerst: 2,90 m sind das Minimum, 3,50 bis 4 m gut. Eine breite, flache Terrasse ist ein Gang.
@@ -30,14 +55,19 @@ Maße ohne Quelle sind Erfahrungswerte.
 ## Hang und Böschung
 
 - Eben machen, wo man steht, sitzt oder erntet. Den Rest schräg lassen und bepflanzen.
+- Ebene Fläche ist am Hang das Teuerste. Zuerst bekommt sie der Platz, um den es im Garten geht (die Tafel, die Feuerstelle, der Teich), dann der Rasen, und der nur so groß, wie ihn jemand braucht.
 - Bis 1 : 2 hält eine Böschung mit Pflanzen, steiler braucht sie Mauer, Steine oder Palisaden.
 - Zwei Mauern von 80 cm mit einem Beet dazwischen sehen besser aus als eine von 1,60 m und brauchen meist keinen Statiker.
+- Mauern passen zum Garten: Naturstein trocken gesetzt zu weichen Formen, Kräutern und Rosen, glatter Beton zu klaren Kanten. Alle Mauern und Treppen eines Gartens sind aus einem Material.
+- Pflanzbänder quer zum Hang statt Flecken in der Wiese: 1,5 bis 2,5 m breit, jedes auf einer Höhe, etwa alle 5 m eines, höchstens vier. An einem Ende wachsen sie aus Hecke oder Beet heraus, am anderen bleibt Platz zum Durchgehen. Vom Haus und von unten sieht man sie von vorn, wie Bilder an einer Wand.
+- Wasser liegt unten, und einmal: ein Teich dort, wo es ohnehin zusammenläuft, nicht zwei kleine.
+- Geländer nur, wo oberhalb einer Kante von mehr als einem Meter jemand geht oder sitzt (in Bayern ab 50 cm, `masse.md`). Dann aber durchgehend, bis es wieder flach ist: Ein einzelnes Stück schützt niemanden und stört den Blick.
 - Wege quer zum Hang, Treppen dort, wo es sein muss. Bodendecker dicht setzen, 8 bis 10 je m², und das erste Jahr mulchen, sonst spült der Regen alles ins Tal.
 
 ## Streifen neben dem Haus
 
 - Unter 1,2 m: nur Weg, Wand berankt. Bis 2 m: Weg an der Grenze oder in der Mitte, dazu ein Beet von 40 bis 60 cm am Haus oder Zaun. Ab 2,5 m: ein Ort, etwa für Holz, Regentonne, Kübel.
-- Fester Belag, 1 m breit für die Schubkarre, 2 Prozent Gefälle vom Haus weg.
+- Fester Belag, 1 m breit für die Schubkarre, 2 Prozent Gefälle vom Haus weg. Hecke nur, wenn daneben noch 1,20 m frei bleiben, sonst ein Zaun.
 - Am Ende etwas, das man sieht: ein Topf, ein Tor, ein Strauch.
 
 ## Innenhof und Schattenhof
@@ -46,6 +76,9 @@ Maße ohne Quelle sind Erfahrungswerte.
 - Ein Baum in der Mitte oder leicht daneben macht aus einem Loch einen Raum. Bank ringsum oder daneben.
 - Wasser hört man hier besser als irgendwo sonst: ein kleines Becken, eine Rinne.
 - Boden offen lassen, wo es geht. Regen braucht einen Ablauf, bevor gepflastert wird.
+- Sonne zuerst messen, im Mai: unter dreieinhalb Stunden kein Rasen, keine Rosen, kein Lavendel, unter fünf kein Gemüse. Jede Idee hat eine Antwort darauf: statt Rosen Hortensien und Astilben, statt Gemüse Bärlauch und Waldmeister, statt Rasen heller Splitt mit Farn.
+- Kommt fast nie Sonne hin, geben geschnittene Eiben Höhe und bleiben im Winter grün. Sie sind giftig: Wo Kinder oder Hunde spielen, steht dort Straußenfarn.
+- Offenes Feuer gehört nicht zwischen Wände: 3 m Abstand zu jedem Haus, sonst Laternen.
 
 ## Spielen
 
@@ -57,12 +90,14 @@ Maße ohne Quelle sind Erfahrungswerte.
 
 - Sechs Stunden Sonne, Wasser in zehn Metern, kurzer Weg zur Küche. Fehlt eins davon, wird es nichts.
 - Anfangen mit 8 bis 12 m²: vier Beete von 1,2 × 2 m und 40 cm Weg dazwischen. Für einen Menschen rund 20 m² im Lauf der Jahre.
+- Hochbeete liegen von Nord nach Süd, dann haben beide Längsseiten Sonne. Passt nur Ost nach West, sind zwei kurze besser als ein langes.
 - Hochbeet dort, wo der Rücken es verlangt oder der Boden nichts taugt. Sonst trägt ebene Erde genauso, kostet nichts und trocknet langsamer aus.
 
 ## Rasen ersetzen
 
 - Zuerst fragen, wo jemand geht, liegt oder spielt. Nur dort bleibt Rasen.
 - Schatten: Waldboden aus Elfenblume, Storchschnabel, Waldmeister. Sonne und Trockenheit: Kiesbeet mit Stauden oder magere Wiese. Seltener begangen: Kräuterrasen, sechsmal mähen statt fünfundzwanzigmal.
+- Kies ist erst mit Pflanzen ein Garten. In einem langen, schmalen Stück greifen Beete abwechselnd von beiden Seiten hinein, 1,80 m bleiben zum Gehen: Man sieht nie alles auf einmal, und mindestens die Hälfte wächst.
 - Eine Blumenwiese will mageren Boden. Auf gutem Gartenboden wird sie Gras, außer man trägt ihn 15 cm ab oder mischt Sand ein.
 
 ## Stellplatz und Einfahrt

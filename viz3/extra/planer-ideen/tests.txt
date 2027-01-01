@@ -3,4 +3,9 @@
 planer_ideen:bild
 planer_ideen:brett
 planer_ideen:insta
+planer_ideen:haus
+planer_ideen:raum
+planer_ideen:huette
 planer_ideen:handy
+planer_ideen:sammlung
+planer_ideen_start

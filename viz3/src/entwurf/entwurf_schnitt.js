@@ -13,10 +13,28 @@ export const ENTSCHNITT = (() => {
     MM = 1.1e-3,
     REST = 0.02, // m²: a splinter
     SPALT = 0.01;
-  const flaeche = P =>
-      P.reduce((s, a, i) => s + a[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * a[1], 0) / 2,
-    links = P => (flaeche(P) < 0 ? P.slice().reverse() : P),
-    kasten = P => [min(...P.map(p => p[0])), max(...P.map(p => p[0])), min(...P.map(p => p[1])), max(...P.map(p => p[1]))]; // prettier-ignore
+  const links = P => (flaeche(P) < 0 ? P.slice().reverse() : P),
+    fern = (K, M) => M[0] > K[1] || M[1] < K[0] || M[2] > K[3] || M[3] < K[2];
+  function flaeche(P) {
+    let s = 0;
+    for (let i = 0, n = P.length; i < n; i++) {
+      const [x, y] = P[i],
+        [u, v] = P[i + 1 < n ? i + 1 : 0];
+      s = s + x * v - u * y;
+    }
+    return s / 2;
+  }
+  function kasten(P) {
+    let [a, b, c, d] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (let i = 0; i < P.length; i++) {
+      const [x, y] = P[i];
+      if (x < a) a = x;
+      if (x > b) b = x;
+      if (y < c) c = y;
+      if (y > d) d = y;
+    }
+    return [a, b, c, d];
+  }
   // without points on each other, on a straight line, at the tip of a thorn
   function sauber(P) {
     let Q = P;
@@ -33,7 +51,8 @@ export const ENTSCHNITT = (() => {
       for (let i = 0; i < R.length; i++) {
         const a = Q.length ? Q[Q.length - 1] : R[R.length - 1],
           b = R[i],
-          c = R[(i + 1) % R.length],
+          // (the last one meets what is left of the beginning: a thorn that began there is gone)
+          c = i + 1 < R.length ? R[i + 1] : Q[0] || R[0],
           l = hypot(c[0] - a[0], c[1] - a[1]),
           kreuz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]),
           zurueck = (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]) < 0,
@@ -105,7 +124,7 @@ export const ENTSCHNITT = (() => {
     teil(P, 0);
     return aus;
   }
-  const ruettle = P => P.map(([x, y], i) => [x + MM * sin(i * 12.99 + x * 4.1 + 1), y + MM * sin(i * 78.23 + y * 3.7 + 2)]); // prettier-ignore
+  const ruettle = (P, k = 0) => P.map(([x, y], i) => [x + MM * sin(i * 12.99 + x * 4.1 + 1 + k * 2.3), y + MM * sin(i * 78.23 + y * 3.7 + 2 + k * 2.3)]); // prettier-ignore
   // B lies in the middle of A: a gap from its rightmost corner out over the edge of A
   function mitSpalt(B, bis) {
     let i = 0;
@@ -115,31 +134,45 @@ export const ENTSCHNITT = (() => {
     const [x, y] = B[i];
     return [...B.slice(0, i), [x, y - SPALT], [bis, y - SPALT], [bis, y + SPALT], [x, y + SPALT], ...B.slice(i + 1)];
   }
-  function ohne(A0, B0) {
+  function ohne(A0, B0, k = 0) {
     const A = links(A0),
-      KA = kasten(A),
-      KB = kasten(B0);
-    if (KB[0] > KA[1] || KB[1] < KA[0] || KB[2] > KA[3] || KB[3] < KA[2]) return [A];
-    return schneide(A, ruettle(links(B0)), KA[1] + 1);
+      KA = kasten(A);
+    return fern(KA, kasten(B0)) ? [A] : schneide(A, ruettle(links(B0), k), KA[1] + 1);
   }
   function schneide(A, B, bis) {
-    const X = [];
-    A.forEach((a, i) => {
-      const b = A[(i + 1) % A.length],
-        ux = b[0] - a[0],
-        uy = b[1] - a[1];
-      B.forEach((c, j) => {
-        const d = B[(j + 1) % B.length],
-          wx = d[0] - c[0],
-          wy = d[1] - c[1],
+    const X = [],
+      n = B.length,
+      KB = kasten(B),
+      BX = new Float64Array(n + 1),
+      BY = new Float64Array(n + 1);
+    for (let j = 0; j <= n; j++) [BX[j], BY[j]] = B[j % n];
+    for (let i = 0; i < A.length; i++) {
+      const [ax, ay] = A[i],
+        [bx, by] = A[(i + 1) % A.length],
+        // (only edges whose boxes touch can cross, and most pairs are far from each other)
+        x0 = min(ax, bx) - 1e-6,
+        x1 = max(ax, bx) + 1e-6,
+        y0 = min(ay, by) - 1e-6,
+        y1 = max(ay, by) + 1e-6;
+      if (x0 > KB[1] || x1 < KB[0] || y0 > KB[3] || y1 < KB[2]) continue;
+      const ux = bx - ax,
+        uy = by - ay;
+      for (let j = 0; j < n; j++) {
+        const cx = BX[j],
+          cy = BY[j],
+          dx = BX[j + 1],
+          dy = BY[j + 1];
+        if ((cx < x0 && dx < x0) || (cx > x1 && dx > x1) || (cy < y0 && dy < y0) || (cy > y1 && dy > y1)) continue;
+        const wx = dx - cx,
+          wy = dy - cy,
           k = ux * wy - uy * wx;
-        if (!k) return;
-        const s = ((c[0] - a[0]) * wy - (c[1] - a[1]) * wx) / k,
-          t = ((c[0] - a[0]) * uy - (c[1] - a[1]) * ux) / k;
+        if (!k) continue;
+        const s = ((cx - ax) * wy - (cy - ay) * wx) / k,
+          t = ((cx - ax) * uy - (cy - ay) * ux) / k;
         // rein: here A goes into B (which has its inside on the left)
-        if (s > 0 && s < 1 && t > 0 && t < 1) X.push({ i, s, j, t, p: [a[0] + s * ux, a[1] + s * uy], rein: k < 0 });
-      });
-    });
+        if (s > 0 && s < 1 && t > 0 && t < 1) X.push({ i, s, j, t, p: [ax + s * ux, ay + s * uy], rein: k < 0 });
+      }
+    }
     if (!X.length) {
       if (GBFORM.drin(B, ...A[0])) return [];
       return GBFORM.drin(A, ...B[0]) && bis < 1e8 ? schneide(A, mitSpalt(B, bis), 1e9) : [A];
@@ -186,6 +219,19 @@ export const ENTSCHNITT = (() => {
     // (no edge crosses another: all of it lies in B, or B in it, or they are strangers)
     return T.length === 1 && T[0] === A ? (GBFORM.drin(A, ...B[0]) ? [B] : []) : T;
   }
-  const ohneAlle = (A, L) => L.reduce((T, B) => T.flatMap(P => ohne(P, B)), [links(A)]);
+  // (most of what stands on a plot is far from this one area: the box of each of its pieces is made once, not for all of them)
+  function ohneAlle(A, L) {
+    let T = [links(A)],
+      K = T.map(kasten);
+    let nr = 0; // (two houses wall to wall share a corner: each is shaken its own way, or the second cut meets the corner the first one left exactly)
+    for (const B of L) {
+      const KB = kasten(B);
+      if (K.every(k => fern(k, KB))) continue;
+      T = T.flatMap((P, i) => (fern(K[i], KB) ? [P] : ohne(P, B, nr)));
+      nr++;
+      K = T.map(kasten);
+    }
+    return T;
+  }
   return { ohne, ohneAlle, innen, einfach, schlaufen };
 })();

@@ -86,7 +86,7 @@ with lib.browser() as b:
         # what the first sheet says it costs is what the list adds up to
         S = [int(re.sub(r'\D', '', t)) for t in B['summen']]
         ck(name + ': the first sheet and the shopping list come to the same sum', len(S) == 2 and S[0] > 100 and S[0] == S[1], j(B['summen']))
-        if name == 'reihe': ck('reihe: drawn at 1:100, two parts on one sheet, each says where it goes on', M[1:] == [100] and B['teile'] == ['Teil 1', 'Teil 2'] and B['werk'] == 2 and 'weiter in Teil 2' in B['text'] and 'weiter in Teil 1' in B['text'], j([M, B['teile'], B['werk']]))
+        if name == 'reihe': ck('reihe: drawn at 1:100, two parts on one sheet, each says where it goes on (after it the pegs on one drawing: planer_absteck)', M[1:] == [100, 150] and B['teile'] == ['Teil 1', 'Teil 2'] and B['werk'] == 2 and 'weiter in Teil 2' in B['text'] and 'weiter in Teil 1' in B['text'], j([M, B['teile'], B['werk']]))
         if name == 'hang': ck('hang: contour lines, with their heights', B['linien'] > 3 and len(B['hoehen']) > 1 and all(re.fullmatch(r'\d+(,\d+)?', h) for h in B['hoehen']), j([B['linien'], B['hoehen'][:8]]))
         else: ck(name + ': no contour lines on level ground', B['linien'] == 0, str(B['linien']))
         try:

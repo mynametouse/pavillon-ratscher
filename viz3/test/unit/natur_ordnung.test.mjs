@@ -286,7 +286,9 @@ const WORT = {
   Naturteich: 'Teich Schwimmteich Fische Gartenteich',
   Quellstein: 'Springbrunnen Wasserspiel Wasserfall',
   'Tank in der Erde': 'Zisterne Regenwasser',
-  Regentonne: 'Regentonne Wassertonne Regenfass',
+  Regentonne: 'Regentonne Wassertonne Regenfass Dachrinne',
+  Kiesfläche: 'Kiesstreifen Traufstreifen',
+  Rasenhügel: 'Erdaushub',
   'Zapfstelle im Garten': 'Wasserhahn',
   Gartenschlauch: 'Gartenschlauch Schlauchwagen',
   Rasensprenger: 'Rasensprenger Sprinkler Bewässerung',
@@ -310,15 +312,17 @@ const WORT = {
   Blütenhecke: 'Rhododendron Flieder',
   Benjeshecke: 'Totholzhecke',
   'Buchs-Einfassung': 'Buchsbaum',
-  'Rankgitter mit Clematis': 'Rankgitter Spalier Kletterpflanze Hopfen',
+  'Rankgitter mit Clematis': 'Rankgitter Spalier Kletterpflanze Hopfen Fassadengrün',
   'Pflanzkübel mit Gräsern': 'Blumenkübel Pflanzkübel',
   Gewächshaus: 'Gewächshaus Folientunnel Tomatenhaus',
   'Bienenstock, zwei Zargen': 'Bienenkasten Imker',
   Nistkasten: 'Vogelhaus Fledermauskasten',
   Kaninchenstall: 'Kaninchenstall Hasenstall',
-  Hundehütte: 'Hundehütte',
+  Hundehütte: 'Hundehütte Zwinger',
+  'Hühnerstall mit Sonnenklappe': 'Auslauf',
   Gartenzwerg: 'Statue Deko',
   Schubkarre: 'Bollerwagen',
+  'Wärmepumpe, Außengerät': 'Wärmepumpe Luftwärmepumpe Klimaanlage Klimagerät Außengerät',
   Schäferwagen: 'Tiny',
   // v65-dinge: what stood on no shelf before, and words made of two
   'Einfahrt aus Betonpflaster': 'Einfahrt Pflaster Betonpflaster Garagenzufahrt Auffahrt Betonsteine Verbundpflaster',
@@ -360,7 +364,17 @@ test('what a family with a small garden asks for is found, and it is the thing t
   // of a plant the first half says which one: „Kirschbaum“, „Himbeersträucher“
   const P = pflanzen();
   if (!P.length) return;
-  for (const p of P) L.push({ regal: 'pflanzen', id: p.id, art: 'pflanze', name: p.name, text: p.satz, such: p.botanisch, gruppe: '' });
+  // (with the sentence that stands on the card, as in gg_bibliothek.js: the one of the chives names the „Apfelbäume“ it grows beneath)
+  for (const p of P)
+    L.push({
+      regal: 'pflanzen',
+      id: p.id,
+      art: 'pflanze',
+      name: p.name,
+      text: [p.art, p.text].filter(Boolean).join(' – '),
+      such: [p.art, p.sorte, (p.funktionen || []).join(' ')].join(' '),
+      gruppe: '',
+    });
   for (const [w, name] of [
     ['Apfelbaum', 'Apfel'],
     ['Kirschbäume', 'Süßkirsche'],
@@ -374,6 +388,14 @@ test('what a family with a small garden asks for is found, and it is the thing t
     const r = GGORD.finde(w, L);
     assert.ok(r.treffer.some(i => L[i].name === name), w + ': ' + r.treffer.map(i => L[i].name).join(', '));
   }
+  // (the plant that is named comes first, what only speaks of it after that)
+  for (const [w, name] of [
+    ['Apfelbaum', 'Apfel'],
+    ['Nussbaum', 'Walnuss'],
+  ])
+    assert.equal(L[GGORD.finde(w, L).treffer[0]].name, name, w);
+  // „Leiter“ is no „Leitung“, though both begin alike
+  assert.ok(!GGORD.finde('Leiter', L).treffer.some(i => L[i].name.startsWith('Leitung')));
 });
 
 // (v65-dinge) A word made of two that no card bears: the thing that is meant comes first, and what only sounds like its last half stays away

@@ -304,6 +304,9 @@ test('… and whose map says so: the waters come from the federal one, two city 
 
 test('… where only a part lies in it and the map is the coarse one, it says that its line may be off', () => {
   const rat = (land, o) => SCHUTZ.saetze(im('lsg', 'Ilmaue', { anteil: 0.42, ...o }), land)[0].rat;
+  // (paper has no picture beside it: whoever prints says in words where that part lies)
+  const [papier] = SCHUTZ.saetze(im('lsg', 'Ilmaue', { anteil: 0.42 }), 'BE', { teil: (p, g) => `${p} % ${g.name}.` });
+  assert.match(papier.rat, /^42 % Ilmaue\. Für Bauten/);
   assert.match(rat('TH'), /auf dem Bild schraffiert\. Die Grenze kann einige Meter anders liegen, diese Karte ist nicht so genau\. Für Bauten/); // prettier-ignore
   assert.doesNotMatch(rat('SN'), /einige Meter/);
   assert.doesNotMatch(rat('TH', { anteil: 1 }), /einige Meter/);

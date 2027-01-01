@@ -128,7 +128,7 @@ export function strasseVon(p) {
         .map(paar)
     : [];
 }
-// the gate: that of a fence, else where a way of the garden meets the border, else the place of the border nearest to the street
+// the gate: that of a fence, else the one the packet knows, else where a way of the garden meets the border, else the place of the border nearest to the street
 export function torVon(p, S, strasse = strasseVon(p)) {
   const P = p.grenze;
   let tor = null;
@@ -142,6 +142,7 @@ export function torVon(p, S, strasse = strasseVon(p)) {
         s -= l;
       }
     }
+  if (!tor && p.tor) tor = p.tor;
   if (!tor)
     for (const L of S.wege) for (const q of [L[0], L[L.length - 1]]) if (!tor && naechste(q, P, true).d < 1.2) tor = q;
   if (!tor) {
@@ -200,14 +201,29 @@ const HAUS = {
   gewaechshaus: ['Gewächshaus', 'n', 'des Gewächshauses'], anbau: ['Anbau', 'm', 'des Anbaus'], stall: ['Stall', 'm', 'des Stalls'], werkstatt: ['Werkstatt', 'f', 'der Werkstatt'],
 }; // prettier-ignore
 const NAH = 30; // a neighbour's house within this distance of the border stands in the shade map and in the view
+// a name of one's own („Halle“, „Atelier“) brings its own article; one nobody can bend stands in quotes behind the building's word („der Garage „Omas Reich““)
+const ARTIKEL = {
+  f: /(halle|scheune|garage|laube|hütte|werkstatt|remise|sauna|kapelle|mühle|küche|bude|baracke|villa)$/i,
+  n: /(haus|häuschen|gebäude|atelier|studio|büro|lager|zimmer|zelt|heim|dach)$/i,
+  m: /(stall|schuppen|carport|bau|turm|pavillon|unterstand|keller|speicher|wagen|container|flügel|wintergarten|saal|raum)$/i,
+};
+function genannt(name, [wort, g, gen]) {
+  if (!name || name === wort) return [wort, g, gen];
+  const k = !/\s/.test(name) && ['f', 'n', 'm'].find(k => ARTIKEL[k].test(name));
+  if (!k) return [`${wort} „${name}“`, g, `${gen} „${name}“`];
+  return [name, k, (k === 'f' ? 'der ' : 'des ') + name + (k === 'f' ? '' : /haus$/i.test(name) ? 'es' : 's')];
+}
 function haeuserVon(p) {
   const eins = (d, key, nachbar) => {
     const [name, g, gen] = nachbar
       ? ['Nachbarhaus', 'n', 'des Nachbarhauses']
-      : HAUS[String(d.funktion || 'haus').toLowerCase()] || ['Gebäude', 'n', 'des Gebäudes'];
+      : genannt(
+          d.name,
+          HAUS[String(d.funktion || (d.name ? '' : 'haus')).toLowerCase()] || ['Gebäude', 'n', 'des Gebäudes']
+        );
     return {
       key,
-      name: (!nachbar && d.name) || name,
+      name,
       g,
       h: d.first || d.traufe || 4,
       gen,
@@ -298,6 +314,7 @@ export function ortVon(p) {
     nurGarten: true, // no game around it: gg/gg_tageslicht.js
     kroneRuhig: true, // a wall's crown bridges a dip of the ground: gbau/gb_3d.js krone
     bodenGemalt: true, // what grund/welt/boden_bild.js paints round the property is meant for the eye close by as well (garden/env.js)
+    wieseHoch: true, // a planned meadow is drier and taller than the lawn, also seen from above; ways mown through it stay lawn (garden/boden_echt.js)
     planAufGrund: true, // the plan from above lies on the land as it is, not on the level of 0: world/siteplan.js, world/plan_grund.js
     eigenHolz: false, // no forest and no saw of one's own: what things cost is what one buys (gbau/gb_liste.js eigenes)
     titel: String(p.name || 'Mein Garten'), // over what is printed (gbau/gb_blatt.js)

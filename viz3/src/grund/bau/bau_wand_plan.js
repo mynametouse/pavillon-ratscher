@@ -115,6 +115,29 @@ export const WANDPLAN = (() => {
     if (!A.garten) A.garten = A.strasse ? [-A.strasse[0], -A.strasse[1]] : [0, -1];
     return A;
   }
+  // how far one walks straight out of a wall at t before something stands there, 5 m at most: the border, a hedge, a fence, another house
+  function platz(w, t, paket) {
+    const a = [w.a[0] + w.d[0] * t, w.a[1] + w.d[1] * t],
+      U = (paket && paket.umgebung) || {},
+      B = (paket && paket.bestand) || [];
+    let weit = 5;
+    const zug = (L, zu) => {
+      for (let i = zu ? 0 : 1; i < L.length; i++) {
+        const p = L[(i + L.length - 1) % L.length],
+          u = [L[i][0] - p[0], L[i][1] - p[1]],
+          D = w.n[0] * u[1] - w.n[1] * u[0];
+        if (abs(D) < EPS) continue;
+        const [x, y] = [p[0] - a[0], p[1] - a[1]],
+          s = (x * u[1] - y * u[0]) / D,
+          v = (x * w.n[1] - y * w.n[0]) / D;
+        if (s > 0.05 && s < weit && v >= 0 && v <= 1) weit = s;
+      }
+    };
+    if (paket && paket.grenze) zug(paket.grenze, true);
+    for (const d of [...B, ...(U.linien || [])]) if (d.linie && /^(hecke|zaun|mauer)$/.test(d.typ)) zug(d.linie);
+    for (const d of [...B, ...(U.haeuser || [])]) if (d.grundriss) zug(d.grundriss, true);
+    return weit;
+  }
   function drin(P, p) {
     let i = false;
     for (let a = 0, b = P.length - 1; a < P.length; b = a++)
@@ -134,6 +157,17 @@ export const WANDPLAN = (() => {
     while (n > 1 && (frei - b) / (n - 1) < b + 0.62) n--;
     const s = n > 1 ? min((frei - b) / (n - 1), achse * 1.18) : 0;
     return Array.from({ length: n }, (_, k) => w.l / 2 + (k - (n - 1) / 2) * s);
+  }
+  // … of a hut's wall with its door (from a to e): in the middle of what is left on either side of it, a narrower one where there is little. → Map(middle → width)
+  function nebenTuer(w, [a, e], b, achse) {
+    const X = new Map();
+    for (const [p, q] of [
+      [0.75, a - 0.35],
+      [e + 0.35, w.l - 0.75],
+    ])
+      // prettier-ignore
+      if (q - p >= 0.75) for (const m of raster({ l: q - p }, min(b, q - p), achse, 0)) X.set(p + m, min(b, q - p));
+    return X;
   }
   // A dwelling on a slope. Its ground floor lies clear of the ground on the upper side; where that falls by most of a storey along the house, nobody climbs out of the living room on
   // a ladder: a storey lower there are rooms with a door into the garden (or to the street, if that runs below). No data says how high the floors of a house lie; this is how one
@@ -268,6 +302,7 @@ export const WANDPLAN = (() => {
       fenstertuer = w => (L.alter !== 'neu' ? 1.35 : w.l > 6.5 ? 2.3 : 1.75);
     // [wide, high] of one nobody has measured: as large as the guessed one, so that saying yes to a guess changes nothing about the house
     const mass = (art, w, neben) => {
+      if (L.laube && art !== 'tor') return [art === 'terrasse' ? 1.5 : 0.84, 1.95];
       if (art === 'terrasse') return [fenstertuer(w), 2.14];
       if (art === 'bretter') return L.art === 'scheune' ? [1, 2] : [0.84, L.art === 'garage' ? 1.98 : 1.92];
       if (art === 'tor' && L.art === 'scheune') return [min(3.6, max(2.6, w.l * 0.3)), 3.5];
@@ -275,19 +310,19 @@ export const WANDPLAN = (() => {
       const gross = { kirche: [1.9, 2.8], mehrfamilienhaus: [1.5, 2.14], oeffentlich: [1.5, 2.14], gewerbe: [1, 2.1] };
       return (!neben && gross[L.art]) || [1.04 + (neben ? 0 : scheibe(w)), 2.14];
     };
-    for (const q of o.hof ? [] : o.tueren || []) {
+    const tuer = q => {
       const art = { terrasse: 'terrasse', tor: 'tor', bretter: 'bretter', neben: holz ? 'bretter' : 'tuer' }[q.art] || 'tuer', // prettier-ignore
         sorte = q.art === 'neben' && !holz ? 'neben' : art;
       // (one that was guessed, and somebody says it is not there: none of its kind is guessed any more)
       if (q.weg) {
         DA.add(sorte);
-        continue;
+        return;
       }
       const neben = q.art === 'neben',
         rand = art === 'tor' ? 0.12 : 0.22, // (a garage is hardly wider than its gate)
         geht = k => (q.b || art !== 'tor' || k.l > 2.6) && k.l > (q.b || mass(art, k, neben)[0]) + 2 * rand - EPS,
         w = W.filter(geht).sort((p, k) => fuss(p, [q.x, q.y])[1] - fuss(k, [q.x, q.y])[1])[0];
-      if (!w || !Number.isFinite(q.x + q.y)) continue;
+      if (!w || !Number.isFinite(q.x + q.y)) return;
       const [b0, h0] = mass(art, w, neben),
         b = q.b || b0,
         m = max(b / 2 + rand, min(w.l - b / 2 - rand, fuss(w, [q.x, q.y])[0])),
@@ -296,17 +331,18 @@ export const WANDPLAN = (() => {
         // (up to the lowest edge above it: the side wall of a lean-to slopes)
         frei = min(w.oben(t0), w.oben(m), w.oben(t1), ...w.O.filter(k => k[0] > t0 && k[0] < t1).map(k => k[1])) - ab - y, // prettier-ignore
         h = min(q.h || h0, frei - 0.12, q.h || !wohnen ? Infinity : traufe - eg - 0.12);
-      if (h < min(1.5, q.h || 1.5)) continue; // (nobody could walk through)
+      if (h < min(1.5, q.h || 1.5)) return; // (nobody could walk through)
       const mehr = {
-        terrasse: { licht: true, sprossen: L.sprossen, fluegel: 2 },
+        terrasse: { licht: !L.laube, sprossen: L.sprossen, fluegel: 2 },
         tuer: { dach: !neben && (L.art === 'gewerbe' || (R[5] < 0.72 && w.oben(m) > y + h + 0.75)), seitenlicht: neben ? 0 : scheibe(w) }, // prettier-ignore
         bretter: L.art === 'garage' ? { farbe: L.tor } : {},
       }[art];
-      if (!setze(w, { art, t0, t1, z0: y, z1: y + h, ...mehr }, rand - 0.01)) continue;
+      if (!setze(w, { art, t0, t1, z0: y, z1: y + h, ...mehr }, rand - 0.01)) return;
       DA.add(sorte);
-      if (art === 'terrasse') garten = garten || w;
+      if (art === 'terrasse' && !L.laube) garten = garten || w;
       else if (sorte !== 'neben') haustuer = haustuer || w;
-    }
+    };
+    if (!o.hof) (o.tueren || []).forEach(tuer);
     // ---------------- the other doors and gates (none into a courtyard) ----------------
     if (o.hof) {
       // (windows only)
@@ -326,6 +362,29 @@ export const WANDPLAN = (() => {
         haustuer = haustuer || w;
         const s = W.filter(q => q !== w && q.l > 1.6).sort((p, q) => abs(dot(p.n, w.n)) - abs(dot(q.n, w.n)) || q.l - p.l)[R[1] < 0.5 ? 0 : 1]; // prettier-ignore
         if (s && s.l > 3 && n < 3 && !DA.has('bretter')) setze(s, { art: 'bretter', t0: s.l * 0.72 - 0.42, t1: s.l * 0.72 + 0.42, z0: eg, z1: eg + min(1.98, s.tiefst - eg - 0.12), farbe: L.tor }); // prettier-ignore
+      }
+    } else if (L.laube) {
+      // the hut of an allotment: a door where there is room to step out, rather towards its garden and into the sun, never against the hedge. In the evening one sits in it: many of the
+      // wider ones open with two leaves of glass
+      let best = null;
+      if (!DA.size)
+        for (const w of W)
+          for (const m of w.l > 2.5 ? [w.l * 0.32, w.l * 0.68] : [w.l / 2]) {
+            const h = w.oben(m) - eg - 0.14;
+            if (w.l < 1.35 || h < 1.6) continue;
+            const weit = platz(w, m, paket),
+              s =
+                1.5 * dot(w.n, A.garten) -
+                0.5 * w.n[1] +
+                0.15 * w.l +
+                0.4 * weit -
+                (weit < 1.3 ? 6 : 0) -
+                schritt(w, eg);
+            if (!best || s > best.s + EPS) best = { s, w, m, h };
+          }
+      if (best) {
+        const { w, m, h } = best;
+        tuer({ x: w.a[0] + w.d[0] * m, y: w.a[1] + w.d[1] * m, art: w.l > 4.4 && h > 1.7 && R[9] < 0.45 ? 'terrasse' : 'bretter' }); // prettier-ignore
       }
     } else if (L.art === 'schuppen' || L.art === 'technik') {
       const w = !DA.has('bretter') && waehle(0.85, 1.7, eg, w => 2 * dot(w.n, A.garten) + 0.3 * w.l + (w.tiefst > eg + 1.9 ? 0.4 : 0)); // prettier-ignore
@@ -465,10 +524,19 @@ export const WANDPLAN = (() => {
         const tiefst = w.tiefst - ab,
           klein = L.art === 'garage' || L.art === 'schuppen' || L.art === 'scheune';
         let b = w.l < 3 ? min(FF.b, 0.75) : FF.b,
-          X = raster(w, b, FF.achse, klein ? 0.55 : 0.75);
+          X = raster(w, b, FF.achse, klein && !L.laube ? 0.55 : 0.75);
         const blind = z(),
-          bad = w === haustuer && X.length > 2 ? floor(z() * X.length) : -1;
-        if (klein) {
+          bad = w === haustuer && !L.laube && X.length > 2 ? floor(z() * X.length) : -1;
+        let breit = null; // (beside the door of a hut: middle → width)
+        if (L.laube) {
+          // (none into the hedge behind it)
+          const t = w.L.find(q => q.art !== 'fenster');
+          if (!t && (blind > 0.55 || platz(w, w.l / 2, paket) < 0.7)) continue;
+          if (t) {
+            breit = nebenTuer(w, [t.t0, t.t1], b, FF.achse);
+            X = [...breit.keys()];
+          }
+        } else if (klein) {
           if (blind < 0.45 || w === haustuer) X = X.slice(-1);
           else if (L.art !== 'scheune') continue;
         } else if (wohnen && w !== haustuer && w !== garten && blind < 0.3 && X.length > 1)
@@ -480,7 +548,7 @@ export const WANDPLAN = (() => {
             setze(w, { art: 'fenster', t0: m - 0.95, t1: m + 0.95, z0: max(eg + 0.4, w.boden(m, -0.3) + 0.35), z1: eg + 2.3, licht: z() < 0.5, schaufenster: true, fluegel: 1, sprossen: 0, roll: 0 }); // prettier-ignore
         for (let k = laden ? 1 : 0; k < (klein ? 1 : Z.length); k++) {
           let u = Z[k] + FF.bruestung;
-          const k2 = Z[k] + 0.4 > traufe - 1.7 && w.hoch > traufe + 0.8; // under the roof
+          const k2 = !L.laube && Z[k] + 0.4 > traufe - 1.7 && w.hoch > traufe + 0.8; // under the roof
           let hw = FF.h;
           if (!k2 && tiefst - 0.2 < u + hw) {
             // low eaves: the sill goes down to knee height, a window of one metre at least – or none
@@ -511,7 +579,7 @@ export const WANDPLAN = (() => {
           }
           for (const m of Y) {
             const eng = X.indexOf(m) === bad && k < 2,
-              bb = eng ? 0.62 : b;
+              bb = eng ? 0.62 : (breit && breit.get(m)) || b;
             let y0 = eng ? oben - min(0.85, hw) : u;
             const g = max(w.boden(m - bb / 2), w.boden(m + bb / 2)) + 0.22;
             if (y0 < g) y0 = g;

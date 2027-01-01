@@ -1,15 +1,40 @@
 {
  "auge": {
-  "datei": "auge-c656edb2.onnx",
+  "datei": "auge-ba882734.onnx",
   "mb": 6.15,
   "kante": 224
  },
  "worte": {
-  "datei": "worte-bb099418.bin",
-  "mb": 0.24
+  "datei": "worte-889512a8.bin",
+  "mb": 0.51
  },
  "schere": {
   "datei": "schere-f0f4909a.onnx",
   "mb": 3.33
+ },
+ "tiefe": {
+  "datei": "tiefe-ce718644.bin",
+  "mb": 19.93,
+  "gz": true
+ },
+ "umriss": {
+  "datei": "umriss-1cbd31f5.bin",
+  "mb": 5.35,
+  "gz": true,
+  "kante": 512
+ },
+ "hand": {
+  "datei": "hand-0b6b0687.bin",
+  "mb": 3.43,
+  "gz": true
+ },
+ "still": {
+  "datei": "ort-still-3a7b7812.wasm",
+  "mb": 10.59,
+  "js": "ort-still-fb90b300.js"
+ },
+ "ganz": {
+  "datei": "ganz-45ddda83.bin",
+  "mb": 0.23
  }
 }

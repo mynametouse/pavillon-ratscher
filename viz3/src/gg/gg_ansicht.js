@@ -494,7 +494,10 @@ export const GGANSICHT = (() => {
     return {
       c,
       wahl: (D, r) => GGAR.besteRichtung(D, r, hindernisse(sel)),
-      seite: Z => GGAR.freieSeite(Z, hindernisse(null, true)),
+      seite: (Z, was) =>
+        GGAR.freieSeite(Z, hindernisse(null, true), {
+          punkte: Array.isArray(was) ? was.map(p => [p[0], p[1], boden(p[0], p[1]) + 0.9]) : null,
+        }),
       platz: (x, y, zu) => GGAR.freierPlatz(x, y, frei, { zu }),
       // (selbst: he walked there himself – only out of the leaves)
       gut: (x, y, yaw, selbst) => {
@@ -559,7 +562,7 @@ export const GGANSICHT = (() => {
   }
   // the change of view: v = 'plan' | 'vogel' | 'fuss'; o: { x, y: a place, yaw, fokus: { art, id } | { x, y, gr, h, front } | null,
   // ganz: the whole garden (plan, Vogelblick), sofort: a cut, neben: a window beside which the place is to be seen,
-  // frei: from a side with nothing in the way }. → true when the view is (or is on its way to) v
+  // frei: from a side with nothing in the way of the place, or of [[x, y] …] there }. → true when the view is (or is on its way to) v
   function geh(v, o = {}) {
     const mode = MODE[v];
     if (!mode) return false;

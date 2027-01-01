@@ -2,8 +2,9 @@
 // The engine draws its ways as if the plot were level. On a slope each of them gets what it takes to walk it: steps where it climbs, a level bed where it runs across, low walls
 // where it leaves a place that stands high (grund/formen/formen_weg.js, formen_stufen.js). The level places come first, their walls open where a way goes through.
 //   ENTWSTUFEN.boden(eben, site, things?)   → (x, y) → the ground as it will be, with all level places and steps; .treppe(x, y): a stair is cut in here      eben: idee.eben
-//   ENTWSTUFEN.lege(items, eben, site, land?)  → [{ typ: 'boden-stufen', … }] one for each way that needs it, in the order of the ways       eben: the level places (entw_hang.js),
-//        land: the ground without them, where somebody knows it better than the site (grund/formen/formen_plan.js: one way of a garden that stands there)
+//   ENTWSTUFEN.lege(items, eben, site, land?, gel?, wand?)  → [{ typ: 'boden-stufen', … }] one for each way that needs it, in the order of the ways       eben: the level places (entw_hang.js),
+//        land: the ground without them, where somebody knows it better than the site (grund/formen/formen_plan.js: one way of a garden that stands there); gel: the kind of its handrail;
+//        wand: what its low walls are made of where it goes through none of a level place (ENTVORLAGEN mauer)
 import { GBFORM } from '../../gbau/gb_form.js';
 import { FORMENREIN } from '../formen/formen_rein.js';
 import { FORMENWEG } from '../formen/formen_weg.js';
@@ -31,14 +32,14 @@ export const ENTWSTUFEN = (() => {
     st: 'boden',
   });
   // gel: with a handrail of this ('stahl' | 'holz')
-  function lege(items, eben, site, land = ENTWLAGE.hoehe(site), gel = 'aus') {
+  function lege(items, eben, site, land = ENTWLAGE.hoehe(site), gel = 'aus', wand = '', merke = FORMENREIN.merke()) {
     const W = site.boden ? items.filter(it => it.typ === 'weg-frei' && it.o && it.o.f) : [];
     if (!W.length) return [];
     const bleibt = site.buildings.map(b => b.foot),
       wege = FORMENREIN.linien(W),
       // the chain of all works, and the number of each step thing in it
       kette = S => {
-        const K = FORMENREIN.aus([...eben, ...S].map((it, i) => ({ ...it, id: i + 1 })), land, { bleibt, wege }); // prettier-ignore
+        const K = FORMENREIN.aus([...eben, ...S].map((it, i) => ({ ...it, id: i + 1 })), land, { bleibt, wege, merke }); // prettier-ignore
         return { K, nr: i => K.werke.findIndex(w => w.id === eben.length + i + 1) };
       },
       E = kette([]).K,
@@ -79,7 +80,7 @@ export const ENTWSTUFEN = (() => {
       if (!K.mauern(nr(i)).some(m => m.hoch > WAND)) s.o.rand = 'boeschung';
       s.o.gel = gel;
       const w = von.get(s),
-        m = mauer(w);
+        m = mauer(w) || wand;
       if (m) Object.assign(s.o, { mauer: m, art: (MIT[m] || (() => ''))(w.o.belag) || 'stein' });
     });
     return S;

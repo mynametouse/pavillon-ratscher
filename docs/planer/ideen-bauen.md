@@ -1,0 +1,146 @@
+# „Gebaut“: aus einem Ding auf einem Foto wird ein Modell aus echten Teilen
+
+Falko am 1.1.2027: „der planer [muss] selbst lernen alles exakt in 3d zu bauen“, mit sinnvollen Rückseiten, „auch für ungewöhliche“, und „es muss schnell gehen aber extrem qualitativ“.
+Anders als „Räumlich“ (`ideen.md`: ein Körper, der das Foto trägt) besteht ein gebautes Ding aus Latten, Pfosten, Scheiben und Polstern mit eigenen Oberflächen. Vom Foto ist nichts darin,
+deshalb reist es in Link und Datei mit und steht auf jedem Gerät so da.
+
+| Wer sagt, was es ist                                     | Wann                                                                    | Was die Person tut |
+| -------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------ |
+| das **Musterbuch** des Planers                           | gleich nach dem Antippen, bei jedem, ohne KI und ohne Netz nach draußen | nichts             |
+| eine **KI, die jemand schon hat** (`ideen-eigene-ki.md`) | für Ungewöhnliches, oder wenn es noch genauer sein soll                 | kopieren, einfügen |
+| ein Dienst (`IDBAU.S.wer`)                               | nur, wenn die Person es entschieden hat                                 | zustimmen          |
+
+Alle drei liefern dasselbe: eine **Bauanleitung** (JSON). Was dann geschieht, ist für alle gleich.
+
+## Der Weg im Fenster
+
+1. Antippen, das Ding wird ausgeschnitten (`id_ding.js`).
+2. `IDBAU.muster({ c, M })` fragt das Auge, welchem Satz im Musterbuch der Ausschnitt am nächsten ist (`nah`), und gibt Umriss, Farben und die nächsten neun Muster an das Programm neben der Seite
+   (`lazy/bauen.js`, `op: 'waehle'`). Das legt jedes über den Umriss, dreht, kippt, streckt es, probiert die Einzelheiten der besten drei und gibt das beste gebaut zurück, in den Farben des Bildes.
+3. `K.sicher` ist 2 (sicher), 1 (vielleicht) oder 0. Bei 2 steht das gebaute Ding sofort da. Bei 1 nur, wenn man durch das Ding hindurchsieht (`K.luftig > 0.25`), denn dann wäre der
+   Körper aus dem Foto zerfranst. Sonst bleibt „Räumlich“, und „Gebaut“ steht als Form daneben. Bei 0 gibt es kein „Gebaut“.
+4. Wer eine Form wählt, behält sie. Das Gewächshaus aus alten Fenstern zeichnet der Planer selbst und hat Vorrang.
+5. Ein paar Sekunden später kommt aus der Tiefe ein besserer Ausschnitt, und es wird noch einmal gesucht. **Was schon dasteht, bleibt dieses Ding** und wird nur in Maßen und Farben genauer. Etwas anderes
+   tritt nur an seine Stelle, wenn es von derselben Art ist und denselben Umriss deutlich besser deckt (`BAUWAHL.waehle`, `vorher`). Was jemand in der Hand hat oder hingestellt hat (`S.genommen`),
+   ändert sich gar nicht mehr von selbst: Man bekommt, was man sieht.
+
+**Lieber nichts als das Falsche:** Für alles, wovon es kein Muster gibt (Bäume, Figuren, Fahrräder, Mauern …), hat das Auge eigene Sätze (`KEINS` in `packen.mjs`). Ist einer davon näher, wird nicht gebaut.
+
+## Die Bauanleitung (Format, Version 1)
+
+Meter. Der Nullpunkt liegt auf dem Boden unter der Mitte. **x nach rechts, y nach oben, z auf den zu, der davor steht.** Gelesen wird nachsichtig (`BAUPLAN.lies`): Worte drumherum, ein Komma zu viel,
+„0,5 m“, abgebrochene Antworten. Grenzen: 400 Teile, 2.600 Stücke, 30 m.
+
+```json
+{
+  "v": 1,
+  "name": "Gartenbank",
+  "kind": "bank",
+  "size": [1.3, 0.85, 0.6],
+  "view": { "turn": 0, "tilt": 8 },
+  "guess": "Hinten wie vorn, die Lehne ist durchbrochen.",
+  "mats": { "weiss": { "kind": "paint", "color": "#e6e2ea", "worn": 0.3 } },
+  "groups": { "bein": [{ "is": "bar", "from": [0, 0, 0], "to": [0, 0.42, 0], "thick": 0.05, "mat": "weiss" }] },
+  "parts": [
+    {
+      "is": "box",
+      "at": [0, 0.43, -0.16],
+      "size": [1.16, 0.03, 0.09],
+      "mat": "weiss",
+      "repeat": { "n": 4, "step": [0, 0, 0.11] }
+    },
+    { "is": "group", "use": "bein", "at": [0.55, 0, 0.22], "mirror": "xz" }
+  ]
+}
+```
+
+- `view`: von wo das Foto es zeigt, `turn` Grad nach rechts von vorn, `tilt` Grad über der Waagerechten. `kind`: ein Begriff aus `id_worte.js`. `guess`: was angenommen wurde.
+- `mats`: `kind` ist wood, paint, metal, rust, stone, concrete, brick, clay, glass, cloth, wicker, plastic, soil, gravel, water, leaves, straw, felt (Dachpappe), glow (leuchtet selbst).
+  Dazu `color`, `color2`, `worn`, `gloss`, `clear` (0 … 1), `joint` [breit, hoch] in Metern und `pattern`: boards (aufrecht), planks (liegend), tiles, shingles, corrugated, stripes, checks, bands (Farbringe um
+  Gedrehtes).
+- Jedes Teil: `mat`, dazu nach Wunsch `repeat` { n, step } oder { n, around, axis, angle } (auch zwei davon), `mirror` "x", "z", "xz", `seen: false` (das Foto zeigt es nicht), `rot`.
+- Der Planer selbst schreibt hinein, was er am Foto gemessen hat: `fit` [breiter, 1, tiefer] und `bend` [Höhe, neue Höhe] (was in der einen Höhe war, etwa die Sitzfläche, kommt in die andere; Fuß und Spitze bleiben).
+
+| `is`  | wofür                                                 | Felder                                                                                                           |
+| ----- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| box   | Bretter, Platten, Wände, Kissen                       | `at`, `size`, `rot`, `round` (Kissen: groß)                                                                      |
+| bar   | Pfosten, Beine, Balken, Sprossen, Seile               | `from`, `to`, `thick` (eine Zahl oder zwei), `round`, `end` (verjüngt)                                           |
+| tube  | Gebogenes: Armlehnen, Bögen, Griffe, Ranken aus Eisen | `path`, `thick`, `closed`, `round: false` (Flacheisen)                                                           |
+| chain | Ketten                                                | `path`, `thick`, `link`                                                                                          |
+| lathe | Gedrehtes: Töpfe, Schalen, Säulen                     | `at`, `profile` [[Radius, Höhe] …] außen hinauf, über den Rand, innen hinunter, `sides` (6: sechseckig)          |
+| plate | Bretter mit Umriss: Giebel, Zierteile, Räder          | `plane` front, side, top, `at`, `thick`, `outline`, `holes`, `smooth`                                            |
+| panel | Dachflächen, Scheiben, Segel                          | `corners` 3 oder 4, `thick`, `sag`                                                                               |
+| loft  | Gewachsenes und Geformtes                             | `rings` [[x, y, z, breit, tief, eckig 0…1, Grad] …], `axis`                                                      |
+| ball  | Kugeln, Steine                                        | `at`, `size`                                                                                                     |
+| plant | was darin oder daran wächst                           | `kind` succulent, herb, grass, shrub, vine, flower, `at`, `size`, `color`, `bloom`, `leaf` (Länge eines Blattes) |
+| group | mehrmals dasselbe                                     | `use`, `at`, `rot`, `scale`                                                                                      |
+
+**Fallen beim Schreiben:** `rot` dreht erst um x, dann y, dann z. Bei `repeat.angle` unter 360 steht das letzte Stück am Ende des Bogens. Ein lathe mit `sides: 4` steht mit der flachen Seite nach vorn, sein
+Radius reicht bis zur Ecke. Eine Gruppe, die eine andere benutzt, steht hinter ihr. `vine` hat nur nach vorn Blätter. Nicht sagen lassen sich fallendes Wasser, Schrift und Ausschnitte aus Gewachsenem.
+
+**Zwei Dicken eines Bretts:** `thick: [a, b]` heißt a waagerecht quer zum Brett, b in der anderen Richtung. Wer eine Strebe in einer Tür, ein Giebelbrett oder ein Rankgitter aufschreibt, denkt wie bei einem
+Pfosten („so breit sieht es aus, so tief geht es“); dann stand es hochkant und stach als dünne Linie heraus (4 von 19 Anleitungen nach echten Fotos, dazu sieben unserer eigenen Muster). `breitseite` in
+`bau_plan.js` dreht es beim Lesen: ein schräges Brett in einer senkrechten Ebene zeigt seine breite Seite, außer wenn seinesgleichen dicht daneben liegt (Dach, Lehne) oder es so breit ist wie eine Rampe.
+
+## Das Musterbuch
+
+74 Muster (1.1.2027): Bänke, Stühle, Liegen, Tische, Gartenhäuser, Pavillons, Pergolen, Bögen, Tore, Zäune, Schaukeln, Strandkorb, Schäferwagen, Töpfe, Brunnen, Sonnenschirme, Grill, Kamin, Hängematte,
+Trampolin, Brücke, Spielhaus, Bienenstock und mehr (die ganze Liste: `NAMEN` in `packen.mjs`).
+Geschrieben stehen sie in `viz3/extra/planer-ideen/werkstatt/muster/*.mjs` und `viz3/extra/planer-ideen/plaene/muster/*.json`, gepackt in `viz3/planer/blick/muster.json`. Ein Muster ist eine Bauanleitung und sagt dazu:
+
+| Feld                                         | heißt                                                                                                                                                                                                                                                       |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kinds` { Begriff: 0…1 }                     | was es sein kann, und wie typisch es dafür ist                                                                                                                                                                                                              |
+| `looks`                                      | englische Sätze, mit denen man ein Bild davon beschriebe (`a\|b`)                                                                                                                                                                                           |
+| `like`                                       | Muster, deren Sätze hier auch gelten: `"haus-giebel"` oder `{ "haus-giebel": 0.6 }` (um so viel weiter weg). Das Auge erkennt ein Gartenhaus; ob das Dach ein Giebel oder ein Pult ist, sagt der Umriss. Solche Familien stehen in `FAMILIE` (`packen.mjs`) |
+| `vary` { Schlüssel: [üblich, …] }            | die Spielarten; Teile mit `"if": "door=double"` (auch `a\|b`, `!=`, Liste) gehören nur dazu, `"n": "slats"` zählt eine Reihe neu aus                                                                                                                        |
+| `knots` { y: [Höhe, mindestens, höchstens] } | eine Höhe, die nachgibt: Sitz, Traufe                                                                                                                                                                                                                       |
+| `turns`                                      | nach wie viel Grad es wieder gleich aussieht: 180, 90, 1 (rund). Bis 90 bleibt es so tief wie breit                                                                                                                                                         |
+| `give` [breit, tief]                         | wie verschieden solche Dinge sind: ein Stuhl kaum (.1), ein Hochbeet sehr (.4)                                                                                                                                                                              |
+
+Eine Einzelheit, die den Umriss ganz verändert (ein Ampelschirm, ein Spielhaus auf Stelzen), wird in `EIGEN` zu einem eigenen Muster.
+
+**Ein neues Muster:** Anleitung schreiben, mit `werkstatt/bau/zeige.py` ansehen, Name (`NAMEN`), Sätze (`LOOKS`) und `GIVE` in `packen.mjs` eintragen, dann:
+
+```bash
+node viz3/extra/planer-ideen/werkstatt/muster/packen.mjs                                  # → viz3/planer/blick/muster.json
+node viz3/extra/planer-ideen/werkstatt/muster/packen.mjs /tmp/looks.json --looks
+python viz3/extra/planer-ideen/werkstatt/muster/worte.py viz3/planer/blick /tmp/looks.json   # die Sätze zu den Worten des Auges (braucht das Textmodell, siehe Kopf der Datei)
+node --no-warnings --test viz3/test/unit/planer_muster.test.mjs                           # jede Spielart gebaut, Name auch englisch, Sätze da
+```
+
+**Was die Suche gelernt hat:** Die Aufgabe hat viele falsche Mulden. Erst weit suchen (alle 10 Grad, vier Höhen, drei Arten zu strecken), dann verfeinern. Auf 80 Bildern mit bekanntem Blick ist sie im Mittel 1 Grad
+daneben, vorher oft ganz falsch. Die Deckung allein sagt zu wenig (eine Bank deckt fast jeden Klotz): Gezählt werden auch Farbflächen und Kanten. Wer mehr Spielarten hat, passt schon deshalb besser, darum kostet jede
+unübliche Einzelheit ein wenig.
+
+## Einpassen in das Foto (`bau_passt.js`)
+
+- `passe` dreht und rückt eine Anleitung von einer KI, bis sie den Umriss deckt; `farben` nimmt den Farbton vom Bild, aber nie die Helligkeit des Tages. Breite und Tiefe bleiben, wie die Anleitung sie sagt
+  (`frei: false`), und unter vier Fünfteln Deckung bleibt alles, wie es dort steht (gemessen: `ideen-eigene-ki.md`, „Was das Foto am Plan noch ändern darf“). Gestreckt werden nur Muster aus dem Buch.
+- `gilt`: Die KI hat das ganze Bild gesehen, der Umriss ist manchmal nur ein Teil (die Bank einer Hollywoodschaukel). Je weiter die Kamera vom Blick der KI weg müsste, desto besser muss es sich decken, sonst bleibt
+  die Anleitung, wie sie ist.
+- `toene` ist dasselbe für das Musterbuch. Dort hat niemand etwas beurteilt, also sagt allein das Bild die Farbe. Weißes, grünes, blaues Holz gilt als gestrichen. Was dabei schiefging und jetzt geregelt ist:
+  - Ein Busch vor der Hütte malt sie nicht grün: Gelbgrünes, das von Punkt zu Punkt unruhig ist, sind Blätter und zählen nicht mit.
+  - In praller Sonne ist ein Foto ausgebrannt. Überbelichtete Punkte zählen nicht, wo daneben Farbe ist, und zu Helles wird im Ganzen dunkler, nicht je Kanal (sonst wird Türkis weiß).
+  - Teile, die im Muster fast eine Farbe haben, bekommen eine gemeinsame, wenn das Bild nicht klar zwei zeigt (Sitz in der Sonne, Beine im Schatten).
+- **Kissen:** nur, wo das Bild eine andere Farbe zeigt als daneben (`anders`) und eine ruhige Fläche (`unruhig`). Zwischen den Latten einer Bank schaut man hindurch.
+
+## Dateien
+
+| Datei in `viz3/src/grund/ideen/`               | Was darin steht                                                           |
+| ---------------------------------------------- | ------------------------------------------------------------------------- |
+| `bau_plan.js`                                  | die Anleitung lesen, richtigstellen, kürzen                               |
+| `bau_form.js`                                  | aus den Teilen werden Körper, bis zu einer gewünschten Zahl von Dreiecken |
+| `bau_bild.js`, `bau_stoff.js`                  | die Oberflächen: gezeichnet oder aus freien Fotos (`planer/blick/stoff/`) |
+| `bau_passt.js`, `bau_wahl.js`, `bau_muster.js` | einpassen, das richtige Muster finden, das Musterbuch                     |
+| `bau_buehne.js`, `id_bau.js`                   | die Vorschau, die sich dreht, mit dem Foto darüber; der Weg im Fenster    |
+| `bau_mit.js`, `id_preis.js`                    | Anleitungen reisen mit dem Garten; was so etwas kostet, geschätzt         |
+| `viz3/src/grund/lazy/bauen.js`                 | das Programm neben der Seite, geladen mit dem ersten Ding                 |
+
+Tests: `planer_bau`, `planer_muster` (Node), `planer_ideen:bau`, `planer_ideen:muster` (Browser).
+
+## Fehlt
+
+- Muster für: Gasgrill und Smoker, Windlicht und Sturmlaterne, Schaukelbank ohne Gestell, Stammbank, sechseckiger Picknicktisch, Balkongeländer, Vogeltränke zum Hinlegen.
+- Dinge, die aus zweien bestehen (ein Tisch mit seinen Stühlen), sucht das Musterbuch als eines.
+- Pflanzen am Ding (eine berankte Pergola) werden nicht erkannt, nur das Gerüst.

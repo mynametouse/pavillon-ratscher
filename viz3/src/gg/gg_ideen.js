@@ -4,7 +4,7 @@
 // the shelf „Ideen“ of the library (GG, the frame of the garden mode) with the wish in words. Nothing runs before somebody opens the
 // shelf or asks for an idea: no request, no geometry, no work per frame – only the registration at the frame's queue.
 import { KERN } from '../core/kern.js';
-import { FORTSCHRITT } from '../core/haeppchen.js';
+import { FORTSCHRITT, HAEPPCHEN } from '../core/haeppchen.js';
 import { MELDUNG } from '../core/meldung.js';
 import { COL, BUILD, DOORS } from '../core/geo.js';
 import { markDirty } from '../core/assets.js';
@@ -961,6 +961,7 @@ export const GGIDEEN = (() => {
       GP3D.vorrat(GPLAN.data.db.byId.get(q.id));
       await luft('pflanzen')(i / P.length);
     }
+    await window.BILDER?.ruhig(1500); // (planer: the photos of what it is made of were sent for meanwhile)
   }
   // … and then put up a few things a picture, from the house outwards
   // (blende, v25-erleben: all that behind the picture of the garden as it was, which dissolves when the new one stands – the options of render/blende.js bald)
@@ -972,7 +973,8 @@ export const GGIDEEN = (() => {
     });
   const WELLEN = { immer: false, n: 0 }; // v26-fluss (immer: for the tests' pictures)
   let zuvor = Promise.resolve();
-  const zeigeLangsam = (...a) => (zuvor = zuvor.catch(() => 0).then(() => einen(...a)));
+  // (while it is made, a view that stands still leaves the time to it: core/haeppchen.js)
+  const zeigeLangsam = (...a) => HAEPPCHEN.arbeit((zuvor = zuvor.catch(() => 0).then(() => einen(...a))));
   // v26-haerte: a garden is on its way – „Rückgängig“ now stops it (it took back what was done before, and the garden came all the same).
   // → { halt: was it stopped?, ende(): the watch is over }
   function kommt(name, dann) {
@@ -1231,8 +1233,8 @@ export const GGIDEEN = (() => {
   function eintraege() {
     // V56: one library, drawn round what stands there – or, with „Bestand darf sich ändern“, round where it will stand (V65)
     const still = window.GG && GG.bibliothek.still; // natur-ordnung: drawn once the library is touched, not while the garden mode starts or a search goes over all shelves
-    if (!still && window.ENTEIN) window.ENTEIN.vor();
-    const out = window.ENTEIN ? window.ENTEIN.karten() : [];
+    if (!still && window.ENTEIN) window.ENTEIN.vor(true);
+    const out = window.ENTEIN ? window.ENTEIN.karten(true) : [];
     out.push(pavillon());
     return out;
   }

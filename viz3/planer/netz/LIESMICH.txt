@@ -1,11 +1,13 @@
-schreber.json, schreber.bin: ein kleines Netz, das auf einem Luftbild sieht, wo ein Schrebergarten aufhört und der nächste anfängt
-a small net that sees on an aerial photo where one allotment ends and the next begins (docs/planer/schreber.md)
+schreber.json, schreber.bin: ein kleines Netz, das auf einem Luftbild sieht, wo ein Schrebergarten aufhört, wo seine Laube steht und welcher Garten der angeklickte ist
+a small net that sees on an aerial photo where one allotment ends, where its hut stands and which garden was clicked (docs/planer/schreber.md, tools/planer/schreber/)
 
-Gemacht für diesen Planer. Gelernt an Gärten, die Menschen in OpenStreetMap eingezeichnet haben, auf den offenen Luftbildern der Länder.
-Made for this planner. Taught with plots that people have drawn into OpenStreetMap, on the open aerial photos of the German states.
+Gemacht für diesen Planer. Gelernt an Gärten und Lauben, die Menschen in OpenStreetMap eingezeichnet haben, und an Gärten, die im Kataster einzeln stehen, auf den offenen Luftbildern der Länder.
+Made for this planner. Taught with plots and huts that people have drawn into OpenStreetMap, and with gardens that are parcels of their own in the land register, on the open aerial photos of the German states.
 
-  Gärten / plots     © OpenStreetMap-Mitwirkende / contributors, ODbL 1.0, https://www.openstreetmap.org/copyright
-  Luftbilder / photos  Berlin, Brandenburg, Niedersachsen, Sachsen, Mecklenburg-Vorpommern, Hessen, Baden-Württemberg, Bayern, Thüringen
-                     (die Quellen und Lizenzen nennt der Planer an jedem Bild / named by the planner beside every photo: viz3/src/grund/karte/luftbild.js)
+  Gärten, Lauben / plots, huts   © OpenStreetMap-Mitwirkende / contributors, ODbL 1.0, https://www.openstreetmap.org/copyright
+  Flurstücke / parcels           Baden-Württemberg, Berlin, Brandenburg, Mecklenburg-Vorpommern, Niedersachsen, Rheinland-Pfalz, Saarland, Sachsen, Thüringen
+  Luftbilder / photos            dieselben Länder und Bayern / the same states and Bavaria
+                                 (die Quellen und Lizenzen nennt der Planer an jedem Bild und an jeder Grenze / named by the planner beside every photo and every border:
+                                 viz3/src/grund/karte/luftbild.js, flurstuecke.js)
 
 Kein Foto und kein Umriss eines Gartens steckt in den Dateien. / No photo and no outline of a garden is part of the files.

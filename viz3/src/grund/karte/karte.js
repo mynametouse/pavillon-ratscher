@@ -44,7 +44,7 @@ export const KARTE = (() => {
 .gk-mass i{display:block;height:5px;margin-top:2px;border:2px solid #fff;border-top:0;filter:drop-shadow(0 0 1.5px #000)}
 .gk-quellen{pointer-events:auto;font-size:11px;line-height:1.35;padding:3px 8px;background:color-mix(in srgb,var(--gkp) 90%,transparent);border-top-left-radius:7px;max-width:min(70%,720px);text-align:right}
 .gk-quellen a{color:inherit}
-.gk-kurz{display:none;border:0;background:transparent;color:inherit;font:inherit;min-height:22px;padding:2px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.gk-kurz{display:none;border:0;background:transparent;color:inherit;font:inherit;min-height:26px;padding:4px 6px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .gk-hinweis{position:absolute;left:12px;right:292px;top:12px;width:fit-content;max-width:460px;margin-inline:auto;background:var(--gkp);border-left:4px solid #e2a21d;border-radius:8px;box-shadow:0 3px 14px #0005;padding:9px 13px;display:flex;gap:12px;align-items:center}
 .gk-hinweis[hidden]{display:none}
 @media (max-width:700px){.gk-hinweis{right:62px;top:56px;margin-inline:0;flex-wrap:wrap;gap:8px 12px}.gk-quellen{max-width:80%;font-size:10px;line-height:1.3;padding:2px 6px}.gk-kurz{display:inline-block}.gk-quellen.zu .gk-lang{display:none}}
@@ -158,10 +158,17 @@ export const KARTE = (() => {
         b.onload = b.onerror = null;
         if (!gut) b.src = '';
         laufend[lage]--;
+        // (another one has this ground in his picture as well)
+        if (!gut && a.sonst) {
+          merke(k.L, a.quelle, gut, true);
+          return lade(k, (k.A[i] = a.sonst), i);
+        }
         k.offen--;
         if (gut) k.bilder[i] = k.L.faerbe ? k.L.faerbe(b) : b;
         else k.schlecht = (k.schlecht || 0) + 1;
         if (!k.offen) {
+          // (the lowest one is white where its state ends: without all those above it the map shows instead)
+          if (k.schlecht && k.A[0].weiss) k.bilder[0] = null;
           k.da = k.bilder.some(Boolean);
           k.fehlt = !k.da;
           if (k.fehlt) k.wieder = W.performance.now() + 15000;
@@ -183,14 +190,15 @@ export const KARTE = (() => {
     // a source that fails again and again is said (once), a success takes it back
     const zustand = {}; // source → { schlecht: failures in a row, still: given up for now, wieder: until when, gut: it has answered once, uhr }
     const quelleVon = quelle => (zustand[quelle] = zustand[quelle] || { schlecht: 0, still: false, wieder: 0, gut: false, uhr: 0 }); // prettier-ignore
-    function merke(L, quelle, gut) {
+    // (leise: somebody else steps in, nobody has to hear of it)
+    function merke(L, quelle, gut, leise) {
       const q = quelleVon(quelle);
       if (gut) {
         if (q.still || !q.gut) sag('stoerung', { lage: L.id, quelle, gut: true });
         W.clearTimeout(q.uhr);
         Object.assign(q, { schlecht: 0, still: false, gut: true });
       } else if (++q.schlecht >= 3) {
-        if (!q.still) sag('stoerung', { lage: L.id, quelle, gut: false });
+        if (!q.still && !leise) sag('stoerung', { lage: L.id, quelle, gut: false });
         if (!q.still || W.performance.now() > q.wieder) q.wieder = W.performance.now() + 45000;
         q.still = true;
       }
@@ -221,12 +229,25 @@ export const KARTE = (() => {
       };
     }
     const vollDa = k => k && (k.leer || (k.da && !k.offen));
+    const RAND = [[-1, 0], [1, 0], [0, -1], [0, 1]]; // prettier-ignore
     function maleKachel(k, qx, qy, q, x0, y0, x1, y1) {
-      for (const b of k.bilder)
-        if (b) {
-          const n = b.naturalWidth || b.width;
-          g.drawImage(b, qx * n, qy * n, q * n, q * n, x0, y0, x1 - x0, y1 - y0);
-        }
+      const male = (b, dx, dy) => {
+        const n = b.naturalWidth || b.width,
+          s = (1.5 * (x1 - x0)) / (q * n);
+        g.drawImage(b, qx * n, qy * n, q * n, q * n, x0 + dx * s, y0 + dy * s, x1 - x0, y1 - y0);
+      };
+      const B = k.bilder.filter(Boolean);
+      if (B.length < 2) return B.forEach(b => male(b, 0, 0));
+      // (two states cut their photos at the border to the pixel, and the one between them belongs to nobody, a white line in the Rhine: below itself the upper one reaches a little further)
+      g.save();
+      g.beginPath();
+      g.rect(x0, y0, x1 - x0, y1 - y0);
+      g.clip();
+      B.forEach((b, i) => {
+        if (i) for (const [dx, dy] of RAND) male(b, dx, dy);
+        male(b, 0, 0);
+      });
+      g.restore();
     }
     function maleLage(L, t, holen) {
       const a0 = L.deckt(z, modus);
@@ -297,6 +318,18 @@ export const KARTE = (() => {
         }
       return true;
     }
+    // whose pictures of a layer are on the screen
+    function wessen(L) {
+      const tz = stufe(L, z),
+        R = bereich(tz, m, z),
+        S = new Set();
+      for (let y = R.y0; y <= R.y1; y++)
+        for (let x = R.x0; x <= R.x1; x++) {
+          const k = vorrat.get(schluessel(L, tz, ((x % R.n) + R.n) % R.n, y));
+          if (k && k.da) k.A.forEach((a, i) => k.bilder[i] && S.add(a.quelle));
+        }
+      return [...S];
+    }
     // the layers that can be seen: what lies under a complete one is left out
     function sichtbar() {
       const A = lagen.filter(L => L.deckt(z, modus) > 0);
@@ -340,8 +373,9 @@ export const KARTE = (() => {
       const holen = !flug && Math.abs(zZiel - z) < 0.35;
       let weiter = unterwegs;
       const sicht = sichtbar();
-      if (sicht.map(L => L.id).join() !== gezeigt) {
-        gezeigt = sicht.map(L => L.id).join();
+      const da = sicht.map(L => L.id + (L.id === 'luftbild' ? wessen(L) : '')).join();
+      if (da !== gezeigt) {
+        gezeigt = da;
         fuss();
       }
       if (sicht[0].id === 'grundkarte' && z < 11 && !deckend(sicht[0])) maleLaender();
@@ -652,8 +686,10 @@ export const KARTE = (() => {
       },
       { passive: false }
     );
+    kiste.addEventListener('blur', () => kiste.classList.remove('maus'));
     kiste.addEventListener('keydown', e => {
-      kiste.classList.remove('maus');
+      // (the ring is for whoever moves the map by keys, not for Esc, Entf or Strg+Z between two clicks)
+      if (/^(Arrow|Tab$|[-+=]$)/.test(e.key)) kiste.classList.remove('maus');
       if (e.target !== kiste || e.ctrlKey || e.metaKey || e.altKey) return;
       const P = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if (P) {
@@ -717,7 +753,7 @@ export const KARTE = (() => {
       massStrich.style.width = Math.round(lang / mpp) + 'px';
       const Q = [];
       const nimm = q => q && !Q.some(p => p.text === q.text) && Q.push(q);
-      for (const L of sichtbar().reverse()) L.quellen(ort()).forEach(nimm);
+      for (const L of sichtbar().reverse()) L.quellen(ort(), wessen(L)).forEach(nimm);
       for (const q of extra.values()) q.forEach(nimm);
       quellenLang.textContent = '';
       Q.forEach((q, i) => {

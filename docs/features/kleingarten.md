@@ -33,8 +33,17 @@ Gilt das Gesetz (`KLEINGARTEN.gilt(site.kleingarten)`), zeichnet der Motor ander
 - Beeren stehen am Rand statt einer Hecke, drei von fünf Beeten in der Sonne tragen Essbares oder Kräuter, und die Bäume sind Obstbäume, die klein bleiben (`ENTPFLANZ.fuerSchreber`).
 - Steht eine Laube, kommt kein Schuppen, keine Sauna und keine zweite Laube dazu. Ohne Laube ist es eine, unter 24 m².
 - Von mehreren Zeichnungen gewinnt die, die näher an ein Drittel kommt (`ENTPFLANZ.ertrag`).
+- **Ein Zaun geht ringsum, 1 m hoch, mit Gartentor am Weg der Anlage** (seit 1.1.2027, nur im Planer: `einfriedung` in `entwurf_pflanzung.js`), dahinter wachsen die Beeren. Hohe Hecken und Sichtschutzwände stellt der Motor dort nicht. Wo schon eine Hecke oder ein Zaun steht, eingezeichnet oder vom Luftbild, kommt keiner dazu.
 
-Gemessen an fünf erfundenen Gärten in allen Stilen: im Mittel 29 bis 37 % Obst und Gemüse, vorher 1 bis 9 % (nur der Selbstversorger hatte 23 %). Gezählt sind Beete nach ihrer Fläche, Bäume und Beeren nach der Krone, wie es der Berater tut. Geprüft in `viz3/test/unit/entwurf_schreber.test.mjs`.
+**Die Höhe ist „üblich“, keine Zusage.** Jede Anlage hat ihre Gartenordnung, und so steht es auch im Text des Entwurfs. Drei Beispiele, gelesen am 1.1.2027:
+
+| Wo | Was gilt | Quelle |
+|---|---|---|
+| Berlin, landeseigene Dauerkleingärten | Zäune in einfacher Ausführung bis 1,25 m | [Verwaltungsvorschrift, § 11 Abs. 7](https://www.berlin.de/sen/uvk/_assets/natur-gruen/service/rechtsvorschriften/stadtgruen/vwv_dauerkleingaerten_landeseigene.pdf) |
+| Hannover | Zäune innen und Hecken an den Wegen bis 1,20 m; Trennwände bis 2 m auf einem Drittel der Länge | [Gartenordnung vom 15.8.2024, Ziffer 3.2 und 3.3](https://hannover.de/content/download/230159/file/Gartenordnung%20vom%2015.08.2024.pdf) |
+| Frankfurt am Main | an den Wegen höchstens 80 cm | [Kleingartenordnung, Abschnitt 8](https://frankfurt.de/-/media/frankfurtde/service-und-rathaus/verwaltung/aemter-und-institutionen/gruenflaechenamt/pdf/kleingartenordnung.pdf) |
+
+Gemessen an fünf erfundenen Gärten in allen Stilen: im Mittel 29 bis 37 % Obst und Gemüse, vorher 1 bis 9 % (nur der Selbstversorger hatte 23 %). Gezählt sind Beete nach ihrer Fläche, Bäume und Beeren nach der Krone, wie es der Berater tut. Geprüft in `viz3/test/unit/entwurf_schreber.test.mjs`; Zaun, Tor und freie Wege im Planer in `viz3/test/unit/planer_schrebergaerten.test.mjs`.
 
 Zum Ausprobieren ohne eigenen Garten: das Beispiel „Schrebergarten mit Laube“ auf der Startseite (`tools/planer/beispiele.mjs`).
 

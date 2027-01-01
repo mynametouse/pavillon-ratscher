@@ -252,6 +252,11 @@ export const GGPAPIERPLAN = (() => {
     if (w.typ === 'zaun') return z('#8a8e83', 0.16) + z('#8a8e83', 0.9, ' stroke-dasharray=".14 1.86"');
     return z(w.typ === 'hecke' ? '#9aa88a' : '#8a8e83', b) + z(w.typ === 'hecke' ? '#dfe5d5' : '#d9dbd4', b - 0.3);
   }
+  // … and the gate in it: the line laid open from post to post, the leaf, the arc it swings along. g.zug: for each leaf its hinge, its end, the arc
+  function tor(g, S, B) {
+    const strich = (P, c, b) => `<path d="${zug(P, S)}" fill="none" stroke="${c}" stroke-width="${b}"/>`;
+    return `<g class="tor">${strich([g.p, g.q], '#fdfdfb', f((g.b * 1000) / B.m + 0.5))}${g.zug.map(([a, b, ...bogen]) => strich([b, ...bogen], '#8a8e83', 0.12) + strich([a, b], LEISE, 0.3)).join('')}${[g.p, g.q].map(p => `<circle cx="${f(S.X(p[0]))}" cy="${f(S.Y(p[1]))}" r=".38" fill="${LEISE}"/>`).join('')}</g>`; // prettier-ignore
+  }
   // K: the box of the property (the grid is the same on all sheets), o: { raster }
   function werk(D, Z, B, o = {}) {
     const S = lage(B),
@@ -265,6 +270,7 @@ export const GGPAPIERPLAN = (() => {
     if (D.grenze.length > 2) h += `<path d="${pfad(D.grenze, S)}" fill="#fdfdfb"/>`;
     for (const w of D.alt.wege) if (sicht(w.L, B)) for (const [c, b] of [['#c3c7bb', (w.b * 1000) / B.m], ['url(#gp-alt)', (w.b * 1000) / B.m - 0.32]]) h += `<path d="${zug(w.L, S)}" fill="none" stroke="${c}" stroke-width="${f(max(0.2, b))}" stroke-linejoin="round"/>`; // prettier-ignore
     for (const w of D.alt.linien || []) if (sicht(w.L, B)) h += linie(w, S, B); // prettier-ignore
+    for (const g of D.alt.tore || []) if (sicht([g.p, g.q, ...g.zug.flat()], B)) h += tor(g, S, B);
     for (const w of D.alt.flaechen) if (sicht(w.P, B)) h += `<path d="${pfad(w.P, S)}" fill="url(#gp-alt)" stroke="#c3c7bb" stroke-width=".16" stroke-linejoin="round"/>`; // prettier-ignore
     // what is planned, the ground first, what stands on it last
     const L = D.dinge.map(d => ({ d, art: R.art(d) })).filter(q => sicht(q.d.P, B));
@@ -448,6 +454,12 @@ export const GGPAPIERPLAN = (() => {
     zurGrenze,
     nummern,
     lage,
+    // (the plan for staking out draws with the same pen: gg_papier_absteck.js)
+    kopf,
+    pfad,
+    zug,
+    knopf,
+    text,
     esc,
     abs,
     ceil,

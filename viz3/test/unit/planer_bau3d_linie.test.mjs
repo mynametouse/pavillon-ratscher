@@ -73,6 +73,15 @@ test('the words of maps and of people find their kind; an unknown one is said to
   assert.equal(L.sorte({ typ: 'hecke', linie: S }).geschaetzt, true);
   assert.equal(L.sorte({ typ: 'zaun', art: 'draht', linie: S }).geschaetzt, false);
 });
+test('a fence of wood is one of pales, a high one of boards; rails stand only where somebody says so', () => {
+  const w = (art, hoehe) => L.sorte({ typ: 'zaun', art, linie: S, ...(hoehe && { hoehe }) }).art;
+  assert.equal(w('holz'), 'latten');
+  assert.equal(w('wood', 1.2), 'latten');
+  assert.equal(w('holz', 1.6), 'bretter');
+  assert.equal(w('Koppelzaun aus Holz'), 'koppel');
+  assert.equal(w('split_rail', 1.6), 'koppel');
+  assert.equal(w('railing'), 'metall');
+});
 test('every kind is a sound bag that stands on the ground, along its line, as high as it says', () => {
   for (const d of ALLE) {
     const name = `${d.typ} ${d.art}`,
@@ -294,6 +303,10 @@ test('openings: the pieces that are left, from ways, named places, brooks, house
   // a place the program names – not one far from the line
   assert.deepEqual(enden(zaun, mit([], { oeffnungen: [[5, 0.4, 1]] })), [[0, 4.5], [5.5, 20]]); // prettier-ignore
   assert.deepEqual(enden(zaun, mit([], { oeffnungen: [[5, 3, 1]] })), [[0, 20]]);
+  // beyond the end of a line: only what reaches into the opening is cut off (it lost half of the width before, wherever the place was)
+  assert.deepEqual(enden(zaun, mit([], { oeffnungen: [[20.8, 0.3, 1.2]] })), [[0, 20]]); // prettier-ignore
+  assert.deepEqual(enden(zaun, mit([], { oeffnungen: [[20.2, 0.3, 1.2]] })), [[0, 19.6]]); // prettier-ignore
+  assert.deepEqual(enden(zaun, mit([], { oeffnungen: [[-0.1, 0.3, 1.2]] })), [[0.5, 20]]); // prettier-ignore
   // its own gate; nothing smaller than a post is left over
   assert.deepEqual(enden({ ...zaun, tor: 0.6 }, mit([])), [[1.1, 20]]);
   // no hedge grows in the brook, a fence goes over it

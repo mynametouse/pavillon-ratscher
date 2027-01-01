@@ -31,6 +31,20 @@ export const FUNKTIONEN = (() => {
       weg: ['[data-akt="gartenplan"]'],
       tor: ['GGPAPIER.drucke'],
     },
+    {
+      id: 'abstecken',
+      name: 'Pflöcke am Handy abhaken',
+      was: 'Auf dem Blatt „Abstecken“ steht ein Code: Das Handy zeigt jeden Pflock mit seinen zwei Längen, zum Abhaken im Garten.',
+      seit: '2026-12-31',
+      stand: 'test',
+    },
+    {
+      id: 'claude',
+      name: 'Genau nachbauen mit Claude',
+      was: 'Ein Ding in einem Bild antippen, und der Planer baut genau dieses nach, auch von hinten: Claude schreibt im Hintergrund die Bauanleitung. Auf der Testseite braucht dafür niemand einen eigenen Schlüssel: höchstens 12 Dinge je Tester und Tag, 600 im Monat zusammen, geschätzt 10 Cent je Ding. Das Bild geht an Anthropic.',
+      seit: '2027-01-01',
+      stand: 'test',
+    },
   ];
   const da = id => LISTE.find(f => f.id === id);
   // how a function stands now: as switched, else as the list says

@@ -16,7 +16,7 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 > 20:35: „Ok Fokus bitte zunächst auf das Intro Video auch mit passender Stimme es soll wirklich ein überzeugendes produotvideo werden das Lust macht das Tool und seine Features zu benutzen, auch auf auf richtige Sounds“
 > 20:37: „… wirklich die mächtigkeit rüberzubringen aber auch spannende und ästhetische Szenen rüberbringen die Lust machen das Tool zu nutzen“
 
-Baut der Ratscher-Chat. **Der Film ist fertig** (1.1.2027, 00:32, 2:14 Minuten), alles dazu in `docs/planer/produktfilm.md` und im Skill `produktfilm`. Der Ladebildschirm zeigt erst das eigene Grundstück, dann kurze Szenen daraus (`docs/planer/tempo.md`). F16 ist damit abgelöst. „Film ansehen“ auf der Startseite ist gebaut und bleibt aus, bis Falko den Film freigibt.
+**Erledigt. Falko, 1.1.2027, 02:27: „ja bitte du hast alles freigabe und bitte mach schneller und besser!“** Film und Ladebildschirm sind seit 02:46 online, die letzte Fassung des Films seit 02:59 auf `filme-planer`. Alles dazu in `docs/planer/produktfilm.md` und im Skill `produktfilm`. Der Ladebildschirm zeigt erst das eigene Grundstück, dann kurze Szenen daraus (`docs/planer/tempo.md`). F16 ist damit abgelöst. „Film ansehen“ steht auf der Startseite des Planers und auf der ersten Seite der Gartenprobe.
 
 ## F17 · 31.12.2026, 19:30 · Woran du jetzt arbeitest
 
@@ -65,7 +65,7 @@ Meine Antwort an ihn (16:26), in dieser Reihenfolge. Was gebaut ist, steht dahin
 2. **Der Garten muss stimmen.** *Gebaut am 31.12.:* „Was steht an deiner Grenze?“, „Welches Dach hat das Haus?“, eine Frage nach der anderen (`docs/planer/baeume.md`).
 3. **Handy.** Auf einem echten iPhone hat noch niemand geprüft.
 4. **Etwas für draußen.** *Gebaut am 31.12.:* „In meinen Kalender“ (erinnert jeden Monat) und „Womit anfangen?“ bei „Plan & Listen“.
-5. **Für alle bedienbar.** *Gebaut am 31.12.:* Vergrößert auf 150 % bleibt der Arbeitsplatz. Offen: Tastatur und Vorlesen einmal ganz durchgehen.
+5. **Für alle bedienbar.** *Gebaut am 31.12.:* Vergrößert auf 150 % bleibt der Arbeitsplatz; kleine Schrift besser lesbar, alles mit Tastatur und Finger erreichbar (`docs/planer/pruefer.md`, „Für alle bedienbar“).
 
 Offen für ihn: eigener Name und Adresse, Startseite, Mailversand. Werkstatt- und Wohnungsplaner warten, bis der Gartenplaner den Test besteht. Fahrplan: 4. bis 10. Januar fünf Tester, ab 11. alle, Februar Name und Recht, 1. März offen.
 

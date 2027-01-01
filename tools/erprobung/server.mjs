@@ -2,6 +2,7 @@
 // One of the planner's two websites on this machine, with the very services that run on Cloudflare: node --no-warnings tools/erprobung/server.mjs <project of bauen.py> [port] [database file]
 // It answers as Cloudflare Pages does: /planer/garten.html leads to /planer/garten, unknown addresses get 404.html with 404, _redirects holds. From the environment: KONTEN a file for the
 // database of the accounts (two servers that share it are the test site and the public one) · SEITE=offen the public one · ZUGANG a folder instead of the branch erprobung-zugang
+// SPIEL a file with a building plan: „Genau nachbauen“ is open, and a played Claude answers with it, piece by piece (the real one is never asked from here)
 import http from 'node:http';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -17,12 +18,19 @@ const [, , projekt, port = '9471', datei] = process.argv,
     KONTEN: d1(process.env.KONTEN),
     SEITE: offen ? 'offen' : 'test',
     FASSUNG: 'hier',
+    ...(process.env.SPIEL ? { ANTHROPIC_API_KEY: 'sk-ant-gespielt', holen: spiel } : {}),
     ZUGANG: async n => { try { return JSON.parse(readFileSync(path.join(process.env.ZUGANG || '/nirgends', n + '.json'), 'utf8')); } catch (e) { return null; } },
   },
-  ART = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', woff2: 'font/woff2', wasm: 'application/wasm', mp3: 'audio/mpeg', ktx2: 'image/ktx2', txt: 'text/plain; charset=utf-8' },
+  ART = { html: 'text/html; charset=utf-8', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', woff2: 'font/woff2', wasm: 'application/wasm', mp3: 'audio/mpeg', ktx2: 'image/ktx2', txt: 'text/plain; charset=utf-8' },
   weiter = new Map(readFileSync(path.join(wurzel, '_redirects'), 'utf8').split('\n').filter(Boolean).map(z => z.split(/\s+/)).map(([v, n]) => [v, n])),
   dienst = JSON.parse(readFileSync(path.join(wurzel, '_routes.json'), 'utf8')).include;
 export const fehlt = new Set();
+async function spiel(adr, o) {
+  const d = JSON.parse(o.body), text = readFileSync(process.env.SPIEL, 'utf8'), takt = +process.env.TAKT || 4;
+  console.log(`spiel ${o.headers['x-api-key'] === 'sk-ant-gespielt'} ${d.model} ${d.messages.map(m => m.role).join()} ${o.body.length}`);
+  const L = [{ type: 'message_start', message: { usage: { input_tokens: 4200, output_tokens: 1 } } }, { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }, ...text.match(/[\s\S]{1,90}/g).map(t => ({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: t } })), { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 5200 } }, { type: 'message_stop' }];
+  return new Response(new ReadableStream({ async start(s) { for (const e of L) { s.enqueue(Buffer.from(`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`)); await new Promise(r => setTimeout(r, takt)); } s.close(); } }), { headers: { 'content-type': 'text/event-stream' } });
+}
 // a plain file, as Pages finds it → { s: status, k: headers, f: file }
 function datei_von(url) {
   if (weiter.has(url.pathname)) return { s: 302, k: { location: weiter.get(url.pathname) } };
@@ -58,6 +66,8 @@ http
       next = async () => (api ? weiche(request, env) : /^\/(impressum|datenschutz)$/.test(url.pathname) ? seite({ env, next: () => env.ASSETS.fetch(url) }) : env.ASSETS.fetch(url)),
       r = await tor({ request, env, next });
     a.writeHead(r.status, Object.fromEntries(r.headers));
-    a.end(Buffer.from(await r.arrayBuffer()));
+    // (as it comes: a building plan is shown while it is being written)
+    if (r.body) for await (const t of r.body) a.write(t);
+    a.end();
   })
   .listen(+port, () => console.log(`http://localhost:${port}/  (${wurzel})`));
