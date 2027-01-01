@@ -110,6 +110,11 @@ export const IDSAMMLUNG = (() => {
     if (S.B && S.B !== B) los(S.B);
     frisch();
   }
+  // (one of them: the concepts speak of pictures of whole gardens, „Breite Holzsessel“. id_ding.js knows what one alone is called)
+  function heisst(was) {
+    const e = was && was !== 'ding' && IDWORTE.von(was);
+    return !e ? '' : IDDING.einzeln ? IDDING.einzeln(was) : T(e.name);
+  }
   async function koerper(p, wer) {
     const d = p.d,
       c = p.bild.c,
@@ -130,14 +135,15 @@ export const IDSAMMLUNG = (() => {
         async M => {
           D = await IDFINDEN.wie(c, p.b || {}, M, k, IDAUGE);
           if (!D) throw KEINS;
-          const e = IDWORTE.von(D.was);
-          Object.assign(d, { was: D.was, name: e ? T(e.name) : '', hoehe: D.hoehe, M });
+          Object.assign(d, { was: D.was, name: heisst(D.was), hoehe: D.hoehe, M });
           stand(p, 'rechnet');
           return { was: d.was, hoehe: d.hoehe };
         }
       ).catch(e => (e === KEINS ? null : geht('mache')(e)));
       if (K) break;
     }
+    const was = K ? IDFINDEN.mitMass(D, K.mass) : '';
+    if (was && was !== d.was) Object.assign(d, { was, name: heisst(was) });
     const Q = K && (await IDRAUM.stueck(K, { was: d.was, name: d.name, hoehe: d.hoehe, farbe: farbe(c, K.M), url: p.url || S.B.url || '' })), // prettier-ignore
       film = Q && Q.bild && (await drehe(bild)),
       seiten = film && [await IDAUGE.ansicht(bild, -0.5, 260), await IDAUGE.ansicht(bild, 0.6, 260)];

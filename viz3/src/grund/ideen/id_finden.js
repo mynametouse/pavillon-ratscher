@@ -9,6 +9,7 @@
 //   await IDFINDEN.reihe(c, b, L, A, raum)    L: these pieces, raum(piece) → its outline by depth ({ b, h, m } as IDAUGE.raum), a quick one → the same pieces, compared once more, the best first
 //   await IDFINDEN.wie(c, b, M, piece, A)     M: the final outline of this piece → { was, sicher, hoehe, M }: what it is now that one sees all of it, how tall in metres, or null: nothing
 //                                             one would want
+//   IDFINDEN.mitMass(D, [w, h, d])           D: that piece, and how large its body came out → what it is after all: where only one can sit is no bench
 //   await IDFINDEN.haelt(D, views, A)         D: that piece, views: [canvas] the finished body from its sides → 0 … 1: how well one still sees what it is
 //   IDFINDEN.stellbar(concept)                is that a thing one can put somewhere?
 import { IDBILD } from './id_bild.js';
@@ -255,6 +256,14 @@ export const IDFINDEN = (() => {
   }
 
   // ---------------- and the finished body ----------------
+  // how broad and how deep it is says what it cannot be: where only one can sit is no bench (raum_art.js)
+  function mitMass(D, mass) {
+    if (!D.was || RAUMART.passt(D.was, gruppe(D.was), mass)) return D.was;
+    const L = Object.keys(D.s)
+      .filter(stellbar)
+      .sort((p, r) => D.s[r] - D.s[p]);
+    return RAUMART.name(L.slice(0, 9).map(id => [id, gruppe(id), D.s[id]]), mass) || D.was; // prettier-ignore
+  }
   // a picture of it on the plain ground all pieces are looked at on
   function aufGrund(k, n = 384) {
     const c = IDBILD.flaeche(n, n),
@@ -276,5 +285,5 @@ export const IDFINDEN = (() => {
     }
     return v;
   }
-  return { finde, reihe, wie, haelt, stellbar, allein };
+  return { finde, reihe, wie, mitMass, haelt, stellbar, allein };
 })();

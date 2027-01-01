@@ -110,6 +110,13 @@ test('its final outline: what it is now, or nothing; of two names the one that g
   assert.equal(await IDFINDEN.wie(C, { bank: 0.9 }, M(0), k, A), null, 'a hedge is nothing');
 });
 
+test('how large its body came out has a say in what it is', () => {
+  const D = { was: 'bank', s: { bank: 0.7, holzsessel: 0.4, hecke: 0.3 } };
+  assert.equal(IDFINDEN.mitMass(D, [1.6, 0.85, 0.6]), 'bank');
+  assert.equal(IDFINDEN.mitMass(D, [0.8, 0.9, 0.85]), 'holzsessel', 'where only one can sit is no bench');
+  assert.equal(IDFINDEN.mitMass({ was: '', s: { ding: 0.5 } }, [1, 1, 1]), '');
+});
+
 test('good, in doubt, or nothing one would want to see', () => {
   assert.equal(IDREIHEN.guete(0.55, 0.42), 2);
   assert.equal(IDREIHEN.guete(0.7, 0.06), 1, 'a mere front is in doubt however sure its name');
