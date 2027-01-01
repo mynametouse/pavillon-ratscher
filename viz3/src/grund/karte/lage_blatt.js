@@ -24,16 +24,11 @@ export const LAGEBLATT = (() => {
       plan = LAGEPLAN.aus(paket, d => (d.linie ? LAGEWORTE.linie(d) : LAGEWORTE.baum(d))),
       sonne = ohne(() => LAGESONNE.karte(paket)),
       weg = ohne(() => LAGEZUGANG.weg(paket, tuer ? [tuer.ax, tuer.ay] : null)),
-      [strasse] = ohne(() => LAGEZUGANG.strassen(paket)) || [];
-    return {
-      plan,
-      sonne,
-      himmel: LAGESONNE.rand(paket.ort.lat).map(q => ({ az: q.az, was: MONAT[q.monat]() })),
-      weg,
-      strasse: strasse || null,
-      nass: ANTEIL.lies([(paket.nass || {}).flaechen].flat().filter(q => q && q.ab === 0.1)),
-      worte: LAGEWORTE.blatt(paket, { klima, boden, sonne, weg }),
-    };
+      [strasse] = ohne(() => LAGEZUGANG.strassen(paket)) || [],
+      himmel = LAGESONNE.rand(paket.ort.lat).map(q => ({ az: q.az, was: MONAT[q.monat]() })),
+      nass = ANTEIL.lies([(paket.nass || {}).flaechen].flat().filter(q => q && q.ab === 0.1)),
+      worte = LAGEWORTE.blatt(paket, { klima, boden, sonne, weg, plan, himmel, nass });
+    return { plan, sonne, himmel, weg, strasse: strasse || null, nass, worte };
   }
   return { aus };
 })();

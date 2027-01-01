@@ -241,6 +241,41 @@ test('the words on the map do not lie on each other, and all of them on the map'
   }
 });
 
+test('what the signs on the map mean stands under it, and only of those that are on it', () => {
+  const was = p => grund(p).worte.legende.zeichen.map(z => z.art);
+  assert.deepEqual(was(FELD.leer), ['sonne']);
+  assert.deepEqual(was(VIEL.alles), ['sonne', 'tuer', 'baum', 'hoehe', 'nass']);
+  const W = grund(VIEL.alles).worte.legende;
+  assert.equal(W.titel, 'Auf der Karte');
+  assert.equal(W.zeichen.find(z => z.art === 'hoehe').was, 'Höhe des Geländes', 'nobody knows how high above the sea');
+  const hoch = { ...VIEL.alles, ort: { ...VIEL.alles.ort, hoehe: 120 } };
+  assert.equal(grund(hoch).worte.legende.zeichen.find(z => z.art === 'hoehe').was, 'Höhe über dem Meer');
+  // one line of them, before the one with what to draw in by hand, and the map is still as large as a hand
+  for (const [k, p] of Object.entries({ ...FELD, ...VIEL })) {
+    const { html } = blatt(p),
+      Z = [...html.matchAll(/<div class="gp-zw"><b>([^<]+)</g)].map(q => q[1]),
+      [, , h] = /class="gp-lage" viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(html).map(Number);
+    assert.deepEqual(Z, ['Auf der Karte', 'Selbst eintragen'], k);
+    assert.ok(h > 75, `${k}: a map of ${h} mm`);
+  }
+});
+
+test('that a law is not checked to the last letter is said once, where it holds with a star', () => {
+  const A = grund(FELD.leer).worte.abstand,
+    { html } = blatt(FELD.leer);
+  assert.deepEqual(
+    A.zeilen.filter(z => z.stern).map(z => z.was),
+    ['Obstbäume', 'Bäume']
+  );
+  assert.ok(!/Gesetzestext/.test(j(A.zeilen)) && A.stern === 'Noch nicht ganz am Gesetzestext geprüft.', j(A));
+  assert.equal(html.split('Gesetzestext').length, 2);
+  assert.ok(html.includes('Sehr große wie Linde und Eiche: 3\u00a0m. *</p>') || html.includes('Sehr große wie Linde und Eiche: 3 m. *</p>'), /<b>Bäume<.*?<\/p>/.exec(html)[0]); // prettier-ignore
+  assert.ok(html.includes('>* Noch nicht ganz am Gesetzestext geprüft.</p>'));
+  // … and no star without it
+  const T = grund(VIEL['Land TH']).worte.abstand;
+  assert.ok(!T.stern && !T.zeilen.some(z => z.stern) && !/ \*/.test(blatt(VIEL['Land TH']).html), j(T));
+});
+
 test('in the folder: between the pictures and the work, and none where nobody knows the property', () => {
   const titel = h => [...h.matchAll(/<h2[^>]*>([^<]+)/g)].map(q => q[1]);
   assert.deepEqual(titel(heft(FELD.schmal)), ['Der Plan', 'Das Grundstück', 'Zum Einzeichnen']);

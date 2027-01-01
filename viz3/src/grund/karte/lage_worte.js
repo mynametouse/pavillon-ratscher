@@ -1,9 +1,10 @@
 // ===================== planer: what stands beside the map on the sheet „Das Grundstück“ (LAGEWORTE, pure) =====================
 // STECKBRIEF knows about 650 words on a property. On the one sheet that somebody takes along into the garden or gives to a gardener stands what is asked for there, each with what
 // follows from it: what grows in the sun and what in the shade, whether a digger gets in, what the soil wants, how far from the border one plants, and whom to ask before.
-//   LAGEWORTE.blatt(paket, { klima, boden, sonne, weg }) → {        klima, boden: STANDORT.klima(), .boden()        sonne: LAGESONNE.karte        weg: LAGEZUGANG.weg
+//   LAGEWORTE.blatt(paket, { klima, boden, sonne, weg, plan, himmel, nass }) → {        klima, boden: STANDORT.klima(), .boden()        sonne: LAGESONNE.karte        weg: LAGEZUGANG.weg        plan: LAGEPLAN.aus
 //       titel, heute, karte: { strasse, zur, eng }: words on the map,        sonne: { titel, wie, klassen: [{ id: 'sonne' | 'halb' | 'schatten', was, ab, m2, text }] } | null,
-//       wetter, gelaende: { titel, zeilen: [{ was, text, teile: [„…“] }] },        abstand: { titel, zeilen, fuss, gesetz: „§ 6 Abs. 7 ThürBO“ } | null: no law known (in a colony of allotments what holds there),
+//       wetter, gelaende: { titel, zeilen: [{ was, text, teile: [„…“] }] },        abstand: { titel, zeilen, fuss, gesetz: „§ 6 Abs. 7 ThürBO“, stern } | null: no law known (in a colony of allotments what holds there),
+//           (stern: what the lines with .stern have a star for, '' where none has)        legende: { titel, zeichen: [{ art: 'sonne' | 'tuer' | 'baum' | 'hoehe' | 'nass', was }] }: only what is on this map,
 //       fragen: { titel, zeilen: [{ wer, was }], fertig },        zeichnen: { titel, zeichen: [{ art, was }] } }
 //   LAGEWORTE.hinein(weg) → what gets into the garden with that width        LAGEWORTE.breite(weg) → the words at the narrowest place on the map, '' where nothing is narrow
 //   LAGEWORTE.baum(d) → „Erle, 16 m“        LAGEWORTE.linie(d) → „Hecke, 1,5 m hoch“
@@ -72,7 +73,7 @@ export const LAGEWORTE = (() => {
     const N = teile(Object.keys(KLASSE).map(id => K.m2[id]), frei); // prettier-ignore
     return {
       titel: T('Sonne und Schatten'),
-      wie: [lat < 0 ? T('Klarer Tag im November, je heller, desto länger.') : T('Klarer Tag im Mai, je heller, desto länger.'), T('Am Rand: Auf- und Untergang.')].join(' '), // prettier-ignore
+      wie: lat < 0 ? T('Klarer Tag im November, je heller, desto länger.') : T('Klarer Tag im Mai, je heller, desto länger.'), // prettier-ignore
       klassen: Object.entries(KLASSE).map(([id, f], i) => ((w) => ({ id, was: w[0], ab: w[1], text: w[2], m2: T('{m2} m²', { m2: N[i] }) }))(f())), // prettier-ignore
     };
   }
@@ -142,9 +143,33 @@ export const LAGEWORTE = (() => {
       ...hinweis('§ 3 BKleingG, BGH III ZR 281/03'),
     };
   }
+  // what the signs on the map mean, of those that are on it
+  function legende(plan, himmel, nass) {
+    const P = plan || { baeume: [], tueren: [], hoehen: [] },
+      B = P.baeume.filter(q => q.eigen && !q.busch);
+    return {
+      titel: T('Auf der Karte'),
+      zeichen: [
+        ['sonne', (himmel || []).length && T('Auf- und Untergang')],
+        ['tuer', P.tueren.length && T('Tür')],
+        ['baum', B.length && (B.some(q => q.h) ? T('Baum mit Höhe') : T('Baum'))],
+        ['hoehe', P.hoehen.some(q => q.P.length > 1) && (P.ueberNN ? T('Höhe über dem Meer') : T('Höhe des Geländes'))], // prettier-ignore
+        ['nass', (nass || []).length && T('Wasser bei Starkregen')],
+      ].flatMap(([art, was]) => (was ? [{ art, was }] : [])),
+    };
+  }
+  // what the rules say of themselves where nobody has read the law itself yet: on the sheet once, its lines have a star
+  const mitStern = ({ was, text }) => {
+    const satz = T('Das ist noch nicht ganz am Gesetzestext geprüft.'),
+      rein = text.replace(satz, '').replace(/ {2,}/g, ' ').trim();
+    return rein === text ? { was, text } : { was, text: rein, stern: true };
+  };
   // (the law stands by itself: it is looked up under this name in every language)
   const hinweis = gesetz => ({ fuss: T('Ein Hinweis, keine Zusage.'), gesetz: gesetz.replace(/(§|Abs\.|Art\.|Nr\.) (?=\d)/g, '$1\u00a0') }); // prettier-ignore
-  function blatt(paket, { klima = null, boden = null, sonne: K = null, weg = null } = {}) {
+  function blatt(
+    paket,
+    { klima = null, boden = null, sonne: K = null, weg = null, plan = null, himmel = null, nass = null } = {}
+  ) {
     const B = STECKBRIEF.blatt(paket, { klima, boden }),
       land = STECKBRIEF.land(paket.ort),
       teil = id => B.find(t => t.id === id) || { titel: '', zeilen: [] },
@@ -158,7 +183,8 @@ export const LAGEWORTE = (() => {
       frei = round(bebaut.frei - (paket.bestand || []).reduce((s, d) => s + (d.typ === 'wasser' && d.umriss ? abs(GRUND.inhalt(d.umriss)) : 0), 0)); // prettier-ignore
     const A = teil('abstand'),
       GARAGE = T('Garage, Gartenhaus'),
-      dabei = A.zeilen.filter(z => [T('Pflanzen'), T('Bäume, Sträucher, Hecken'), T('Sträucher und Hecken'), T('Hecke'), T('Sträucher'), T('Obstbäume'), T('Bäume'), GARAGE].includes(z.was)); // prettier-ignore
+      dabei = A.zeilen.filter(z => [T('Pflanzen'), T('Bäume, Sträucher, Hecken'), T('Sträucher und Hecken'), T('Hecke'), T('Sträucher'), T('Obstbäume'), T('Bäume'), GARAGE].includes(z.was)), // prettier-ignore
+      regeln = dabei.map(({ was, text }) => mitStern({ was, text: was === GARAGE ? anGrenze(land, text) : text }));
     return {
       titel: T('Das Grundstück'),
       heute: T('Wie es heute ist'),
@@ -183,14 +209,18 @@ export const LAGEWORTE = (() => {
           [T('Hecken, Sträucher'), hecken && sagt('gilt', T('Hecken schneiden')) && T('Roden nur von Oktober bis Februar.')], // prettier-ignore
         ]),
       },
-      abstand: kolonie ? schreber(paket) : dabei.length
-        ? {
-            titel: A.titel,
-            zeilen: dabei.map(({ was, text }) => ({ was, text: was === GARAGE ? anGrenze(land, text) : text })),
-            ...hinweis(stellen(dabei.map(z => z.quelle))),
-          }
-        : null,
+      abstand: kolonie
+        ? schreber(paket)
+        : dabei.length
+          ? {
+              titel: A.titel,
+              zeilen: regeln,
+              stern: regeln.some(z => z.stern) ? T('Noch nicht ganz am Gesetzestext geprüft.') : '',
+              ...hinweis(stellen(dabei.map(z => z.quelle))),
+            }
+          : null,
       fragen: fragen(paket, B, { baeume: baeume.length, kolonie }),
+      legende: legende(plan, himmel, nass),
       zeichnen: {
         titel: T('Selbst eintragen'),
         zeichen: [

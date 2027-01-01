@@ -651,7 +651,7 @@ export const GGPAPIER = (() => {
     // (the height of a line is only right once its typeface is there)
     await Promise.race([safe(() => w.document.fonts.ready, null), new Promise(r => setTimeout(r, 4000))]);
     BLATT.umbruch(w.document);
-    w.document.querySelector('.gp-druck').addEventListener('click', () => w.print());
+    BLATT.drucker(w);
     S.fertig++;
   }
   // the property as it is today: the hours of sun all over it take a moment. In English it goes with what puts its words into it (gg_papier_grund.js)

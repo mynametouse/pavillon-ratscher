@@ -22,6 +22,13 @@ DINGE = f"""(() => {{ const a = (t, x, y, o = {{}}) => GBAU.add(t, x, y, {{ az: 
 SCHMAL = f"""(() => {{ const a = (t, x, y, o = {{}}) => GBAU.add(t, x, y, {{ az: 0, o }}), P = GRUNDSTUECK.grenze, X = P.map(p => p[0]), x = (Math.min(...X) + Math.max(...X)) / 2, y = Math.min(...P.map(p => p[1]));
   a('hochbeet', x - 1.6, y + 3); a('hochbeet', x + 1.2, y + 3); a('beet-frei', x, y + 6, {{ f: {RECHT(4, 1.6)} }}); a('beet-frei', x, y + 9, {{ f: {RECHT(3, 1.2)} }}); a('platz-frei', x, y + 1, {{ f: {RECHT(4, 1.4)} }}); a('gartenbank', x, y + 11);
   const L = GPLAN.data.db.list; GPLAN.add(L.find(p => p.schicht === 'baum').id, x - 1, y + 8); GPLAN.add(L.find(p => p.schicht === 'strauch').id, x + 2, y + 7); GBAU.select(null); return GBAU.state.items.length; }})()"""
+# how many pages come out of the printer; None where the browser cannot print into a file (one with a window)
+def blaetter(w, name='eins'):
+    try:
+        pfad = os.path.join(OUT, name + '.pdf'); w.pdf(path=pfad, prefer_css_page_size=True, print_background=True); d = open(pfad, 'rb').read()
+        return max([int(q) for q in re.findall(rb'/Count (\d+)', d)] or [0])
+    except Exception as ex:
+        print('note no pdf', repr(ex)[:160], flush=True)
 STAND = "({ tag: GGSONNE.zeit().datum, t: Math.round(CLOCK.t), licht: GGSTIMMUNG.cur, wetter: WETTER.S.preset, sicht: [GAME.P.mode, GAME.P.r, GAME.P.az, GAME.P.el, ...GAME.P.tgt].map(v => typeof v === 'number' ? +v.toFixed(3) : v), fov: +GAME.cam.fov.toFixed(3), ab: GAME.cam.view && GAME.cam.view.enabled ? 1 : 0 })"
 
 with lib.browser() as b:
@@ -43,7 +50,15 @@ with lib.browser() as b:
             w = pi.value; t0 = time.time()
             while time.time() - t0 < 400 and not E('GGPAPIER.S.fertig'): pg.wait_for_timeout(250)
             L = w.evaluate("[document.querySelectorAll('.blatt').length, [...document.querySelectorAll('h2')].map(e => e.textContent), document.body.innerText.includes('noch nichts geplant')]")
-            ck('an empty garden: four sheets, the last one to draw into', L == [4, ['Der Plan', 'Das GrundstückWie es heute ist', 'Zum Einzeichnen'], True], j(L)); w.close()
+            ck('an empty garden: four sheets, the last one to draw into', L == [4, ['Der Plan', 'Das GrundstückWie es heute ist', 'Zum Einzeichnen'], True], j(L))
+            # one sheet alone, to take along into the garden: its button prints it and nothing else, and whoever comes back to the window has them all again
+            w.evaluate("() => { window.GEDRUCKT = 0; window.print = () => { window.GEDRUCKT++; }; }")
+            seiten = lambda: (w.evaluate('GEDRUCKT'), w.evaluate("(() => { const e = [...document.querySelectorAll('.gp-eins')]; return [e.length, e.every(k => { const r = k.getBoundingClientRect(), b = k.parentNode.getBoundingClientRect(), h = k.parentNode.querySelector('header'); return r.width > 90 && r.height >= 24 && r.right <= b.right && (!h || r.bottom <= h.getBoundingClientRect().top + 1); })]; })()"), blaetter(w))
+            ck('a button on each sheet, over what stands there', seiten()[:2] == (0, [4, True]), j(seiten()))
+            w.locator('.blatt.lage .gp-eins').click(); S = seiten()
+            ck('„Nur dieses Blatt drucken“: one page', S[0] == 1 and S[2] in (1, None), j(S))
+            w.mouse.move(300, 300); S = seiten()
+            ck('… afterwards all of them again', S[2] in (4, None), j(S)); w.close()
             pg.click('#ggtop [data-gg=listen]')
         E('GPLAN.loadData().then(() => 0)'); n = E(SCHMAL if name == 'reihe' else DINGE); E('(() => { for (let i = 0; i < 12; i++) GAME.step(0.05); })()'); pg.wait_for_timeout(600)
         ck(name + ': there is something to print', n >= 6, str(n))
@@ -97,12 +112,8 @@ with lib.browser() as b:
         if name == 'reihe': ck('reihe: drawn at 1:100, two parts on one sheet, each says where it goes on (after it the pegs on one drawing: planer_absteck)', M[1:] == [150, 100, 150] and B['teile'] == ['Teil 1', 'Teil 2'] and B['werk'] == 2 and 'weiter in Teil 2' in B['text'] and 'weiter in Teil 1' in B['text'], j([M, B['teile'], B['werk']]))
         if name == 'hang': ck('hang: contour lines, with their heights', B['linien'] > 3 and len(B['hoehen']) > 1 and all(re.fullmatch(r'\d+(,\d+)?', h) for h in B['hoehen']), j([B['linien'], B['hoehen'][:8]]))
         else: ck(name + ': no contour lines on level ground', B['linien'] == 0, str(B['linien']))
-        try:
-            pfad = os.path.join(OUT, name + '.pdf'); w.pdf(path=pfad, prefer_css_page_size=True, print_background=True); d = open(pfad, 'rb').read()
-            n = max([int(q) for q in re.findall(rb'/Count (\d+)', d)] or [0])
-            ck(name + ': printed there are as many pages as sheets', n == B['n'], j([n, B['n']]))
-        except Exception as ex:
-            print('note no pdf', repr(ex)[:160], flush=True)  # (a browser with a window cannot print into a file)
+        n = blaetter(w, name)
+        if n is not None: ck(name + ': printed there are as many pages as sheets', n == B['n'], j([n, B['n']]))
         w.close()
         ck(name + ': no word of its own trouble', not any('gg_papier' in e for e in errs), j([e for e in errs if 'gg_papier' in e][:2])); ck.errors(errs, ['404']); ctx.close()
 ck.done()

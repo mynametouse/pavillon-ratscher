@@ -30,7 +30,9 @@ export const GGPAPIERGRUND = (() => {
     const voll = b / (pt * 0.3528);
     let [n, x] = [1, 0];
     for (const [t, fett] of L)
-      for (const w of String(t || '').split(/ +/).filter(Boolean)) {
+      for (const w of String(t || '')
+        .split(/ +/)
+        .filter(Boolean)) {
         const v = breit(w, fett);
         if (x && x + 0.24 + v > voll) [n, x] = [n + 1, 0];
         x += v + (x ? 0.24 : 0);
@@ -49,7 +51,10 @@ export const GGPAPIERGRUND = (() => {
     for (let i = 1; i < L.length; i++) S.push(S[i - 1] + hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]));
     return u => {
       const s = max(0, min(1, u)) * S[S.length - 1],
-        i = max(1, S.findIndex((v, i) => i && v >= s - 1e-9)),
+        i = max(
+          1,
+          S.findIndex((v, i) => i && v >= s - 1e-9)
+        ),
         t = (s - S[i - 1]) / (S[i] - S[i - 1] || 1);
       return [0, 1].map(a => L[i - 1][a] + (L[i][a] - L[i - 1][a]) * t);
     };
@@ -206,9 +211,16 @@ export const GGPAPIERGRUND = (() => {
           innen = [x < 1 ? 1 : x > w - 1 ? -1 : 0, y < 1 ? 1 : y > h - 1 ? -1 : 0],
           K = innen[0]
             ? [[x + innen[0] * (4.6 + b / 2), y], [x + innen[0] * (1.6 + b / 2), y + 5.2], [x + innen[0] * (1.6 + b / 2), y - 5.2]] // prettier-ignore
-            : [[x + 4.6 + b / 2, y + innen[1] * 2], [x - 4.6 - b / 2, y + innen[1] * 2], [x, y + innen[1] * 5.2]];
+            : [
+                [x + 4.6 + b / 2, y + innen[1] * 2],
+                [x - 4.6 - b / 2, y + innen[1] * 2],
+                [x, y + innen[1] * 5.2],
+              ];
         Z.dazu([x - 3.4, y - 3.4, x + 3.4, y + 3.4]);
-        const p = frei(K.map(([x, y], i) => ({ x, y, v: i, k: kasten(x, y, q.was, 2.2) })), quer);
+        const p = frei(
+          K.map(([x, y], i) => ({ x, y, v: i, k: kasten(x, y, q.was, 2.2) })),
+          quer
+        );
         woerter += `<circle cx="${f(x)}" cy="${f(y)}" r="3.2" fill="#f4c64f" stroke="#fff" stroke-width=".7"/>${p ? text(p.x, p.y, q.was, { gr: 2.2, farbe: LEISE }) : ''}`; // prettier-ignore
       }
     }
@@ -280,16 +292,29 @@ export const GGPAPIERGRUND = (() => {
       Z.dazu(kasten(x, y, q.name, 2.7, dreh, true));
     }
     // … of many trees the tallest
-    for (const q of K.baeume.filter(q => q.eigen && !q.busch && q.wort).sort((a, b) => b.h - a.h || b.r - a.r).slice(0, 16)) { // prettier-ignore
+    for (const q of K.baeume
+      .filter(q => q.eigen && !q.busch && q.wort)
+      .sort((a, b) => b.h - a.h || b.r - a.r)
+      .slice(0, 16)) {
+      // prettier-ignore
       const [x, y, r] = [X(q.x), Y(q.y), max(0.7, q.r * k)],
         b = breit(q.wort) * 1.15 + 0.4,
         Q = [];
-      for (const [d, v] of [[0, 0], [0.3, 0.2], [-0.3, 0.2], [0.6, 0.5], [-0.6, 0.5]]) {
+      for (const [d, v] of [
+        [0, 0],
+        [0.3, 0.2],
+        [-0.3, 0.2],
+        [0.6, 0.5],
+        [-0.6, 0.5],
+      ]) {
         if (r > b * 0.7) Q.push([x + d * b, y - 2.3, v], [x + d * b, y + 2.4, v + 0.1]);
         Q.push([x + d * b, y - r - 1.7, v + 0.9], [x + d * b, y + r + 1.8, v + 1]);
       }
       Q.push([x + r + b + 0.6, y, 1.4], [x - r - b - 0.6, y, 1.5]);
-      const p = frei(Q.map(([x, y, v]) => ({ x, y, v, k: kasten(x, y, q.wort, 2.3) })), k => quer(k) + imHaus(k));
+      const p = frei(
+        Q.map(([x, y, v]) => ({ x, y, v, k: kasten(x, y, q.wort, 2.3) })),
+        k => quer(k) + imHaus(k)
+      );
       if (p) woerter += text(p.x, p.y, q.wort, { gr: 2.3, farbe: '#2f4a17', hof: '#f1f4e2' });
     }
     // hedges, walls and fences along themselves
@@ -360,8 +385,10 @@ export const GGPAPIERGRUND = (() => {
     LUFT = 0.9, // … between two pieces
     SEITE = 57, // the column beside the map
     STEG = 5, // … and what is between them
-    hochP = (z, b) => zeilen([[z.was, true], [z.text]], b, PT) * ZEILE + LUFT,
-    absatz = z => `<p><b>${esc(z.was)}</b> ${esc(z.text)}</p>`,
+    OBEN = [2.4, 1.2], // … and over the lines of signs under it
+    satz = z => z.text + (z.stern ? ' *' : ''),
+    hochP = (z, b) => zeilen([[z.was, true], [satz(z)]], b, PT) * ZEILE + LUFT,
+    absatz = z => `<p><b>${esc(z.was)}</b> ${esc(satz(z))}</p>`,
     summe = (L, g) => L.reduce((s, q) => s + g(q), 0);
   // each a heading, its pieces and how high they get in b millimetres
   function bloecke(D) {
@@ -379,7 +406,7 @@ export const GGPAPIERGRUND = (() => {
       ]),
       erde: gelaende.zeilen.length && B(gelaende.titel, teile(gelaende.zeilen)),
       // (across the sheet its last piece, the law, goes beside the heading if both have room on that line)
-      grenze: abstand && { ...B(abstand.titel, [...teile(abstand.zeilen), klein(fuss)]), fuss, daneben: breit(abstand.titel, true) * 3.7 + breit(fuss) * 2.82 + 8 < W },
+      grenze: abstand && { ...B(abstand.titel, [...teile(abstand.zeilen), ...(abstand.stern ? [klein('* ' + abstand.stern)] : []), klein(fuss)]), fuss, daneben: breit(abstand.titel, true) * 3.7 + breit(fuss) * 2.82 + 8 < W },
     }; // prettier-ignore
   }
   const block = q => `<section><h3>${esc(q.titel)}</h3>${q.teile.map(t => t.html).join('')}</section>`;
@@ -397,21 +424,27 @@ export const GGPAPIERGRUND = (() => {
       if (S.length <= n) return { S, hoch: KOPF + h };
     }
   }
-  // signs for what no map knows, to be drawn into it with a pencil
+  // the signs of the map as they are drawn there, and signs for what no map knows, to be drawn into it with a pencil: [millimetres wide, drawing 4 high]
   const ZEICHEN = {
-    linie: '<svg viewBox="0 0 7 4"><path d="M.2 2H6.8" stroke="#23241f" stroke-width=".45" stroke-dasharray="1.6 .9"/></svg>', // prettier-ignore
-    tor: '<svg viewBox="0 0 7 4"><path d="M.4 .7V3.3M6.6 .7V3.3M.4 2H6.6" stroke="#23241f" stroke-width=".4" fill="none"/></svg>', // prettier-ignore
+    sonne: [3.6, '<circle cx="1.8" cy="2" r="1.7" fill="#f4c64f"/>'],
+    tuer: [2.4, `<path d="M1.2 1L2.3 2.9H.1Z" fill="${TINTE}"/>`],
+    baum: [3.8, '<circle cx="1.9" cy="2" r="1.75" fill="#7fa353" fill-opacity=".36" stroke="#4c6b2c" stroke-width=".24"/><circle cx="1.9" cy="2" r=".5" fill="#2f4a17"/>'], // prettier-ignore
+    hoehe: [6, `<path d="M.2 2.7C2 .7 3.8 3.5 5.8 1.3" fill="none" stroke="#a9845a" stroke-width=".32"/>`],
+    nass: [4.6, '<path d="M.1 2.3L1.9 .5M.1 3.5L3.1 .5M1.3 3.5L4.3 .5M2.5 3.5L4.5 1.5M3.7 3.5L4.5 2.7" stroke="#4f86a6" stroke-width=".32"/><path d="M.1 .5H4.5V3.5H.1Z" fill="none" stroke="#4f86a6" stroke-width=".2"/>'], // prettier-ignore
+    linie: [7, `<path d="M.2 2H6.8" stroke="${TINTE}" stroke-width=".45" stroke-dasharray="1.6 .9"/>`],
+    tor: [7, `<path d="M.4 .7V3.3M6.6 .7V3.3M.4 2H6.6" stroke="${TINTE}" stroke-width=".4" fill="none"/>`],
   };
-  const einzeichnen = z =>
-    `<div class="gp-zw"><b>${esc(z.titel)}</b>${z.zeichen.map(q => `<span>${ZEICHEN[q.art] || `<i>${esc(q.art)}</i>`}${esc(q.was)}</span>`).join('')}</div>`;
-  function streifen(z, b) {
-    const L = [breit(z.titel, true) * PT * 0.3528, ...z.zeichen.map(q => breit(q.was) * 8 * 0.3528 + (ZEICHEN[q.art] ? 8.3 : 5.5))]; // prettier-ignore
+  const zeichen = ([b, s]) => `<svg viewBox="0 0 ${b} 4" style="width:${b}mm">${s}</svg>`;
+  // a line of them under the map, and how high it gets in b millimetres, with the room above it
+  const reihe = z => `<div class="gp-zw"><b>${esc(z.titel)}</b>${z.zeichen.map(q => `<span>${ZEICHEN[q.art] ? zeichen(ZEICHEN[q.art]) : `<i>${esc(q.art)}</i>`}${esc(q.was)}</span>`).join('')}</div>`; // prettier-ignore
+  function streifen(z, b, oben) {
+    const L = [breit(z.titel, true) * PT * 0.3528, ...z.zeichen.map(q => breit(q.was) * 8 * 0.3528 + 1.3 + (ZEICHEN[q.art] || [4.2])[0])]; // prettier-ignore
     let [n, x] = [1, 0];
     for (const v of L) {
       if (x && x + 3 + v > b) [n, x] = [n + 1, 0];
       x += v + (x ? 3 : 0);
     }
-    return 2.4 + n * 5.4 - 1;
+    return oben + n * 5.4 - 1;
   }
   // in n columns of b millimetres
   function fragen(z, n, b) {
@@ -439,7 +472,10 @@ export const GGPAPIERGRUND = (() => {
       DREI = (W - 12) / 3,
       F = fragen(w.fragen, 3, DREI),
       G = fragen(w.fragen, 1, SEITE),
-      stift = einzeichnen(w.zeichnen),
+      // (on a map without a sign nothing is explained)
+      STREIFEN = [w.legende, w.zeichnen].filter(z => z.zeichen.length),
+      stift = STREIFEN.map(reihe).join(''),
+      streif = summe(STREIFEN, z => streifen(z, W, z === STREIFEN[0] ? OBEN[0] : OBEN[1])),
       wege = [];
     // three ways to set it: the one with the largest map is taken, of two as large the one that comes first here
     const dazu = (wo, b, h, html) => h > 60 && wege.push({ wo, B: rahmen(D, b, h), html });
@@ -449,7 +485,7 @@ export const GGPAPIERGRUND = (() => {
       neben = summe(N, q => q.hoch(SEITE) + 3),
       b = W - SEITE - STEG,
       raum = H - (g ? g.hoch + LUECKE : 0),
-      hoch = raum - streifen(w.zeichnen, W),
+      hoch = raum - streif,
       unten = g ? `<section class="gp-breit"><h3>${esc(grenze.titel)}${grenze.daneben ? `<small>${esc(grenze.fuss)}</small>` : ''}</h3><div>${g.S.map(S => `<div>${S.map(t => t.html).join('')}</div>`).join('')}</div></section>` : '', // prettier-ignore
       seite = (K, mehr) => `<div class="gp-seit">${K}<div>${N.map(block).join('')}${mehr}</div></div>${stift}${unten}`;
     if (neben + G.hoch <= hoch) dazu('seite', b, hoch, K => seite(K, G.html));
@@ -457,14 +493,14 @@ export const GGPAPIERGRUND = (() => {
     const L = [himmel, erde, grenze].filter(Boolean);
     if (L.length) {
       const b = (W - 6 * (L.length - 1)) / L.length,
-        h = H - max(...L.map(q => q.hoch(b))) - F.hoch - 2 * LUECKE - streifen(w.zeichnen, W);
+        h = H - max(...L.map(q => q.hoch(b))) - F.hoch - 2 * LUECKE - streif;
       dazu('unter', W, h, K => `${K}${stift}<div class="gp-drei">${L.map(block).join('')}</div>${F.html}`);
     }
     const [q] = wege.sort((a, c) => a.B.m - c.B.m);
     return { m: q.B.m, wo: q.wo, html: q.html(karte(D, q.B)) };
   }
   const CSS = `.lage .inhalt{display:flex;flex-direction:column;height:${H}mm}.gp-lage{flex:none}
-.gp-zw{display:flex;flex-wrap:wrap;gap:1mm 3mm;margin:2.4mm 0 0;font-size:8pt;line-height:4.4mm}.gp-zw b{font-size:${PT}pt}.gp-zw span{display:inline-flex;align-items:center;gap:1.3mm;white-space:nowrap}.gp-zw svg{width:7mm;height:4mm}
+.gp-zw{display:flex;flex-wrap:wrap;gap:1mm 3mm;margin:${OBEN[0]}mm 0 0;font-size:8pt;line-height:4.4mm}.gp-zw b{font-size:${PT}pt}.gp-zw span{display:inline-flex;align-items:center;gap:1.3mm;white-space:nowrap}.gp-zw svg{flex:none;height:4mm}.gp-zw+.gp-zw{margin-top:${OBEN[1]}mm}
 .gp-zw i,.gp-fragen li>i{flex:none;display:inline-flex;align-items:center;justify-content:center;width:4.2mm;height:4.2mm;border:.25mm solid #23241f;border-radius:50%;font:600 6.8pt/1 'IBM Plex Sans',system-ui,sans-serif;background:#fff}
 .gp-drei,.gp-breit>div{display:flex;gap:6mm}.gp-seit{display:flex;gap:${STEG}mm}.gp-drei,.gp-breit{margin-top:5mm}.gp-drei>section,.gp-breit>div>div{flex:1 1 0;min-width:0}.gp-seit>div{flex:1 1 0;min-width:0}.gp-breit h3{display:flex;justify-content:space-between;align-items:baseline;gap:6mm}.gp-breit h3 small{flex:none;font:400 8pt/1.2 'IBM Plex Sans',system-ui,sans-serif;color:#5f635a}.gp-seit section+section{margin-top:3mm}
 .lage h3{margin:0 0 1.5mm;padding-bottom:.8mm;border-bottom:.25mm solid #23241f}.lage section p{margin:0 0 ${LUFT}mm;font-size:${PT}pt;line-height:${ZEILE}mm}.lage section p.leise{color:#5f635a}
