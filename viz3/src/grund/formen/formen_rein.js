@@ -3,7 +3,7 @@
 // earlier ones left. Between the edge of a level area and the land round it lies a bank 1 : n, or a retaining wall; how much earth that moves is counted from the same heights.
 //   FORMENREIN.aus(things, ground, o)     the earthworks among the planned things of a draft { id, typ, x, y, az, o } → like kette()
 //   FORMENREIN.kette(works, ground, o)    { hoehe(x, y, s), nach(i) → heights after the first i works, werke, bilanz(i), mauern(i) }       ground: (x, y) → z
-//     o.bleibt: outlines under which nothing changes (the houses)
+//     o.bleibt: outlines under which nothing changes (the houses)      o.merke = FORMENREIN.merke(): the same works laid again are not measured anew
 //     a work: { art: 'eben', P outline, z | stufe 'aus' | 'oben' | 'unten' and dz, n bank 1 : n, tal, berg: 'mauer' | 'boeschung', gef: [dz/dx, dz/dy], dick: the wall's thickness }
 //             { art: 'mulde', P, tief, n, sohle: 'eben' | 'weich' }     { art: 'huegel', kasten, auf(x, y) }
 //             { art: 'stufen', L: a way's line, b: its width, rand: 'mauer' | 'boeschung' }: level across, with steps where it climbs (formen_weg.js), after all others
@@ -47,6 +47,7 @@ export const FORMENREIN = (() => {
   const links = P => (flaeche(P) < 0 ? P.slice().reverse() : P);
   // its nearest point: an(x, y) → metres from the edge (inside positive), the point itself in R.x, R.y until the next question
   //   nah(x, y, q)   is the edge nearer than q? (K: the outline's box – the houses of a village are far from nearly every place)
+  //   drin(x, y)     is it inside, or on the edge? aus(x, y): not even in its box. Then nothing is measured: a balance asks that of every place for some ten thousand spots
   const BUND = 8; // so many sides have a box together: those farther off than the side that was nearest last time are not asked
   function rand(P) {
     const n = P.length,
@@ -63,8 +64,14 @@ export const FORMENREIN = (() => {
     }
     const nah = (x, y, q) => x > K[0] - q && x < K[1] + q && y > K[2] - q && y < K[3] + q && abs(an(x, y)) < q,
       haar = q => q * (1 + 1e-9) + 1e-12; // (two ways of rounding must not hide a side)
-    const R = { x: 0, y: 0, i: 0, an, nah, K }; // (i: the side it lies on)
+    const aus = (x, y) => x < K[0] - 1e-6 || x > K[1] + 1e-6 || y < K[2] - 1e-6 || y > K[3] + 1e-6,
+      drin = (x, y) => !aus(x, y) && an(x, y) >= 0;
+    const R = { x: 0, y: 0, i: 0, an, nah, aus, drin, K }; // (i: the side it lies on)
+    let X = NaN, // (most places are asked for twice in a row: is the edge near, and how high is it there)
+      Y = NaN,
+      D = 0;
     function an(x, y) {
+      if (x === X && y === Y) return D;
       let g = 1e18,
         c = false,
         weit = haar((A[R.i * 5] - x) ** 2 + (A[R.i * 5 + 1] - y) ** 2);
@@ -97,7 +104,8 @@ export const FORMENREIN = (() => {
           if (ay > y !== ay + dy > y && x < (dx * (y - ay)) / dy + ax) c = !c;
         }
       }
-      return c ? sqrt(g) : -sqrt(g);
+      ((X = x), (Y = y));
+      return (D = c ? sqrt(g) : -sqrt(g));
     }
     return R;
   }
@@ -435,18 +443,31 @@ export const FORMENREIN = (() => {
       while (j < Q.length - 1 && gerade(j + 1)) j++;
       K.push((i = j));
     }
+    // (each piece: where it begins, its run, the square of its length, its first point and how many it has)
+    const Z = Float64Array.from(
+      K.slice(1).flatMap((j, k) => {
+        const a = Q[K[k]],
+          dx = Q[j][0] - a[0],
+          dy = Q[j][1] - a[1];
+        return [a[0], a[1], dx, dy, dx * dx + dy * dy || 1e-12, K[k], j - K[k]];
+      })
+    );
     let fern = 0; // … and how far from it
     function entlang(x, y) {
       let g = 1e18,
         s = 0;
-      for (let k = 1; k < K.length; k++) {
-        const [i, j] = [K[k - 1], K[k]],
-          a = Q[i],
-          dx = Q[j][0] - a[0],
-          dy = Q[j][1] - a[1],
-          t = klemm(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1e-12), 0, 1),
-          q = (a[0] + dx * t - x) ** 2 + (a[1] + dy * t - y) ** 2;
-        if (q < g) [g, s] = [q, (i + (j - i) * t) * DS];
+      for (let k = 0; k < Z.length; k += 7) {
+        const dx = Z[k + 2],
+          dy = Z[k + 3],
+          v = ((x - Z[k]) * dx + (y - Z[k + 1]) * dy) / Z[k + 4],
+          t = v < 0 ? 0 : v > 1 ? 1 : v,
+          ex = Z[k] + dx * t - x,
+          ey = Z[k + 1] + dy * t - y,
+          q = ex * ex + ey * ey;
+        if (q < g) {
+          g = q;
+          s = (Z[k + 5] + Z[k + 6] * t) * DS;
+        }
       }
       fern = sqrt(g);
       return s;
@@ -504,7 +525,7 @@ export const FORMENREIN = (() => {
     };
     function nach(x, y, p, s = 0) {
       // (what has to stand level stays so here, too: the bank beside a free stair ends where a third place begins)
-      const dort = frei.length ? orte.findLast(W => W.R.an(x, y) >= 0) : null;
+      const dort = frei.length ? orte.findLast(W => W.R.drin(x, y)) : null;
       for (const q of frei) if (!dort || q.zwischen.includes(dort)) p = q.grund(x, y, p);
       const e = entlang(x, y);
       if (fern > hb + NEBEN || still(e)) return p;
@@ -515,7 +536,7 @@ export const FORMENREIN = (() => {
         wand = wandBei(),
         w = entlang(R.x, R.y);
       // (what has to stand level stays so: a bank ends where a place begins, but for the stair that is cut into it)
-      if (still(w) || (orte.some(W => W.R.an(x, y) >= 0) && !schnitt.some(([a, b]) => w > a - 0.3 && w < b + 0.3)))
+      if (still(w) || (orte.some(W => W.R.drin(x, y)) && !schnitt.some(([a, b]) => w > a - 0.3 && w < b + 0.3)))
         return p;
       const z = wand || a < SCHULTER ? G.hang(w) + (wand ? 0 : ((G.linie(w) - G.hang(w)) * a) / SCHULTER) : G.linie(w);
       if (wand) return a < s ? z : p;
@@ -598,7 +619,7 @@ export const FORMENREIN = (() => {
       // so far it lies off the land at both ends, where it ends on open land
       haengt: [0, Q.length - 1].map(i => (auf[i] || still(i * DS) ? 0 : G.linie(i * DS) - vor(...Q[i]))),
       durch: (x, y) => {
-        if (R.an(x, y) <= 0) return frei.some(q => q.durch(x, y));
+        if (R.aus(x, y) || R.an(x, y) <= 0) return frei.some(q => q.durch(x, y));
         const s = entlang(x, y);
         return (!still(s) && !streift(x, y, s)) || frei.some(q => q.durch(x, y));
       },
@@ -833,6 +854,9 @@ export const FORMENREIN = (() => {
 
   // ---------------- one after another ----------------
   // o.bleibt: houses, the ground under them stays; o.wege: all ways [{ L, b }], if there are others than those with steps
+  // o.merke = merke(): for whoever lays the same works several times over one ground, with others after them (the design engine does it four times for each garden): a work that is the
+  // same again, on the same ones before it, is not measured anew. Nobody may write into the works then
+  const merke = () => ({ grund: null, haeuser: '', L: [] });
   function kette(L, grund, o = {}) {
     const werke = [],
       wege0 = o.wege || L.filter(E => E.art === 'stufen'),
@@ -843,38 +867,58 @@ export const FORMENREIN = (() => {
       // (of all houses of a village those a box touches)
       nahe = (B, q = 0) => fest.filter(({ K }) => K[0] < B[1] + q && K[1] > B[0] - q && K[2] < B[3] + q && K[3] > B[2] - q); // prettier-ignore
     // the heights after the first i works. Mounds that run into one another are one land, the higher one shows
+    // (auch: also those before the last of them, in ohne – whoever wants both gets them for one way through)
+    let ohne = 0;
+    const haeuserBei = i => [...new Set(werke.slice(0, i).flatMap(W => nahe(W.kasten)))];
     const nach = i => {
-      const F = [...new Set(werke.slice(0, i).flatMap(W => nahe(W.kasten)))];
-      return (x, y, s = 0) => {
-        let h = grund(x, y),
-          b = h;
+      const F = haeuserBei(i),
+        F0 = haeuserBei(max(0, i - 1));
+      return (x, y, s = 0, auch = false) => {
+        const g = grund(x, y);
+        let h = g,
+          b = g,
+          v = g;
         for (let j = 0; j < i; j++) {
           const W = werke[j],
             K = W.kasten;
+          v = h;
           if (x < K[0] || x > K[1] || y < K[2] || y > K[3]) continue;
           if (W.art === 'huegel') h = max(h, b + max(0, W.auf(x, y)));
           else b = h = W.nach(x, y, h, s);
         }
-        return F.length && imHaus(x, y, s, F) ? grund(x, y) : h;
+        if (auch) ohne = F0.length && imHaus(x, y, s, F0) ? g : v;
+        return F.length && imHaus(x, y, s, F) ? g : h;
       };
     };
-    for (const E of L)
-      werke.push(
+    const M = o.merke,
+      haeuser = M && JSON.stringify(o.bleibt || []);
+    if (M && (M.grund !== grund || M.haeuser !== haeuser)) Object.assign(M, { grund, haeuser, L: [] });
+    for (const E of L) {
+      const i = werke.length,
+        // (a hill says its height itself, in a function: nothing to compare)
+        k = M && !E.auf ? JSON.stringify(E.art === 'stufen' ? [E, wege0] : E) : null;
+      if (k && M.L[i] && M.L[i].k === k) {
+        werke.push(M.L[i].W);
+        continue;
+      }
+      const W =
         E.art === 'eben'
-          ? eben(E, nach(werke.length))
+          ? eben(E, nach(i))
           : E.art === 'mulde'
-            ? mulde(E, nach(werke.length))
+            ? mulde(E, nach(i))
             : E.art === 'stufen'
-              ? stufen(E, nach(werke.length), werke.slice(), wege0)
-              : Object.assign({}, E)
-      );
+              ? stufen(E, nach(i), werke.slice(), wege0)
+              : Object.assign({}, E);
+      werke.push(W);
+      // (what came after it then lay on something else)
+      if (M) M.L.splice(i, Infinity, { k, W });
+    }
     const hoehe = nach(werke.length),
       mauer = W => (W.art === 'eben' && (W.tal === 'mauer' || W.berg === 'mauer')) || (W.art === 'stufen' && W.wand),
       wege = werke.filter(W => W.art === 'stufen' && W.P.length);
     function bilanz(i) {
       const alle = i === undefined,
         N = alle ? werke : [werke[i]],
-        vor = alle ? grund : nach(i),
         dann = alle ? hoehe : nach(i + 1),
         B = { ab: 0, auf: 0, tief: 0, hoch: 0, flaeche: 0, wasser: 0 };
       if (!N.length) return B;
@@ -887,8 +931,8 @@ export const FORMENREIN = (() => {
         H = nahe(K, q),
         saum = alle || N[0].art !== 'mulde' ? null : N[0].saum;
       const punkt = (x, y, a) => {
-        const h = dann(x, y),
-          d = h - vor(x, y);
+        const h = dann(x, y, 0, !alle),
+          d = h - (alle ? grund(x, y) : ohne);
         if (d > 0) B.auf += d * a;
         else B.ab -= d * a;
         if (abs(d) > 0.005) B.flaeche += a;
@@ -1398,5 +1442,5 @@ export const FORMENREIN = (() => {
     }
     return neu;
   }
-  return { aus, kette, flicken, werk, ist, linien, seitwege, rand, dicht, platz, folge, SAUM, WEIT, DICK, LUFT };
+  return { aus, kette, merke, flicken, werk, ist, linien, seitwege, rand, dicht, platz, folge, SAUM, WEIT, DICK, LUFT };
 })();

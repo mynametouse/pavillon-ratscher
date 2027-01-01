@@ -309,7 +309,11 @@ export const IDEEN = (() => {
       const kern = p => p.kern || (p.kern = IDBILD.px(IDBILD.klein(p.k, 12))),
         gleich = (p, q) => kern(p).length === kern(q).length && kern(p).reduce((s, v, i) => s + Math.abs(v - kern(q)[i]), 0) < 5 * kern(p).length; // prettier-ignore
       A.pins.push(...neu.filter(p => !A.pins.some(q => gleich(p, q))));
-      return A.laeuft ? A : durch(A);
+      if (!A.laeuft) return durch(A);
+      // (more came while the first ones are still looked at: they get their tiles and their turn now. Without that the whole queue stood still, 1.1.2027)
+      if (IDSAMMLUNG.geht(A)) IDSAMMLUNG.los(A);
+      male();
+      return A;
     }
     return durch({ name: A ? A.name : name, wort: A ? A.wort : '', url: A ? A.url : von || '', eigen: true, pins: neu }); // prettier-ignore
   }

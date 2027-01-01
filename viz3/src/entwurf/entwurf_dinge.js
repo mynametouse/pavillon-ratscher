@@ -272,7 +272,23 @@ export const ENTDINGE = (() => {
       else if (s.flaeche) lege(s.typ, s.flaeche, { ...s.o }, 'ent-sache');
       else stelle(s.typ, s.x, s.y, s.az, { ...s.o }, 'ent-sache');
     }
-    for (const q of (D.klein || {}).linien || []) lege(q.typ, q.L, { ...q.o }, 'ent-linie', false, q.b);
+    for (const q of (D.klein || {}).linien || [])
+      lege(q.typ, q.typ === 'zaun-frei' ? umsEck(q.L) : q.L, { ...q.o }, 'ent-linie', false, q.b);
+    // a fence round a corner of the plot that points inwards: its post stands a hand's breadth further in there, or the outline cuts across the corner and a few centimetres of it stand next door
+    function umsEck(P) {
+      return P.map((p, i) => {
+        if (!i || i === P.length - 1) return p;
+        const [a, c] = [P[i - 1], P[i + 1]].map(q => [
+            q[0] - p[0],
+            q[1] - p[1],
+            Math.hypot(q[0] - p[0], q[1] - p[1]) || 1,
+          ]),
+          m = [a[0] / a[2] + c[0] / c[2], a[1] / a[2] + c[1] / c[2]],
+          l = Math.hypot(m[0], m[1]);
+        if (l < 0.3 || GBFORM.drin(D.L.site.boundary, p[0] + (m[0] / l) * 0.24, p[1] + (m[1] / l) * 0.24)) return p;
+        return [p[0] - (m[0] / l) * 0.15, p[1] - (m[1] / l) * 0.15, ...p.slice(2)];
+      });
+    }
     // furniture: only what one cannot do without – the corners bring the rest
     const M = D.moebel || [],
       eins = w => M.find(m => m.was === w);

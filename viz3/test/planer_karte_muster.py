@@ -294,7 +294,7 @@ def route(ctx, aus=()):
     CORS = {'Access-Control-Allow-Origin': '*'}
     def antwort(r):
         u = r.request.url; p = urllib.parse.urlparse(u); q = {k.upper(): v[0] for k, v in urllib.parse.parse_qs(p.query).items()}
-        if p.hostname in ('localhost', '127.0.0.1'): return r.continue_()
+        if not p.hostname or p.hostname in ('localhost', '127.0.0.1'): return r.continue_()   # (Safari's engine asks here for blob: addresses, too)
         if 'wms_starkregen' in u:
             gefragt.append(('regen', u))
             if 'regen' in aus: return r.fulfill(status=502, body='', headers=CORS)

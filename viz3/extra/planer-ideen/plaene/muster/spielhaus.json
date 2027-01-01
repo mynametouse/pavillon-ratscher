@@ -1,7 +1,7 @@
 {
  "v": 1,
  "name": "Spielhaus",
- "looks": "a wooden playhouse for children on stilts|a small playhouse|a little wooden house with a porch for children",
+ "looks": "a small wooden playhouse for children|a little wooden house with a porch for children",
  "give": [0.2, 0.2],
  "kind": "spielhaus",
  "kinds": {"spielhaus": 1, "spielturm": 0.5, "baumhaus": 0.3, "gartenhaus": 0.25},
