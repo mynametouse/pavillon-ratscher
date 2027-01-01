@@ -121,7 +121,7 @@ with lib.browser() as b:
     if 'bild' in TEILE:
         pg = seite(b, eigen=True); ck('the garden comes without the small model', not [u for _, u, _ in NETZ if '/blick/' in u or 'ort-wasm' in u])
         pg.click('.gp-id-tuer'); pg.wait_for_selector('#gpideen .gp-id-wege li'); t = pg.inner_text('#gpideen'); bild(pg, '1-fenster')
-        ck('one click on the shelf opens the window: four keys that find a picture, the way for everything else, where the pictures stay, what recognises them', pg.locator('.gp-id-quellen button').count() == 4 and pg.locator('.gp-id-wege li').count() == 1 and all(w in t for w in ('Pinterest', 'Instagram', 'Strg', 'bleiben in diesem Browser', 'Womit erkannt wird')), t)
+        ck('one click on the shelf opens the window: a key for each way in (F20), where the pictures stay, what recognises them', pg.locator('#gpideen .gp-id-quellen button').count() == 4 and pg.locator('.gp-id-wege li').count() == 1 and all(w in t for w in ('Pinterest', 'Instagram', 'Strg', 'bleiben in diesem Browser', 'Womit erkannt wird')), t)
         q = pg.evaluate("(async () => { const a = document.querySelector('.gp-id-womit a'); const r = await fetch(a.href); return [r.status, (await r.text()).slice(0, 4000)]; })()"); ck('its licences are a click away', q[0] == 200 and all(w in q[1] for w in ('Apache', 'MIT', 'Open Images', 'MediaPipe')), q[0])
 
         # ---- a picture ----
