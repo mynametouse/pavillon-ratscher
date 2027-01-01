@@ -55,34 +55,44 @@ export const BAUPLAN = (() => {
     }
     return null;
   }
-  // comments, commas too many, curly quotes: outside of strings
+  // what other chats, their pages and the clipboard make of it: remarks, commas too many, curly or single marks, names and words without any, hard spaces, fractions. What stands in
+  // marks stays as it is
+  const ZU = { '"': '"', '“': '”“"', '”': '”“"', '„': '“”"', "'": "'" },
+    WORT = { true: 'true', True: 'true', false: 'false', False: 'false', null: 'null', None: 'null', undefined: 'null', NaN: 'null' }, // prettier-ignore
+    HART = /[\u00a0\u1680\u2000-\u200d\u202f\u205f\u2060\u3000\ufeff]/g,
+    bloss = t =>
+      t
+        .replace(HART, ' ')
+        .replace(/…|\.{3}/g, '')
+        .replace(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/g, (_, a, b) => String(+(a / (+b || 1)).toFixed(6)))
+        .replace(/([{,]\s*)([A-Za-z_]\w*)(?=\s*:)/g, '$1"$2"')
+        .replace(/([:[,]\s*)([A-Za-z_]\w*)(?=\s*[,}\]])/g, (_, v, w) => v + (WORT[w] || `"${w}"`))
+        .replace(/,(\s*[}\]])/g, '$1')
+        .replace(/([[,:]\s*)\+(?=[\d.])/g, '$1')
+        .replace(/([[,:]\s*-?)\.(\d)/g, '$10.$2');
   function sauber(t) {
     let aus = '',
-      in_ = false;
+      da = ''; // (what stands outside of marks since the last ones)
     for (let i = 0; i < t.length; i++) {
-      const c = t[i];
-      if (in_) {
-        aus += c;
-        if (c === '\\') aus += t[++i] ?? '';
-        else if (c === '"') in_ = false;
-        continue;
-      }
-      if (c === '"') in_ = true;
-      if (c === '/' && t[i + 1] === '/') {
+      const c = t[i],
+        zu = ZU[c];
+      if (zu) {
+        let w = '';
+        // (an apostrophe in a word ends nothing: after the last mark comes a comma, a colon or a bracket)
+        for (i++; i < t.length && !(zu.includes(t[i]) && (c !== "'" || /^\s*([,:}\]]|$)/.test(t.slice(i + 1, i + 40)))); i++) // prettier-ignore
+          w += t[i] === '\\' ? (t[i + 1] === "'" ? t[++i] : t[i] + (t[++i] ?? '\\')) : t[i] === '"' ? '\\"' : t[i] === '\n' ? ' ' : t[i]; // prettier-ignore
+        aus += bloss(da) + `"${w.replace(HART, ' ')}"`;
+        da = '';
+      } else if (c === '/' && t[i + 1] === '/') {
         while (i < t.length && t[i] !== '\n') i++;
-        aus += '\n';
-        continue;
-      }
-      if (c === '/' && t[i + 1] === '*') {
+        da += '\n';
+      } else if (c === '/' && t[i + 1] === '*') {
         i = t.indexOf('*/', i + 2);
         if (i < 0) break;
         i++;
-        continue;
-      }
-      if (c === '…') continue;
-      aus += /[“”„]/.test(c) ? '"' : c;
+      } else da += c;
     }
-    return aus.replace(/,(\s*[}\]])/g, '$1').replace(/([[,:]\s*)\+(?=[\d.])/g, '$1').replace(/([[,:]\s*-?)\.(\d)/g, '$10.$2'); // prettier-ignore
+    return aus + bloss(da);
   }
   // an answer that broke off: what is complete of it
   function ergaenzt(t) {
@@ -260,6 +270,7 @@ export const BAUPLAN = (() => {
       if (!q.at) return fehlt('at');
       q.color = farbe(p.color, { succulent: '7f9a82', herb: '5f8347', grass: '7d9450', shrub: '4f7040', vine: '4c7040', flower: '5f8347' }[q.kind]); // prettier-ignore
       if (p.bloom) q.bloom = farbe(p.bloom, 'd9a0b4');
+      if (p.leaf) q.leaf = grenze(abs(zahl(p.leaf)), 0.008, 1);
     } else {
       q.use = String(p.use || p.group || '');
       if (!gruppen || !(q.use in gruppen)) return fehlt(q.use || 'use');
@@ -301,6 +312,8 @@ export const BAUPLAN = (() => {
     if (!parts.length) return { fehler: 'keine Teile' };
     const view = roh.view && typeof roh.view === 'object' ? roh.view : {},
       // (so much broader, higher, deeper than its parts say: bau_passt.js has laid it over the photograph)
+      // (and what is at this height comes to that one, all of it as high as before: the seat, the eaves)
+      bend = Array.isArray(roh.bend) && roh.bend.length === 2 && roh.bend.map(v => grenze(zahl(v), 0, ENDE.weite)),
       fit = Array.isArray(roh.fit) && roh.fit.length === 3 && roh.fit.map(v => grenze(zahl(v, 1), 0.5, 2)),
       plan = {
         v: 1,
@@ -309,10 +322,13 @@ export const BAUPLAN = (() => {
         size: masse(roh.size) || null,
         view: { turn: grenze(zahl(view.turn), -180, 180), tilt: grenze(zahl(view.tilt, 10), -30, 89) },
         guess: String(roh.guess || '').slice(0, 300),
+        // (what was cut out of the photograph is only a part of it: bau_passt.js must not press the whole thing into that)
+        ...(roh.cut === 'part' ? { cut: 'part' } : {}),
         mats,
         groups,
         parts,
         ...(fit && fit.some(v => abs(v - 1) > 1e-3) ? { fit } : {}),
+        ...(bend && bend[0] > 0.01 && bend[1] > 0.01 && abs(bend[0] - bend[1]) > 1e-3 ? { bend } : {}),
       };
     return { plan, hinweise: [...H] };
   }

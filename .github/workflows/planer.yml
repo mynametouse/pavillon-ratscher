@@ -22,30 +22,42 @@ jobs:
   rechnen:
     name: Schnellprüfung und Einheitentests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
+    # the unit tests lay hundreds of gardens by now and take a machine eleven minutes: a state that may go live shares them between two
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: ${{ (contains(fromJSON('["refs/heads/planer/haupt", "refs/heads/planer/naechster"]'), github.ref) || startsWith(github.ref, 'refs/heads/planer/stand-')) && fromJSON('["1/2", "2/2"]') || fromJSON('["1/1"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Bauen, Lint, Format, Abhängigkeiten, Typen
+        if: startsWith(matrix.teil, '1/')
         run: UNIT=0 bash tools/check.sh
+      - name: Werkzeuge und Seite
+        if: ${{ !startsWith(matrix.teil, '1/') }}
+        run: |
+          npm ci --prefix viz3 --no-audit --no-fund --silent
+          npm ci --prefix tools/check --no-audit --no-fund --silent
+          python3 viz3/build.py --fast
       - name: Einheitentests des Planers
         run: |
           shopt -s nullglob; T=(viz3/test/unit/planer_*.test.mjs)
-          if [ ${#T[@]} -eq 0 ]; then echo "noch keine"; else node --no-warnings --test "${T[@]}"; fi
+          if [ ${#T[@]} -eq 0 ]; then echo "noch keine"; else node --no-warnings --test --test-concurrency="$(nproc)" --test-shard="${{ matrix.teil }}" "${T[@]}"; fi
 
   seite:
     name: Seite im Browser
     if: github.ref != 'refs/heads/planer/browser'
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    # the main branch, planer/naechster (what comes next, put together and checked before it becomes the main branch) and planer/stand-… (a second state beside it) share the tests among six
-    # machines, a helper's branch takes one
+    # the main branch, planer/naechster (what comes next, put together and checked before it becomes the main branch) and planer/stand-… (a second state beside it) share the tests among eight
+    # machines, by how long each took before (tools/planer/verteilen.py), a helper's branch takes one
     strategy:
       fail-fast: false
       matrix:
-        teil: ${{ (contains(fromJSON('["refs/heads/planer/haupt", "refs/heads/planer/naechster"]'), github.ref) || startsWith(github.ref, 'refs/heads/planer/stand-')) && fromJSON('[1, 2, 3, 4, 5, 6]') || fromJSON('[1]') }}
+        teil: ${{ (contains(fromJSON('["refs/heads/planer/haupt", "refs/heads/planer/naechster"]'), github.ref) || startsWith(github.ref, 'refs/heads/planer/stand-')) && fromJSON('[1, 2, 3, 4, 5, 6, 7, 8]') || fromJSON('[1]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -81,12 +93,14 @@ jobs:
         run: bash viz3/planer/bauen.sh viz3/dist/planer
       - name: Browser-Tests
         run: |
-          T=$(sed 's/#.*//' "${{ steps.welche.outputs.datei }}" | awk 'NF { if (k++ % n == i) print $1 }' n=${{ strategy.job-total }} i=${{ strategy.job-index }})
+          T=$(python tools/planer/verteilen.py "${{ steps.welche.outputs.datei }}" "$((${{ strategy.job-index }} + 1))/${{ strategy.job-total }}")
           [ -n "$T" ] || exit 0
           set +e +o pipefail
-          python viz3/test/run.py --serve $T 2>&1 | tee "$RUNNER_TEMP/lauf.txt"; s=${PIPESTATUS[0]}
+          # (the longest test takes five minutes here; a browser that never answers again is ended after ten and gets one more go, which is written on the run)
+          python viz3/test/run.py --serve --limit 600 $T 2>&1 | tee "$RUNNER_TEMP/lauf.txt"; s=${PIPESTATUS[0]}
           # what failed as a note on the run (the logs cannot be read from everywhere)
           grep -E '^FAIL' "$RUNNER_TEMP/lauf.txt" | head -8 | cut -c1-1500 | sed 's/^/::error title=Browser-Test::/'
+          grep -E '^HING' "$RUNNER_TEMP/lauf.txt" | head -4 | cut -c1-400 | sed 's/^/::warning title=Browser blieb stehen::/'
           # … and the end of its log below, for whoever reads this one (the files above it cannot be fetched from everywhere)
           grep -E '^FAIL' "$RUNNER_TEMP/lauf.txt" | awk '{ print $2 }' | while read -r t; do f="out/run/$(echo "$t" | tr ':,' '_-').log"; echo "===== $f"; tail -n 40 "$f" | cut -c1-600; done
           exit $s
@@ -146,8 +160,7 @@ jobs:
         run: |
           npm ci --prefix viz3 --no-audit --no-fund
           pip install playwright pillow
-          timeout --kill-after=30 900 python -m playwright install --with-deps ${{ matrix.welcher }} || echo "Systempakete nicht vollständig"
-          python -m playwright install ${{ matrix.welcher }}
+          bash tools/ci/webkit.sh ${{ matrix.welcher }}
       - name: Bauen
         run: bash viz3/planer/bauen.sh viz3/dist/planer
       - name: Browser-Tests
@@ -156,7 +169,7 @@ jobs:
         run: |
           T=$(sed 's/#.*//' "viz3/extra/planer-${GITHUB_REF_NAME#planer/}/tests.txt" | awk 'NF { print $1 }')
           set +e +o pipefail
-          xvfb-run -a python viz3/test/run.py --serve $T 2>&1 | tee "$RUNNER_TEMP/lauf.txt"; s=${PIPESTATUS[0]}
+          xvfb-run -a python viz3/test/run.py --serve --limit 1200 $T 2>&1 | tee "$RUNNER_TEMP/lauf.txt"; s=${PIPESTATUS[0]}
           grep -E '^FAIL' "$RUNNER_TEMP/lauf.txt" | head -8 | cut -c1-1500 | sed "s/^/::error title=${{ matrix.welcher }}::/"
           grep -hE 'DIENSTE' out/run/*.log | cut -c1-900 | sed "s/^/::notice title=${{ matrix.welcher }}::/"
           exit $s
@@ -176,6 +189,10 @@ jobs:
     if: contains(fromJSON('["refs/heads/planer/haupt", "refs/heads/planer/naechster"]'), github.ref) || startsWith(github.ref, 'refs/heads/planer/stand-')
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        orte: ['eben,einfach', 'hang,l-form']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -197,13 +214,16 @@ jobs:
           npm ci --prefix viz3 --no-audit --no-fund
           pip install playwright pillow
           timeout 300 python -m playwright install chromium
+          # (what draws does not matter here, only what it is asked to translate; with lavapipe it takes half the time)
+          source tools/ci/lavapipe.sh
       - name: Bauen
         run: bash viz3/planer/bauen.sh viz3/dist/planer
       - name: Sammeln
-        run: python viz3/test/run.py --serve planer_programme
+        # (two to five minutes, as quick as the machine is; should the browser stand still, it is ended after fifteen and gets one more go)
+        run: python viz3/test/run.py --serve --limit 900 "planer_programme:${{ matrix.orte }}"
       - uses: actions/upload-artifact@v4
         with:
-          name: programme
+          name: programme-${{ strategy.job-index }}
           path: out/planer_programme/programme.json.gz
           retention-days: 3
 
@@ -215,7 +235,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        teil: ['1/2', '2/2']
+        # (each takes what one of the two above has collected)
+        teil: [0, 1]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -225,8 +246,6 @@ jobs:
           python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
-          name: programme
+          name: programme-${{ matrix.teil }}
       - run: pip install -q playwright
       - run: python tools/planer/grafikpruefung/windows.py programme.json.gz
-        env:
-          TEIL: ${{ matrix.teil }}

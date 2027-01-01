@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { IDAUFTRAG } from '../../src/grund/ideen/id_auftrag.js';
 import { BAUPLAN } from '../../src/grund/ideen/bau_plan.js';
 import { BAUFORM } from '../../src/grund/ideen/bau_form.js';
+import { IDPREIS } from '../../src/grund/ideen/id_preis.js';
 
 const mass = ({ box: q }) => [q[3] - q[0], q[4], q[5] - q[2]],
   DORT = new URL('../../extra/planer-ideen-ki/antworten/', import.meta.url),
@@ -88,3 +89,45 @@ for (const d of fs.readdirSync(DORT))
     assert.ok(E.dreiecke > 2000 && E.dreiecke < 150000, `${E.dreiecke}`);
     mass(E).forEach((q, i) => assert.ok(Math.abs(q - plan.size[i]) < 0.25 * Math.max(0.6, plan.size[i]), `${mass(E)} ${plan.size}`)); // prettier-ignore
   });
+
+// what other chats, their pages and the clipboard make of an answer
+test('an answer written or copied in another way is the same plan', () => {
+  const WIE = {
+    'words round it': t => 'Gern! Hier ist die Bauanleitung:\n\n```json\n' + t + '\n```\n\nSag Bescheid, wenn ich etwas ändern soll.',
+    'copied with the buttons of the page': t => 'json\nCode kopieren\n' + t,
+    'curly marks': t => t.replace(/"([^"]*)"/g, '“$1”'),
+    'commas too many, remarks': t => t.replace(/\}\s*\]/g, '},]').replace('"parts"', '// the parts\n"parts"'),
+    'hard spaces': t => t.replace(/([,:])\s*/g, '$1\u00a0'),
+    'single marks': t => t.replace(/"([^"']*)"/g, "'$1'"),
+    'names without marks': t => t.replace(/"(\w+)"\s*:/g, '$1: '),
+    'words without marks': t => t.replace(/"(is|kind|mat)"\s*:\s*"([a-z]\w*)"/g, '$1: $2'),
+    fractions: t => t.replace(/"thick":\s*0\.04\b/g, '"thick": 1/25').replace(/"thick":\s*0\.05\b/g, '"thick": 1 / 20'),
+    'the words of another language': t => t.replace('"parts":', '"fertig": True, "rest": None, "parts":'),
+  };
+  for (const n of fs.readdirSync(DORT)) {
+    const t = fs.readFileSync(new URL(n, DORT), 'utf8'),
+      soll = BAUPLAN.lies(t).plan;
+    assert.ok(soll.parts.length > 20, n);
+    for (const [w, f] of Object.entries(WIE)) assert.deepEqual(BAUPLAN.lies(f(t)).plan, soll, `${n}: ${w}`);
+  }
+  // (what stands in marks stays as it is, whatever it looks like)
+  const p = BAUPLAN.lies("{v:1, name:'Omas 1/2 Fass, alt: \"rund\"', size:[1,1,1], parts:[{is:box, at:[0,1/2,0], size:[1,1,1]}]}").plan;
+  assert.equal(p.name, 'Omas 1/2 Fass, alt: "rund"');
+  assert.deepEqual(p.parts[0].at, [0, 0.5, 0]);
+});
+
+test('what it costs goes by what was built, not by what was tapped, and nothing is said of what nobody knows', () => {
+  const art = (name, kind) => IDPREIS.art({ name, kind });
+  assert.deepEqual(['Schäferwagen', 'Ziehbrunnen mit Schieferdach', 'Rattan-Hängesessel', 'Strandkorb'].map(n => art(n)), ['wagen', 'brunnen', 'haengesessel', 'strandkorb']); // prettier-ignore
+  // (the thing counts, not what it is made of)
+  assert.equal(art('Insektenhotel aus Paletten'), 'insektenhotel');
+  assert.equal(art('Gewächshaus aus alten Fenstern'), 'altglas');
+  // one of our own patterns says it itself
+  assert.equal(art('Gartenbank', 'pergola'), 'pergola');
+  for (const n of ['Gusseiserne Schwungrad-Pumpe', 'Roter Schaustellerwagen', 'Turm aus Häuschen', '']) assert.equal(IDPREIS.satz(art(n), [2, 2, 2]), '', n); // prettier-ignore
+  assert.equal(IDPREIS.art(null), '');
+  const wagen = IDPREIS.von('wagen', [2.6, 3.7, 5.79]);
+  assert.ok(wagen[0] > 5000, `a shepherd's hut for ${wagen}`);
+  // far larger than anything of its kind in the library: no number rather than a wrong one
+  assert.equal(IDPREIS.von('feuerschale', [4, 3, 4]), null);
+});

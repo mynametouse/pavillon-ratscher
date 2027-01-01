@@ -99,8 +99,10 @@ export const IDSICHT = (() => {
       // two names for a house of glass: with nothing to sit on in it, it is there for the plants (looked at on 25 photos of the 1,500 it was tried with)
       // one of old windows is both, and more: where it is surer than a plain greenhouse and a shed it is meant (2 of 1,500 photos were called one wrongly, both just over the line), else it is only offered
       if (b.altglas) {
+        // (a hut with one old window in it is nearly as much a shed, a waggon, a playhouse: one that is meant stands well above all of them)
         const meint =
-          b.altglas > Math.max(...['gewaechshaus', 'gartenhaus', 'teehaus', 'pavillon'].map(c => b[c] || 0));
+          b.altglas > Math.max(...['gewaechshaus', 'gartenhaus', 'teehaus', 'pavillon'].map(c => b[c] || 0)) &&
+          b.altglas > 1.2 * Math.max(...['gartenhaus', 'wagen', 'spielhaus', 'sauna', 'baumhaus'].map(c => b[c] || 0));
         if (!meint) b.altglas = Math.min(b.altglas, 0.35);
         else if (b.altglas >= 0.5 && b.orangerie) b.orangerie = Math.min(b.orangerie, b.altglas * 0.9);
       }
@@ -111,6 +113,8 @@ export const IDSICHT = (() => {
         beste(g => g === 'sitzen')[1] < 0.5
       )
         [b.gewaechshaus, b.orangerie] = [b.orangerie, b.gewaechshaus];
+      // a fire in a dark opening looks like a lit screen at night: a cinema only where nothing speaks for a fire
+      if (b.kino && Math.max(...['kamin', 'pizzaofen', 'feuerstelle', 'feuerschale', 'grill'].map(c => b[c] || 0)) > 0.4 * b.kino) b.kino = Math.min(b.kino, 0.3); // prettier-ignore
       // succulents in pots are no rock garden, however much they look like one
       if (b.steingarten >= 0.5 && b.kuebel > b.steingarten * 0.8 && b.sukkulente >= 0.4) b.steingarten = 0.45;
     }

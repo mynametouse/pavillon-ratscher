@@ -205,9 +205,11 @@ export const ENTFORM = (() => {
     const frei = (i, j) => o.frei[zelle(i, j)],
       da = (i, j) => !!o.da && !!o.da[zelle(i, j)],
       // what it costs to climb: nothing where a way needs no steps, and for a step by itself, on which one stumbles, something of its own
+      // (jaeh: steeper than a stair there is no step one could climb – the way looks for where the land and the level place meet, or for room to go down in flights)
       steigt = (i, j, x, y, l) => {
-        const h = Math.abs(o.hoehe[zelle(x, y)] - o.hoehe[zelle(i, j)]) - SANFT * l;
-        return h > 0 ? STEIGT * h + (h > 0.08 ? STUFE : 0) : 0;
+        const dz = Math.abs(o.hoehe[zelle(x, y)] - o.hoehe[zelle(i, j)]),
+          h = dz - SANFT * l;
+        return h > 0 ? STEIGT * h + (h > 0.08 ? STUFE : 0) + (o.jaeh && dz > 0.5 * l ? 18 * (dz - 0.5 * l) : 0) : 0;
       };
     // how far a place lies from the goal (reckoned once: a way comes past it from many sides)
     const FERN = new Float64Array(M * N).fill(-1),

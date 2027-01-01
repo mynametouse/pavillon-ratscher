@@ -9,7 +9,8 @@ import { GBFORM } from '../gbau/gb_form.js';
 import { ENTWORTE } from './entwurf_worte.js';
 import { ENTZEICHNER } from './entwurf_zeichner.js';
 export const ENTVORN = (() => {
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
+  const r2 = v => Math.round(v * 100) / 100,
+    clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     r1 = v => Math.round(v * 10) / 10,
     T = ENTWORTE.T;
   // what each garden is like before the door. raum: what its larger side becomes where that is wide enough (RAUM below), neben: bins and bicycles on one side of the way. belag: way and place (ton, verband: of pavers and bricks); breit: the way; rand: what stands at the street; sitz: at the door; baum: which; eigen: what it is known by
@@ -344,6 +345,9 @@ export const ENTVORN = (() => {
             }
           return null;
         },
+        // a raised bed wants sun on both long sides: before a house that looks north or south its long side leads away from the wall, not along it
+        ostWest = Math.abs(Math.sin(((L.typ.az + z.kopf(1, 0)) * Math.PI) / 180)) > 0.86,
+        hochbeet = (x, y, l, steht, grund) => z.sache('hochbeet', 'Hochbeet', x, y, l, 0.9, steht ? 1 : 0, steht ? 0 : 1, { o: { w: l, d: 0.9, h: 0.75 }, farbe: '#7a5a3a', bild: 'beet', eigen: true, grund }), // prettier-ignore
         stelle = (id, name, x, y, q = {}, dx = 0, dy = 1) => {
           const [bw, bd] = ENTZEICHNER.DINGE[id],
             p = ort(x, y, dx ? bd : bw, dx ? bw : bd);
@@ -351,7 +355,7 @@ export const ENTVORN = (() => {
         };
       function stammplatz(wo = [M.t0 + weit * 0.55, Math.min(d / 2 + 0.2, d - 2)]) {
         let best = null;
-        for (const rand of [2, 1.5]) {
+        for (const rand of [2.05, 2, 1.55]) {
           // (a garden just four metres deep has one line for it, right in the middle)
           for (let y = d / 2 > rand - 0.004 ? Math.max(d / 2, d - rand - 0.002) : d - rand - 0.002; y > 1.62; y -= 0.05)
             for (let t = 0.5; t < breitG - 1.2; t += 0.1) {
@@ -408,10 +412,12 @@ export const ENTVORN = (() => {
         },
         hochbeet: () => {
           const y = clamp(tiefe * 0.5 + 0.65, 0.95, Math.max(0.95, M.y1 - 0.5)),
-            l = clamp(breitG - t0 - 1, 1.2, 2.4),
-            p = breitG - t0 >= 2 && ort(X(t0 + 0.45 + l / 2), y, l, 0.9);
+            l = Math.min(ostWest ? 1.34 : 2.4, Math.max(1.2, breitG - t0 - 1)),
+            lq = r2(Math.min(2.2, hoch - 0.15)),
+            steht = ostWest && lq > 1.36 && breitG - t0 >= 1.6 && ort(X(t0 + 0.95), my, 0.9, lq),
+            p = steht || (breitG - t0 >= 2 && ort(X(t0 + 0.45 + l / 2), y, l, 0.9));
           if (!p || z.sonne(p[0], p[1]) < 3.5) return EIGEN.kraeuter();
-          z.sache('hochbeet', 'Hochbeet', p[0], p[1], l, 0.9, 0, 1, { o: { w: l, d: 0.9, h: 0.75 }, farbe: '#7a5a3a', bild: 'beet', eigen: true, grund: T('Salat und Kräuter vor der Tür: Wer nach Hause kommt, nimmt das Abendessen gleich mit.') }); // prettier-ignore
+          hochbeet(p[0], p[1], steht ? lq : l, !!steht, T('Salat und Kräuter vor der Tür: Wer nach Hause kommt, nimmt das Abendessen gleich mit.')); // prettier-ignore
         },
         kraeuter: () => {
           if (passt(1.2, 0.9)) stelle('kraeuterkisten', 'Kräuterkisten', X(M.t0 + 0.7), M.y0 + 0.45, { eigen: true, grund: T('Schnittlauch, Thymian und Salbei, drei Schritte vom Herd.') }); // prettier-ignore
@@ -664,24 +670,28 @@ export const ENTVORN = (() => {
           if (ta < 1 && t - r > ta - 0.4) z.weg([[X(ta - 0.05), ye], [X(t - Math.sqrt(Math.max(0.1, r * r - (ye - y) ** 2)) + 0.12), ye]], 0.9, 'Weg zum Hofbaum', { belag: V.belag, ton: V.ton, verband: V.verband, wart: 'neben', vorn: true, grund: '' }); // prettier-ignore
           mit.push(z.ding('baumbank', 'Bank um den Baum', baum[0], baum[1], 0, 1, { vielleicht: true, ueber: true, eigen: true })); // prettier-ignore
         },
-        // two raised beds with a way before them, the fruit flat along the wall
+        // two raised beds with a way before them, the fruit flat along the wall. Where they would lie east to west they stand across the way instead, like the teeth of a comb, with a way between them
         beete: () => {
-          const t2 = Math.max(ta, tu) + 0.2,
-            l = clamp((te - t2 - 0.5) / 2, 1.2, 2),
-            y = Math.min(d - 1.45, 2.6);
-          if (ta > 1) {
-            // (the way along the wall is the way to the beds, and goes on before them)
-            const t3 = tu + 0.35,
-              l3 = clamp((te - t3 - 0.5) / 2, 1.2, 2),
-              y3 = tiefe + 0.6;
-            if (z.sonne(X(t3 + l3), y3) < 3) return EIGEN.hochbeet();
-            if (te - ta > 0.6) z.weg([[X(ta - 0.05), tiefe - 0.47], [X(te), tiefe - 0.47]], 0.9, 'Weg an den Beeten', { belag: V.belag, ton: V.ton, verband: V.verband, wart: 'neben', vorn: true, grund: T('Neunzig Zentimeter, damit man mit Gießkanne und Korb an die Beete kommt.') }); // prettier-ignore
-            for (const i of [0, 1]) z.sache('hochbeet', 'Hochbeet', X(t3 + l3 / 2 + i * (l3 + 0.5)), y3, l3, 0.9, 0, 1, { o: { w: l3, d: 0.9, h: 0.75 }, farbe: '#7a5a3a', bild: 'beet', eigen: true, grund: i ? '' : T('Salat und Kräuter vor der Tür: Wer nach Hause kommt, nimmt das Abendessen gleich mit.') }); // prettier-ignore
-            return;
+          const x0 = ta > 1 ? tu + 0.35 : Math.max(ta, tu) + 0.2,
+            // (along the wall the way to the door goes on before them)
+            y0 = ta > 1 ? tiefe + 0.15 : Math.min(d - 1.45, 2.6) - 0.45,
+            lq = r2(Math.min(2.2, d - 1 - y0)),
+            steht = ostWest && lq > 1.36,
+            l = steht ? lq : Math.min(ostWest ? 1.34 : 2, Math.max(1.2, (te - x0 - 0.5) / 2)),
+            [b, luft] = steht ? [0.9, 0.65] : [l, 0.5],
+            n = steht ? clamp(Math.floor((te - x0 + luft) / (b + luft)), 2, 3) : 2,
+            x1 = x0 + n * (b + luft) - luft;
+          if (z.sonne(X((x0 + x1) / 2), y0 + 0.45) < 3) return EIGEN.hochbeet();
+          const weg = (P, b0, grund) => z.weg(P, b0, 'Weg an den Beeten', { belag: V.belag, ton: V.ton, verband: V.verband, wart: 'neben', vorn: true, grund }); // prettier-ignore
+          if (ta <= 1 || te - ta > 0.6) {
+            const y = ta > 1 ? tiefe - 0.47 : y0 - 0.5;
+            weg([[X(ta - 0.05), y], [X(ta > 1 ? te : x1), y]], 0.9, T('Neunzig Zentimeter, damit man mit Gießkanne und Korb an die Beete kommt.')); // prettier-ignore
           }
-          if (z.sonne(X(t2 + l), y) < 3) return EIGEN.hochbeet();
-          z.weg([[X(ta - 0.05), y - 0.95], [X(t2 + 2 * l + 0.5), y - 0.95]], 0.9, 'Weg an den Beeten', { belag: V.belag, ton: V.ton, verband: V.verband, wart: 'neben', vorn: true, grund: T('Neunzig Zentimeter, damit man mit Gießkanne und Korb an die Beete kommt.') }); // prettier-ignore
-          for (const i of [0, 1]) z.sache('hochbeet', 'Hochbeet', X(t2 + l / 2 + i * (l + 0.5)), y, l, 0.9, 0, 1, { o: { w: l, d: 0.9, h: 0.75 }, farbe: '#7a5a3a', bild: 'beet', eigen: true, grund: i ? '' : T('Salat und Kräuter vor der Tür: Wer nach Hause kommt, nimmt das Abendessen gleich mit.') }); // prettier-ignore
+          for (let i = 0; i < n; i++) {
+            const x = x0 + b / 2 + i * (b + luft);
+            hochbeet(X(x), y0 + (steht ? l : 0.9) / 2, l, steht, i ? '' : T('Salat und Kräuter vor der Tür: Wer nach Hause kommt, nimmt das Abendessen gleich mit.')); // prettier-ignore
+            if (steht && i) weg([[X(x - (b + luft) / 2), y0 - 0.1], [X(x - (b + luft) / 2), y0 + l]], luft - 0.05, ''); // prettier-ignore
+          }
         },
       };
       if (mitRaum) RAUM[Q.art]();
@@ -708,7 +718,8 @@ export const ENTVORN = (() => {
           for (const q of seiten) z.linie('zaun-frei', 'Zaun', [[q[0] - 0.2 * (q[0] < 0.5), d - 0.14], [q[1] + 0.2 * (q[1] > w - 0.5), d - 0.14]], 0.12, { zaun: V.rand === 'latten' ? 'lattenzaun' : 'kastanie', h: V.rand === 'latten' ? 0.9 : 0.8 }, { farbe: '#8a6a48' }); // prettier-ignore
         else if (d >= 3.2 && /^(hecke|wolke|lavendel)$/.test(V.rand))
           for (const q of gruen) {
-            if (V.rand === 'lavendel') z.linie('hecke-frei', 'Lavendel', [[q[0], d - 0.4], [q[1], d - 0.4]], 0.5, { hecke: 'lavendel', h: 0.5 }, { farbe: '#8f78b8' }); // prettier-ignore
+            // (half a metre from every border, as the law of most states asks of whatever is planted in a row)
+            if (V.rand === 'lavendel') z.linie('hecke-frei', 'Lavendel', [[Math.max(q[0], 0.58), d - 0.58], [Math.min(q[1], w - 0.58), d - 0.58]], 0.5, { hecke: 'lavendel', h: 0.5 }, { farbe: '#8f78b8' }); // prettier-ignore
             else z.hecke([[q[0], d - 0.5], [q[1], d - 0.5]], { art: V.rand === 'wolke' ? 'wolke' : 'schnitt', b: 0.5, h: 0.75, vorn: true }); // prettier-ignore
           }
         else if (V.rand === 'beeren')

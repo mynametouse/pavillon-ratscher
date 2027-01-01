@@ -15,6 +15,8 @@ Das kostet nichts, braucht keinen Schlüssel und kein Konto beim Planer, und **d
 
 Was nicht gebaut werden kann, sagt das Fenster in einem Satz, dazu den Satz für den Chat (zum Kopieren): keine Anleitung darin, abgebrochen, noch der eigene Auftrag, noch nichts da.
 Eine abgebrochene Antwort wird gebaut, so weit sie reicht.
+Gelesen wird großzügig (`BAUPLAN.lies`, `sauber`): Worte davor und danach, „Code kopieren“, geschwungene oder einfache Anführungszeichen oder gar keine, Kommas zu viel, Bemerkungen,
+feste Leerzeichen, Brüche, `True` und `None`. Der Test `planer_ideenki` schreibt die drei echten Antworten auf zehn solche Arten um, heraus kommt jedes Mal derselbe Plan.
 
 ## Dateien
 
@@ -40,6 +42,10 @@ Nicht nur der Ausschnitt: Das Antippen schneidet oft nur einen Teil aus (die Ban
 ohne Rad). Darum geht das Ding mit viel Umgebung hin, halb verblasst, was nicht dazugehört, und der Auftrag sagt, dass die Blende grob ist. Genommen wird die Datei in voller Größe,
 solange die Seite offen ist (der Planer selbst behält nur 768 Punkte), höchstens 1.536 Punkte lang; Kleines wird vergrößert.
 
+Zeigt der Ausschnitt mit seiner Umgebung weniger als 60 % des Fotos, steht links daneben das **ganze Foto**: Wer auf die Regale in einem Gewächshaus tippt, meint das Gewächshaus, und
+eine KI, die nur die Regale sieht, baut nur Regale. Ob die Farbe das ganze Ding oder nur einen Teil zeigt, sagt die KI in der Anleitung mit `"cut":"part"`. Dann legt `lazy/bauen.js` den
+Nachbau nicht über den Ausschnitt (er würde sonst hineingepresst und bekäme Maße und Farben von falschen Stellen), sondern baut ihn, wie die Anleitung ihn beschreibt.
+
 ## Die Probe (1.1.2027)
 
 Fünf eigene Dinge des Planers, im Beispielgarten fotografiert, durch das echte Fenster geschickt, **eine** Antwort von Claude Sonnet ohne Werkzeuge, zurück ins Fenster, gebaut:
@@ -55,7 +61,32 @@ Fünf eigene Dinge des Planers, im Beispielgarten fotografiert, durch das echte 
 Die Zeit ist die ganze Zeit des Helfers mit Lesen und Schreiben der Dateien. ChatGPT und Gemini sind hier nicht gefragt worden, ihre Antworten können anders ausfallen.
 Ein kleineres Modell (Claude Haiku) traf die Dinge erkennbar, aber gröber: falsche Streifen, zu tief.
 
+### Dieselbe Probe mit echten Fotos
+
+Neun Fotos, acht davon aus Open Images (CC BY 2.0, Urheber unten), eines privat. Jedes eingefügt, einmal getippt, **eine** Antwort von Claude
+Sonnet, zurück ins Fenster. Alle neun wurden beim ersten Mal gebaut, ohne einen Hinweis, und sind von allen Seiten wiederzuerkennen. Die Fotos liegen nicht im Repo.
+
+| Foto | Urheber | Helfer fertig nach | gebaut (Breite × Höhe × Tiefe) |
+|---|---|---|---|
+| [Gypsy Caravan](https://www.flickr.com/photos/big-ashb/7004345044) | big-ashb | 50 s | 2,53 × 3,35 × 4,14 m |
+| [Wishing Well](https://www.flickr.com/photos/brizo_the_scot/4006092873) | B4bees | 60 s | 2,24 × 2,60 × 1,62 m |
+| [Bug Hotel](https://www.flickr.com/photos/brighton/9163032711) | Jim Linwood | 49 s | 1,25 × 0,66 × 1,03 m |
+| [Hanging Chair](https://www.flickr.com/photos/wicker-furniture/9156428785) | Wicker Paradise | 52 s | 1,16 × 2,06 × 0,73 m |
+| [Village Pump](https://www.flickr.com/photos/arg_flickr/15428273530) | Andrew | 46 s | 1,35 × 1,63 × 0,70 m |
+| [Potting Bench](https://www.flickr.com/photos/63372903@N05/9240312340) | Louise LePierres | 65 s | 1,95 × 1,55 × 0,61 m |
+| [Dovecote at Nymans](https://www.flickr.com/photos/86608983@N00/263423878) | sidebog7 | 52 s | 3,90 × 5,22 × 3,90 m |
+| [Modern bird houses](https://www.flickr.com/photos/psd/20738132965) | Paul Downey | 39 s | 4,43 × 7,08 × 1,30 m |
+| ein Gewächshaus aus alten Fenstern | (privat) | 78 s | 1,88 × 2,37 × 1,39 m |
+
+Was die echten Fotos gezeigt haben, und die eigenen Testbilder nicht:
+
+- **Das Antippen trifft oft nur einen Teil** (ein Kasten des Vogelturms, die Regale im Gewächshaus): daher das ganze Foto daneben und `"cut"`. Alle drei Antworten auf den neuen Auftrag
+  haben es richtig gesagt (zweimal `part`, einmal `whole`).
+- **Farben** (`BAUPASST.farben`): Ein Teil liegt nur ungefähr richtig, und was dort im Foto steht, ist halb der Nachbar. Ein oranges Kissen wurde beige, Gold wurde orange. Jetzt zählt ein
+  Punkt nur, wenn er dem eigenen Material ähnlicher sieht als jedem anderen der Anleitung. An 30 von Hand gewählten Stellen gemessen (Abstand des Farbtons in Lab): Anleitung allein 8,8,
+  vorher 8,3 mit einem schlechtesten Fall von 29, jetzt 8,2 und nirgends schlechter als 24, so viel wie die Anleitung selbst. Der Gewinn ist also klein, der Schaden ist weg.
+
 ## Was offen ist
 
 - Ob ein bestimmter Chat Bild und Text aus einer Zwischenablage annimmt, lässt sich nur mit einem Konto dort sehen. Die Knöpfe für beides einzeln sind für den Fall da, dass nicht.
-- Ein Weg ohne Kopieren (ein Dienst, der eigene KI-Rechner, ein Modell im Browser) setzt `IDBAU.S.wer`; was Geld kostet oder Bilder verschickt, entscheidet erst die Person.
+- Ein Weg ohne Kopieren (ein Dienst, der eigene KI-Rechner) setzt `IDBAU.S.wer`. Die Wege im Vergleich, mit Güte, Dauer und Kosten: `ideen-verstehen.md`.

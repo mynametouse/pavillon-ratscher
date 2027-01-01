@@ -39,7 +39,7 @@ An 443 eingezeichneten Gärten, deren Nachbarn auch eingezeichnet sind:
 | in einer Ecke | 16 % | 0 % |
 | beim Nachbarn | 5 % | 1 % |
 
-Ohne jeden Weg aus der Karte sind es 98 %. Steht dort ein Zaun, bekommt er an der Stelle sein Tor, eine Hecke bleibt offen. Im Paket: `tor` (`karte.md`).
+Ohne jeden Weg aus der Karte sind es 98 %. Steht dort ein Zaun oder eine Hecke, hängt an der Stelle ein offenes Gartentor zwischen zwei Pfosten (`bau3d.md`, „Das offene Tor“). Im Paket: `tor` (`karte.md`).
 
 ## Die Hecke zwischen zwei Gärten
 

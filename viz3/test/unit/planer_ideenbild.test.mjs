@@ -166,10 +166,13 @@ test('the sentences of the small model are those of the list', () => {
     B = fs.readFileSync(new URL(L.worte.datei, ort)),
     n = B.readUInt32LE(0),
     K = JSON.parse(B.subarray(4, 4 + n).toString('utf8'));
-  assert.deepEqual([...K.id].sort(), IDWORTE.LISTE.map(c => c.id).sort());
+  // (the concepts first; behind them how our own building patterns look, m:bank, and what there is none of, m:-auto: planer_muster.test.mjs)
+  const begriffe = K.id.filter(k => !k.startsWith('m:'));
+  assert.deepEqual(K.id.slice(0, begriffe.length), begriffe);
+  assert.deepEqual([...begriffe].sort(), IDWORTE.LISTE.map(c => c.id).sort());
   assert.equal(B.length, 4 + n + K.von.length * 768);
   assert.equal(K.f.length, K.von.length);
-  assert.equal(K.mehr.length, K.id.length);
+  assert.equal(K.mehr.length, begriffe.length);
   for (const q of Object.values(L)) assert.ok(fs.statSync(new URL(q.datei, ort)).size > 0.9e6 * q.mb && /-[0-9a-f]{8}\./.test(q.datei), q.datei); // prettier-ignore
 });
 
@@ -243,6 +246,10 @@ test('a greenhouse of old windows is one of its own: seen where it is, and no ot
   // (a hall of glass, a shed with a red door, of the photos it was tried with)
   assert.deepEqual(an({ altglas: 0.81, gewaechshaus: 0.89, orangerie: 0.83 })[0], ['gewaechshaus']);
   assert.deepEqual(an({ altglas: 0.69, gartenhaus: 0.76 })[0], ['gartenhaus']);
+  // (a small hut of shingles with one old window in it: nearly as much a shed, a waggon, a playhouse)
+  assert.ok(!an({ altglas: 0.84, gartenhaus: 0.79, wagen: 0.78, holzlager: 0.69, spielhaus: 0.66 })[0].includes('altglas')); // prettier-ignore
+  // (a glass case of old windows is one all the same)
+  assert.equal(an({ altglas: 0.82, gartenhaus: 0.56, gewaechshaus: 0.19, wagen: 0.18 })[0][0], 'altglas');
   // described in words
   const w = IDSICHT.zusammen({ worte: IDTEXT.finde('Gewächshaus aus alten Fenstern, selbst gebaut') }).b;
   assert.equal(IDSICHT.marken(w).filter(m => m.an)[0].id, 'altglas');

@@ -3,6 +3,7 @@
 // of its own, turned about its middle.
 //   HAUSREIN.waende(foot, z0, z1)                 one per side of the footprint, either way round
 //   HAUSREIN.mauer(line, width, boden, height, what)   one per piece of a wall (a hedge, a fence) that follows the ground; boden([x, y]) → its height
+//   HAUSREIN.fluegel(gates, boden)                 one per leaf of an open gate (grund/bau/bau_linie_tor.js)
 //   HAUSREIN.tausche(list, old, new) → what stands now   the boxes of a thing built again: they take the places of its old ones in the list, a place left over stops nobody
 //   HAUSREIN.umfasst(foot) → { c, az, hx, hy }    the box round a footprint, along its longest wall (core/geo.js rectCorners): what one takes hold of to move the house
 export const HAUSREIN = (() => {
@@ -30,6 +31,8 @@ export const HAUSREIN = (() => {
       const z = [boden(L[i]), boden(b)];
       return kasten(L[i], b, breite / 2, Math.min(...z) - 0.3, Math.max(...z) + hoehe, was);
     });
+  const fluegel = (T, boden) =>
+    T.flatMap(g => g.fluegel.flatMap(f => mauer([f.von, f.bis], 0.06, boden, g.hoch, 'fence')));
   function tausche(COL, alt, neu) {
     const da = (alt || []).slice(0, neu.length).map((c, i) => (c.splice(0, c.length, ...neu[i]), c)),
       dazu = neu.slice(da.length),
@@ -58,5 +61,5 @@ export const HAUSREIN = (() => {
       hy: (d - c) / 2,
     };
   }
-  return { waende, mauer, tausche, umfasst };
+  return { waende, mauer, fluegel, tausche, umfasst };
 })();

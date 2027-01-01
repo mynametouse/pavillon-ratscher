@@ -1,6 +1,6 @@
 # Browser-Tests des allgemeinen Gartenplaners: ein Name je Zeile (viz3/test/<name>.py, Teile nach einem Doppelpunkt, mehrere mit Komma: der Test liest sie mit lib.parts), sie laufen bei jedem Push auf planer/haupt.
 # Auf planer/<thema> läuft stattdessen viz3/extra/planer-<thema>/tests.txt, wenn es die Datei gibt. Eine Zeile „#website“ holt vorher Bilder und Modelle der Website (langsamer).
-# Auf GitHub teilen sich sechs Rechner die Liste reihum (Zeile 1, 7, 13 … der erste): Langes gleichmäßig verteilen (zuletzt am 28.12.2026 nach den gemessenen Zeiten, je Rechner etwa eine Viertelstunde).
+# Auf GitHub teilen sich acht Rechner die Liste nach der gemessenen Dauer (viz3/planer/dauer.json; neu messen: python3 tools/planer/verteilen.py --lies <Nummer des Laufs>). Die Reihenfolge hier ist dafür gleich.
 #website
 planer_formen:hang,plan
 planer_grafik:notfall,sperre
@@ -11,6 +11,7 @@ planer_vorschlaege:regal,fenster
 planer_worte
 planer_papier:hang,reihe
 planer_vorschlaege:wunsch
+planer_plaene
 planer_fotos
 planer_ideen:brett,insta
 planer_pruefer
@@ -49,6 +50,7 @@ planer_klima
 planer_englisch
 planer_karte_bplan
 planer_karte_hoehen
+planer_karte_grenze
 planer_baeume
 planer_teilen
 planer_karte_umgebung
@@ -76,6 +78,7 @@ planer_leicht:laptop,handy
 planer_leicht:frisch,live,alt
 planer_programme_vor
 planer_ideen:sammlung
+planer_ideen:muster
 planer_ideen_ki:laptop
 planer_ideen_ki:nein,handy
 planer_absteck

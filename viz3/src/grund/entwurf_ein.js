@@ -15,6 +15,7 @@ import { ENTFENSTER } from '../entwurf/entwurf_fenster.js';
 import { ENTGUETE } from '../entwurf/entwurf_guete.js';
 import { ENTVORLAGEN } from '../entwurf/entwurf_vorlagen.js';
 import { ENTWORTE } from '../entwurf/entwurf_worte.js';
+import { GERAET } from '../boot/geraet.js';
 import { BASE } from '../core/head.js';
 import { LADETAKT } from '../boot/laden_takt.js';
 import { LADEVORRAT } from '../boot/laden_vorrat.js'; // natur-start
@@ -107,11 +108,59 @@ export const ENTEIN = (() => {
   // ---------------- the cards ----------------
   // (as a picture, not as a drawing in the page: a plan has some thousand leaves)
   function nimm(k) {
-    const alt = S.karten.get(k.id);
-    if (alt) URL.revokeObjectURL(alt.url);
-    S.karten.set(k.id, { ...k, nr: S.nr, url: adresse(k.bild) });
+    const alt = S.karten.get(k.id),
+      q = { ...k, nr: S.nr, url: GERAET.finger ? (alt ? alt.url : '') : adresse(k.bild) };
+    S.karten.set(k.id, q);
+    if (GERAET.finger) stempel(k.id, q);
+    else if (alt) URL.revokeObjectURL(alt.url);
   }
   const adresse = svg => URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  // V69b: on a phone the plan is a stamp in the corner of the photo, and Safari draws all of its leaves again whenever the shelf is drawn: with sixteen of them the process that draws was busy for
+  // half a minute and more, the garden stood still behind, and once Safari gave it up (Apple's simulator, 1.1.2027). There every plan becomes a small photo, once, one after the other; until
+  // it is there the card shows the one before, or none
+  const STEMPEL = { b: 480, h: 360, uhr: 0 };
+  let druck = Promise.resolve();
+  function stempel(id, q) {
+    druck = druck.then(async () => {
+      if (S.karten.get(id) !== q) return;
+      const svg = adresse(q.bild);
+      let neue = '';
+      try {
+        const I = new Image(),
+          C = Object.assign(document.createElement('canvas'), { width: STEMPEL.b, height: STEMPEL.h }),
+          x = C.getContext('2d', { alpha: false, willReadFrequently: true });
+        // (neither decode() nor toBlob(): both wait for a moment in which the page has nothing to do, and while sixteen gardens are being drawn there is none)
+        await new Promise((ok, aus) => Object.assign(I, { onload: ok, onerror: aus, src: svg }));
+        x.fillStyle = '#eeefe7';
+        x.fillRect(0, 0, C.width, C.height);
+        x.drawImage(I, 0, 0, C.width, C.height);
+        const t = C.toDataURL('image/jpeg', 0.86),
+          B = Uint8Array.from(atob(t.slice(t.indexOf(',') + 1)), z => z.charCodeAt(0));
+        C.width = C.height = 1; // (gives its memory back)
+        if (B.length > 999) neue = URL.createObjectURL(new Blob([B], { type: 'image/jpeg' }));
+      } catch (e) {
+        console.warn('ENTEIN stempel', e);
+      }
+      if (neue) URL.revokeObjectURL(svg);
+      else neue = svg;
+      if (S.karten.get(id) !== q) return URL.revokeObjectURL(neue);
+      // (a card that is being written just now may still ask for the one before)
+      if (q.url) setTimeout(URL.revokeObjectURL.bind(URL), 9000, q.url);
+      q.url = neue;
+      // (the card that is there gets it at once, the shelf is written anew when no other follows)
+      clearTimeout(STEMPEL.uhr);
+      STEMPEL.uhr = setTimeout(neu, 400);
+      for (const k of document.querySelectorAll(`#ggbib [data-vorlage="${id}"]`)) {
+        let b = k.tagName === 'IMG' ? k : k.querySelector('.entein-plan');
+        if (!b) {
+          b = Object.assign(new Image(), { className: 'entein-plan', alt: '', decoding: 'async' });
+          b.dataset.enteinB = '';
+          k.append(b);
+        }
+        b.src = neue;
+      }
+    });
+  }
   function plaetze() {
     const site = GGIDEEN.ort(),
       w = wunsch(),
@@ -348,7 +397,7 @@ export const ENTEIN = (() => {
         name: k ? k.name : name,
         bild:
           foto(id, E || !k ? '' : k.url) ||
-          `<img class="gg-ideen-skizze" data-entein-b data-vorlage="${id}" src="${(k || V).url}" alt="" decoding="async">`,
+          `<img class="gg-ideen-skizze" data-entein-b data-vorlage="${id}" src="${(k && k.url) || V.url}" alt="" decoding="async">`,
         wird: wird ? GGIDEEN.weg.anteil : undefined,
         zeile: wird
           ? GGIDEEN.weg.satz

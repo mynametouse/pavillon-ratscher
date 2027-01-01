@@ -1,7 +1,7 @@
 # trees, hedges and sheds out of the state's own heights in the third step (grund/karte/hochfund.js, oberflaeche.js, wipfel.js): a made-up property in a public park in Dresden, the
 # laser's picture out of planer_karte_muster.py. The photo there shows nothing but stripes: all that is found, the heights have found
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_karte_hoehen
-import sys, os, math, base64
+import sys, os, re, math, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
 from planer_bild import bild as foto
@@ -14,6 +14,10 @@ def schritt3(b, aus=(), lat=51.0375, lon=13.7628):
     pg.evaluate("o => PLANER.grenze.setze({ P: [[-15, -20], [15, -20], [15, 20], [-15, 20]], zu: true, S: [], hand: true, o })", {'lat': lat, 'lon': lon}); pg.get_by_role('button', name='Das ist mein Grundstück').click()
     pg.wait_for_function('PLANER.S.schritt === 3 && PLANER.teil && PLANER.teil.funde && !PLANER.teil.funde.zustand().sucht', timeout=60000); pg.wait_for_timeout(400); return ctx, pg, G
 DINGE = "PLANER.teil.funde.zustand().dinge"
+def eigene(G, art):
+    """what the step asks for itself. A square is the garden's piece, fetched in advance while somebody looks at what was found (daten/frisch_vorab.js). An address asked twice counts twice"""
+    L = [u for a, u in G if a == art]; mass = lambda u: [int(n) for n in re.findall(r'(?:WIDTH=|HEIGHT=|SCALESIZE=x\(|,y\()(\d+)', u)[:2]]; E = [u for u in L if abs(mass(u)[0] - mass(u)[1]) > 2]
+    return E + [u for i, u in enumerate(L) if u in L[:i] and u not in E]
 def naechste(pg):
     """from the question about the border to what the photo leaves uncertain (one question at a time: grund/baeume/funde.js)"""
     for _ in range(4):
@@ -32,7 +36,7 @@ def klick(pg, x, y):
 with lib.browser() as b:
     if 'da' in nur:
         ctx, pg, G = schritt3(b); L = pg.evaluate(DINGE); bild(pg, '1-gefunden'); art = [a for a, _ in G]
-        ck('the heights are asked for once, with the day they were flown', art.count('hoehen') == 1 and sum(a == 'hoehe-punkt' and 'aktualitaet' in u for a, u in G) == 1, [u for a, u in G if a.startswith('hoehe')])
+        ck('the heights are asked for once, with the day they were flown', len(eigene(G, 'hoehen')) == 1 and sum(a == 'hoehe-punkt' and 'aktualitaet' in u for a, u in G) == 1, [u for a, u in G if a.startswith('hoehe')])
         a, t, s = bei(L, -6, 8), bei(L, 8, 11), bei(L, -9, -5)
         ck('a bare tree the photo does not show stands there, as wide and tall as measured', a.get('typ') == 'baum' and a['quelle'] == 'hoehen' and abs(a['krone'] - 8) < 1 and abs(a['hoehe'] - 11) < .5 and a.get('gemessen') == 2024 and 'geschaetzt' not in a and a['sicher'] > .8, a)
         ck('… one taller than the picture can say was asked about', t.get('hoehe') == 21.4 and t.get('gemessen') == 2024 and sum(a == 'hoehe-punkt' and 'aktualitaet' not in u for a, u in G) == 7, t)
@@ -57,7 +61,7 @@ with lib.browser() as b:
         ck('a click on the tree says where it is from and that its height was measured', 'amtlichen Höhendaten' in text and 'Höhe 2024 vom Flugzeug aus gemessen' in text and 'geschätzt' not in text, text)
         P = pg.evaluate('PLANER.teil.funde.paket()'); q = [q for q in P['quellen'] if 'Laser' in q['was']]; ck('the packet names the source: whose, which licence, when', len(q) == 1 and q[0]['von'] == 'GeoSN' and 'dl-de' in q[0]['lizenz'] and '2024' in q[0]['stand'] and q[0]['link'].startswith('https://'), P['quellen'])
         n = [t for t in (P.get('umgebung') or {}).get('baeume', []) if math.hypot(t[0] - 10, t[1] - 22) < 1.5]; t = bei(L, 8, 11)
-        ck('two very tall ones, crown at crown, are two: the shaded relief was asked for, once', art.count('relief') == 1 and len(n) == 1 and n[0][3] == 21.4 and all(9 < k < 12.5 for k in (n[0][2], t['krone'])), [n, t])
+        ck('two very tall ones, crown at crown, are two: the shaded relief was asked for, once', len(eigene(G, 'relief')) == 1 and len(n) == 1 and n[0][3] == 21.4 and all(9 < k < 12.5 for k in (n[0][2], t['krone'])), [n, t, [u for a, u in G if a == 'relief']])
         n = [t for t in (P.get('umgebung') or {}).get('baeume', []) if math.hypot(t[0] - 29, t[1]) < 1.2]; ck('the neighbour’s tree goes along, as tall as it is', len(n) == 1 and abs(n[0][3] - 12) < .5, n)
         # taken away and set again by hand: the crown under the click is the measured one
         pg.keyboard.press('Delete'); pg.wait_for_timeout(150); weg = not bei(pg.evaluate(DINGE), -6, 8); pg.click('[data-wz=baum]'); klick(pg, -5, 9); d = bei(pg.evaluate(DINGE), -6, 8); pg.keyboard.press('Escape')
@@ -73,7 +77,7 @@ with lib.browser() as b:
         ctx, pg, G = schritt3(b, lat=50.9836, lon=11.0276); ck('a state that gives no such heights is not asked', not any(a.startswith('hoehe') for a, _ in G) and pg.evaluate(DINGE) is not None, [a for a, _ in G]); G.los(); ctx.close()
     if 'meter' in nur:
         # North Rhine-Westphalia: numbers in cells of a metre, the surface and the ground, one file each. The trees are in them, a hedge and a shed are too small
-        ctx, pg, G = schritt3(b, lat=M.NRW[1], lon=M.NRW[0]); L = pg.evaluate(DINGE); naechste(pg); text = pg.inner_text('#tafel'); bild(pg, '5-meter'); w = [u for a, u in G if a == 'hoehen']
+        ctx, pg, G = schritt3(b, lat=M.NRW[1], lon=M.NRW[0]); L = pg.evaluate(DINGE); naechste(pg); text = pg.inner_text('#tafel'); bild(pg, '5-meter'); w = eigene(G, 'hoehen')
         ck('cells of a metre: the surface and the ground are asked for, once each', len(w) == 2 and sum('nw_dom' in u for u in w) == sum('nw_dgm' in u for u in w) == 1, w)
         a, t = bei(L, -6, 8), bei(L, 8, 11); ck('… a bare tree stands there, as wide and tall as measured, a very tall one, too', a.get('quelle') == t.get('quelle') == 'hoehen' and a['gemessen'] is t['gemessen'] is True and abs(a['hoehe'] - 11) < .6 and abs(a['krone'] - 8) < 1 and 20 < t['hoehe'] < 22 and 'geschaetzt' not in a, [a, t])
         ck('… what a cell of a metre cannot show is not made up', not any(d.get('quelle') == 'hoehen' and d['typ'] != 'baum' for d in L), L)

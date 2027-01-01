@@ -294,6 +294,10 @@ test('openings: the pieces that are left, from ways, named places, brooks, house
   // a place the program names – not one far from the line
   assert.deepEqual(enden(zaun, mit([], { oeffnungen: [[5, 0.4, 1]] })), [[0, 4.5], [5.5, 20]]); // prettier-ignore
   assert.deepEqual(enden(zaun, mit([], { oeffnungen: [[5, 3, 1]] })), [[0, 20]]);
+  // beyond the end of a line: only what reaches into the opening is cut off (it lost half of the width before, wherever the place was)
+  assert.deepEqual(enden(zaun, mit([], { oeffnungen: [[20.8, 0.3, 1.2]] })), [[0, 20]]); // prettier-ignore
+  assert.deepEqual(enden(zaun, mit([], { oeffnungen: [[20.2, 0.3, 1.2]] })), [[0, 19.6]]); // prettier-ignore
+  assert.deepEqual(enden(zaun, mit([], { oeffnungen: [[-0.1, 0.3, 1.2]] })), [[0.5, 20]]); // prettier-ignore
   // its own gate; nothing smaller than a post is left over
   assert.deepEqual(enden({ ...zaun, tor: 0.6 }, mit([])), [[1.1, 20]]);
   // no hedge grows in the brook, a fence goes over it

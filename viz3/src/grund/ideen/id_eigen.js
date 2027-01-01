@@ -55,7 +55,7 @@ export const IDEIGEN = (() => {
         such: '',
         macht: fertig => void baue(q).then(fertig, () => fertig(null)),
       },
-      art = () => (H ? 'altglas' : ((R = {}) => R.was || (R.plan && R.plan.kind) || '')(von(q.nr) || S.mit(q.nr) || undefined)),
+      art = () => (H ? 'altglas' : ((R = {}) => R.was || IDPREIS.art(R.plan))(von(q.nr) || S.mit(q.nr) || undefined)),
       beschrieben = () => H ? T(H.text) : q.art === 'bau' ? T('Nach einem Bild Teil für Teil nachgebaut.') : von(q.nr) ? T('Aus deinem Bild gemacht.') : T('Aus einem Bild gemacht, das bei seinem Besitzer geblieben ist. Hier steht es schlicht in Form und Farbe.'); // prettier-ignore
     DINGE.set(id, d);
     return d;

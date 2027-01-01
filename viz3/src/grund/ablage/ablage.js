@@ -26,6 +26,7 @@ export const ABLAGE = (() => {
     STAENDE = 5,
     PAUSE = 10 * 60e3, // so long one plans on before the state before is kept
     FRIST = 30 * 864e5, // in the bin
+    GEDULD = 10e3, // … and so long the database may take for an answer
     WICHTIG = ['gbau-v1', 'gplan-v1', 'site', 'gbumbau-heute-v1', 'pfade-v1', 'gg-zonen-v2', 'vs-v1', 'vs-wasser-eur', 'vs-strom-eur', 'gg-geld-v1', 'gg-vor-v1', 'pflege-v1', 'stil-v1', 'boden-v1', 'haus-aussehen-v1', 'ideen-bau-v1']; // prettier-ignore
   const kopie = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v))),
     neueId = () => 'g-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8).padEnd(6, '0');
@@ -122,8 +123,11 @@ export const ABLAGE = (() => {
         });
       return new Promise((ja, nein) => {
         let raus, fehler;
-        t.oncomplete = () => ja(raus);
-        t.onabort = () => nein(fehler || t.error || new Error('abgebrochen'));
+        // (somebody else holds the database and does not let go: better an answer than none. The second look: a page that was busy for so long first hears what has come meanwhile)
+        const uhr = setTimeout(() => setTimeout(() => nein(new Error('antwortet nicht')), 1500), GEDULD),
+          fertig = (wie, was) => (clearTimeout(uhr), wie(was));
+        t.oncomplete = () => fertig(ja, raus);
+        t.onabort = () => fertig(nein, fehler || t.error || new Error('abgebrochen'));
         t.onerror = () => (fehler = fehler || t.error);
         fn({
           lies: (n, id) => frage(t.objectStore(n).get(id)),
