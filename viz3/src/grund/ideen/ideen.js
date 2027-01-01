@@ -615,7 +615,7 @@ export const IDEEN = (() => {
           'details',
           { class: 'leise gp-id-womit' },
           el('summary', {}, T('Womit erkannt wird')),
-          T('Mit einem kleinen Bildmodell, gelernt an 21.792 freien Gartenfotos aus Open Images (CC BY). Grundlage und Lehrer sind Vision Transformer und SigLIP 2, ausgeschnitten wird mit MediaPipe, alle von Google (Apache 2.0). Dazu ONNX Runtime von Microsoft, three.js und meshoptimizer (MIT).') + ' ', // prettier-ignore
+          T('Mit einem kleinen Bildmodell, gelernt an 21.792 freien Gartenfotos aus Open Images (CC BY). Grundlage und Lehrer sind Vision Transformer und SigLIP 2, ausgeschnitten wird mit MediaPipe, alle von Google, und mit TinySAM (Apache 2.0). Dazu ONNX Runtime von Microsoft, three.js und meshoptimizer (MIT).') + ' ', // prettier-ignore
           el('a', { href: IDORT.zu('blick/LIZENZEN.txt'), target: '_blank', rel: 'noopener' }, T('Alle Lizenzen'))
         ),
       ];
