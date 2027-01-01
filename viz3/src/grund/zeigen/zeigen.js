@@ -266,6 +266,7 @@ export const GGZEIG = (() => {
   const HIN = {
     umsehen: { tu: G => G.ansicht('vogel') },
     gehen: { tu: G => G.ansicht('fuss'), ring: () => (finger() ? q('#joy') : null), oben: true },
+    heute: fach('heute'),
     gaerten: fach('gaerten'),
     umstellen: { tu: G => G.ansicht('vogel'), leer: fach('dinge') },
     setzen: { tu: G => G.bibliothek.suche(), ring: () => q('#ggbib input'), feld: true },

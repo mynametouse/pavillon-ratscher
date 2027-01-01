@@ -26,7 +26,7 @@ function film(p) {
 }
 
 test('the cards stand in the order of what one wants to do, each says what for and how, in few words', () => {
-  assert.deepEqual(R.IDS, ['umsehen', 'gehen', 'gaerten', 'umstellen', 'setzen', 'zeichnen', 'bild', 'licht', 'ernte', 'bauen', 'plan', 'pfloecke', 'behalten']);
+  assert.deepEqual(R.IDS, ['umsehen', 'gehen', 'heute', 'gaerten', 'umstellen', 'setzen', 'zeichnen', 'bild', 'licht', 'ernte', 'bauen', 'plan', 'pfloecke', 'behalten']);
   for (const k of R.KARTEN) {
     for (const s of ['name', 'wozu', 'wie', 'jetzt']) assert.ok(k[s] && k[s].length > 3, `${k.id}: ${s}`);
     assert.ok(k.name.length <= 32, `${k.id}: the name stands in one line of the list (${k.name.length})`);

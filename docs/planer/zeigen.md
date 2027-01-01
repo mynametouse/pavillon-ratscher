@@ -4,7 +4,7 @@ Falko hat am 1.1.2027 den ganzen Test selbst gemacht. Man weiß nicht, wo man wa
 
 ## Was es ist
 
-- Ein Fenster mit dreizehn Karten, geordnet nach dem, was man tun will: Umsehen, Hindurchgehen, einen ganzen Garten aussuchen, Umstellen, Dazusetzen, Zeichnen, etwas aus einem Bild, Licht und Jahre, Kosten und Ernte, Bauen, der Plan, Pflöcke, Behalten und Zeigen.
+- Ein Fenster mit vierzehn Karten, geordnet nach dem, was man tun will: Umsehen, Hindurchgehen, Richtigstellen, was schon da ist, einen ganzen Garten aussuchen, Umstellen, Dazusetzen, Zeichnen, etwas aus einem Bild, Licht und Jahre, Kosten und Ernte, Bauen, der Plan, Pflöcke, Behalten und Zeigen.
 - Jede Karte: ein stummer Clip in Schleife (4 bis 8 Sekunden), ein Satz wozu, ein Satz wie, und wo es auf die Hände ankommt, kleine gezeichnete Zeichen dafür (am Laptop Trackpad und Tasten, am Handy Finger).
 - „Ausprobieren“ schließt das Fenster, öffnet die Stelle, legt einen Ring um das Gemeinte und sagt in einer Zeile, was zu tun ist. Ist im Garten noch nichts geplant und braucht die Karte etwas, führt sie zuerst in die Bibliothek.
 - Die Tasten und Gesten der Ansicht sind der zweite Reiter, wie vorher hinter „?“.
@@ -39,7 +39,7 @@ Die Clips werden einzeln und erst beim Ansehen geholt, als Ganzes: So spielt sie
 python3 tools/planer/zeigen_schneiden.py <Ordner mit den Szenen> licht plan
 ```
 
-**Mit Händen.** Umsehen, Hindurchgehen, Umstellen, Dazusetzen, „Etwas aus einem Bild“ und Behalten sind im Planer selbst aufgenommen, mit echtem Zeiger, auf einem erfundenen Grundstück. Jede Szene ist eine Funktion in `film_zeigen.py` (`umsehen`, `zufuss`, `umstellen`, `setzen`, `bild`, `behalten`). So ändert man eine:
+**Mit Händen.** Umsehen, Hindurchgehen, Richtigstellen, Umstellen, Dazusetzen, „Etwas aus einem Bild“ und Behalten sind im Planer selbst aufgenommen, mit echtem Zeiger, auf einem erfundenen Grundstück. Jede Szene ist eine Funktion in `film_zeigen.py` (`umsehen`, `zufuss`, `heute`, `umstellen`, `setzen`, `bild`, `behalten`). So ändert man eine:
 
 1. Die Szene anpassen und die Zeilen in `tools/film/produkt/teile.txt` setzen: erste Zeile `@-`, zweite `#`, dann je Clip `film_zeigen:umstellen/8` (jedes achte Bild, in ein paar Minuten zu sehen) oder `film_zeigen:umstellen` (alle).
 2. Auf einen Zweig `film/<name>` schieben; GitHub zeichnet, die Bilder liegen drei Tage als Artefakt bereit (`.github/workflows/film.yml`).

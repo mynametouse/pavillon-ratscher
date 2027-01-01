@@ -1,4 +1,4 @@
 @-
 #
-film_zeigen:foto/2
-film_zeigen:bild/8
+film_zeigen:heute/8
+film_zeigen:orte/500
