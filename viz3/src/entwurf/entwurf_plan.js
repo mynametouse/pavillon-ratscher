@@ -2,7 +2,7 @@
 // The order is the one a landscape architect works in, and it is the point of the whole thing: first the big open figures, then the ways between them, then what is
 // built, and everything left over is planted. So no metre of the plot is without a use, and nothing stands about on its own.
 //   ENTPLAN.schritte(L, K, W, o)  the same as a generator with a pause after every room, part and way
-//   ENTPLAN.entwirf(L, K, W, o)  → plan     L: ENTLAGE.lies()   K: a concept (ENTKONZEPT.KONZEPTE)   W: the programme (ENTFRAGEN.programm)   o: { spiegel, rand, mitte } a variation
+//   ENTPLAN.entwirf(L, K, W, o)  → plan     L: ENTLAGE.lies()   K: a concept (ENTKONZEPT.KONZEPTE)   W: the programme (ENTFRAGEN.programm)   o: { spiegel, rand, mitte } a variation, hecke: metres from the border the hedge there reaches into the garden (ENTPFLANZ.randhecke)
 //     plan { K, L, W, art: Uint8Array (cell → index into flaechen + 1), flaechen: [{ id, art, name, P, m2, grund, … }], wege: [{ art, L, b, belag }], bauten: [{ typ, name, x, y, az, w, d, h, grund }] }
 //   kinds of area (ART): terrasse, rasen, platz, kueche, spiel, hof, wasser, wiese, obst, hain, beet, gehoelz, vorgarten, stell, weg, bestand
 import { GBFORM } from '../gbau/gb_form.js';
@@ -12,6 +12,7 @@ import { ENTECKEN } from './entwurf_ecken.js';
 import { ENTFORM } from './entwurf_form.js';
 import { ENTHANG } from './entwurf_hang.js';
 import { ENTKLEIN } from './entwurf_klein.js';
+import { ENTPFLANZ } from './entwurf_pflanzung.js';
 import { ENTVORN } from './entwurf_vorn.js';
 import { ENTWORTE } from './entwurf_worte.js';
 import { ENTZEICHNER } from './entwurf_zeichner.js';
@@ -348,6 +349,21 @@ export const ENTPLAN = (() => {
       }
     }
     if (K.kulissen && !gezeichnet && !nurVorn) quer();
+    // the hedge along the border goes all round: what somebody sits, plays or grows something on keeps off its line (o.hecke: so many metres from the border), or there is a gap and one looks at
+    // the neighbours. Not in the front garden, where it is low and has its own line
+    const anHecke = o.hecke && !gezeichnet && !nurVorn && !ENTPFLANZ.ohneRing(L, K, kulissen.length) ? maske(k => G[k] && L.gebiet[k] !== L.vorn && L.dG[k] < o.hecke) : null; // prettier-ignore
+    let amRand = false;
+    const offen = k => G[k] && frei[k] && (amRand || !anHecke || !anHecke[k]);
+    // … and what finds no room that way lies close to the border: there a wall or a screen stands in the place of the hedge (entwurf_pflanzung.js schliesse)
+    function erstInnen(suche) {
+      let f = suche();
+      if (!f && anHecke && !amRand) {
+        amRand = true;
+        f = suche();
+        amRand = false;
+      }
+      return f;
+    }
 
     // what somebody wants to keep free (a drain, a cable, room for a tent): low grass, and nothing comes near
     (L.frei0 || []).forEach((m, i) => {
@@ -474,9 +490,7 @@ export const ENTPLAN = (() => {
       vorTuer = maske(k => L.tueren.some(d => weit(d.m, R.ort(k)) < 1.3)),
       erlaubt = (r, abst, dh = 1, nass = 0.7) => {
         const zu = besetzt(abst);
-        return maske(
-          k => G[k] && frei[k] && !zu[k] && !vorTuer[k] && L.dG[k] >= r && L.dH[k] >= dh && dNass[k] >= nass
-        );
+        return maske(k => offen(k) && !zu[k] && !vorTuer[k] && L.dG[k] >= r && L.dH[k] >= dh && dNass[k] >= nass);
       };
     const achse = q => clamp(1 - Math.abs(q.m[0] - 0) / Math.max(4, t.breite * 0.5), 0, 1),
       seite = q => clamp(0.5 + (spiegel * q.m[0]) / Math.max(6, t.breite), 0, 1); // which side it leans to in this variation
@@ -493,7 +507,7 @@ export const ENTPLAN = (() => {
           W.schreber ? Math.max(14, m2G * 0.15) : (K.mitte.max || 280) * (teilung ? 1.4 : 1)
         ),
         ohneT = besetzt(0.05),
-        E = maske(k => G[k] && frei[k] && !ohneT[k] && L.dG[k] >= rand && (L.dH[k] >= 1.2 || art[k])),
+        E = maske(k => offen(k) && !ohneT[k] && L.dG[k] >= rand && (L.dH[k] >= 1.2 || art[k])),
         // (where the garden is long, something has to lie behind it: a room one walks to)
         hinten = q =>
           t.tief || t.schmal ? clamp((t.laenge - (q.m[1] + q.d / 2)) / Math.min(5, t.laenge * 0.33), 0.35, 1) : 1,
@@ -818,14 +832,17 @@ export const ENTPLAN = (() => {
     // (on a slope: is there room for the steps from the terrace down or up to it?)
     const zTer = L.relief ? L.relief.z[Math.max(0, R.zelle((tb.u0 + tb.u1) / 2, tb.v0))] : 0,
       stiege = q => ENTHANG.treppe(L, q, dT, zTer);
-    function setze(id, spec) {
+    const setze = (id, spec) => erstInnen(() => lege(id, spec));
+    function lege(id, spec) {
       if (bachL && /^(hof|kueche|spiel|feuer|haeuschen|ziel)$/.test(id)) spec = { ...spec, mal: trocken };
       // (on a slope: where it is flattest, and nothing round larger than a low wall can hold; still water lies level or not at all)
       if (L.relief) {
         const mal = spec.mal || (() => 1);
         spec = { ...spec, mal: q => (id === 'wasser' && ENTHANG.hub(L, q) > 0.9 ? 0 : ENTHANG.mag(L, q) * stiege(q) * (id !== 'hof' && ENTHANG.hub(L, q) > 0.3 && feld(wurzel, q.m[0], q.m[1]) < Math.min(q.w, q.d) / 2 ? 0.3 : 1)) * mal(q) }; // prettier-ignore
       }
-      const E = erlaubt(spec.rand ?? 1.2, (spec.abst ?? 0.9) + MAUER, spec.haus ?? 1.2, spec.nass);
+      // (… and where somebody needs a wide firm way, one fits between two of them)
+      const mehr = anHecke && W.stufenlos ? 0.45 : 0,
+        E = erlaubt(spec.rand ?? 1.2, (spec.abst ?? 0.9) + MAUER + mehr, (spec.haus ?? 1.2) + mehr, spec.nass);
       // (where water stands at times nobody wants to sit, to store or to dig; the pond may lie there, and what is left over is planted)
       if (L.steht && !/^(wasser|mulde)$/.test(id)) for (let k = 0; k < R.n; k++) if (L.steht[k]) E[k] = 0;
       if (spec.wo) for (let k = 0; k < R.n; k++) if (E[k] && !spec.wo(k)) E[k] = 0;
@@ -1203,11 +1220,19 @@ export const ENTPLAN = (() => {
     // ---- a ready-made corner (entwurf_ecken.js): where somebody put it, or where it finds best what it looks for
     // (vor: it chooses before the open middle does, and knows where that would like to lie: { drin, dran } how deep in it and how far from it each cell is. Rather at its edge, and small)
     const eckenDa = [];
-    function ecke(e, vor) {
+    // (where somebody puts it, there it lies; and on a slope only the step in its middle is level ground: what grows at its rim and the hedge get along)
+    const ecke = (e, vor) => {
+      if (!e.m && (!L.relief || e.insel)) return erstInnen(() => legeEcke(e, vor));
+      amRand = true;
+      const f = legeEcke(e, vor);
+      amRand = false;
+      return f;
+    };
+    function legeEcke(e, vor) {
       // (between it and a house there is room for a way – unless it is the wall it looks for)
       // (on a slope each place lies on a step of its own: between two of them there is room for the wall, and for what stands at the edge)
       const dE = L.relief && R.weite(maske(k => art[k] && ['terrasse', 'kueche', 'hof', 'spiel', 'platz', 'rasen'].includes(flaechen[art[k] - 1].art))), // prettier-ignore
-        E = maske(k => G[k] && frei[k] && !art[k] && L.dG[k] >= 0.5 && (e.sucht === 'wand' || L.dH[k] >= 1.5) && !(dE && dE[k] < clamp(9 * (L.relief.steil[k] - 0.06), 0, 1))), // prettier-ignore
+        E = maske(k => offen(k) && !art[k] && L.dG[k] >= 0.5 && (e.sucht === 'wand' || L.dH[k] >= (anHecke && W.stufenlos ? 1.9 : 1.5)) && !(dE && dE[k] < clamp(9 * (L.relief.steil[k] - 0.06), 0, 1))), // prettier-ignore
         // (on a slope what has to lie level there is a step no higher than a low wall on either side – planting needs none. None is dug among the roots of the trees that stay; where they fill the
         // garden and little is dug for it, it may lie at their rim, though not under a crown)
         eben = L.relief && !e.insel ? ENTECKEN.EBEN[e.id] || [4, 3, 0] : null,
@@ -1669,6 +1694,9 @@ export const ENTPLAN = (() => {
             q = Math.abs(x * Math.cos(spa) - y * Math.sin(spa));
           return l < Math.max(sp.w, sp.d) / 2 && q < 3.4;
         },
+        // (the hedge along the border goes on beside it: a way crosses its line, but does not run in it)
+        // (where there is room for both of them between the border and the house)
+        inHecke = k => !!anHecke && L.gebiet[k] !== L.vorn && L.dG[k] < o.hecke + halb + 0.1 && L.dG[k] + L.dH[k] > o.hecke + 2 * halb + 0.3, // prettier-ignore
         // (a narrow garden has one way, and the others branch off it)
         eng = t.breite < 10 && wege.length ? 2.6 : 1;
       for (let k = 0; k < R.n; k++) {
@@ -1680,6 +1708,8 @@ export const ENTPLAN = (() => {
           c = { terrasse: 0.05, bestand: 0.3, weg: 0.25, rasen: f.eben ? 6 : 1.35, wiese: 1.2, obst: 1.2, hain: 1.2, platz: f.ecke ? (f.nr === nr ? 1.2 : 7) : f.m2 < 6 ? 5 : 1.6, beet: umgeht(f) ? 14 : 3, kueche: 9, wasser: 1e9, spiel: 6, hof: f.voll && f.voll(R.ort(k)) ? 40 : 4 }[f.art] ?? 1.2; // prettier-ignore
         else {
           c += L.dG[k] < 0.7 ? 2.2 : L.dG[k] < 1.2 ? 0.6 : 0;
+          // (on a slope it matters more that it climbs gently: there the hedge becomes narrower beside it)
+          c += inHecke(k) ? (anHecke[k] ? 3 : 1.8) * (L.relief ? 0.4 : 1) : 0;
           c += dS[k] < halb + 0.2 ? 5 : 0;
           c += L.dH[k] < halb - 0.15 ? 9 : L.dH[k] < halb + 0.02 ? 3 : L.dH[k] < halb + 0.3 ? 0.5 : 0;
           // (past a pond of today with dry feet: smoothing cuts a bend by a hand or two)
@@ -1687,7 +1717,7 @@ export const ENTPLAN = (() => {
         }
         // along the edge of the lawn it runs best: one line for two things
         // (but not squeezed in between the lawn and a wall)
-        if (dM && !raum.mitte.eben && dM[k] > 0 && dM[k] < 0.95 && !f && L.dH[k] >= 0.7) c = 0.62;
+        if (dM && !raum.mitte.eben && dM[k] > 0 && dM[k] < 0.95 && !f && L.dH[k] >= 0.7 && !inHecke(k)) c = 0.62;
         if (dMi && !raum.mitte.eben && f === raum.mitte && dMi[k] < 0.95) c = 0.85;
         // (through an opening with its whole width)
         if (tor[k] && dS[k] < b / 2) c += 8;

@@ -1,6 +1,7 @@
 // ===================== entwurf 6: what grows and what stands in a design (ENTPFLANZ, pure) =====================
 // Order again: hedges and trees give the garden its walls and its roof, shrubs fill the depth along the border, perennials lie along everything one walks or sits by.
 //   ENTPFLANZ.pflanze(D, o)    adds to a design (ENTPLAN.entwirf): D.hecken, D.beete (the planted rest, shared out), D.straeucher, D.baeume, D.tuffs (for the drawing), D.beetreihen
+//   ENTPFLANZ.randhecke(L, K, W, o, { vorn })   → the hedge along the border before anything is planted: { art, b, h, m, innen }, so that the rooms can keep off it (entwurf_plan.js)
 //   ENTPFLANZ.richte(D)        adds D.bauten (sheds, huts, compost …) and D.moebel, each on the area it belongs to
 //     o.abstand(hoehe, art, id, breit) → metres to the border the middle of a plant has to keep (the law of the state; a careful general rule without it); art: 'baum', 'strauch', 'hecke' (that one has no id, but a width)
 //     o.licht(id) → hours of sun it asks for (on the scale of L.sonne);  o.darf(id) → does it suit the place at all
@@ -12,6 +13,7 @@ import { ENTRASTER } from './entwurf_raster.js';
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTPFLANZ = (() => {
   const RAD = Math.PI / 180,
+    SPIEL = 0.06,
     // how many find a seat at the table
     SITZE = {
       6: 'Platz für einen Tisch mit sechs Stühlen und zum Vorbeigehen.',
@@ -190,14 +192,10 @@ export const ENTPFLANZ = (() => {
     const kreis = L => L.filter(p => OBST.has(p.id) || STRAUCH.beeren.some(w => w[0] === p.id)).reduce((s, p) => s + Math.PI * p.r * p.r, 0); // prettier-ignore
     return (D.beetreihen || []).reduce((s, r) => s + r.w * r.d, 0) + (D.beete || []).filter(b => !b.flaeche && /^(essbar|kraeuter|lavendel|gemuese)$/.test(b.pflanzung)).reduce((s, b) => s + b.m2, 0) + kreis(D.baeume || []) + kreis(D.straeucher || []); // prettier-ignore
   }
-  function pflanze(D, o = {}) {
-    D.licht = o.licht || null; // (for the plants a ready-made corner brings: entwurf_dinge.js)
-    const { L, K, W, art, flaechen, raum } = D,
-      R = L.R,
-      abstand = o.abstand || abstandAllgemein,
-      // (a plant the place does not suit is passed over: o.darf, the planner asks climate, soil and law)
+  // what suits a garden → { boden, erlaubt, gern, von: of a list of woody plants those that suit it, those it likes first }
+  function auswahl(L, o) {
+    const // (a plant the place does not suit is passed over: o.darf, the planner asks climate, soil and law)
       erlaubt = w => !o.darf || o.darf(w[0]),
-      braucht = id => (o.licht && id ? o.licht(id) : 0),
       // … and of those that would live, those it likes: o.gern(id) → true, false, or null where nobody knows
       boden = bodenArt(L),
       gern = w => {
@@ -217,7 +215,44 @@ export const ENTPFLANZ = (() => {
           if (w && !J.includes(w) && erlaubt(w) && w[2] <= gross + 2) J.push(w);
         }
         return J.length ? J : G.length ? G : liste;
-      },
+      };
+    return { boden, erlaubt, gern, von };
+  }
+  // the hedge along the border → { art, b: its width, h: its height, m: how far its middle runs from the border, innen: from there on nothing lies on its line }
+  //   vorn: the one of the front garden, low and nearer to the street;  klar: a garden drawn to the centimetre
+  // (half a metre behind the hedge to cut it, or as much as the law asks for its height. A row of berries is no hedge for the law: every bush keeps the distance of its kind.
+  // Who has little time does not cut one twice a year)
+  function randhecke(L, K, W, o = {}, { vorn, klar } = {}) {
+    const abstand = o.abstand || abstandAllgemein,
+      art = klar
+        ? 'schnitt'
+        : (W.natur || W.pflege < 2) && K.pflanz.hecke === 'schnitt' && L.typ.breite > 12
+          ? 'wild'
+          : K.pflanz.hecke || 'schnitt',
+      breit = klar ? 0.55 : art === 'wild' ? 1.7 : art === 'beeren' ? 1.3 : art === 'wolke' ? 1.1 : 0.8,
+      b = vorn ? Math.min(breit, 0.8) : breit,
+      h = vorn ? 0.9 : art === 'beeren' ? 1.5 : Math.min(1.8, W.hecke || 1.6),
+      m = Math.max(0.5 + b / 2, abstand(h, 'hecke', undefined, b), ...(art === 'beeren' ? auswahl(L, o).von(STRAUCH.beeren).map(w => abstand(w[3], 'strauch', w[0])) : [])) + SPIEL; // prettier-ignore
+    return { art, b, h, m, innen: m + Math.min(0.3, b / 2) }; // (its leaves may hang over the edge of a lawn)
+  }
+  // what stands in its place where it finds no room: [thing, name, options], as the template builds
+  // (a dry wall as high as the eyes of somebody who sits is as thick as this: gbau/gb_linie_mauer.js)
+  const WAND_AM_FEUER = { typ: 'mauer-frei', name: 'Mauer hinter dem Feuer', b: 0.73, farbe: '#b8a27e', o: { mauer: 'trocken', h: 1.5, wuchs: 'ohne' } }, // prettier-ignore
+    schirm = K => {
+      const zaun = (name, farbe, o) => ({ typ: 'zaun-frei', name, b: 0.12, farbe, o: { saum: 'gras', ...o } });
+      if (/^(rosengarten|landhaus|tafelgarten|gartenzimmer)$/.test(K.id)) return zaun('Sichtschutz mit Kletterrosen', '#a08a6c', { zaun: 'sichtschutz', h: 1.8, holz: 'grau', ranke: 'rosen' }); // prettier-ignore
+      if (/^(naturgarten|waldgarten|bauerngarten|selbstversorger|haengematte|regengarten)$/.test(K.id)) return zaun('Flechtzaun aus Hasel', '#8a6a44', { zaun: 'haselzaun', h: 1.6, holz: 'grau', ranke: 'waldrebe' }); // prettier-ignore
+      return zaun('Sichtschutz aus Holz', '#a98a62', { zaun: 'sichtschutz', h: 1.8, holz: 'neu', ranke: 'waldrebe' });
+    };
+  // … and whether one goes round the garden at all: a narrow one has hedges across it instead (entwurf_plan.js quer; all round there would be no garden left between them), a small court green walls
+  const ohneRing = (L, K, quer) => L.typ.breite < 7.5 || quer || (!!K.hofbaum && L.typ.breite < 10);
+  function pflanze(D, o = {}) {
+    D.licht = o.licht || null; // (for the plants a ready-made corner brings: entwurf_dinge.js)
+    const { L, K, W, art, flaechen, raum } = D,
+      R = L.R,
+      abstand = o.abstand || abstandAllgemein,
+      braucht = id => (o.licht && id ? o.licht(id) : 0),
+      { boden, erlaubt, gern, von } = auswahl(L, o),
       // the trees and shrubs of the template, where it names some that suit the place
       ausVorlage = (was, sonst) => {
         const G = (K.pflanz[was] || []).map(id => GEHOELZ.get(id)).filter(w => w && erlaubt(w)),
@@ -242,40 +277,33 @@ export const ENTPFLANZ = (() => {
       klein = D.klein || { sachen: [], hecken: [], baeume: [], straeucher: [] },
       klar = !!(D.nurVorn || D.gezeichnet),
       immer = k => klar || (!!klein.vorn && L.gebiet[k] === L.vorn),
-      SPIEL = 0.06,
       RUHE = 0.1, // … so much more than the law asks for, for trees and shrubs: nobody plants to the centimetre, and who pushes one a little afterwards gets no remark at once
       // a cell is up to half a metre wide: what the law and the walls ask for is measured on the border and the walls themselves (metres inside the border, before the next wall)
       vomRand = p => GBFORM.abstand(bd, p[0], p[1]),
       // (V65: and before a gate that has moved)
       vomHaus = p => Math.min(99, ...[...(L.site.buildings || []).map(b => b.foot), ...(L.site.vorTor || []).map(v => v.P)].map(P => -GBFORM.abstand(P, p[0], p[1]))); // prettier-ignore
     D.hecken = [];
+    D.luecken = []; // where the hedge along the border stops because somewhere people sit, play or grow something lies on its line: [{ nr: that area, l: metres, m, L: its line, zu: what closes it }]
     D.beete = [];
     D.straeucher = [];
     D.baeume = [];
     D.tuffs = [];
     // ---------------- hedges: the walls of the garden ----------------
-    // (… and who has little time does not cut one twice a year)
-    const artH = klar
-        ? 'schnitt'
-        : (W.natur || W.pflege < 2) && K.pflanz.hecke === 'schnitt' && L.typ.breite > 12
-          ? 'wild'
-          : K.pflanz.hecke || 'schnitt',
-      breit = klar ? 0.55 : artH === 'wild' ? 1.7 : artH === 'beeren' ? 1.3 : artH === 'wolke' ? 1.1 : 0.8,
+    const artH = randhecke(L, K, W, o, { klar }).art,
       heck = new Uint8Array(R.n),
       dHart = R.weite(L.hart),
       steht = R.weite(maske(k => L.stamm[k] && !L.krone[k])); // walls and hedges of today
-    // (a narrow garden has hedges across it instead: entwurf_plan.js quer. All round there would be no garden left between them)
-    // (… nor round a small court: there the walls are green)
     const quer = D.kulissen || [],
-      ohneRing = schmal || !!quer.length || !!D.nurVorn || (!!K.hofbaum && L.typ.breite < 10),
+      kranz = !D.nurVorn && !ohneRing(L, K, quer.length), // (does one go round it)
       // (a hedge before the wall of a neighbour would be a second wall: there something climbs instead)
       WAND = klar ? (L.site.neigh || []).filter(P => P.length > 2) : [],
       vorWand = p => WAND.some(P => GBFORM.abstand(P, p[0], p[1]) > -1.5);
     if (!schmal && o.hecken !== false) {
-      if (!ohneRing) hecke(false);
+      if (kranz) hecke(false);
       if (L.vorn && !klein.vorn) hecke(true);
     }
     if (o.hecken !== false) for (const q of quer) kulisse(q);
+    if (D.o && D.o.hecke) schliesse();
     // one of them: clipped, as high as the eyes of somebody who sits, from the distance the law asks for at one side to its end in the garden
     function kulisse({ v, von, bis, seite }) {
       const b = 0.6,
@@ -299,10 +327,7 @@ export const ENTPFLANZ = (() => {
     }
     // round the garden, and in the front garden a low clipped one, nearer to the border: one looks over it
     function hecke(vorn) {
-      const b = vorn ? Math.min(breit, 0.8) : breit,
-        hoch = vorn ? 0.9 : artH === 'beeren' ? 1.5 : Math.min(1.8, W.hecke || 1.6),
-        // (half a metre behind the hedge to cut it, or as much as the law asks for its height. A row of berries is no hedge for the law: every bush keeps the distance of its kind)
-        m = Math.max(0.5 + b / 2, abstand(hoch, 'hecke', undefined, b), ...(artH === 'beeren' ? von(STRAUCH.beeren).map(w => abstand(w[3], 'strauch', w[0])) : [])) + SPIEL, // prettier-ignore
+      const { b, h: hoch, m } = randhecke(L, K, W, o, { vorn, klar }),
         // (a strip of paving narrower than a cell, along the street: asked at its own outline)
         aufBelag = p => (L.site.belag || []).some(q => GBFORM.abstand(q.P, p[0], p[1]) > -b / 2 - 0.05) || (L.site.wege || []).some(w => w.L.slice(1).some((c, i) => ENTFORM.segD(p[0], p[1], w.L[i], c) < ((w.b || 1.2) + b) / 2 + 0.05)), // prettier-ignore
         P0 = einzug(bd, m),
@@ -329,10 +354,23 @@ export const ENTPFLANZ = (() => {
         });
       // pieces of at least two metres, beginning where the first gap is
       const i0 = Math.max(0, gut.indexOf(false)),
-        dunkel = p => {
-          const k = R.zelle(...R.lok(p[0], p[1]));
-          return artH === 'beeren' && (L.sonne[k] < 6 || L.krone[k] || (L.feucht && L.feucht[k]));
-        };
+        liegt = Q.map((p, i) => {
+          const k = gut[i] ? -1 : R.zelle(...R.lok(p[0], p[1]));
+          return k < 0 || (L.vorn && (L.gebiet[k] === L.vorn) !== vorn) ? 0 : art[k];
+        });
+      for (let i = 0; i < Q.length; i++) {
+        const nr = liegt[(i0 + i) % Q.length];
+        if (!nr) continue;
+        let n = 1;
+        while (i + n < Q.length && liegt[(i0 + i + n) % Q.length] === nr) n++;
+        const S = Array.from({ length: n + 2 }, (_, j) => Q[(i0 + i + j - 1 + Q.length) % Q.length]); // (it begins and ends behind the hedge)
+        D.luecken.push({ nr, l: r2(GBFORM.laenge(S.slice(1, -1))), m: S[(n >> 1) + 1], L: S, vorn });
+        i += n - 1;
+      }
+      const dunkel = p => {
+        const k = R.zelle(...R.lok(p[0], p[1]));
+        return artH === 'beeren' && (L.sonne[k] < 6 || L.krone[k] || (L.feucht && L.feucht[k]));
+      };
       let S = [];
       const fertig = () => {
         if (S.length > 6) {
@@ -350,6 +388,86 @@ export const ENTPFLANZ = (() => {
           if (S.length > 6 && dunkel(Q[j]) !== dunkel(S[S.length - 1])) fertig();
           S.push(Q[j]);
         } else fertig();
+      }
+    }
+    // a piece of the hedge's line moved to another distance from the border, round its corners
+    function amRand(S, m) {
+      const P = einzug(bd, m);
+      if (!P) return S.map(p => aufAbstand(bd, p, m));
+      const C = GBFORM.kurve(P.map(p => [p[0], p[1], 1]), true, 0.2), // prettier-ignore
+        nah = p => C.reduce((a, c, i) => (weit(c, p) < weit(C[a], p) ? i : a), 0),
+        [a, h, z] = [S[0], S[S.length >> 1], S[S.length - 1]].map(nah),
+        n = C.length,
+        vor = (h - a + n) % n <= (z - a + n) % n;
+      return Array.from(
+        { length: (vor ? (z - a + n) % n : (a - z + n) % n) + 1 },
+        (_, i) => C[(a + (vor ? i : -i) + n) % n]
+      );
+    }
+    // where a way runs close to the border, or an island of fruit trees lies there, the hedge goes on beside it, only narrower. (Where the way leads out of the garden it stays open)
+    function schmaler(q, b) {
+      const h = Math.min(1.8, W.hecke || 1.6),
+        insel = flaechen[q.nr - 1].insel || /^insel/.test(flaechen[q.nr - 1].ecke || ''),
+        m = Math.max(0.5 + b / 2, abstand(h, 'hecke', undefined, b)) + SPIEL;
+      let S = [],
+        lang = 0;
+      const n0 = D.hecken.length,
+        fertig = () => {
+          if (S.length > 3) {
+            D.hecken.push({ art: 'schnitt', L: glatt(S, SPIEL), dicht: S, b, h, farbe: '#4f7a45' });
+            lang += GBFORM.laenge(S);
+            const Z = R.linie(S, b + 0.1);
+            for (let k = 0; k < R.n; k++) if (Z[k] && !art[k]) heck[k] = 1;
+          }
+          S = [];
+        };
+      for (const p of amRand(q.L, m)) {
+        const k = R.zelle(...R.lok(...p));
+        if (
+          k < 0 ||
+          (art[k] && !(insel && art[k] === q.nr)) ||
+          L.bau[k] ||
+          L.wasser[k] ||
+          L.dH[k] < 0.9 ||
+          (steht[k] < 1.2 && L.dG[k] < 2)
+        )
+          fertig(); // prettier-ignore
+        else S.push(p);
+      }
+      fertig();
+      if (lang > 0.7 * q.l) return 'hecke';
+      if (b > 0.6) {
+        D.hecken.length = n0;
+        return schmaler(q, 0.55);
+      }
+    }
+    // … and what closes the gap it leaves beside a terrace, a place to sit, the vegetables: a screen as the template has it, and a wall of stone where a fire burns
+    function schliesse() {
+      const wo = schirm(K);
+      for (const q of D.luecken) {
+        const f = flaechen[q.nr - 1];
+        // (the far parts of a large plot have borders of their own: entwurf_ausbau.js)
+        if (q.vorn || q.l < 0.8 || f.zone) continue;
+        if (f.art === 'weg' || f.art === 'beet') q.zu = schmaler(q, artH === 'schnitt' ? 0.55 : 0.8);
+        if (!/^(platz|terrasse|kueche|spiel|rasen|wiese|wasser)$/.test(f.art)) continue;
+        // (a wall, a fence or a hedge of today stands there, or the house of a neighbour)
+        const k = R.zelle(...R.lok(...q.m));
+        if (
+          (steht[k] < 1.2 && L.dG[k] < 2) ||
+          (L.site.neigh || []).some(P => P.length > 2 && GBFORM.abstand(P, ...q.m) > -1.5)
+        ) {
+          q.zu = 'heute';
+          continue;
+        }
+        const w = f.feuer || f.id === 'feuer' || /feuer|grill/.test(f.ecke || '') ? WAND_AM_FEUER : wo,
+          S = amRand(q.L, w.b / 2 + 0.06),
+          P = glatt(S, 0.04);
+        if (P.length < 2) continue;
+        q.zu = w.typ;
+        klein.linien = klein.linien || [];
+        klein.linien.push({ typ: w.typ, name: w.name, L: P, b: w.b, o: { ...w.o }, farbe: w.farbe, schirm: q.nr });
+        const Z = R.linie(S, w.b);
+        for (let i = 0; i < R.n; i++) if (Z[i] && !art[i]) heck[i] = 1;
       }
     }
     // the hedge of a part keeps the distance the law asks for, as the one round the garden does; where that one already stands it needs none of its own → the pieces that are left
@@ -436,10 +554,9 @@ export const ENTPFLANZ = (() => {
       zu();
     }
     // the strip outside the hedge belongs to it
-    const zurHecke = klar && !ohneRing && R.weite(heck),
+    const zurHecke = klar && kranz && R.weite(heck),
       rest = maske(
-        k =>
-          D.rest[k] && !heck[k] && !(L.dG[k] < 0.62 && !ohneRing && !(zurHecke && zurHecke[k] > 0.7)) && L.dH[k] >= 0.32
+        k => D.rest[k] && !heck[k] && !(L.dG[k] < 0.62 && kranz && !(zurHecke && zurHecke[k] > 0.7)) && L.dH[k] >= 0.32
       ), // (a hand and a half along the walls stays bare: splash water)
       offen = R.weite(maske(k => art[k] > 0)),
       halb = R.weite(rest.map(v => 1 - v)),
@@ -1796,5 +1913,19 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
     if (W.stufenlos) for (const f of D.flaechen) if ((f.art === 'weg' && f.wart !== 'tritt') || f.art === 'platz' || f.art === 'hof') f.belag = 'platten'; // prettier-ignore
     return D;
   }
-  return { pflanze, richte, fuerBoden, fuerSchreber, ertrag, BAEUME, STRAUCH, KARG, GEHOELZ, sorten, abstandAllgemein };
+  return {
+    pflanze,
+    richte,
+    fuerBoden,
+    fuerSchreber,
+    ertrag,
+    randhecke,
+    ohneRing,
+    BAEUME,
+    STRAUCH,
+    KARG,
+    GEHOELZ,
+    sorten,
+    abstandAllgemein,
+  };
 })();

@@ -701,18 +701,24 @@ export const ENTDINGE = (() => {
     });
   // A corner has stepping stones of its own that end somewhere at its edge. Here a way of the garden comes in at a certain place: from there they lead to its paving, between the things
   // that stand there; where it has none, round its edge to where its own begin. What would lead nowhere stays away.
+  const SITZT = /bank|stuhl|sessel|liege|haengematte|tisch|tafel|garnitur|deck/,
+    // the four corners of a thing
+    eck = it => {
+      const [b, d] = [it.o.w || 0.8, it.o.d || 0.8],
+        a = ((it.az || 0) * Math.PI) / 180,
+        k = [Math.sin(a), Math.cos(a)];
+      return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [it.x + (u * b * k[0]) / 2 - (v * d * k[1]) / 2, it.y + (u * b * k[1]) / 2 + (v * d * k[0]) / 2]); // prettier-ignore
+    };
   function angeschlossen(D, e, L) {
     const w = L.findIndex(it => it.typ === 'weg-frei' && it.o.belag === 'tritt'),
-      q = einmuendung(D, e),
+      an = muendungen(D, e),
+      q = an[0],
       ohne = L.filter((_, i) => i !== w);
     if (!q) return /^insel/.test(e.id) ? L : ohne;
     const voll = L.flatMap(it => {
         if (/^(weg|platz|rasen|wiese)-frei$/.test(it.typ)) return [];
         if (it.o.f) return [{ P: GBFORM.welt(it, GBFORM.umriss(it.o.f)), r: 0.35 }];
-        const [b, d] = [it.o.w || 0.8, it.o.d || 0.8],
-          a = ((it.az || 0) * Math.PI) / 180,
-          k = [Math.sin(a), Math.cos(a)];
-        return [{ P: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [it.x + (u * b * k[0]) / 2 - (v * d * k[1]) / 2, it.y + (u * b * k[1]) / 2 + (v * d * k[0]) / 2]), r: 0.4 }]; // prettier-ignore
+        return [{ P: eck(it), r: 0.4 }];
       }),
       frei = (a, b) => {
         const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.15));
@@ -722,6 +728,15 @@ export const ENTDINGE = (() => {
       fest = D.W.stufenlos && q.weg,
       stein = { typ: 'weg-frei', x: 0, y: 0, az: 0, st: 'ent-ecke-' + e.id, o: fest ? { belag: 'platten', rand: 'weich' } : { belag: 'tritt', rand: 'weich' } }, // prettier-ignore
       breit = fest ? q.b : 0.5,
+      // the shortest straight line from a way of the garden to one of the points Z (ab: that far before it), through grass and not through a bed → [from, to] | null where nothing is missing or nothing leads there
+      schritte = (Z, ab) => {
+        const gruen = ([a, b]) => [0.2, 0.4, 0.6, 0.8].every(t => !/^(beet|kueche|wasser|spiel)$/.test((D.flaechen[(D.art[Math.max(0, D.L.R.zelle(...D.L.R.lok(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)))] || 0) - 1] || {}).art)), // prettier-ignore
+          W = an.flatMap(a => Z.map(z => ({ a: a.p, z, l: Math.hypot(a.p[0] - z[0], a.p[1] - z[1]) - ab }))).sort((a, b) => a.l - b.l), // prettier-ignore
+          bis = ({ a, z, l }) => [a, [a[0] + ((z[0] - a[0]) * l) / (l + ab), a[1] + ((z[1] - a[1]) * l) / (l + ab)]];
+        if (!W.length || W[0].l < 0.9) return null;
+        const g = W.find(w => w.l < e.r + 1.5 && frei(...bis(w)) && gruen(bis(w)));
+        return g ? bis(g) : null;
+      },
       platz = L.filter(it => it.typ === 'platz-frei').sort((a, b) => GBFORM.inhalt(b.o.f.p) - GBFORM.inhalt(a.o.f.p))[0]; // prettier-ignore
     if (platz) {
       const U = GBFORM.welt(platz, GBFORM.umriss(platz.o.f, { q: 0.3 })),
@@ -733,10 +748,22 @@ export const ENTDINGE = (() => {
       if (nah[0].d < 0.5) return ohne;
       const z = nah.find(k => k.d < nah[0].d + 2.5 && frei(q.p, k.p));
       if (z) return [...ohne, neuerWeg(stein, [q.p, z.p], breit)];
+      // (the way comes in behind a wall or a bench and goes on beside it: then from where it has passed that)
+      const seit = schritte(
+        nah.map(k => k.p),
+        0
+      );
+      if (seit) return [...ohne, neuerWeg(stein, seit, breit)];
       const um = rundum(e, q.p, nah, frei, D.L.typ);
       if (um) return [...ohne, neuerWeg(stein, um, breit)];
     }
-    if (w < 0) return L;
+    if (w < 0) {
+      // (a hammock, a long table, a deck at the pond stand in the grass, and a way that ends at its edge ends nowhere: the last steps lead to the thing itself)
+      const wert = it => (SITZT.test(it.o.id || it.typ) ? 9 : 0) + it.o.w * it.o.d,
+        d = L.filter(it => !it.o.f && it.o.w * it.o.d > 0.3).sort((a, b) => wert(b) - wert(a))[0],
+        z = d && schritte(GBFORM.kurve(eck(d), true, 0.2), 0.5);
+      return z ? [...L, neuerWeg(stein, z, breit)] : L;
+    }
     const P = mitte(L[w]),
       von = p => Math.atan2(p[0] - e.x, p[1] - e.y),
       weit = p => Math.hypot(p[0] - e.x, p[1] - e.y),
@@ -784,26 +811,30 @@ export const ENTDINGE = (() => {
     const z = W.sort((a, b) => a.l - b.l).find(gut);
     return z && z.l < 2 * e.r + 2 ? z.W : null;
   }
-  // where a way of the garden meets the round place of a corner → { p: at the way's edge, az: heading from there to its middle }
-  function einmuendung(D, e) {
-    let best = null;
+  // where the ways of the garden pass the round place of a corner, the nearest point first → [{ p: at the way's edge, az: heading from there to its middle, b, weg }]
+  function muendungen(D, e) {
+    const aus = [];
     for (const w of D.wege || []) {
       if (!w.L || w.L.length < 2 || w.art === 'tritt') continue;
       const L = GBFORM.kurve(w.L.map(p => [p[0], p[1]]), false, 0.25); // prettier-ignore
       for (const p of L) {
         const d = Math.hypot(p[0] - e.x, p[1] - e.y);
-        if (d > 1.4 && (!best || d < best.d)) best = { d, p, b: w.b || 1, w };
+        if (d > 1.4 && d <= e.r + 1.6) aus.push({ d, p, b: w.b || 1, w });
       }
     }
-    if (!best || best.d > e.r + 1.6) return null;
-    const v = [(e.x - best.p[0]) / best.d, (e.y - best.p[1]) / best.d],
-      t = Math.min(best.d - 1.3, best.b / 2 - 0.1);
-    return {
-      p: [best.p[0] + v[0] * t, best.p[1] + v[1] * t],
-      az: ((Math.atan2(v[0], v[1]) * 180) / Math.PI + 360) % 360,
-      b: best.b,
-      weg: best.w,
-    };
+    return aus
+      .sort((a, b) => a.d - b.d)
+      .map(m => {
+        const v = [(e.x - m.p[0]) / m.d, (e.y - m.p[1]) / m.d],
+          t = Math.min(m.d - 1.3, m.b / 2 - 0.1);
+        return {
+          p: [m.p[0] + v[0] * t, m.p[1] + v[1] * t],
+          az: ((Math.atan2(v[0], v[1]) * 180) / Math.PI + 360) % 360,
+          b: m.b,
+          weg: m.w,
+        };
+      });
   }
+  const einmuendung = (D, e) => muendungen(D, e)[0] || null;
   return { idee };
 })();
