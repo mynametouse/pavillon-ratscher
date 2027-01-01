@@ -255,6 +255,8 @@ export const BAUSTOFF = (() => {
       g.setAttribute('uv', new THREE.BufferAttribute(t.uv, 2));
       g.setAttribute('color', new THREE.BufferAttribute(t.far, 3));
       g.setIndex(new THREE.BufferAttribute(t.idx, 1));
+      // (which piece of the plan is where in it: bau_film.js)
+      if (t.st) g.userData.st = t.st;
       const n = new THREE.Mesh(g, M[i]);
       if (M[i].transparent) n.renderOrder = 2;
       G.add(n);

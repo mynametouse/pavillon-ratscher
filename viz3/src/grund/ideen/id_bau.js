@@ -24,6 +24,7 @@ import { GGDATEI } from '../../gg/gg_datei.js';
 import { BAUBUEHNE } from './bau_buehne.js';
 import { BAUMIT } from './bau_mit.js';
 import { BAUPASST } from './bau_passt.js';
+import { BAUSCHAU } from './bau_schau.js';
 import { BAUSTOFF } from './bau_stoff.js';
 import { IDAUGE } from './id_auge.js';
 import { IDBILD } from './id_bild.js';
@@ -198,7 +199,9 @@ export const IDBAU = (() => {
     const K = await baue(R.plan);
     if (K.fehler) return null;
     R.mass = R.mass || K.mass;
+    BAUSCHAU.merke(R.nr, K);
     BAUMIT.leg(R.nr, { plan: K.plan, name: R.name, view: R.view });
+    IDEIGEN.orte(R.nr, K.orte);
     return BAUSTOFF.netze(K);
   };
   // … of somebody else's garden: no picture, no record here, but the plan came with it

@@ -173,6 +173,18 @@ export const OHNE3D = (() => {
     setTimeout(los, 4000); // (long enough to be read)
     return true;
   }
+  // the graphics are back, but not what only the card had. → true: the page loads anew for it (the garden is kept at every step), at most once a minute
+  function neu() {
+    try {
+      const k = KEY + '-neu';
+      if (Date.now() - (+sessionStorage.getItem(k) || 0) < 60000) return false;
+      sessionStorage.setItem(k, String(Date.now()));
+    } catch (e) {
+      return false;
+    }
+    location.reload();
+    return true;
+  }
   function stell(an) {
     merk(an ? { at: Date.now(), hand: 1 } : null);
     if (FRAGE.test(location.search))
@@ -300,6 +312,7 @@ export const OHNE3D = (() => {
     geht,
     zeige,
     weg,
+    neu,
     S,
     get grund() {
       return S.grund;

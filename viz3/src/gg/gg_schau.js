@@ -275,7 +275,10 @@ export const GGSCHAU = (() => {
   // echt-bauen umbau: besides the planned things of the draft, a rebuilding at a building of today (gg/gg_huelle_schau.js: L with its
   // own hooks haken, its focus fokus and zeig(on), which clears its place in the model and gives it back)
   // v45-aufbau: … or a stage of the workshop that is built (gg/gg_werkbau.js)
+  // planer „Ideen“ (F23): … or a thing that was built after a picture: no people, a stage of its own, L.buehne(hooks) (grund/ideen/bau_schau.js)
+  const eigen = i => (window.BAUSCHAU && window.BAUSCHAU.L(i)) || null;
   const lebt = i =>
+    eigen(i) ||
     GB3D.LIVE.get(i) ||
     (window.GGHUSCHAU && window.GGHUSCHAU.L(i)) ||
     (window.GGWBAU && window.GGWBAU.L(i)) ||
@@ -330,14 +333,15 @@ export const GGSCHAU = (() => {
   function starte(id, o = {}) {
     if (S.an) ende();
     const L = lebt(id), // echt-bauen umbau
-      W = L && plan(L.B);
+      W = L && (L.W || plan(L.B)),
+      allein = !!(L && L.buehne);
     if (!W) {
       toast('Für dieses Teil gibt es noch keinen Bauablauf.', 2600);
       return false;
     }
-    umgebung();
+    if (!allein) umgebung();
     // tables, chairs, a parasol on the building site are cleared away first (one step of „Rückgängig“)
-    if (window.GBPLATZ && GBPLATZ.raeumen) {
+    if (window.GBPLATZ && GBPLATZ.raeumen && !allein) {
       const r = safe(() => GBPLATZ.raeumen(id), null);
       if (r && r.text) toast(r.text, 3600);
     }
@@ -345,7 +349,7 @@ export const GGSCHAU = (() => {
     const L2 = lebt(id) || L; // echt-bauen umbau
     S.an = true;
     S.n++;
-    S.art = o.art === 'selbst' ? 'selbst' : 'zuschauen';
+    S.art = o.art === 'selbst' && !allein ? 'selbst' : 'zuschauen';
     S.id = id;
     S.L = L2;
     S.vor = S.vor || sicht();
@@ -353,7 +357,7 @@ export const GGSCHAU = (() => {
     S.min = 0;
     S.t0 = performance.now();
     document.body.dataset.ggschau = S.art === 'selbst' ? 'mit' : 'zu';
-    const kahl = GGMAHD.kahl(); // natur-trupp
+    const kahl = allein ? null : GGMAHD.kahl(); // natur-trupp
     verbirg(id);
     if (S.art === 'zuschauen' && P.mode !== 'orbit') {
       if (window.GGANSICHT)
@@ -362,6 +366,7 @@ export const GGSCHAU = (() => {
     }
     const it = L2.it,
       host = ($('npcpanel') && $('npcpanel').parentNode) || stage;
+    if (allein) return alleine(L2, host, o);
     S.B = GGSCHKERN.buehne(L2.haken ? Object.assign(haken(L2, id), L2.haken) : haken(L2, id), W, {
       x: it.x,
       y: it.y,
@@ -402,6 +407,26 @@ export const GGSCHAU = (() => {
     markDirty(true);
     return true;
   }
+  // planer „Ideen“ (F23): the same bar, card, keys and camera without people, floodlights and a mown site
+  function alleine(L2, host, o) {
+    S.B = L2.buehne(haken(L2, S.id));
+    if (!S.B) {
+      ende();
+      return false;
+    }
+    S.name = L2.W.name;
+    S.host = host;
+    S.ui = GGSCHUI.baue(host, S.B, { name: S.name, ende: () => ende() });
+    S.B.zu(o.schritt | 0);
+    S.off = KERN.tick(takt, 'gg/gg_schau');
+    S.aus = [
+      KERN.on('gbau:geaendert', () => S.an && lebt(S.id) !== S.L && ende()),
+      KERN.on('gbau:modus', d => d && !d.on && ende()),
+    ];
+    S.B.spiel(o.spiel !== false);
+    markDirty(true);
+    return true;
+  }
   // natur-trupp: what the panels ask about the crew: the row of heads, the timetable, this step with these people
   function truppVon(W) {
     return {
@@ -419,6 +444,7 @@ export const GGSCHAU = (() => {
     };
   }
   KERN.on('trupp:neu', () => {
+    if (S.an && S.L && S.L.buehne) return;
     if (S.an && S.B) {
       const da = GGTRUPP.da();
       if (S.art === 'selbst') window.GGMIT.leute(da);
@@ -449,6 +475,7 @@ export const GGSCHAU = (() => {
     const B = S.B,
       fertig = !!(B && B.fertig),
       art = S.art,
+      allein = !!(S.L && S.L.buehne),
       vor = S.vor;
     S.an = false;
     if (art === 'selbst' && window.GGMIT) safe(() => window.GGMIT.ende());
@@ -457,9 +484,9 @@ export const GGSCHAU = (() => {
     for (const f of S.aus.splice(0)) f();
     if (S.ui) S.ui.weg();
     S.ui = null;
-    safe(() => GGSLICHT.aus(o.still)); // V53 (before the stage clears away what hangs in it)
+    if (!allein) safe(() => GGSLICHT.aus(o.still)); // V53 (before the stage clears away what hangs in it)
     if (B) safe(() => B.ende());
-    safe(() => GGMAHD.aus()); // natur-trupp
+    if (!allein) safe(() => GGMAHD.aus()); // natur-trupp
     BAUMLICHT.BLICK.value.w = 0; // v45-aufbau
     S.B = null;
     if (S.L && S.L.zeig) safe(() => S.L.zeig(false)); // echt-bauen umbau
@@ -470,7 +497,7 @@ export const GGSCHAU = (() => {
       const w = jahrWeg();
       GB3D.jahrSicht(w.size ? w : null);
     });
-    KERN.emit('schau:ende', { fertig, art, minuten: Math.round((performance.now() - S.t0) / 6000) / 10 });
+    if (!allein) KERN.emit('schau:ende', { fertig, art, minuten: Math.round((performance.now() - S.t0) / 6000) / 10 });
     S.vor = null;
     // the workplace's layers and what was chosen
     if (!o.still) {
@@ -492,7 +519,7 @@ export const GGSCHAU = (() => {
       }
       if (window.GG && GG.on) GG.neu();
     }
-    if (!o.still && !(window.GGWB && window.GGWB.an)) GGSLICHT.heim(); // V53
+    if (!o.still && !allein && !(window.GGWB && window.GGWB.an)) GGSLICHT.heim(); // V53
     markDirty(true);
     return true;
   }
@@ -510,6 +537,7 @@ export const GGSCHAU = (() => {
     return wirft(GGHAND.figur(w));
   }
   function schatten() {
+    if (!S.B.LEUTE.length) return;
     for (const e of S.B.LEUTE) wirft(e.fig);
     // the neighbour Ronald is on the site himself
     const r = NPCS.ronald && NPCS.ronald.fig;
@@ -559,6 +587,7 @@ export const GGSCHAU = (() => {
     return Math.max(1, Math.round(s / 60));
   };
   function html(id) {
+    if (eigen(id)) return window.BAUSCHAU.html(id);
     const L = GB3D.LIVE.get(id),
       W = L && plan(L.B);
     if (!W) return '';
@@ -597,7 +626,7 @@ export const GGSCHAU = (() => {
     GG.eigenschaften.teil({
       id: 'schau',
       order: 28,
-      fuer: sel => !!sel && sel.art === 'bau' && !!GB3D.LIVE.get(sel.id) && !!plan(GB3D.LIVE.get(sel.id).B),
+      fuer: sel => !!sel && sel.art === 'bau' && !!GB3D.LIVE.get(sel.id) && !!(eigen(sel.id) || plan(GB3D.LIVE.get(sel.id).B)), // prettier-ignore
       html: sel => html(sel.id),
       klick(t, sel) {
         if (GGTRUPP.klick(t)) return;
