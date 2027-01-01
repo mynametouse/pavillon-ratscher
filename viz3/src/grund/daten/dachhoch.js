@@ -9,6 +9,8 @@
 //       house, for the forms that are not far off; a pent roof has its eaves to the right of az (haeuser.js). teile: { haupt: the outline of the higher part, neben: [{ P: an outline beside
 //       it, z: how high its flat roof is } …] }, and then mass is that of the higher part. neben: how far the cells lie beside the nearest form on average; from half a
 //       metre on it is a roof of several parts, or leaves. mittel: how high they are on average. hang: so much lower is the lowest ground along the walls, where the official model counts from
+//   DACHHOCH.mach(R, boden, { klein: true }) → the same for a shed or a garage (kleindach.js), where the cells are few: nearly all of them count. formen: of each form, in the order above, how
+//       far the cells lie beside it (rest), how much it climbs (auf) and how steeply (steil)
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUND } from '../grund_schema.js';
 import { ANBAU } from './anbau.js';
@@ -18,6 +20,7 @@ export const DACHHOCH = (() => {
     ARTEN = ['flach', 'laengs', 'quer', 'walm', 'pult'],
     RAND = 0.45, // metres: a cell nearer to the wall holds some of the ground beside it
     WENIG = 12, // cells: fewer tell nothing
+    KLEIN = { rand: 0.3, wenig: 8, schritt: 0.25 }, // … of a shed
     VIELE = 400, // … more tell no more
     GENUG = 0.7, // of them have to be measured
     STEHT = 2, // metres: what is lower is no house
@@ -42,19 +45,19 @@ export const DACHHOCH = (() => {
 
   // the cells inside the outline: z their height, h the one above the ground there, d what each form climbs by: nothing (a flat roof), how far the cell lies from the eaves of a gable along
   // the house, of one across it, of a hip, from the right wall and from the back wall (a pent roof)
-  function zellen(R, P, boden, az) {
+  function zellen(R, P, boden, az, { rand: am = RAND, schritt = 0.75 } = {}) {
     const [x0, x1, y0, y1] = GBFORM.kasten(P),
       U = [sin((az * PI) / 180), cos((az * PI) / 180)],
       V = [-U[1], U[0]],
       rand = [V, U].map(r => P.map(p => p[0] * r[0] + p[1] * r[1])).map(L => [min(...L), max(...L)]),
-      n = max(1, round(max(0.75, sqrt(abs(GRUND.inhalt(P)) / VIELE)) / R.m)),
+      n = max(1, round(max(schritt, sqrt(abs(GRUND.inhalt(P)) / VIELE)) / R.m)),
       Z = [];
     let alle = 0;
     for (let j = floor((R.y1 - y1) / R.m); j < (R.y1 - y0) / R.m; j += n)
       for (let i = floor((x0 - R.x0) / R.m); i < (x1 - R.x0) / R.m; i += n) {
         const x = R.x0 + (i + 0.5) * R.m,
           y = R.y1 - (j + 0.5) * R.m;
-        if (GBFORM.abstand(P, x, y) <= RAND) continue;
+        if (GBFORM.abstand(P, x, y) <= am) continue;
         alle++;
         const h = i < 0 || j < 0 || i >= R.b || j >= R.h ? NaN : R.H[j * R.b + i];
         if (Number.isNaN(h)) continue;
@@ -106,18 +109,20 @@ export const DACHHOCH = (() => {
     return { formen, n: Z.length, rest: min(...formen.map(f => f.rest)) };
   }
 
-  function mach(R, boden = () => 0) {
-    const da = new WeakMap();
+  function mach(R, boden = () => 0, { klein } = {}) {
+    const da = new WeakMap(),
+      K = klein ? KLEIN : undefined,
+      wenig = klein ? KLEIN.wenig : WENIG;
     function miss({ grundriss: P, loecher = [] }) {
       if (!R) return null;
       const { az } = PASSEND.kasten(P),
-        ganz = zellen(R, P, boden, az),
+        ganz = zellen(R, P, boden, az, K),
         { Z } = ganz;
-      if (Z.length < WENIG || mitte(Z.map(c => c.h)) < STEHT || Z.filter(c => c.h >= R.decke).length > 0.1 * Z.length) return null; // prettier-ignore
+      if (Z.length < wenig || mitte(Z.map(c => c.h)) < STEHT || Z.filter(c => c.h >= R.decke).length > 0.1 * Z.length) return null; // prettier-ignore
       const unten = boden(...['x', 'y'].map(k => Z.reduce((s, c) => s + c[k], 0) / Z.length)),
         eins = { W: ganz, ...lies(ganz, unten) };
       let best = eins;
-      for (const T of loecher.length ? [] : ANBAU.teile(P, ganz)) {
+      for (const T of klein || loecher.length ? [] : ANBAU.teile(P, ganz)) {
         const W = zellen(R, T.haupt, boden, az);
         if (W.Z.length < WENIG || T.z - unten < STEHT || mitte(W.Z.map(c => c.z)) - T.z > TURM * min(...W.tief)) continue; // prettier-ignore
         const L = lies(W, unten),
@@ -143,6 +148,7 @@ export const DACHHOCH = (() => {
       aus.mittel = Z.reduce((s, c) => s + c.z, 0) / Z.length - unten;
       aus.hang = PASSEND.hang(P, boden);
       if (mass.length) aus.mass = Object.fromEntries(mass);
+      if (klein) aus.formen = formen.map(({ rest, auf, steil }) => ({ rest, auf, steil }));
       if (T) aus.teile = { haupt: T.haupt, neben: T.neben.flatMap(q => PASSEND.offen(q)).map(q => ({ P: q.map(p => p.map(r2)), z: r2(T.z - unten + MEHR.flach) })) }; // prettier-ignore
       return aus;
     }

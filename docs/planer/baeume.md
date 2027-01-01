@@ -105,7 +105,7 @@ Die Gewichte sind mit logistischer Regression an 33 Ausschnitten und den erfunde
 - Amtliche Häuser lassen sich nur bestätigen, entfernen und in Dach und Höhe ändern.
 - **„Was steht an deiner Grenze?“** (seit 31.12.2026): Zäune sieht man von oben nicht, und im Garten fehlen sie zuerst. Eine Hecke, die das Foto sicher zeigt, ist schon angekreuzt (`hecken.md`, „Bedienung“). Gefragt wird einmal, wenn an mindestens einem Viertel der Grenze nichts bekannt ist, und nur für diese Seiten (sie leuchten im Bild). Ein Klick auf Hecke, Zaun, Mauer oder Nichts genügt. Danach fragt ein Klick auf eine Grenzseite nach dieser einen. Eine Hecke steht auf eigenem Boden (halbe Breite innen), Zaun und Mauer auf der Linie; im Kleingarten ist sie 1,2 m hoch. Tor, Wege und die Ausfahrt vor einem Garagentor bleiben im 3D-Garten offen (`bau/bau_luecke.js`, `welt/durchgang.js` `tore`).
 - **„Welches Dach hat das Haus?“** kommt nur, wo keine amtlichen Dächer nachgeladen werden (`FRISCH.offen`) und niemand eine Form kennt.
-- Im Feld steht immer nur eine Frage, die nächste einen Klick weiter. „Passt so“ bleibt am unteren Rand stehen, auch wenn darüber gescrollt wird.
+- Im Feld steht immer nur eine Frage, die nächste einen Klick weiter, und **höchstens drei insgesamt**, das Wichtigste zuerst (1.1.2027, `dreiFragen`; „Welches Dach hat der Schuppen?“: [`daecher.md`](daecher.md)). „Passt so“ bleibt am unteren Rand stehen, auch wenn darüber gescrollt wird.
 - Eine Hecke, die ein Zaun ist: anklicken, unter „Was“ umstellen (`Z.wird`), die Linie bleibt.
 - Ohne Luftbild geht alles von Hand. Gewartet wird höchstens 25 s, danach auf Infrarot höchstens 6 s.
 

@@ -17,6 +17,7 @@
 //                                and so does the photo's hedge where he says otherwise (ringsum_foto.js). From then on Z.gefragt, and paket.ringsum: nobody is asked twice.
 //                                alle false: he spoke of this side alone, the others are still to be asked about; Z.gesagt are the sides he has spoken of
 //     Z.wird(id, typ)            a hedge that is a fence, a fence that is a wall …: the same line
+//     Z.gefragtNach(id)          somebody was asked about the roof of this shed and does not know it: nobody is asked twice
 //     Z.fasse() … Z.lasse()      what happens between is one step (a drag); lasse(true) gives it up      .zurueck() .vor() .kann → { zurueck, vor }
 //     Z.treffer(x, y, tol) → [id …] under the pointer, the one meant first      .fang([x, y], tol) → { p, art } | null: a corner, an end or a side near by
 //     Z.seite([x, y], tol) → [a, b] the side of the border there | null         .winkel(x, y, far) → degrees: along the nearest wall or side (far: however far it is)
@@ -309,6 +310,8 @@ export const FUNDEREIN = (() => {
       [-w / 2, d / 2],
     ].map(q => p2([x + q[0] * c - q[1] * s, y + q[0] * s + q[1] * c]));
   }
+  // the heading of its first side, in degrees
+  const richtung = P => (Math.atan2(P[1][0] - P[0][0], P[1][1] - P[0][1]) * 180) / Math.PI;
   // the heading of the ridge: along the longer side, 0 north, 90 east
   function firstRichtung(P) {
     const a = [P[1][0] - P[0][0], P[1][1] - P[0][1]],
@@ -316,8 +319,11 @@ export const FUNDEREIN = (() => {
       l = Math.hypot(...a) >= Math.hypot(...b) ? a : b;
     return Math.round((((Math.atan2(l[0], l[1]) * 180) / Math.PI + 360) % 180) * 10) / 10;
   }
+  // (its ridge runs along the longer side, until somebody has turned the roof: then that one goes along with the walls)
   const mitGrundriss = (d, P) => {
-    const o = { ...d, grundriss: P, az: firstRichtung(P) };
+    const A = d.grundriss,
+      gedrehtUm = d.az === undefined || Math.abs(d.az - firstRichtung(A)) < 0.3 ? null : richtung(P) - richtung(A),
+      o = { ...d, grundriss: P, az: gedrehtUm === null ? firstRichtung(P) : r1((((d.az + gedrehtUm) % 360) + 360) % 360) % 360 }; // prettier-ignore
     delete o.flaechen;
     if (d.tueren) o.tueren = d.tueren.map(t => ({ ...t, ...mitgenommen(d.grundriss, P, t) }));
     return o;
@@ -728,6 +734,10 @@ export const FUNDEREIN = (() => {
       }
       tu(mitDing(id, { ...d, sicher: 1 }));
     }
+    function gefragtNach(id) {
+      const a = ding(id);
+      if (a) tu(mitDing(id, { ...a, dachGefragt: true }));
+    }
     // the doors somebody has put where they are; none: the 3D house guesses them (karte/tueren.js)
     function tueren(id, L) {
       const { tueren: _, ...d } = ding(id) || {};
@@ -913,6 +923,7 @@ export const FUNDEREIN = (() => {
       setze,
       ersetze,
       aendere,
+      gefragtNach,
       tueren,
       ringsum,
       wird,

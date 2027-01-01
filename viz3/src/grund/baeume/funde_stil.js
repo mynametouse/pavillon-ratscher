@@ -65,6 +65,18 @@ export const FUNDESTIL = `
 .gp-fr .gp-fu-wz button{padding-inline:0;font-size:12px;letter-spacing:-.005em}
 .gp-fr .gp-fu-wz .gp-fr-ja{grid-column:1/-1}
 .gp-fr[data-frage=dach] .gp-fu-wz button{font-size:11.5px;letter-spacing:-.02em}
+/* the shed's roof: drawings of this very shed (daten/kleindach.js) */
+.gp-fr[data-frage=klein] .gp-fu-wz button{justify-content:flex-end;gap:2px;font-size:11.5px;letter-spacing:-.02em}
+.gp-fr[data-frage=klein] .gp-fu-wz .gp-fr-bild{width:100%;max-width:56px;height:42px;stroke-width:1.3}
+.gp-fr .gp-fr-bild .gp-fr-hof{stroke:var(--p);stroke-width:4.4}
+.gp-fr .gp-fr-bild .gp-fr-pfeil{stroke:#2f6fb3;stroke-width:2.2}
+.gp-fr[data-frage=klein] .gp-fr-weiss{justify-content:center!important}
+.gp-fr[data-frage=klein] .gp-fr-weiss:nth-child(n+5){grid-column:1/-1;flex-direction:row;min-height:32px;padding-block:3px}
+.gp-fr[data-frage=klein] .gp-fr-weiss:nth-child(n+5) svg{width:18px;height:18px}
+.gp-fu-samt label{display:contents}
+.gp-fu-samt select{grid-column:2}
+.gp-fu-dreher{display:grid;place-items:center;min-height:32px;padding:0;border-radius:8px}
+.gp-fu-dreher svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* what one can set */
 .gp-fu-tipp{min-height:19px;margin-bottom:8px!important;font-weight:600}
 .gp-fu-tipp.leise{color:var(--m);font-weight:400;font-size:12.5px;line-height:1.4}
