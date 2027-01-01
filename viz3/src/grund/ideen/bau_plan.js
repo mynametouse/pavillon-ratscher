@@ -297,6 +297,10 @@ export const BAUPLAN = (() => {
     if (p.seen === false) q.seen = false;
     return q;
   }
+  const preis = p => {
+    const [a, b] = Array.isArray(p) && p.length === 2 ? p.map(v => zahl(v)) : [0, 0];
+    return a >= 1 && b >= a && b <= 5e5 && b / a <= 12 ? [a, b] : null;
+  };
   function lies(x) {
     const o = typeof x === 'string' ? aus(x) : x;
     if (!o || typeof o !== 'object') return { fehler: 'kein JSON' };
@@ -322,6 +326,8 @@ export const BAUPLAN = (() => {
         size: masse(roh.size) || null,
         view: { turn: grenze(zahl(view.turn), -180, 180), tilt: grenze(zahl(view.tilt, 10), -30, 89) },
         guess: String(roh.guess || '').slice(0, 300),
+        // (what such a thing costs, as whoever wrote the plan knows it: [from, to] in euro; id_preis.js)
+        ...(preis(roh.price) ? { price: preis(roh.price) } : {}),
         // (what was cut out of the photograph is only a part of it: bau_passt.js must not press the whole thing into that)
         ...(roh.cut === 'part' ? { cut: 'part' } : {}),
         mats,
