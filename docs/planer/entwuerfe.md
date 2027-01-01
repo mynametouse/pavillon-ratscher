@@ -146,7 +146,17 @@ Was sich geändert hat:
 - Jedes Beet endet jetzt an einer Stützmauer und geht dahinter weiter (`ENTWHANG.anMauern`). Vorher hing seine Erde wie ein Tuch über die Mauer, und auf dem Beton waren braune Flecken.
 - Die Arbeitsstunden zählen mit (40 % eines Staudenbeets, Kiesbeet 50 %, geschätzt), die Kosten kommen aus der Stückliste.
 
-**Stand 1.1.2027:** H1, H2, H6, H11, H12 und H14 sind erledigt (Vorschlag 1 und 2, Nachträge, der Bach am Hang, der grüne Boden). H3 zum größten Teil: Gegraben wird unter alten Kronen nur noch, wo sonst gar kein Platz wäre. H5 zur Hälfte: Mauern passen zur Vorlage, Geländer stehen nur, wo die Bauordnung sie verlangt, bei 45 % bleiben es trotzdem viele. Vorschlag 5 erledigt H4, H8 und H9. Offen sind H7, H10, H13, H15, H17 und H18.
+**Ein Teich, der schon da ist** (H17, `entwurf_teich.js`, Regeln in `.claude/skills/gartenentwurf/referenz/teile.md`)
+
+- `ENTTEICH.finde` nimmt den größten Teich aus `site.reserve`, der mindestens 3 m² hat und zu 60 % im Garten liegt. Der Teich des Nachbarn und eine Pfütze zählen nicht. Ist er zu klein und kommt ein neuer, sagt der Gartentext, warum.
+- Das Hauptstück der Vorlage (Feuerplatz, lange Tafel, Hängematte) geht ans Wasser, wenn es dort gut steht und Rasen und Hütte ihren Platz behalten. Sonst ein Deck oder eine Bank für zwei.
+- Durch eine Blumenwiese vor der Terrasse führt ein gemähter Streifen ans Wasser (`gasse` in `entwurf_plan.js`). Auf den Bildern in Augenhöhe war der Teich sonst nicht zu sehen.
+- Auf großen Grundstücken wird der Teich die Mitte seines Teils (`teich` in `entwurf_bereiche.js`), am Hang endet der Bach in ihm.
+- „Mit kleinen Kindern“: kein Platz über dem Wasser, rundum Pflanzen und ein Zaun von einem Meter mit Tor (`f.zaun`).
+- Ein Pool (`art: 'becken'`) ist auch Wasser genug: Deck mit zwei Liegen im rechten Winkel zum Rand, Rasen rundum, mit kleinen Kindern Platten und Zaun.
+- Regeln: `test/unit/planer_teich_da.test.mjs` (zehn, auf erfundenen Grundstücken mit einem hineingelegten Teich).
+
+**Stand 1.1.2027:** H1, H2, H6, H11, H12, H14 und H17 sind erledigt (Vorschlag 1 und 2, Nachträge, der Bach am Hang, der grüne Boden, der Teich von heute). H3 zum größten Teil: Gegraben wird unter alten Kronen nur noch, wo sonst gar kein Platz wäre. H5 zur Hälfte: Mauern passen zur Vorlage, Geländer stehen nur, wo die Bauordnung sie verlangt, bei 45 % bleiben es trotzdem viele. Vorschlag 5 erledigt H4, H8 und H9. Offen sind H7, H10, H13, H15 und H18.
 
 **Urteil je Vorlage** (Bilder von schräg oben, aus der Terrassentür und am Hauptstück; Hang: „steil“, hang800-ab25, hang3000-quer20; große Fläche: land3000, hang3000-quer20)
 
@@ -184,5 +194,5 @@ Was sich geändert hat:
 | H14 | Eine Sauna mit Holzofen braucht 5 m zu jedem Gebäude, auf kleinen Eckgrundstücken sind sie nicht da | `gbau` Typ `sauna` | erledigt: Elektro-Ofen zur Wahl (`gbau/gb_sauna.js`), die Vorschläge nehmen ihn, wo die fünf Meter fehlen |
 | H15 | Der Regengarten versickert am Hang wie in der Ebene in einer runden Mulde | `entwurf_plan.js` `mulde` | Flache Mulden quer zum Hang, jede läuft in die nächste über |
 | H16 | „Räder machen den Schäferwagen nicht genehmigungsfrei“ zählte als Einwand gegen den Plan, ist aber nur gut zu wissen | `viz3/planer/naht_klima.py` | erledigt, nur im Planer |
-| H17 | Wo schon ein Teich liegt, gräbt der Wassergarten vier Meter daneben einen zweiten, die anderen Vorlagen übersehen ihn | `entwurf_plan.js` `amWasser`, `SETZE.wasser` | Der Teich von heute ist der Mittelpunkt: Steg, Sitzplatz und Ufersaum an ihn, kein zweiter in seiner Nähe |
+| H17 | Wo schon ein Teich liegt, gräbt der Wassergarten vier Meter daneben einen zweiten, die anderen Vorlagen übersehen ihn | `entwurf_teich.js`, `entwurf_plan.js` `amTeich` | erledigt: In allen 17 Vorlagen sitzt jemand am Teich, sein Ufer ist zur Hälfte bepflanzt und zum Haus hin offen, niemand gräbt einen zweiten |
 | H18 | Zwischen Terrasse und Stützmauer bleibt ein halber Meter Rasen, den kein Mäher erreicht | `grund/entwuerfe/entw_hang.js` `ebenen` | Der Belag reicht bis an die Mauer, oder der Streifen wird ein Beet |

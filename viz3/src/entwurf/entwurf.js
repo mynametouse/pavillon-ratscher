@@ -246,11 +246,13 @@ export const ENTWURF = (() => {
         obst: () => T('Jeder Baum hat rundum Platz und Licht.'),
         wiese: () => T('Zweimal im Jahr gemäht, nur der Weg hindurch bleibt kurz.'),
         teich: () =>
-          z.wasser
-            ? T('Das Wasser ist rund {m2} Quadratmeter groß, mit flachem Ufer für Vögel und Igel.', {
-                m2: Math.round(z.wasser.m2),
-              })
-            : '',
+          z.wasser && z.wasser.bestand
+            ? z.wasser.grund
+            : z.wasser
+              ? T('Das Wasser ist rund {m2} Quadratmeter groß, mit flachem Ufer für Vögel und Igel.', {
+                  m2: Math.round(z.wasser.m2),
+                })
+              : '',
         wald: () => (z.nord ? T('Im Norden wirft es keinen Schatten auf die Beete.') : T('Es schließt den Garten ab und ist im Sommer der kühlste Platz.')), // prettier-ignore
         spiel: () => (bei(D.sicht, ort) ? T('Von der Terrasse aus ist alles zu sehen.') : ''),
         fest: () => (abend > 1 ? T('Abends scheint hier noch rund {h} Stunden die Sonne.', { h: abend }) : ''),
@@ -269,7 +271,7 @@ export const ENTWURF = (() => {
     const T = ENTWORTE.T,
       BAU = ['baumhaus', 'sauna', 'werkschuppen', 'gewaechshaus', 'pf-huehner', 'schuppen'],
       N = ((D.ausbau || {}).sachen || []).filter(s => BAU.includes(s.typ)).map(s => T(s.name)),
-      w = Math.max(0, ...((D.ausbau || {}).zonen || []).map(z => (z.wasser ? z.wasser.m2 : 0))),
+      w = Math.max(0, ...((D.ausbau || {}).zonen || []).map(z => (z.wasser && !z.wasser.bestand ? z.wasser.m2 : 0))),
       mauer = Math.max(0, ...D.flaechen.map(f => (f.eben === 'mauer' && f.hub ? f.hub / 2 : 0))),
       S = [];
     // (a dry wall that holds a slope pushes back: up to waist height one sets it oneself, a higher one is a matter for somebody who can reckon it)

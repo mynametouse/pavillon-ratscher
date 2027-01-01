@@ -110,10 +110,10 @@ export const ENTGUETE = (() => {
     // (a court has a paved middle, a dry garden one of gravel)
     const offen = (nah.rasen || 0) + (raum.mitte && /^(wiese|platz)$/.test(raum.mitte.art) ? raum.mitte.m2 : 0),
       anteil = offen / garten,
-      // (one looks out over a pond as over a lawn: where a garden is about water it is the other half of the middle)
-      see = (raum.wasser || {}).weiher ? raum.wasser.m2 : 0,
+      // (one looks out over a pond as over a lawn: where a garden is about water, or has had its pond all along, it is the other half of the middle)
+      see = (raum.wasser || {}).weiher || (raum.wasser || {}).see ? raum.wasser.m2 : 0,
       // (bands of plants across a slope belong to the meadow they lie in: one looks out over them)
-      mitM = raum.mitte ? new Set([raum.mitte.nr, ...flaechen.filter(f => f.band && f.in === raum.mitte.nr).map(f => f.nr)]) : null, // prettier-ignore
+      mitM = raum.mitte ? new Set([raum.mitte.nr, ...flaechen.filter(f => (f.band || f.gasse) && f.in === raum.mitte.nr).map(f => f.nr)]) : null, // prettier-ignore
       mM = raum.mitte ? [...mitM].reduce((s, n) => s + flaechen[n - 1].m2, 0) : 0,
       dM = raum.mitte ? R.weite(maske(k => !mitM.has(art[k]))) : null,
       rM = dM ? dM.reduce((a, b) => Math.max(a, b), 0) : 0,
@@ -139,12 +139,14 @@ export const ENTGUETE = (() => {
     if (tief < 2.4 && !nurVorn) M.push(T('Die Terrasse ist zu schmal, um hinter einem Stuhl vorbeizugehen.'));
     const z = raum.ziel || raum.haeuschen || raum.feuer || raum.hofbaum || raum.baumplatz,
       abend = z ? feldM(L.abend, z.m) : 0,
-      fern = z ? feldM(D.dT, z.m) / D.tief : 0;
+      fern = z ? feldM(D.dT, z.m) / D.tief : 0,
+      // (the pond that is there already is worth going to)
+      amUfer = z && z.P && (raum.wasser || {}).see && z.P.some(p => GBFORM.abstand(raum.wasser.P, p[0], p[1]) > -1) ? 0.15 : 0; // prettier-ignore
     function feldM(F, m) {
       const k = R.zelle(m[0], m[1]);
       return k < 0 ? 0 : F[k];
     }
-    if (!nurVorn) teil('ziel', 'Ein Ziel im Garten', 11, z ? (z.bank ? 0.8 : 1) * (0.35 + 0.35 * clamp(abend / 2.2, 0, 1) + 0.3 * clamp(fern / 0.6, 0, 1)) : klein ? 0.2 : 0, z ? 'Ein zweiter Platz, {m} m von der Terrasse, abends mit {h} Stunden Sonne.' : 'Kein Platz, zu dem man geht.', { m: z ? Math.round(feldM(D.dT, z.m)) : 0, h: Math.round(abend * 10) / 10 }); // prettier-ignore
+    if (!nurVorn) teil('ziel', 'Ein Ziel im Garten', 11, z ? (z.bank ? 0.8 : 1) * Math.min(1, 0.35 + 0.35 * clamp(abend / 2.2, 0, 1) + 0.3 * clamp(fern / 0.6, 0, 1) + amUfer) : klein ? 0.2 : 0, z ? 'Ein zweiter Platz, {m} m von der Terrasse, abends mit {h} Stunden Sonne.' : 'Kein Platz, zu dem man geht.', { m: z ? Math.round(feldM(D.dT, z.m)) : 0, h: Math.round(abend * 10) / 10 }); // prettier-ignore
     if (!z && !klein && !nurVorn) M.push(T('Es gibt keinen zweiten Sitzplatz.'));
     // 6 every room can be reached, and the ways are not longer than they need to be
     const begehbar = maske(k => {
@@ -188,7 +190,7 @@ export const ENTGUETE = (() => {
     // 8 calm: few big pieces, not many small ones
     const stuecke = flaechen.filter(
         f =>
-          ['rasen', 'wiese', 'obst', 'hain'].includes(f.art) && f.id !== 'vornMitte' && !f.frei && !f.zone && D.garten[mitteK(f)] // prettier-ignore
+          ['rasen', 'wiese', 'obst', 'hain'].includes(f.art) && f.id !== 'vornMitte' && !f.frei && !f.ufer && !f.zone && D.garten[mitteK(f)] // prettier-ignore
       ),
       kleine = stuecke.filter(f => f.m2 < Math.max(9, garten * 0.018) && f.id !== 'mitte').length,
       soll = 2 + garten / 260;
@@ -248,7 +250,7 @@ export const ENTGUETE = (() => {
       for (const [w] of fehlt) M.push(T(w === 'feuer' && schale ? 'Für einen festen Feuerplatz ist es hier zu eng. Eine Feuerschale kann für einen Abend auf dem Rasen stehen, fünf Meter vom Haus und nicht unter Bäumen.' : satz(w), { name: T(wort(w)) })); // prettier-ignore
     }
     // (small children and open water do not go together: said, not silently left out)
-    if (W.ohneWasser) M.push(T('Mit kleinen Kindern ist hier kein offenes Wasser dabei. Ein Quellstein ohne Becken geht auch mit ihnen.')); // prettier-ignore
+    if (W.ohneWasser && !(raum.wasser || {}).zaun) M.push(T('Mit kleinen Kindern ist hier kein offenes Wasser dabei. Ein Quellstein ohne Becken geht auch mit ihnen.')); // prettier-ignore
     // the hours of a year
     // (on a large plot the rooms at the house and the parts beyond are counted apart: out there a kitchen garden is mostly the way between its beds)
     let h = maehen('rasen', m2.rasen || 0) + maehen('wiese', (m2.wiese || 0) + (m2.obst || 0) + (m2.hain || 0));

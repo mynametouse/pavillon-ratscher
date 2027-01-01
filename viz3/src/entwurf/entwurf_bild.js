@@ -294,7 +294,7 @@ export const ENTBILD = (() => {
         ))
     );
     s += `<polygon points="${pt(bd)}" fill="none" stroke="#55604a" stroke-width=".16"/>`;
-    for (const Z of D.zaun || []) s += `<polyline points="${pt(Z)}" fill="none" stroke="#6b4a2b" stroke-width=".2" stroke-dasharray=".12 .5" stroke-linecap="round"/>`; // prettier-ignore
+    for (const Z of [...(D.zaun || []), ...D.flaechen.flatMap(f => (f.zaun ? [f.zaun.L] : []))]) s += `<polyline points="${pt(Z)}" fill="none" stroke="#6b4a2b" stroke-width=".2" stroke-dasharray=".12 .5" stroke-linecap="round"/>`; // prettier-ignore
     if (L.gate) s += `<circle cx="${r2(L.gate[0])}" cy="${r2(L.gate[1])}" r=".45" fill="#fff" stroke="#55604a" stroke-width=".14"/>`; // prettier-ignore
     s += '</g>';
     if (o.namen !== false) {
