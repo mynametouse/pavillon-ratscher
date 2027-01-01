@@ -621,6 +621,20 @@ test('a model out of a file stands on the ground, as tall as one says, with its 
   assert.match(B.farbe, /^[0-9a-f]{6}$/);
 });
 
+test('a picture out of a search brings its own address, a profile the name of whoever it belongs to (F20)', () => {
+  const B = 'https://www.garten-beispiel.de/bilder/orangerie.jpg?w=1600',
+    g = `https://www.google.com/imgres?q=orangerie&imgurl=${encodeURIComponent(B)}&imgrefurl=https%3A%2F%2Fwww.garten-beispiel.de%2F&docid=x`;
+  assert.deepEqual(kurz(IDQUELLE.link(g)), ['bild', '', B]);
+  assert.equal(IDQUELLE.link(g.replace('google.com', 'google.de')).url, B);
+  assert.equal(IDQUELLE.link('https://www.bing.com/images/search?view=detailV2&mediaurl=' + encodeURIComponent(B)).url, B); // prettier-ignore
+  // (dragged out of Google's results: a small picture drawn into the page, and round it the link that knows the large one)
+  const q = IDQUELLE.bringt({ html: `<a href="${g.replace(/&/g, '&amp;')}"><img src="data:image/jpeg;base64,/9j/4AAQ" alt="Orangerie im Park"></a>`, uri: g }); // prettier-ignore
+  assert.equal(q.bild, B);
+  assert.equal(q.alt, 'Orangerie im Park');
+  assert.equal(IDQUELLE.link('https://www.google.com/imgres?imgurl=javascript:alert(1)').art, 'seite');
+  assert.equal(IDQUELLE.link('https://www.pinterest.de/gartenfee_erfunden/').nutzer, 'gartenfee_erfunden');
+});
+
 test('a photo as the iPhone stores it is known by its first bytes, whatever it is called', async () => {
   const f = (...w) => new Blob([new Uint8Array([0, 0, 0, 36]), ...w, new Uint8Array(60)]);
   assert.equal(await IDBILD.heic(f('ftypheic')), true);

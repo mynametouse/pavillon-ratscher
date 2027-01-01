@@ -53,6 +53,9 @@ await mal('exact copies out of pictures: closed as long as there is no key, and 
   assert.deepEqual((await sag('GET', '/api/nachbau?id=' + id(1))).j, { ok: false, grund: 'zu' });
   assert.equal((await sag('POST', '/api/nachbau?id=' + id(1), { x: 1 })).s, 503);
   assert.equal((await sag('GET', O + '/api/nachbau?id=' + id(1))).s, 404);
+  // (a picture of another website: only for who takes part, and not on the public site)
+  assert.deepEqual((await sag('GET', '/api/holebild?u=https%3A%2F%2Fi.pinimg.com%2Fa.jpg&id=' + 'z'.repeat(24))).j, { ok: false, grund: 'wer' });
+  assert.equal((await sag('GET', O + '/api/holebild?u=https%3A%2F%2Fi.pinimg.com%2Fa.jpg&id=' + id(1))).s, 404);
 });
 const bild = 'data:image/jpeg;base64,' + 'A'.repeat(2e5);
 await mal('fifty people at once, six bundles each, every tenth with a picture', async () => {

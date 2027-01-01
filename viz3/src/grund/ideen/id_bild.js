@@ -102,7 +102,10 @@ export const IDBILD = (() => {
     });
   }
   // addresses that did not agree once are not asked again on this visit
-  const ZU = new Set();
+  const ZU = new Set(),
+    // F20: what another website shows to everybody and lets nobody read our own service fetches (planer/erprobung/dienst/bildholer.js). id_direkt.js knows where it is: von() → address or ''
+    TUER = { von: null },
+    tuer = () => (TUER.von && TUER.von()) || '';
   async function netz(url, { eng = false } = {}) {
     let u;
     try {
@@ -121,6 +124,13 @@ export const IDBILD = (() => {
         } catch {
           /* shown, not read */
         }
+    }
+    // (one picture somebody chose, not the fifty small ones of a board)
+    const t = !eng && u.protocol === 'https:' && tuer();
+    if (t) {
+      const b = await fetch(t + '&u=' + encodeURIComponent(u.href)).then(r => (r.ok ? r.blob() : null)).catch(() => null), // prettier-ignore
+        d = b && (await datei(b));
+      if (d) return d;
     }
     const m = await lade(u.href, false);
     if (!m) return null;
@@ -145,5 +155,17 @@ export const IDBILD = (() => {
     fn =>
     (...a) =>
       HAEPPCHEN.arbeit(fn(...a), true);
-  return { datei: vorn(datei), stuecke: vorn(stuecke), netz: vorn(netz), heic, px, klein, blob, flaeche, zeichne };
+  return {
+    datei: vorn(datei),
+    stuecke: vorn(stuecke),
+    netz: vorn(netz),
+    heic,
+    TUER,
+    tuer,
+    px,
+    klein,
+    blob,
+    flaeche,
+    zeichne,
+  };
 })();

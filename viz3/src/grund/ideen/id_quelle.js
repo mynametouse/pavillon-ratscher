@@ -67,6 +67,9 @@ export const IDQUELLE = (() => {
         return { art: 'insta', code: teile[i + 1], url: `https://www.instagram.com/p/${teile[i + 1]}/` };
       return { art: 'seite', url: u.href };
     }
+    // (a picture out of Google's or Bing's search, dragged or copied: its own address stands in the link)
+    const w = (/(^|\.)google\.[a-z.]{2,6}$/.test(host) && u.pathname === '/imgres' && u.searchParams.get('imgurl')) || (/(^|\.)bing\.com$/.test(host) && u.searchParams.get('mediaurl')); // prettier-ignore
+    if (w && lies(w)) return { art: 'bild', url: w, gross: gross(w) };
     if (BILD_HOST.test(host) || ENDE.test(u.pathname)) return { art: 'bild', url: u.href, gross: gross(u.href) };
     return { art: 'seite', url: u.href };
   }

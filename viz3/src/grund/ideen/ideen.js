@@ -18,6 +18,7 @@ import { GBSZENEN } from '../../gbau/gb_szenen.js';
 import { T } from '../grund_text.js';
 import { IDWORTE } from './id_worte.js';
 import { IDQUELLE } from './id_quelle.js';
+import { IDQUELLEN } from './id_quellen.js';
 import { IDBILD } from './id_bild.js';
 import { IDAUGE } from './id_auge.js';
 import { IDPIN } from './id_pinterest.js';
@@ -119,11 +120,17 @@ export const IDEEN = (() => {
       if (L.art === 'pin') return einPin(L);
       if (L.art === 'insta') return insta(L);
       if (L.art === 'kurz') return kurz(L);
+      // (F20: the picture a page names for itself, a shop's garden house for example: our own service looks for it)
+      if (L.art === 'seite' && IDBILD.tuer()) {
+        const I = IDWERK.neu('netz', { url: L.url, adr: L.url });
+        if (await eine(I, null, '', '', true)) return I;
+      }
       // (a page about something, a search: its address says what it is about)
       const w = L.art === 'seite' ? IDQUELLE.worte(L.url) : '';
       if (w && IDTEXT.finde(w).size) return worte(w, L.url);
-      if (L.art === 'profil') toast(T('Das ist ein Profil. Öffne darin eine Pinnwand und nimm deren Link.'), 5200, true);
-      else toast(T('Von dieser Seite kommt das Bild nicht von selbst. Zieh das Bild selbst hierher, oder kopiere es.'), 5200, true); // prettier-ignore
+      // (F20: somebody's boards)
+      if (L.art === 'profil') return IDQUELLEN.person(L.nutzer);
+      toast(T('Von dieser Seite kommt das Bild nicht von selbst. Zieh das Bild selbst hierher, oder kopiere es.'), 5200, true); // prettier-ignore
       return null;
     }
     // where a picture of an Instagram post was asked for a moment ago, this is it
@@ -182,7 +189,7 @@ export const IDEEN = (() => {
     Object.assign(p, { bild: IDWERK.lauf(N).bild, k: null, b: N.b, P: IDWERK.lauf(N).P, I: N });
     return N;
   }
-  async function eine(I, datei, text, brettName = '') {
+  async function eine(I, datei, text, brettName = '', still = false) {
     IDDING.weg(); // (the post it was cut out of, the thing one was at)
     if (!U.L.includes(I)) U.L.unshift(I);
     U.I = I;
@@ -195,6 +202,7 @@ export const IDEEN = (() => {
     if (!ok && !text) {
       U.L = U.L.filter(e => e !== I);
       if (U.I === I) oeffne(null);
+      if (still) return null;
       await nichtOffen(datei, T('Das Bild ließ sich nicht öffnen. Kopiere es und füge es hier ein.'));
       return null;
     }
@@ -470,12 +478,16 @@ export const IDEEN = (() => {
     e.addEventListener('click', klick);
     e.addEventListener('submit', ev => {
       ev.preventDefault();
+      const f = ev.target.dataset.form;
+      if (f) return void IDQUELLEN.los(f, ev.target.querySelector('input').value);
       const w = U.wort.trim();
       U.wort = '';
       if (w) nimm({ text: w });
     });
     e.addEventListener('input', ev => {
       if (ev.target.matches('[data-wort]')) U.wort = ev.target.value;
+      else if (ev.target.form && ev.target.form.dataset.form)
+        IDQUELLEN.S.tipp[ev.target.form.dataset.form] = ev.target.value; // prettier-ignore
       else if (ev.target.matches('[data-dname]')) IDDING.nenne(ev.target.value);
       else if (ev.target.matches('[data-dhoehe]')) IDDING.regle(ev.target, false);
     });
@@ -572,6 +584,7 @@ export const IDEEN = (() => {
             el('a', { href: U.kurz, target: '_blank', rel: 'noopener noreferrer' }, T('Öffne ihn')),
             ' ' + T('und zieh das Bild hierher.')
           ),
+        IDQUELLEN.leiste(),
         el(
           'form',
           { class: 'gp-id-wort' },
@@ -589,12 +602,6 @@ export const IDEEN = (() => {
                   weg('bild', T('Alles andere'), T('Fotos und Dateien vom Gerät, auch fertige 3D-Modelle (GLB).')),
                 ]
               : [
-                  weg(
-                    'pin',
-                    'Pinterest',
-                    ...mitTaste('{a}, ein Bild oder gleich die ganze Pinnwand einrahmen, hier {t}.')
-                  ),
-                  weg('insta', 'Instagram', T('Genauso: ein Beitrag, eine Story oder alles Gemerkte auf einmal.')),
                   weg('bild', T('Alles andere'), T('Fotos, Kataloge, Webseiten: ziehen, kopieren oder die Datei auswählen. Auch fertige 3D-Modelle (GLB).')), // prettier-ignore
                 ])
           ),
@@ -628,7 +635,7 @@ export const IDEEN = (() => {
               )
             )
           ),
-        el('p', { class: 'leise' }, T('Bilder bleiben in diesem Browser und werden auf deinem Gerät erkannt. Sie reisen nie in geteilten Gärten mit. Nur nach einem Link von Pinterest fragt der Planer dort nach.')), // prettier-ignore
+        el('p', { class: 'leise' }, T('Bilder bleiben in diesem Browser und werden auf deinem Gerät erkannt. Sie reisen nie in geteilten Gärten mit.') + ' ' + (IDBILD.tuer() ? T('Ein Bild von einer anderen Seite holt unser Dienst für dich ab; er behält es nicht.') : T('Nur nach einem Link von Pinterest fragt der Planer dort nach.'))), // prettier-ignore
         IDDIREKT.fuss({ el, knopf }),
         el(
           'details',
@@ -704,7 +711,10 @@ export const IDEEN = (() => {
         el('div', { class: 'gp-id-name' }, el('h3', {}, B.name), el('span', { class: 'leise' }, B.url ? el('a', { href: B.url, target: '_blank', rel: 'noopener noreferrer' }, zahl + ' ↗') : zahl)), // prettier-ignore
         B.laeuft && !B.nurWorte && el('div', { class: 'gp-id-balken', role: 'progressbar', 'aria-valuenow': String(B.n), 'aria-valuemax': String(n) }, el('i', { style: `width:${(100 * B.n) / n}%` })), // prettier-ignore
         // (only shown, not read: that is said, and what somebody can do about it in one movement)
+        // (F20: one picture of it our own service can fetch – somebody chooses it, then the thing in it)
+        B.nurWorte && IDBILD.tuer() && el('p', { class: 'leise' }, T('Tippe ein Bild an, dann auf das Ding darin, das du haben möchtest.')), // prettier-ignore
         B.nurWorte &&
+          !IDBILD.tuer() &&
           el(
             'p',
             { class: 'gp-id-hin' },
@@ -914,7 +924,9 @@ export const IDEEN = (() => {
           document.activeElement &&
           document.activeElement.closest &&
           document.activeElement.closest('#gpideen input[type="text"]'),
-        schreibt = feld && ['[data-wort]', '[data-dname]', '[data-dkey]'].find(s => feld.matches(s)),
+        schreibt =
+          feld &&
+          ['[data-wort]', '[data-dname]', '[data-dkey]', '[data-fpin]', '[data-fsuche]'].find(s => feld.matches(s)),
         stelle = feld && feld.selectionStart;
       const ding = U.seite === 'idee' && IDDING.S.I === U.I,
         // (F20, 1.1.2027: „Also ich kann nirgendwo dann mehr anklicken, ein weiteres 3D-Objekt hinzufügen“: the next picture is one click away, from every page)
@@ -942,7 +954,7 @@ export const IDEEN = (() => {
     if (!b) return void (f && insBild(ev, f));
     const w = b.dataset.id,
       v = b.dataset.w;
-    if (IDSAMMLUNG.klick(w, v) || IDDING.klick(w, b)) return;
+    if (IDQUELLEN.klick(w, v) || IDSAMMLUNG.klick(w, v) || IDDING.klick(w, b)) return;
     if (w !== 'weg') U.weg = '';
     if (w === 'zu') zeige(false);
     else if (w === 'neubild') neuesBild();
@@ -1017,6 +1029,23 @@ export const IDEEN = (() => {
     return U.an;
   }
   IDDING.hoer(male);
+  // (the three ways to a picture without leaving the garden: id_quellen.js)
+  Object.assign(SEITEN, IDQUELLEN.SEITEN);
+  IDQUELLEN.haenge({
+    el,
+    knopf,
+    zeichen,
+    Z,
+    male,
+    nimm,
+    brett,
+    zu: seite => {
+      IDDING.weg();
+      [U.seite, U.I] = [seite, null];
+      male();
+    },
+    bild: p => eine(IDWERK.neu('netz', { url: p.url, adr: p.adr }), null, p.text),
+  });
   // (the file that sees how far away things are is waited for where the thing is: id_ding.js)
   IDAUGE.hoer((t, was) => {
     if (was === 'tiefe') return;
@@ -1177,6 +1206,7 @@ export const IDEEN = (() => {
     werk: IDWERK,
     ding: IDDING,
     sammlung: IDSAMMLUNG,
+    quellen: IDQUELLEN,
     bau: IDBAU,
     eigen: IDEIGEN,
     STIL: IDSTIL,

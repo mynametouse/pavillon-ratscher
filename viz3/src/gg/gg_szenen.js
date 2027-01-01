@@ -617,8 +617,9 @@ export const GGSZENEN = (() => {
   }
 
   // ---------------------------------------------------------------- set, turn, change ----------------------------------------------------------------
+  // (with what each thing is: made larger or another colour it is a step of its own, and setting the corner anew would take back only that)
   const stand = () =>
-    JSON.stringify(GBAU.state.items.map(it => [it.id, it.x, it.y, it.az])) + (GPLAN.state.items || []).length;
+    JSON.stringify(GBAU.state.items.map(it => [it.id, it.x, it.y, it.az, it.o])) + (GPLAN.state.items || []).length;
   // the corner's lamps on the wall behind it, if there is one within three metres: a ray from in front of it finds the place (gg_dinge_wand.js), stored as
   // gg_einrichten.js setzeFrei does – the garden's grid of 10 cm, the rest in the thing's own frame
   function anWand(Q, z) {

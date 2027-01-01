@@ -3,6 +3,7 @@
 // frame without rights (viz3/planer/pinnwand.html) and only read here, field by field. Nothing of it is kept: an idea remembers the pin's address and what somebody decided about it.
 //   await IDPIN.brett({ nutzer, brett, teil })   → { name, von, url, pins: [{ pin, url, adr, klein, text, farbe }] } or { grund: 'geheim' | 'netz' | 'leer' }
 //   await IDPIN.pins([ids])                      → the same for single pins
+//   await IDPIN.person(name)                     → what somebody put up last, and the boards it lies on: { von, url, pins, bretter: [{ art: 'brett', nutzer, brett, name, url, zahl, klein }] }
 import { IDORT } from './id_ort.js';
 export const IDPIN = (() => {
   let rahmen = null,
@@ -73,7 +74,23 @@ export const IDPIN = (() => {
     if (!pins.length) return { grund: 'leer' };
     return { name: wort((D.board || {}).name, 120), von: wort((D.user || {}).full_name, 80), url, pins };
   }
+  // (Pinterest tells the last fifty pins of a person, each with its board: these are the boards somebody is at just now)
+  function person(r, name) {
+    if (r.status === 'failure') return { grund: 'geheim' };
+    const R = lies(r, `https://www.pinterest.com/${name}/`),
+      B = new Map();
+    if (R.grund) return R;
+    for (const p of r.data.pins || []) {
+      const b = p.board || {},
+        q = pin(p),
+        m = /^\/([^/]+)\/([^/]+)\/$/.exec(wort(b.url, 300));
+      if (!m || !q || B.has(m[2])) continue;
+      B.set(m[2], { art: 'brett', nutzer: decodeURIComponent(m[1]), brett: decodeURIComponent(m[2]), name: wort(b.name, 80) || m[2], url: 'https://www.pinterest.com' + b.url, zahl: Math.max(1, b.pin_count | 0), klein: q.klein }); // prettier-ignore
+    }
+    return { ...R, bretter: [...B.values()] };
+  }
   return {
+    person: async name => person(await frage({ art: 'person', nutzer: name }), name),
     brett: async l => lies(await frage({ art: 'brett', nutzer: l.nutzer, brett: l.brett, teil: l.teil || '' }), l.url),
     pins: async ids => lies(await frage({ art: 'pins', pins: ids }), ''),
   };

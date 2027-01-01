@@ -6,11 +6,12 @@
 #          built after the planner's own pattern book since V71, its id begins with eigen-b; out of its picture alone: eigen-m)
 #   foto   a bare file dropped on the garden: on the left it is a photo for the notebook, on the right an idea
 #   tuer   „Genau nachbauen“ (Falko, 1.1.2027: „für mich und die Tester“): he opens a link once, from then on his own garden asks the door of the test website too (played here)
-#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9361 --serve natur_bildidee[:ecke|raum|foto|tuer]
+#   quellen  his own boards at Pinterest by his name, a pin through the service of the test website, a picture out of another window (F20; everything else of it: planer_ideen_quellen)
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9361 --serve natur_bildidee[:ecke|raum|foto|tuer|quellen]
 import base64, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
-port = sys.argv[1]; TEILE = lib.parts(['ecke', 'raum', 'foto', 'tuer']); OUT = lib.out('natur_bildidee'); ck = lib.Checks('natur_bildidee'); errs = []; NETZ = []
+port = sys.argv[1]; TEILE = lib.parts(['ecke', 'raum', 'foto', 'tuer', 'quellen']); OUT = lib.out('natur_bildidee'); ck = lib.Checks('natur_bildidee'); errs = []; NETZ = []
 BILDER = os.path.join(lib.ROOT, 'viz3', 'planer', 'beispiele', 'bilder'); foto = lambda n: open(os.path.join(BILDER, n + '.webp'), 'rb').read()
 # (on the website the planner's folder lies beside this garden; where only this garden was built, its models come from the source)
 DA = os.path.join(lib.ROOT, 'viz3', 'dist', 'planer', 'blick')
@@ -93,6 +94,10 @@ with lib.browser() as b:
         NR = E('GBAU.state.items.slice(-1)[0].id'); ERST = 'IDEEN.U.seite === "liste" && !!document.querySelector("#gpideen [data-id=waehle]")'
         q = J("[...document.querySelectorAll('#gpideen .gp-id-tu button, #gpideen .gg-kopf-d button')].map(b => [b.dataset.id, b.innerText.trim(), (r => !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('[data-id]'))(b.getBoundingClientRect())])"); bild('11-naechstes')
         ck('it stands: „Nächstes Bild“ is the first key below it, „Neues Bild“ stands in the head, both in sight', [b[0] for b in q].count('neubild') == 2 and all(b[2] for b in q if b[0] == 'neubild'), q)
+        # (… and the height beside it is the one of what stands there, in both directions)
+        HOCH = f"GBAU.eigenMass(GBAU.state.items.find(i => i.id === {NR}))[1]"; zahl = lambda: (lambda t: float(t.split()[0].replace(',', '.')) / (100 if 'cm' in t else 1))(E("document.querySelector('#gpideen .gp-id-form output').innerText"))
+        h0 = E(HOCH); E(f"GBAU.setze({NR}, {{}}, {{ f: 1.5 }}); 0"); steps(4); pg.wait_for_timeout(500); h1 = E(HOCH); ck('made larger in the garden the window says its new height', abs(h1 / h0 - 1.5) < .02 and abs(zahl() - h1) < .011, [h0, h1, zahl()])
+        E("(e => { e.value = 400; for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, { bubbles: true })); })(document.querySelector('#gpideen [data-dhoehe]')); 0"); steps(4); pg.wait_for_timeout(500); h2 = E(HOCH); ck('moved in the window it is that tall in the garden', abs(h2 - .48) < .011 and abs(zahl() - h2) < .011, [h2, zahl()]); E('GBAU.undo(); GBAU.undo(); 0'); steps(3)
         pg.click('#gpideen .gp-id-tu [data-id=neubild]'); ck('… and leads to the first page, where a picture comes in', bis(ERST, 10)); E("window.__alt = IDEEN.U.L[0]; 0")
         bringe('paste', [('zwei.webp', 'image/webp', foto('ecke-haengematte-tag'))]); da = bis("IDEEN.U.I && IDEEN.U.I !== window.__alt && " + IDEE, 120); c = chips(); ck('the second picture is the one that is shown', da and 'Hängematte' in c, c)
         pg.click('#gpideen .gg-kopf-d [data-id=liste]'); bis(ERST, 10); pg.click('#gpideen [data-id=stueck]'); bis("IDEEN.U.seite === 'ding'", 10); E('IDEEN.zeige(false); 0'); steps(2); pg.click('.gp-id-tuer'); ck('closed and opened again by its key it does not show the thing that stands already, but the first page', bis('IDEEN.an && ' + ERST, 10), E('IDEEN.U.seite'))
@@ -122,4 +127,20 @@ with lib.browser() as b:
         E(f"GG.waehle('bau', {NR}); 0"); steps(4); q = J("[...document.querySelectorAll('.gb-chips [data-mal]')].map(b => [b.innerText.trim(), b.getBoundingClientRect().width > 0])"); ck('its properties have smaller and larger in sight at once', [b[0] for b in q] == ['−', '+', '½', '2 ×'] and all(b[1] for b in q), q); bild('15-eigenschaften')
         pg.click('.gb-chips [data-mal="2"]'); k5 = K(); ck('a click on „2 ×“: twice as large', all(nah(v, 2, .02) for v in mal(k0, k5)) and nah(k5['hoch'] / k0['hoch'], 2, .02), mal(k0, k5)); E('GBAU.undo(); 0')
         q = J(f"(i => [GBAU.lim(i), GBAU.eigenMass(i)])({{ typ: 'ding', o: {{ w: .6, d: .6, h: .9, moebel: [{{ d: 'laterne', x: 0, y: 0, az: 90 }}] }} }})"); ck('a thing of the catalogue is as large as it is sold: no handle that does nothing', q[1] is None and all(a == b for a, b in q[0].values()), q)
+
+    if 'quellen' in TEILE:
+        # (the planner's folder of the website lies beside this garden and asks Pinterest for it: pinnwand.html)
+        shutil.copy(os.path.join(lib.ROOT, 'viz3', 'planer', 'pinnwand.html'), os.path.join(lib.ROOT, 'viz3', 'dist', 'planer', 'pinnwand.html')); HOLT = []; NR = 'a' * 24
+        def dort(r):
+            u = r.request.url; HOLT.append(u); k = {'access-control-allow-origin': '*'}
+            if '/api/holebild' in u: return r.fulfill(headers={**k, 'content-type': 'image/webp'}, body=foto('ecke-abendbank-tag'))
+            r.fulfill(headers={**k, 'content-type': 'application/json'}, body=json.dumps({'ok': True, 'rest': 60}))
+        def pinterest(r):
+            P = [{'id': str(10 ** 11 + i), 'is_video': False, 'description': '', 'board': {'name': ['Lauben', 'Beete'][i % 2], 'url': f"/gartenfee_erfunden/{['lauben', 'beete'][i % 2]}/", 'pin_count': 9}, 'images': {'236x': {'url': f'https://i.pinimg.com/236x/aa/bb/cc/{i:032x}.jpg'}}} for i in range(6)]
+            r.fulfill(headers={'content-type': 'application/javascript'}, body=re.search(r'callback=(\w+)', r.request.url)[1] + '(' + json.dumps({'status': 'success', 'data': {'user': {'full_name': 'Garten Fee'}, 'pins': P}}) + ')')
+        pg.close(); pg = lib.page(b, 1280, 631, errs, tier='schnell', bypass_csp=True); E = pg.evaluate; pg.set_default_timeout(120000); pg.route('https://gartenprobe.pages.dev/**', dort); pg.context.route('https://widgets.pinterest.com/**', pinterest)
+        pg.route('https://i.pinimg.com/**', lambda r: r.fulfill(headers={'content-type': 'image/webp', 'access-control-allow-origin': 'https://www.pinterest.com'}, body=foto('ecke-haengematte-tag')))
+        pg.add_init_script(f"try {{ localStorage.setItem('gp-tuer', '{NR}') }} catch (e) {{}}"); auf(); pg.click('.gp-id-tuer'); ok = bis("document.querySelectorAll('#gpideen .gp-id-quellen button').length === 4", 20); bild('16-quellen'); ck('the window begins with the four ways to a picture', ok)
+        pg.click('#gpideen [data-id=quelle][data-w=pinterest]'); pg.fill('#gpideen [data-fpin]', 'gartenfee_erfunden'); pg.keyboard.press('Enter'); ck('his boards stand in his garden', bis("document.querySelectorAll('#gpideen .gp-id-pinnwaende li').length === 2", 30), E("document.querySelector('#gpideen').innerText.slice(0, 200)")); bild('17-pinnwaende')
+        pg.click('#gpideen [data-id=pinbild]'); ok = bis("IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!IDEEN.werk.lauf(IDEEN.U.I).bild", 90); ck('a pin comes through the service of the test website, with his number, and can be read', ok and E('IDEEN.werk.lauf(IDEEN.U.I).bild.lesbar') and any(f'/api/holebild?id={NR}&u=https%3A%2F%2Fi.pinimg.com%2F736x%2F' in u for u in HOLT), HOLT[-2:])
     ck.errors([e for e in errs if 'Failed to load resource' not in e]); ck.done()
