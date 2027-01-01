@@ -597,7 +597,7 @@ export const BAUHAUS = (() => {
       faecher(drin, P.map(q => q.V), w); // prettier-ignore
     }
     if (!etwas) return null;
-    return [dazu({ ...t, idx: heil }, neu), drin];
+    return [dazu({ ...t, idx: Uint32Array.from(heil) }, neu), drin];
   }
   // one body after the other in one
   function dazu(t, z) {

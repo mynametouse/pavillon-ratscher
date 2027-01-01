@@ -170,6 +170,8 @@ function gebaut({ plan, H }) {
     mats = BAUHAUS.mach(plan, E, H);
   for (const t of E.L) {
     const n = t.pos.length / 3;
+    // (they are sent from the worker to the page: bare lists are not)
+    assert.ok([t.pos, t.nor, t.uv, t.far].every(a => a instanceof Float32Array) && t.idx instanceof Uint32Array, t.mat);
     assert.ok(t.nor.length === n * 3 && t.uv.length === n * 2 && t.far.length === n * 3, t.mat);
     assert.ok([...t.pos, ...t.nor, ...t.uv, ...t.far].every(Number.isFinite) && t.idx.every(i => i < n), t.mat);
   }
@@ -255,6 +257,25 @@ test('under a roof without walls one walks as it is: an arch, a pergola, a pavil
   // (and a post is a post)
   const g = BAUTUN.gang(kennt(muster('pergola')).orte);
   assert.ok(!geht(g, [-3, -1.3], [3, -1.3]).da || !geht(g, [-3, 1.3], [3, 1.3]).da, 'through the posts of the pergola');
+});
+
+test('every house and every gate of the book is cut and sent as it has to be', () => {
+  for (const m of BUCH) {
+    const k = kennt(muster(m.id));
+    if (!k.H || !k.H.T.length) continue;
+    const { E } = gebaut(k);
+    for (const t of k.H.T)
+      assert.ok(
+        E.L.some(q => q.teil === t.teil && q.idx.length),
+        `${m.id}: the leaf ${t.teil}`
+      );
+    for (const s of k.H.schnitte)
+      assert.deepEqual(
+        drin(E, s).filter(q => q[0] !== 'glas' && q[0] !== 'pane'),
+        [],
+        m.id
+      );
+  }
 });
 
 test('a gate opens, a panel of a fence does not; over a bridge one walks on its boards', () => {

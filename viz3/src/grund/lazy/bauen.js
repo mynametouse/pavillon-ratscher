@@ -130,5 +130,10 @@ self.onmessage = async ({ data: { nr, op, ...q } }) => {
   }
   const mit = (aus.L || []).flatMap(t => [t.pos.buffer, t.nor.buffer, t.uv.buffer, t.far.buffer, t.idx.buffer]);
   for (const b of Object.values(aus.B || {})) mit.push(b.farbe.buffer, b.normal.buffer);
-  self.postMessage({ nr, ...aus }, [...new Set(mit)]);
+  // (whoever asked waits for an answer, whatever goes wrong)
+  try {
+    self.postMessage({ nr, ...aus }, [...new Set(mit)]);
+  } catch (e) {
+    self.postMessage({ nr, fehler: String((e && e.message) || e) });
+  }
 };
