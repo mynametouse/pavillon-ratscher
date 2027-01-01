@@ -434,6 +434,8 @@ self.onmessage = async ({ data }) => {
   if (data.op === 'start') {
     O = data;
     ort.env.wasm.wasmPaths = data.ort;
+    // (a phone or a tablet: half a gigabyte at most, build.py. All three networks together take 300 MB)
+    if (data.klein) globalThis.ORT_SEITEN = 8192;
     return;
   }
   const { nr, op } = data;

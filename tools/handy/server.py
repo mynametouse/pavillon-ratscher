@@ -79,6 +79,10 @@ class H(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
         b = self.rfile.read(int(self.headers.get('Content-Length') or 0))
         if self.path == '/__melde':
+            # (no picture a second or one: simulator.sh asks the process that draws what it is doing just then)
+            z = os.path.join(out, 'steht')
+            if json.loads(b).get('bps', 9) <= 1: open(z, 'w').close()
+            elif os.path.exists(z): os.remove(z)
             LOG.write(json.dumps({'uhr': round(time.time() - t0), 'zeit': round(time.time()), 'ua': self.headers.get('User-Agent', '')[:140] if not LOG.tell() else '', **json.loads(b)}, ensure_ascii=False) + '\n'); LOG.flush()
         elif self.path == '/__gang': WEG[0] = json.loads(b)
         elif self.path == '/__fertig': open(os.path.join(out, 'fertig'), 'w').close()

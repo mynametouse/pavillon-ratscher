@@ -24,6 +24,13 @@ while [ $(($(date +%s) - T0)) -lt "$SEK" ] && [ ! -e "$OUT/fertig" ]; do
     M=$(sudo footprint -p "$P" 2> /dev/null | grep -m1 -i 'phys_footprint:' | awk '{print $2, $3}')
     echo "$N $W $P ${M:-$(ps -o rss= -p "$P" | awk '{printf "%.0f MB (rss)", $1 / 1024}')}" >> "$OUT/speicher.txt"
   done
+  # the picture stands still (server.py): what is the process that draws doing just then? Two seconds of it, at most eight times
+  if [ -e "$OUT/steht" ] && [ "${PN:-0}" -lt 8 ] && [ $((N - ${PT:-0})) -ge 14 ]; then
+    PT=$N; PN=$((${PN:-0} + 1))
+    for Q in $(pgrep -f 'com.apple.WebKit.GPU' | tail -1); do
+      sudo sample "$Q" 2 5 -mayDie -file "/tmp/steht.txt" > /dev/null 2>&1; sudo head -c 400000 /tmp/steht.txt > "$OUT/steht-$(printf %04d $N).txt"; sudo rm -f /tmp/steht.txt
+    done
+  fi
   # what it is made of, now and then: the program's own memory, WebAssembly and typed arrays, pictures, shared surfaces
   # (a slow machine gives few rounds: then every one counts)
   read -r GR P <<< "$(pgrep -f 'com.apple.WebKit.WebContent' | while read -r Q; do echo "$(ps -o rss= -p "$Q") $Q"; done | sort -n | tail -1)"

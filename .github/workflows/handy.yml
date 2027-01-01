@@ -91,7 +91,7 @@ jobs:
       - name: WebKit holen
         run: |
           pip install playwright
-          python -m playwright install --with-deps webkit
+          bash tools/ci/webkit.sh webkit
       - name: Durch den Garten in WebKit
         run: |
           mkdir -p out

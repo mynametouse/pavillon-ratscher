@@ -208,6 +208,13 @@ for _lz in sorted(glob.glob(os.path.join(H, 'src', 'lazy', '*.js'))) + [os.path.
 for _ow in ('ort-wasm-simd-threaded.wasm', 'ort-wasm-simd-threaded.mjs'):
     _ow = os.path.join(H, 'node_modules', 'onnxruntime-web', 'dist', _ow)
     if os.path.exists(_ow): os.makedirs(os.path.join(D, 'piper'), exist_ok=True); _sh.copy2(_ow, os.path.join(D, 'piper', os.path.basename(_ow)))
+# (it asks for a shared memory that may grow to four gigabytes. Safari on a phone sets all of that aside at once and has not got it: nothing in a picture was known there. Who starts
+# it there names a smaller one, globalThis.ORT_SEITEN in pages of 64 kB – grund/lazy/ideen.js, measured with tools/handy/probe_netz.py)
+_om = os.path.join(D, 'piper', 'ort-wasm-simd-threaded.mjs')
+if os.path.exists(_om):
+    _ot = open(_om, encoding='utf-8').read(); _oa = 'new WebAssembly.Memory({initial:256,maximum:65536,shared:!0})'
+    if _ot.count(_oa) != 1: sys.exit('build.py: the runtime of the picture model asks for its memory in another way than 1.22.0 did')
+    open(_om, 'w', encoding='utf-8').write(_ot.replace(_oa, _oa.replace('65536', 'globalThis.ORT_SEITEN||65536')))
 # ---- HTML ----
 def shell_text():   # the page: shell/parts.txt lists its parts in order (head, CSS by area, header, 3D stage, menu, windows, tabs, notes, tail)
     lst = os.path.join(H, 'shell', 'parts.txt')
