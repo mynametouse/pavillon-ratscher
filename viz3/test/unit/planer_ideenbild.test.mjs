@@ -172,7 +172,8 @@ test('the sentences of the small model are those of the list', () => {
   for (const i of K.id) if (/^m:[^-]/.test(i)) assert.ok(buch.has(i.slice(2)), `${i} is no plan of the book`);
   assert.equal(B.length, 4 + n + K.von.length * 768);
   assert.equal(K.f.length, K.von.length);
-  assert.equal(K.mehr.length, K.id.length);
+  assert.equal(K.mehr.length, K.id.filter(i => !i.startsWith('m:')).length);
+  assert.ok(K.id.slice(0, K.mehr.length).every(i => !i.startsWith('m:')), 'the concepts come first, then the plans');
   for (const q of Object.values(L)) assert.ok(fs.statSync(new URL(q.datei, ort)).size > 0.9e6 * q.mb && /-[0-9a-f]{8}\./.test(q.datei), q.datei); // prettier-ignore
 });
 
