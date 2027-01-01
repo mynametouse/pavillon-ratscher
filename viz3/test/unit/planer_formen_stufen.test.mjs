@@ -448,6 +448,22 @@ test('a landing that ends right at a level place: where that lies lower or highe
   }
 });
 // (two slopes from drawn gardens, by their bends [sample, height]: long treads, then a short steep end before a place, where three steps lay less than 25 cm apart)
+test('a landing round a corner leaves the steps beside it their room, and is a little shorter where it has to be', () => {
+  const DS = 0.05,
+    // a terrace, two steps higher the land, the way bends after eighty centimetres; far off it is hard to climb whatever one does: two places close together, one 40 cm above the other
+    H = Array.from({ length: 161 }, (_, j) =>
+      j * DS < 0.34 ? 0 : j * DS < 6.9 ? 0.26 + 0.002 * j : j * DS < 7.3 ? 0.54 : 1
+    ),
+    fest = H.map((_, j) => j * DS < 0.34 || (j * DS >= 6.9 && !(j * DS > 7 && j * DS < 7.3))),
+    hart = G.lege(H, fest, DS),
+    W = G.lege(H, fest, DS, [[0.68, 2.3]]),
+    erste = W.laeufe.find(l => Math.min(l.a, l.b) < 1),
+    tritt = Math.abs(erste.b - erste.a) / erste.n;
+  assert.ok(hart.eng, 'the far end is hard to climb');
+  assert.ok(tritt > 0.249, `a tread is only ${Math.round(100 * tritt)} cm deep`);
+  // … and behind them one walks level through the bend
+  for (let s = 1.1; s < 2.1; s += 0.1) nah(W.linie(s), W.linie(1.6), 0.02, `the landing at ${s.toFixed(1)} m`);
+});
 test('flights that follow upon each other share the way between them so that all are good to climb', () => {
   for (const [K, fest] of [
     [
