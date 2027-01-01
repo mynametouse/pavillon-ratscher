@@ -4,11 +4,12 @@
 #   ecke   the line in the library, a picture from the clipboard, its corner in today's garden, taken back again
 #   raum   one thing of the picture in three dimensions: made from files of the planner's folder, set down, still there after a reload, in the list of costs
 #   foto   a bare file dropped on the garden: on the left it is a photo for the notebook, on the right an idea
-#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9361 --serve natur_bildidee[:ecke|raum|foto]
+#   tuer   „Genau nachbauen“ (Falko, 1.1.2027: „für mich und die Tester“): he opens a link once, from then on his own garden asks the door of the test website too (played here)
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9361 --serve natur_bildidee[:ecke|raum|foto|tuer]
 import base64, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
-port = sys.argv[1]; TEILE = lib.parts(['ecke', 'raum', 'foto']); OUT = lib.out('natur_bildidee'); ck = lib.Checks('natur_bildidee'); errs = []; NETZ = []
+port = sys.argv[1]; TEILE = lib.parts(['ecke', 'raum', 'foto', 'tuer']); OUT = lib.out('natur_bildidee'); ck = lib.Checks('natur_bildidee'); errs = []; NETZ = []
 BILDER = os.path.join(lib.ROOT, 'viz3', 'planer', 'beispiele', 'bilder'); foto = lambda n: open(os.path.join(BILDER, n + '.webp'), 'rb').read()
 # (on the website the planner's folder lies beside this garden; where only this garden was built, its models come from the source)
 DA = os.path.join(lib.ROOT, 'viz3', 'dist', 'planer', 'blick')
@@ -48,9 +49,14 @@ with lib.browser() as b:
         n = E('GBAU.state.items.length'); pg.click('#gpideen button:has-text("In meinen Garten")'); ck('the place for its corner is shown first', bis("document.querySelector('#gpideen button') && [...document.querySelectorAll('#gpideen button')].some(k => k.innerText.trim() === 'Hier hinstellen')", 60)); bild('03-hier')
         pg.click('#gpideen button:has-text("Hier hinstellen")'); ck('one more click, and it stands there', bis(f'GBAU.state.items.length > {n}', 60), E('GBAU.state.items.length')); steps(12); pg.wait_for_timeout(1500); steps(4); bild('04-steht')
         E("document.activeElement.blur && document.activeElement.blur(); 0"); pg.keyboard.press('Control+z'); ck('Ctrl + Z takes the whole corner back', bis(f'GBAU.state.items.length === {n}', 20), E('GBAU.state.items.length'))
+        # (1.1.2027, a tester's walk on a laptop: who walks through the garden has the menus away – the pasted picture stood large on the screen, its window was nowhere)
+        E("IDEEN.zeige(false); GG.ansicht('fuss'); 0"); bis('!GGANSICHT.fliegt && GG.ansichtNow() === "fuss"', 40); steps(6); E('GGNUR.setze(true); 0'); steps(2); weg = E('!!GGNUR.an')
+        bringe('paste', [('bild.webp', 'image/webp', foto('ecke-haengematte-tag'))]); da = bis("!GGNUR.an && (r => r.width > 200 && !!document.elementFromPoint(r.x + r.width / 2, r.y + 20)?.closest('#gpideen'))(document.querySelector('#gpideen').getBoundingClientRect())", 20)
+        ck('on foot, with the menus away, a pasted picture brings its window along', weg and da, [weg, da]); bis(IDEE, 60); bild('06-zu-fuss'); E("IDEEN.zeige(false); GG.ansicht('vogel'); 0"); bis('!GGANSICHT.fliegt && GG.ansichtNow() === "vogel"', 40)
 
     if 'raum' in TEILE:
-        NETZ.clear(); bringe('paste', [('bild.webp', 'image/webp', foto('ecke-abendbank-tag'))]); bis(IDEE, 120); pg.wait_for_selector('#gpideen .gp-id-bild canvas.b'); r = E("(r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideen .gp-id-bild').getBoundingClientRect())")
+        # (the idea before still lies there: wait for the new one, and until its picture has been laid out)
+        E("window.__alt = IDEEN.U.I || 1; 0"); NETZ.clear(); bringe('paste', [('bild.webp', 'image/webp', foto('ecke-abendbank-tag'))]); bis("IDEEN.U.I && IDEEN.U.I !== window.__alt", 60); bis(IDEE, 120); bis("document.querySelector('#gpideen .gp-id-bild canvas.b')", 30); r = E("(r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideen .gp-id-bild').getBoundingClientRect())")
         pg.mouse.click(r[0] + r[2] * .46, r[1] + r[3] * .62); ck('a tap on the bench: this very thing is made in three dimensions', bis("['da', 'nichts'].includes(IDEEN.ding.S.raum)", 240)); K = J("(S => ({ raum: S.raum, was: S.was, mass: S.K && S.K.mass, n: S.K && S.K.idx.length / 3 }))(IDEEN.ding.S)"); steps(2); bild('05-raeumlich')
         ck('… a body as large as such things are', K['raum'] == 'da' and .5 < K['mass'][1] < 1.3 and K['n'] > 1500, json.dumps(K)); n = E('GBAU.state.items.length')
         for _ in range(3):
@@ -63,4 +69,21 @@ with lib.browser() as b:
     if 'foto' in TEILE:
         E('IDEEN.zeige(false); 0'); steps(2); bringe('drop', [('garten.webp', 'image/webp', foto('ecke-teich-tag'))], .2); ck('a file on the left: a photo of one’s own garden, the notebook has it', bis("window.GGTAGEBUCH && (GGTAGEBUCH.an || document.body.dataset.ggtb === '1')", 30) and not E('IDEEN.U.an')); bild('07-tagebuch')
         pg.keyboard.press('Escape'); E("GGTAGEBUCH.zu && GGTAGEBUCH.zu(); 0"); bis("document.body.dataset.ggtb !== '1'", 10); bringe('drop', [('idee.webp', 'image/webp', foto('ecke-teich-tag'))], .8); ck('on the right: an idea', bis(IDEE, 120) and len(chips()) > 0 and E("document.body.dataset.ggtb !== '1'"), chips())
+    if 'tuer' in TEILE:
+        PLAN = open(os.path.join(lib.ROOT, 'viz3/extra/planer-ideen-ki/antworten/strandkorb.json'), encoding='utf8').read(); RUFE = []; NR = 'a' * 24
+        def dort(r):
+            q = r.request; RUFE.append((q.method, q.url, q.post_data or '')); k = {'access-control-allow-origin': '*', 'content-type': 'application/json'}
+            if q.method == 'GET': return r.fulfill(headers=k, body=json.dumps({'ok': True, 'rest': 60}))
+            L = [{'type': 'message_start', 'message': {'usage': {'input_tokens': 4200, 'output_tokens': 1}}}, {'type': 'content_block_delta', 'index': 0, 'delta': {'type': 'text_delta', 'text': PLAN}}, {'type': 'message_delta', 'delta': {'stop_reason': 'end_turn'}, 'usage': {'output_tokens': 5000}}, {'type': 'message_stop'}]
+            r.fulfill(headers={**k, 'content-type': 'text/event-stream'}, body=''.join(f'event: {e["type"]}\ndata: {json.dumps(e)}\n\n' for e in L))
+        pg.route('https://gartenprobe.pages.dev/**', dort); E('IDEEN.zeige(false); 0'); ck('without his link nothing of it is to be seen', not E("localStorage.getItem('gp-tuer')") and not RUFE)
+        pg.goto('about:blank'); pg.goto(f'http://localhost:{port}/#nachbau={NR}', wait_until='load'); ok = bis(f"window.IDEEN && localStorage.getItem('gp-tuer') === '{NR}'", 90); ck('his link, opened once, is kept in this browser and leaves the address', ok and E('location.hash') == '', [ok, E('location.href')]); da = bis("document.body.innerText.includes('Freigeschaltet')", 20); bild('08-link'); ck('… and says so', da)
+        auf(); bringe('paste', [('bild.webp', 'image/webp', foto('ecke-abendbank-tag'))]); bis(IDEE, 120); bis("document.querySelector('#gpideen .gp-id-bild canvas.b')", 30); pg.wait_for_timeout(900); r = E("(r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideen .gp-id-bild').getBoundingClientRect())")
+        pg.mouse.click(r[0] + r[2] * .46, r[1] + r[3] * .62); da = bis("!!document.querySelector('#gpideen [data-id=dilos]')", 120); steps(2); bild('09-genau'); ck('a tap on the bench: „Genau nachbauen“ is offered, and nothing has left yet', da and [m for m, _, _ in RUFE] and all(m == 'GET' for m, _, _ in RUFE), [m for m, _, _ in RUFE])
+        pg.click('#gpideen [data-id=dilos]'); da = bis("IDEEN.ding.S.bau === 'da' && !IDEEN.ding.S.denkt", 120); steps(2); bild('10-gebaut'); P = [q for q in RUFE if q[0] == 'POST']; ck('Claude builds it: his number, the picture, where he tapped', da and len(P) == 1 and f'id={NR}' in P[0][1] and 'wo=0.' in P[0][1] and P[0][2].startswith('/9j/'), [len(P), P and P[0][1]])
+        n = E('GBAU.state.items.length')
+        for _ in range(3):
+            k = pg.locator('#gpideen [data-id=dhin]')
+            if k.count() and E('GBAU.state.items.length') == n: k.first.click(); bis(f'GBAU.state.items.length > {n}', 6)
+        ck('and it stands in his garden', E('GBAU.state.items.length') > n); steps(8); pg.wait_for_timeout(900); steps(3); bild('11-steht'); ck('nobody else was asked', all(u.startswith('https://gartenprobe.pages.dev/api/nachbau?id=') for u in fremd()), fremd()[:3])
     ck.errors([e for e in errs if 'Failed to load resource' not in e]); ck.done()

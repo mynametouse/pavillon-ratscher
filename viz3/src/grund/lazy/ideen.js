@@ -7,14 +7,14 @@
 //   the depth    Depth Anything V2 Small (Apache-2.0): how far away every pixel is. With it a thing of a picture becomes a body in three dimensions (grund/ideen/raum_*.js); 20 MB, so it
 //                is asked for only when somebody wants that
 // Their files lie in …/planer/blick/ (liste.json names them), come once and stay in the browser's cache.
-// Messages: { op: 'start', ort, blick, lager } · { nr, op: 'blick', px, b, h, eng } → { nr, w, nah, ms }: what is in it, how near our patterns are · { nr, op: 'wo', px, b, h, ids } → { nr, orte, karten, ms }: where
+// Messages: { op: 'start', ort, blick, lager, still: begin with the runtime without threads } · { nr, op: 'blick', px, b, h, eng } → { nr, w, nah, ms }: what is in it, how near our patterns are · { nr, op: 'wo', px, b, h, ids } → { nr, orte, karten, ms }: where
 //           { nr, op: 'tipp', px, b, h, x, y } → { nr, b, h, m }: the thing there · { art: 'laedt', teil } while a file comes · { nr, fehler }
 //           { nr, op: 'raum', bild, px, b, h, punkte, schere } → { nr, b, h, m }: the whole outline of the thing at these points, its legs and posts too; bild: a name for the picture, its
 //             depth is reckoned once; what fills only a part of the picture is looked at a second time by itself (not with grob: several points are only compared)
 //           { nr, op: 'koerper', bild, hoehe, hinten, form, tief, ziel } → { nr, pos, nor, uv, idx, tex: { b, h, px }, mass, dreh, hinten, eins }: that thing as a body, how much of it is one piece
 //           { nr, op: 'ansicht', bild, winkel, kante } → { nr, b, h, px }: that body seen from there
 //           { nr, op: 'duenn', pos, nor, uv, far, idx, ziel } → the same with about so many triangles: a part of a 3D model out of a file (meshoptimizer's simplifier, MIT)
-import * as ort from 'onnxruntime-web/wasm';
+import * as ORT from 'onnxruntime-web/wasm';
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
 import { RAUMLAGE } from '../ideen/raum_lage.js';
 import { RAUMUMRISS } from '../ideen/raum_umriss.js';
@@ -23,11 +23,30 @@ import { RAUMHEIL } from '../ideen/raum_heil.js';
 import { RAUMKOERPER } from '../ideen/raum_koerper.js';
 import { RAUMRUNDE } from '../ideen/raum_runde.js';
 let O = null, // the addresses
-  LISTE = null;
+  LISTE = null,
+  ort = ORT;
 const NETZ = new Map();
-ort.env.wasm.numThreads = 1;
-ort.env.wasm.proxy = false;
-ort.env.logLevel = 'error';
+const einer = o => {
+  Object.assign(o.env.wasm, { numThreads: 1, proxy: false });
+  o.env.logLevel = 'error';
+  return o;
+};
+einer(ORT);
+// V70: the runtime of the package asks for a memory that could be shared between threads, and Safari on a phone sets all that such a memory may ever become aside at once, in one piece: four
+// gigabytes. Beside a whole garden they are not to be had (Apple's simulator, 1.1.2027: half a gigabyte is, four are not): „Out of memory“, nothing in a picture was known. The last runtime
+// without threads (1.18.0, blick/ort-still-*) has a memory of its own that grows as it is needed, takes as long and says the same to the last digit. Phones and tablets begin with it, others
+// take it when the first one does not start
+let STILL = null;
+function still() {
+  return (STILL ||= (async () => {
+    const q = (await liste()).still;
+    // (Falko's garden borrows these files from the planner beside it, and that may be of another day: without the older runtime in its list the one of the package has to do)
+    if (!q) return;
+    const M = await import(new URL(q.js, O.blick).href);
+    ort = einer(M.default);
+    ort.env.wasm.wasmPaths = { 'ort-wasm-simd.wasm': new URL(q.datei, O.blick).href };
+  })());
+}
 
 // ---------------- the files: once from the address, then from the cache ----------------
 async function datei(name, mb, was) {
@@ -73,11 +92,21 @@ function netz(was) {
     NETZ.set(
       was,
       (async () => {
+        if (O.still) await still();
         const L = await liste();
         let B = await datei(L[was].datei, L[was].mb, was);
         if (L[was].gz) B = new Uint8Array(await new Response(new Blob([B]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); // prettier-ignore
         // (the weights travel as whole numbers and become what they were once, here)
-        return ort.InferenceSession.create(B, { executionProviders: ['wasm'], graphOptimizationLevel: 'all', extra: { session: { disable_quant_qdq: '1' } } }); // prettier-ignore
+        // (the older runtime gives two parts of the depths the same name while it tidies up, and then does not know its own work any more: that one step is left out, the numbers stay the same)
+        const auf = () => ort.InferenceSession.create(B, { executionProviders: ['wasm'], graphOptimizationLevel: 'all', extra: { session: { disable_quant_qdq: '1' }, ...(O.still && { optimization: { disable_specified_optimizers: 'GatherSliceToSplitFusion' } }) } }); // prettier-ignore
+        if (O.still) return auf();
+        return auf().catch(async e => {
+          // (nothing runs in the other one yet: it has not started at all)
+          if (!/memory|backend/i.test(String(e && e.message))) throw e;
+          O.still = true;
+          await still();
+          return auf();
+        });
       })().catch(e => {
         NETZ.delete(was);
         throw e;
@@ -438,8 +467,7 @@ function dran(fn) {
 self.onmessage = async ({ data }) => {
   if (data.op === 'start') {
     O = data;
-    ort.env.wasm.wasmPaths = data.ort;
-    if (data.seiten) globalThis.ORT_SEITEN = data.seiten; // (grund/ideen/id_auge.js says why)
+    ORT.env.wasm.wasmPaths = data.ort;
     return;
   }
   const { nr, op } = data;

@@ -10,6 +10,7 @@ Never two browsers at once (2 cores: SwiftShader loses the WebGL context) – th
 Verdict: tests that use lib.Checks end with 'RESULT name: k/n ok' and an exit code. Older tests only print, so a test also fails on
 a non-zero exit code, a time-out, a line starting with 'FAIL', an uncaught page error ('PAGEERR') or a Python traceback.
 Full output of every test: out/run/<name>.log; summary: out/run/summary.json. Exit code 0 only if every test passed.
+STILLE=9 in the environment: a test that says nothing for nine minutes stands still too, long before its limit, and gets its one more go (a WebKit that never came up, 1 Jan 2027).
 """
 import os, sys, re, json, time, signal, socket, subprocess
 
@@ -19,6 +20,7 @@ OUT = os.path.join(ROOT, 'out', 'run')
 GROUPS = {'gate': ['smoke', 'gpu', 'softgl', 'loadlog']}
 LIMIT = {'smoke': 600, 'gpu': 1200, 'softgl': 1200, 'loadlog': 1500, 'garten_leben': 1800}   # seconds; feature tests default below
 DEFAULT_LIMIT = 3600
+STILLE = float(os.environ.get('STILLE') or 0) * 60
 FAIL_RE = re.compile(r'^\s*(FAIL\b|PAGEERR)|Traceback \(most recent call last\)')
 BRUCH_RE = re.compile(r'Traceback \(most recent call last\):\n((?:[ \t].*\n)+)(\S.*)')
 
@@ -45,15 +47,17 @@ def kinder(pid):
 
 
 def lauf(cmd, log, limit):
-    """one go of a test → (exit code, did it stand still until the limit)"""
+    """one go of a test → (exit code, did it stand still: until the limit, or – with STILLE – without a word for that long)"""
     with open(log, 'w') as f:
-        p = subprocess.Popen(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, text=True, env=dict(os.environ, PYTHONUNBUFFERED='1'))
-        try: return p.wait(timeout=limit), False
-        except subprocess.TimeoutExpired:
-            for q in [p.pid] + kinder(p.pid):   # (its browsers too: left alone they go on drawing beside the next test)
-                try: os.kill(q, signal.SIGKILL)
-                except OSError: pass
-            return p.wait(), True
+        p = subprocess.Popen(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, text=True, env=dict(os.environ, PYTHONUNBUFFERED='1')); t = time.time()
+        while True:
+            try: return p.wait(timeout=min(limit, 20) if STILLE else limit), False
+            except subprocess.TimeoutExpired:
+                if STILLE and time.time() - t < limit and time.time() - os.path.getmtime(log) < STILLE: continue
+                for q in [p.pid] + kinder(p.pid):   # (its browsers too: left alone they go on drawing beside the next test)
+                    try: os.kill(q, signal.SIGKILL)
+                    except OSError: pass
+                return p.wait(), True
 
 
 def port_open(port):
@@ -95,10 +99,10 @@ def main(argv):
             log = os.path.join(OUT, spec.replace(':', '_').replace(',', '-').replace('/', '-') + '.log')  # an argument may be a path
             print(f'…    {spec:18s} running (limit {round(limit / 60)} min, log {os.path.relpath(log, ROOT)})', flush=True)
             t0 = time.time(); rc, timed_out = lauf(cmd, log, limit); hing = ''
-            if timed_out:   # where it stood: after the last thing it wrote. With --limit it gets one more go: on GitHub a browser now and then never answers again (1 Jan 2027: three machines stood for an hour)
+            if timed_out:   # where it stood: after the last thing it wrote. With --limit or STILLE it gets one more go: on GitHub a browser now and then never answers again (1 Jan 2027: three machines stood for an hour)
                 hing = ([ln.strip() for ln in open(log, errors='replace') if ln.strip()] or ['its start'])[-1][:160]
-                print(f'HING {spec:18s} stood still for {round(limit)} s after „{hing}“', flush=True)
-                if fest: os.replace(log, log[:-4] + '.hing.log'); t0 = time.time(); rc, timed_out = lauf(cmd, log, limit)
+                print(f'HING {spec:18s} was ended after {round(time.time() - t0)} s, it stood at „{hing}“', flush=True)
+                if fest or STILLE: os.replace(log, log[:-4] + '.hing.log'); t0 = time.time(); rc, timed_out = lauf(cmd, log, limit)
             dt = round(time.time() - t0)
             text = open(log, errors='replace').read()
             fails = gruende(text)
