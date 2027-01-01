@@ -119,6 +119,8 @@ jobs:
           npm ci --prefix viz3 --no-audit --no-fund
           pip install pillow
           bash viz3/planer/bauen.sh viz3/dist/planer
+          # the product film of the first page (viz3/planer/film.js) lies on a branch of its own
+          if git ls-remote --exit-code --heads origin filme-planer > /dev/null; then git fetch -q --depth 1 origin filme-planer && git archive FETCH_HEAD film | tar -xf - -C viz3/dist/planer; fi
       # the preview: a folder of the present website that borrows its pictures (viz3/deploy_site.py leaves it alone)
       - name: Vorschau unter der jetzigen Website
         run: |
@@ -165,5 +167,7 @@ jobs:
           npm ci --prefix viz3 --no-audit --no-fund
           pip install pillow
           bash viz3/planer/bauen.sh viz3/dist/planer
+          # the product film of the first page (viz3/planer/film.js) lies on a branch of its own
+          if git ls-remote --exit-code --heads origin filme-planer > /dev/null; then git fetch -q --depth 1 origin filme-planer && git archive FETCH_HEAD film | tar -xf - -C viz3/dist/planer; fi
       - name: Cloudflare
         run: FASSUNG="$(TZ=Europe/Berlin date '+%-d.%-m.%Y, %H:%M')" bash tools/erprobung/cloudflare.sh "$RUNNER_TEMP/projekt" offen

@@ -190,13 +190,15 @@ export const FORMEN = (() => {
     if (kasten.length) KERN.emit('boden:geformt', { kasten, vor: (x, y) => (B0 ? B0.hoehe(x, y) : land(x, y)) });
     return true;
   }
-  // the hedges, fences and walls of the draft: where one of them stands at an edge there is no railing
+  // the hedges, fences and walls of the draft: where one of them stands at an edge there is no railing, nor where nobody walks above it (gehbar)
   let wehr = [],
+    gehbar = [],
     wehrS = '[]',
     wege = []; // the ways that end on a stair, where it has a landing
   function wehre(dinge) {
     wehr = FORMENGELAENDER.wehren(dinge);
-    const s = JSON.stringify(wehr),
+    gehbar = FORMENGELAENDER.gehbar(dinge);
+    const s = JSON.stringify([wehr, gehbar]),
       neu = s !== wehrS;
     wehrS = s;
     return neu;
@@ -206,7 +208,7 @@ export const FORMEN = (() => {
     if (!K) return;
     K.werke.forEach((W, i) => {
       const it = liste.find(q => q.id === W.id);
-      if (it && it.typ !== 'huegel-frei') it.o.erd = ERDE.miss(K, i, it, wehr);
+      if (it && it.typ !== 'huegel-frei') it.o.erd = ERDE.miss(K, i, it, wehr, gehbar);
     });
   }
   function setze(dinge) {

@@ -48,6 +48,10 @@ jobs:
           if [ -f viz3/package-lock.json ]; then npm ci --prefix viz3 --no-audit --no-fund; fi
           bash viz3/planer/bauen.sh "$RUNNER_TEMP/site/planer"
           test -s "$RUNNER_TEMP/site/planer/garten.html"
+          # the product film of the first page (viz3/planer/film.js) is too large for the code: it lies on a branch of its own
+          if git ls-remote --exit-code --heads origin filme-planer > /dev/null; then
+            git fetch -q --depth 1 origin filme-planer && git archive FETCH_HEAD film | tar -xf - -C "$RUNNER_TEMP/site/planer"
+          fi
           echo "programm=$(grep -oE 'garten-[0-9a-z]+\.js' "$RUNNER_TEMP/site/planer/garten.html" | head -1)" >> "$GITHUB_OUTPUT"
       - name: Hochladen
         run: |

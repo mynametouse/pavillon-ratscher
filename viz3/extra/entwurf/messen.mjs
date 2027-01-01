@@ -1,6 +1,7 @@
 // ===================== is a design any good? What the eye asks of a plan, in numbers (used by testfeld.mjs and by test/unit/entwurf_gross.test.mjs) =====================
 //   messe(D, site, { I, arten, passt })  → one row of the table      I: ENTWMOTOR.idee(D, site) (walls, steps, costs), arten: id → the plant's entry, passt: PASST
 //   urteile(M, D, site)                  → [{ k, schwer, text }]     what a good garden planner would strike out. schwer: no design may leave the house with it
+//   muster(D)                            → one letter for every cell of the plot: what one sees there from above. anders(a, b): the share of them that differs between two plans of one plot
 // Falko, 28.12.2026: „in großen gärten ist die ausstattung … sehr dünn“ (17:09), „alle möglichen kleineren bis größeren grundstück auch mit … höhenunterschienden“ (18:08),
 // „achte und prüfe auf höchste qualität und sinnhaftigkeit auf allen ebenen“ (18:26)
 import { ENTRELIEF } from '../../src/entwurf/entwurf_relief.js';
@@ -15,6 +16,29 @@ const weit = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
   },
   r1 = v => Math.round(v * 10) / 10,
   ZIEL = /^(terrasse|platz|kueche|spiel|hof|wasser)$/;
+
+// what lies there: paving, gravel, wood, water, grass, meadow, vegetables, planting, hedge, a thing one sits on or uses, and whether a crown is above it
+export function muster(D) {
+  const R = D.L.R,
+    Z = new Array(R.n).fill('.'),
+    setz = (m, c) => m.forEach((v, k) => v && Z[k] !== '.' && (Z[k] = c)),
+    rund = (x, y, r) => R.maske(Array.from({ length: 12 }, (_, i) => [x + r * Math.cos((i * Math.PI) / 6), y + r * Math.sin((i * Math.PI) / 6)])); // prettier-ignore
+  for (let k = 0; k < R.n; k++) if (D.L.innen[k] && !D.L.bau[k]) {
+    const f = D.art[k] ? D.flaechen[D.art[k] - 1] : null,
+      belag = f && /^(weg|terrasse|platz|hof|stell|spiel)$/.test(f.art) ? ({ kies: 'k', splitt: 'k', holz: 'z', mulch: 'm', gras: 'r' })[f.belag] || 'p' : null; // prettier-ignore
+    Z[k] = belag || { bestand: 'p', wasser: 'w', rasen: 'r', wiese: 'b', obst: 'b', kueche: 'g', kies: 'k' }[f && f.art] || 's'; // prettier-ignore
+  } // prettier-ignore
+  for (const a of D.hecken) setz(R.linie(a.L, a.b || 0.5), 'h');
+  for (const b of D.bauten || []) if (b.P) setz(R.maske(b.P), 'd');
+  for (const q of [...((D.klein || {}).sachen || []), ...((D.ausbau || {}).sachen || []), ...(D.moebel || [])]) if (Number.isFinite(q.x)) setz(rund(q.x, q.y, Math.max(0.35, Math.min(q.w || 0.7, q.d || 0.7) / 2)), 'd'); // prettier-ignore
+  for (const b of D.baeume) rund(b.x, b.y, Math.min(b.r || 1.5, 1.8)).forEach((v, k) => v && Z[k] !== '.' && (Z[k] = Z[k].toUpperCase())); // prettier-ignore
+  return Z.join('');
+}
+export function anders(a, b) {
+  let [n, x] = [0, 0];
+  for (let k = 0; k < a.length; k++) if (a[k] !== '.') n++, (x += a[k] === b[k] ? 0 : a[k].toLowerCase() === b[k].toLowerCase() ? 0.5 : 1); // prettier-ignore
+  return x / n;
+}
 
 export function messe(D, site, { I, arten, passt } = {}) {
   const { L } = D,
@@ -117,7 +141,20 @@ export function messe(D, site, { I, arten, passt } = {}) {
     beginnt = D.flaechen.some(f => /^(weg|rasen|platz|wiese)$/.test(f.art) && !f.vorn && f !== ter && (() => {
       for (let k = 0; k < R.n; k++) if (D.art[k] === f.nr && anTerrasse[k] < 0.6) return true;
       return false;
-    })()); // prettier-ignore
+    })()), // prettier-ignore
+    // (before a front door: from the gate over paving a metre wide right up to it, and room for the bins)
+    vorplatz = D.nurVorn ? ter : D.flaechen.find(f => f.id === 'vorplatz'),
+    zurTuer = !vorplatz || (() => {
+      const fest = R.weite(maske(k => !(L.innen[k] && D.art[k] && /^(weg|terrasse|platz|stell|bestand)$/.test(D.flaechen[D.art[k] - 1].art)))),
+        g = R.lok(...L.gate), S = [], war = new Uint8Array(R.n);
+      for (let k = 0; k < R.n; k++) if (fest[k] >= 0.35 && weit(R.ort(k), g) < 1.3) S.push(k) && (war[k] = 1);
+      while (S.length) {
+        const k = S.pop();
+        if (D.art[k] === vorplatz.nr) return true;
+        for (const l of [k - 1, k + 1, k - R.nu, k + R.nu]) if (l >= 0 && l < R.n && !war[l] && fest[l] >= 0.35) S.push(l) && (war[l] = 1);
+      }
+      return false;
+    })(); // prettier-ignore
   // ---- crowns: how far the widest hangs over the border when it is grown
   const ueber = D.baeume
     .map(b => ({
@@ -203,7 +240,7 @@ export function messe(D, site, { I, arten, passt } = {}) {
   return {
     punkte: D.guete.punkte, m2: Math.round(m2),
     gruen: r1((100 * zahl(gruen)) / m2), leer: r1((100 * zahl(leer)) / m2), loch: r1(loch),
-    allein: allein.map(f => f.name), ortlos: r1((100 * ortlos) / m2), weiteste: r1(weiteste), vorDerTuer: r1(vorDerTuer), schwelle: r1(schwelle), beginnt, ueber: r1(Math.max(0, ueber.m)), ueberWer: ueber.wer,
+    allein: allein.map(f => f.name), ortlos: r1((100 * ortlos) / m2), weiteste: r1(weiteste), vorDerTuer: r1(vorDerTuer), schwelle: r1(schwelle), beginnt: beginnt || !!D.nurVorn, zurTuer, ohneTonnen: !!vorplatz && !D.flaechen.some(f => f.art === 'stell'), ueber: r1(Math.max(0, ueber.m)), ueberWer: ueber.wer,
     ziele: ziele.length, dichte: r1((1000 * ziele.length) / m2), teile: D.bereiche ? D.bereiche.zonen.length : 0, rasen: r1((100 * teil('rasen')) / m2),
     wegM: Math.round(wegM), steil: Math.round(100 * steil), steilM: Math.round(steilM), stufen: stufen.reduce((s, i) => s + ((i.o.erd && i.o.erd.laeufe) || []).reduce((a, l) => a + l[2], 0), 0),
     stiege: hohe && { hoch: Math.round(100 * hohe.hoch), wo: hohe.wo, tief: kurze ? Math.round(100 * kurze.tief) : 99, wo2: kurze && kurze.wo },
@@ -253,6 +290,8 @@ export function urteile(M, D, site) {
   if (M.schwelle > 0.2)
     sag('tuer', true, `die Schwelle liegt ${Math.round(100 * M.schwelle)} cm über der Terrasse, ohne Stufen`);
   if (!M.beginnt) sag('tuer', true, 'von der Terrasse führt nichts in den Garten');
+  if (!M.zurTuer) sag('haustuer', true, 'vom Tor führt kein fester Weg bis vor die Haustür');
+  if (M.ohneTonnen) sag('tonnen', false, 'vor dem Haus haben die Tonnen keinen Platz');
   if (M.ueber > 1.5) sag('krone', M.ueber > 3.2, `eine Krone wächst ${f1(M.ueber)} m über die Grenze (${M.ueberWer})`);
   if (M.gruen < 16) sag('gruen', M.gruen < 9, `nur ${M.gruen} % bepflanzt`);
   if (M.m2 > 700 && M.rasen > 45) sag('rasen', false, `${M.rasen} % Rasen`);

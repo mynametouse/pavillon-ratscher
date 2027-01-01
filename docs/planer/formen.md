@@ -34,7 +34,7 @@ Bei `az: 0` zeigt die eigene x-Achse nach Norden, `az: 90` liegt wie gezeichnet.
 - **Art:** Stufen und Wangen nehmen den Stoff der Mauer, durch die der Weg geht (Beton zu Beton, Palisaden zu Holz, sonst Naturstein; zu Rindenmulch und Bohlen immer Holz). Ohne Mauer entscheidet der Belag.
 - **Belag:** Der Weg liegt über dem Boden (Kies 3,6 cm, Bohlen 11,5 cm). Die Stufen schließen oben mit ihm ab (`fuer.d`), stehen aber im Boden.
 - **Boden daneben:** `boden(s)` springt unter jedem Stein. Neben den Steinen gilt `hang(s)`, eine Schräge ohne Sprung, sonst ragen grüne Leisten heraus. Das Netz wird dafür auf ganzer Länge an beiden Seiten aufgeschnitten, diese Linie kommt zuerst.
-- **Geländer** ab 1 m Absturz (Bayern 0,5 m), 95 cm hoch, höchstens 10,8 cm zwischen den Stäben. Keins steht, wo eine Hecke, ein Zaun oder eine Mauer die Kante sichert (`wehren`). Handlauf 88 cm über den Vorderkanten.
+- **Geländer** ab 1 m Absturz (Bayern 0,5 m), 95 cm hoch, höchstens 10,8 cm zwischen den Stäben. Keins steht, wo eine Hecke, ein Zaun oder eine Mauer die Kante sichert (`wehren`), und keins über einer Mauer, an deren Kante niemand geht, sitzt oder spielt (`gehbar`; § 38 meint nur „Flächen, die im Allgemeinen zum Begehen bestimmt sind“). Wo eins steht, läuft es an der Kante weiter, bis es keine 70 cm mehr hinuntergeht (`AUS`); unter 80 cm Länge wird keins gebaut (`KURZ`). Handlauf 88 cm über den Vorderkanten.
 
 ## Quellen
 

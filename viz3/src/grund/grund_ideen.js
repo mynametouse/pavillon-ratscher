@@ -94,6 +94,17 @@ export function ideenOrt(p, S = ortVon(p)) {
       weit += l;
     }
   }
+  // the doors of houses right behind the border that open onto the plot: for a front garden alone that is the front door (entwurf/entwurf_vorn.js)
+  const nachbartueren = (U.tueren || [])
+    .filter(q => Number.isFinite(q.az) && q.art !== 'tor')
+    .map(q => ({
+      x: r2(q.x),
+      y: r2(q.y),
+      ax: r2(q.x + Math.sin((q.az * Math.PI) / 180) * 1.3),
+      ay: r2(q.y + Math.cos((q.az * Math.PI) / 180) * 1.3),
+      art: q.art,
+    })) // prettier-ignore
+    .filter(q => GBFORM.drin(bd, q.ax, q.ay) && (GBFORM.drin(bd, q.x, q.y) || GBFORM.abstand(bd, q.x, q.y) > -0.7));
   return {
     v: 1,
     phase: 0,
@@ -132,6 +143,7 @@ export function ideenOrt(p, S = ortVon(p)) {
     gate,
     lane,
     neigh: S.haeuser.filter(h => h.nachbar).map(h => h.foot.map(paar)),
+    ...(nachbartueren.length ? { nachbartueren } : null),
     fences: S.zaeune.map(z => z.pts.map(paar)),
     orte: [],
     belag: ENTWLAGE.belag(p),

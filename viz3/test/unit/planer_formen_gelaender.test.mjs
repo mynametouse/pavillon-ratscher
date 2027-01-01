@@ -14,11 +14,11 @@ const nah = (a, b, q, was = '') => assert.ok(Math.abs(a - b) <= q, `${was} ${a} 
   hang = g => (x, y) => g * y,
   T = Object.fromEntries(ERDE.typen(d => ({ ...d }), []).map(t => [t.id, t]));
 // a thing among the others of a draft, as the program builds it: its parts as triangles in its own frame, what is bought, where one is stopped
-function bau(L, land, nr = 0) {
+function bau(L, land, nr = 0, geh) {
   const K = F.aus(L, land),
     it = L[nr],
     i = K.werke.findIndex(w => w.id === it.id),
-    o = { ...T[it.typ].def, ...it.o, erd: ERDE.rein(ERDE.miss(K, i, it, G.wehren(L))) },
+    o = { ...T[it.typ].def, ...it.o, erd: ERDE.rein(ERDE.miss(K, i, it, G.wehren(L), geh && G.gehbar(L))) },
     X = { P: [], C: [], W: [], L: [], netz: (m, p) => X.P.push({ m, ...p }), fl: (kat, was, menge, e) => X.L.push([was, menge, e]), holz: (...z) => X.L.push(z) }, // prettier-ignore
     B = ERDE.klein[it.typ](X, T[it.typ], o, {}),
     D = X.P.filter(p => /^Gel|^Hand/.test(p.bt || '')).flatMap(({ m, bt, pos, tri }) =>
@@ -182,6 +182,65 @@ test('where a hedge, a fence or a wall keeps one from the edge there is no raili
     assert.ok(lang(B) < ganz - 3, `${lang(B)} of ${ganz} m`);
   }
   // a low one, one that stands down at the foot of the wall, one in the middle of the area: none of them helps
-  for (const was of [frei('hecke-frei', -2.1, 0.4), frei('hecke-frei', -3.2, 1.5), frei('hecke-frei', 0, 1.5)])
+  for (const was of [
+    frei('hecke-frei', -2.1, 0.4),
+    frei('hecke-frei', -3.2, 1.5),
+    frei('hecke-frei', 0, 1.5, [
+      [-2.5, 0],
+      [0.5, 0],
+    ]),
+  ])
     nah(lang(talseite(was)), ganz, 0.01, JSON.stringify(was.o));
+});
+test('above a wall that holds the hill one stands only where one walks up there: along a way or a seat, not along a meadow', () => {
+  const lang = B => +(B.X.L.find(z => /^Geländer/.test(z[0])) || [0, 0])[1],
+    unten = platz({ stufe: 'unten' }), // (its uphill side is dug 1.5 m into the hill)
+    F0 = (typ, p, o = {}) => ({ id: 2, typ, x: 0, y: 0, az: 90, o: { ...o, f: { p, ...(typ === 'weg-frei' ? { b: 1 } : { zu: true }) } } }), // prettier-ignore
+    kasten = (x0, y0, x1, y1) => [[x0, y0, 1], [x1, y0, 1], [x1, y1, 1], [x0, y1, 1]], // prettier-ignore
+    wie = (...L) => bau([unten, ...L], hang(0.3), 0, true);
+  assert.ok(lang(bau([unten], hang(0.3))) > 7, 'nothing is known of what lies up there: a railing');
+  assert.equal(lang(wie()), 0, 'nothing lies up there: none');
+  assert.equal(lang(wie(F0('wiese-frei', kasten(-6, 2.6, 6, 8)))), 0, 'a meadow');
+  assert.equal(lang(wie(F0('beet-frei', kasten(-6, 2.6, 6, 4)))), 0, 'a bed');
+  assert.equal(
+    lang(
+      wie(
+        F0('weg-frei', [
+          [-6, 4.9],
+          [6, 4.9],
+        ])
+      )
+    ),
+    0,
+    'a way two metres behind it'
+  );
+  assert.ok(
+    lang(
+      wie(
+        F0('weg-frei', [
+          [-6, 3.3],
+          [6, 3.3],
+        ])
+      )
+    ) > 7,
+    'a way along the edge'
+  );
+  const halb = lang(wie(F0('platz-frei', kasten(-4, 2.7, -1, 6))));
+  assert.ok(halb > 2.5 && halb < 5.5, `a seat at one end of it: ${halb} m`);
+  // on the area itself one always walks: its valley side has one, whatever lies on the hill
+  assert.ok(lang(bau([platz({ stufe: 'oben' })], hang(0.3), 0, true)) > 7);
+});
+test('it runs on to where the drop ends, and never stands there as a single piece', () => {
+  // the land before the edge dips: more than a metre lower only along a good metre in the middle, more than 70 cm along three and a half
+  const mulde = (x, y) => (y < -2.5 ? -0.4 - 0.7 * Math.exp(-((x / 2.1) ** 2)) : 0),
+    { X, B } = bau([platz({ stufe: 'aus', h: 0 })], mulde),
+    lang = +(X.L.find(z => /^Geländer/.test(z[0])) || [0, 0])[1];
+  assert.ok(B.gelaender, 'a railing');
+  assert.ok(lang > 3.2 && lang < 6, `${lang} m`);
+});
+
+test('an edge shorter than a step gets none: it would be a post or two that keep nobody back', () => {
+  const kante = l => [{ seite: 'tal', zu: false, hoch: 1.5, lang: l, p: [[0, 0, 0, 1.5], [l, 0, 0, 1.5]] }]; // prettier-ignore
+  assert.equal(G.strecken(kante(0.6), 0.3, undefined, 1).length, 0, '60 cm');
+  assert.equal(G.strecken(kante(1.2), 0.3, undefined, 1).length, 1, '1.20 m');
 });
