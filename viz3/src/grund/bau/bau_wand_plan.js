@@ -158,6 +158,17 @@ export const WANDPLAN = (() => {
     const s = n > 1 ? min((frei - b) / (n - 1), achse * 1.18) : 0;
     return Array.from({ length: n }, (_, k) => w.l / 2 + (k - (n - 1) / 2) * s);
   }
+  // … of a hut's wall with its door (from a to e): in the middle of what is left on either side of it, a narrower one where there is little. → Map(middle → width)
+  function nebenTuer(w, [a, e], b, achse) {
+    const X = new Map();
+    for (const [p, q] of [
+      [0.75, a - 0.35],
+      [e + 0.35, w.l - 0.75],
+    ])
+      // prettier-ignore
+      if (q - p >= 0.75) for (const m of raster({ l: q - p }, min(b, q - p), achse, 0)) X.set(p + m, min(b, q - p));
+    return X;
+  }
   // A dwelling on a slope. Its ground floor lies clear of the ground on the upper side; where that falls by most of a storey along the house, nobody climbs out of the living room on
   // a ladder: a storey lower there are rooms with a door into the garden (or to the street, if that runs below). No data says how high the floors of a house lie; this is how one
   // builds there. → its look with eg (the ground floor), unten (the floors below it, the next one first) and a plinth that goes with them
@@ -516,10 +527,16 @@ export const WANDPLAN = (() => {
         let b = w.l < 3 ? min(FF.b, 0.75) : FF.b,
           X = raster(w, b, FF.achse, klein && !L.laube ? 0.55 : 0.75);
         const blind = z(),
-          bad = w === haustuer && X.length > 2 ? floor(z() * X.length) : -1;
+          bad = w === haustuer && !L.laube && X.length > 2 ? floor(z() * X.length) : -1;
+        let breit = null; // (beside the door of a hut: middle → width)
         if (L.laube) {
           // (none into the hedge behind it)
           if (w !== haustuer && (blind > 0.55 || platz(w, w.l / 2, paket) < 0.7)) continue;
+          const t = w === haustuer && w.L.find(q => q.art !== 'fenster');
+          if (t) {
+            breit = nebenTuer(w, [t.t0, t.t1], b, FF.achse);
+            X = [...breit.keys()];
+          }
         } else if (klein) {
           if (blind < 0.45 || w === haustuer) X = X.slice(-1);
           else if (L.art !== 'scheune') continue;
@@ -563,7 +580,7 @@ export const WANDPLAN = (() => {
           }
           for (const m of Y) {
             const eng = X.indexOf(m) === bad && k < 2,
-              bb = eng ? 0.62 : b;
+              bb = eng ? 0.62 : (breit && breit.get(m)) || b;
             let y0 = eng ? oben - min(0.85, hw) : u;
             const g = max(w.boden(m - bb / 2), w.boden(m + bb / 2)) + 0.22;
             if (y0 < g) y0 = g;

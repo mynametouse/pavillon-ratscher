@@ -117,6 +117,35 @@ test('one can look out of a hut on the side of its garden, and sit in the door o
   assert.ok(glas > 12 && glas < 50, `${glas} of glass, ${bretter} of boards`);
 });
 
+test('beside its door there is a window wherever the wall has room for one, clear of the door and of the corner', () => {
+  let leer = 0,
+    neben = 0;
+  for (let i = 0; i < 150; i++) {
+    const d = laube(i, { grundriss: kasten(7.3 * (i % 13), 9.1 * Math.floor(i / 13), 2.6 + (i % 23) * 0.33, 2.5 + (i % 7) * 0.45) }), // prettier-ignore
+      { W, haustuer } = waende(d),
+      w = W[haustuer],
+      t = w.L.find(q => q.art !== 'fenster'),
+      F = w.L.filter(q => q.art === 'fenster');
+    for (const q of F) {
+      assert.ok(q.t1 < t.t0 - 0.3 || q.t0 > t.t1 + 0.3, `a window at the door: ${q.t0} to ${q.t1}, door ${t.t0} to ${t.t1}`); // prettier-ignore
+      assert.ok(q.t1 - q.t0 >= 0.7, `${q.t1 - q.t0} wide`);
+    }
+    for (const [a, b] of [
+      [0, t.t0],
+      [t.t1, w.l],
+    ]) {
+      if (b - a < 1.95) continue;
+      neben++;
+      const hier = F.filter(q => q.t0 > a && q.t1 < b).sort((p, q) => p.t0 - q.t0);
+      if (!hier.length) leer++;
+      // … and none of them far away from the next one
+      for (const [p, q] of hier.slice(1).map((q, k) => [hier[k], q])) assert.ok(q.t0 - p.t1 < 3.2 && q.t0 - p.t1 > 0.6);
+    }
+  }
+  assert.ok(neben > 100, String(neben));
+  assert.equal(leer, 0, `${leer} of ${neben} are blank`);
+});
+
 test('its door opens where there is room, never against the hedge, and rather into the sun', () => {
   const G = [[-10, -15], [10, -15], [10, 15], [-10, 15]], // prettier-ignore
     hecken = [[[-9.6, -15], [-9.6, 15]], [[-10, 14.6], [10, 14.6]]].map((linie, i) => ({ id: 'h' + i, typ: 'hecke', linie, breite: 0.8, hoehe: 1.2 })), // prettier-ignore
