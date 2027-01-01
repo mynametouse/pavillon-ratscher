@@ -1,7 +1,7 @@
 # Staking the garden out with two tapes (viz3/src/gg/gg_papier_absteck*.js, viz3/planer/abstecken.*): the sheets „Abstecken“ of the printed folder, and the same list on the phone
 #   mappe   out of the 3D garden: the drawing and the lengths are there, nothing is cut off, the two lengths of a tree lead to the tree; whoever has the function finds a code and a link beside
 #           them, and the page behind it says word for word what the paper says; whoever has not sees neither
-#   handy   the page on a phone: the peg one is at, „Steht, weiter“, ticked again after coming back, a house that is longer than in the plan, a damaged address, English
+#   handy   the page on a phone: the first time above everything what pegs are good for (abstecken_film.js); the peg one is at, „Steht, weiter“, ticked again after coming back, a house that is longer than in the plan, a damaged address, English
 #   breit   the same at the table: the map beside the list, the code to take it outside
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_absteck        one part only: planer_absteck:handy
 import sys, os, json, re, math
@@ -29,6 +29,11 @@ BLATT = """() => ({ titel: [...document.querySelectorAll('h2')].map(e => e.first
 # what stands on the page: the peg one is at, how far one is, the rows
 STAND = """() => ({ jetzt: document.querySelector('.was b').textContent, zahl: document.querySelector('.was').lastChild.textContent, laengen: document.querySelector('.laengen').innerText.replace(/\\s+/g, ' ').trim(), knopf: document.querySelector('.steht').textContent,
   reihen: [...document.querySelectorAll('.pflock .wahl')].map(e => [...e.children].map(k => k.textContent.trim())), fertig: document.querySelectorAll('.pflock.fertig').length, breit: document.documentElement.scrollWidth, karte: document.querySelectorAll('.jetzt svg path[stroke="#955c0c"]').length })"""
+
+# what it is good for: a picture (and the film, once there is one), two sentences, a way on – the first time it is opened, afterwards a button at the end of the list
+WOZU = """() => { const w = document.querySelector('.wozu'), k = [...document.querySelectorAll('.fuss button')].find(e => e.textContent === 'Wozu Pflöcke?'); if (!w) return { da: false, knopf: !!k && !k.hidden }; const r = w.getBoundingClientRect(), i = w.querySelector('img'), g = w.querySelector('.gut').getBoundingClientRect(), l = w.querySelector('.los');
+  return { da: true, oben: Math.round(r.top), text: w.innerText, bild: !!i && i.complete && i.naturalWidth > 0, gut: [Math.round(g.height), Math.round(g.bottom)], film: !l.hidden, knopf: !!k && !k.hidden, vor: !!(w.compareDocumentPosition(document.querySelector(innerWidth < 860 ? '.jetzt' : '.pflock')) & 4) }; }"""
+FILM = os.path.exists(os.path.join(lib.ROOT, 'viz3/planer/schau/pflock.mp4'))
 
 with lib.browser() as b:
     def seite(pg):
@@ -68,7 +73,9 @@ with lib.browser() as b:
             ctx.close()
     if 'handy' in nur:
         ctx = b.new_context(viewport={'width': 375, 'height': 629}, device_scale_factor=2, has_touch=True, is_mobile=True); pg = seite(ctx.new_page()); E = pg.evaluate
-        pg.goto(SEITE + '#' + LISTE); pg.wait_for_selector('.pflock'); S = E(STAND)
+        pg.goto(SEITE + '#' + LISTE); pg.wait_for_selector('.pflock'); pg.wait_for_timeout(1500); w = E(WOZU); pg.screenshot(path=os.path.join(OUT, 'wozu.png'))
+        ck('opened for the first time it says above everything what pegs are good for, and how to go on without scrolling', w['da'] and w['vor'] and w['bild'] and 'bevor du gräbst' in w['text'] and w['gut'][0] >= 44 and w['gut'][1] <= 629 and w['film'] == FILM and not w['knopf'], j(w))
+        pg.tap('.wozu .gut'); w = E(WOZU); ck('… afterwards it is a button at the end of the list', not w['da'] and w['knopf'], j(w)); E('scrollTo(0, 0)'); S = E(STAND)
         ck('71 pegs, the first one above with its two lengths, two tapes on the map', len(S['reihen']) == 71 and S['jetzt'] == '1a' and S['laengen'] == 'A 13,73 B 12,12' and S['zahl'] == '0 von 71' and S['karte'] == 2 and S['breit'] <= 375, j([len(S['reihen']), S['jetzt'], S['laengen'], S['zahl'], S['karte'], S['breit']]))
         G = E("""() => ({ klein: [...document.querySelectorAll('button, .probe input, .fuss label')].filter(e => e.getClientRects().length).map(e => [e.textContent.slice(0, 20), Math.round(e.getBoundingClientRect().height), Math.round(e.getBoundingClientRect().width)]).filter(q => q[1] < 44 || q[2] < 40), ohne: [...document.querySelectorAll('button, input')].filter(e => !(e.textContent.trim() || e.getAttribute('aria-label') || (e.labels && e.labels.length))).length,
           zahl: Math.round(parseFloat(getComputedStyle(document.querySelector('.laengen strong')).fontSize)), unten: Math.round(document.querySelector('.steht').getBoundingClientRect().bottom) })""")
@@ -79,7 +86,8 @@ with lib.browser() as b:
         pg.locator('.pflock', has=pg.locator('b', has_text=re.compile('^13$'))).locator('.haken').tap(); S = E(STAND)
         ck('any other peg is ticked in the list, and one stays where one is', S['jetzt'] == '1d' and S['zahl'] == '4 von 71', j([S['jetzt'], S['zahl']]))
         pg.locator('.pflock', has=pg.locator('b', has_text=re.compile('^3c$'))).locator('.wahl').tap(); S = E(STAND); ck('a tap on a line brings that peg up', S['jetzt'] == '3c' and S['laengen'] == 'A 6,16 B 1,52', j([S['jetzt'], S['laengen']]))
-        pg.goto('about:blank'); pg.goto(SEITE + '#' + LISTE); pg.wait_for_selector('.pflock'); S = E(STAND); ck('coming back one goes on where one was', S['zahl'] == '4 von 71' and S['jetzt'] == '1d' and S['fertig'] == 4, j([S['jetzt'], S['zahl']]))
+        pg.goto('about:blank'); pg.goto(SEITE + '#' + LISTE); pg.wait_for_selector('.pflock'); S = E(STAND); ck('coming back one goes on where one was', S['zahl'] == '4 von 71' and S['jetzt'] == '1d' and S['fertig'] == 4 and not E(WOZU)['da'], j([S['jetzt'], S['zahl']]))
+        pg.locator('.fuss button', has_text='Wozu Pflöcke?').tap(); pg.wait_for_timeout(700); w = E(WOZU); ck('… the button brings it back, at the top', w['da'] and w['vor'] and abs(w['oben']) < 40, j(w)); pg.tap('.wozu .gut'); E('scrollTo(0, 0)')
         # the house is 14 cm longer than in the plan
         F = pg.locator('.probe input').first; F.fill('6,14'); F.press('Enter'); F.blur(); T = E(STAND); sagt = E("document.querySelector('.sagt').innerText")
         a, a2 = [[z(t) for t in S['reihen'][0][1:]], [z(t) for t in T['reihen'][0][1:]]]
@@ -94,7 +102,7 @@ with lib.browser() as b:
         rest = [w for w in ('Ecke', 'Pflock', 'Pflöcke', 'sonst', 'Mittellinie', 'Zuerst', 'Bildschirm', 'Längen', ' von ', 'steht', 'Beete') if re.search(r'\b' + w.strip() + r'\b', t)]
         ck('in English: nothing of the page’s own is left in German', not rest and 'corner' in t and 'Paths, seats and walls' in t, j([rest, t[:160]])); ctx.close()
     if 'breit' in nur:
-        ctx = b.new_context(viewport={'width': 1280, 'height': 631}); pg = seite(ctx.new_page()); E = pg.evaluate; pg.goto(SEITE + '#' + LISTE); pg.wait_for_selector('.pflock')
+        ctx = b.new_context(viewport={'width': 1280, 'height': 631}); pg = seite(ctx.new_page()); E = pg.evaluate; pg.goto(SEITE + '#' + LISTE); pg.wait_for_selector('.pflock'); pg.wait_for_timeout(1200); w = E(WOZU); pg.screenshot(path=os.path.join(OUT, 'wozu_breit.png')); ck('at the table it stands above the list, beside the map', w['da'] and w['vor'] and w['bild'], j(w)); pg.click('.wozu .gut')
         K = E("(() => { const r = s => { const q = document.querySelector(s).getBoundingClientRect(); return [q.left, q.right, q.top, q.bottom].map(Math.round); }; return { karte: r('.jetzt svg'), liste: r('main'), knopf: r('.steht'), breit: document.documentElement.scrollWidth }; })()")
         ck('at the table: the map on the left, the list beside it, everything in sight', K['karte'][1] <= K['liste'][0] + 2 and K['karte'][3] - K['karte'][2] > 200 and K['knopf'][3] <= 631 and K['breit'] <= 1280, j(K))
         pg.click('text=Aufs Handy holen'); pg.wait_for_selector('dialog[open] svg'); m = E("(() => { const s = document.querySelector('dialog svg'), r = s.getBoundingClientRect(), n = s.viewBox.baseVal.width; return [Math.round(r.width), n, r.bottom < innerHeight, r.width / n]; })()")

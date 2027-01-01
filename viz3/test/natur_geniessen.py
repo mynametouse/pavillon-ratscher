@@ -384,7 +384,7 @@ def main():
             pg.mouse.move(q[0], q[1])
             steps(14)
             w = E("(e => (e && !e.hidden ? e.innerText.replace(/\\s+/g, ' ') : ''))(document.querySelector('.gg-zf-tafel'))")
-            ck('in the planner one can still move the bench', 'umstellen' in w, w)
+            ck('in the planner one can still take the bench: a click chooses it', 'wählen' in w, w)
             ck('no use failed on the way', not J("GGGENUSS.stand()")['fehl'], json.dumps(J("GGGENUSS.stand()")))
         finally:
             ck.errors(errs)

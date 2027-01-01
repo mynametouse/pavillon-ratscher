@@ -32,8 +32,8 @@ test('the cards stand in the order of what one wants to do, each says what for a
     assert.ok(k.name.length <= 32, `${k.id}: the name stands in one line of the list (${k.name.length})`);
     assert.ok(k.wozu.length <= 90, `${k.id}: what for, ${k.wozu.length} characters`);
     for (const s of ['wie', 'finger', 'jetzt', 'jetztFinger']) assert.ok(!k[s] || k[s].length <= 160, `${k.id}: ${s}, ${(k[s] || '').length} characters`);
-    // (on a phone nobody clicks)
-    if (/klicken|Maus|Taste/.test(k.wie) && k.id !== 'bauen' && k.id !== 'licht' && k.id !== 'plan') assert.ok(k.finger || k.handFinger, `${k.id}: nothing said for a finger`);
+    // (on a phone nobody clicks; „anklicken“ alone turns by itself: sprache/finger.js)
+    if (/klicken|Maus|Taste/.test(k.wie) && k.id !== 'bauen') assert.ok(k.finger || k.handFinger, `${k.id}: nothing said for a finger`);
   }
 });
 

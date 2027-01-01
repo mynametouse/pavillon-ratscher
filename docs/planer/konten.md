@@ -38,9 +38,9 @@ Das setzt der Dienst durch, nicht der gute Wille.
 | Teil | Wo |
 |---|---|
 | Liste der Funktionen, Regel, wer was hat | `viz3/src/grund/funktionen.js` (`FUNKTIONEN`) |
-| Dienst: Anmelden, Gärten, Rechte, Verwaltung | `viz3/planer/konto/dienst/konten.js`, Tabellen `schema.js`; wer auf eine Frage antwortet `weiche.js`; Tor der öffentlichen Seite `tor.js` |
+| Dienst: Anmelden, Gärten, Rechte, Verwaltung | `viz3/planer/konto/dienst/konten.js`, Tabellen `schema.js`; wer auf eine Frage antwortet `weiche.js`; Tor der öffentlichen Seite `tor.js` (drei Stellungen: zu, nur die Landingpage, alles offen); wer testen möchte `liste.js` (`landingpage.md`) |
 | Im Browser: Fenster, Abgleich, Code fürs Handy | `viz3/planer/konto/konto.js`, `stil.js`; Vergleich zweier Geräte ohne Browser `abgleich.js`; Schlüssel aus dem Passwort `schluessel.js` |
-| Falkos Verwaltung, neben den Rückmeldungen | `viz3/planer/erprobung/verwaltung.js` (`/auswertung#funktionen`, `#konten`) |
+| Falkos Verwaltung, neben den Rückmeldungen | `viz3/planer/erprobung/verwaltung.js` (`/auswertung#funktionen`, `#konten`), `anmeldungen.js` (`#anmeldungen`) |
 | Zusammenbau beider Seiten | `viz3/planer/erprobung/bauen.py`, öffentliche mit `SEITE=offen`; Texte in `seiten/` mit `<!--TEST-->` und `<!--OFFEN-->` |
 | Haken im Planer | `window.PLANER_KONTO`, `PLANER_ABLAGE`, `PLANER_VORHER`, `SEITE_ICH` in `laden.js`, `gaerten.js`, `ablage/gaerten.js`. Ohne Dienst (GitHub) gibt es sie nicht, und alles ist wie zuvor |
 | Tests | `viz3/test/unit/planer_konto.test.mjs`, `viz3/test/planer_konto.py` (`regal`, `garten`, `verwaltung`), Cloudflares Laufzeit `tools/erprobung/laufzeit.sh` |

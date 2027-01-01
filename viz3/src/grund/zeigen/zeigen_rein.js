@@ -33,7 +33,7 @@ export const ZEIGREIN = (() => {
       name: T('Hindurchgehen'),
       wozu: T('Geh durch deinen Garten, bevor es ihn gibt.'),
       wie: T('Unten auf „Zu Fuß“ klicken. Der Mauszeiger bleibt dabei immer frei.'),
-      finger: T('Unten auf „Zu Fuß“ tippen.'),
+      finger: T('Unten auf das Männchen tippen.'),
       hand: [
         ['tasten', T('Pfeiltasten: gehen')],
         ['ziehen', T('Ziehen: umsehen')],
@@ -104,7 +104,8 @@ export const ZEIGREIN = (() => {
       id: 'licht',
       name: T('Abend, Winter, zehn Jahre'),
       wozu: T('Sieh heute schon, wie er am Abend, im Winter und in zehn Jahren aussieht.'),
-      wie: T('Oben auf Datum und Uhrzeit klicken und an den zwei Streifen ziehen. Die Jahre stehen unter „Werkzeuge“.'),
+      wie: T('Oben auf Datum und Uhrzeit klicken und an den zwei Streifen ziehen. Die Jahre zeigt „Zeitraffer“ unter „Werkzeuge“.'), // prettier-ignore
+      finger: T('Oben auf die Sonne tippen und an den zwei Streifen ziehen. Die Jahre zeigt „Zeitraffer“ hinter den vier Kästchen.'), // prettier-ignore
       jetzt: T('Zieh an den Streifen: oben die Jahreszeit, unten die Uhrzeit.'),
     },
     {
@@ -112,6 +113,7 @@ export const ZEIGREIN = (() => {
       name: T('Kosten, Arbeit, Ernte'),
       wozu: T('Was er kostet, wie viel er zu tun gibt und was du erntest.'),
       wie: T('Die Summe steht oben. Unter „Werkzeuge“ zeigt „Gartenjahr“ Blüte, Arbeiten und Ernte, Monat für Monat.'),
+      finger: T('Oben hinter den vier Kästchen zeigt „Gartenjahr“ Blüte, Arbeiten und Ernte. Die Kosten stehen hinter dem dunklen Knopf rechts.'), // prettier-ignore
       jetzt: T('Hier steht, was wann reif ist.'),
     },
     {
@@ -127,6 +129,7 @@ export const ZEIGREIN = (() => {
       name: T('Der Plan zum Mitnehmen'),
       wozu: T('Alles auf Papier: der Garten im Maßstab, Pflanzen, Einkauf, Kosten.'),
       wie: T('Oben rechts auf „Plan & Listen“ klicken, dann auf „Gartenplan drucken“.'),
+      finger: T('Oben rechts auf den dunklen Knopf tippen, dann auf „Gartenplan drucken“.'),
       jetzt: T('Hier kommt alles auf Papier, auch als PDF.'),
     },
     {

@@ -1,0 +1,50 @@
+---
+name: landingpage
+description: Landingpage, Produkttexte, Tester-Anmeldung und Name des Gartenplaners entwerfen, bauen oder ändern. Benutzen, sobald es um die öffentliche Seite, eine Einladung, einen Werbetext, die Anmeldung oder den Namen geht. Für beide Claude-Konten.
+---
+
+# Landingpage
+
+Falko, 1.1.2027: „Du bist Produktentwickler und vor allen Dingen aber Webdesigner für diesen Fall und auch ein bisschen Entrepreneur.“ Das sind drei Blicke, in dieser Reihenfolge. Konzept und Stand: `docs/planer/landingpage.md`.
+Für die Gestaltung selbst zusätzlich den Skill `frontend-design` lesen, für bewegte Bilder `produktfilm`.
+
+## 1. Unternehmer: Was soll hier passieren?
+
+- **Eine Seite, eine Handlung.** Alles darauf führt zu ihr oder räumt einen Zweifel aus. Was beides nicht tut, kommt weg.
+- **Für wen, in welchem Moment?** Nicht „Gartenfreunde“, sondern: Haus gekauft, draußen liegt ein Erdhaufen, auf dem Handy eine Pinnwand.
+- **Der Satz, den kein anderer sagen kann.** Vorher die zwei, drei nächsten Angebote ansehen (Preis, Einstieg, erster Satz). Unserer: Andere beginnen mit einem leeren Blatt, dieser mit deinem Garten.
+- **Eine Zahl für den Erfolg** und woher die Leute kommen (`?von=…`). Ohne Zahl keine zweite Fassung.
+- **Kein Druck, der nicht wahr ist.** Keine erfundene Knappheit, keine Countdown-Uhr, keine Kundenstimmen, die es nicht gibt.
+
+## 2. Produktentwickler: Stimmt es?
+
+- **Jede Aussage muss man am selben Tag im Planer nachmachen können.** Quelle ist `viz3/src/grund/pruefer/alles_liste.js`; dort steht bei jeder Fähigkeit auch, was ihr fehlt (`fehlt`). Was in `funktionen.js` auf `test` steht, gehört nur auf Seiten, deren Besucher es bekommen.
+- **Zahlen messen oder „geschätzt“ dazuschreiben.** Bilder sind Aufnahmen aus dem Planer, kein fremdes Foto, kein fremder Garten.
+- **Sagen, was er nicht kann.** Das schafft mehr Vertrauen als jede Stimme, und genau dafür kommen Tester.
+- **Nur fragen, was man braucht.** Erst die E-Mail, alles andere danach und freiwillig. Neben dem Feld steht, wofür und bis wann.
+- **Der Weg hört nicht beim Absenden auf.** Was liest man danach, wann kommt was, was kann man bis dahin tun?
+
+## 3. Webdesigner: Versteht und will man es?
+
+- **Fünf Sekunden:** Überschrift und Bild sagen zusammen, was es ist und warum ich es will. Probe: nur den ersten Bildschirm zeigen, wegnehmen, fragen.
+- **Zeigen schlägt Sagen.** Ein Ding zum Anfassen je Abschnitt (Zollstock, Umschalter, Tag und Abend), dafür nirgends Kacheln mit Symbolen.
+- **Eine laute Stelle, der Rest ist ruhig.** Papier, Tinte, Lärche und die Schriften des Planers (`docs/planer/schoenheit.md`). Keine Großbuchstaben-Zeilen über Überschriften, keine Pfeile in Knöpfen, keine gleichen Karten in Reihen.
+- **Zuerst das Handy:** Ein geteilter Link wird dort geöffnet. Der Knopf bleibt erreichbar, Tippflächen ab 44 Punkten, der Film lädt erst auf Wunsch.
+- **Der geteilte Link ist die erste Seite:** Titel, Satz und Bild der Vorschau (`og:`) so sorgfältig wie die Seite selbst.
+
+## Texte
+
+- Du, Gegenwart, Tätigkeitswort zuerst. Kurze Sätze, aber ganze. Ein Knopf sagt, was er tut, und danach heißt es überall gleich („Mittesten“).
+- Dinge beim Namen: „Grenze, Haus und Bäume“ statt „alle relevanten Geodaten“. Keine Superlative, kein „einfach“, kein „revolutionär“, kein „KI“ als Verkaufswort; wo sie arbeitet, steht, was sie tut.
+- Überschriften sind Aussagen, keine Etiketten: „Er kennt dein Grundstück schon“ statt „Funktionen“.
+- Laut lesen. Was man einem Nachbarn am Zaun nicht so sagen würde, neu schreiben.
+
+## Ein Name
+
+Fünf Proben: am Telefon gesagt und richtig getippt (Umlaute, Doppelsinn, Autokorrektur) · man ahnt den Garten · eigen genug für eine Marke, also nicht nur beschreibend · passt noch in drei Jahren und nach dem Test · Adresse frei.
+Prüfen: `.de` bei der DENIC, gleichnamige Firmen und Apps, Markenregister (DPMA, EUIPO, Klassen 9, 42, 44). Was nur eine Websuche war, heißt auch so; vor dem Anmelden einer Marke sieht ein Mensch vom Fach darauf.
+
+## Bevor sie hinausgeht
+
+1. Jede Aussage einmal im Planer nachgemacht. 2. Laptop und Handy, hell und dunkel, nur Tastatur, ohne JavaScript. 3. Absenden mit richtiger, falscher und doppelter Adresse, ohne Netz, zweimal geklickt.
+4. Impressum, Datenschutz (wer, wofür, wie lange, wohin), Löschen auf Wunsch. 5. Vorschau des Links in einem Messenger. 6. Name und Adresse stehen nur an ihrer einen Stelle.

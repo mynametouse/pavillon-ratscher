@@ -85,7 +85,7 @@ export const GGZEIG = (() => {
       if (!b) return;
       const [was, w] = b.dataset.zeig.split(':');
       if (was === 'zu') zu();
-      else if (was === 'seite') ((S.seite = w), male());
+      else if (was === 'seite') ((S.seite = w), el.classList.remove('frisch'), male());
       else if (was === 'karte') waehle(w, true);
       else if (was === 'los') probiere(S.id);
       else if (was === 'weiter') waehle(RN.nach(S.id), true);
@@ -233,6 +233,7 @@ export const GGZEIG = (() => {
     S.id = RN.von(id) ? id : RN.erste({ ansicht: G ? G.ansichtNow() : 'vogel', sel: !!(G && G.sel), gesehen: lies() }); // prettier-ignore
     S.offen = true;
     el.hidden = false;
+    el.classList.add('frisch'); // (it comes up once, not with every page)
     male();
     const b = el.querySelector('.gz-liste [aria-current="true"]') || el.querySelector('.gz-zu');
     if (b) b.focus({ preventScroll: true });
@@ -284,6 +285,9 @@ export const GGZEIG = (() => {
       h = leer ? HIN[id].leer : HIN[id];
     zu();
     if (!G || !k || !h) return false;
+    // (what else lies open would be in the way of what is meant: it goes as with Esc)
+    const F = window.GGFENSTER;
+    for (let i = 0; i < 6 && F && F.offen().length; i++) if (!safe(() => F.esc(), false)) break;
     S.hin = id;
     safe(() => h.tu(G));
     zeige(k, h, (leer && k.leer) || (finger() && k.jetztFinger) || k.jetzt);
@@ -410,7 +414,7 @@ export const GGZEIG = (() => {
 .gz-ring{position:absolute;z-index:31;box-sizing:border-box;border:3px solid var(--larch);border-radius:14px;box-shadow:0 0 0 5px rgb(255 255 255/.55);pointer-events:none}
 .gz-ring[hidden]{display:none}
 @media (prefers-reduced-motion:no-preference){
-#gpzeig:not([hidden]) .gz-k{animation:gz-da .18s ease-out}
+#gpzeig.frisch .gz-k{animation:gz-da .18s ease-out}
 .gz-ring{animation:gz-puls 1.5s ease-in-out infinite}
 .gz-hand .quer{animation:gz-quer 2.4s ease-in-out infinite alternate}
 .gz-hand .kurz{animation:gz-kurz 2.2s ease-in-out infinite alternate}

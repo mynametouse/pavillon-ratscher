@@ -1,5 +1,5 @@
 @
 #
-planer_zeigen:laptop
-planer_zeigen:handy
 planer_zeigen:falko
+planer_zeigen:laptop
+planer_absteck:handy,breit

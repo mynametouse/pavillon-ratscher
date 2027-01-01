@@ -20,6 +20,7 @@
 // The service never opens a garden, and it keeps nothing about the caller: no address (IP), no name of the browser.
 import { FUNKTIONEN } from '../../../src/grund/funktionen.js';
 import { adresse } from '../schluessel.js';
+import { LISTE, vorbei } from './liste.js';
 import { RUHE, SCHEMA } from './schema.js';
 import { TAG, antwort, ganz, gleich, lies, mitTabellen, nein, sha, zufall } from './kleines.js';
 export const GRENZEN = {
@@ -211,8 +212,8 @@ async function verwaltung(req, env, jetzt, darf) {
       R = (await alle('SELECT konto, funktion, woher, bis FROM recht')).filter(r => r.bis === null || r.bis > jetzt);
     return antwort({
       funktionen: FUNKTIONEN.LISTE.map(({ id, name, was, seit }) => ({ id, name, was, ...FUNKTIONEN.wie(FUNKTIONEN.da(id), S), seit: S[id] ? S[id].seit : Date.parse(seit), haben: R.filter(r => r.funktion === id).length })),
-      zahlen: { konten: K.length, tester: K.filter(k => k.test).length, gaerten: K.reduce((s, k) => s + k.gaerten, 0) },
-      ...(falko ? { konten: K.map(k => ({ ...k, test: !!k.test, rechte: R.filter(r => r.konto === k.id).map(({ konto, ...r }) => r) })) } : {}),
+      zahlen: { konten: K.length, tester: K.filter(k => k.test).length, gaerten: K.reduce((s, k) => s + k.gaerten, 0), liste: await LISTE.zahl(db) },
+      ...(falko ? { liste: await LISTE.alle(db), konten: K.map(k => ({ ...k, test: !!k.test, rechte: R.filter(r => r.konto === k.id).map(({ konto, ...r }) => r) })) } : {}),
       einstellung: { offen: (await einst(db, 'offen')) || 'nein', freigabe: (await einst(db, 'freigabe')) || 'falko' },
       fassung: { test: env.FASSUNG || '', offen: (await einst(db, 'fassung-offen')) || '' },
       adresse: (await einst(db, 'adresse-offen')) || '',
@@ -246,6 +247,7 @@ async function verwaltung(req, env, jetzt, darf) {
     return antwort({ ok: true });
   }
   if (!falko) return nein(403, 'Das darf nur Falko.');
+  if (q.tu === 'liste') return LISTE.tu(db, q, jetzt);
   if (q.tu === 'recht') {
     const F = FUNKTIONEN.da(q.funktion),
       bis = q.bis == null ? null : ganz(q.bis, jetzt, jetzt + 3660 * TAG) ? q.bis : 0;
@@ -276,11 +278,11 @@ async function verwaltung(req, env, jetzt, darf) {
   }
   if (q.tu === 'einstellung') {
     const n = {};
-    if (q.offen !== undefined) n.offen = ['ja', 'nein'].includes(q.offen) ? q.offen : null;
+    if (q.offen !== undefined) n.offen = ['ja', 'liste', 'nein'].includes(q.offen) ? q.offen : null;
     if (q.freigabe !== undefined) n.freigabe = ['falko', 'claude'].includes(q.freigabe) ? q.freigabe : null;
     if (!Object.keys(n).length || Object.values(n).includes(null)) return nein(400, 'falsche Form');
-    if (n.offen === 'ja' && !(await einst(db, 'impressum'))) return nein(400, 'Erst das Impressum, dann die öffentliche Seite.');
-    const WORT = { 'offen ja': 'Öffentliche Seite geöffnet', 'offen nein': 'Öffentliche Seite geschlossen', 'freigabe falko': 'Freigeben darf nur Falko', 'freigabe claude': 'Freigeben darf auch Claude' };
+    if (['ja', 'liste'].includes(n.offen) && !(await einst(db, 'impressum'))) return nein(400, 'Erst das Impressum, dann die öffentliche Seite.');
+    const WORT = { 'offen ja': 'Öffentliche Seite geöffnet', 'offen liste': 'Landingpage mit Anmeldung geöffnet, der Planer bleibt zu', 'offen nein': 'Öffentliche Seite geschlossen', 'freigabe falko': 'Freigeben darf nur Falko', 'freigabe claude': 'Freigeben darf auch Claude' };
     await db.batch(Object.entries(n).flatMap(([a, b]) => [setze(db, a, b), buche(db, jetzt, 'falko', WORT[`${a} ${b}`])]));
     return antwort({ ok: true });
   }
@@ -300,7 +302,7 @@ async function ich(req, env, jetzt, url) {
   // once a day what has run out is thrown away: log-ins, links, counters, and accounts nobody has used for two years
   const tag = String(Math.floor(jetzt / TAG));
   if ((await einst(db, 'geputzt')) !== tag) {
-    await db.batch([setze(db, 'geputzt', tag), ...['sitzung', 'einmal', 'zaehler'].map(t => db.prepare(`DELETE FROM ${t} WHERE bis > 0 AND bis < ?1`).bind(jetzt))]);
+    await db.batch([setze(db, 'geputzt', tag), ...['sitzung', 'einmal', 'zaehler'].map(t => db.prepare(`DELETE FROM ${t} WHERE bis > 0 AND bis < ?1`).bind(jetzt)), ...(vorbei(jetzt) ? [db.prepare('DELETE FROM liste')] : [])]);
     for (const a of (await db.prepare('SELECT id FROM konto WHERE zuletzt < ?1 LIMIT 20').bind(jetzt - RUHE * TAG).all()).results) await loesche(db, a.id);
   }
   // (which version runs on the public site: the administration stands on the other one)

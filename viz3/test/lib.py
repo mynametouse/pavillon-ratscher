@@ -128,6 +128,12 @@ def garten(pg, port, query='', **kw):
     """The start of every garden test: boot() in the garden of today."""
     return boot(pg, port, heute(query), **kw)
 
+def erst_klick(pg, p):
+    """what is to be dragged is chosen first (V78: dragging over anything else turns the view, in the bird's view and on foot): a click on it, unless it is the chosen one already"""
+    pg.mouse.move(p[0], p[1])
+    if pg.evaluate("(() => { const g = window.GGGRIFF; if (!g || GAME.P.mode === 'top' || g.armiert()) return false; if (GAME.P.mode === 'walk') return !g.gewaehlt(); const c = g.greife().cands[0], s = g.gewaehlt(); return !!(c && !(s && s.art === c.art && String(s.id) === String(c.id))); })()"): pg.mouse.click(p[0], p[1])
+
+
 def shot(pg, d, name, q=0.88):
     data = pg.evaluate(f"(() => {{ GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/jpeg', {q}); }})()")
     open(os.path.join(d, name + '.jpg'), 'wb').write(base64.b64decode(data.split(',')[1])); print('shot', name, flush=True)

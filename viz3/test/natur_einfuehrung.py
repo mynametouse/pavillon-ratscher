@@ -64,7 +64,7 @@ with lib.browser() as b:
     ck('it offers the film and the three areas, each to try and to be shown', all(w in t for w in ('Willkommen im Garten', 'Der Film', 'Garten', 'Werkstatt', 'Genießen')) and t.count('Selbst probieren') == 3 and 'Rundgang' in t and t.count('Film, 4 min') == 3, t[:200]); r = J("[...document.querySelectorAll('#ggeinhub section')].map(e => new Set([...e.querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().top))).size)"); ck('its three buttons in one row each', r == [1, 1, 1], str(r))
     r = J("[...document.querySelectorAll('#ggeinhub .geh-k')].map(e => { const q = e.getBoundingClientRect(); return [q.left, q.top, innerWidth - q.right, innerHeight - q.bottom, e.scrollHeight - e.clientHeight]; })[0]"); ck('all of it fits his window, nothing has to be scrolled', min(r[:4]) >= 0 and r[4] <= 2, str(r))
     pg.keyboard.press('Escape'); steps(2); ck('Esc closes it', not J("GGEIN.offen"))
-    klick('#gghebel [data-hilfe]'); steps(3); klick('#ggpop [data-akt="einf"]'); steps(2); ck('it is behind „?“', J("GGEIN.offen")); pg.keyboard.press('Escape'); steps(2)
+    klick('#gghebel [data-hilfe]'); steps(3); klick('#gpzeig [data-zeig="einf"]'); steps(2); ck('it is behind „?“', J("GGEIN.offen")); pg.keyboard.press('Escape'); steps(2)
     r = J("GG.funktionen ? GG.funktionen().some(f => f.id === 'einf') : null"); ck('… and in the search', r in (True, None), str(r))
 
     # ---- the garden, with one's own hand ----
@@ -93,13 +93,13 @@ with lib.browser() as b:
     klick('#ggtop [data-gg="undo"]'); lauf('false', 0.4); s1 = satz(); klick('#ggtop [data-gg="redo"]'); ck('back, and here again', 'wieder her' in s1 and lauf("GGEIN.S.L[GGEIN.S.i].id === 'licht'", 5), s1 + ' ' + str(schritt()))
     klick('#ggtop [data-knopf="jahreszeit"]'); lauf('false', 0.4); s1 = satz(); bild('licht'); klick('#ggzeit [data-stim="abend"]'); ck('the evening light', 'Abendlicht' in s1 and lauf("GGEIN.S.L[GGEIN.S.i].id === 'hinein'", 6) and J("DN.sky(DN.jdOf(CLOCK.t)).sunEl") < 12, s1 + ' ' + str(schritt()))
     klick('#gghebel [data-v="fuss"]'); lauf("GAME.P.mode === 'walk' && !document.body.dataset.ggFlug", 8); s1 = satz(); ok = lauf("GGEIN.S.L[GGEIN.S.i].id === 'umstellen'", 8, f=1); bild('hinein')
-    ck('in and a few steps', 'Geh zu deiner Bank' in s1 and ok, s1 + ' ' + str(schritt()))
+    ck('in and a few steps', 'zu deiner Bank' in s1 and ok, s1 + ' ' + str(schritt()))
     # (V65: … and the bench is moved while one stands before it, with the free mouse: pulled a little to the side)
     BANK = "GBAU.state.items.find(i => i.typ !== 'weg-frei')"
     E("(it => { const P = GAME.P; P.yaw = P.body = Math.atan2(it.x - P.x, it.y - P.y) * 180 / Math.PI; P.pitch = -12; })(" + BANK + ")"); steps(8); raf(); s2, b0 = satz(), J(BANK)
     q = E("(it => { const v = new THREE.Vector3(it.x, (KERN.ground(it.x, it.y) || 0) + 0.4, -it.y).project(GAME.cam), r = document.querySelector('#stage').getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; })(" + BANK + ")")
-    pg.mouse.move(q[0] - 60, q[1] + 60); steps(2); pg.mouse.move(*q); steps(12); zieh([q, [q[0] + 90, q[1] + 8]], 5); ok = lauf("GGEIN.S.L[GGEIN.S.i].id === 'ende'", 6); b1 = J(BANK)
-    ck('the bench pulled to the side: all of it is done', 'Zieh sie' in s2 and ok and abs(b1['x'] - b0['x']) + abs(b1['y'] - b0['y']) > 0.3, json.dumps([s2, schritt(), b0['x'], b0['y'], b1['x'], b1['y']], ensure_ascii=False))
+    pg.mouse.move(q[0] - 60, q[1] + 60); steps(2); pg.mouse.move(*q); steps(12); lib.erst_klick(pg, q); steps(3); zieh([q, [q[0] + 90, q[1] + 8]], 5); ok = lauf("GGEIN.S.L[GGEIN.S.i].id === 'ende'", 6); b1 = J(BANK)
+    ck('the bench pulled to the side: all of it is done', 'dann zieh sie' in s2 and ok and abs(b1['x'] - b0['x']) + abs(b1['y'] - b0['y']) > 0.3, json.dumps([s2, schritt(), b0['x'], b0['y'], b1['x'], b1['y']], ensure_ascii=False))
     klick('#ggein [data-ge="wegraeumen"]'); lauf(ruhe, 6); steps(6); z = stand(); z['t'] = vor['t'] if abs(z['t'] - vor['t']) <= 2 else z['t']
     ck('„Wegräumen“: one’s own draft, the light, the weather and the view are as before, the exercise is gone', z == vor, json.dumps([vor, z])[:420])
     ck('the lesson is ticked, the next one is offered', J("GGEIN.offen && GGEIN.stand.fertig.garten === 1") and 'dran' in E("document.querySelectorAll('#ggeinhub section')[1].className"), json.dumps(J("GGEIN.stand")))
