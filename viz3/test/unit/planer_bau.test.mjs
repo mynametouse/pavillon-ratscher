@@ -12,7 +12,9 @@ import { IDFORM } from '../../src/grund/ideen/id_form.js';
 import { ABLAGE } from '../../src/grund/ablage/ablage.js';
 import { TEILEN } from '../../src/grund/ablage/teilen.js';
 
-const { abs, floor, max, min, hypot, PI } = Math,
+const { abs, floor, max, min, hypot, sin, cos, PI } = Math,
+  kreuz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  skal = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
   plan = (parts, mehr = {}) => BAUPLAN.lies({ parts, mats: { m: { kind: 'paint', color: '#fff' } }, ...mehr }).plan,
   baue = (parts, mehr, o) => BAUFORM.baue(plan(parts, mehr), o);
 // volume, and edges that only one triangle has (points that lie together count as one)
@@ -191,6 +193,36 @@ test('plants stay within their size and have their colours', () => {
     );
   }
 });
+test('nobody sees through a shrub: behind its leaves stands a body with leaves drawn on it, about as bright as they are', () => {
+  for (const kind of ['shrub', 'flower']) {
+    const E = baue([{ is: 'plant', kind, at: [0, 0, 0], size: [0.5, 0.5, 0.5], leaf: 0.03 }]);
+    let zu = 0;
+    for (let i = 0; i < 200; i++) {
+      // from all round, through the middle of it
+      const a = i * 2.39996,
+        v = [sin(a), ((i % 7) - 3) / 12, cos(a)],
+        o = [0.1 * sin(i * 1.7), 0.24 + 0.1 * cos(i * 2.3), 0.1 * sin(i * 0.9)];
+      zu += E.L.some(t => {
+        for (let k = 0; k < t.idx.length; k += 3) {
+          const [A, B, C] = [0, 1, 2].map(e => [0, 1, 2].map(x => t.pos[t.idx[k + e] * 3 + x])),
+            [u, w, s] = [B.map((q, x) => q - A[x]), C.map((q, x) => q - A[x]), o.map((q, x) => q - A[x])],
+            h = kreuz(v, w),
+            d = skal(u, h);
+          if (abs(d) < 1e-12) continue;
+          const q = kreuz(s, u),
+            [b, c] = [skal(s, h) / d, skal(v, q) / d];
+          if (min(b, c, 1 - b - c) > -1e-9 && skal(w, q) / d > 0) return true;
+        }
+        return false;
+      });
+    }
+    assert.equal(zu, 200, kind);
+    const [blatt, innen] = ['·', '·k'].map(m => E.L.find(t => t.mat === m).far),
+      hell = f => f.reduce((a, v, i) => a + (i % 3 === 1 ? v : 0), 0) / (f.length / 3);
+    // (what is drawn on it is half as bright as its points say)
+    assert.ok(max(hell(innen) / 2 / hell(blatt), (hell(blatt) * 2) / hell(innen)) < 1.7, `${kind}: ${hell(innen) / 2} ${hell(blatt)}`); // prettier-ignore
+  }
+});
 test('many pieces cost fewer triangles each, and the inside of a corner is darker', () => {
   const E = baue([{ is: 'lathe', at: [0, 0], profile: [[0, 0], [0.1, 0], [0.13, 0.2], [0.1, 0.4], [0, 0.4]], repeat: [{ n: 12, step: [0.3, 0, 0] }, { n: 8, step: [0, 0, 0.3] }] }]); // prettier-ignore
   assert.equal(E.stuecke, 96);
@@ -226,7 +258,7 @@ for (const n of ['bank', 'brunnen', 'gartenhaus'])
 
 // ---------------- the surfaces ----------------
 test('every drawn surface goes on without a seam and has the colour of the plan', () => {
-  const M = { ziegel: { kind: 'brick' }, platten: { kind: 'stone', pattern: 'tiles', joint: [0.4, 0.4] }, bretter: { kind: 'paint', pattern: 'boards' }, leisten: { kind: 'wood', pattern: 'planks', joint: [0.09] }, lack: { kind: 'paint', worn: 0.1 }, well: { kind: 'metal', pattern: 'corrugated' }, korb: { kind: 'wicker' }, tuch: { kind: 'cloth', pattern: 'checks' }, rost: { kind: 'rust' }, stein: { kind: 'stone' }, blech: { kind: 'metal' }, stroh: { kind: 'straw' }, erde: { kind: 'soil' }, schindeln: { kind: 'wood', pattern: 'shingles' }, pfannen: { kind: 'clay', pattern: 'shingles' }, pappe: { kind: 'felt', color: '#7a7670' }, baender: { kind: 'cloth', bands: [['#a04030', 0.2], ['#efe9dc', 0.05], ['#a04030', 0.11]] } }; // prettier-ignore
+  const M = { ziegel: { kind: 'brick' }, platten: { kind: 'stone', pattern: 'tiles', joint: [0.4, 0.4] }, bretter: { kind: 'paint', pattern: 'boards' }, leisten: { kind: 'wood', pattern: 'planks', joint: [0.09] }, lack: { kind: 'paint', worn: 0.1 }, well: { kind: 'metal', pattern: 'corrugated' }, korb: { kind: 'wicker' }, tuch: { kind: 'cloth', pattern: 'checks' }, rost: { kind: 'rust' }, stein: { kind: 'stone' }, blech: { kind: 'metal' }, stroh: { kind: 'straw' }, erde: { kind: 'soil' }, schindeln: { kind: 'wood', pattern: 'shingles' }, pfannen: { kind: 'clay', pattern: 'shingles' }, pappe: { kind: 'felt', color: '#7a7670' }, hecke: { kind: 'leaves' }, baender: { kind: 'cloth', bands: [['#a04030', 0.2], ['#efe9dc', 0.05], ['#a04030', 0.11]] } }; // prettier-ignore
   for (const [n, m] of Object.entries(M)) {
     const q = BAUPLAN.lies({
         parts: [{ is: 'box', at: [0, 0, 0], size: 1, mat: 'm' }],

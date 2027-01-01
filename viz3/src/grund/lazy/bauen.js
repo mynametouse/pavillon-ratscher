@@ -69,7 +69,8 @@ function fertig(plan, ziel, passt) {
   if (!E.dreiecke) return { fehler: 'keine Teile' };
   const B = {};
   for (const { mat, idx } of E.L) {
-    const b = idx.length && plan.mats[mat] && BAUBILD.male(plan.mats[mat]);
+    const m = mat === '·k' ? BAUBILD.LAUB : plan.mats[mat],
+      b = idx.length && m && BAUBILD.male(m);
     if (b) B[mat] = b;
   }
   return { plan, text: BAUPLAN.kurz(plan), L: E.L, B, mass: stelle(E), farbe: farbe(E.L, plan.mats), dreiecke: E.dreiecke, stuecke: E.stuecke, geraten: E.geraten, passt }; // prettier-ignore
