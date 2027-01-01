@@ -31,7 +31,7 @@ Unter 130 m² trägt ein Garten **eine** Idee. Sie bekommt den besten Platz, all
 3. **Teile hintereinander, nicht nebeneinander:** vorn das Thema, dann Pflanzung quer, dahinter der Sitzplatz. Ab 10 m Länge zwei Räume, ab 14 m drei. Eine Hecke oder ein Strauchband quer macht aus einem Schlauch zwei Zimmer.
 4. **Der Blick von der Terrasse bleibt frei.** Der Baum steht 3,50 m oder mehr entfernt, im hinteren Drittel oder am Rand. Direkt vor dem Tisch wächst nichts über Kniehöhe.
 5. **Höhe trotzdem:** je 8 m² Pflanzung ein Strauch von 1,20 bis 2 m, in den Ecken und hinter der Bank, immer dieselbe Art. Nur Stauden machen einen Garten flach.
-6. **Schuppen hinten**, mit der Tür zum Sitzplatz. Unter 9 m Länge reicht ein Geräteschrank von 1 × 1,70 m.
+6. **Schuppen hinten**, mit der Tür zum Sitzplatz. Unter 9 m Länge reicht ein Geräteschrank von 1 × 1,70 m. Steht hinten schon einer, läuft der eine Weg am Sitzplatz vorbei bis vor seine Tür oder zweigt rechtwinklig ab. Ein zweiter Weg daneben nimmt dem Garten einen Meter Breite.
 7. **Sandkasten auf den Rasen**, nicht daneben: eine Fläche statt zwei.
 
 **Ein alter Baum** bekommt den schönsten Platz: eine Bank rund um den Stamm auf losem Splitt, Trittsteine dorthin. Im Umkreis von 1,50 m wird nichts gepflastert und nichts gegraben, die Wurzeln liegen dicht unter der Erde.
