@@ -99,6 +99,7 @@ export const GBMASSE = (() => {
   };
   // garten-wasser2 (p: a plural – „bis Trittsteine“)
   GENUS.m += ' quellstein holzsteg';
+  GENUS.m += ' wasserlauf-frei';
   GENUS.f += ' staustufe';
   GENUS.p = 'trittsteine';
   GENUS.f += ' trockenmauer hangterrasse natursteintreppe'; // echt-bauen gelaende

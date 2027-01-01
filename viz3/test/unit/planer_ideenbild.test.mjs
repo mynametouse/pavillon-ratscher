@@ -9,6 +9,7 @@ import { IDWORTE } from '../../src/grund/ideen/id_worte.js';
 import { IDSICHT } from '../../src/grund/ideen/id_sicht.js';
 import { IDFARBE } from '../../src/grund/ideen/id_farbe.js';
 import { IDECKE } from '../../src/grund/ideen/id_ecke.js';
+import { IDBILD } from '../../src/grund/ideen/id_bild.js';
 import { IDFORM } from '../../src/grund/ideen/id_form.js';
 import { IDTEILE } from '../../src/grund/ideen/id_teile.js';
 import { MASS, altglas } from '../../src/grund/ideen/id_altglas.js';
@@ -500,6 +501,32 @@ test('a thing of a picture becomes a closed body of the height one says, turned,
       const ys = N.pos.filter((_, i) => i % 3 === 1);
       assert.ok(Math.abs(ys.reduce((a, b) => Math.min(a, b))) < 0.02, `${n} ${art} steht auf dem Boden`);
     }
+  }
+});
+test('a house behind the trunk of a tree is two pieces, and crumbs beside it are none', () => {
+  const [b, h] = [200, 120],
+    m = new Uint8Array(b * h),
+    voll = (x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) m.fill(255, y * b + x0, y * b + x1); }; // prettier-ignore
+  voll(40, 30, 90, 100); // its left part
+  voll(100, 30, 150, 100); // its right part, the trunk between them
+  voll(180, 10, 186, 16); // a crumb
+  const eins = IDFORM.schneide({ b, h, m }, [[0.3, 0.5]], 1000, 600),
+    alle = IDFORM.schneide({ b, h, m }, [[0.3, 0.5]], 1000, 600, 300, 0.04);
+  assert.deepEqual([eins.x0, eins.x1], [0.2, 0.45]);
+  assert.deepEqual([alle.x0, alle.x1], [0.2, 0.75]);
+  assert.ok(alle.a[Math.floor(alle.h / 2) * alle.b + Math.floor(alle.b * 0.49)] < 128, 'between them nothing');
+  assert.ok(alle.a[Math.floor(alle.h / 2) * alle.b + Math.floor(alle.b * 0.9)] > 200);
+});
+test('a canvas that cannot be read is read by way of a copy', () => {
+  const war = globalThis.document,
+    leser = (b, h, geht) => ({ width: b, height: h, getContext: () => ({ drawImage() {}, getImageData: (x, y, u, v) => { if (!geht) throw new Error('nein'); return { data: new Uint8ClampedArray(u * v * 4).fill(7) }; } }) }); // prettier-ignore
+  try {
+    globalThis.document = { createElement: () => leser(0, 0, true) };
+    assert.equal(IDBILD.px(leser(3, 2, false)).length, 24);
+    globalThis.document = { createElement: () => leser(0, 0, false) };
+    assert.throws(() => IDBILD.px(leser(3, 2, false)), /nein/);
+  } finally {
+    globalThis.document = war;
   }
 });
 test('beside the thing there is nothing to cut out', () => {

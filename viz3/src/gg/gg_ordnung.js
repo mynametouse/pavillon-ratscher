@@ -215,6 +215,7 @@ export const GGORD = (() => {
     hochbeet: 'wege/beete',
     fruehbeet: 'wege/beete',
     wasserlauf: 'wege/wasser',
+    'wasserlauf-frei': 'wege/wasser',
     quellstein: 'wege/wasser',
     schwellenstufen: 'wege/wege',
     nistkasten: 'dinge/tiere', // natur-tierchen

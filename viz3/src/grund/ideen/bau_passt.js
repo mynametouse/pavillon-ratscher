@@ -421,11 +421,191 @@ export const BAUPASST = (() => {
     }
     return s / 2;
   }
+  // which way the lines run in it: slats across or upright, a brace, a lattice. How many there are and where exactly each one lies hardly ever fits, the way they run does
+  //   gruen: which of its materials are leaves (they run anyhow)      → −1 … 1: against each other … just the same (0: nothing runs in it, or nothing is to be said)
+  const ZELLE = 9;
+  // (what lies inside of it, its openings too, two points away from its edge)
+  function innen(da, b, h) {
+    const oben = new Uint8Array(b),
+      V = new Uint8Array(b * h),
+      I = new Uint8Array(b * h);
+    for (let j = 0; j < h; j++) {
+      let l = 0,
+        r = b - 1;
+      while (l < b && !da(j * b + l)) l++;
+      while (r > l && !da(j * b + r)) r--;
+      for (let i = l; i <= r; i++) if (da(j * b + i)) oben[i] = V[j * b + i] = 1; else if (oben[i]) V[j * b + i] = 1; // prettier-ignore
+    }
+    for (let j = 2; j < h - 2; j++)
+      for (let i = 2; i < b - 2; i++) {
+        const k = j * b + i;
+        if (V[k] && V[k - 2] && V[k + 2] && V[k - 2 * b] && V[k + 2 * b]) I[k] = 1;
+      }
+    return I;
+  }
+  // (in every cell: how strongly it changes there, and across which direction – as an arrow of twice the angle, so that up and down are one)
+  function lauf(g, I, { b, h }) {
+    const [m, n] = [Math.ceil(b / ZELLE), Math.ceil(h / ZELLE)],
+      L = new Float32Array(m * n * 3),
+      Z = new Uint16Array(m * n);
+    for (let j = 1; j < h - 1; j++)
+      for (let i = 1; i < b - 1; i++) {
+        const k = j * b + i;
+        if (!I[k]) continue;
+        const [x, y] = g(k),
+          c = ((j / ZELLE) | 0) * m + ((i / ZELLE) | 0);
+        ((L[c * 3] += x * x - y * y), (L[c * 3 + 1] += 2 * x * y), (L[c * 3 + 2] += x * x + y * y), Z[c]++);
+      }
+    const E = [];
+    for (let c = 0; c < m * n; c++) {
+      if (Z[c] < (ZELLE * ZELLE) / 4) Z[c] = 0;
+      else E.push(L[c * 3 + 2] / Z[c]);
+    }
+    const ab = E.length ? max(1e-6, E.sort((p, q) => p - q)[Math.floor(E.length * 0.7)]) : 1;
+    for (let c = 0; c < m * n; c++) {
+      if (!Z[c]) continue;
+      const e = L[c * 3 + 2] / Z[c],
+        w = e > 1e-9 ? min(1, e / ab) / L[c * 3 + 2] : 0;
+      ((L[c * 3] *= w), (L[c * 3 + 1] *= w));
+    }
+    return { L, Z };
+  }
+  function strich(H, q, F, gruen = []) {
+    const { b, h, A, C } = F,
+      hell = k => 0.3 * C[k * 3] + 0.59 * C[k * 3 + 1] + 0.11 * C[k * 3 + 2];
+    F.lauf = F.lauf || lauf(k => [hell(k + 1) - hell(k - 1), hell(k + b) - hell(k - b)], innen(k => A[k] > 0.5, b, h), F); // prettier-ignore
+    wirf(H, q);
+    const S = male(H, F, F.nr, F.tief, H.R),
+      T = F.tief,
+      ton = k => (S[k] < 0 ? 0 : 0.4 + 0.6 * ((S[k] * 0.618) % 1)),
+      weit = (k, l) => (S[k] < 0 && S[l] < 0 ? 0 : S[k] < 0 ? 1 : S[l] < 0 ? -1 : max(-1, min(1, (T[k] - T[l]) / (0.05 * T[k])))), // prettier-ignore
+      B = lauf(k => [ton(k + 1) - ton(k - 1) + weit(k - 1, k + 1), ton(k + b) - ton(k - b) + weit(k - b, k + b)], innen(k => S[k] >= 0, b, h).map((v, k) => (v && !(S[k] >= 0 && gruen[(S[k] / 6) | 0]) ? 1 : 0)), F); // prettier-ignore
+    // (cell by cell: so two variants differ by no more than the cells in which they do. What runs in the picture is never as clear as what is built: half as much)
+    let [s, p] = [0, 0];
+    for (let c = 0; c < B.Z.length; c++) {
+      if (!F.lauf.Z[c]) continue;
+      const [u, v] = [F.lauf.L[c * 3], F.lauf.L[c * 3 + 1]],
+        [x, y] = B.Z[c] ? [B.L[c * 3] / 2, B.L[c * 3 + 1] / 2] : [0, 0];
+      ((s += 2 * (u * x + v * y) - x * x - y * y), (p += u * u + v * v));
+    }
+    return p < 0.3 ? 0 : max(-1, s / p);
+  }
+  // how many there are in a row: slats, pales, rafters. The picture is read along the row, as it lies there, and what comes again and again is counted
+  //   R: { von, schritt: the middle of the first and the way to the next, halb: from the middle of one to its end, n: how many the plan has, voll: how much of a step one of them takes }, its
+  //   height 1, its middle 0      → { n, voll: how much of a step one takes in the picture, klar: how much of all that changes along the row is this one wave, 0 … 1 }, or null: too small, too
+  //   far round the corner
+  function zaehle({ von, schritt, halb, n: n0, voll }, q, { M, breit, hoch, px }) {
+    const l = max(breit, hoch),
+      [w, h] = [breit / l, hoch / l],
+      [N, K] = [192, 13],
+      P = new Float32Array(N * K * 3),
+      weit = n0 - 1 + voll;
+    for (let i = 0; i < N; i++)
+      for (let j = 0; j < K; j++)
+        for (let e = 0; e < 3; e++)
+          P[(i * K + j) * 3 + e] = von[e] + schritt[e] * ((weit * (i + 0.5)) / N - voll / 2) + halb[e] * 0.8 * ((2 * j) / (K - 1) - 1); // prettier-ignore
+    const Q = wirf({ P, Q: new Float32Array(P.length) }, q),
+      x = k => (((Q[k * 3] + w / 2) / w - M.x0) / (M.x1 - M.x0)) * M.b,
+      y = k => (((Q[k * 3 + 1] + h / 2) / h - M.y0) / (M.y1 - M.y0)) * M.h,
+      mitten = (N * K - K) | 0,
+      lang = hypot(x(mitten) - x(0), y(mitten) - y(0)),
+      // (red, green, blue, and whether it was cut out: a mean over the length of the slat)
+      Y = [[], [], [], []],
+      T = [];
+    if (lang < 5 * n0 * 0.6) return null;
+    for (let i = 0; i < N; i++) {
+      const s = [0, 0, 0, 0];
+      let m = 0;
+      for (let k = i * K; k < i * K + K; k++) {
+        const [a, b] = [Math.floor(x(k)), Math.floor(y(k))];
+        if (a < 0 || b < 0 || a >= M.b || b >= M.h) continue;
+        for (let e = 0; e < 3; e++) s[e] += px[(b * M.b + a) * 4 + e] / 255;
+        ((s[3] += (0.35 * M.a[b * M.b + a]) / 255), m++);
+      }
+      if (m < 0.4 * K) continue;
+      (T.push((i + 0.5) / N - 0.5), s.forEach((v, e) => Y[e].push(v / m)));
+    }
+    if (T.length < 0.6 * N) return null;
+    // (lighter to one side, or in its middle: that is no row)
+    let alle = 0;
+    for (const L of Y) {
+      const g = ausgleich(T, L, t => [1, t, t * t]);
+      for (let i = 0; i < L.length; i++) ((L[i] -= g[0] + g[1] * T[i] + g[2] * T[i] * T[i]), (alle += L[i] * L[i]));
+    }
+    if (sqrt(alle / T.length) < 0.03) return null;
+    const S = 0.1,
+      von0 = 1.8,
+      W = [];
+    for (let f = von0; f < min(36, lang / 4); f += S) {
+      const c = T.map(t => cos(2 * PI * f * t)),
+        d = T.map(t => sin(2 * PI * f * t));
+      let [cc, dd, cd] = [1e-9, 1e-9, 0];
+      for (let i = 0; i < T.length; i++) ((cc += c[i] * c[i]), (dd += d[i] * d[i]), (cd += c[i] * d[i]));
+      let v = 0;
+      for (const L of Y) {
+        let [a, b] = [0, 0];
+        for (let i = 0; i < T.length; i++) ((a += L[i] * c[i]), (b += L[i] * d[i]));
+        v += (a * a * dd + b * b * cc - 2 * a * b * cd) / max(1e-9, cc * dd - cd * cd);
+      }
+      W.push(v / alle);
+    }
+    // (narrow gaps make a wave with others on top of it, twice and three times as fast)
+    const da = f => W[Math.round((f - von0) / S)] || 0;
+    let best = [0, 0];
+    for (let i = 0; i < W.length; i++) {
+      const f = von0 + i * S,
+        v = W[i] + 0.5 * da(2 * f) + 0.25 * da(3 * f);
+      if (v > best[1]) best = [f, v, W[i]];
+    }
+    const n = Math.round(best[0] + 1 - min(0.85, voll));
+    return n > 2 && best[2] > 0.3 ? { n, klar: best[1], voll: anteil(T, Y, best[0]) } : null;
+  }
+  // one step of the row, all of them laid on top of each other: how much of it is the slat, how much the gap. The slat is where the thing was cut out; where that does not tell, the broader one
+  function anteil(T, Y, f) {
+    const B = 24,
+      S = Y.map(() => new Float64Array(B)),
+      N = new Float64Array(B);
+    T.forEach((t, i) => {
+      const u = f * t + 64,
+        b = ((u - Math.floor(u)) * B) | 0;
+      (N[b]++, S.forEach((R, e) => (R[b] += Y[e][i])));
+    });
+    S.forEach(R => R.forEach((_, b) => (R[b] /= N[b] || 1)));
+    // (what changes most on the way from one to the next)
+    const spanne = R => max(...R) - min(...R),
+      G = S.map(spanne),
+      e = G.indexOf(max(...G)),
+      m = (max(...S[e]) + min(...S[e])) / 2,
+      hell = [...S[e]].map(v => v > m),
+      d = hell.reduce((s, v, b) => s + (v ? S[3][b] : 0), 0) / max(1, hell.filter(Boolean).length) - hell.reduce((s, v, b) => s + (v ? 0 : S[3][b]), 0) / max(1, hell.filter(v => !v).length), // prettier-ignore
+      teil = hell.filter(Boolean).length / B,
+      latte = abs(d) > 0.05 ? (d > 0 ? teil : 1 - teil) : max(teil, 1 - teil);
+    return max(0.25, min(0.92, latte));
+  }
+  // (a line, a bend: through these points as near as it goes)
+  function ausgleich(T, L, f) {
+    const n = f(0).length,
+      A = Array.from({ length: n }, () => new Float64Array(n + 1));
+    T.forEach((t, i) => {
+      const X = f(t);
+      for (let a = 0; a < n; a++) {
+        for (let b = 0; b < n; b++) A[a][b] += X[a] * X[b];
+        A[a][n] += X[a] * L[i];
+      }
+    });
+    for (let a = 0; a < n; a++)
+      for (let z = 0; z < n; z++) {
+        if (z === a || abs(A[a][a]) < 1e-9) continue;
+        const g = A[z][a] / A[a][a];
+        for (let b = a; b <= n; b++) A[z][b] -= g * A[a][b];
+      }
+    return A.map((R, a) => (abs(R[a]) < 1e-9 ? 0 : R[n] / R[a]));
+  }
   // the outline made ready for that, from rough to exact
   function platz(M, { breit, hoch, px }) {
     const F = [feld(M, breit, hoch, 40, 2), feld(M, breit, hoch, 54, 2, px), feld(M, breit, hoch, 84, 1, px), feld(M, breit, hoch, 120, 0, px)]; // prettier-ignore
     for (const f of F.slice(1)) f.K = kanten(f);
-    return { M, breit, hoch, F, gross: max(M.x1 - M.x0, M.y1 - M.y0) };
+    return { M, breit, hoch, px, F, gross: max(M.x1 - M.x0, M.y1 - M.y0) };
   }
   // how well it covers the outline, when it is a thing one can look through: between its posts and its slats the cut is closed now and then, and open at other times. That hardly counts
   function offen(H, q, F) {
@@ -488,16 +668,20 @@ export const BAUPASST = (() => {
   // (give: how much broader and deeper such things come, a shed more than a chair)
   // (people stand before it, their eyes 1.6 m high: they look at a shed straight on, and down on a pot)
   const blick = h => [atan2(1.6 - h / 2, 1 + 2.2 * max(h, 1.2)) / RAD, 9 + 5 * max(0, min(1, (2.4 - h) / 1.6))];
-  const lastet = (q, { give: [b, t] = SPIEL, um, h }, knoten) => 0.006 * (2 * (q.turn / 45) ** 2 + (max(0, abs(q.turn) - 50) / 20) ** 2 + ((q.tilt - blick(h)[0]) / blick(h)[1]) ** 2 + (log(q.f / 1.15) / 0.45) ** 2 + (log(abs(q.sx)) / b) ** 2 + (um <= 20 ? 0 : um <= 90 ? (log(q.sz / abs(q.sx)) / 0.07) ** 2 : (log(q.sz) / t) ** 2) + (knoten ? (log(q.k1 / knoten[0]) / 0.15) ** 2 : 0)); // prettier-ignore
+  // (how far to its side, and is that its back: whoever photographs the bench with its view of the lake does so from behind, but not often)
+  const ringsum = turn => abs(((((turn + 180) % 360) + 360) % 360) - 180),
+    VONHINTEN = 9;
+  const lastet = (q, { give: [b, t] = SPIEL, um, h }, knoten, w = ringsum(q.turn), s = w > 90 ? 180 - w : w) => 0.006 * (2 * (s / 45) ** 2 + (w > 90 ? VONHINTEN : 0) + (max(0, s - 50) / 20) ** 2 + ((q.tilt - blick(h)[0]) / blick(h)[1]) ** 2 + (log(q.f / 1.15) / 0.45) ** 2 + (log(abs(q.sx)) / b) ** 2 + (um <= 20 ? 0 : um <= 90 ? (log(q.sz / abs(q.sx)) / 0.07) ** 2 : (log(q.sz) / t) ** 2) + (knoten ? (log(q.k1 / knoten[0]) / 0.15) ** 2 : 0)); // prettier-ignore
   const SPIEL = [0.3, 0.25],
     hoechstens = g => min(1.9, exp(2.2 * g));
   // from where it could have been photographed: all round, as far as it is not the same from there (um: after how many degrees it looks alike again), and stretched as the outline asks for.
   // Most people stand before a thing, upright, and not far to its side. The best of them are looked at closer: do its colours and its edges fit as well?
-  function grob(H, P, { um = H.um || 360, f = 1.15, tilts = [3, 13, 26, 40], dann = 30 } = {}) {
+  // hinten: from behind, and only from there
+  function grob(H, P, { um = H.um || 360, f = 1.15, tilts = [3, 13, 26, 40], dann = 30, hinten = false } = {}) {
     const L = [],
       halb = min(90, um / 2),
       [M, breit, hoch] = [P.M, P.breit, P.hoch];
-    for (let w = -Math.floor(halb / 10) * 10; w <= halb; w += 10) {
+    for (let w = hinten ? 120 : -Math.floor(halb / 10) * 10; w <= (hinten ? 240 : halb); w += 10) {
       if (um < 20 && w) continue;
       for (const tilt of tilts)
         for (const p of gestreckt(H, lege(H, { turn: w, tilt, f, sx: 1, sz: 1 }, M, breit, hoch), M, breit, hoch)) {
@@ -728,6 +912,21 @@ export const BAUPASST = (() => {
     const [A, B] = G.map(g => [...g.values()].filter(W => W[0].length > 14).map(W => sicht(W.map(mitte))));
     return !A.length || !B.length ? -1 : min(...A.map(a => fern(a, B[0])));
   }
+  // where two ways to build it part: an arm more, a taller back. With which of them goes the outline there?      → −1: the first … 1: the second, 0: they hardly differ
+  function streit([A, qa], [B, qb], F) {
+    const maske = (H, q) => (wirf(H, q), Uint8Array.from(male(H, F, F.nr, F.tief, H.R), v => (v < 0 ? 0 : 1))),
+      [a, b] = [maske(A, qa), maske(B, qb)];
+    let [n, s] = [0, 0];
+    for (let j = 0; j < F.h - 1; j++)
+      for (let i = 0; i < F.b - 1; i++) {
+        const k = j * F.b + i,
+          d = b[k] - a[k];
+        // (not the seam along which one of them lies a hair further out)
+        if (!d || [k + 1, k + F.b, k + F.b + 1].some(o => b[o] - a[o] !== d)) continue;
+        (n++, (s += F.A[k] > 0.5 === d > 0 ? 1 : -1));
+      }
+    return n < 9 ? 0 : (s / n) * min(1, n / 45);
+  }
   const sprung = (F, k, o) => 0.3 * abs(F.C[k * 3] - F.C[o * 3]) + 0.59 * abs(F.C[k * 3 + 1] - F.C[o * 3 + 1]) + 0.11 * abs(F.C[k * 3 + 2] - F.C[o * 3 + 2]); // prettier-ignore
   // how restless the picture is where these parts lie, for how light it is there: a cushion is one plane, between boards one looks through      → 0 … , −1: too little of it to be said
   function unruhig(H, wahl, q, F) {
@@ -748,7 +947,7 @@ export const BAUPASST = (() => {
   function laub(H, gruen, q, F) {
     wirf(H, q);
     const S = male(H, F, F.nr, F.tief, H.R),
-      B = [],
+      gruenes = [],
       Z = Array.from({ length: 13 }, () => []);
     const farbe = k => [F.C[k * 3], F.C[k * 3 + 1], F.C[k * 3 + 2]],
       T = new Map();
@@ -757,7 +956,8 @@ export const BAUPASST = (() => {
       const m = S[k] < 0 ? -1 : (S[k] / 6) | 0;
       if (m >= 0 && F.A[k] > 0.9 && !gruen[m]) T.set(m, [...(T.get(m) || []), hsv(farbe(k))]);
     }
-    const fremd = [...T.values()].filter(L => L.length > 12).map(L => L.sort((a, b) => a[0] - b[0])[L.length >> 1]),
+    // (where leaves hang over its rim the pot is not green)
+    const fremd = [...T.values()].filter(L => L.length > 12).map(L => L.sort((a, b) => a[0] - b[0])[L.length >> 1]).filter(([, s, t]) => s < 0.2 || t < 58 || t > 185), // prettier-ignore
       topf = (v, s, ton) => fremd.some(([w, a, t]) => (s < 0.16 ? w > 0.7 && a < 0.18 : abs(s - a) < 0.3 && abs(((ton - t + 540) % 360) - 180) < 17)); // prettier-ignore
     for (let k = 0; k < S.length; k++) {
       if (S[k] < 0 || F.A[k] < 0.9 || !gruen[(S[k] / 6) | 0]) continue;
@@ -767,10 +967,13 @@ export const BAUPASST = (() => {
       if (v > 0.78 && s < 0.16) Z[12].push([v, f]);
       else if (s > 0.34 && v > 0.36 && (ton < 42 || ton > 185 || (ton < 62 && v > 0.66 && s > 0.5)))
         Z[Math.floor(ton / 30)].push([v, f]); // prettier-ignore
-      else if (ton > 42 && ton < 185) B.push([v, f]);
+      else if (ton > 42 && ton < 185) gruenes.push([v, f, ton]);
     }
-    const n = B.length + Z.reduce((a, L) => a + L.length, 0);
+    const n = gruenes.length + Z.reduce((a, L) => a + L.length, 0);
     if (n < 24) return { blatt: '', bluete: '', anteil: 0 };
+    // (the green most of it has: where a leaf and a blossom meet in one point it is neither, and earth is nearly black)
+    const gr = gruenes.length ? mitte(gruenes.map(w => w[2])) : 0,
+      B = gruenes.filter(w => abs(w[2] - gr) < 14);
     // (one kind of blossom: the most frequent, with the tones beside it. White may be a leaf that gleams: half as much)
     const mit = i => (i === 12 ? Z[12] : [...Z[i], ...Z[(i + 1) % 12]]),
       viel = i => mit(i).length * (i === 12 ? 0.5 : 1),
@@ -839,6 +1042,7 @@ export const BAUPASST = (() => {
     laub,
     anders,
     unruhig,
+    streit,
     bild,
     kamera,
     wirf,
@@ -850,5 +1054,7 @@ export const BAUPASST = (() => {
     grob,
     fein,
     guete,
+    strich,
+    zaehle,
   };
 })();

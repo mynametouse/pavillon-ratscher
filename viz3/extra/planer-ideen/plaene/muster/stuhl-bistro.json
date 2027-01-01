@@ -2,7 +2,7 @@
  "v": 1,
  "name": "Klappstuhl aus Metall",
  "kind": "bistro",
- "kinds": {"bistro": 1, "esstisch": 0.5},
+ "kinds": {"bistro": 1, "esstisch": 0.5}, "behind": true,
  "turns": 0,
  "vary": {"seat": ["metal", "wood"], "cushion": ["no", "yes"]},
  "knots": {"y": [0.44, 0.4, 0.5]},

@@ -10,6 +10,7 @@
 | Haupt- und Seitenwege im Garten | 0,80 bis 1,20 m, für die Schubkarre 1 m | [Q2], E |
 | Nebenwege, Pfade | 0,40 bis 0,80 m | [Q3] |
 | ohne Hindernis, für Rollator und Rollstuhl | mindestens 1,20 m, besser 1,30 (zwischen Wand und Grenze so breit, wie Platz ist, nie unter 0,90), höchstens 6 Prozent Steigung, fester Belag; zum Wenden 1,50 × 1,50 m | [Q4], [Q18] |
+| von der Straße am Haus vorbei zur Terrasse | 1,20 m frei, gemessen zwischen allem, was dort steht, nicht nur zwischen Wand und Grenze; an einzelnen Stellen nie unter 0,90 | [Q4], E |
 | Gefälle, damit Wasser abläuft | rund 2 Prozent, weg vom Haus | [Q4] |
 | Stufen statt Weg | ab etwa 7 Prozent Steigung sinnvoll, spätestens ab 12: Kies wandert dort mit dem Regen, auf Eis rutscht man | [Q5], E |
 | Stufenmaß | zweimal Höhe plus Auftritt = 59 bis 65 cm, draußen flach: 14 bis 16 cm hoch | [Q6], E |

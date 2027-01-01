@@ -33,10 +33,10 @@
   ]
  },
  "parts": [
-  {"is": "box", "at": [0, 0.0853, 0.434], "size": [1.6, 0.1416, 0.032], "mat": "bohlen", "repeat": {"n": 5, "step": [0, 0.1466, 0]}, "mirror": "z", "if": "walls=level"},
-  {"is": "box", "at": [0.784, 0.0853, 0], "size": [0.032, 0.1416, 0.834], "mat": "bohlen", "repeat": {"n": 5, "step": [0, 0.1466, 0]}, "mirror": "x", "if": "walls=level"},
-  {"is": "box", "at": [-0.738, 0.378, 0.436], "size": [0.119, 0.755, 0.028], "mat": "bohlen", "repeat": {"n": 13, "step": [0.123, 0, 0]}, "mirror": "z", "if": "walls=upright"},
-  {"is": "box", "at": [0.786, 0.378, -0.36], "size": [0.028, 0.755, 0.116], "mat": "bohlen", "repeat": {"n": 7, "step": [0, 0, 0.12]}, "mirror": "x", "if": "walls=upright"},
+  {"is": "box", "at": [0, 0.0853, 0.434], "size": [1.6, 0.1416, 0.032], "mat": "bohlen", "n": "boards", "repeat": {"n": 5, "step": [0, 0.1466, 0]}, "mirror": "z", "if": "walls=level"},
+  {"is": "box", "at": [0.784, 0.0853, 0], "size": [0.032, 0.1416, 0.834], "mat": "bohlen", "n": "boards", "repeat": {"n": 5, "step": [0, 0.1466, 0]}, "mirror": "x", "if": "walls=level"},
+  {"is": "box", "at": [-0.738, 0.378, 0.436], "size": [0.119, 0.755, 0.028], "mat": "bohlen", "n": "uprights", "repeat": {"n": 13, "step": [0.123, 0, 0]}, "mirror": "z", "if": "walls=upright"},
+  {"is": "box", "at": [0.786, 0.378, -0.36], "size": [0.028, 0.755, 0.116], "mat": "bohlen", "n": "ends", "repeat": {"n": 7, "step": [0, 0, 0.12]}, "mirror": "x", "if": "walls=upright"},
   {"is": "box", "at": [0, 0.39, 0.445], "size": [1.6, 0.78, 0.01], "mat": "blech", "mirror": "z", "if": "walls=sheet"},
   {"is": "box", "at": [0.795, 0.39, 0], "size": [0.01, 0.78, 0.88], "mat": "blech", "mirror": "x", "if": "walls=sheet"},
   {"is": "box", "at": [0, 0.776, 0.42], "size": [1.6, 0.008, 0.05], "mat": "blech", "mirror": "z", "if": "walls=sheet"},

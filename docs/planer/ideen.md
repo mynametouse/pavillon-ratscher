@@ -27,6 +27,19 @@ Eine andere Seite von uns bekommt denselben Eingang mit drei Zeilen: `const e = 
 
 **Ein Ding im Bild antippen:** Es wird ausgeschnitten. Dann entweder „Genau dieses“ (ein Körper aus dem Bild: räumlich, rund, gewölbt oder flach) oder ein passendes aus der Bibliothek, gleich in den Farben des Bildes.
 
+## Der Umriss: ein Tipp, das ganze Ding
+
+Wer eine Hütte antippt, meint die Hütte: nicht die Scheibe unter dem Finger und nicht den Steg davor. Die Schere (TinySAM) gibt zu jedem Tipp drei Umrisse, sagt aber nicht, welcher gemeint ist. Das entscheidet `id_ganz.js` mit dem Auge (`IDAUGE.ganz(canvas, name, [x, y])`, Aufgabe `ganz` in `lazy/ideen.js`):
+
+1. **Vorschläge:** drei Umrisse am Tipp, jeder noch einmal mit seinem eigenen Kasten, drei Kästen um den Tipp, dann in zwei Runden gewachsen (nach unten: Beine unter einer Platte; nach oben: die Lehne über dem Sitz; zur Seite: die zweite Hälfte). Zusammen etwa fünfzehn.
+2. **Ansehen:** Das Auge sieht jeden Umriss allein auf ruhigem Grund an. Ein ganzes Ding sagt ihm viel mehr als ein Teil davon.
+3. **Der Kopf** (`blick/ganz-….bin`, 0,2 MB) macht aus dem, was das Auge sieht, aus dem ganzen Bild und aus 23 Maßen eine Zahl: wie vollständig der Umriss ist. Gelernt hat er das an 2.500 freien Fotos, in denen jemand einen Kasten um ein Ding gezogen hat.
+4. **Scharf:** Der beste wird von Nahem noch einmal geschnitten. Nimmt die Schere dort etwas anderes, bleibt es beim gewählten.
+
+- **Gemessen** an 86 freien Fotos mit je einem Tipp (nicht aus dem Lernteil), Kasten gegen den wahren: im Mittel 0,71 statt 0,61 deckungsgleich, der mögliche beste Vorschlag läge bei 0,80. Rund fünf Sekunden auf vier Kernen, am meisten davon das Ansehen.
+- **Der Kopf gehört zu genau einem Auge.** Mit jedem neuen `auge-….onnx` lernt er neu, sonst sind seine Zahlen Zufall. Fehlt `ganz` in `liste.json`, gibt die Tür null, und es geht weiter wie zuvor.
+- **Fotos zum Lernen** nur aus dem Teil „train“ von Open Images, zum Messen nur aus „validation“ und „test“, keins davon im Repo.
+
 ## Räumlich: genau dieses Ding in 3D
 
 Wer den Grill auf einem Bild antippt, will diesen Grill. Seit dem 1.1.2027 wird aus dem angetippten Ding auf dem eigenen Gerät ein 3D-Körper, der das Foto als Oberfläche trägt (`id_raum.js`, `raum_*.js`). Er dreht sich im Fenster, lässt sich drehen und steht nach zwei Klicks im Garten.

@@ -4,11 +4,19 @@
 //                (Open Images, CC BY): picture → a vector; the sentences of id_worte.js are vectors of the same space, so what lies near is what the picture shows.
 //                How it was made: viz3/extra/planer-ideen/.
 //   the scissors MediaPipe's „magic touch“ (Google, Apache-2.0): a picture and a point in it → the thing under the point
+//   the better   TinySAM (Apache-2.0, https://github.com/xinghaochen/TinySAM): its eye looks at a picture once, then its hand cuts in a few hundredths of a second as often as one likes,
+//     scissors   and every time it gives three outlines: a part of the thing, the thing, the whole it belongs to. Which of them is meant, or whether it is none of these, grund/ideen/id_ganz.js
+//                finds out together with the eye
 //   the depth    Depth Anything V2 Small (Apache-2.0): how far away every pixel is. With it a thing of a picture becomes a body in three dimensions (grund/ideen/raum_*.js); 20 MB, so it
 //                is asked for only when somebody wants that
 // Their files lie in …/planer/blick/ (liste.json names them), come once and stay in the browser's cache.
 // Messages: { op: 'start', ort, blick, lager, still: begin with the runtime without threads } · { nr, op: 'blick', px, b, h, eng } → { nr, w, nah, ms }: what is in it, how near our patterns are · { nr, op: 'wo', px, b, h, ids } → { nr, orte, karten, ms }: where
 //           { nr, op: 'tipp', px, b, h, x, y } → { nr, b, h, m }: the thing there · { art: 'laedt', teil } while a file comes · { nr, fehler }
+//           { nr, op: 'umrisse', bild, px, b, h, um, punkte, nicht, kasten } → { nr, U: [{ b, h, m, gut }, …] }: the three outlines at these points (without those of nicht, or in this box) from
+//             small to large, each for the whole picture, and how good the network thinks each one is; um: only this part of the picture, looked at by itself (thin things come out whole);
+//             without a point or a box it only looks at the picture, ahead of the tap; bild: a name for the picture, px may be missing once it is known ({ leer: true }: it is not)
+//           { nr, op: 'ganz', bild, px, b, h, punkt } → { nr, b, h, m, gut, ganz, kasten }: the whole thing under this point, cut out sharply; ganz: how complete it seems (0 … 1), kasten: its
+//             box (0 … 1); or { nr, m: null }      spur: a list, and it comes back with every outline that was tried
 //           { nr, op: 'raum', bild, px, b, h, punkte, schere } → { nr, b, h, m }: the whole outline of the thing at these points, its legs and posts too; bild: a name for the picture, its
 //             depth is reckoned once; what fills only a part of the picture is looked at a second time by itself (not with grob: several points are only compared)
 //           { nr, op: 'koerper', bild, hoehe, hinten, form, tief, ziel } → { nr, pos, nor, uv, idx, tex: { b, h, px }, mass, dreh, hinten, eins }: that thing as a body, how much of it is one piece
@@ -16,6 +24,9 @@
 //           { nr, op: 'duenn', pos, nor, uv, far, idx, ziel } → the same with about so many triangles: a part of a 3D model out of a file (meshoptimizer's simplifier, MIT)
 import * as ORT from 'onnxruntime-web/wasm';
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
+import { IDGANZ } from '../ideen/id_ganz.js';
+import { IDHAUS } from '../ideen/id_haus.js';
+import { RAUMART } from '../ideen/raum_art.js';
 import { RAUMLAGE } from '../ideen/raum_lage.js';
 import { RAUMUMRISS } from '../ideen/raum_umriss.js';
 import { RAUMNAH } from '../ideen/raum_nah.js';
@@ -129,9 +140,10 @@ async function worte() {
 // ---------------- a part of the picture, N × N, as the eye wants it ----------------
 // (every pixel of the small one is the mean of what lies under it, weighted like a tent: what the photos it learned from were made with)
 // (scharf: a cubic curve instead of the tent. A small picture made large stays crisp, and the depth network finds thin posts and ropes in it that it loses in a soft one)
+// (H, kante: it is N wide and H high and stands at the top left of planes of kante × kante)
 const KUBISCH = x => (x < 1 ? (1.5 * x - 2.5) * x * x + 1 : x < 2 ? ((-0.5 * x + 2.5) * x - 4) * x + 2 : 0);
-function ausschnitt(px, b, h, [x0, y0, x1, y1], N, aus, o, scharf) {
-  const achse = (von, bis, lang) => {
+function ausschnitt(px, b, h, [x0, y0, x1, y1], N, aus, o, scharf, H = N, kante = N) {
+  const achse = (von, bis, lang, N) => {
     const f = (bis - von) / N,
       s1 = Math.max(1, f),
       r = scharf ? 2 * s1 : s1,
@@ -152,10 +164,10 @@ function ausschnitt(px, b, h, [x0, y0, x1, y1], N, aus, o, scharf) {
     }
     return L;
   };
-  const X = achse(x0 * b, x1 * b, b),
-    Y = achse(y0 * h, y1 * h, h),
+  const X = achse(x0 * b, x1 * b, b, N),
+    Y = achse(y0 * h, y1 * h, h, H),
     ya = Y[0][0],
-    ye = Y[N - 1][0] + Y[N - 1][1].length,
+    ye = Y[H - 1][0] + Y[H - 1][1].length,
     Q = new Float32Array((ye - ya) * N * 3);
   for (let y = ya; y < ye; y++)
     for (let i = 0; i < N; i++) {
@@ -173,8 +185,8 @@ function ausschnitt(px, b, h, [x0, y0, x1, y1], N, aus, o, scharf) {
       Q[q + 1] = S;
       Q[q + 2] = T;
     }
-  const F = N * N;
-  for (let j = 0; j < N; j++) {
+  const F = kante * kante;
+  for (let j = 0; j < H; j++) {
     const [a, G] = Y[j];
     for (let i = 0; i < N; i++) {
       let R = 0,
@@ -186,7 +198,7 @@ function ausschnitt(px, b, h, [x0, y0, x1, y1], N, aus, o, scharf) {
         S += Q[q + 1] * G[k];
         T += Q[q + 2] * G[k];
       }
-      const z = o + j * N + i;
+      const z = o + j * kante + i;
       aus[z] = R / 127.5 - 1;
       aus[z + F] = S / 127.5 - 1;
       aus[z + 2 * F] = T / 127.5 - 1;
@@ -331,6 +343,179 @@ async function schere(P, b, h, Q, x, y) {
 }
 const tipp = ({ px, b, h, x, y }) => schere(new Uint8ClampedArray(px), b, h, [0, 0, 1, 1], x, y);
 
+// ---------------- a part, the thing, the whole ----------------
+// what its eye has seen: by the name of the picture and the part looked at, the last ones only (1 MB each)
+const GESEHEN = new Map(),
+  ALLES = [0, 0, 1, 1],
+  MITTE = [123.675, 116.28, 103.53]; // the mean of all pictures: what the picture does not fill
+async function seh({ bild, px, b, h }, K) {
+  const wer = [bild, ...K.map(v => v.toFixed(3))].join('|'),
+    da = GESEHEN.get(wer);
+  if (da || !px) return da;
+  const S = await netz('umriss'),
+    N = (await liste()).umriss.kante,
+    k = N / Math.max((K[2] - K[0]) * b, (K[3] - K[1]) * h),
+    w = Math.max(1, Math.round((K[2] - K[0]) * b * k)),
+    v = Math.max(1, Math.round((K[3] - K[1]) * h * k)),
+    F = N * N,
+    ein = new Float32Array(3 * F);
+  MITTE.forEach((q, i) => ein.fill(q / 127.5 - 1, i * F, (i + 1) * F));
+  ausschnitt(new Uint8ClampedArray(px), b, h, K, w, ein, 0, false, v, N);
+  for (let i = 0; i < ein.length; i++) ein[i] = (ein[i] + 1) * 127.5;
+  const G = { e: (await S.run({ bild: new ort.Tensor('float32', ein, [1, 3, N, N]) })).gesehen.data, w, h: v, N, b, H: h }; // prettier-ignore
+  GESEHEN.set(wer, G);
+  if (GESEHEN.size > 12) GESEHEN.delete(GESEHEN.keys().next().value);
+  return G;
+}
+// … and its hand: what is cut out at these points, in this box; they lie in the part K of the picture that was looked at
+async function hand(G, K, { punkte, nicht, kasten }) {
+  const an = (x, y) => [((x - K[0]) / (K[2] - K[0])) * G.w, ((y - K[1]) / (K[3] - K[1])) * G.h].map(v => (v + 0.5) / G.N), // prettier-ignore
+    P = [],
+    A = [],
+    dazu = (L, a) => (L || []).forEach(p => (P.push(...an(...p)), A.push(a)));
+  dazu(punkte, 1);
+  dazu(nicht, 0);
+  if (kasten) (dazu([kasten.slice(0, 2)], 2), dazu([kasten.slice(2)], 3));
+  else (P.push(0, 0), A.push(-1));
+  return (await netz('hand')).run({
+    gesehen: new ort.Tensor('float32', G.e, [1, 256, 32, 32]),
+    punkte: new ort.Tensor('float32', Float32Array.from(P), [1, A.length, 2]),
+    art: new ort.Tensor('int64', BigInt64Array.from(A, BigInt), [1, A.length]),
+  });
+}
+async function umrisse(q) {
+  const t0 = performance.now(),
+    K = q.um || ALLES,
+    G = await seh(q, K),
+    t1 = performance.now();
+  if (!G) return { leer: true };
+  if (!(q.punkte || []).length && !q.kasten) return { U: [], ms: Math.round(t1 - t0) };
+  const E = await hand(G, K, q),
+    M = E.umrisse.dims[2],
+    f = M / G.N,
+    // (as fine as what it is cut from, a piece of a picture not finer than 1,024 for the whole of it)
+    k = Math.min(1, 1024 / Math.max(G.w / (K[2] - K[0]), G.h / (K[3] - K[1]))),
+    B = Math.round((G.w / (K[2] - K[0])) * k),
+    V = Math.round((G.h / (K[3] - K[1])) * k),
+    [x0, y0, x1, y1] = [Math.floor(K[0] * B), Math.floor(K[1] * V), Math.ceil(K[2] * B), Math.ceil(K[3] * V)],
+    U = [1, 2, 3].map(i => {
+      const g = E.umrisse.data.subarray(i * M * M, (i + 1) * M * M),
+        m = new Uint8Array(B * V);
+      let n = 0;
+      for (let y = Math.max(0, y0); y < Math.min(V, y1); y++) {
+        const fy = Math.min(M - 1, Math.max(0, (((y + 0.5) / V - K[1]) / (K[3] - K[1])) * G.h * f - 0.5)),
+          Y = Math.min(M - 2, Math.floor(fy)),
+          t = fy - Y;
+        for (let x = Math.max(0, x0); x < Math.min(B, x1); x++) {
+          const fx = Math.min(M - 1, Math.max(0, (((x + 0.5) / B - K[0]) / (K[2] - K[0])) * G.w * f - 0.5)),
+            X = Math.min(M - 2, Math.floor(fx)),
+            u = fx - X,
+            o = Y * M + X,
+            l = (g[o] * (1 - u) + g[o + 1] * u) * (1 - t) + (g[o + M] * (1 - u) + g[o + M + 1] * u) * t;
+          if (l > 0) n++;
+          if (l > -6) m[y * B + x] = l > 6 ? 255 : Math.round(255 / (1 + Math.exp(-l)));
+        }
+      }
+      return { b: B, h: V, m, gut: E.gut.data[i], n };
+    }).sort((p, r) => p.n - r.n); // prettier-ignore
+  return { U, ms: Math.round(t1 - t0), msHand: Math.round(performance.now() - t1) };
+}
+
+// ---------------- the whole thing under a point ----------------
+// many outlines are tried, each looked at alone by the eye, and the most complete one is cut out once more from close by (grund/ideen/id_ganz.js)
+let KOPF = null;
+// what the eye has of a thing alone on a plain ground: is that a building? (the concepts of whole pictures, weighted as for one look: see blick)
+function istBau(e, K) {
+  const Z = K.mehr.map(() => -99);
+  for (let o = 0; o < K.von.length; o++) {
+    const c = K.von[o];
+    if (c >= Z.length) continue;
+    let s = 0;
+    for (let j = 0, q = o * D; j < D; j++) s += e[j] * K.v[q + j];
+    Z[c] = Math.max(Z[c], 112.9 * s * K.f[o] - 16.77);
+  }
+  const top = Math.max(...Z),
+    grenze = Math.min(K.hi, Math.max(K.lo, top - K.unter)),
+    { a, grund, mehr } = K.eng;
+  return RAUMART.istBau(Z.map((z, c) => [K.id[c], '', 1 / (1 + Math.exp(-(a[0] * (z - grenze) + a[1] * grenze + grund + mehr[c])))]).sort((p, q) => q[2] - p[2])); // prettier-ignore
+}
+async function dasGanze({ bild, px, b, h, punkt, spur }) {
+  const t0 = performance.now(),
+    P = new Uint8ClampedArray(px),
+    L = await liste();
+  // (Falko's garden borrows these files from the planner beside it, and that may be of another day)
+  if (!L.ganz) return { m: null };
+  const kopf = (KOPF = KOPF || IDGANZ.lies(await datei(L.ganz.datei, L.ganz.mb, 'ganz'))),
+    G = await seh({ bild, px, b, h }, ALLES),
+    S = await netz('auge'),
+    N = L.auge.kante,
+    F = 3 * N * N,
+    [gb, gh] = IDGANZ.gitter(G.w, G.h),
+    t1 = performance.now(),
+    schneide = async q => {
+      const { umrisse: U, gut } = await hand(G, ALLES, q),
+        M = U.dims[2];
+      return [1, 2, 3].map(i => {
+        const p = new Float32Array(gb * gh);
+        let n = 0;
+        for (let y = 0; y < gh; y++)
+          for (let x = 0; x < gb; x++) {
+            const l = U.data[(i * M + y) * M + x];
+            p[y * gb + x] = 1 / (1 + Math.exp(-l));
+            if (l > 0) n++;
+          }
+        return { p, b: gb, h: gh, gut: gut.data[i], n };
+      }).sort((p, r) => p.n - r.n); // prettier-ignore
+    },
+    blicke = async L => {
+      const E = [];
+      for (let a = 0; a < L.length; a += 6) {
+        const T = L.slice(a, a + 6),
+          ein = new Float32Array(T.length * F);
+        T.forEach((o, i) => {
+          if (!o) return ausschnitt(P, b, h, ALLES, N, ein, i * F);
+          const Q = IDGANZ.platz(o.k, b, h, N);
+          ausschnitt(P, b, h, Q.K, Q.b, ein, i * F + Q.y * N + Q.x, false, Q.h, N);
+          IDGANZ.ruhig(ein, i * F, N, o, Q, G.w, G.h);
+        });
+        const e = (await S.run({ bild: new ort.Tensor('float32', ein, [T.length, 3, N, N]) })).e.data;
+        T.forEach((o, i) => (E.push(e.slice(i * D, (i + 1) * D)), o && (o.e = E[E.length - 1])));
+      }
+      return E;
+    },
+    V = await IDGANZ.finde({ schneide, blicke, kopf, tipp: punkt, w: G.w, h: G.h, spur }),
+    // (a house without the deck it stands on)
+    bau = !!V.length && istBau(V[0].e, await worte()),
+    best = bau ? IDHAUS.ohneDeck(V) : V[0],
+    t2 = performance.now();
+  if (!best) return { m: null };
+  // Once more from close by. That is another look, and now and then it takes something else for the thing: then the outline stays what was chosen, a little coarser
+  const k = best.k,
+    [u, v] = [0.12 * (k[2] - k[0]), 0.12 * (k[3] - k[1])],
+    um = [Math.max(0, k[0] - u), Math.max(0, k[1] - v), Math.min(1, k[2] + u), Math.min(1, k[3] + v)],
+    nah = Math.max(um[2] - um[0], um[3] - um[1]) < 0.9, // (what fills the picture is as sharp as it gets)
+    wert = o => o.p + 0.15 * o.gut;
+  let aus = null;
+  for (const q of [nah && um, null].filter((q, i) => q || i)) {
+    for (const punkte of best.drin > 0.5 ? [[punkt], []] : [[]])
+      for (const U of (await umrisse({ bild, px, b, h, um: q, kasten: k, punkte })).U) {
+        const o = { ...U, p: IDGANZ.passt(U, best) };
+        if (!aus || wert(o) > wert(aus)) aus = o;
+      }
+    if (aus.p > 0.75) break;
+  }
+  const { n: _, p: passt, ...M } = aus;
+  return {
+    ...M,
+    ganz: 1 / (1 + Math.exp(-best.s)),
+    bau,
+    kasten: k,
+    passt,
+    spur,
+    ms: [t1 - t0, t2 - t1, performance.now() - t2].map(Math.round),
+  };
+}
+
 // ---------------- the thing in three dimensions ----------------
 // how near every pixel of a part of the picture is, as the network sees it: 518 × 518
 const TIEF = 518;
@@ -472,7 +657,7 @@ self.onmessage = async ({ data }) => {
   }
   const { nr, op } = data;
   try {
-    const tut = { tipp, blick, duenn, raum, koerper, ansicht }[op];
+    const tut = { tipp, umrisse, ganz: dasGanze, blick, duenn, raum, koerper, ansicht }[op];
     postMessage({ nr, ...(await (op === 'wo' ? wo(data) : dran(() => tut(data)))) });
   } catch (e) {
     postMessage({ nr, fehler: String((e && e.message) || e) });

@@ -10,15 +10,13 @@ HECKENNETZ.finde(bild, o);        // wie BAEUME.finde, die Hecken kommen vom Net
 HECKENNETZ.karte(bild);           // → { P, W, L, G, b, h, m: 0.5, x0, y0 } | null: für jeden halben Meter, wie sehr es nach Hecke und nach Gehölz aussieht, wie hell und wie grün es ist
 HECKENSPUR.suche(K, { haeuser }); // Karte → [{ a, b, breite, s, l }], rein; .anGrenze .ecken .seite .ohne siehe Dateikopf
 BAEUME.nebenbei(bild, o);         // wie BAEUME.finde, aber ein Schritt nach dem anderen: dazwischen kommt die Seite dran (Maus, Tasten, Bild)
-NETZSCHNELL.rechne(x, n, lagen, bytes); // wie SCHREBERNETZ.rechne, dieselben Zahlen, fünfmal so schnell; null, wo der Browser es nicht kann
 RINGFOTO.gesehen(G, dinge);       // → { seiten, dinge, haken }: welche Seiten der Grenze das Foto schon beantwortet
 RINGFOTO.antwort(G, dinge, art, seiten, alle); // was eine Antwort an den Hecken vom Foto ändert
 ```
 
 | Datei (`viz3/src/grund/baeume/`) | Was |
 |---|---|
-| `hecken_netz.js` | Foto auf 25 cm bringen, in Stücken durchs Netz, eigener Worker |
-| `netz_schnell.js` | die Faltung in WebAssembly, vier Zellen auf einmal (745 Bytes, aus `tools/planer/hecken/falte.wat`). Kann der Browser das nicht, rechnet `SCHREBERNETZ` aus `karte/schreber_netz.js` |
+| `hecken_netz.js` | Foto auf 25 cm bringen, in Stücken durchs Netz, eigener Worker. Gerechnet wird in `SCHREBERNETZ` (`karte/schreber_netz.js`), einem WebAssembly-Kern für beide Netze; das eigene Rechenwerk der Hecken ist seit dem 1.1.2027 weg (804 Hecken in 60 Gärten dieselben, drei davon um einen Zentimeter verschoben) |
 | `hecken_spur.js` | aus der Karte werden Linien: Ein Gartentor beendet keine Hecke, eine Einfahrt schon; auf Dächern steht keine; an der Grenze läuft sie genau an der Grenze entlang, auch um ihre Biegungen (vier von zehn Grundstücken haben eine), je Seite eine. Hecken, die fast zusammenstoßen, treffen sich (unten: Ecken). Läuft sie hinter den Nachbargärten weiter, wird sie an der Ecke des Grundstücks geteilt: ein Stück gehört in den Garten, der Rest den Nachbarn |
 | `ringsum_foto.js` | was angekreuzt ist und was eine Antwort daran ändert |
 | `baeume_finde.js` | nimmt mit `o.hecken` die Karte des Netzes, sonst wie bisher; `nebenbei` hält die Seite nicht auf |
