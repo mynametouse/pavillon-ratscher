@@ -260,6 +260,7 @@ export const BAUPLAN = (() => {
       if (!q.at) return fehlt('at');
       q.color = farbe(p.color, { succulent: '7f9a82', herb: '5f8347', grass: '7d9450', shrub: '4f7040', vine: '4c7040', flower: '5f8347' }[q.kind]); // prettier-ignore
       if (p.bloom) q.bloom = farbe(p.bloom, 'd9a0b4');
+      if (p.leaf) q.leaf = grenze(abs(zahl(p.leaf)), 0.008, 1);
     } else {
       q.use = String(p.use || p.group || '');
       if (!gruppen || !(q.use in gruppen)) return fehlt(q.use || 'use');
