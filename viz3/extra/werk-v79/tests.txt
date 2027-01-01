@@ -1,8 +1,4 @@
 # werk-v79 (Falko, 1.1.2027, 19:20 bis 19:34): Ideen, nichts arbeitet von selbst; Nachgebautes steht für alle in der Bibliothek
-# (erste Runde 53195838300 auf b41cdee1c: rot nur natur_bildidee:tuer, die auf ein Bild des Bildschirms wartete, und planer_ideen_ki:laptop, die einen besseren Ausschnitt verlangte, auch wenn schon alles ausgeschnitten war)
+# Die ganze Liste lief auf 0be88d92c (53199477665): natur_bildidee:ecke,raum,foto, natur_bildidee:link, natur_ordnung, natur_menue:nur,fenster, v27_menue grün; rot war nur die Frage nach der Karte in
+# natur_bildidee:tuer: die Bibliothek zeichnet sich mit dem Bildschirm, und auf einem Rechner ohne Grafikkarte kommt der nur mit einer Aufnahme
 natur_bildidee:tuer,quellen
-natur_bildidee:ecke,raum,foto
-natur_bildidee:link
-natur_ordnung
-natur_menue:nur,fenster
-v27_menue
