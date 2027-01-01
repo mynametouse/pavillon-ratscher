@@ -1,6 +1,4 @@
-# werk-v78, zweite Runde: was im ersten Lauf (53186638939) rot war oder seitdem angefasst ist; die ganze Liste steht in werk-v78/tests.txt und war dort sonst grün
-# (53190267118 auf d128b4f80: garten_griff, garten_griff3, garten_griff_gg, garten_flott, natur_geniessen, natur_handy:garten,fenster, natur_innen:kurz grün; rot nur natur_menue:nur,fenster – die Zeile zum Gehen blieb über Fenstern stehen)
-natur_einfuehrung
-natur_menue
+# werk-v78, letzte Runde: die ganze Liste steht in werk-v78/tests.txt (53186638939 auf d618f75ae); was dort rot war, ist auf d128b4f80 (53190267118) und 42dcd469e (53191999657) grün,
+# bis auf eine Stelle: die Zeile zum Gehen lag über dem Knopf „Verweilen“ (natur_menue:nur,fenster, 33 von 34)
+natur_menue:nur,fenster
 natur_zufuss:gefangen,eng,treffen
-natur_zufuss:heute,frei,handy,planer
