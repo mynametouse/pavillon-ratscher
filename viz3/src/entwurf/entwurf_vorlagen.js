@@ -378,7 +378,7 @@ export const ENTVORLAGEN = (() => {
       raeume: ['ziel', 'kueche'],
       fuell: [],
       hofbaum: true,
-      ranken: { sonne: ['kletterrose', 'clematis', 'wein-regent', 'blauregen'], schatten: ['clematis', 'wilder-wein'] }, // prettier-ignore
+      ranken: { sonne: ['kletterrose', 'clematis', 'wein-regent', 'blauregen'], schatten: ['clematis', 'wilder-wein', 'efeu'] }, // prettier-ignore
       belag: { terrasse: 'platten', weg: 'platten', platz: 'platten', neben: 'splitt' },
       pflanz: { sonne: ['weiss', 'graeser', 'stauden'], hecke: 'schnitt', haus: ['felsenbirne', 'kugelahorn', 'faecherahorn'], strauch: ['rispenhortensie', 'berberitze', 'fargesia'] }, // prettier-ignore
       programm: { spiel: false, wasser: false, feuer: false, obst: false, gemuese: 0 },

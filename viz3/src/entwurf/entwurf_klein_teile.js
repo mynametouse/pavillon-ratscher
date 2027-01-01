@@ -30,7 +30,7 @@ export const ENTTEILE = (() => {
           [xm, ym] = [(x0 + x1) / 2, (y0 + y1) / 2],
           [a, b] = [(x1 - x0) / 2, (y1 - y0) / 2],
           r = Math.min(a, b),
-          n = E.neben, // (beside the sand it reaches up to the terrace)
+          n = E.neben, // (beside the sand it reaches up to the terrace, and the sandpit stands on it)
           P = n ? z.eckig([[x0, n.y], [n.x, n.y], [n.x, y0], [x1, y0], [x1, y1], [x0, y1]]) : q.form === 'kreis' ? z.oval(xm, ym, r, r) : q.form === 'oval' ? z.oval(xm, ym, a, b) : q.form === 'weich' ? z.weich(x0, y0, x1, y1, 1.1) : z.rechteck(x0, y0, x1, y1); // prettier-ignore
         E.neben = null;
         if (q.ohneBaum) E.ohneBaum = true;
@@ -47,7 +47,9 @@ export const ENTTEILE = (() => {
           if (!q.frei) inseln(E, { x0, x1, y0, y1 }, ['schatten']);
           return f;
         }
-        return z.flaeche({ id: 'mitte', art: q.wiese ? 'wiese' : 'rasen', name: q.name || (q.wiese ? 'Blumenwiese' : 'Rasen'), ...(q.kurz && { kurz: q.kurz }), raum: als(E, 'mitte'), P, grund: q.grund ? q.grund(E, 2 * a, 2 * b) : q.wiese ? T('Zweimal im Jahr gemäht, sonst darf hier alles blühen.') : T('Eine klare Fläche von {b} × {t} m, groß genug für eine Decke. Drumherum darf es wild sein.', { b: r1(2 * a), t: r1(2 * b) }) }); // prettier-ignore
+        const f = z.flaeche({ id: 'mitte', art: q.wiese ? 'wiese' : 'rasen', name: q.name || (q.wiese ? 'Blumenwiese' : 'Rasen'), ...(q.kurz && { kurz: q.kurz }), raum: als(E, 'mitte'), P, grund: q.grund ? q.grund(E, 2 * a, 2 * b) : q.wiese ? T('Zweimal im Jahr gemäht, sonst darf hier alles blühen.') : T('Eine klare Fläche von {b} × {t} m, groß genug für eine Decke. Drumherum darf es wild sein.', { b: r1(2 * a), t: r1(2 * b) }) }); // prettier-ignore
+        if (n && n.sand) [f.ganz, n.sand.imRasen] = [z.umriss(z.rechteck(x0, n.y, Math.max(x1, n.sand.x1), y1)), true];
+        return f;
       }, { gras: true, ...q }), // prettier-ignore
     // ---- water: a basin with straight edges, or a small pond
     becken: (q = {}) => teil(2.2, 4.4, 1.2, (E, y0, y1) => {
@@ -164,14 +166,15 @@ export const ENTTEILE = (() => {
           // (where no way runs beside it the lawn does, a good metre wide: nobody climbs through the sand)
           gang = E.mitWeg ? 0 : 1.2,
           platz = E.xe + 0.1 - E.xi - gang,
-          haus = platz > s + 1.95,
+          // (a little house only where one can look past it into the garden)
+          haus = platz > s + 1.95 && E.w > 7.4,
           b = haus ? s + 2.05 : Math.min(platz, s + 1.5),
           [x0, x1] = [E.xe + 0.1 - b, E.xe + 0.1],
           ym = (y0 + y1) / 2,
           f = z.flaeche({ id: 'spiel', art: 'spiel', name: 'Sandplatz', raum: 'spiel', P: z.rechteck(x0, y0 + 0.05, x1, y1 - 0.05), grund: T('Direkt vor der Terrasse: Man sieht die Kinder vom Tisch aus, und der Sand bleibt draußen.') }); // prettier-ignore
         f.fertig = true;
         if (E.ohneRasen && x0 - E.xi > 1.7) TEIL.rasen({ name: 'Spielwiese', frei: true }).lege({ ...E, xe: x0 - 0.02 }, y0, y1); // prettier-ignore
-        else if (gang || x0 - E.xi > 0.8) E.neben = { x: x0 - 0.02, y: y0 - 0.02 };
+        else if (gang || x0 - E.xi > 0.8) E.neben = { x: x0 - 0.02, y: y0 - 0.02, sand: Object.assign(f, { x1 }) };
         z.sache('sandkasten', 'Sandkasten', x1 - 0.12 - s / 2, ym, s, s, 0, -1, { o: { w: s, d: s }, farbe: '#efdca2', bild: 'sand' }); // prettier-ignore
         if (haus) z.ding('al-spielhaus', 'Spielhaus', x0 + 0.95, ym, 1, 0);
         else if (b > s + 0.75) z.ding('al-matschkueche', 'Matschküche', x0 + 0.3, ym, 1, 0);
@@ -228,7 +231,7 @@ export const ENTTEILE = (() => {
     const { z } = E,
       [a, b] = Math.abs(dx) > 0.5 ? [d / 2 + 0.1, w / 2 + 0.1] : [w / 2 + 0.1, d / 2 + 0.1];
     z.flaeche({ id: 'schuppenplatz', art: 'hof', name: 'Schuppen', still: true, drueber: true, P: z.rechteck(x - a, y - b, x + a, y + b), grund: '' }).fertig = true; // prettier-ignore
-    z.sache('schuppen', 'Geräteschuppen', x, y, w, d, dx, dy, { o: { w, d, h: 2.1 }, bau: true, farbe: '#a8825a', grund: T('Mit dem Rücken zur Grenze, die Tür zum Sitzplatz: Rasenmäher und Kissen sind mit einem Griff da.') }); // prettier-ignore
+    z.sache('schuppen', 'Geräteschuppen', x, y, w, d, dx, dy, { o: { w, d, h: E.d < 9 ? 1.95 : 2.1 }, bau: true, farbe: '#a8825a', grund: T('Mit dem Rücken zur Grenze, die Tür zum Sitzplatz: Rasenmäher und Kissen sind mit einem Griff da.') }); // prettier-ignore
   }
   const quelle = (E, x, y) => {
     E.z.sache('quellstein', 'Quellstein', x, y, 1, 1, 0, -1, { o: { w: 1, d: 1 }, farbe: '#7db7d8', bild: 'quelle', grund: T('Wasser, das man hört, ohne ein Becken: Mit kleinen Kindern im Garten ist das die sichere Art.') }); // prettier-ignore
@@ -248,8 +251,9 @@ export const ENTTEILE = (() => {
       hinten = E.werk ? 0.25 : E.hb, // what grows behind it (before a yard its hedge does)
       tief = clamp(y1 - hinten - y0, 1.5, 3.3),
       haus = E.schuppen && !E.werk && w > 4.6 && tief > 1.55 && E.d > 4.4,
-      st = w < 5.3 ? 1.1 : 1.3,
-      sb = clamp(y1 - y0 - 0.5, 1.5, 2.2),
+      // (in a short garden a cupboard for tools is enough: a real shed would be all one sees)
+      st = w < 5.3 || E.d < 9 ? 1.05 : 1.3,
+      sb = clamp(y1 - y0 - 0.5, 1.5, E.d < 9 ? 1.7 : 2.2),
       // (beside the way that goes on to the yard, otherwise where the way ends)
       x0 = E.werk && E.mitWeg ? E.xg + 0.02 : E.weg.wo === 'mitte' ? E.rb : E.rb,
       xr0 = w - E.rf + 0.25,
@@ -424,6 +428,7 @@ export const ENTTEILE = (() => {
     OBSTWIESE = () => TEIL.rasen({ wiese: true, obst: true, form: 'weich', name: 'Obstwiese', max: 6.5, grund: () => T('Ein kleiner Obstbaum im Gras, darunter blüht es im Mai.') }); // prettier-ignore
   const THEMEN = {
     waldgarten: {
+      busch: ['aronia', 'johannisbeere-gold'],
       weg: { belag: 'mulch', b: 0.9, weich: true },
       teile: [
         TEIL.gurt({ strauch: 'beeren', min: 1.4, max: 2.2, ab: 9.5 }),
@@ -440,6 +445,7 @@ export const ENTTEILE = (() => {
       beeren: true,
     },
     naturgarten: {
+      busch: ['aronia', 'johannisbeere-gold'],
       weg: { belag: 'kies', b: 0.85, weich: true },
       teile: [
         TEIL.teich({ kern: true }),
@@ -462,6 +468,7 @@ export const ENTTEILE = (() => {
       },
     },
     familiengarten: {
+      busch: ['johannisbeere-rot', 'aronia'],
       weg: { belag: 'platten', b: 0.9 },
       teile: [
         TEIL.spiel({ kern: true }),
@@ -476,6 +483,7 @@ export const ENTTEILE = (() => {
       baum: 'sitz',
     },
     abendgarten: {
+      busch: ['rispenhortensie', 'bauernhortensie', 'aronia'],
       weg: { belag: 'platten', b: 0.9 },
       teile: [
         TEIL.gurt({ min: 1.5, max: 3.2, gew: 0.8, ab: 4.4 }),
@@ -490,6 +498,7 @@ export const ENTTEILE = (() => {
       baum: 'nah',
     },
     selbstversorger: {
+      busch: ['johannisbeere-rot', 'jostabeere'],
       weg: { belag: 'splitt', b: 0.9 },
       teile: [
         TEIL.beete({ kern: true, max: 5.4 }),
@@ -508,6 +517,7 @@ export const ENTTEILE = (() => {
       tonne: true,
     },
     bauerngarten: {
+      busch: ['bauernhortensie', 'johannisbeere-rot'],
       weg: { belag: 'klinker', b: 1, wo: 'mitte' },
       teile: [
         TEIL.parterre({ kern: true, pflanzung: ['bauern', 'essbar'] }),
@@ -522,6 +532,7 @@ export const ENTTEILE = (() => {
       baeume: 2,
     },
     rosengarten: {
+      busch: ['rispenhortensie', 'bauernhortensie', 'aronia'],
       weg: { belag: 'kies', b: 0.95 },
       teile: [
         TEIL.gurt({ bogen: true, min: 1, max: 1.6, ab: 4.4 }),
@@ -536,6 +547,7 @@ export const ENTTEILE = (() => {
       baum: 'gurt',
     },
     wassergarten: {
+      busch: ['rispenhortensie', 'bauernhortensie', 'aronia'],
       weg: { belag: 'bohlen', b: 0.95 },
       teile: [
         TEIL.becken({ kern: true }),
@@ -549,6 +561,7 @@ export const ENTTEILE = (() => {
       baum: 'sitz',
     },
     tafelgarten: {
+      busch: ['rispenhortensie', 'bauernhortensie', 'johannisbeere-rot'],
       weg: { belag: 'platten', b: 0.95 },
       teile: [
         TEIL.rasen({ name: 'Rasen', frei: true, max: 5, grund: (E, a, b) => T('Platz für den zweiten Tisch, wenn alle kommen: {b} × {t} m, eben und ohne Kante zur Terrasse.', { b: r1(a), t: r1(b) }) }), // prettier-ignore
@@ -565,6 +578,7 @@ export const ENTTEILE = (() => {
       baum: 'nah',
     },
     haengematte: {
+      busch: ['aronia', 'johannisbeere-gold'],
       weg: { belag: 'tritt', b: 0.7, weich: true },
       teile: [
         TEIL.gurt({ min: 1, max: 1.8, ab: 9 }),
@@ -578,6 +592,7 @@ export const ENTTEILE = (() => {
       baum: 'gurt',
     },
     modern: {
+      busch: ['rispenhortensie', 'berberitze'],
       weg: { belag: 'platten', b: 1 },
       teile: [
         TEIL.rasen({ name: 'Rasenrechteck', max: 5.4, grund: (E, a, b) => T('Ein Rechteck von {b} × {t} m mit einer Kante aus Stahl, daneben ein Plattenweg: Mehr Linien braucht dieser Garten nicht.', { b: r1(a), t: r1(b) }) }), // prettier-ignore
@@ -592,6 +607,7 @@ export const ENTTEILE = (() => {
       topf: 'al-graeserkuebel',
     },
     landhaus: {
+      busch: ['rispenhortensie', 'bauernhortensie', 'aronia'],
       weg: { belag: 'kies', b: 0.9, weich: true },
       teile: [
         TEIL.rasen({ kern: true, form: 'kreis', name: 'Rasenrund', max: 4.6, grund: () => T('Ein runder Rasen, die Staudenbeete laufen darum herum: So wirkt ein schmaler Garten breit.') }), // prettier-ignore
@@ -615,6 +631,7 @@ export const ENTTEILE = (() => {
       baeume: 2,
     },
     mediterran: {
+      busch: ['sommerflieder', 'garteneibisch', 'berberitze'],
       weg: { wo: 'ohne', belag: 'kies' },
       teile: [
         TEIL.kies({ kern: true, ganz: true, dicht: true, name: 'Kiesgarten mit Lavendel', kurz: 'Kiesgarten', dunkel: PATIO, max: 30, gew: 9, darin: (E, q) => {
@@ -633,6 +650,7 @@ export const ENTTEILE = (() => {
       baum: 'sitz',
     },
     japanisch: {
+      busch: ['fargesia', 'berberitze', 'bauernhortensie'],
       weg: { belag: 'tritt', b: 0.7, weich: true },
       teile: [
         TEIL.kies({ kern: true, name: 'Kiesfeld', max: 4.4, darin: (E, q) => {
@@ -650,6 +668,7 @@ export const ENTTEILE = (() => {
       baumArten: ['faecherahorn', 'felsenbirne'],
     },
     skandinavisch: {
+      busch: ['aronia', 'berberitze'],
       weg: { belag: 'bohlen', b: 0.9 },
       teile: [
         TEIL.rasen({ wiese: true, form: 'weich', name: 'Wiese', max: 4.6, grund: () => T('Gras und Margeriten, zweimal im Jahr gemäht, daneben der Steg aus Bohlen.') }), // prettier-ignore
@@ -663,6 +682,7 @@ export const ENTTEILE = (() => {
       baum: 'gurt',
     },
     kiesgarten: {
+      busch: ['sommerflieder', 'berberitze'],
       weg: { wo: 'ohne', belag: 'kies' },
       teile: [
         TEIL.kies({ kern: true, ganz: true, dicht: true, name: 'Kiesfläche', dunkel: KIESFARN, max: 30, gew: 9, darin: (E, q) => inseln(E, q, ['graeser', 'steingarten', 'praerie']), grund: () => T('Gräser und Blüten wachsen aus dem Kies, jedes Jahr ein wenig anders. Nach dem ersten Sommer gießt hier niemand mehr.') }), // prettier-ignore
@@ -674,6 +694,7 @@ export const ENTTEILE = (() => {
       baum: 'sitz',
     },
     regengarten: {
+      busch: ['rispenhortensie', 'bauernhortensie', 'aronia'],
       weg: { belag: 'splitt', b: 0.9, weich: true },
       teile: [
         TEIL.mulde({ kern: true }),
@@ -687,6 +708,7 @@ export const ENTTEILE = (() => {
       baum: 'gurt',
     },
     gartenzimmer: {
+      busch: ['rispenhortensie', 'bauernhortensie', 'berberitze'],
       weg: { belag: 'platten', b: 0.95 },
       teile: [
         TEIL.rasen({ name: 'Das erste Zimmer', min: 2, max: 4.4, grund: () => T('Vorn ein Zimmer aus Rasen. Was dahinter kommt, verrät die Hecke nicht.') }), // prettier-ignore
@@ -701,6 +723,7 @@ export const ENTTEILE = (() => {
       baum: 'nah',
     },
     hof: {
+      busch: ['rispenhortensie', 'bauernhortensie', 'berberitze'],
       weg: { belag: 'pflaster', b: 1 },
       teile: [
         TEIL.hofplatz({ kern: true }),
