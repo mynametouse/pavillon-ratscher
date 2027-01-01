@@ -168,6 +168,87 @@ test('another wish: the helpers of the shelf before are gone', async () => {
   assert.equal(await neu, true);
 });
 
+// (docs/planer/tempo.md, „Die Pläne in der Bibliothek“: grund/entwuerfe/entw_lager.js)
+test('a shelf that was drawn at an earlier visit is taken from the store: nobody is called for help, nothing is drawn', async () => {
+  const vor = HELFER.length,
+    L = [],
+    w = HELFER[1],
+    frage = { antworten: { wer: 'zwei' }, info: {} },
+    gezeichnet = w.fragen(undefined).length,
+    antwort = m => w.onmessage({ data: { nr: w.post.filter(q => q.vorrat).at(-1).nr, ...m } });
+  kerne(8);
+  globalThis.GRUNDSTUECK = {};
+  const p = GBENTWURF.vorschlaege(ORT, frage, z => L.push(z));
+  await gleich();
+  assert.deepEqual(w.post.at(-1).vorrat, frage);
+  antwort({ karten: [{ id: 'a' }, { id: 'c' }], reihe: ['c', 'a'], preise: { a: 900, c: 700 } });
+  assert.equal(await p, true);
+  assert.deepEqual(L, [{ karten: [{ id: 'a' }, { id: 'c' }], rest: 0, reihe: ['c', 'a'], preise: { a: 900, c: 700 }, vorrat: true }]); // prettier-ignore
+  assert.deepEqual([HELFER.length, w.fragen(undefined).length], [vor, gezeichnet]);
+
+  // … it is not there: it is drawn, and whoever draws it puts it away
+  const q = GBENTWURF.vorschlaege(ORT, frage, () => {});
+  await gleich();
+  assert.equal(HELFER.length, vor, 'the first worker looks before the others are called');
+  antwort({});
+  await gleich();
+  assert.equal(HELFER.length, vor + 2);
+  const da = [w, ...HELFER.slice(vor)];
+  for (const h of da) assert.equal(h.fragen(undefined).at(-1).vorschlaege.lager, true);
+  for (const h of da) h.onmessage({ data: { nr: h.fragen(undefined).at(-1).nr, ende: true } });
+  assert.equal(await q, true);
+
+  // … and while it is being looked for somebody makes another wish: only that one is drawn
+  const alt = GBENTWURF.vorschlaege(ORT, frage, () => {}),
+    zu = w.post.at(-1).nr,
+    neu = GBENTWURF.vorschlaege(ORT, { antworten: { wer: 'kinder' } }, () => {});
+  await gleich();
+  w.onmessage({ data: { nr: zu } });
+  assert.equal(await alt, false);
+  antwort({ karten: [], reihe: [], preise: {} });
+  assert.equal(await neu, true);
+  assert.equal(HELFER.length, vor + 2);
+
+  // one garden alone, somebody has clicked it: nobody looks, nothing is put away
+  const n = w.post.length,
+    eins = GBENTWURF.vorschlaege(ORT, { nur: 'wald' }, () => {});
+  assert.deepEqual([w.post.length, w.post.at(-1).vorschlaege], [n + 1, { nur: 'wald' }]);
+  w.sagt('wald', { ende: true });
+  await eins;
+});
+
+test('Falko’s own garden and ?ohnevorrat keep no shelf', async () => {
+  const w = HELFER[1],
+    ort = Object.getOwnPropertyDescriptor(globalThis, 'location'),
+    suche = s => Object.defineProperty(globalThis, 'location', { value: { search: s }, configurable: true });
+  kerne(2);
+  for (const [stueck, s] of [
+    [undefined, ''],
+    [{}, '?ohnevorrat'],
+    [{}, '?gg&offline'],
+  ]) {
+    // prettier-ignore
+    globalThis.GRUNDSTUECK = stueck;
+    suche(s);
+    const n = w.post.length,
+      p = GBENTWURF.vorschlaege(ORT, {}, () => {});
+    await gleich();
+    assert.deepEqual([w.post.length, w.post.at(-1).vorschlaege], [n + 1, {}], s);
+    w.sagt(undefined, { ende: true });
+    await p;
+  }
+  // (?vorrat=neu: as if nothing were there, but it is put away)
+  suche('?vorrat=neu');
+  const p = GBENTWURF.vorschlaege(ORT, {}, () => {});
+  await gleich();
+  assert.deepEqual(w.post.at(-1).vorschlaege, { lager: true });
+  w.sagt(undefined, { ende: true });
+  await p;
+  delete globalThis.GRUNDSTUECK;
+  if (ort) Object.defineProperty(globalThis, 'location', ort);
+  else delete globalThis.location;
+});
+
 test('a phone draws them one after the other', async () => {
   const vor = HELFER.length;
   globalThis.GERAET = { leicht: true };

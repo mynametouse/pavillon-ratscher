@@ -210,7 +210,16 @@ Im Regal „Gärten“ stand nach dem Öffnen „0 von 17, noch etwa 25 Sekunden
 - **Mehrere Rechenwerke teilen sich ein Regal** (`gbau/gb_entwurf.js` `geteilt`): drei ab acht Kernen, zwei ab vier, eines am Handy und wo der Prozessor auch die Bilder zeichnet. Jedes zeichnet jeden n-ten Garten. Wer bleibt, entscheidet sich aus den Noten aller (`ENTWMOTOR.bleiben`), also gleich, egal wie viele es sind. Die Helfer gehen, sobald das Regal steht; fällt einer aus, zeichnet das erste seinen Teil mit. `?faeden=n` stellt die Zahl ein.
 - **Der Anfang:** Das Regal wartete anderthalb Sekunden und sah dann nach, ob die Pflanzen da sind; waren sie es nicht, noch einmal beim nächsten Anlass. Jetzt holt es sie selbst und beginnt, sobald das erste Bild steht und sie da sind (`entwurf_ein.js` `beginne`). Am Handy bleibt es dabei, dass erst das Aufklappen etwas zeichnet, und in Falkos Garten ohne Wunsch zeichnet weiter niemand etwas.
 - **Die Ansage** rechnet je Garten 0,2 Sekunden und eine je 8.000 m², am Hang 0,3 mehr, geteilt durch die Rechenwerke, und stellt sich nach den ersten Plänen darauf ein, wie schnell dieser Rechner ist.
-- **Prüfen:** `planer_tempo_motor`, `planer_tempo_helfer`, `planer_vorschlaege_teile` (Einheiten; sie zählen Schritte, keine Zeit) und `planer_plaene` (Browser). Wer am Motor etwas schneller macht, vergleicht mit dem alten Stand: `viz3/extra/entwurf/testfeld.mjs` zeichnet alle Grundstücke, und die Gärten müssen auf das Byte dieselben sein.
+- **Beim nächsten Besuch wird nichts mehr gezeichnet** (`entw_lager.js`, nur im Planer, nicht in Falkos Garten). Ein fertiges Regal bleibt im Browser, gepackt 300 bis 600 kB, die letzten acht. Jedes Rechenwerk legt seinen Teil selbst ab, und das erste gibt beim nächsten Mal alles auf einmal aus, mit Preisen. Der Name ist ein Abdruck aus Grundstück, Wünschen, Klima, Boden, Pflanzen und dem Rechenwerk selbst: Ändert sich etwas davon, wird neu gezeichnet. `?ohnevorrat` schaltet es ab, `?vorrat=neu` zeichnet einmal neu.
+
+  | Sekunden nach dem ersten Bild, zwei Rechenwerke | erster Besuch: alle Pläne | mit allen Preisen | Prozessor | nächster Besuch: alles | Prozessor |
+  |---|---|---|---|---|---|
+  | 1.000 m² | 3,5 | 8,8 | 27 | 0,5 | 5 |
+  | 1.560 m² am Hang | 7,3 | 21,6 | 64 | 0,7 | 5 |
+  | 6.700 m² | 12,2 | 30,7 | 85 | 0,8 | 6 |
+
+- **Was vom Gerät soll, geht ganz:** Wer sich an einem fremden Rechner abmeldet und seine Gärten mitnimmt (`ABLAGE.vergiss`), nimmt auch Luftbild, Höhen, Pläne und ferne Landschaft mit (`gp-dienste`, `gp-plaene`, `gp-vorrat`, `gp-ferne`).
+- **Prüfen:** `planer_tempo_motor`, `planer_tempo_helfer`, `planer_vorschlaege_teile`, `planer_plaene_lager` (Einheiten; sie zählen Schritte, keine Zeit) und `planer_plaene` (Browser). Wer am Motor etwas schneller macht, vergleicht mit dem alten Stand: `viz3/extra/entwurf/testfeld.mjs` zeichnet alle Grundstücke, und die Gärten müssen auf das Byte dieselben sein.
 
 ## Stand 27.12.2026 (Hang)
 

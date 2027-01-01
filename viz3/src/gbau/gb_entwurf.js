@@ -15,7 +15,9 @@
 //                            other; what stays out is worked out on the page. false: no worker
 //   GBENTWURF.faeden         so many workers share the gardens of the library: three on eight cores, two on four, one on a phone and where the processor draws the pictures as well
 //                            (?faeden=n). The helpers live as long as the shelf is being drawn
-//   GBENTWURF.stand          { faden, n, ms, vorab, bauten, preise, start: how often it was started, helfer: so many at work now, fehler } for the tests
+//   GBENTWURF.vorschlaege(plot, { antworten, info, klima, boden }, je)   the library for this plot: its gardens come one after the other (below). On a plot of one's own they are kept in the
+//                            browser when all are drawn and come from there at the next visit, all at once (grund/entwuerfe/entw_lager.js; not with ?ohnevorrat, ?vorrat=neu draws them anew)
+//   GBENTWURF.stand          { faden, n, ms, vorab, bauten, preise, start: how often it was started, helfer: so many at work now, vorrat: shelves that were ready, fehler } for the tests
 import { BASE } from '../core/head.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GBFORM } from './gb_form.js';
@@ -24,7 +26,7 @@ import { GBGRUEN } from './gb_gruen.js';
 import { GBWIESENBILD } from './gb_wiesenbild.js';
 export const GBENTWURF = (() => {
   const KARTE = { b: 300, quer: true }; // the size of a plan on a card (gg/gg_ideen.js, gg/gg_fertig.js)
-  const S = { n: 0, ms: 0, vorab: 0, bauten: 0, preise: 0, start: 0, fehler: '' };
+  const S = { n: 0, ms: 0, vorab: 0, bauten: 0, preise: 0, start: 0, vorrat: 0, fehler: '' };
   let W = null, // the worker; false: none here
     nr = 0,
     daten = null, // what it has: the plants …
@@ -350,15 +352,34 @@ export const GBENTWURF = (() => {
           WER[i] = bei(i);
         }
     });
-  // the design engine's gardens for the plot q (grund/entwurf_ein.js): je({ karten, rest, reihe? }) as they come, je({ schritt }) after each step where one is asked for alone
+  // (Falko's own garden has no packet, and keeps none)
+  const schalter = wort => !!globalThis.location && new RegExp(`[?&](${wort})\\b`).test(location.search),
+    lager = () => !!window.GRUNDSTUECK && !schalter('ohnevorrat|offline');
+  let gefragt = 0;
+  // the design engine's gardens for the plot q (grund/entwurf_ein.js): je({ karten, rest, reihe? }) as they come, je({ schritt }) after each step where one is asked for alone; all at
+  // once, with their prices and vorrat: true, when they were drawn at an earlier visit
   // → true: all of them, false: a newer question came, null: no worker, the page draws them itself. (One that was replaced meanwhile: the new one is asked for all of it again)
-  async function vorschlaege(q, was, je) {
+  async function vorschlaege(q, frage, je) {
+    const mein = frage.nur ? 0 : ++gefragt,
+      hebt = !frage.nur && lager(),
+      was = hebt ? { ...frage, lager: true } : frage;
     while (bereit(q)) {
       // (one alone: somebody waits for it, until its best drawing is there)
       const w = W,
         n = was.nur ? 1 : faeden(),
         da = was.nur ? wartet() : () => {};
       if (!was.nur) for (const h of [...HELFER]) h.weg(); // (they drew the shelf before this one)
+      if (hebt && !schalter('vorrat=neu')) {
+        const { karten, reihe, preise } = await new Promise(r => frag({ vorrat: frage }, r));
+        if (mein !== gefragt) return false;
+        if (W !== w) continue;
+        if (karten) {
+          S.vorrat++;
+          je({ karten, rest: 0, reihe, preise, vorrat: true });
+          bald();
+          return true;
+        }
+      }
       const m = await (n > 1
         ? geteilt(q, was, je, n)
         : new Promise(r =>

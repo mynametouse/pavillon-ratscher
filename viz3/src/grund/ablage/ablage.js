@@ -16,6 +16,7 @@
 //   await ABLAGE.zustand()            → { art: 'browser' | 'fluechtig', offen, text }   text: a sentence for the person, '' when all is well
 //   ABLAGE.nachholen()  .hoer(fn) → stop  .neueId()
 //   ABLAGE.WICHTIG                    the names in paket.entwurf.lager (raum.js) that make up the garden; the others – sound, windows, hints – are kept, but change nothing about it
+import { FERNELAGER } from '../ferne/ferne_lager.js';
 import { GRUND } from '../grund_schema.js';
 import { T } from '../grund_text.js';
 import { RISS } from './ablage_riss.js';
@@ -436,12 +437,17 @@ export const ABLAGE = (() => {
         }
         return !!k;
       });
-    const vergiss = ids =>
-      wandle(async t => {
+    // (and what was fetched and worked out for their plots: photos and heights, drawn plans, the far land. All but the last lie there without a name; a garden that stays gets them again.
+    // Three seconds at most: Safari may hold a database shut)
+    async function vergiss(ids) {
+      const weg = ['gp-dienste', 'gp-plaene', 'gp-vorrat'].map(async n => globalThis.caches && caches.delete(n));
+      await Promise.race([Promise.allSettled([...weg, FERNELAGER.weg(ids)]), new Promise(f => setTimeout(f, 3000))]);
+      return wandle(async t => {
         for (const id of ids) for (const n of LAGER) t.weg(n, id);
         for (const id of ids) (nurHier.delete(id), bekannt.delete(id));
         return ids.length > 0;
       });
+    }
     async function nenne(id, name) {
       const n = String(name || '').trim().slice(0, 80); // prettier-ignore
       const p = n && (await lies(id));
