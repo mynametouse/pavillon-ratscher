@@ -48,6 +48,8 @@ export const BAUSCHRITTE = (() => {
       const r = max(...q.profile.map(p => p[0])),
         Y = q.profile.map(p => p[1]);
       P = um([0, (min(...Y) + max(...Y)) / 2, 0], [r, (max(...Y) - min(...Y)) / 2, r]);
+      // (a log that lies, a wheel; what stands – a pot, a bowl – stays upright wherever it goes)
+      if (abs(weg(M, [0, 1, 0])[1]) < 0.9 * hypot(...weg(M, [0, 1, 0]))) [l, A] = [[2 * r, max(...Y) - min(...Y), 2 * r], ACHSEN]; // prettier-ignore
     } else if (is === 'plate') {
       const [n, e, f] = { front: [2, 0, 1], side: [0, 2, 1], top: [1, 0, 2] }[q.plane],
         U = [0, 1].map(k => q.outline.map(p => p[k])),
@@ -93,12 +95,11 @@ export const BAUSCHRITTE = (() => {
   }
 
   // ---------------- how one comes by such a thing ----------------
-  const GEKAUFT =
-      /stuhl|sessel|hocker|sofa|couch|lounge|liege|strandkorb|sitzsack|bistro|klapptisch|gartentisch|laterne|lampe|leuchte|lichterkette|kerze|windlicht|grill|smoker|feuerschale|feuerkorb|terrassenofen|heizstrahler|topf|töpfe|kübel|vase|amphore|schale|sonnenschirm|schirm|ampel|vogelbad|vogeltränke|figur|skulptur|statue|buddha|gnom|zwerg|regentonne|tonne|fass|bienenstock|schlauch|gießkanne|schubkarre|roller|fahrrad|rad\b|ball\b|teppich|kissen|wagen|mähroboter|solardusche|dusche|whirlpool|badezuber|planschbecken|chair|stool|armchair|lounger|sunbed|lantern|lamp|light|barbecue|bbq|planter pot|flower ?pot|pot\b|urn|parasol|umbrella|bird ?bath|statue|sculpture|barrel|beehive|watering|wheelbarrow|cart|trolley|rug|cushion|hot ?tub|bean ?bag/i, // prettier-ignore
-    BAUSATZ =
-      /trampolin|hollywood|schaukel|rutsche|spielturm|klettergerüst|gewächshaus|foliengewächshaus|hängematte|hängesessel|markise|pavillon aus metall|partyzelt|zelt|pool|carport aus metall|geräteschrank|müllbox|mülltonnenbox|swing|slide|greenhouse|hammock|hanging chair|tent|awning|gazebo kit|climbing frame/i, // prettier-ignore
-    GEBAUT =
-      /haus|hütte|laube|schuppen|stall|sauna|pergola|pavillon|überdach|dach|carport|terrasse|deck|steg|brücke|treppe|stufen|mauer|wand|zaun|tor|hochbeet|beet|kompost|sandkasten|sandkiste|pflanzkasten|holzlager|brennholz|unterstand|brunnen|teich|bachlauf|kamin|ofen|feuerstelle|insektenhotel|nistkasten|vogelhaus|baumhaus|podest|bühne|rankgitter|rankgerüst|spalier|rosenbogen|sichtschutz|picknicktisch|tipi|gazebo|shed|cabin|cottage|house|hut|bridge|stairs|steps|wall|fence|gate|raised bed|planter|compost|sandbox|sandpit|wood ?store|log ?store|arbou?r|trellis|arch|deck(ing)?|jetty|fire ?pit|oven|fountain|well\b|pond|screen/i; // prettier-ignore
+  // (German words stand inside longer ones, English ones by themselves: „tent“ is in every „Gartentisch“)
+  const wort = (de, en) => new RegExp(`${de}|(?<![a-zäöüß])(?:${en})(?:s|es)?(?![a-zäöüß])`, 'i'),
+    GEKAUFT = wort('stuhl|stühle|sessel|hocker|sofa|couch|lounge|liege|strandkorb|sitzsack|bistro|klapptisch|gartentisch|laterne|lampe|leuchte|lichterkette|kerze|windlicht|grill|smoker|feuerschale|feuerkorb|terrassenofen|heizstrahler|topf|töpfe|kübel|vase|amphore|schale|schirm|ampel|vogelbad|vogeltränke|figur|skulptur|statue|buddha|gnom|zwerg|tonne|fass|bienenstock|schlauch|gießkanne|schubkarre|roller|fahrrad|teppich|kissen|wagen|mähroboter|dusche|whirlpool|badezuber|planschbecken', 'chair|stool|armchair|lounger|sunbed|lantern|lamp|light|barbecue|bbq|pot|flower ?pot|urn|parasol|umbrella|bird ?bath|sculpture|barrel|beehive|watering can|wheelbarrow|cart|trolley|rug|cushion|hot ?tub|bean ?bag'), // prettier-ignore
+    BAUSATZ = wort('trampolin|hollywood|schaukel|rutsche|spielturm|klettergerüst|gewächshaus|hängematte|hängesessel|markise|partyzelt|zelt|pool|geräteschrank|müllbox|mülltonnenbox|schalenbrunnen|springbrunnen|zierbrunnen', 'swing|slide|greenhouse|hammock|hanging chair|tent|awning|climbing frame|fountain'), // prettier-ignore
+    GEBAUT = wort('haus|häuschen|hütte|laube|schuppen|stall|sauna|pergola|pavillon|überdach|dach|carport|terrasse|deck|steg|brücke|treppe|stufen|mauer|wand|zaun|tor\\b|hochbeet|beet|kompost|sandkasten|sandkiste|pflanzkasten|holzlager|brennholz|unterstand|brunnen|teich|bachlauf|kamin|ofen|feuerstelle|insektenhotel|nistkasten|podest|bühne|rankgitter|rankgerüst|spalier|rosenbogen|sichtschutz|picknicktisch|tipi', 'gazebo|shed|cabin|cottage|house|hut|bridge|stair|step|wall|fence|gate|raised bed|planter|compost|sandbox|sandpit|wood ?store|log ?store|arbou?r|trellis|arch|decking|jetty|fire ?pit|oven|well|pond|screen'); // prettier-ignore
   // (by its name, then by what it is made of and how large it is)
   function made(plan, K = null, S = null) {
     if (plan.made) return plan.made;
@@ -180,12 +181,15 @@ export const BAUSCHRITTE = (() => {
     if (F.H > 1.6 && (F.dach > 0.22 || K.filter(k => LANG(k) && steil(k) < 0.5 && k.b[1] > 0.78 * F.H).length > 2)) return 'offen'; // prettier-ignore
     if (TISCH.test(n) && !SITZ.test(n)) return 'tisch';
     if (SITZ.test(n)) return 'sitz';
-    if (A.some((a, i) => a === 'soil' || a === 'gravel' || (a === 'plant' && K[i].b[1] > 0.1)) && F.H < 3 && teil(['stone', 'brick', 'concrete', 'metal', 'rust']) < 0.5) return 'beet'; // prettier-ignore
+    // (more than a handful of it: a bird house has seeds in it)
+    const fuellt = K.reduce((a, k, i) => a + (A[i] === 'soil' || A[i] === 'gravel' ? (k.b[3] - k.b[0]) * (k.b[5] - k.b[2]) : 0), 0) / max(0.01, F.W * F.D); // prettier-ignore
+    if ((fuellt > 0.15 || (A.includes('plant') && K.some((k, i) => A[i] === 'plant' && k.b[1] > 0.1))) && F.H < 3 && teil(['stone', 'brick', 'concrete', 'metal', 'rust']) < 0.5) return 'beet'; // prettier-ignore
     return TISCH.test(n) ? 'tisch' : 'ding';
   }
 
   // ---------------- what each piece is there for ----------------
-  const TUER = /door|tuer|tür|gate|tor\b|leaf|flügel|fluegel|window|fenster|klappe|hatch|shutter|laden/i,
+  const STUHL = /stuhl|sessel|hocker|chair|stool|^bench|^bank/i,
+    TUER = /door|tuer|tür|gate|tor\b|leaf|flügel|fluegel|window|fenster|klappe|hatch|shutter|laden/i,
     STEIN = new Set(['stone', 'concrete', 'brick', 'clay', 'gravel']);
   function rolle(art, k, a, s, F, heiss) {
     const { B, Q, W, H, D } = F,
@@ -200,10 +204,12 @@ export const BAUSCHRITTE = (() => {
       rand = min(k.b[0] - Q[0], Q[3] - k.b[3], k.b[2] - Q[2], Q[5] - k.b[5]) < (Q === B ? 0.14 * min(W, D) : 0.1);
     if (art === 'haus' && m > 0.72 * H && ['plant', 'leaves', 'soil', 'gravel'].includes(a)) return 'gruendach';
     if (a === 'plant' || a === 'leaves') return 'pflanze';
+    // (a table with its chairs: each of them stands by itself)
+    if (art !== 'sitz' && (s.in || []).some(g => STUHL.test(g.use))) return 'dazu';
     // (jets of a fountain are drawn as glass)
     if (a === 'water' || (a === 'glass' && art === 'mauer' && !k.kern)) return 'wasser';
     // (split logs: short, thick, and where there is a fire or a place for them)
-    if (a === 'wood' && heiss && k.l[0] < 0.62 && k.l[0] < 7 * k.l[1] && k.l[2] > 0.035 && k.l[0] > 0.12) return 'holz';
+    if (a === 'wood' && heiss && k.l[0] < 0.62 && k.l[0] < 8 * k.l[1] && k.l[2] > 0.025 && k.l[0] > 0.12) return 'holz';
     if (a === 'glow') return 'licht';
     if (a === 'soil') return 'erde';
     if (a === 'gravel' && y1 > 0.15) return 'kies';
@@ -266,7 +272,7 @@ export const BAUSCHRITTE = (() => {
     return y0 < 0.04 || m < 0.33 * H ? 'unten' : m < 0.68 * H ? 'mitte' : 'oben';
   }
   // in which order, what each step is called, and why now. {…}: what is said of this kind of thing only
-  const FOLGE = ['fundament', 'unten', 'boden', 'beine', 'traeger', 'bohlen', 'pfosten', 'gestell', 'balken', 'wand', 'mitte', 'sitz', 'oben', 'rand', 'abdeckung', 'platte', 'dachstuhl', 'lehne', 'gelaender', 'dach', 'arme', 'fenster', 'ausbau', 'stoff', 'kies', 'erde', 'wasser', 'aufsatz', 'klein', 'holz', 'kissen', 'gruendach', 'pflanze', 'licht'], // prettier-ignore
+  const FOLGE = ['fundament', 'unten', 'boden', 'beine', 'traeger', 'bohlen', 'pfosten', 'gestell', 'balken', 'wand', 'mitte', 'sitz', 'oben', 'rand', 'abdeckung', 'platte', 'dachstuhl', 'lehne', 'gelaender', 'dach', 'arme', 'fenster', 'ausbau', 'stoff', 'kies', 'erde', 'wasser', 'aufsatz', 'klein', 'dazu', 'holz', 'kissen', 'gruendach', 'pflanze', 'licht'], // prettier-ignore
     WORTE = {
       fundament: ['Fundament', 'Zuerst kommt, was alles trägt. Liegt es fest und eben, steht später auch der Rest gerade.'],
       boden: ['Boden', 'Der Boden liegt vor den Wänden, denn auf ihm stehen sie, und auf ihm arbeitet es sich leichter.'],
@@ -303,6 +309,7 @@ export const BAUSCHRITTE = (() => {
       arme: ['Armlehnen', 'Die Armlehnen verbinden Lehne und Beine. Jetzt ist alles fest.'],
       platte: ['Tischplatte', 'Die Platte kommt auf das fertige Gestell. Vorher kommt man besser an die Schrauben.'],
       kissen: ['Kissen', 'Kissen zuletzt, dann bleiben sie sauber.'],
+      dazu: ['Stühle und Bänke', 'Zum Schluss die Sitze. Sie stehen für sich und sind schnell dazugestellt.'],
     },
     // (the same step of another kind of thing)
     ANDERS = {
@@ -423,7 +430,7 @@ export const BAUSCHRITTE = (() => {
     let G = folge.filter(id => je.has(id)).map(id => ({ id, L: je.get(id) }));
     const haut = L => L.reduce((a, i) => a + K[i].l[0] * K[i].l[1], 0),
       ganz = haut(S.map((_, i) => i)),
-      BLEIBT = new Set(['fundament', 'erde', 'kies', 'wasser', 'pflanze', 'licht', 'kissen', 'dach', 'holz', 'fenster', 'gruendach']);
+      BLEIBT = new Set(['fundament', 'erde', 'kies', 'wasser', 'pflanze', 'licht', 'kissen', 'dach', 'holz', 'fenster', 'gruendach', 'dazu']);
     for (let i = 0; i < G.length && G.length > 2; i++) {
       const g = G[i];
       if (BLEIBT.has(g.id) || haut(g.L) > 0.02 * ganz || g.L.length > 7) continue;
@@ -440,7 +447,10 @@ export const BAUSCHRITTE = (() => {
       G.splice(k - 1, 2, { id: haut(a.L) > haut(b.L) ? a.id : b.id, L: [...a.L, ...b.L] });
     }
     const wie = { ...(ANDERS[art] || {}), ...(art === 'haus' && je.has('geruest') ? ANDERS.hausgeruest : {}) };
-    // (what burns is no lamp)
+    // (what burns is no lamp, what lies in a sandbox is no earth)
+    if (/sand/i.test(plan.name)) wie.erde = ['Sand', 'Erst wenn der Rahmen steht, kommt der Sand hinein. Vorher würde er weglaufen.'];
+    else if (heiss && art !== 'beet' && art !== 'haus') wie.erde = ['Sandbett', 'Ein Bett aus Sand schützt den Boden darunter vor der Hitze.']; // prettier-ignore
+    if (/insekt|insect|bienenhotel/i.test(plan.name)) wie.klein = ['Füllung', 'Halme und Hölzer zuletzt, dann hält das Dach sie gleich trocken.']; // prettier-ignore
     if (je.has('licht')) wie.licht = (art !== 'haus' && (je.has('holz') || A.some((a, i) => a === 'glow' && plan.mats[S[i].mat].color2))) || FEUER.test(plan.name) ? ANDERS.mauer.licht : WORTE.licht; // prettier-ignore
     return { made: m, art, steps: G.map(g => ({ id: g.id, name: (wie[g.id] || WORTE[g.id])[0], why: (wie[g.id] || WORTE[g.id])[1], stuecke: g.L })) }; // prettier-ignore
   }
