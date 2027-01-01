@@ -139,7 +139,7 @@ Gebaut und geprüft ist alles auf `planer/startseite`. Es ist zu, bis Falko es �
 | 1 | Ins Markenregister sehen: erledigt, kein Treffer | Falko |
 | 2 | `plotanica.de` und `www.plotanica.de` unter „Custom domains“ eintragen (Schritt 4 darüber); die Bestätigungsmail von INWX anklicken. `plotanica.com` ist fertig | Falko |
 | 3 | Den Zweig `planer/startseite` hereinnehmen, Name und Adresse stehen darin schon; wie jeden Stand erst auf die Testseite, dann nach `live-offen` | Ratscher-Chat |
-| 4 | In der Auswertung das Impressum eintragen (Name, Straße, Ort, E-Mail; ohne das lässt sich nichts öffnen, und es steht dann öffentlich auf beiden Seiten) und auf der Datenschutzseite den Absatz „Wenn du dich zum Testen einträgst“ lesen, sobald der Stand dort ist | Falko |
+| 4 | Auf der Datenschutzseite den Absatz „Wenn du dich zum Testen einträgst“ lesen, sobald der Stand dort ist. Das Impressum ist schon ausgefüllt | Falko |
 | 5 | In der Auswertung, Reiter „Funktionen“: **„Nur die Landingpage öffnen“**. Erst ab da kann sich jemand eintragen | Falko |
 
 Gern dazu, wenn Falko mag: ein Satz und vielleicht ein Foto, wer das baut und warum. Nichts schafft mehr Vertrauen. Und `noindex` bleibt in beiden Seiten, bis er in Suchmaschinen gefunden werden will.
