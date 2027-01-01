@@ -4440,7 +4440,8 @@ export const GBBAU = (() => {
       linie: T0.gruppe === 'Hecken und Zäune' || (!!T0.gel && T0.pflock === 'linie'), // (echt-bauen gelaende: a wall is a line too)
       gel: (B.info && B.info.gel && B.info.gel.art) || null, // echt-bauen gelaende: 'mauer' | 'stuetz' | 'terrasse' …
       terrasse: !!B.terrasse,
-      aufenthalt: ['laube', 'sauna', 'orangerie'].includes(o.innen) || ['pulthaus', 'kubus'].includes(typ),
+      // (planer: a sauna is used for hours, not lived in; on current it is a small building like a shed – VG Bayreuth, 14 August 2024, B 2 K 22.692. With a stove the stove decides, as ever)
+      aufenthalt: (['laube', 'sauna', 'orangerie'].includes(o.innen) && !GBSAUNA.ist(o)) || ['pulthaus', 'kubus'].includes(typ), // prettier-ignore
       geschlossen: T0.kind === 'haus',
       glas: o.wand === 'glas',
       anbau: B.anbau || null, // garten-anbau (V20x): a lean-to { art, an: the wall it leans on, wand, licht, neig, flacher, tiefer }

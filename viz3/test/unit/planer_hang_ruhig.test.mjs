@@ -150,3 +150,7 @@ test('the path of a ready corner ends before the border', () => {
 test('on a large plot a fire keeps three metres from the border, or a bowl by the seat does', () => {
   assert.deepEqual(orange(garten('*eben1800', 'rosengarten')), []);
 });
+
+test('a shepherd’s hut for guests stands three metres from the border with all its length', () => {
+  assert.deepEqual(orange(garten('*halle25000', 'wassergarten')), []);
+});

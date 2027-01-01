@@ -75,7 +75,7 @@ Jede Vorlage auf steile und große Grundstücke gelegt und beurteilt wie von ein
 
 Auf dem erfundenen Grundstück „steil“ kostet eine Vorlage im Mittel 31.950 € statt 43.130 €. hang600-quer15 hat nur 370 m² Garten; Modern, Regengarten und Selbstversorger stellen ihr Hauptstück erst ab 380 bis 420 m² auf, das ist richtig so.
 
-**Nach Vorschlag 4**, auf allen 51 Grundstücken der Abnahme (859 Gärten): Vorher kamen 196 Gärten mit einem orangen Hinweis an (306 Hinweise), danach 19, mit dem Nachtrag (Werkstätten, Schäferwagen) noch 3.
+**Nach Vorschlag 4**, auf allen 51 Grundstücken der Abnahme (859 Gärten): Vorher kamen 196 Gärten mit einem orangen Hinweis an (306 Hinweise), danach 19, mit dem ersten Nachtrag (Werkstätten, Schäferwagen) 3. Als die kleinen Gärten und der große Teich dazukamen, waren es wieder 18: elfmal eine Spielwiese neben dem Teich, sonst zu kleine Abstände. Mit dem zweiten Nachtrag bleibt einer, und der stimmt: im Naturgarten von tal7600 stehen zwei lose Dinge 9,6 m vom Bach.
 
 | Hinweis | vorher | nachher | was sich geändert hat |
 |---|---|---|---|
@@ -85,8 +85,8 @@ Auf dem erfundenen Grundstück „steil“ kostet eine Vorlage im Mittel 31.950 
 | Sonnenstauden unter einer Krone | 25 | 0 | Bäume halten Abstand, sonst wachsen dort Gräser oder Schattenstauden |
 | Hochbeete in Ost-West-Richtung | 13 | 0 | gedreht, am Weg vor dem Haus als Kamm aus zwei bis drei Beeten |
 | ein Ding im anderen oder im Weg | 15 | 0 | Werkstatt und Kompost, Strauch in der Hängematte, Baum im Weg, Weg durch den Teich |
-| Ofen neben einem Gebäude oder unter einer Krone | 9 | 2 | `ecke` (Sauna 2 m neben dem Haus, das Grundstück ist zu klein) und `mulde` (4,1 m neben dem Stall, daneben zu steil). Ein Elektro-Ofen würde beide lösen, den kennt `gbau/` noch nicht |
-| Baurecht: Schäferwagen, Sauna im Außenbereich | 11 | 1 | einmal die Sauna im Außenbereich, das stimmt und bleibt. Der Satz zum Schäferwagen ist kein Einwand gegen den Plan, er steht im Planer grau unter „gut zu wissen“ (`viz3/planer/naht_klima.py` nimmt `wagen-recht` in `RAT` auf). Im Ratscher-Planer bleibt alles, wie es war |
+| Ofen neben einem Gebäude oder unter einer Krone | 9 | 0 | Wo ein Holzofen zu nah an einem Haus stünde oder in diesem Land eine Genehmigung bräuchte, heizt die vorgeschlagene Sauna mit Strom (`gbau/gb_sauna.js`, `entwurf_dinge.js` `elektrisch`, `entw_motor.js` `ofen`) |
+| Baurecht: Schäferwagen, Sauna | 11 | 0 | Mit Elektro-Ofen zählt eine Sauna wie ein Schuppen: Sie ist kein Aufenthaltsraum ([VG Bayreuth, 14.8.2024, B 2 K 22.692](https://www.gesetze-bayern.de/Content/Document/Y-300-Z-BECKRS-B-2024-N-39703)), und der Hinweis am Ofen schickt trotzdem zum Bauamt. Der Satz zum Schäferwagen ist kein Einwand gegen den Plan, er steht im Planer grau unter „gut zu wissen“ (`viz3/planer/naht_klima.py` nimmt `wagen-recht` in `RAT` auf). Im Ratscher-Planer bleibt alles, wie es war |
 | übrige (Quellstein ohne Bachlauf, Veranda nach Norden, Krone über dem Schuppen, Kino gegen die Abendsonne) | 13 | 0 | |
 
 **Nach Vorschlag 5**, auf allen 51 Grundstücken der Abnahme (859 Gärten, 366 davon ab 1.300 m²). Falkos eigenes Grundstück bekommt genau die Gärten wie vorher: Alles Neue fragt, ob das Grundstück aus dem Planer kommt (`L.site.formen || L.site.ring`).
@@ -106,7 +106,7 @@ Auf dem erfundenen Grundstück „steil“ kostet eine Vorlage im Mittel 31.950 
 Was sich geändert hat:
 
 - **Was das Thema ausmacht, sieht man von der Terrasse** (`entwurf_plan.js` `gesehen`): Das Hauptstück sucht zuerst einen Platz vor ihr, mit freiem Blick und höchstens 25 m weit weg. Weiter draußen ist eine Tafel nur noch ein Punkt in der Wiese. Findet es keinen, gilt die alte Suche.
-- **Ein Garten, der vom Wasser handelt, hat einen Teich und keine Pfütze** (`entwurf_plan.js` `weiher`): Er kommt vor der Wiese an die Reihe, liegt vor der Terrasse, und sein Deck steht an dem Ufer, von dem man abends auf das Wasser sieht. Zehn Meter zum Bach, zwei zur Grenze, keine Krone darüber. In der Note zählt er zur offenen Mitte, denn über Wasser sieht man hinweg wie über Rasen.
+- **Ein Garten, der vom Wasser handelt, hat einen Teich und keine Pfütze** (`entwurf_plan.js` `weiher`): Er kommt vor der Wiese an die Reihe, liegt vor der Terrasse, und sein Deck steht an dem Ufer, von dem man abends auf das Wasser sieht. Zehn Meter zum Bach, zwei zur Grenze, keine Krone darüber. In der Note zählt er zur offenen Mitte, denn über Wasser sieht man hinweg wie über Rasen. Eine Spielwiese gibt es neben ihm nicht: Wer kleine Kinder angibt, bekommt keinen Teich.
 - **Ein großer Garten ist auch ein Raum** (`entwurf_pflanzung.js` `rahmenhecke`): An den fernen Grenzen wächst eine Hecke in Stücken von höchstens 26 m, dazwischen Fenster von fünf Metern. Wer das Feld sehen will, bekommt nur geschlossene Ecken. Vor jeder Ecke stehen ein oder zwei Bäume.
 - **Wäldchen und Obst** (`entwurf_ausbau.js`): Im Wäldchen stehen die Bäume gut vier Meter auseinander mit Laub darunter, Obstbäume in Reihen. Eine Weide gibt es nur, wo jemand Tiere will oder die Vorlage davon lebt.
 
@@ -122,7 +122,7 @@ Was sich geändert hat:
 | H6 | Der Wassergarten hat weniger Wasser als andere Vorlagen: auf hang800 800 Liter, auf land3000 liegt sein Teich mit Steg neben dem Haus, der große Teich hinter dem Wäldchen | `entwurf_vorlagen.js` `wassergarten`, `entwurf_ausbau.js` | Bei ihm kommt der Teich zuerst, er ist der größte im Regal und liegt vor der Terrasse |
 | H7 | Zwei parallele Wege den Hang hinunter (mediterran, bauerngarten), 29 Wege enden im Gras | `entwurf_plan.js` Wegenetz | Ein Weg in Kehren, der alle Plätze der Reihe nach erreicht |
 
-**Stand 1.1.2027:** H1 und H2 sind erledigt (Vorschlag 1 und 2). H3 zum größten Teil: Gegraben wird unter alten Kronen nur noch, wo sonst gar kein Platz wäre. H5 zur Hälfte: Mauern passen zur Vorlage, Geländer stehen nur, wo die Bauordnung sie verlangt, bei 45 % bleiben es trotzdem viele. Vorschlag 5 erledigt H4, H8 und H9, H6 auf ebenem Grund. Offen sind H7, H10, H12, H15 und das Wasser am Hang (H6, H11).
+**Stand 1.1.2027:** H1, H2 und H14 sind erledigt (Vorschlag 1 und 2, Nachträge). H3 zum größten Teil: Gegraben wird unter alten Kronen nur noch, wo sonst gar kein Platz wäre. H5 zur Hälfte: Mauern passen zur Vorlage, Geländer stehen nur, wo die Bauordnung sie verlangt, bei 45 % bleiben es trotzdem viele. Vorschlag 5 erledigt H4, H8 und H9, H6 auf ebenem Grund. Offen sind H7, H10, H12, H15 und das Wasser am Hang (H6, H11).
 
 **Urteil je Vorlage** (Bilder von schräg oben, aus der Terrassentür und am Hauptstück; Hang: „steil“, hang800-ab25, hang3000-quer20; große Fläche: land3000, hang3000-quer20)
 

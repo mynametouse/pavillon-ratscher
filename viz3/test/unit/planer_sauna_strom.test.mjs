@@ -11,6 +11,7 @@ import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GBAUFBAU } from '../../src/gbau/gb_aufbau.js';
 import { GBWERK } from '../../src/gbau/gb_werk.js';
 import { VSKERN } from '../../src/vs/vs_kern.js';
+import { RECHT } from '../../src/grund/klima/recht.js';
 const TYPEN = ['sauna', 'sauna-veranda'],
   STROM = { ofen: 'strom' },
   groessen = T => [
@@ -93,11 +94,26 @@ test('the adviser: no sparks beside a house, no chimney sweep, and who connects 
   assert.ok(!S.some(w => /^(feuer|funken)/.test(w.k)), S.map(w => w.k).join());
   assert.match(ofen(H).text, /schornsteinfeger/i);
   assert.match(ofen(S).text, /Elektrofachkraft/);
+  assert.match(ofen(S).grund, /VG Bayreuth.*Bauamt/); // (one court, so the office has the last word)
   // (more than 12 kW: the company that runs the grid has to agree; TAB 2023, table 1)
   assert.ok(!/Netzbetreiber/.test(ofen(S).grund));
   assert.match(ofen(pruef({ w: 3.4, d: 3, ...STROM })).grund, /12 kW.*Netzbetreiber/);
   assert.ok(!S.some(w => /schornsteinfeger|Ofenrohr|Funken/i.test(w.text + (w.grund || ''))));
   assert.ok(GBREGELN.RAT.has('ofen'), 'good to know, nothing against the plan');
+});
+
+test('on current it is no room to live in: free of a permit where a shed of its size is (VG Bayreuth, 14 August 2024, B 2 K 22.692)', () => {
+  for (const typ of TYPEN)
+    for (const land of ['BB', 'NW', 'BW', 'BY', 'TH']) {
+      const frei = o => {
+        const f = GBBAU.build(typ, o).facts;
+        return RECHT.frei(land, 'schuppen', { name: f.name, raum: f.raum, flaeche: f.grund, feuer: !!f.feuer, aufenthalt: !!f.aufenthalt }).gruende.map(g => g.text); // prettier-ignore
+      };
+      assert.deepEqual(frei({ ...STROM, w: 3, d: 2.4 }), [], `${typ} ${land}`);
+      if (/BB|NW/.test(land)) assert.ok(frei({ w: 3, d: 2.4 }).length, `${typ} ${land}: with a stove it is asked for`);
+    }
+  // (the person's own garden and every other with a wood stove: as before)
+  assert.ok(GBBAU.build('sauna', {}).facts.aufenthalt && GBBAU.build('laube', {}).facts.aufenthalt);
 });
 
 test('how it is built: every part once, the heater before the electrician, nothing about a flue', () => {

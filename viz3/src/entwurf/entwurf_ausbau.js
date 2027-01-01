@@ -402,7 +402,8 @@ export const ENTAUSBAU = (() => {
       gast(z) {
         const wert = p => 0.4 * ruhig(p.m) + 0.3 * clamp(mittel(L.morgen, p) / 3.5, 0, 1) + 0.3 * hinten(z, p.m),
           f =
-            ecke(z, 'schaeferwagen', { r: [6.7, 8.5], name: 'Schäferwagen', wert, rand: 1.2 }) ||
+            // (the wagon reaches to 1.8 m from the edge of its place, and it has to stay three from the border)
+            ecke(z, 'schaeferwagen', { r: [6.7, 8.5], name: 'Schäferwagen', wert: p => (feld(L.dG, ...p.m) > Math.max(6.7, p.r) + 1.3 + 0.5 * R.q ? wert(p) : 0), rand: 1.2 }) || // prettier-ignore
             bank(z, wert, 'Platz für ein Zelt', 2.4);
         if (f) z.ziele.push(f.m);
       },
