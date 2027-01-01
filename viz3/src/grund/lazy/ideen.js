@@ -330,6 +330,7 @@ async function raum({ bild, px, b, h, punkte, schere: maske, grob }) {
     R = q ? q.R : maske && Uint8Array.from({ length: L.W * L.H }, (_, i) => (maske.m[((((i / L.W) | 0) + 0.5) * (maske.h / L.H) | 0) * maske.b + (((i % L.W) + 0.5) * (maske.b / L.W) | 0)] >= 128 ? 1 : 0)); // prettier-ignore
   if (!R) return { b: L.W, h: L.H, m: null };
   RAUM.X = { L, B, R, px: P, b, h };
+  const hoch = B ? spitze(L, B, R) : 0;
   // the closer look (on a device that took long for the first one it stays at that)
   const k = RAUMNAH.kasten(L, R, b, h);
   if (q && k.nah && !grob && RAUM.dauer < 9000) {
@@ -348,10 +349,17 @@ async function raum({ bild, px, b, h, punkte, schere: maske, grob }) {
     const Y = RAUMNAH.nah({ ...RAUM.X }, k, { px: stueck, d: await tiefe(P, b, h, Q), N: TIEF, schere: M, punkte });
     if (Y) {
       RAUM.X = Y;
-      return { ...ganz(weich(Y.R, Y.L.W, Y.L.H), Y.L, Q), ms: Math.round(performance.now() - t0) };
+      return { ...ganz(weich(Y.R, Y.L.W, Y.L.H), Y.L, Q), hoch, ms: Math.round(performance.now() - t0) };
     }
   }
-  return { b: L.W, h: L.H, m: weich(R, L.W, L.H), ms: Math.round(performance.now() - t0) };
+  return { b: L.W, h: L.H, m: weich(R, L.W, L.H), hoch, ms: Math.round(performance.now() - t0) };
+}
+// how far its top is above the ground, in heights of the camera (whoever takes the picture holds it at about 1.5 m: so one knows a bowl of fire from a chimney)
+function spitze({ W, Z }, { e }, R) {
+  const V = [];
+  for (let i = 0; i < R.length; i++) if (R[i]) V.push(1 - (e[0] * (i % W) + e[1] * ((i / W) | 0) + e[2]) / Z[i]);
+  V.sort((p, q) => p - q);
+  return V.length ? V[(V.length * 0.97) | 0] - Math.min(0.3, Math.max(0, V[(V.length * 0.03) | 0])) : 0;
 }
 // the outline of a piece as one of the whole picture, as fine as the piece
 function ganz(m, { W, H }, [x0, y0, x1, y1]) {
