@@ -55,7 +55,8 @@
   {"is": "box", "at": [0, 0.021, 0], "size": [0.05, 0.04, 0.56], "mat": "pfosten", "if": "stand=post"},
   {"is": "bar", "from": [0.215, 0.035, 0], "to": [0.018, 0.3, 0], "thick": [0.034, 0.034], "mat": "pfosten", "repeat": {"n": 4, "around": [0, 0, 0]}, "if": "stand=post"},
   {"is": "bar", "from": [0.15, 1.208, 0], "to": [0.02, 1.05, 0], "thick": [0.028, 0.028], "mat": "pfosten", "repeat": {"n": 4, "around": [0, 0, 0]}, "if": ["stand=post", "form=feeder"]},
-  {"is": "group", "use": "haus", "at": [0, 0.012, 0], "if": "stand=none"},
+  {"is": "group", "use": "haus", "at": [0, 0.012, 0], "if": ["stand=none", "form=feeder"]},
+  {"is": "group", "use": "haus", "at": [0, 0.1, 0], "if": ["stand=none", "form=nestbox"]},
   {"is": "group", "use": "haus", "at": [0, 1.22, 0], "if": "stand=post"}
  ]
 }
