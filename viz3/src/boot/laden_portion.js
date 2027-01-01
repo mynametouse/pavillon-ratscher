@@ -6,13 +6,14 @@
 //   abwarten(gl)            waits until everything asked for so far is drawn, without holding up the page → ms
 //   bild(scene, gl, male)   draws the first picture a few things at a time and waits after each helping: every net, picture and program is there before the whole is drawn. male(): draws the scene
 //   S                       { n helpings, ms, laengste } for the tests
+// (gbau/gb_3d.js steige waits with abwarten too, V69b: a whole garden goes up as fast as it is drawn.)
 // (render/render.js prepareGPU calls it; no speed test there: a phone gets the lightest level unless somebody chose another one)
 import { LADETAKT } from './laden_takt.js';
 export const PORTION = (() => {
   const S = { n: 0, ms: 0, laengste: 0, fehler: '' },
     VIEL = 24; // things at a time
   async function abwarten(gl, max = 9000) {
-    if (!gl.fenceSync || gl.isContextLost()) return 0;
+    if (!gl || !gl.fenceSync || gl.isContextLost()) return 0;
     const t0 = performance.now(),
       f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     if (!f) return 0;

@@ -63,7 +63,9 @@ export const ENTWURF = (() => {
       V = o.variante ? [o.variante] : VARIANTEN,
       // (a large plot has room for everything in its first drawing already, and each takes ten times as long)
       weit = L.typ.garten > 2500,
-      n = Math.max(1, Math.min(V.length, o.versuche || 6, weit ? 3 : 8));
+      n = Math.max(1, Math.min(V.length, o.versuche || 6, weit ? 3 : 8)),
+      // (what the hedge along the border needs: on the plots of the general planner and of the skill. Falko's own garden keeps the drawings it has, its borders are fields and a brook)
+      saum = o.hecken === false || !(L.site.formen || L.site.ring) ? 0 : ENTPFLANZ.randhecke(L, K, W, o).innen;
     if (W.neu) L = ENTLAGE.ohneWege(L);
     // the corners the template brings, as many as the garden has room for – or those somebody has chosen
     const eigen = o.ecken || ENTECKEN.vonVorlage(K, L, W);
@@ -86,7 +88,7 @@ export const ENTWURF = (() => {
     const probiere = function* (v, i) {
       let D;
       try {
-        D = yield* ruhig(ENTPLAN.schritte(L, K, W, v), i);
+        D = yield* ruhig(ENTPLAN.schritte(L, K, W, { ...v, hecke: saum }), i);
         if (!D) return;
         D.guete = ENTGUETE.miss(D);
       } catch (e) {

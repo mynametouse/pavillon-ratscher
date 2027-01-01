@@ -29,7 +29,7 @@ await LUFTBODEN.hole(); LUFTBODEN.farbe(x, y); // Foto als Boden rund ums Grunds
 | `luftbild.js` | `LUFTBILD.LAND`: ein Eintrag je Land (WMS, Ebene, Infrarot, Vermerk, Lizenz); Grundkarte; `bild()`, `reihum()` (an der Landesgrenze ein Land nach dem anderen) |
 | `auskunft.js` | Ein Dienst antwortet ohne Bild: Er wird einmal gefragt, was er hat (GetCapabilities), danach so, wie er will (Ebene, Koordinatensystem, Format) |
 | `aufnahme.js` | Tag der Aufnahme, eine Frage je 500 m (GetFeatureInfo). BY, BB, MV, RP, SN, TH nennen ihn, jedes in eigenen Worten |
-| `laender.js`, `laender_form.js` | `LAND.bei(lon, lat, km)`: welches Land, an der Grenze beide. Umrisse auf etwa 150 m vereinfacht (VG250, © BKG, dl-de/by-2-0; der Vermerk steht am Kartenrand, solange kein Foto zu sehen ist), geschrieben von `viz3/extra/planer-karte/laender.mjs`; `… lan.json pruefe` fragt im ganzen Land nach und nennt jede Stelle mit falscher Antwort |
+| `laender.js`, `laender_form.js` | `LAND.bei(lon, lat, km)`: welches Land, an der Grenze beide. `LAND.rund(lon, lat, km)`: wessen Boden so nah liegt (die Umrisse haben keine Löcher, für `bei` liegt ganz Berlin auch in Brandenburg). Umrisse auf etwa 150 m vereinfacht (VG250, © BKG, dl-de/by-2-0; der Vermerk steht am Kartenrand, solange kein Foto zu sehen ist), geschrieben von `viz3/extra/planer-karte/laender.mjs`; `… lan.json pruefe` fragt im ganzen Land nach und nennt jede Stelle mit falscher Antwort |
 | `suche.js`, `namen.js` | `SUCHE`: Koordinaten in vielen Schreibweisen, sonst Nominatim (`SUCHE.dienst = ''` schaltet ihn ab). `NAMEN`: Straßennamen und Hausnummern über dem Foto, aus den Vektorkacheln von basemap.de |
 | `flurstuecke.js` | `FLUR.LAND`: ein Eintrag je Land (WFS); liest GML und GeoJSON; `sammler` fragt Kästen von 240 m, jeden einmal |
 | `adresse.js`, `vorwahl.js` | Vorauswahl nach einer Adresse, siehe unten. `ADRESSE`: amtliche Hauspunkte (Schicht `Adresse` der Vektorkacheln von basemap.de) und Adresstexte des Katasters. `VORWAHL`: rein; welche Flurstücke gehören dazu, und ein Satz, woher das kommt |
@@ -322,6 +322,8 @@ Die echten Dächer (LoD2, 2 bis 5 MB) dürfen nicht gespeichert werden und komme
 
 Nachgemessen mit dem echten Dienst (Weimar, 28.12.2026, 3,8 MB in fünf Dateien): Schritt 3 stand nach 2,3 s, die Dateien waren 8,2 s nach dem Klick da. Im Garten kamen alle fünf aus dem Browser, in 0,00 bis 0,02 s statt 2,9 bis 3,6 s. Prüfung: `planer_karte_dachform`.
 
+Seit 1.1.2027 kommen mit ihnen das Luftbild des Umlands und die gemessenen Höhen, 1 MB. Deren Dienste lassen den Browser nichts behalten, darum liegen sie in einem eigenen Lager (`daten/dienstlager.js`), auch für das nächste Öffnen: `docs/planer/tempo.md`, „Vom Klick bis zum ersten Bild“.
+
 ## Steckbrief: alles Bekannte auf einem Blatt
 
 Was Ämter, Karten und Gesetze über das Grundstück sagen, steht im Planer an vielen Stellen. `karte/steckbrief.js` `STECKBRIEF` sammelt es zu Zeilen, ohne Seite und ohne eigene Anfragen; der gedruckte Gartenplan setzt sie (`welt/papier_ort.js`, Blatt „Das Grundstück“).
@@ -400,6 +402,25 @@ Diese amtlichen Dienste lehnen Rechner in Rechenzentren ab oder wollen keine Mas
 | Bebauungspläne HH, HB, ST | `geodienste.hamburg.de/HH_WFS_Bebauungsplaene`, `api.hamburg.de/datasets/v1/bebauungsplaene`; `geodienste.bremen.de/wms_bebauungsplaene_hb` (und wohl `wfs_…`); `geodatenportal.sachsen-anhalt.de/ows_INSPIRE_MID_PLU` | HH dl-de/by-2-0, HB CC BY 4.0, ST steht in der Antwort |
 
 SN (RAPIS) und BY zeigen Bebauungspläne nur als Karte, BY nur zum eigenen Gebrauch. TH, SL und NI haben nichts für das ganze Land, HE will keine Maschinen. Im Planer sind BE, BB, HH, MV und NW: [Bebauungsplan](#bebauungsplan-gilt-einer-und-wo-steht-er).
+
+## Wo zwei Länder aneinanderstoßen
+
+Bis 1.1.2027 fragte die Karte für jede Kachel in Berlin und Bremen zwei Länder, und beide als PNG: Beide Städte liegen im Umriss des Landes ringsum. Ein Blick auf den Lustgarten wog 10,2 MB. Seitdem:
+
+- **Eine Kachel fragt nur die Länder, deren Boden hineinreichen kann** (`LAND.rund`, 300 m Spiel, weil die Umrisse bis 220 m neben der Grenze liegen). Das ist fast immer eines, als JPEG.
+- **An der Grenze liegt der Nachbar unten, als JPEG, das eigene Land oben, als PNG:** Nur das obere muss etwas durchscheinen lassen, und ein PNG wiegt das Achtfache. Endet in der Kachel auch Deutschland, bleibt das untere ein PNG, sonst wäre das Ausland weiß.
+- **Brandenburgs Foto zeigt ganz Berlin mit** (`mit: 'BE'`): Seine eigenen Kacheln brauchen kein zweites, und antwortet Berlins Dienst nicht, springt es ein (`sonst`).
+- **Kommt das obere nicht,** bleibt auch das untere weg (`weiss`), und die Karte ist zu sehen. Ein JPEG ist dort weiß, wo sein Land aufhört.
+- **Zwischen den Fotos von BW und RP bleibt ein Punkt leer,** eine helle Linie im Rhein. Das obere reicht darum unter sich selbst anderthalb Punkte weiter.
+- **Die Zeile am Rand nennt die Länder, deren Fotos zu sehen sind,** nicht mehr die nächsten um die Mitte.
+
+| Erster Blick, 1280 × 800, echte Dienste | vorher | jetzt |
+|---|---|---|
+| Lustgarten, Zoom 18 | 18 Bilder, 10,2 MB, 7,6 s | 9 Bilder, 0,5 MB, 3,6 s |
+| Museum am See in Berlin, Zoom 18 | 18 Bilder, 7,7 MB, 9,2 s | 9 Bilder, 0,3 MB, 4,3 s |
+| Glienicker Brücke, Zoom 17 | 12 Bilder, 3,9 MB, 3,1 s | 8 Bilder, 1,5 MB, 2,5 s |
+
+Angesehen mit den echten Diensten an zehn Grenzen (NI und TH, BW und RP, RP und SL, BW und BY, BY und TH, BY und SN, BB und BE, BB und MV, BB und SN, SN und TH): Überall liegt ein Foto am anderen, nichts ist weiß. Geprüft in `planer_karte_grenze` (Einheiten und Browser).
 
 ## Fallen
 

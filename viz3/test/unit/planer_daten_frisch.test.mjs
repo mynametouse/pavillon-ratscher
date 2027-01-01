@@ -87,7 +87,7 @@ test('ahead of time the very same files are asked for as when the garden opens: 
   await FRISCH.hole(behalten, spaeter.netz);
   const U = Z => Z.L.map(([u]) => u).sort();
   assert.ok(U(vorher).some(u => /b3dm$/.test(u)));
-  // (the heights measured from the air come later: their services let nobody keep an answer)
+  // (no store of ours here: then the heights measured from the air come later, their services let nobody keep an answer; planer_dienstlager.test.mjs)
   assert.deepEqual(
     U(vorher),
     U(spaeter).filter(u => !/geobasis-bb/.test(u))
@@ -332,7 +332,7 @@ test('a new house with a terrace on its lower part stands there at both heights;
 });
 
 test('what the first page needs of this comes without the judges of the roofs: they weigh 29 kB', () => {
-  // (the photo's net, the heights, the neighbours: asked for when a garden opens, planer/laden.js)
+  // (the photo's net, the roofs out of the heights, the neighbours: asked for when a garden opens, planer/laden.js. The heights themselves are there: step 3 measures trees with them)
   const da = new Set(),
     lies = f => {
       if (da.has(f)) return;
@@ -343,7 +343,7 @@ test('what the first page needs of this comes without the judges of the roofs: t
   lies(fileURLToPath(new URL('../../src/grund/daten/frisch_vorab.js', import.meta.url)));
   assert.ok([...da].some(f => /haeuser\.js$/.test(f)));
   assert.deepEqual(
-    [...da].filter(f => /dach(licht|probe|hoch)|nachbardach|anbau|oberflaeche/.test(f)),
+    [...da].filter(f => /dach(licht|probe|hoch|farbe)|nachbardach|anbau/.test(f)),
     []
   );
   for (const k of ['offen', 'voraus']) assert.equal(FRISCH[k], VORAB[k]);

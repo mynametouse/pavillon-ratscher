@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { ORTSRECHT } from '../../src/grund/klima/ortsrecht.js';
 import { GPSCHEMA } from '../../src/gplan/gplan_schema.js';
 import { GPMODEL } from '../../src/gplan/gplan_model.js';
@@ -325,4 +326,15 @@ test('a sentence of the law ends once', () => {
     for (const g of ORTSRECHT.daten(roh).regeln.grenzabstand)
       assert.doesNotMatch(g.text, /\.$/, 'the adviser puts the paragraph and the full stop behind it');
   });
+});
+
+test('that wheels do not save a shepherd’s hut the permit is good to know and nothing against the plan; the other garden counts it as before', () => {
+  const planer = new URL('../../planer/', import.meta.url),
+    regeln = fs.readFileSync(new URL('../../src/gbau/gb_regeln.js', import.meta.url), 'utf8'),
+    rat = t => /const RAT = new Set\(\s*'([^']+)'/.exec(t)[1].split(' '),
+    T = JSON.parse(execFileSync('python3', ['-c', "import json, naht_klima; print(json.dumps(naht_klima.TEXT['gbau/gb_regeln.js']))"], { cwd: planer })), // prettier-ignore
+    dort = T.filter(q => q.length === 2).reduce((t, [da, neu]) => t.replace(da, () => neu), regeln);
+  assert.ok(rat(dort).includes('wagen-recht'));
+  assert.ok(!rat(regeln).includes('wagen-recht'));
+  assert.deepEqual(rat(regeln), rat(dort).filter(k => k !== 'wagen-recht')); // prettier-ignore
 });

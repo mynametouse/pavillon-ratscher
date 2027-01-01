@@ -36,7 +36,7 @@ Der Arbeitsordner (`bilder/`, `karte/`, `ui/`, `ton/`, `musik/`, `murnau.json`) 
 
 ## Ton
 
-- Stimme: „Joana“ von ElevenLabs, ein Satz je Atemzug (`ton.SAGT`), jeder Satz auf gleiche Lautheit gebracht. **Kostenloser Plan: für Tests gut. Für öffentliche Werbung braucht es einen bezahlten Monat; im Abspann steht elevenlabs.io.**
+- Stimme: „Joana“ von ElevenLabs, ein Satz je Atemzug (`ton.SAGT`), jeder Satz auf gleiche Lautheit gebracht. **Kostenloser Plan: nur ohne kommerziellen Zweck und mit „elevenlabs.io“ im Titel und im Abspann, also gut für den Test. Für öffentliche Werbung müssen die Sätze in einem bezahlten Monat neu gesprochen werden; ein später bezahlter Monat gilt nicht für alte Aufnahmen** ([ElevenLabs](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform), gelesen am 1.1.2027).
 - Musik: „Felicity“ von Scott Buckley, CC BY 4.0, Nennung im Abspann. Genau 80 Schläge, ein Takt sind 3,0 s. Geschnitten wird nur zwischen Phrasen mit demselben Bass (Liste im Kopf von `tonplan.py`).
 - Musik und Garten treten zurück, solange jemand spricht (14 und 18 dB leiser, `ton.mische`), gesamt −15 LUFS.
 - Geräusche: die des Planers (`viz3/dist/snd`), Klicks, Glocken und Rauschen aus `ton.py`.

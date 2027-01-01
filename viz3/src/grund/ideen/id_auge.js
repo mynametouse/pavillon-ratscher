@@ -11,6 +11,7 @@
 //   IDAUGE.hoer(fn): fn(0 … 1, which file) while one comes
 //   await IDAUGE.duenn(part, n)           the same part of a 3D model with about n triangles (id_modell.js)
 //   IDAUGE.da  null: not asked yet, true, false: cannot                 IDAUGE.fort(): lets go of the memory
+import { GERAET } from '../../boot/geraet.js';
 import { BASE } from '../../core/head.js';
 import { IDBILD } from './id_bild.js';
 import { IDORT } from './id_ort.js';
@@ -45,7 +46,8 @@ export const IDAUGE = (() => {
       if (!P.offen.size) P.uhr = setTimeout(ruhe, RUHE, P);
     };
     const u = p => new URL(p, new URL(BASE, document.baseURI)).href;
-    P.w.postMessage({ op: 'start', ort: u('piper/'), blick: IDORT.zu('blick/'), lager: IDORT.LAGER }); // prettier-ignore
+    // (seiten, V69b: on a phone or a tablet so much memory at most, in pages of 64 kB, build.py: the eye and the scissors take 100 MB, the depths 300)
+    P.w.postMessage({ op: 'start', ort: u('piper/'), blick: IDORT.zu('blick/'), lager: IDORT.LAGER, seiten: GERAET.leicht ? (P === S ? 3072 : 6144) : 0 }); // prettier-ignore
     return P.w;
   }
   function aus(P, e) {

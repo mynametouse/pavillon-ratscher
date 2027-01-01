@@ -166,10 +166,13 @@ test('the sentences of the small model are those of the list', () => {
     B = fs.readFileSync(new URL(L.worte.datei, ort)),
     n = B.readUInt32LE(0),
     K = JSON.parse(B.subarray(4, 4 + n).toString('utf8'));
-  assert.deepEqual([...K.id].sort(), IDWORTE.LISTE.map(c => c.id).sort());
+  // (the concepts first; behind them how our own building patterns look, m:bank, and what there is none of, m:-auto: planer_muster.test.mjs)
+  const begriffe = K.id.filter(k => !k.startsWith('m:'));
+  assert.deepEqual(K.id.slice(0, begriffe.length), begriffe);
+  assert.deepEqual([...begriffe].sort(), IDWORTE.LISTE.map(c => c.id).sort());
   assert.equal(B.length, 4 + n + K.von.length * 768);
   assert.equal(K.f.length, K.von.length);
-  assert.equal(K.mehr.length, K.id.length);
+  assert.equal(K.mehr.length, begriffe.length);
   for (const q of Object.values(L)) assert.ok(fs.statSync(new URL(q.datei, ort)).size > 0.9e6 * q.mb && /-[0-9a-f]{8}\./.test(q.datei), q.datei); // prettier-ignore
 });
 

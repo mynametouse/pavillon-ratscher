@@ -24,7 +24,7 @@ HELP = """window.HU = {
   tueren(key) { return BUILD[key].doors.map(d => { const D = DOORS[d.key]; return d.key + ':' + D.hx.toFixed(4) + ':' + D.hy.toFixed(4) + ':' + D.theta.toFixed(4) + ':' + (D.can ? 'zu' : 'an') + ':' + D.group.visible; }).join('|'); },
   col(key) { const own = new Set(BUILD[key].rots.map(r => r.o)); return COLL().filter(e => own.has(e[9]) && e[4] > -50).map(e => e.slice(0, 7).join(',')).join('|'); },
   // … and without the names of its geometries: the same shape, built anew
-  form(key) { const L = []; BUILD[key].root.traverse(o => { if (o.isMesh) L.push([].concat(o.material).map(m => m.uuid).join('+') + ':' + (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) + ':' + o.visible + ':' + o.layers.mask); }); return L.sort().join('|') + '#' + HU.tueren(key) + '#' + HU.col(key); },
+  form(key) { const L = []; BUILD[key].root.traverse(o => { if (o.isMesh) L.push([].concat(o.material).map(m => m.uuid).join('+') + ':' + (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) + ':' + o.visible + ':' + (o.layers.mask === 1 << 29 ? 1 : o.layers.mask)); }); return L.sort().join('|') + '#' + HU.tueren(key) + '#' + HU.col(key); },
   alles(key) { return HU.bild(key) + '#' + HU.tueren(key) + '#' + HU.col(key); },
   sek() { return document.querySelector('#ggeig section[data-teil="huelle"]'); },
   svg() { const s = HU.sek(); return s ? s.querySelector('svg.gg-hu-plan') : null; },

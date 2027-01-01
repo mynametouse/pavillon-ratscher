@@ -25,6 +25,7 @@ export const IDKI = (() => {
     png: null,
     datei: null,
     zeig: '',
+    M: null, // (what was cut out when the picture was made)
   };
   const U = { ...LEER, letzter: '' };
   let H = null;
@@ -37,16 +38,16 @@ export const IDKI = (() => {
     finger = () => document.body.dataset.finger === '1' || matchMedia('(pointer:coarse)').matches,
     taste = () => (/Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘ V' : T('Strg') + ' + V'),
     teilbar = () => !!(finger() && U.datei && navigator.canShare && navigator.canShare({ files: [U.datei] })),
-    // (the second round needs the photograph as well as what was built)
-    zweite = () => !!(H.S.bau === 'da' && H.S.B && H.S.I && H.S.M && H.S.art === 'bau'),
+    // (the second round needs the photograph as well as what was built, and a chat that wrote the plan: for what came out of our own pattern book it is the first)
+    zweite = () => !!(H.S.bau === 'da' && H.S.B && !H.S.B.muster && H.S.I && H.S.M && H.S.art === 'bau'),
     frage = () => (zweite() ? IDAUFTRAG.besser({ sprache: sprache() }) : IDAUFTRAG.text({ sprache: sprache(), name: H.S.gesagt ? H.S.name : '' })); // prettier-ignore
 
   // ---------------- the picture that goes along ----------------
-  // the piece and much of what is round it, faded: so nobody has to be told which one is meant, and what the tap left out – the frame of a swing, a wheel, a post – is still seen. The chat knows
-  // better than the small model here what belongs to such a thing, and it is told so (id_auftrag.js)
-  function gedaempft({ bild, umriss }) {
+  // the piece in full colour and what is round it, faded: so nobody has to be told which one is meant, and what the tap left out – the frame of a swing, a wheel, a post – is still seen. The chat
+  // knows better than the small model here what belongs to such a thing, and it is told so (id_auftrag.js)
+  function gedaempft({ bild, umriss }, n = 1024) {
     // (a small piece is made larger: a chat looks at it in squares of a fixed size, and sees more in more of them)
-    const f = Math.min(3, Math.max(1, 1024 / Math.max(bild.width, bild.height))),
+    const f = Math.min(3, Math.max(1, n / Math.max(bild.width, bild.height))),
       b = Math.round(bild.width * f),
       h = Math.round(bild.height * f),
       k = IDBILD.flaeche(b, h),
@@ -68,20 +69,45 @@ export const IDKI = (() => {
     g.putImageData(P, 0, 0);
     return k;
   }
-  // (out of the file somebody brought, where it is still at hand: the planner itself keeps a smaller one)
-  async function foto(n) {
-    const { roh, bild } = IDWERK.lauf(H.S.I),
-      q = roh && (await createImageBitmap(roh, { imageOrientation: 'from-image' }).catch(() => null)),
-      gross = q && q.width > bild.c.width && Math.abs(q.width / q.height / (bild.c.width / bild.c.height) - 1) < 0.02;
-    const k = gedaempft(H.gezeigt(n, gross ? q : undefined, 0.5));
-    if (q) q.close();
+  const nebeneinander = (L, h, spalt) => {
+    const k = IDBILD.flaeche(
+        L.reduce((b, c) => b + c.width + spalt, -spalt),
+        h
+      ),
+      g = k.getContext('2d');
+    g.fillStyle = '#eeeeec';
+    g.fillRect(0, 0, k.width, k.height);
+    let x = 0;
+    for (const c of L) (g.drawImage(c, x, (h - c.height) / 2), (x += c.width + spalt));
     return k;
+  };
+  // out of the file somebody brought, where it is still at hand: the planner itself keeps a smaller one. A tap often catches a part only (the shelves in a greenhouse), and who sees no more than
+  // that builds no more than that: where the piece with its surroundings is less than most of the photograph, the whole of it stands on the left      (weit: one picture, with so much round the piece)
+  async function foto(n, weit) {
+    const { roh, bild } = IDWERK.lauf(H.S.I),
+      { M } = H.S,
+      q = roh && (await createImageBitmap(roh, { imageOrientation: 'from-image' }).catch(() => null)),
+      gross = q && q.width > bild.c.width && Math.abs(q.width / q.height / (bild.c.width / bild.c.height) - 1) < 0.02,
+      c = gross ? q : bild.c,
+      r = 0.5 * Math.max((M.x1 - M.x0) * c.width, (M.y1 - M.y0) * c.height),
+      teil = (a, e, g) => Math.min(1, e + r / g) - Math.max(0, a - r / g),
+      fast = teil(M.x0, M.x1, c.width) * teil(M.y0, M.y1, c.height) > 0.6,
+      // (no broader than 640: a chat makes a broad picture smaller before it looks)
+      l = Math.round(Math.min(1024, (640 * Math.max(c.width, c.height)) / c.width));
+    let aus = fast || weit ? gedaempft(H.gezeigt(n, c, fast ? 9 : weit)) : null;
+    if (!aus) {
+      const alles = gedaempft(H.gezeigt(l, c, 9), l),
+        nah = gedaempft(H.gezeigt(1024, c, 0.5));
+      aus = nebeneinander([alles, nah], Math.max(alles.height, nah.height), 24);
+    }
+    if (q) q.close();
+    return aus;
   }
   // the photograph on the left, what was built on the right, from the same side
   async function daneben() {
     const B = H.S.B,
       n = 900,
-      links = await foto(n),
+      links = await foto(n, B.plan.cut === 'part' ? 9 : 1),
       bau = await IDBAU.bild(B, n),
       k = IDBILD.flaeche(2 * n + 20, n),
       g = k.getContext('2d');
@@ -94,10 +120,12 @@ export const IDKI = (() => {
   }
   async function bereite() {
     const { v } = U,
-      k = zweite() ? await daneben() : await foto(1536),
+      { M } = H.S;
+    U.M = M;
+    const k = zweite() ? await daneben() : await foto(1536),
       png = await IDBILD.blob(k, 'image/png'),
       jpg = finger() ? await IDBILD.blob(k, 'image/jpeg', 0.92) : null;
-    if (U.v !== v || !U.auf) return;
+    if (U.v !== v || U.M !== M || !U.auf) return;
     Object.assign(U, { png, zeig: IDBILD.klein(k, 640).toDataURL('image/jpeg', 0.85), datei: jpg && new File([jpg], 'bild.jpg', { type: 'image/jpeg' }) }); // prettier-ignore
     H.neu();
   }
@@ -218,6 +246,8 @@ export const IDKI = (() => {
     const { S } = H,
       nach = zweite();
     if (U.v !== S.v) Object.assign(U, LEER, { v: S.v });
+    // (the depth of the picture, worked out a few seconds after the tap, often cuts better: as long as nothing was sent, the picture follows)
+    else if (U.auf && !U.weg && U.M && S.M && U.M !== S.M) bereite();
     if (!U.auf)
       return nach
         ? knopf('kiauf', { class: 'gp-id-mehr' }, T('Noch genauer? Zeig deiner KI den Nachbau.'))

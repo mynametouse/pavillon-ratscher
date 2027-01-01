@@ -44,6 +44,8 @@ Mit dem fertigen Plan vor Augen fragen:
 | Dinge stehen verstreut auf Rasen | Bauten vor den offenen Flächen gesetzt |
 | Vorgarten leer | nur die Seite an der Gartentür entworfen |
 | zwei Wege nebeneinander | der neue Weg kennt den alten nicht |
+| Loch in der Hecke neben Feuer oder Sitzplatz | der Platz liegt auf ihrer Linie: nach innen rücken, sonst Sichtschutz oder Mauer |
+| Weg endet im Rasen | er reicht nur bis an den Rand des Platzes: Trittsteine bis an das, was dort steht |
 | Rasen mit Zipfeln | die Rasenkante folgt der Grenze statt dem Raster |
 | Beet auf dem Weg | die Umrisse werden geglättet, ohne an den Kanten zu enden |
 | Terrasse ohne Tür | die Hauptrichtung ist richtig, aber die Tür liegt seitlich: Weg um die Ecke fehlt |

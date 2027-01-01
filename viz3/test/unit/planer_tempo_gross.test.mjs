@@ -55,6 +55,39 @@ test('the distance from an outline in bundles is the distance from all its piece
   }
 });
 
+test('an outline remembers the last row and that nothing was near: asked in any order it answers as if asked for the first time', () => {
+  const R = GBFORM.randVon(wiese),
+    wuerfel = (i, c) => GBFORM.rnd(i, c);
+  let [x, y] = [0, 0],
+    weit = 0;
+  for (let i = 0; i < 6000; i++) {
+    // a few steps along a row, then somewhere else; now and then back to the row before
+    if (i % 7 === 0) [x, y] = [-45 + 90 * wuerfel(i, 1), -28 + 56 * wuerfel(i, 2)];
+    else x += 2.4 * wuerfel(i, 3);
+    const v = i % 7 === 5 ? y + 0.5 : y,
+      bis = [0.6, 1.6, 4, Infinity][Math.floor(4 * wuerfel(i, 4))],
+      vorn = wuerfel(i, 5) < 0.3,
+      neu = GBFORM.randVon(wiese),
+      d = alle(wiese, x, v);
+    assert.equal(R.nah(x, v, bis), d > bis ? Infinity : d, `${x} ${v} up to ${bis}`);
+    assert.equal(R.drin(x, v, vorn), neu.drin(x, v, vorn), `${x} ${v} inside`);
+    if (!vorn) assert.equal(R.drin(x, v), GBFORM.drin(wiese, x, v));
+    if (d > bis) weit++;
+  }
+  assert.ok(weit > 1000, weit + ' places with nothing near');
+  // … and where an edge crosses the row is reckoned from the end that was asked for: on the last digit the two differ
+  let knapp = 0;
+  for (let i = 0; i < 8 * wiese.length; i++) {
+    const [a, b] = [wiese[i >> 3], wiese[((i >> 3) + 1) % wiese.length]],
+      v = a[1] + (b[1] - a[1]) * (0.07 + 0.11 * (i % 8)),
+      q = Math.min(((b[0] - a[0]) * (v - a[1])) / (b[1] - a[1]) + a[0], ((a[0] - b[0]) * (v - b[1])) / (a[1] - b[1]) + b[0]); // prettier-ignore
+    const L = [false, true].map(w => R.drin(q, v, w));
+    assert.deepEqual(L, [false, true].map(w => GBFORM.randVon(wiese).drin(q, v, w))); // prettier-ignore
+    if (L[0] !== L[1]) knapp++;
+  }
+  assert.ok(knapp > 5, knapp + ' places where it matters');
+});
+
 test('the best rectangle is the same, whether every place is weighed or only those that can win', () => {
   // free ground with holes, 60 × 90 tiles
   const M = 60,
