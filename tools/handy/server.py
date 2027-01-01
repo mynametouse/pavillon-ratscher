@@ -12,7 +12,8 @@ V63: files may be kept for ten minutes, as GitHub says; and the sound is switche
 import hashlib, http.client, http.server, json, os, sys, time, functools, urllib.parse
 port, folder, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]; PLANER = (sys.argv[4:] or [''])[0].startswith('planer'); ZIEL = urllib.parse.urlsplit(sys.argv[5]) if len(sys.argv) > 5 else None
 os.makedirs(out, exist_ok=True); t0 = time.time(); LOG = open(os.path.join(out, 'melde.jsonl'), 'a'); STILL = [0]; WEG = [{'i': 0, 'fort': 1}]
-SIMULATOR = """
+# (OHNE_FLICKEN=ja: a real Safari or Chrome, tools/handy/mac.sh and android.sh, gets the page without this patch for the simulator)
+SIMULATOR = '' if os.environ.get('OHNE_FLICKEN') else """
 // (Safari in the simulator reads past the end of a compressed picture it is handed – its graphics process fell over that at the first picture of the garden, 30.12.2026: ANGLE,
 // UploadTextureContents < compressedTexSubImage2D; every texture goes through a staging buffer there and only there. From a buffer with room behind the picture it does not matter.)
 (() => {
@@ -73,6 +74,8 @@ GANG = SIMULATOR + """
 })();
 """
 BESUCH = SIMULATOR + "window.GANG_TEIL = '%s';\n" % (sys.argv[4:] or [''])[0].partition(':')[2] + open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'weg_planer.js'), encoding='utf8').read() if PLANER else ''
+# (PROBE=tools/handy/zeichnet.js: no visitor, a question to the drawing instead)
+if os.environ.get('PROBE'): BESUCH = SIMULATOR + open(os.environ['PROBE'], encoding='utf8').read()
 class H(http.server.SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass

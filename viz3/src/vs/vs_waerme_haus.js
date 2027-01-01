@@ -183,6 +183,7 @@ export const VSWHAUS = (() => {
       cwirk: 15 * V + (platte ? 25 * grund : 0),
       warm: w,
       kabine,
+      elektro: kabine && o.ofen === 'strom', // planer: no wood for it
       glashaus: glasw,
       schon: schon && !kabine && !glasw,
       annahme: ['Luftwechsel ' + (gedaemmt ? '0,5' : glasw ? '1,5' : schon ? '0,8' : '1,2') + ' je Stunde'],

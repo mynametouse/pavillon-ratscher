@@ -355,7 +355,7 @@ export const ENTVORN = (() => {
         };
       function stammplatz(wo = [M.t0 + weit * 0.55, Math.min(d / 2 + 0.2, d - 2)]) {
         let best = null;
-        for (const rand of [2, 1.5]) {
+        for (const rand of [2.05, 2, 1.55]) {
           // (a garden just four metres deep has one line for it, right in the middle)
           for (let y = d / 2 > rand - 0.004 ? Math.max(d / 2, d - rand - 0.002) : d - rand - 0.002; y > 1.62; y -= 0.05)
             for (let t = 0.5; t < breitG - 1.2; t += 0.1) {

@@ -38,7 +38,8 @@ test('the visitor starts inside the garden, off every wall and trunk, and looks 
       drin = P => {
         let c = false;
         for (let i = 0, j = P.length - 1; i < P.length; j = i++)
-          if (P[i][1] > y !== P[j][1] > y && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c;
+          if (P[i][1] > y !== P[j][1] > y && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0])
+            c = !c;
         return c;
       };
     assert.ok(drin(p.grenze), n + ': inside the border');
@@ -59,15 +60,34 @@ test('a fence of the packet becomes a fence of the site: wire or wood, the same 
   assert.deepEqual([S.zaeune.length, S.zaeune[0].kind, S.zaeune[0].pts], [1, 'wood', z.linie]);
   assert.equal(ortVon(B('eben')).zaeune[0].kind, 'mesh');
 });
-test('the houses come with a name the adviser can use in a sentence, the neighbours\' as such, those far away not at all', () => {
+test("the houses come with a name the adviser can use in a sentence, the neighbours' as such, those far away not at all", () => {
   const p = B('eben'),
     S = ortVon(p),
     [a, b] = S.haeuser;
-  assert.deepEqual([a.key, a.name, a.g, a.gen, a.h, a.foot], ['haus1', 'Haus', 'n', 'des Hauses', 8.4, p.bestand[0].grundriss]);
+  assert.deepEqual(
+    [a.key, a.name, a.g, a.gen, a.h, a.foot],
+    ['haus1', 'Haus', 'n', 'des Hauses', 8.4, p.bestand[0].grundriss]
+  );
   assert.deepEqual([b.name, b.g, b.gen], ['Schuppen', 'm', 'des Schuppens']);
   const n = S.haeuser.filter(h => h.nachbar);
   assert.ok(n.length >= 2 && n.length < p.umgebung.haeuser.length);
   assert.ok(n.every(h => h.name === 'Nachbarhaus' && /^nachbar\d+$/.test(h.key)));
+});
+test("a name of one's own brings its own article, one nobody can bend stands in quotes behind the building's word", () => {
+  const haus = (name, funktion) => {
+    const p = GRUND.leer({ id: 'g1', name: 'Probe', ort: { lat: 51, lon: 10, land: 'DE' }, grenze: [[0, 0], [24, 0], [24, 34], [0, 34]] }); // prettier-ignore
+    p.bestand.push({ typ: 'haus', id: 'haus1', grundriss: [[4, 4], [12, 4], [12, 12], [4, 12]], traufe: 3, first: 5, dach: 'sattel', ...(name && { name }), ...(funktion && { funktion }) }); // prettier-ignore
+    const [h] = ortVon(p).haeuser;
+    return [h.name, h.g, h.gen];
+  };
+  assert.deepEqual(haus('Halle'), ['Halle', 'f', 'der Halle']);
+  assert.deepEqual(haus('Atelier', 'garage'), ['Atelier', 'n', 'des Ateliers']);
+  assert.deepEqual(haus('Pferdestall'), ['Pferdestall', 'm', 'des Pferdestalls']);
+  assert.deepEqual(haus('Backhaus', 'schuppen'), ['Backhaus', 'n', 'des Backhauses']);
+  assert.deepEqual(haus('Omas Reich', 'garage'), ['Garage „Omas Reich“', 'f', 'der Garage „Omas Reich“']);
+  assert.deepEqual(haus('Große Halle'), ['Gebäude „Große Halle“', 'n', 'des Gebäudes „Große Halle“']);
+  assert.deepEqual(haus('Garage', 'garage'), ['Garage', 'f', 'der Garage']);
+  assert.deepEqual(haus('', 'schuppen'), ['Schuppen', 'm', 'des Schuppens']);
 });
 test('how far it is to the water, from its bank; without water very far', () => {
   const hang = ortVon(B('hang')),

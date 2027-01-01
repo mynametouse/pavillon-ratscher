@@ -391,9 +391,9 @@ export const GGFEUER = (() => {
     if (!q || !q.holz) return false;
     q.holz = 0;
     q.brennt = true;
-    q.rest = BRENN;
+    q.rest = q.strom ? 36 * BRENN : BRENN; // (planer: one that runs on current stays on until somebody switches it off, its control after six hours)
     S.feuer++;
-    licht(q, true);
+    if (!q.strom) licht(q, true);
     if (q.art === 'feuer' && q.i < 0) flammen(q, true);
     glut(q);
     KERN.emit('gginnen:feuer', { key, was: 'an' });
@@ -549,6 +549,7 @@ export const GGFEUER = (() => {
         // natur-klang: a fire that goes on, with its cracks (audio/klang.js); without it the short bursts as before
         if (
           !q.gas &&
+          !q.strom &&
           d < 14 &&
           !(window.KLANG && window.KLANG.feuer(w, q.art === 'feuer' ? 'lagerfeuer' : 'ofen')) &&
           d < 9

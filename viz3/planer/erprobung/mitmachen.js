@@ -99,17 +99,20 @@ function los() {
     for (const [i, j] of O)
       for (const e of document.elementsFromPoint(x + i * w, y + j * h)) {
         if (wurzel.contains(e)) continue;
-        if (/^(HTML|BODY|CANVAS|MAIN)$/.test(e.tagName)) break;
+        const b = e.getBoundingClientRect(), klein = b.width * b.height < innerWidth * innerHeight * 0.6;
+        // (a small canvas is a picture inside of something, a thing to be turned in a window, say: what lies under it counts)
+        if (/^(HTML|BODY|MAIN)$/.test(e.tagName) || (e.tagName === 'CANVAS' && !klein)) break;
+        if (e.tagName === 'CANVAS') continue;
         const c = getComputedStyle(e);
         if (c.pointerEvents === 'none' || c.visibility === 'hidden') continue;
         if (e.matches(beruehrt) || e.closest(beruehrt)) return false;
-        const b = e.getBoundingClientRect();
         // something with a ground of its own that does not fill the page: a bar, a card
-        if (SEITE !== 'start' && SEITE !== 'alles' && (c.backgroundColor !== 'rgba(0, 0, 0, 0)' || c.backdropFilter !== 'none') && b.width * b.height < innerWidth * innerHeight * 0.6) return false;
+        if (SEITE !== 'start' && SEITE !== 'alles' && (c.backgroundColor !== 'rgba(0, 0, 0, 0)' || c.backdropFilter !== 'none') && klein) return false;
       }
     return true;
   }
   let platz = null,
+    daheim = 0,
     vonSelbst = false; // (the card came by itself: it goes by itself as soon as it lies on something)
   function setze() {
     if (document.hidden || knopf.hidden || BAND) return;
@@ -124,7 +127,10 @@ function los() {
     const b = knopf.getBoundingClientRect(),
       w = b.width || 150, h = b.height || 44, r = innerWidth - w - 12, u = innerHeight - h - 12, m = Math.round((innerHeight - h) / 2),
       O = SEITE === 'neu' && !HANDY ? [[r, u - 26], [r, m], [r, 190]] : [[r, u], [r, u - 64], [12, u], [r, m], [12, m], [r, 72], [Math.round((innerWidth - w) / 2), u], [r, u - 130]];
-    // (it stays where it is as long as it can)
+    // (it stays where it is as long as it can, and goes home to its first corner once that has been free for a while: whoever opens the card there covers nothing with it)
+    const fort = platz && karte.hidden && (platz[0] !== O[0][0] || platz[1] !== O[0][1]);
+    daheim = fort && !knopf.matches(':hover') && frei(O[0][0], O[0][1], w, h) ? daheim + 1 : 0;
+    if (daheim > 2) platz = O[0];
     if (platz && frei(platz[0], platz[1], w, h)) return (knopf.style.visibility = ''), stelle(platz);
     platz = O.find(([x, y]) => frei(x, y, w, h)) || null;
     // (no corner is free – a window fills the phone, say: the button waits until there is one)
@@ -349,7 +355,8 @@ function los() {
   }
 
   // ---------------- what the pages tell by themselves ----------------
-  const ruhig = () => performance.now() - klickte > 1800 && !document.hidden && !document.pointerLockElement && !document.querySelector('dialog[open]') && !document.body.dataset.ggarm && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '');
+  // (nor over the window with a picture: whoever sits before it wants to take something out of it, 1.1.2027)
+  const ruhig = () => performance.now() - klickte > 1800 && !document.hidden && !sichtbar('#gpideen') && !document.pointerLockElement && !document.querySelector('dialog[open]') && !document.body.dataset.ggarm && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '');
   const sichtbar = s => (e => !!e && e.getClientRects().length > 0)(document.querySelector(s));
   // (the garden greets with a window of its own, some seconds after it stands, on a slow machine many: nothing of ours comes before that is closed)
   let gruss = false;
@@ -483,6 +490,8 @@ function los() {
   else if (S().klappt !== false && !HANDY && SEITE !== 'garten') setTimeout(() => ruhig() && auf(true), 900);
   setInterval(schau, 1500);
   P.schick();
+  // (things out of pictures, built after Claude's plan: the door of this website, open to whoever takes part – dienst/nachbau.js, src/grund/ideen/id_direkt.js)
+  W.PLANER_NACHBAU = () => (P.da() && !P.da().aus ? '/api/nachbau?id=' + P.da().id : '');
   W.MITMACHEN = { P, schritt, auf, zu, frei, schau, melde, schluss, get frage() { return frage; }, dazu: a => ((AUFGABEN = [...AUFGABEN, a]), zeichne()) }; // (tests)
 }
 if (P.da() && !P.da().aus) los();

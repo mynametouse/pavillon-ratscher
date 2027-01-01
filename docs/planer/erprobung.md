@@ -18,6 +18,7 @@ Wer mitmacht, behält seinen Garten: Die siebte Aufgabe bietet ein Konto an, nie
 | Was der Tester sieht: Band, Knopf, Karte, Fenster | `mitmachen.js`, `stil.js`; Begrüßung `willkommen.js`, `seiten/index.html` |
 | Postausgang im Browser: nichts geht ohne Netz verloren, keine Koordinaten in Fehlerzeilen | `post.js` |
 | Dienst und Tabellen (legt der Dienst selbst an) | `dienst/dienst.js`, `schema.js`; Claude-Zugang `zugang.js`; Impressum in die Seiten `seiten.js` |
+| „Genau nachbauen“: Dinge aus Bildern baut Claude mit Falkos Schlüssel nach, gezählt und gedeckelt (`ideen-claude.md`) | `dienst/nachbau.js` |
 | Auswertung | `auswertung.js`, Rechnung `rechnen.js` |
 | Zusammenbau der Website | `bauen.py <Ordner>` (331 MB, 2.500 Dateien), Vorschau `VORSCHAU=ja` |
 | Werkzeuge | `tools/erprobung/`: `server.mjs` (dasselbe hier am Rechner), `laufzeit.sh` (der Dienst in Cloudflares echter Laufzeit), `cloudflare.sh` (online stellen), `feedback.mjs` (Rückmeldungen für Claude), `aufgabe.md` (Text der täglichen Aufgabe), `ansturm.py` (Generalprobe), `beispiel.mjs` |
@@ -27,7 +28,7 @@ Wer mitmacht, behält seinen Garten: Die siebte Aufgabe bietet ein Konto an, nie
 
 - Zweig `erprobung/<name>`: Schnellprüfung, Einheitentests, Dienst in Cloudflares Laufzeit, die Gänge eines Testers in Chromium, Firefox und Safaris Engine.
 - Alles grün: derselbe Stand nach `live-erprobung`. Das stellt die **Vorschau** nach `…/pavillon-ratscher/gartenprobe/` (speichert nichts, die Auswertung zeigt 23 erfundene Leute) und, sobald
-  Falkos Schlüssel `CLOUDFLARE_API_TOKEN` in den GitHub-Secrets liegt, die **echte Seite** nach `https://gartenprobe.pages.dev`.
+  Falkos Schlüssel `CLOUDFLARE_API_TOKEN` in den GitHub-Secrets liegt, die **echte Seite** nach `https://gartenprobe.pages.dev`. Liegt dort auch `ANTHROPIC_API_KEY`, geht „Genau nachbauen“ auf; der Lauf sagt es als Hinweis „Nachbau“.
 - **Online seit dem 31.12.2026, 12:05.** Die Datenbank liegt nachweislich in der EU (`jurisdiction=eu`, das Online-Stellen schreibt es als Hinweis an den Lauf).
   50 Leute gleichzeitig am echten Dienst: 400 Anfragen in 4,8 Sekunden, keine ging verloren.
 - Falko öffnet dort einmal `/auswertung`: Passwort festlegen, Impressum eintragen, „Test öffnen“. Vorher kann niemand mitmachen. Name und Anschrift stehen nur in der Datenbank, nie im Repo.

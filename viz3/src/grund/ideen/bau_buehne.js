@@ -3,7 +3,9 @@
 // photograph shows it, then once all round, so that one sees its back; a finger or the mouse turns it on.
 //   BAUBUEHNE.zeige(G, mass, view)        → a canvas on which it turns (one stage for all of them: the last one shown has it)      view: { turn, tilt }, or where it stands in its
 //                                           photograph, as bau_passt.js found it ({ turn, tilt, f, s, u, v, R: the piece of the photograph that fills the stage }): then it begins exactly so
-//   BAUBUEHNE.bild(G, mass, view, n)      → a canvas with a picture of it, clear around it       G: bau_stoff.js netze(K, BAUBUEHNE.stoff), its front to −z
+//     a fourth argument, true: it is still being built (id_bau.js waechst). Then it stands still, and what comes next takes its place without anything else moving
+//   BAUBUEHNE.bild(G, mass, view, n)      → a canvas with a picture of it, clear around it       G: bau_stoff.js netze(K, BAUBUEHNE.stoff), its front to −z      view.schatten: false: without the
+//                                           shadow on the ground
 //   BAUBUEHNE.zurueck()                   back to how the photograph has it, and there it stays      BAUBUEHNE.VERH, .B: how broad the stage is to its height, and in pixels
 //   BAUBUEHNE.zu()                                  gives back what it holds of the graphics card (it does so by itself when nobody has looked for a while)
 // turn: degrees to the right of its front, tilt: above level – as the plan says them (bau_plan.js view).
@@ -72,7 +74,7 @@ export const BAUBUEHNE = (() => {
     hm.dispose();
     s.environment = E.texture;
     s.environmentIntensity = 0.85;
-    V = { R, c, s, cam, sonne, um, E, G: null, mass: [1, 1, 1], turn: 0, uhr: 0, lauf: 0 };
+    V = { R, c, s, cam, sonne, boden, um, E, G: null, mass: [1, 1, 1], turn: 0, uhr: 0, lauf: 0 };
     c.addEventListener('webglcontextlost', e => (e.preventDefault(), (V = null)));
     c.className = 'dreht';
     c.setAttribute('role', 'img');
@@ -139,19 +141,21 @@ export const BAUBUEHNE = (() => {
   }
 
   // ---------------- it turns ----------------
-  function zeige(G, mass, view) {
+  function zeige(G, mass, view, still = false) {
     if (!auf()) return null;
     const X = V,
-      nr = ++X.lauf,
       q0 = blick(view, mass),
       { turn, tilt } = q0,
+      so = [turn, tilt, ...mass].join();
+    if (still && X.mehr && X.mehr.so === so) return (X.mehr.zeige(G), X.c);
+    const nr = ++X.lauf,
       ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
     stell(G, mass, turn);
     let w = turn,
       o = tilt,
       hand = null,
       weg = 0,
-      steht = ruhig,
+      steht = ruhig || still,
       ab = NaN,
       heim = null,
       bereit = false;
@@ -199,6 +203,10 @@ export const BAUBUEHNE = (() => {
       }
       requestAnimationFrame(schritt);
     }
+    // (the programs of the graphics card are made ready beside, where the browser can do that)
+    const fertig = () => Promise.resolve(X.R.compileAsync ? X.R.compileAsync(X.s, X.cam) : null).catch(() => null);
+    // (somebody may have turned it meanwhile: there it stays)
+    X.mehr = still && { so, zeige: g => (stell(g, mass, turn), fertig().then(male)) };
     X.zurueck = () => {
       if (!noch()) return;
       steht = true;
@@ -220,16 +228,13 @@ export const BAUBUEHNE = (() => {
       male();
     };
     X.c.onpointerup = X.c.onpointercancel = () => (hand = null);
-    // (the programs of the graphics card are made ready beside, where the browser can do that)
     groesse(B, H, Math.min(2, window.devicePixelRatio || 1));
     richte(q0, q0.R || BAUPASST.rahmen(mass, q0, VERH));
-    Promise.resolve(X.R.compileAsync ? X.R.compileAsync(X.s, X.cam) : null)
-      .catch(() => null)
-      .then(() => {
-        bereit = true;
-        male();
-        if (noch()) requestAnimationFrame(schritt);
-      });
+    fertig().then(() => {
+      bereit = true;
+      male();
+      if (noch()) requestAnimationFrame(schritt);
+    });
     return X.c;
   }
 
@@ -243,10 +248,15 @@ export const BAUBUEHNE = (() => {
     stell(G, mass, q.turn);
     groesse(n, n, 1);
     richte(q, BAUPASST.rahmen(mass, q, 1));
+    V.boden.visible = !view || view.schatten !== false;
     V.R.render(V.s, V.cam);
+    V.boden.visible = true;
     k.getContext('2d').drawImage(V.c, 0, 0, n, n);
     S.bilder++;
     if (war && war !== G) stell(war, wm, wt);
+    // (many pictures and nobody looking at the stage itself: it goes as well, after a while)
+    const X = V;
+    if (!X.c.isConnected) (clearTimeout(X.uhr), (X.uhr = setTimeout(() => V === X && !X.c.isConnected && zu(), 45000)));
     return k;
   }
   return { S, B, VERH, zeige, bild, zurueck: () => V && V.zurueck && V.zurueck(), stoff, zu, offen: () => !!V };

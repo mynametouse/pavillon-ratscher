@@ -30,6 +30,7 @@ import { IDSTIL } from './id_stil.js';
 import { IDBAU } from './id_bau.js';
 import { IDDING } from './id_ding.js';
 import { IDEIGEN } from './id_eigen.js';
+import { IDDIREKT } from './id_direkt.js';
 import { IDKI } from './id_ki.js';
 import { IDMODELL } from './id_modell.js';
 import { IDORT } from './id_ort.js';
@@ -309,7 +310,11 @@ export const IDEEN = (() => {
       const kern = p => p.kern || (p.kern = IDBILD.px(IDBILD.klein(p.k, 12))),
         gleich = (p, q) => kern(p).length === kern(q).length && kern(p).reduce((s, v, i) => s + Math.abs(v - kern(q)[i]), 0) < 5 * kern(p).length; // prettier-ignore
       A.pins.push(...neu.filter(p => !A.pins.some(q => gleich(p, q))));
-      return A.laeuft ? A : durch(A);
+      if (!A.laeuft) return durch(A);
+      // (more came while the first ones are still looked at: they get their tiles and their turn now. Without that the whole queue stood still, 1.1.2027)
+      if (IDSAMMLUNG.geht(A)) IDSAMMLUNG.los(A);
+      male();
+      return A;
     }
     return durch({ name: A ? A.name : name, wort: A ? A.wort : '', url: A ? A.url : von || '', eigen: true, pins: neu }); // prettier-ignore
   }
@@ -611,6 +616,7 @@ export const IDEEN = (() => {
             )
           ),
         el('p', { class: 'leise' }, T('Bilder bleiben in diesem Browser und werden auf deinem Gerät erkannt. Sie reisen nie in geteilten Gärten mit. Nur nach einem Link von Pinterest fragt der Planer dort nach.')), // prettier-ignore
+        IDDIREKT.fuss({ el, knopf }),
         el(
           'details',
           { class: 'leise gp-id-womit' },
@@ -895,7 +901,7 @@ export const IDEEN = (() => {
           document.activeElement &&
           document.activeElement.closest &&
           document.activeElement.closest('#gpideen input[type="text"]'),
-        schreibt = feld && (feld.matches('[data-wort]') ? '[data-wort]' : '[data-dname]'),
+        schreibt = feld && ['[data-wort]', '[data-dname]', '[data-dkey]'].find(s => feld.matches(s)),
         stelle = feld && feld.selectionStart;
       const ding = U.seite === 'idee' && IDDING.S.I === U.I,
         zur = U.seite === 'liste' ? '' : `<button type="button" class="gg-btn sm" data-id="${ding ? 'ganz' : 'liste'}">${ding ? T('Ganze Idee') : vomBrett() ? T('Alle Bilder') : T('Alle Ideen')}</button>`; // prettier-ignore
@@ -961,6 +967,11 @@ export const IDEEN = (() => {
   }
   function zeige(v) {
     v = !!v;
+    if (v) {
+      // (on foot the menus are away, and the mouse may belong to the walk: a picture pasted there was large on the screen, and its window nowhere to be seen – whoever asks for it gets both back)
+      if (window.GGNUR && window.GGNUR.an) window.GGNUR.setze(false);
+      if (document.pointerLockElement) document.exitPointerLock();
+    }
     if (v === U.an) return U.an;
     U.an = v;
     if (!U.el) mache();
@@ -968,6 +979,7 @@ export const IDEEN = (() => {
     U.weg = '';
     if (!v) IDDING.zu();
     if (v) {
+      IDDIREKT.frag();
       male();
       IDEIGEN.lade().then(male);
       IDLAGER.alle().then(L => {

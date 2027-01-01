@@ -41,7 +41,7 @@ In der Lücke eines Zauns, einer Hecke, einer Mauer stehen zwei Pfosten und ein 
 - **Ein Durchgang, ein Tor:** Stehen Zaun und Hecke hintereinander, hat es der Zaun. Zwischen zwei Hecken, die links und rechts des Eingangs enden, steht ebenfalls eins.
 - **Gemessen** an 98 Flügeln in den fertigen Gärten aller erfundenen Grundstücke: keiner in einem Beet, einer Hecke, an einem Baum oder Möbel; am steilen Hang stehen 28 ein Stück über dem Weg, der dort gleich hinter dem Tor an der Grenze entlangführt.
 - **Kosten:** kein neuer Stoff, also kein neues Zeichenprogramm. Eine Linie ohne Lücke ist Zahl für Zahl dieselbe (Prüfsumme im Test).
-- **Noch nicht:** Wer zu Fuß geht, stößt nicht an den Flügel. Der 2D-Plan zeichnet ihn nicht.
+- **Wer zu Fuß geht,** stößt an den Flügel (`HAUSREIN.fluegel`). Im Plan von oben und auf dem gedruckten Plan steht das Tor als Strich mit Viertelkreis (`BAULINIETOR.plan`).
 
 ## Aufbau
 

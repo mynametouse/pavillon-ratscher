@@ -270,6 +270,7 @@ export const BAUPLAN = (() => {
       if (!q.at) return fehlt('at');
       q.color = farbe(p.color, { succulent: '7f9a82', herb: '5f8347', grass: '7d9450', shrub: '4f7040', vine: '4c7040', flower: '5f8347' }[q.kind]); // prettier-ignore
       if (p.bloom) q.bloom = farbe(p.bloom, 'd9a0b4');
+      if (p.leaf) q.leaf = grenze(abs(zahl(p.leaf)), 0.008, 1);
     } else {
       q.use = String(p.use || p.group || '');
       if (!gruppen || !(q.use in gruppen)) return fehlt(q.use || 'use');
@@ -296,6 +297,10 @@ export const BAUPLAN = (() => {
     if (p.seen === false) q.seen = false;
     return q;
   }
+  const preis = p => {
+    const [a, b] = Array.isArray(p) && p.length === 2 ? p.map(v => zahl(v)) : [0, 0];
+    return a >= 1 && b >= a && b <= 5e5 && b / a <= 12 ? [a, b] : null;
+  };
   function lies(x) {
     const o = typeof x === 'string' ? aus(x) : x;
     if (!o || typeof o !== 'object') return { fehler: 'kein JSON' };
@@ -311,6 +316,8 @@ export const BAUPLAN = (() => {
     if (!parts.length) return { fehler: 'keine Teile' };
     const view = roh.view && typeof roh.view === 'object' ? roh.view : {},
       // (so much broader, higher, deeper than its parts say: bau_passt.js has laid it over the photograph)
+      // (and what is at this height comes to that one, all of it as high as before: the seat, the eaves)
+      bend = Array.isArray(roh.bend) && roh.bend.length === 2 && roh.bend.map(v => grenze(zahl(v), 0, ENDE.weite)),
       fit = Array.isArray(roh.fit) && roh.fit.length === 3 && roh.fit.map(v => grenze(zahl(v, 1), 0.5, 2)),
       plan = {
         v: 1,
@@ -319,10 +326,15 @@ export const BAUPLAN = (() => {
         size: masse(roh.size) || null,
         view: { turn: grenze(zahl(view.turn), -180, 180), tilt: grenze(zahl(view.tilt, 10), -30, 89) },
         guess: String(roh.guess || '').slice(0, 300),
+        // (what such a thing costs, as whoever wrote the plan knows it: [from, to] in euro; id_preis.js)
+        ...(preis(roh.price) ? { price: preis(roh.price) } : {}),
+        // (what was cut out of the photograph is only a part of it: bau_passt.js must not press the whole thing into that)
+        ...(roh.cut === 'part' ? { cut: 'part' } : {}),
         mats,
         groups,
         parts,
         ...(fit && fit.some(v => abs(v - 1) > 1e-3) ? { fit } : {}),
+        ...(bend && bend[0] > 0.01 && bend[1] > 0.01 && abs(bend[0] - bend[1]) > 1e-3 ? { bend } : {}),
       };
     return { plan, hinweise: [...H] };
   }

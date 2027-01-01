@@ -12,10 +12,12 @@
 //   POST   /api/thema       { id?, titel, was, art, schwere, stand, notiz, dazu: [[id, nr] …] }     → { ok, id }
 // For Falko alone:
 //   POST   /api/passwort { neu, lang } (free as long as there is none)      POST /api/anmelden { wort, lang }     → { marke }, from then on authorization: Bearer <marke>
+//   POST   /api/tuer { neu }                                         → { ok, id }     the number with which his own garden on GitHub may ask for exact copies (nachbau.js)
 //   POST   /api/einstellung { auto: 'aus' | 'fehler' | 'klein', frei: 'nein' | 'ja' | 'aus', impressum: 'line\nline …' }      POST /api/weg { id } or { alles: true }
 // What is to be improved is Falko's word: Claude may begin with a subject only when it stands at „verbessern“ or when the setting `auto` covers it, and the service itself sees to that.
 // Kept: nothing about the caller. The address (IP) is not read, the browser's name comes only from the page itself, after consent.
 import { TAG, antwort, bytes, ganz, gleich, hex, mitTabellen, nein, sha, zufall } from '../../konto/dienst/kleines.js';
+import { wieViele } from './nachbau.js';
 import { claude } from './zugang.js';
 import { ENDE, SCHEMA } from './schema.js';
 const ARTEN = new Set(['start', 'seite', 'schritt', 'aufgabe', 'meldung', 'fehler', 'schluss', 'tempo', 'weg']);
@@ -109,7 +111,7 @@ async function nimm(req, env, jetzt) {
     return nein(400, 'unlesbar');
   }
   if (!q || !istId(q.id) || !Array.isArray(q.L) || !q.L.length || q.L.length > GRENZEN.stapel) return nein(400, 'falsche Form');
-  const von = typeof q.von === 'string' && /^[a-z0-9-]{1,20}$/.test(q.von) ? q.von : 'offen',
+  const von = typeof q.von === 'string' && /^[a-z0-9-]{1,20}$/.test(q.von) && q.von !== 'falko' ? q.von : 'offen', // (that one is given by POST tuer alone)
     L = q.L.map(e => sauber(e, jetzt)).filter(Boolean),
     db = env.DB,
     da = await db.prepare('SELECT n FROM leute WHERE id = ?1').bind(q.id).first(),
@@ -219,7 +221,7 @@ async function antworte(req, env, jetzt) {
       const { results: L } = await db.prepare("SELECT DISTINCT t.id AS nr, t.titel, t.notiz FROM thema_post p JOIN thema t ON t.id = p.thema WHERE p.id = ?1 AND t.stand = 'fertig' AND t.notiz <> '' ORDER BY t.zuletzt DESC LIMIT 5").bind(id).all();
       return antwort({ L });
     }
-    if (['GET auswertung', 'GET bild', 'POST weg', 'POST thema', 'POST einstellung', 'POST passwort', 'POST anmelden'].includes(was)) {
+    if (['GET auswertung', 'GET bild', 'POST weg', 'POST thema', 'POST tuer', 'POST einstellung', 'POST passwort', 'POST anmelden'].includes(was)) {
       const roh = req.method === 'POST' ? await req.text() : '';
       let q = {};
       if (roh)
@@ -234,9 +236,18 @@ async function antworte(req, env, jetzt) {
       if (!drin) return f;
       if (was === 'POST thema') return await thema(db, q, f.wer, jetzt);
       if (req.method === 'POST' && f.wer !== 'falko') return nein(403, 'Das darf nur Falko.');
+      if (was === 'POST tuer') {
+        const alt = await lies(db, 'tuer'),
+          id = alt && q.neu !== true ? alt : zufall(12);
+        if (alt && alt !== id) await db.prepare('DELETE FROM leute WHERE id = ?1').bind(alt).run();
+        await setze(db, 'tuer', id);
+        await db.prepare("INSERT INTO leute (id, von, seit, zuletzt, n) VALUES (?1, 'falko', ?2, ?2, 0) ON CONFLICT (id) DO NOTHING").bind(id, jetzt).run();
+        return antwort({ ok: true, id });
+      }
       if (was === 'POST einstellung') {
         const n = {};
         if (q.auto !== undefined) n.auto = ['aus', 'fehler', 'klein'].includes(q.auto) ? q.auto : null;
+        if (q.nachbau !== undefined) n.nachbau = ['an', 'aus'].includes(q.nachbau) ? q.nachbau : null;
         if (q.impressum !== undefined) {
           // (three lines at least and a mail address: name, street, town – without them nobody is asked to agree to anything)
           const Z = String(q.impressum).split('\n').map(z => z.trim()).filter(Boolean).slice(0, 12);
@@ -264,10 +275,12 @@ async function antworte(req, env, jetzt) {
         r = { post: P, weiter: P.length === GRENZEN.seite ? P[P.length - 1].z : null };
       if (!ab) {
         const alle = async sql => (await db.prepare(sql).all()).results;
-        r.leute = await alle('SELECT id, von, seit, zuletzt, n FROM leute ORDER BY seit');
+        r.leute = await alle("SELECT id, von, seit, zuletzt, n FROM leute WHERE von <> 'falko' ORDER BY seit");
         r.themen = await alle('SELECT * FROM thema ORDER BY id');
         r.zu = await alle('SELECT id, nr, thema FROM thema_post');
-        r.einstellung = Object.fromEntries((await alle("SELECT name, wert FROM einstellung WHERE name <> 'passwort'")).map(e => [e.name, e.wert]));
+        r.einstellung = Object.fromEntries((await alle("SELECT name, wert FROM einstellung WHERE name NOT IN ('passwort', 'tuer')")).map(e => [e.name, e.wert]));
+        // (how often Claude has built something after a picture: today, this month)
+        r.nachbau = { da: !!env.ANTHROPIC_API_KEY, ...(await wieViele(db, jetzt)) };
       }
       // (a mail address is for Falko, to ask somebody back; his own address is nobody's business either)
       if (f.wer !== 'falko' && r.einstellung) delete r.einstellung.impressum;

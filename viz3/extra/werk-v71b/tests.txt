@@ -1,0 +1,3 @@
+# werk-v71b: the same program as 3a18a23ee, whose whole list (viz3/extra/werk-v71) was green but for one check that expected the bench out of its picture: since this state it is built after the pattern book
+smoke
+natur_bildidee

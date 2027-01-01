@@ -4,14 +4,15 @@
     python3 viz3/test/run.py gate                       # the publishing gate: smoke gpu softgl loadlog
     python3 viz3/test/run.py --serve v16b:car,drive     # starts the test server if none answers; text after ':' is passed as argument
     python3 viz3/test/run.py --port 8952 --scale 2 v16e # other port; all time limits ×2 (slow machine)
+    python3 viz3/test/run.py --limit 600 planer_karte   # one limit for all, in seconds; whoever reaches it is ended with its browsers and gets one more go
 
 Never two browsers at once (2 cores: SwiftShader loses the WebGL context) – this runner is strictly sequential.
 Verdict: tests that use lib.Checks end with 'RESULT name: k/n ok' and an exit code. Older tests only print, so a test also fails on
 a non-zero exit code, a time-out, a line starting with 'FAIL', an uncaught page error ('PAGEERR') or a Python traceback.
 Full output of every test: out/run/<name>.log; summary: out/run/summary.json. Exit code 0 only if every test passed.
-STILLE=9 in the environment: a test that says nothing for nine minutes is stuck and is begun again, once (1.1.2027: a WebKit that never came up took a part of the test website's check 45 minutes).
+STILLE=9 in the environment: a test that says nothing for nine minutes stands still too, long before its limit, and gets its one more go (a WebKit that never came up, 1 Jan 2027).
 """
-import os, sys, re, json, signal, time, socket, subprocess
+import os, sys, re, json, time, signal, socket, subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -21,7 +22,42 @@ LIMIT = {'smoke': 600, 'gpu': 1200, 'softgl': 1200, 'loadlog': 1500, 'garten_leb
 DEFAULT_LIMIT = 3600
 STILLE = float(os.environ.get('STILLE') or 0) * 60
 FAIL_RE = re.compile(r'^\s*(FAIL\b|PAGEERR)|Traceback \(most recent call last\)')
+BRUCH_RE = re.compile(r'Traceback \(most recent call last\):\n((?:[ \t].*\n)+)(\S.*)')
+
+def gruende(text):
+    """the lines that say what failed; of a traceback the line of the test and its last one: „planer_karte.py:12 TimeoutError: …“ (on GitHub nobody sees the log itself)"""
+    L = [ln.strip() for ln in text.splitlines() if FAIL_RE.search(ln) and 'Traceback' not in ln]
+    for m in BRUCH_RE.finditer(text):
+        wo = re.findall(r'File ".*/viz3/test/([\w./]+)", line (\d+)', m.group(1)); satz = ' '.join([':'.join(wo[-1])] * bool(wo) + [m.group(2).split('._errors.')[-1]])
+        if satz not in L: L.append(satz)
+    return L or [ln.strip() for ln in text.splitlines() if FAIL_RE.search(ln)]
 RESULT_RE = re.compile(r'^RESULT (\S+): (\d+)/(\d+) ok')
+
+
+def kinder(pid):
+    """everything a process has started, and what that has started (the browsers of a test)"""
+    K = {}
+    for d in os.listdir('/proc') if os.path.isdir('/proc') else []:
+        if d.isdigit():
+            try: K.setdefault(int(open(f'/proc/{d}/stat').read().rsplit(')', 1)[1].split()[1]), []).append(int(d))
+            except OSError: pass
+    L = [pid]
+    for q in L: L += K.get(q, [])
+    return L[1:]
+
+
+def lauf(cmd, log, limit):
+    """one go of a test → (exit code, did it stand still: until the limit, or – with STILLE – without a word for that long)"""
+    with open(log, 'w') as f:
+        p = subprocess.Popen(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, text=True, env=dict(os.environ, PYTHONUNBUFFERED='1')); t = time.time()
+        while True:
+            try: return p.wait(timeout=min(limit, 20) if STILLE else limit), False
+            except subprocess.TimeoutExpired:
+                if STILLE and time.time() - t < limit and time.time() - os.path.getmtime(log) < STILLE: continue
+                for q in [p.pid] + kinder(p.pid):   # (its browsers too: left alone they go on drawing beside the next test)
+                    try: os.kill(q, signal.SIGKILL)
+                    except OSError: pass
+                return p.wait(), True
 
 
 def port_open(port):
@@ -31,11 +67,12 @@ def port_open(port):
 
 
 def main(argv):
-    port, scale, serve, names = 8951, 1.0, False, []
+    port, scale, serve, fest, names = 8951, 1.0, False, None, []
     it = iter(argv)
     for a in it:
         if a == '--port': port = int(next(it))
         elif a == '--scale': scale = float(next(it))
+        elif a == '--limit': fest = float(next(it))
         elif a == '--serve': serve = True
         elif a in ('-h', '--help'): print(__doc__); return 0
         else: names += GROUPS.get(a, [a])
@@ -57,38 +94,25 @@ def main(argv):
             script = os.path.join(HERE, name + '.py')
             if not os.path.exists(script):
                 results.append({'test': spec, 'ok': False, 'why': 'no such test', 's': 0}); print(f'FAIL {spec:18s} no such test', flush=True); continue
-            limit = LIMIT.get(name, DEFAULT_LIMIT) * scale
+            limit = fest or LIMIT.get(name, DEFAULT_LIMIT) * scale
             cmd = [sys.executable, script, str(port)] + ([extra] if extra else [])
             log = os.path.join(OUT, spec.replace(':', '_').replace(',', '-').replace('/', '-') + '.log')  # an argument may be a path
             print(f'…    {spec:18s} running (limit {round(limit / 60)} min, log {os.path.relpath(log, ROOT)})', flush=True)
-            t0 = time.time()
-            def lauf():
-                """one try → its exit code, whether its time was up, whether it had fallen silent"""
-                with open(log, 'w') as f:
-                    p = subprocess.Popen(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, text=True, env=dict(os.environ, PYTHONUNBUFFERED='1'), start_new_session=bool(STILLE)); t1 = time.time()
-                    while True:
-                        try: return p.wait(timeout=min(limit, 20) if STILLE else limit), False, False
-                        except subprocess.TimeoutExpired:
-                            still = bool(STILLE) and time.time() - os.path.getmtime(log) > STILLE
-                            if STILLE and not still and time.time() - t1 < limit: continue
-                            # (with everything it has started: its browser, its servers)
-                            if STILLE: os.killpg(p.pid, signal.SIGKILL)
-                            else: p.kill()
-                            return p.wait(), not still, still
-            rc, timed_out, stumm = lauf()
-            if stumm:
-                print(f'note {spec}: not a word for {round(STILLE / 60)} min after „{(open(log, errors="replace").read().strip().splitlines() or ["(nothing)"])[-1][:120]}“, begun again', flush=True)
-                rc, timed_out, stumm = lauf(); timed_out = timed_out or stumm
+            t0 = time.time(); rc, timed_out = lauf(cmd, log, limit); hing = ''
+            if timed_out:   # where it stood: after the last thing it wrote. With --limit or STILLE it gets one more go: on GitHub a browser now and then never answers again (1 Jan 2027: three machines stood for an hour)
+                hing = ([ln.strip() for ln in open(log, errors='replace') if ln.strip()] or ['its start'])[-1][:160]
+                print(f'HING {spec:18s} was ended after {round(time.time() - t0)} s, it stood at „{hing}“', flush=True)
+                if fest or STILLE: os.replace(log, log[:-4] + '.hing.log'); t0 = time.time(); rc, timed_out = lauf(cmd, log, limit)
             dt = round(time.time() - t0)
             text = open(log, errors='replace').read()
-            fails = [ln.strip() for ln in text.splitlines() if FAIL_RE.search(ln)]
+            fails = gruende(text)
             res = [m for m in (RESULT_RE.match(ln) for ln in text.splitlines()) if m]
             oks = sum(1 for ln in text.splitlines() if ln.startswith('OK '))
-            why = 'time-out' if timed_out else (f'exit code {rc}' if rc else '')
+            why = f'time-out after „{hing}“' if timed_out else (f'exit code {rc}' if rc else '')
             ok = not timed_out and rc == 0 and not fails
             count = f'{res[-1].group(2)}/{res[-1].group(3)} checks' if res else (f'{oks} OK lines' if oks else 'no checks reported')
             detail = '; '.join(fails[:3])[:300] or why
-            results.append({'test': spec, 'ok': ok, 's': dt, 'checks': count, 'why': detail, 'log': os.path.relpath(log, ROOT)})
+            results.append({'test': spec, 'ok': ok, 's': dt, 'checks': count, 'why': detail, 'hing': hing, 'log': os.path.relpath(log, ROOT)})
             print(f"{'PASS' if ok else 'FAIL'} {spec:18s} {dt:5d} s  {count}{'' if ok else '  – ' + detail}", flush=True)
     finally:
         if server: server.terminate()

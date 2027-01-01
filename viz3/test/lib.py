@@ -79,6 +79,13 @@ def _starte(p, welcher):
     b.new_context = lambda *a, **kw: raum(*a, **{k: v for k, v in kw.items() if k != 'is_mobile'})
     return b
 
+def zuhause(b, **kw):
+    """A window whose stores outlive the page, as in a browser at home: the borrowed ones the tests draw in forget them in Safari's engine the moment a page is left, only a browser with a
+    folder of its own keeps them there (measured on 1.1.2027)."""
+    if b.browser_type.name != 'webkit': return b.new_context(**kw)
+    import tempfile
+    return b.browser_type.launch_persistent_context(tempfile.mkdtemp(), **kw)
+
 @contextlib.contextmanager
 def browser():
     from playwright.sync_api import sync_playwright

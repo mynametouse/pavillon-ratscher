@@ -6,6 +6,7 @@
 (() => {
   const ORT = 'Münter-Haus, Murnau am Staffelsee',
     BILD = 'beispiele/bilder/ecke-haengematte-tag.webp',
+    HIN = '#ggbib [data-bib=hinein], #ggbib [data-fertig=hin]', // (a strip of its own on a phone, one of the buttons under the garden's name on a laptop)
     $ = s => document.querySelector(s),
     alle = s => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length),
     knopf = t => alle('button, a').find(e => e.innerText.trim().startsWith(t)),
@@ -66,7 +67,19 @@
     abend = () => ((CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 20.6 * 60), window.DN && DN.update(true));
   async function speicher() {
     const aus = [];
-    for (const [art, von, bis] of [['n', 256, 65536], ['n', 1600, 65536], ['n', 4800, 65536], ['s', 256, 512], ['s', 256, 1024], ['s', 256, 2048], ['s', 256, 3072], ['s', 256, 6144], ['s', 256, 8192], ['s', 256, 65536]]) { // prettier-ignore
+    for (const [art, von, bis] of [
+      ['n', 256, 65536],
+      ['n', 1600, 65536],
+      ['n', 4800, 65536],
+      ['s', 256, 512],
+      ['s', 256, 1024],
+      ['s', 256, 2048],
+      ['s', 256, 3072],
+      ['s', 256, 6144],
+      ['s', 256, 8192],
+      ['s', 256, 65536],
+    ]) {
+      // prettier-ignore
       const q = `try { new WebAssembly.Memory({ initial: ${von}, maximum: ${bis}${art === 's' ? ', shared: true' : ''} }); postMessage('ok'); } catch (e) { postMessage(e.message); }`,
         W = new Worker(URL.createObjectURL(new Blob([q], { type: 'text/javascript' })));
       aus.push(`${art} ${von}/${bis} ${await new Promise(f => ((W.onmessage = e => f(e.data)), (W.onerror = e => f('worker ' + e.message)), setTimeout(f, 4000, 'no answer')))}`); // prettier-ignore
@@ -99,14 +112,7 @@
     ['garden 4 stands', 'garten', liegt, 200, () => 0, 5],
     ['garden 5', 'garten', regal, 60, karte(4), 5],
     ['garden 5 stands', 'garten', liegt, 200, () => 0, 5],
-    [
-      'walks in',
-      'garten',
-      () => alle('#ggbib [data-bib=hinein]').length,
-      20,
-      () => tipp('#ggbib [data-bib=hinein]'),
-      14,
-    ],
+    ['walks in', 'garten', () => alle(HIN).length, 20, () => tipp(HIN), 14],
     ['on foot', 'garten', () => 1, 1, () => { const e = document.elementFromPoint(190, 300) || document.body; zeiger(e, 'pointerdown', 190, 300); zeiger(e, 'pointerup', 190, 300); }, 6], // prettier-ignore
     ['enjoys it', 'garten', () => 1, 1, () => $('#ggtop [data-bereich=geniessen]')?.click(), 9],
     ['in the evening', 'garten', () => 1, 1, abend, 14],
@@ -171,14 +177,7 @@
     ],
     ['a garden for it', 'garten', () => (GG.bibliothek.zeige('ideen'), regal()), 240, karte(0), 5],
     ['it stands', 'garten', liegt, 200, () => 0, 8],
-    [
-      'walks in',
-      'garten',
-      () => alle('#ggbib [data-bib=hinein]').length,
-      20,
-      () => tipp('#ggbib [data-bib=hinein]'),
-      14,
-    ],
+    ['walks in', 'garten', () => alle(HIN).length, 20, () => tipp(HIN), 14],
     ['in the evening', 'garten', () => 1, 1, abend, 14],
   ];
   // one of the fifty: what is the same as above is taken from there by its name
@@ -241,7 +240,10 @@
             : ALLES;
   W.push(['the end', W[W.length - 1][1], () => 1, 1, () => 0, 1e9]);
   // (the invitation of the test website is the page of its root)
-  const seite = location.pathname === '/' ? 'einladung' : (location.pathname.split('/').pop() || 'index.html').replace('.html', ''),
+  const seite =
+      location.pathname === '/'
+        ? 'einladung'
+        : (location.pathname.split('/').pop() || 'index.html').replace('.html', ''),
     post = (w, d) => fetch(w, { method: 'POST', body: JSON.stringify(d), keepalive: true }).catch(() => {});
   let G = { i: 0, fort: 1 };
   try {

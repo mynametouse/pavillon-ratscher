@@ -27,6 +27,7 @@ async function einer(ort) {
     ),
     { ENTWURF, ENTVORLAGEN, ENTWMOTOR } = await hilfe.motor(),
     { GBHINWEIS } = await hilfe.hol("gbau/gb_hinweis_rein.js");
+  (await hilfe.hol("gbau/gb_regeln.js")).GBREGELN.RAT.add("wagen-recht"); // (as the planner has it: viz3/planer/naht_klima.py)
   await hilfe.hol("gbau/gb_innen.js");
   await hilfe.hol("gbau/gb_mehr.js");
   const P = hilfe.grundstueck(JSON.parse(paket(ort)));

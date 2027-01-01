@@ -94,6 +94,10 @@ Gezeichnet wird auf Zellen von 0,2 bis 0,5 m. Alles, was ein Gesetz, eine Wand o
 - Rasen, Wiese, Beete und Plätze: `passend` in `entwurf_dinge.js` schneidet Häuser, Belag und Wege von heute heraus und lässt nichts über die Grenze. Ein Ding hat höchstens 80 Punkte und reicht höchstens 80 m von seiner Mitte: mehr Punkte werden vereinfacht, was größer ist, liegt in Stücken (`stuecke`).
 - Wege: `schaden` in `entwurf_plan.js` zählt, wo eine Linie durch Wand, Wasser oder Stamm liefe. Dann bleibt sie näher am gefundenen Verlauf.
 
+## Was nur der Planer bekommt
+
+Falkos eigener Garten behält seine sechzehn Entwürfe, wie sie sind. Was sie verändern würde, fragt `L.site.formen || L.site.ring`: Beides haben nur Grundstücke aus dem Planer. So halten es die geschlossene Hecke (`schliesse`), der große Teich (`weiher`) und die Regel, dass man das Hauptstück von der Terrasse sieht (`gesehen`).
+
 ## Etwas ergänzen
 
 - **Eine Vorlage** (ein Thema): Eintrag in `ENTVORLAGEN.LISTE`, und nur dort: Falko will eine einzige Liste ohne Doppeltes. Worum es geht, welche Linien ihr stehen, ihre Ecken (die erste bekommt den besten Platz), Mitte, Belag, Pflanzung, Programm, Licht. Texte in `viz3/extra/entwurf/englisch.json`. Danach `hinweise` null und ein Foto (`docs/features/entwurf.md`).

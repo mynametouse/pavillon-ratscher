@@ -6,7 +6,8 @@
 //   ENTBEREICH.ab                    from so many square metres of garden on a plot has parts
 //   ENTBEREICH.hausgarten(m2)        how many square metres stay with the house
 //   ENTBEREICH.programm(L, K, W, m2, vorgabe, land) → [{ art, m2, will }]     which parts, and how large     will: somebody asked for it (W.bereiche: { id: true | false }), land: the mask they share
-//   ENTBEREICH.teile(L, Q)           → { zonen: [{ art, m, m2, Z (mask), … }], nr: cell → index + 1, schnitte }     Q: { land: mask, dT, sicht, tief(m), form, zonen: programme, spiegel, saat }
+//   ENTBEREICH.teile(L, Q)           → { zonen: [{ art, m, m2, Z (mask), … }], nr: cell → index + 1, schnitte }     Q: { land: mask, dT, sicht, tief(m), form, zonen: programme, haupt: the kind of part that holds its main corner, spiegel, saat }
+//   ENTBEREICH.fasst(m2, r, haupt)   is a part of so many square metres large enough for a ready-made corner of this radius?
 //     a part somebody has moved or fixed: { …, ort: [u, v], fest: mask }
 import { ENTFORM } from './entwurf_form.js';
 export const ENTBEREICH = (() => {
@@ -246,6 +247,8 @@ export const ENTBEREICH = (() => {
     if (L.site.bach || (L.site.reserve || []).length) G.teich *= 0.5;
     // (a yard only where nobody has a shed yet)
     if (W.schuppen === false) G.werk *= 0.45;
+    // (sheep want somebody every day of the year: a pasture only for an idea that is about animals, however well the slope would suit it. Else a meadow lies there, mown twice a year)
+    if (!will.weide && G.weide < 0.3) G.weide = 0;
     // the land has a say of its own: what has to lie level needs level ground, what is steep becomes wood, orchard and meadow, a hollow asks for water
     const E = L.erde || {},
       erde = [E.art, E.stein && 'stein', E.nass && 'wasser'].filter(Boolean);
@@ -397,8 +400,11 @@ export const ENTBEREICH = (() => {
     // how well each place suits each part
     const seite = Q.spiegel ? -1 : 1,
       breit = Math.max(...C.map(c => Math.abs(c.m[0]))) || 1;
+    // (the part that holds what the garden is about lies where one sees it from the terrace and walks to it after supper, not behind the house; where children play it is that one: somebody on the terrace has an eye on them)
+    const kind = Z.some(z => z.art === 'spiel'),
+      schau = z => z.art === (kind ? 'spiel' : Q.haupt);
     for (const z of Z)
-      z.wert = Float32Array.from(C, (c, i) => clamp(z.k.lage(c), -0.6, 1.4) + hang(z.k, c) + 0.12 * seite * (z.i % 2 ? 1 : -1) * (c.m[0] / breit) + (Q.saat ? 0.16 * (zufall(Q.saat * 13 + z.i, (i >> 3) % 97) - 0.5) : 0)); // prettier-ignore
+      z.wert = Float32Array.from(C, (c, i) => clamp(z.k.lage(c), -0.6, 1.4) + hang(z.k, c) + (schau(z) ? 0.4 * c.sicht + 0.35 * glocke(c.dT, 24, 18) : 0) + 0.12 * seite * (z.i % 2 ? 1 : -1) * (c.m[0] / breit) + (Q.saat ? 0.16 * (zufall(Q.saat * 13 + z.i, (i >> 3) % 97) - 0.5) : 0)); // prettier-ignore
     saeen();
     const lang2 = ganz / Z.length / Math.PI,
       n = C.length,
@@ -885,5 +891,7 @@ export const ENTBEREICH = (() => {
     }
   }
   const teile = (L, Q) => ENTFORM.ende(schritte(L, Q));
-  return { ARTEN, THEMA, ECKEN, finde, ab, hausgarten, neigung, gelaende, programm, groessen, teile, schritte };
+  // is a part large enough for a ready-made corner of this radius, with air round it? (haupt: what the garden is about may fill more of its part)
+  const fasst = (m2, r, haupt) => m2 > (haupt ? 60 + 1.1 * (2 * r + 3) ** 2 : 90 + 1.4 * (2 * r + 3) ** 2);
+  return { ARTEN, THEMA, ECKEN, finde, fasst, ab, hausgarten, neigung, gelaende, programm, groessen, teile, schritte };
 })();

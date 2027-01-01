@@ -4,7 +4,7 @@
     bash tools/browser_lock.sh python3 tools/planer/gutachten.py steil hang900-auf30:waldgarten,modern …      plot[:templates], without templates all that the shelf offers there
         AUS=<folder> (default out/planer_gutachten)   WO=<folder>: another tree's build   GROSS=1: single pictures too, twice as large
 One page for each plot, one garden after the other in it: loading takes a minute, a garden a third of one. The plots: node tools/planer/abnahme_orte.mjs
-Writes <plot>-<template>.jpg, six pictures: from above · the plan · out of the terrace door | back to the house · at the piece the garden is about · at the highest wall or the longest steps, from below;
+Writes <plot>-<template>.jpg, six pictures: from above · the plan · out of the terrace door | back to the house · at the piece the garden is about · at the highest wall or the longest steps, from below (level ground: before the second piece);
 and one line for each garden into zahlen.jsonl. What was judged by it: docs/planer/entwuerfe.md."""
 import base64, io, json, os, subprocess, sys, time
 import abnahme as A
@@ -44,6 +44,8 @@ TUER = """() => { const S = GGIDEEN.site0(), D = S.doors[0]; if (!D) return null
 # … before the piece the garden is about (things of the corner st): where nothing stands in between, rather from the side of the terrace. Without it where the program itself would stand, unless that is in the house
 STUECK = """async st => { const G = KERN.ground, i = await GGFERTIG.idee(GGFERTIG.stand.gezeigt), S = GGIDEEN.site0(), da = !!i && i.items.some(q => q.st === st), p = (da && GBIDBLICK.platz(i, { site: S, db: GPLAN.data.db, zeig: st })) || GGFERTIG.platz(0);
   return p && !S.buildings.some(b => GBFORM.drin(b.foot, p.x, p.y)) ? [p.x, p.y, G(p.x, p.y) + 1.65, p.yaw, -8, 66] : null; }"""
+# … before the second piece of the garden, where the program itself would stand
+ZWEITES = """() => { const p = GGFERTIG.platz(1), S = GGIDEEN.site0(); return p && !S.buildings.some(b => GBFORM.drin(b.foot, p.x, p.y)) ? [p.x, p.y, KERN.ground(p.x, p.y) + 1.65, p.yaw, -8, 66] : null; }"""
 KARTE = """id => { const k = ENTEIN.karte(id) || {}; return { punkte: k.punkte ?? null, stunden: k.stunden ?? null, warum: k.warum || '' }; }"""
 
 # what each template is about: its first corner
@@ -52,7 +54,7 @@ HAUPT = json.loads(subprocess.run(['node', '--no-warnings', '--input-type=module
 
 def bild(pg, kamera):
     if not kamera: return Image.new('RGB', (B, H), (60, 60, 60))
-    pg.evaluate("a => GAME.view(...a)", kamera); pg.wait_for_timeout(150)
+    pg.evaluate("a => { GAME.setView3 && GAME.setView3(false, true, true); GAME.view(...a); }", kamera); pg.wait_for_timeout(150)  # (with one's own eyes: else the camera stands three metres behind, at the terrace door in the house)
     d = pg.evaluate("(() => { GAME.shot(); GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.92); })()"); return Image.open(io.BytesIO(base64.b64decode(d.split(',')[1]))).convert('RGB')
 
 
@@ -67,10 +69,11 @@ def grundstueck(b, wahl):
     print(f'{ort}: loaded after {geladen} s, {len(da)} cards after {karten} s: {" ".join(da)}{" – left out: " + " ".join(weg) if weg else ""}', flush=True)
     with open(os.path.join(AUS, 'regal.jsonl'), 'a') as f: f.write(json.dumps({'ort': ort, 'karten': da, 'weg': weg}) + '\n')
     for w in alle:
-        t1 = time.time(); errs.clear(); E("window.FREEZE = false"); k = E(KARTE, w); E('w => { ENTEIN.zeige(w); }', w); pg.wait_for_timeout(900)
+        # (one waits high above the garden: whoever stands at the house keeps the terrace door open, and its leaf would stand in the next picture)
+        t1 = time.time(); errs.clear(); E("window.FREEZE = false"); E("a => GAME.view(...a)", E(OBEN, 'oben')); k = E(KARTE, w); E('w => { ENTEIN.zeige(w); }', w); pg.wait_for_timeout(900)
         pg.wait_for_function('w => ENTEIN.stand.gezeigt === w && !ENTEIN.stand.wird && !GGIDEEN.laeuft && !(window.GB3D && GB3D.steigt())', arg=w, timeout=600000, polling=250); pg.wait_for_function('BILDER.offen() === 0', timeout=120000, polling=250)
         E("GBAU.select && GBAU.select(null); window.FREEZE = true"); pg.wait_for_function('!window.HOCH || HOCH.S.wartet === 0', timeout=120000, polling=250); q = E(A.ZAHL)
-        S = [bild(pg, k) for k in (E(OBEN, 'oben'), E(OBEN, 'plan'), E(TUER) or E(A.KAMERA, 'tuer'), E(A.KAMERA, 'zurueck'), E(STUECK, 'ent-ecke-' + HAUPT.get(w, '')), E(WAND))]; z = E(BODEN); bw, bh = S[0].size; T = Image.new('RGB', (3 * bw, 2 * bh))
+        S = [bild(pg, k) for k in (E(OBEN, 'oben'), E(OBEN, 'plan'), E(TUER) or E(A.KAMERA, 'tuer'), E(A.KAMERA, 'zurueck'), E(STUECK, 'ent-ecke-' + HAUPT.get(w, '')), E(WAND) or E(ZWEITES))]; z = E(BODEN); bw, bh = S[0].size; T = Image.new('RGB', (3 * bw, 2 * bh))
         for i, x in enumerate(S): T.paste(x, ((i % 3) * bw, (i // 3) * bh))
         ImageDraw.Draw(T).text((10, 6), f'{ort} · {w} · {k["punkte"]} P · {q["preis"].replace("€", "Euro")} · Mauer {z["mauer"]} m · {z["stufen"]} Stufen · {z["erde"]} m3', fill='white', stroke_width=2, stroke_fill='black', font_size=20 * bw // B)
         T.save(os.path.join(AUS, f'{ort}-{w}.jpg'), quality=88); Z = {'ort': ort, 'vorlage': w, 's': round(time.time() - t1), **k, 'preis': q['preis'], 'dinge': q['dinge'], 'pflanzen': q['pflanzen'], **z, 'schief': E(A.SCHIEF), 'hinweise': [h[1] for h in q['hinweise'] if h[0] != 'ok'], 'fehler': errs[:3]}
