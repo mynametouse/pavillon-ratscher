@@ -12,7 +12,8 @@ const $ = s => document.querySelector(s),
 let w = 0, // where it stands: 0 today, 1 planned, 2 evening, 3 winter, and everything in between
   ziel = 0,
   bild = 0,
-  selbst = false; // (somebody has taken it into his own hands)
+  selbst = false, // (somebody has taken it into his own hands)
+  gezogen = false;
 function stelle(v, regler = true) {
   w = v;
   B.style.setProperty('--w', v.toFixed(3));
@@ -36,10 +37,18 @@ function fahre(bis, ms, regler = true) {
   });
 }
 const halt = () => ((selbst = true), cancelAnimationFrame(bild));
-R.addEventListener('pointerdown', halt);
+R.addEventListener('pointerdown', () => (halt(), (gezogen = false)));
 // (drawn, the picture follows at once; pressed somewhere else on the lath, it goes there)
-R.addEventListener('input', () => (halt(), Math.abs(+R.value - w) > 0.35 ? fahre(+R.value, 500, false) : stelle(+R.value, false)));
+R.addEventListener('input', () => ((gezogen = true), halt(), Math.abs(+R.value - w) > 0.35 ? fahre(+R.value, 500, false) : stelle(+R.value, false)));
 R.addEventListener('change', () => fahre(Math.round(+R.value), 450));
+// (an iPhone moves the frame only where one takes hold of it: there a tap on a word comes as a click alone)
+R.addEventListener('click', e => {
+  if (gezogen) return;
+  const k = R.getBoundingClientRect(),
+    rahmen = 92; // (--rahmen in landung.css)
+  halt();
+  fahre(Math.max(0, Math.min(3, Math.round(((e.clientX - k.left - rahmen / 2) / (k.width - rahmen)) * 3))), 900);
+});
 R.addEventListener('keydown', e => {
   const um = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key],
     hin = e.key === 'Home' ? 0 : e.key === 'End' ? 3 : um ? Math.max(0, Math.min(3, Math.round(ziel) + um)) : null;

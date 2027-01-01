@@ -81,6 +81,7 @@
 .bilder picture { grid-area: 1 / 1; opacity: 0; transition: opacity .45s ease; }
 .bilder img { width: 100%; aspect-ratio: 1440 / 700; object-fit: cover; object-position: 50% 70%; }
 .auswahl:has([value="1"]:checked) picture:nth-child(1), .auswahl:has([value="2"]:checked) picture:nth-child(2), .auswahl:has([value="3"]:checked) picture:nth-child(3), .auswahl:has([value="4"]:checked) picture:nth-child(4) { opacity: 1; }
+@supports not selector(:has(a)) { .bilder picture:last-child { opacity: 1; } }
 .schalter { position: absolute; left: 50%; bottom: 18px; translate: -50% 0; display: inline-flex; padding: 4px; border: 1px solid transparent; border-radius: 14px; background: var(--blatt); box-shadow: 0 10px 30px -12px rgb(20 22 15 / .7); }
 .schalter label { position: relative; }
 .schalter input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
