@@ -24,8 +24,20 @@ export const BAUMUSTER = (() => {
       if (n === undefined || !(wahl[n] > 1) || !p.repeat || !p.repeat.step) return p;
       // (as many as that between the first and the last)
       const k = (p.repeat.n - 1) / (wahl[n] - 1);
-      return { ...p, repeat: { n: +wahl[n], step: p.repeat.step.map(v => v * k) } };
+      return { ...schmal(p, k), repeat: { n: +wahl[n], step: p.repeat.step.map(v => v * k) } };
     });
+  }
+  // (boards that lie close, as slats and pales do, share their room: six are narrower than four, or there would be one closed plate. Rafters and rungs with much air between them stay as thick)
+  function schmal(p, k) {
+    const s = p.repeat.step.map(Math.abs),
+      i = s.indexOf(Math.max(...s)),
+      dicht = b => b > 0.5 * s[i];
+    if (p.is === 'box' && p.size && dicht(p.size[i])) return { ...p, size: p.size.map((v, j) => (j === i ? v * k : v)) };
+    if (p.is !== 'plate' || p.rot || i !== 0) return p;
+    const x = p.outline.map(q => q[0]),
+      [u0, u1] = [Math.min(...x), Math.max(...x)],
+      um = (u0 + u1) / 2;
+    return dicht(u1 - u0) ? { ...p, outline: p.outline.map(([u, ...r]) => [um + (u - um) * k, ...r]) } : p;
   }
   function plan({ id, kinds, vary, knots, give, turns, looks, like, ...p }, wahl) {
     return {

@@ -50,7 +50,12 @@ test('the eye knows each of them: its sentences lie with the words', () => {
     b = fs.readFileSync(new URL(worte.datei, ORT)),
     K = JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0))),
     da = new Set(K.id.filter(k => k.startsWith('m:')).map(k => k.slice(2)));
-  for (const m of BUCH) assert.ok(da.has(m.id) || da.has(m.like), m.id);
+  const wie = m => (typeof m.like === 'string' ? [m.like] : Object.keys(m.like || {}));
+  for (const m of BUCH) {
+    assert.ok(da.has(m.id) || wie(m).some(id => da.has(id)), m.id);
+    // (who shares another one's sentences names one that exists)
+    for (const id of wie(m)) assert.ok(da.has(id), m.id + ' like ' + id);
+  }
   for (const k of da) assert.ok(k[0] === '-' || von(k), k + ' has sentences and no pattern');
   // (they stand behind the concepts and have no say there)
   assert.equal(
@@ -66,6 +71,28 @@ test('a part belongs to its variant, a row has as many as asked for in the same 
   assert.deepEqual(teile({ back: 'no', n: 3 }).at(-1).repeat, { n: 3, step: [0.2, 0, 0] });
   assert.equal(teile({ back: 'no' }).length, 2);
   assert.ok(!JSON.stringify(teile({})).includes('"if"'));
+});
+test('more slats are narrower slats: one can still see between them', () => {
+  const weit = p => {
+      const s = p.repeat.step.map(Math.abs),
+        i = s.indexOf(Math.max(...s)),
+        x = p.outline && p.outline.map(q => q[0]);
+      return p.is === 'box' ? p.size[i] / s[i] : p.is === 'plate' && !p.rot && !i && p.plane === 'front' ? (max(...x) - min(...x)) / s[0] : 0; // prettier-ignore
+    },
+    gleich = [];
+  for (const m of BUCH)
+    for (const k of new Set(m.parts.flatMap(p => (p.n ? [p.n] : []))))
+      for (const v of m.vary[k])
+        for (const w of Object.keys(m.vary).flatMap(l => (l === k ? [{}] : m.vary[l].map(x => ({ [l]: x }))))) {
+          const P = BAUMUSTER.plan(m, { ...BAUMUSTER.vorgabe(m), ...w, [k]: v }).parts.filter(p => p.repeat && p.repeat.n === +v); // prettier-ignore
+          for (const p of P) assert.ok(weit(p) < 0.9, `${m.id} ${k} ${v}: ${weit(p)}`);
+          gleich.push(...P.filter(p => weit(p) > 0.5).map(p => m.id));
+        }
+  for (const id of ['bank', 'sichtschutz', 'zaun-latten']) assert.ok(gleich.includes(id), id);
+  // (the fence stays as long as it is)
+  const mitte = p => (p.outline[0][0] + p.outline[1][0]) / 2,
+    z = n => BAUMUSTER.plan(von('zaun-latten'), { ...BAUMUSTER.vorgabe(von('zaun-latten')), pales: n }).parts.find(p => p.repeat && p.repeat.n === n); // prettier-ignore
+  assert.ok(Math.abs(mitte(z(18)) - mitte(z(14))) < 1e-9);
 });
 test('what there is no pattern of is not built as something else', () => {
   assert.equal(BAUMUSTER.fuer(BUCH, { bank: -3, '-figur': -1 }).length, 0);

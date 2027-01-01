@@ -265,7 +265,8 @@ export async function buch() {
   for (const m of L) {
     if (GIVE[m.id] && !m.give) m.give = GIVE[m.id];
     if (!m.name) m.name = NAMEN[m.id] || '';
-    if (!m.like && FAMILIE[m.id]) m.like = FAMILIE[m.id];
+    // (the family wins over the single name a variant was written with)
+    if (FAMILIE[m.id]) m.like = FAMILIE[m.id];
   }
   return L;
 }

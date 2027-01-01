@@ -1010,8 +1010,30 @@ export const BAUFORM = (() => {
         for (let e = 0; e < 3; e++) t.nor[i + e] = n[e];
       }
   }
+  // broader here and narrower there than its turned parts say (plan.form: [[height, times], …], read off a photograph: bau_profil.js)
+  function geschwellt(S, F) {
+    const an = y => {
+        const i = F.findIndex(p => p[0] >= y);
+        if (i < 1) return F[i ? F.length - 1 : 0][1];
+        const [a, b] = [F[i - 1], F[i]];
+        return a[1] + ((b[1] - a[1]) * (y - a[0])) / (b[0] - a[0] || 1);
+      },
+      // (a belly needs points on the way)
+      dicht = P =>
+        P.flatMap((p, i) => {
+          if (!i) return [p];
+          const a = P[i - 1],
+            n = max(1, ceil(hypot(p[0] - a[0], p[1] - a[1]) / 0.015));
+          return Array.from({ length: n }, (_, k) => [0, 1].map(e => a[e] + ((p[e] - a[e]) * (k + 1)) / n));
+        });
+    return S.map(s => {
+      const [xx, , , , yy, , , , zz, tx, ty, tz] = s.M;
+      if (s.is !== 'lathe' || s.q.sides || hypot(tx, tz) > 0.02 || min(xx, yy, zz) < 0.999) return s;
+      return { ...s, q: { ...s.q, profile: dicht(s.q.profile).map(([r, y]) => [r * an(y + ty), y]) } };
+    });
+  }
   function baue(plan, { ziel = 42000, schatten = true } = {}) {
-    const S = BAUPLAN.stuecke(plan);
+    const S = plan.form ? geschwellt(BAUPLAN.stuecke(plan), plan.form) : BAUPLAN.stuecke(plan);
     let E = null;
     for (let stufe = 0; stufe < 4; stufe++) if ((E = einmal(plan, S, stufe)).n <= ziel) break;
     const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity],
