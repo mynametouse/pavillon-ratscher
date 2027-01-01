@@ -195,24 +195,36 @@ export const ENTVORN = (() => {
       breitN = s > 0 ? en : w - en,
       quer = (f, t0, y0, t1, y1) => z.rechteck(Math.min(f(t0), f(t1)), y0, Math.max(f(t0), f(t1)), y1);
     if (daneben) return null;
+    // the way round the house (o.gang: where it leaves the front garden) runs along the wall, with a strip of planting between the two, and what this garden is known by lies between it and the street.
+    // Otherwise it would cut across the beds and past the bench. gz: that place, gs: on which side of the way to the door (0: it does not get in anything's way)
+    const gz = o.gang && vorne ? z.rein(o.gang) : null,
+      gs = !gz ? 0 : gz[0] - (kante[1] - 0.02) > 0.7 ? 1 : kante[0] - gz[0] > 0.68 ? -1 : 0,
+      bw = o.breit || 1;
     const saum = V.rand === 'hecke' || V.rand === 'wolke' || V.rand === 'lavendel' ? (d < 3.2 ? 0.3 : 0.78) : V.rand === 'zaun' || V.rand === 'latten' ? 0.3 : 0.4; // prettier-ignore
     // ---- 1 the place before the door, with a seat where there is room for one
     // (bins come before the bench: where they have no room on the other side, and before a bench neither, there is none)
     // Where the garden side is wide enough it becomes a room of its own, the seat not at the door but behind the flowers. Bins and bicycles then share the other side of the way:
     // the hut at the street, the bicycles between it and the wall, as long as the door does not lie there
-    const raederN = (V.raum || V.neben) && vorne && breitN >= 1.34 && d >= 3.92 && (en - xd) * s < -0.55,
+    const raederN = (V.raum || V.neben) && vorne && gs !== -s && breitN >= 1.34 && d >= 3.92 && (en - xd) * s < -0.55,
       // … or behind the hut, below the place before the door, where that lies on their side and the gate in the middle
       anTuer = (en - (s > 0 ? kante[0] : kante[1])) * s,
       raederH = !raederN && !!V.raum && vorne && breitN >= 2.6 && anTuer > 1.9 && d - tief > 2.35,
       genug = V.raum && breitG - (breitN >= 1.05 ? 0 : 1.2) >= (raederH ? 3.4 : 4),
-      mitRaum = !!genug && vorne && d >= (V.raum.art === 'bank' ? 2.95 : 3.4) && (raederN || raederH || breitN < 1.05 || V.raum.art === 'bank'); // prettier-ignore
+      darf = !!genug && vorne && (raederN || raederH || breitN < 1.05 || V.raum.art === 'bank'),
+      steg = darf && gs === s && V.raum.art === 'veranda' && d >= 3.4, // (an engawa is that way itself)
+      yw = gs ? (steg ? 0.02 : 0.35) + bw : 0, // (how far its outer edge lies from the wall)
+      gangG = gs === s && !steg ? yw - 0.02 : 0, // … on the garden's side: everything there is drawn from that line on
+      gangN = gs === -s ? yw : 0,
+      mitRaum = darf && d - gangG >= (V.raum.art === 'bank' ? 2.95 : 3.4);
     if (raederN) kante[s > 0 ? 0 : 1] = en;
     const kahl = breitN - (s > 0 ? kante[0] : w - kante[1]) < 0.08, // (the place ends with the way: beside it all is free)
       reicht = t => (breitN >= 1.05 && (kahl || d - 1.86 >= t + 0.1)) || d - 1.86 >= t + 0.2,
       mehr = clamp(tief + 0.25, 1.5, 1.85), // … a table, or a deck, is a little deeper
-      sitzt = V.sitz && !mitRaum && gross > 2.5 && d > 2.6 && reicht(tief) ? V.sitz : '',
+      // (… and not where everybody has to pass who goes round the house)
+      sitzt = V.sitz && !mitRaum && !gangG && gross > 2.5 && d > 2.6 && reicht(tief) ? V.sitz : '',
       lang = { bank: 1.95, stamm: 2.05, deck: 2.1, bistro: 2.2, sessel: 1.5 }[sitzt] || 0,
-      tiefe = (sitzt === 'bistro' || sitzt === 'deck') && reicht(mehr) ? mehr : tief,
+      tiefe =
+        (sitzt === 'bistro' || sitzt === 'deck') && reicht(mehr) ? mehr : Math.max(tief, yw && !steg ? yw + 0.02 : 0),
       aussen = s > 0 ? kante[1] : kante[0],
       platz = z.flaeche({
         id: o.nur ? 'terrasse' : 'vorplatz',
@@ -260,12 +272,24 @@ export const ENTVORN = (() => {
         ],
         { grund: grundWeg }
       );
+    let gang = null;
+    if (yw) {
+      const von = gs > 0 ? kante[1] - 0.06 : kante[0] + 0.06,
+        // (half its breadth on, round the corner of the house: there it meets what goes on beside it)
+        // (in a small garden that one is drawn already)
+        an = flaechen.filter(f => f.art === 'weg' && f.lu).flatMap(f => [f.lu[0], f.lu[f.lu.length - 1]].map(p => ({ p: z.rein(p), f }))).find(({ p }) => Math.abs(p[0] - gz[0]) < 1 && p[1] < 0.8 && p[1] > -0.9), // prettier-ignore
+        mx = an ? an.p[0] : gz[0],
+        bis = mx + gs * ([0.5, 0.35, 0.2].map(q => q * bw).find(e => [yw - bw, yw].every(y => z.vomRand(mx + gs * e, y) > 0.05)) || 0), // prettier-ignore
+        q = { wart: 'neben', vorn: true, ...(an && { belag: an.f.belag, ton: an.f.ton, verband: an.f.verband }), grund: T('Vom Tor in den Garten, ohne durchs Haus zu müssen. Einen Meter breit für die Schubkarre.') }; // prettier-ignore
+      gang = z.weg([[von, yw - bw / 2], [bis, yw - bw / 2]], bw, steg ? 'Holzsteg am Haus' : 'Weg ums Haus', steg ? { ...q, belag: 'holz', grund: T('Ein Steg aus Holz am Haus entlang wie eine Engawa: Man geht auf ihm in den Garten und sitzt auf seiner Kante. Davor liegen Kies, ein Stein und der Ahorn.') } : q); // prettier-ignore
+      platz.gehbar = true;
+    }
     // ---- 3 bins and bicycles: at the gate, their side to the way
     // (a hedge at the street begins beside them: the green roof of the hut is all one sees of it)
     const y1 = d - 0.35,
-      unten = t => (t < lang + 0.2 && sitzt ? tiefe + 0.15 : 0.35), // (what is free beside the way, seen from the wall)
+      unten = t => (t < lang + 0.2 && sitzt ? tiefe + 0.15 : gangG ? gangG + 0.1 : 0.35), // (what is free beside the way, seen from the wall)
       // (… on the other side: right beside the place, or below it where the place ends before)
-      untenN = raederN ? 2 : kahl ? 0.35 : tiefe + 0.05;
+      untenN = raederN ? 2 : kahl ? Math.max(0.35, gangN + 0.1) : tiefe + 0.05;
     let yT = y1, // how far the garden side is taken along the way
       tonnen = null;
     const box = (f, breite, garten) => {
@@ -309,9 +333,13 @@ export const ENTVORN = (() => {
     if (!L.relief) z.belag([sitzt === 'deck' ? null : platz, lauf, tonnen, raeder], V.belag, { st: o.nur ? 'terrasse' : 'ent-vorplatz', ton: V.ton, verband: V.verband }); // prettier-ignore
 
     // ---- 4 the bed: all that is left, with what this garden is known by
-    function weiter() {
+    const zw = z; // (what belongs to the wall itself)
+    const weiter = () => anlegen(gangG ? ENTZEICHNER.an(Z, { ...r.F, o: [0, 1].map(i => r.F.o[i] + r.F.a[i] * gangG), d: d - gangG }) : z, d - gangG, tiefe - gangG, t => unten(t) - gangG, yT - gangG); // prettier-ignore
+    // (z, d, tiefe …: from here on measured from where the garden begins, which is the wall or the outer edge of the way along it)
+    function anlegen(z, d, tiefe, unten, yT) {
       // the free part of the garden side: beyond bins and bicycles its whole depth, before them what lies between them and the wall
-      const radG = raeder && !((raederN || raederH) && boxN),
+      const quer = (f, t0, y0, t1, y1) => z.rechteck(Math.min(f(t0), f(t1)), y0, Math.max(f(t0), f(t1)), y1),
+        radG = raeder && !((raederN || raederH) && boxN),
         t0 = radG ? 2.15 : boxG ? 1.25 : 0.35,
         M = { t0, t1: breitG - 0.45, y0: unten(t0) + 0.1, y1: d - Math.max(saum, 0.45) },
         weit = M.t1 - M.t0,
@@ -321,7 +349,8 @@ export const ENTVORN = (() => {
         passt = (bx, by) => weit >= bx && hoch >= by,
         // one tree, small, beside the way and not before the window over the door: two metres from the border and as far from the wall as half its crown. It has hardly a choice, so its
         // place is kept before anything else gets one. (Raised beds need the sun it would take: there the fruit grows flat along the wall)
-        ta = Math.max(0.02, (aussen - eg) * s), // (where the place before the door ends on this side)
+        ta = gangG ? 0.02 : Math.max(0.02, (aussen - eg) * s), // (where the place before the door ends on this side)
+        an = gangG ? 0.01 : 0.12, // (a seat begins right at the way, before a wall a hand from it)
         te = breitG - 0.3,
         tu = boxG ? 1.2 : 0; // … and what stands at the gate on it
       let baum = V.eigen === 'hochbeet' || mitRaum ? null : stammplatz();
@@ -357,7 +386,11 @@ export const ENTVORN = (() => {
         let best = null;
         for (const rand of [2.05, 2, 1.55]) {
           // (a garden just four metres deep has one line for it, right in the middle)
-          for (let y = d / 2 > rand - 0.004 ? Math.max(d / 2, d - rand - 0.002) : d - rand - 0.002; y > 1.62; y -= 0.05)
+          for (
+            let y = d / 2 > rand - 0.004 ? Math.max(d / 2, d - rand - 0.002) : d - rand - 0.002;
+            y > Math.max(0.5, 1.62 - gangG);
+            y -= 0.05
+          )
             for (let t = 0.5; t < breitG - 1.2; t += 0.1) {
               const x = Math.abs(t - wo[0]) + 0.8 * Math.abs(y - Math.min(wo[1], d - rand));
               if ((!best || x < best.x) && z.vomRand(X(t), y) > rand - 0.0045 && z.frei(X(t), y, 0.1, 0.1, 0.4))
@@ -369,8 +402,11 @@ export const ENTVORN = (() => {
       }
       // (what stands beside the door stands on the place, on the side away from the seat)
       const ecke = s > 0 ? kante[0] : kante[1],
-        anDerTuer = (id, name, a, y, q) =>
-          Math.abs(ecke - xd) > 0.5 + 2 * a && z.ding(id, name, ecke + s * a, y, 0, 1, q);
+        // (where the way round the house begins on that side, on the other one)
+        anDerTuer = (id, name, a, y, q) => {
+          const [x, v] = gangN ? [aussen, -s] : [ecke, s];
+          return Math.abs(x - xd) > 0.5 + 2 * a && zw.ding(id, name, x + v * a, y, 0, 1, q);
+        };
       const EIGEN = {
         quelle: () => {
           const p = passt(1.3, 1.3) && ort(X(M.t0 + 0.6), my, 1.05, 1.05); // (near the way: one is to hear it)
@@ -434,7 +470,7 @@ export const ENTVORN = (() => {
           if (passt(1.2, 1.1)) stelle('fasshortensie', 'Hortensie im Fass', X(M.t0 + 0.7), M.y0 + 0.6, { eigen: true, grund: T('Ein halbes Fass voll Hortensie blüht von Juni bis in den Herbst, auch im Schatten.') }); // prettier-ignore
         },
         licht: () => anDerTuer('laternen-gruppe', 'Laternen', 0.38, 0.32, { eigen: true, grund: T('Laternen neben der Tür: Man kommt an, und es ist schon jemand da.') }), // prettier-ignore
-        regen: () => stelle('regentonne', 'Regentonne', X(breitG - 0.55), 0.42, { eigen: true, grund: T('Das Fallrohr füllt die Tonne. Was überläuft, trinken die Stauden davor.') }), // prettier-ignore
+        regen: () => !gangG && stelle('regentonne', 'Regentonne', X(breitG - 0.55), 0.42, { eigen: true, grund: T('Das Fallrohr füllt die Tonne. Was überläuft, trinken die Stauden davor.') }), // prettier-ignore
         naschen: () => {
           if (passt(1, 0.9)) stelle('erdbeerturm', 'Erdbeerturm', X(M.t0 + 0.6), M.y0 + 0.5, { eigen: true, grund: T('Erdbeeren auf Augenhöhe der Kinder, die vorbeikommen.') }); // prettier-ignore
         },
@@ -500,7 +536,7 @@ export const ENTVORN = (() => {
               q = () => [0, -0.45, 0.45, -0.8].map(v => [X(tc + v), t2 + 0.58]).find(p => z.frei(p[0], p[1], 1.05, 1.05, 0.02) && !amStamm(p[0], p[1], 1.05, 1.05)); // prettier-ignore
             baum = stammplatz([breitG - 1.3, d - 2]);
             platz(quer(X, t1, 0.03, tc + 1.1, t2));
-            if (t1 > ta)
+            if (t1 > ta && !gangG)
               pfad(
                 [
                   [X(ta - 0.05), 0.95],
@@ -526,13 +562,14 @@ export const ENTVORN = (() => {
           if (lage === 'mitte') {
             // (round the tree: its trunk stands at the edge of the clearing, the bench on the other side)
             // (where the place before the door runs along the wall, the clearing lies below it and the path is two steps long)
-            const unterm = te - ta < 3.3;
+            const unterm = gangG || te - ta < 3.3,
+              xp = gangG ? te : ta - 0.45;
             baum = stammplatz([unterm ? te - 2.05 : Math.max(ta, tu) + 1.35, d - 2]);
             const t0 = baum ? (baum[0] - eg) * s : te - 2,
               tl = Math.min(t0 + 0.85, te - 1.05),
               yl = clamp(baum ? baum[1] : d / 2, unterm ? tiefe + 1 : 1.3, d - 1.4);
             platz(z.oval(X(tl), yl, 1.2, 1.02), { licht: true });
-            pfad(unterm ? [[X(Math.min(ta - 0.45, tl + 0.2)), tiefe - 0.04], [X(Math.min(ta - 0.45, tl + 0.2)), yl - 0.7]] : [[X(ta - 0.05), 0.9], [X((ta + tl) / 2), 0.92], [X(tl - 0.3), yl - 0.8]], T('Ein Pfad aus Holzhäckseln, weich wie Waldboden. Alle zwei Jahre streut man eine Handbreit nach.'), !unterm); // prettier-ignore
+            pfad(unterm ? [[X(Math.min(xp, tl + 0.2)), (gangG ? 0 : tiefe) - 0.04], [X(Math.min(xp, tl + 0.2)), yl - 0.7]] : [[X(ta - 0.05), 0.9], [X((ta + tl) / 2), 0.92], [X(tl - 0.3), yl - 0.8]], T('Ein Pfad aus Holzhäckseln, weich wie Waldboden. Alle zwei Jahre streut man eine Handbreit nach.'), !unterm); // prettier-ignore
             return sitz(tl + 0.82, yl, -s, 0);
           }
           if (lage === 'nah') {
@@ -544,7 +581,7 @@ export const ENTVORN = (() => {
               [tl, yl] = [[0, 0], [-0.25, 0], [0, -0.7], [-0.25, -0.7], [0, 0.6], [0.3, -1.1], [0, -1.3]].map(q => [t0 + q[0], clamp(d / 2 + 0.2 + q[1], Math.min(oben(t0 + q[0]), unten2), unten2)]).find(q => !baum || Math.hypot(X(q[0]) - baum[0], q[1] - baum[1]) > 1.42) || [t0, clamp(d / 2 + 0.2, Math.min(oben(t0), unten2), unten2)]; // prettier-ignore
             platz(z.oval(X(tl), yl, 0.98, 0.98));
             // (bins at the gate on this side: then the stones begin at the door)
-            pfad(leer ? [[X(-0.05), yl], [X(tl - 0.8), yl]] : ta > tl - 0.4 ? [[X(tl), tiefe - 0.04], [X(tl), yl - 0.8]] : [[X(ta - 0.05), 0.8], [X((ta + tl) / 2), 0.85], [X(tl - 0.35), yl - 0.75]], leer ? T('Zwei Trittsteine vom Weg, und man ist mitten im Gras.') : T('Ein paar Trittsteine von der Haustür, und man ist mitten im Gras.'), !leer && ta <= tl - 0.4); // prettier-ignore
+            pfad(leer ? [[X(-0.05), yl], [X(tl - 0.8), yl]] : gangG || ta > tl - 0.4 ? [[X(tl), (gangG ? 0 : tiefe) - 0.04], [X(tl), yl - 0.8]] : [[X(ta - 0.05), 0.8], [X((ta + tl) / 2), 0.85], [X(tl - 0.35), yl - 0.75]], leer ? T('Zwei Trittsteine vom Weg, und man ist mitten im Gras.') : T('Ein paar Trittsteine von der Haustür, und man ist mitten im Gras.'), !leer && !gangG && ta <= tl - 0.4); // prettier-ignore
             return sitz(tl + 0.12, yl, -s, 0);
           }
           if (lage === 'schwung' && !leer) {
@@ -552,15 +589,15 @@ export const ENTVORN = (() => {
             const yf = d - Math.max(saum, 0.4) - 0.96;
             baum = stammplatz([tu + 1.1, d - 2]);
             platz(z.weich(Math.min(X(te), X(te - 2 * r)), yf - 0.92, Math.max(X(te), X(te - 2 * r)), yf + 0.92, 0.55));
-            pfad([[X(ta - 0.05), 0.85], [X((ta + te - 1.3) / 2), 0.8], [X(te - 1.35), 1.05], [X(te - 1.2), yf - 0.7]], T('Trittsteine mitten durch die Blumen: Hier geht jeder von selbst langsamer.'), true); // prettier-ignore
+            pfad(gangG ? [[X(te - 2.1), -0.04], [X(te - 1.5), 0.7], [X(te - 1.2), yf - 0.7]] : [[X(ta - 0.05), 0.85], [X((ta + te - 1.3) / 2), 0.8], [X(te - 1.35), 1.05], [X(te - 1.2), yf - 0.7]], T('Trittsteine mitten durch die Blumen: Hier geht jeder von selbst langsamer.'), true); // prettier-ignore
             return sitz(te - 0.1 - bt / 2, yf, -s, 0);
           }
           if (lage === 'schwung') {
             baum = stammplatz([1.15, d - 2]);
             pfad([[X(-0.05), d - 0.95], [X(1.25), d - 0.95], [X(te - 2.2), (d + yb) / 2 - 0.2], [X(te - 1.5), yb + 0.7]], T('Trittsteine mitten durch die Blumen: Hier geht jeder von selbst langsamer.'), true); // prettier-ignore
           } else baum = stammplatz([te - 2 * r - r - 0.4 + r, d - 2]);
-          platz(z.weich(Math.min(X(te), X(te - 2 * r)), 0.12, Math.max(X(te), X(te - 2 * r)), yb + r, 0.55));
-          if (lage === 'ende')
+          platz(z.weich(Math.min(X(te), X(te - 2 * r)), an, Math.max(X(te), X(te - 2 * r)), yb + r, 0.55));
+          if (lage === 'ende' && !gangG)
             pfad(
               [
                 [X(ta - 0.05), 1],
@@ -612,7 +649,7 @@ export const ENTVORN = (() => {
             t2 = Math.min(te - 0.15, Math.max(ta, tu) + 3.7),
             t3 = Math.max(Math.min(ta + 0.25, t2 - 3.4), tu + 0.3);
           baum = stammplatz([t2 - 0.95, d - 2]);
-          z.flaeche({ id: 'sitz-vorn', art: 'platz', belag: 'holz', name: 'Holzveranda', kurz: 'Veranda', vorn: true, P: quer(X, ta, 0.03, ta + l, 1.02), grund: T('Eine Kante aus Holz vor dem Haus, auf der man sitzt wie auf einer Engawa: Davor liegen Kies, ein Stein und der Ahorn.') }); // prettier-ignore
+          if (!steg) z.flaeche({ id: 'sitz-vorn', art: 'platz', belag: 'holz', name: 'Holzveranda', kurz: 'Veranda', vorn: true, P: quer(X, ta, 0.03, ta + l, 1.02), grund: T('Eine Kante aus Holz vor dem Haus, auf der man sitzt wie auf einer Engawa: Davor liegen Kies, ein Stein und der Ahorn.') }); // prettier-ignore
           z.flaeche({
             id: 'kies-vorn', art: 'platz', belag: 'kies', name: 'Kiesfeld', still: true, vorn: true, licht: true, grund: T('Geharkter Kies, ein Stein mit Wasser, daneben der Ahorn: Mehr braucht dieser Garten nicht.'),
             P: [...(ta > 1 ? [[X(t3 + 0.3), tiefe + 0.05]] : []), [X(ta + 0.12), ta > 1 ? tiefe + 0.03 : 1.05, 1], ...(ta > 1 ? [[X(ta + 0.12), 1.05, 1]] : []), [X(ta + l), 1.05, 1], [X(t2 - 0.1), 1.35], [X(t2 + 0.05), 2], [X(t2 - 0.55), d - 1.25], [X((t2 + t3) / 2), d - 1.36], [X(t3 + 0.45), d - 1.22], [X(t3 - 0.02), 2.05]],
@@ -643,13 +680,13 @@ export const ENTVORN = (() => {
             a = clamp((te - t2 - g) / 2, 1.05, 1.85),
             tc = t2 + a + g / 2,
             yc = clamp(d - 2, 1.62, d / 2 + 0.1),
-            [h, r, ym] = [g / 2, 0.52, d - 0.42];
+            [h, r, ym, yv] = [g / 2, 0.52, d - 0.42, gangG ? 0.05 : 0.36];
           baum = stammplatz([tc, yc]);
-          const K = [[0, yc - h], [tc - r, yc - h], [tc - r, yc - r], [tc - h, yc - r], [tc - h, 0.32], [tc + h, 0.32], [tc + h, yc - r], [tc + r, yc - r], [tc + r, yc - h], [tc + h + a, yc - h], [tc + h + a, yc + h], [tc + r, yc + h], [tc + r, yc + r], [tc + h, yc + r], [tc + h, ym], [tc - h, ym], [tc - h, yc + r], [tc - r, yc + r], [tc - r, yc + h], [0, yc + h]]; // prettier-ignore
+          const K = [[0, yc - h], [tc - r, yc - h], [tc - r, yc - r], [tc - h, yc - r], [tc - h, yv - 0.04], [tc + h, yv - 0.04], [tc + h, yc - r], [tc + r, yc - r], [tc + r, yc - h], [tc + h + a, yc - h], [tc + h + a, yc + h], [tc + r, yc + h], [tc + r, yc + r], [tc + h, yc + r], [tc + h, ym], [tc - h, ym], [tc - h, yc + r], [tc - r, yc + r], [tc - r, yc + h], [0, yc + h]]; // prettier-ignore
           z.flaeche({ id: 'kreuz-vorn', art: 'platz', belag: V.belag, name: 'Wegkreuz', kurz: 'Bauerngarten', vorn: true, licht: true, P: z.eckig(K.map(q => [X(q[0]), q[1]])), grund: T('Vier Beete, ein Kreuz aus Klinker und in der Mitte ein kleiner Baum: der Bauerngarten, so klein er sein kann.') }); // prettier-ignore
           for (const [i, [x, y0, y2]] of [
-            [t2, 0.36, yc - h - 0.06],
-            [tc + h + 0.06, 0.36, yc - h - 0.06],
+            [t2, yv, yc - h - 0.06],
+            [tc + h + 0.06, yv, yc - h - 0.06],
             [t2, yc + h + 0.06, ym],
             [tc + h + 0.06, yc + h + 0.06, ym],
           ].entries()) {
@@ -674,7 +711,7 @@ export const ENTVORN = (() => {
         beete: () => {
           const x0 = ta > 1 ? tu + 0.35 : Math.max(ta, tu) + 0.2,
             // (along the wall the way to the door goes on before them)
-            y0 = ta > 1 ? tiefe + 0.15 : Math.min(d - 1.45, 2.6) - 0.45,
+            y0 = gangG ? 0.16 : ta > 1 ? tiefe + 0.15 : Math.min(d - 1.45, 2.6) - 0.45,
             lq = r2(Math.min(2.2, d - 1 - y0)),
             steht = ostWest && lq > 1.36,
             l = steht ? lq : Math.min(ostWest ? 1.34 : 2, Math.max(1.2, (te - x0 - 0.5) / 2)),
@@ -683,7 +720,7 @@ export const ENTVORN = (() => {
             x1 = x0 + n * (b + luft) - luft;
           if (z.sonne(X((x0 + x1) / 2), y0 + 0.45) < 3) return EIGEN.hochbeet();
           const weg = (P, b0, grund) => z.weg(P, b0, 'Weg an den Beeten', { belag: V.belag, ton: V.ton, verband: V.verband, wart: 'neben', vorn: true, grund }); // prettier-ignore
-          if (ta <= 1 || te - ta > 0.6) {
+          if (!gangG && (ta <= 1 || te - ta > 0.6)) {
             const y = ta > 1 ? tiefe - 0.47 : y0 - 0.5;
             weg([[X(ta - 0.05), y], [X(ta > 1 ? te : x1), y]], 0.9, T('Neunzig Zentimeter, damit man mit Gießkanne und Korb an die Beete kommt.')); // prettier-ignore
           }
@@ -728,16 +765,17 @@ export const ENTVORN = (() => {
       // ---- 6 the tree; where the garden is too shallow for one, a fruit tree trained flat along the wall is as much of a tree as there can be
       const spalier = () => {
         if (V.eigen === 'bloecke') return [];
-        const t = [breitG - 1.4, breitG - 1.9, lang + 1.4].find(t => t > (sitzt ? lang : 0) + 1.25 && t < breitG - 1.25 && z.frei(X(t), 0.42, 2.35, 0.5, 0.05)); // prettier-ignore
+        const wand = t => [-1, 0, 1].every(e => (L.site.buildings || []).some(q => GBFORM.drin(q.foot, ...zw.welt(X(t + e), -0.2)))), // (the front garden can reach past the corner of the house)
+          t = [breitG - 1.4, breitG - 1.9, breitG - 2.6, breitG - 3.3, lang + 1.4].find(t => wand(t) && t > (sitzt ? lang : 0) + 1.25 && t < breitG - 1.25 && (gangG || z.frei(X(t), 0.42, 2.35, 0.5, 0.05))); // prettier-ignore
         if (!t) return [];
-        if (z.sonne(X(t), 0.6) > 3.5) return [z.ding('spalierbirne', 'Birne am Spalier', X(t), 0.42, 0, 1, { vielleicht: true, grund: T('Für einen Baum ist es hier zu schmal. Eine Birne, flach an die Hauswand gezogen, blüht im April und trägt im September.') })]; // prettier-ignore
-        return [-0.7, 0.7].map(e => z.ding('al-rankgitter', 'Spalier an der Hauswand', X(t + e), 0.3, 0, 1, { vielleicht: true })); // prettier-ignore
+        if (!gangG && z.sonne(X(t), 0.6) > 3.5) return [z.ding('spalierbirne', 'Birne am Spalier', X(t), 0.42, 0, 1, { vielleicht: true, grund: T('Für einen Baum ist es hier zu schmal. Eine Birne, flach an die Hauswand gezogen, blüht im April und trägt im September.') })]; // prettier-ignore
+        return [-0.7, 0.7].map(e => zw.ding('al-rankgitter', 'Spalier an der Hauswand', X(t + e), yw ? 0.16 : 0.3, 0, 1, { vielleicht: true })); // prettier-ignore
       };
       if (baum)
         z.baum(baum[0], baum[1], { arten: V.baum, wozu: 'eingang', vorn: true, streu: mitRaum ? 0.5 : Math.max(0.6, Math.min(2.4, weit / 2 + 0.3)), mit, sonst: spalier(), grund: 'Ein kleiner Baum vor dem Haus sagt, wo der Eingang ist.' }); // prettier-ignore
       else Z.klein.sachen.push(...spalier());
     }
-    return { platz, weiter };
+    return { platz, gang, weiter };
   }
   return { nur, lege, ART };
 })();
