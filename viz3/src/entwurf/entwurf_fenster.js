@@ -86,6 +86,8 @@ export const ENTFENSTER = (() => {
         mit: false, // the wishes beside one garden
         blatt: null, // its plan …
         da: null, // … and what lies on it: the garden, the signs, where to point
+        druck: false, // a finger is down on something one can press …
+        loslassen: 0, // … and when that is over
       };
     el.className = 'entw';
     el.setAttribute('role', 'dialog');
@@ -103,8 +105,8 @@ export const ENTFENSTER = (() => {
     async function gemach(nr, g, je) {
       for (;;) {
         await new Promise(r => setTimeout(r, 0));
-        // (the hand comes first: nothing is calculated while somebody moves the plan)
-        while (S.blatt && S.blatt.regt) await new Promise(r => setTimeout(r, 60));
+        // (the hand comes first: nothing is calculated while somebody moves the plan, nothing exchanged under a finger)
+        while (S.druck || (S.blatt && S.blatt.regt)) await new Promise(r => setTimeout(r, 60));
         if (nr !== S.lauf || !el.isConnected) return null;
         const s = g.next();
         if (s.done) return s.value;
@@ -401,6 +403,12 @@ export const ENTFENSTER = (() => {
       }
       rechne();
     }
+    // a card that is exchanged between „down“ and „up“ hears no click: every seventh one was lost while the gardens were being drawn (1.1.2027). So the drawing waits for the click
+    // (a phone says „click“ a while after „up“; eight seconds should „up“ never be heard). The same way as in grund/ideen/ideen.js
+    const noch = ms => (clearTimeout(S.loslassen), (S.loslassen = setTimeout(() => (S.druck = false), ms)));
+    el.addEventListener('pointerdown', e => e.target.closest('[data-e]') && ((S.druck = true), noch(8000)));
+    for (const k of ['pointerup', 'pointercancel'])
+      el.addEventListener(k, e => S.druck && noch(e.pointerType === 'mouse' ? 60 : 400));
     el.addEventListener('click', e => {
       const b = e.target.closest('[data-e]');
       if (b) return void TUN[b.dataset.e](b);
