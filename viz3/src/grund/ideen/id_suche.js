@@ -724,6 +724,7 @@ kids : Kinder, Kind`;
   async function frageMehr(k) {
     const Q = anfragen(k.F, ++k.blatt);
     let ohne = 0,
+      stumm = 0, // (of them: questions Commons did not answer)
       neu = 0,
       n = 0;
     const genug = () => gute(k) >= SEITE,
@@ -731,7 +732,7 @@ kids : Kinder, Kind`;
         n++,
         hole(q.adr).then(
           j => void (neu += nimm(k, lies[q.bei](j))),
-          () => void ohne++
+          () => void (ohne++, (stumm += q.bei === 'commons'))
         )
       );
     // Commons, its two questions side by side; once there are enough, who is late is not waited for
@@ -743,7 +744,8 @@ kids : Kinder, Kind`;
     });
     for (const q of Q.filter(e => e.bei === 'openverse')) if (!genug() && Date.now() >= pause) await eine(q);
     k.leer = !neu && !ohne;
-    if (ohne === n && !k.L.length) throw new Error('Bildsuche: niemand antwortet');
+    // (nothing, and Commons did not answer one of them: whether there is something nobody knows then)
+    if (!k.L.length && (stumm || ohne === n)) throw new Error('Bildsuche: niemand antwortet');
   }
   async function suche(wort, { seite = 1 } = {}) {
     const F = frage(wort);

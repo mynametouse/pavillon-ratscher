@@ -219,5 +219,11 @@ test('one of the questions silent: the other one is enough; nobody: it is said; 
   globalThis.fetch.mock.restore();
   spiel(t, wer => (wer === 'o' ? { results: [] } : { batchcomplete: true }));
   assert.deepEqual(await IDSUCHE.suche('Xylophon'), []);
+  // (one question without an answer, the other without a picture: nobody knows whether there is one – seen on 1.1.2027 from an address many share)
+  globalThis.fetch.mock.restore();
+  spiel(t, (wer, p) =>
+    wer === 'c' && /Gartensauna/.test(p.get('gsrsearch')) ? { batchcomplete: true } : { status: 429 }
+  );
+  await assert.rejects(IDSUCHE.suche('Gartensauna'));
   assert.deepEqual(await IDSUCHE.suche(' , '), []);
 });
