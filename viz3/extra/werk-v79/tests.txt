@@ -1,11 +1,8 @@
 # werk-v79 (Falko, 1.1.2027, 19:20 bis 19:34): Ideen, nichts arbeitet von selbst; Nachgebautes steht für alle in der Bibliothek
-# (a596feaf6 prüft derweil ganz auf planer/haupt und erprobung/naechster; dieser Stand ist derselbe bis auf diese Zeile)
+# (erste Runde 53195838300 auf b41cdee1c: rot nur natur_bildidee:tuer, die auf ein Bild des Bildschirms wartete, und planer_ideen_ki:laptop, die einen besseren Ausschnitt verlangte, auch wenn schon alles ausgeschnitten war)
 natur_bildidee:tuer,quellen
 natur_bildidee:ecke,raum,foto
 natur_bildidee:link
 natur_ordnung
 natur_menue:nur,fenster
 v27_menue
-planer_ideen_ki:laptop
-planer_ideen_regal:regal
-planer_ideen_regal:hinauf
