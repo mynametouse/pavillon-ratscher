@@ -272,6 +272,38 @@ test('along the border every side has its own hedge, and two of them close the c
   assert.deepEqual(rund(Z[2].p), [[-9, 7.4], [2, 7.4]], 'far from the others: as it was'); // prettier-ignore
 });
 
+test('hedges that nearly meet do meet; a gate or a path between them stays open', () => {
+  const rund = L => L.map(p => p.map(x => Math.round(x * 100) / 100)),
+    sued = [-9, -7, 9, -7, 1.2],
+    hecke = karte([sued, [2, 6, 2, -7, 1.2]]),
+    weg = karte([sued, [2, 6, 2, -5, 1.2]]), // (it ends 1.4 m before the other one: a path)
+    // one along the south, and one that comes down to it and ends at y: how far does it go now?
+    bis = (y, K, [oben, unten] = [0.8, 0.8]) => {
+      const Z = HECKENSPUR.ecken([{ p: [[-9, -7], [9, -7]], breite: 1, s: unten }, { p: [[2, 6], [2, y]], breite: 1, s: oben }], K); // prettier-ignore
+      assert.deepEqual(rund(Z[0].p), [[-9, -7], [9, -7]], 'the one it comes to stays as it is'); // prettier-ignore
+      return rund(Z[1].p)[1][1];
+    };
+  assert.deepEqual([bis(-5.5, hecke), bis(-4, hecke)], [-7, -7], 'on to its middle');
+  assert.deepEqual([bis(-5, weg), bis(-2, hecke)], [-5, -2], 'a path; too far off');
+  assert.deepEqual([bis(-7.9, hecke), bis(-9, hecke)], [-7.5, -9], 'a little past it is cut off, more is a hedge of its own'); // prettier-ignore
+  assert.deepEqual([bis(-5, hecke, [0.3, 0.8]), bis(-5, hecke, [0.8, 0.3])], [-7, -5], 'a sure one does not change for a doubtful one'); // prettier-ignore
+
+  // two that end near the corner (9, -7)
+  const ecke = (x, y, K) =>
+    HECKENSPUR.ecken([{ p: [[-9, -7], [x, -7]], breite: 1 }, { p: [[9, 6], [9, y]], breite: 1 }], K).map(z => rund(z.p).slice(1)); // prettier-ignore
+  const ganz = karte([sued, [9, 6, 9, -7, 1.2]]),
+    tor = karte([[-9, -7, 7, -7, 1.2], [9, 6, 9, -7, 1.2]]), // prettier-ignore
+    schraeg = karte([[-9, -7, 6.5, -7, 1.2], [6.5, -7, 9, -4.5, 1.2], [9, -4.5, 9, 6, 1.2]]); // prettier-ignore
+  assert.deepEqual(ecke(7.6, -7, ganz), [[[9.5, -7]], [[9, -7.5]]], 'to the outer edge of the other');
+  assert.deepEqual(ecke(7, -4.5, ganz), [[[9.5, -7]], [[9, -7.5]]]);
+  assert.deepEqual(ecke(7, -7, tor), [[[7, -7]], [[9, -7]]], 'a gate at the corner');
+  assert.deepEqual(ecke(6.5, -4.5, schraeg), [[[6.5, -7], [7.75, -5.75]], [[9, -4.5], [7.75, -5.75]]], 'round the corner'); // prettier-ignore
+
+  // my hedge goes on behind the neighbours: the one between the gardens comes to its middle, and nothing opens there
+  const Z = HECKENSPUR.ecken([{ p: [[-9, -7], [9, -7]], breite: 1 }, { p: [[9, -7], [19, -7]], breite: 1 }, { p: [[9, 6], [9, -5.6]], breite: 1 }], karte([[-9, -7, 19, -7, 1.2], [9, 6, 9, -7, 1.2]])); // prettier-ignore
+  assert.deepEqual(Z.map(z => rund(z.p)), [[[-9, -7], [9, -7]], [[9, -7], [19, -7]], [[9, 6], [9, -7]]]); // prettier-ignore
+});
+
 test('the net four cells at a time says the same as one at a time, whatever the size', () => {
   const ort = new URL('../../planer/netz/hecken', import.meta.url).pathname,
     { lagen } = JSON.parse(readFileSync(ort + '.json')),

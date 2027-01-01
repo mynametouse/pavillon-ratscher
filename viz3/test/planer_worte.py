@@ -113,7 +113,8 @@ if 'seite' in teile:
         E("document.querySelector('#ggbib').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))")
         faecher = E("[...document.querySelectorAll('#ggbib .gg-regale [data-fach]')].map(e => e.dataset.fach)"); gruppen = 0
         for f in faecher:
-            tu('Regal ' + f, f'#ggbib .gg-regale [data-fach={f}]', 60)
+            # (the shelf that is open already brings nothing new when it is clicked once more: its gardens began to be drawn when it unfolded)
+            tu('Regal ' + f, f'#ggbib .gg-regale [data-fach={f}]', 60, muss=E('GG.bibliothek.fachId') != f)
             if f == 'gaerten':  # (the templates are drawn one after the other)
                 for _ in range(240):
                     if E('!!(window.ENTEIN && ENTEIN.stand.fertig && !ENTEIN.stand.laeuft)'): break

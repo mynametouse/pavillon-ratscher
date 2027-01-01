@@ -27,7 +27,7 @@ import { IDRAUM } from './id_raum.js';
 import { IDWERK } from './id_werk.js';
 import { RAUMART } from './raum_art.js';
 export const IDDING = (() => {
-  const LEER = { I: null, punkte: [], maske: null, M: null, was: '', name: '', wahl: 'form', art: '', hoehe: 0, karten: [], toene: {}, laeuft: false, leer: '', sicher: true, gesagt: false, gewaehlt: false, dazu: false, fertig: false, echter: false, R: null, Z: null, raum: '', K: null, dort: null, darf: false, teil: 0, eilt: false, R3: null, el: null }; // prettier-ignore
+  const LEER = { I: null, punkte: [], maske: null, M: null, was: '', name: '', wahl: 'form', art: '', hoehe: 0, karten: [], toene: {}, laeuft: false, leer: '', sicher: true, gesagt: false, gewaehlt: false, dazu: false, fertig: false, echter: false, R: null, Z: null, raum: '', K: null, dort: null, darf: false, teil: 0, eilt: false, R3: null, el: null, kennt: [] }; // prettier-ignore
   const S = { ...LEER, v: 0 },
     // what one had better take from the library than have flat or turned out of a picture: things one looks through, plants, buildings
     REGAL = new Set(['sitzen', 'bau', 'pflanze', 'boden']),
@@ -60,12 +60,22 @@ export const IDDING = (() => {
     const L = Object.entries(P)
       .filter(([id]) => IDWORTE.von(id) && !KEINS.has(IDWORTE.von(id).g))
       .sort((p, s) => s[1] - p[1]);
-    if (!L.length || L[0][1] <= 0.3) return { id: '', sicher: false };
+    // (what it can be, the likeliest first: as soon as its body is there its measures have a say, raum_art.js)
+    const kennt = L.slice(0, 9).map(([id, v]) => [id, IDWORTE.von(id).g, v]),
+      steht = ((M.y1 - M.y0) * c.height) / ((M.x1 - M.x0) * c.width);
+    // (paving lies, whatever stands as high as this on it is something else)
+    if (steht > 0.6 && L.length > 1 && kennt[0][1] === 'boden') {
+      const k = L.findIndex(([id]) => IDWORTE.von(id).g !== 'boden');
+      if (k > 0 && L[k][1] > 0.25 * L[0][1]) L.splice(0, k);
+    }
+    if (!L.length || L[0][1] <= 0.3) return { id: '', sicher: false, kennt };
     // (sure enough to say what its back is like? Not when something that is closed differently behind is almost as likely)
     const wie = id => RAUMART.von(id).hinten,
       anders = L.find(([id]) => wie(id) !== wie(L[0][0]));
-    return { id: L[0][0], sicher: L[0][1] > 0.45 && !(anders && anders[1] > 0.85 * L[0][1]) };
+    return { id: L[0][0], sicher: L[0][1] > 0.45 && !(anders && anders[1] > 0.85 * L[0][1]), kennt };
   }
+  // (one of them, and no more said than one can see: the concepts speak of pictures of whole gardens)
+  const EINZELN = { holzsessel: 'Gartensessel', laterne: 'Laterne', kerze: 'Kerze', fackel: 'Fackel', leuchtkugel: 'Leuchtkugel', wegleuchte: 'Wegleuchte', brunnen: 'Gartenbrunnen', kuebel: 'Pflanzkübel', ampel: 'Blumenampel', blumenkasten: 'Blumenkasten', findling: 'Findling', lounge: 'Gartensofa', esstisch: 'Gartentisch', kissen: 'Kissen', kamin: 'Kamin', tier: 'Tierfigur' }; // prettier-ignore
   // its name, its cards, how tall such things are and what is offered first
   function heisst(was, gleich) {
     const e = IDWORTE.von(was),
@@ -74,7 +84,7 @@ export const IDDING = (() => {
     return {
       was,
       karten,
-      name: e && was !== 'ding' ? T(e.name) : '',
+      name: e && was !== 'ding' ? T(EINZELN[was] || e.name) : '',
       hoehe: IDFORM.hoehe(was),
       wahl: !genau && karten.length && e && REGAL.has(e.g) ? karten[0].id : 'form',
       leer: was === 'mensch' ? 'mensch' : '',
@@ -143,7 +153,7 @@ export const IDDING = (() => {
     if (!S.was) {
       const w = await wasIst(c, M, x, y, IDWERK.lauf(I).blick);
       if (S.v !== v) return;
-      setze({ was: w.id, sicher: w.sicher });
+      setze({ was: w.id, sicher: w.sicher, kennt: w.kennt || [] });
     }
     const gleich = await IDRAUM.gleich(),
       H = heisst(S.was, gleich);
@@ -191,12 +201,18 @@ export const IDDING = (() => {
           setze(H);
         }
         S.sicher = w.sicher;
+        S.kennt = w.kennt || [];
         neu();
         return { was: w.sicher ? w.id : '', hoehe: S.hoehe };
       }).catch(e => (console.warn('ideen/id_raum', e), null));
       if (S.v !== v) return null;
-      if (K) setze({ raum: 'da', K, el: IDRAUM.buehne(K) });
-      else {
+      if (K) {
+        setze({ raum: 'da', K, el: IDRAUM.buehne(K) });
+        // (how broad and how deep it is says what it cannot be)
+        const w = S.gesagt ? S.was : RAUMART.name(S.kennt, K.mass),
+          wie = S.hoehe === IDFORM.hoehe(S.was) ? {} : { hoehe: S.hoehe };
+        if (w && w !== S.was) setze({ ...heisst(w, true), ...wie, wahl: S.wahl });
+      } else {
         // (then as it was before: turned, rounded or flat, or what the library has)
         const e = IDWORTE.von(S.was);
         setze({ raum: 'nichts' });
@@ -613,6 +629,7 @@ export const IDDING = (() => {
   }
   function nenne(name) {
     S.name = name.trim();
+    S.gesagt = true;
     for (const R of [S.R, S.R3]) if (R) ((R.name = S.name), IDEIGEN.merke(R));
   }
   function weg() {

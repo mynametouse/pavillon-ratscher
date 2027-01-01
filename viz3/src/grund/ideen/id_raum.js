@@ -42,6 +42,8 @@ export const IDRAUM = (() => {
     S.ms = Math.round(performance.now() - t);
     // (what came out much deeper than broad and tall is a mistake of the depth, no thing)
     if (!K || !K.idx || K.idx.length < 300 || K.mass[2] > 4 * Math.max(K.mass[0], K.mass[1])) return null;
+    // (nor is what falls to pieces, four chairs in a row or a chair before a hedge: raum_heil.js)
+    if (K.eins < 0.85) return null;
     return (S.K = { ...K, M, bild });
   }
 

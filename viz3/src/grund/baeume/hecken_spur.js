@@ -9,7 +9,7 @@
 //                                       ganz: most of the side or of the hedge lies there, which speaks for a hedge
 //   HECKENSPUR.seite(K, line) → { anteil, s, abstand, breite }        a side of the border: the part of it along which the photo shows a hedge, how sure, how far beside the line it runs
 //                                                                     (metres, positive: to the left of the way the line runs)
-//   HECKENSPUR.ecken(Z) → Z             those along two sides that nearly meet close the corner; Z: [{ p: [[x, y] …], breite, … }]
+//   HECKENSPUR.ecken(Z, K) → Z          those that nearly meet do meet, unless the map shows a gate or a path between them; Z: [{ p: [[x, y] …], breite, … }]
 //   HECKENSPUR.ohne(K, houses) → the map without what lies on them: a flat roof's parapet looks like a hedge
 //   HECKENSPUR.wert(K, x, y) → 0 … 1       the map at a place, between its cells
 import { GBFORM } from '../../gbau/gb_form.js';
@@ -30,7 +30,11 @@ export const HECKENSPUR = (() => {
     REST = 3, // m: what goes on past the corner of the property and is longer than this is a hedge, too: the neighbours'. A shorter stump belongs to nobody
     FERN = 12, // m: a house farther off says nothing
     KURZ_KLAR = 3, // under 8 m a line has to be the clearer the shorter it is (so much in logits for one of no length)
-    ECKE = 2.5, // m: hedges of two sides that end so near to each other meet at the corner
+    ECKE = 4, // m: a hedge that ends so near to another one goes on to it …
+    ZWISCHEN = 0.4, // … when it looks so much like a hedge all the way between them; …
+    ECKNAH = 1.2, // … when it is as near as this …
+    KAUM = 0.15, // … so much is enough
+    UEBER = 2.5, // m: one that runs so far past a corner is cut there
     clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
   function wert(K, x, y, F = K.P) {
@@ -338,26 +342,78 @@ export const HECKENSPUR = (() => {
     }
     return aus;
   }
-  // hedges along two sides that both end near the corner between them close it: each goes on to the outer edge of the other. Z: [{ p: [[x, y] …], breite }]
-  function ecken(Z) {
-    const Q = Z.map(z => ({ ...z, p: z.p.map(q => q.slice()) }));
-    Q.forEach((z, i) => {
-      for (const y of Q.slice(i + 1))
-        for (const u of [0, 1])
-          for (const v of [0, 1]) {
-            const [A, B] = [u ? z.p.slice().reverse() : z.p, v ? y.p.slice().reverse() : y.p], // both begin at the corner
-              [a, a1, b, b1] = [A[0], A[1], B[0], B[1]],
-              zug = (e, d) => (l => [(d[0] - e[0]) / l, (d[1] - e[1]) / l])(hypot(d[0] - e[0], d[1] - e[1]) || 1e-9),
-              [r, t] = [zug(a, a1), zug(b, b1)],
-              n = r[0] * t[1] - r[1] * t[0];
-            if (hypot(a[0] - b[0], a[1] - b[1]) > ECKE || abs(n) < 0.42) continue;
-            const k = ((b[0] - a[0]) * t[1] - (b[1] - a[1]) * t[0]) / n, // where the two lines meet
-              m = [a[0] + r[0] * k, a[1] + r[1] * k];
-            if (hypot(m[0] - a[0], m[1] - a[1]) > ECKE || hypot(m[0] - b[0], m[1] - b[1]) > ECKE) continue;
-            ((a[0] = m[0] - (r[0] * y.breite) / 2), (a[1] = m[1] - (r[1] * y.breite) / 2));
-            ((b[0] = m[0] - (t[0] * z.breite) / 2), (b[1] = m[1] - (t[1] * z.breite) / 2));
+  // Hedges that nearly meet do meet. (The first line has taken the cells of both where they cross, so the other one ends a metre before it.) Two that end near the crossing close the
+  // corner: each goes on to the outer edge of the other, or the corner is cut off where the hedge goes round it. One that ends beside another goes on to it, and what has run a little past
+  // it is cut off. A good metre is closed unless the map K shows nothing there, what is wider only where it shows a hedge all the way; else it is a gate or a path. Without K all are closed.
+  // A sure one never changes for the sake of a doubtful one. Z: [{ p: [[x, y] …], breite, s }]
+  function ecken(Z, K) {
+    const Q = Z.map(z => ({ ...z, p: z.p.map(q => q.slice()) })),
+      zu = new Set(), // the ends that are done
+      // both ends: the point, the one before it, the way back
+      enden = L =>
+        L.flatMap(z =>
+          [z.p, [z.p[z.p.length - 1], z.p[z.p.length - 2]]].map(([a, b], u) => {
+            const l = hypot(b[0] - a[0], b[1] - a[1]) || 1e-9;
+            return { z, u, a, b, r: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] };
+          })
+        ),
+      // at least so much like a hedge from there on, for l metres?
+      gruen = ([x, y], [c, s], l, mind) => {
+        for (let t = 0.25; t < l; t += 0.25) if (wert(K, x + c * t, y + s * t) < mind) return false;
+        return true;
+      },
+      // may it go on by k to the middle of one that is w wide? (k < 0: it has run past it)
+      frei = ({ a, b, r }, k, w) =>
+        k < 0
+          ? -k < min(UEBER, hypot(b[0] - a[0], b[1] - a[1]) - 0.3)
+          : k <= ECKE && (!K || gruen(a, [-r[0], -r[1]], k - w / 2, k - w / 2 < ECKNAH ? KAUM : ZWISCHEN)),
+      setz = ({ a, r }, k) => ((a[0] -= r[0] * k), (a[1] -= r[1] * k));
+    for (const sicher of [true, false]) {
+      const D = Q.filter(z => !(z.s < 0.5) === sicher),
+        E = enden(D),
+        paare = [];
+      E.forEach((A, i) => {
+        for (const B of E.slice(i + 1)) {
+          const n = A.r[0] * B.r[1] - A.r[1] * B.r[0],
+            [dx, dy] = [B.a[0] - A.a[0], B.a[1] - A.a[1]],
+            l = hypot(dx, dy);
+          if (A.z === B.z || l > 2 * ECKE) continue;
+          // (what goes on in another one has no end there: one hedge in two pieces, mine and the neighbours')
+          if (l < 0.6 && A.r[0] * B.r[0] + A.r[1] * B.r[1] < -0.9) (zu.add(A.a), zu.add(B.a));
+          // so far on from its end either one meets the other
+          const [ka, kb] = [(dy * B.r[0] - dx * B.r[1]) / n, (dy * A.r[0] - dx * A.r[1]) / n];
+          if (abs(n) >= 0.42) paare.push({ A, B, ka, kb, l, d: [dx / l, dy / l], weg: abs(ka) + abs(kb) });
+        }
+      });
+      for (const { A, B, ka, kb, l, d } of paare.sort((x, y) => x.weg - y.weg)) {
+        if (zu.has(A.a) || zu.has(B.a)) continue;
+        if (frei(A, ka, B.z.breite) && frei(B, kb, A.z.breite))
+          (setz(A, ka + B.z.breite / 2), setz(B, kb + A.z.breite / 2));
+        else if (K && ka > 0 && kb > 0 && l <= ECKE && gruen(A.a, d, l, ZWISCHEN)) {
+          const m = [(A.a[0] + B.a[0]) / 2, (A.a[1] + B.a[1]) / 2];
+          for (const { z, u } of [A, B]) z.p[u ? 'push' : 'unshift'](m.slice());
+        } else continue;
+        (zu.add(A.a), zu.add(B.a));
+      }
+      for (const A of E) {
+        if (zu.has(A.a)) continue;
+        let best = null;
+        for (const y of sicher ? D : Q)
+          for (let q = 1; y !== A.z && q < y.p.length; q++) {
+            const [b, e] = [y.p[q - 1], y.p[q]],
+              l = hypot(e[0] - b[0], e[1] - b[1]) || 1e-9,
+              t = [(e[0] - b[0]) / l, (e[1] - b[1]) / l],
+              n = A.r[0] * t[1] - A.r[1] * t[0],
+              [dx, dy] = [b[0] - A.a[0], b[1] - A.a[1]],
+              k = (dy * t[0] - dx * t[1]) / n,
+              o = (dx * A.r[1] - dy * A.r[0]) / n, // (where on that piece)
+              nach = A.z.breite / 2 + 0.3;
+            if (abs(n) >= 0.42 && k > -ECKNAH && o > -nach && o < l + nach && !(best && best.k <= k)) best = { k, w: y.breite }; // prettier-ignore
           }
-    });
+        if (!best || abs(best.k) <= best.w / 2) continue;
+        if (frei(A, best.k, best.w)) setz(A, best.k < 0 ? best.k + best.w / 2 : best.k);
+      }
+    }
     return Q;
   }
   function seite(K, L) {

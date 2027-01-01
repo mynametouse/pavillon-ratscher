@@ -24,7 +24,7 @@ Gezählt wird, was ohne Grafikkarte stimmt: Programme, Aufrufe, Dreiecke, MB, Re
 
 ## Was gilt
 
-- **Ein Foto, ein Programm.** Zahlen eines Stoffs (Mittel, Kraft, Buntheit) sind Uniforms, nie Text im Shader: `FOTO.kleide(m, …)` für alles mit Foto, `FOTO.abend(m, u, art)` für Glas und Zimmer. Jedes eigene Programm kostet auf Windows rund 450 ms.
+- **Ein Programm für alles Schlichte.** Zahlen eines Stoffs (Mittel, Kraft, Buntheit, Licht auf Blättern) sind Uniforms, nie Text im Shader: `FOTO.kleide(m, …)` für alles mit Foto, `FOTO.auch(THREE, m)` für Undurchsichtiges ohne Foto (Lack, Zink, Hecken von fern: statt der Bilder ein weißer Punkt), `FOTO.abend(THREE, m, u, art)` für Glas und Zimmer. Jedes eigene große Programm kostet unter Windows rund 420 ms (Abschnitt „Zeichenprogramme unter Windows“); `planer_tempo` zählt, auf wie viele das erste Bild wartet (`grosse`).
 - **Vor dem ersten Bild nur Farben.** Relief und Glanz sind bis dahin ein neutraler Punkt (`FEIN`), Bodenfotos, Blüten und Beetbilder kommen, wenn das Netz frei ist: `NACHHER.dann(f)`.
 - **Was später kommt, ruckelt nicht.** `HOCH.nimm(textur, bild)` packt neben der Seite aus und schickt ein Bild je Einzelbild hoch, und nur, was gerade jemand trägt. Bilder, die nur ein Shader kennt, in `HOCH.IMMER`.
 - **Bäume wachsen erst, wenn einer im Garten steht** (`BAUMSPAET`): wer nur durch alle Arten in `TREES` geht, fragt vorher `K.spaeter`.
@@ -136,7 +136,23 @@ Gemessen mit `python3 tools/planer/tempo.py gross` und den Tests `planer_tempo_g
 
 - three behält die erste Größe einer Textur: vor dem Tausch `dispose()`, für alle Kopien (`FEIN.da`). Gleiche Quelle mit anderer Anisotropie liegt zweimal auf der Karte.
 - Farben bekommen keinen Platzhalter: der Code fragt an mehreren Stellen `map.image`, ob das Foto da ist.
-- `FARBBUENDEL` legt nur Stoffe ohne eigenes Programm zusammen; Lack und Zink deshalb nicht umbauen.
+- `FARBBUENDEL` legt quer über Stoffe nur solche ohne eigenes Programm zusammen, sonst je Stoff. Lack und Zink tragen seit dem 1.1.2027 `FOTO`; nachgezählt blieb es bei gleich vielen Aufrufen (62 bis 74).
+
+## Zeichenprogramme unter Windows (1.1.2027)
+
+Gemessen in Chrome 159 auf GitHubs Windows-Rechner (ohne Grafikkarte), jedes Programm allein. Übersetzt werden sie dort von Microsofts Übersetzer, nebeneinander nur gut doppelt so schnell wie nacheinander. Das ist der größte Brocken vor dem ersten Bild.
+
+| Programm | ms |
+|---|---|
+| ein gewöhnliches großes (Wand, Dach, Lack, Zaun, Hecke, Blätter, Stein, Halm, Tiere) | 400 bis 500 |
+| Ferne, Wasser | 545, 587 |
+| Beläge, davon die Straße | 1183, davon 500 |
+| Boden, davon der Ton der Erde | 1345, davon 290 |
+| kleine (Himmel, Schatten, Nachbearbeitung) | 5 bis 90 |
+
+- **Vor dem ersten Bild** wartet die Seite auf 12 bis 13 große (vorher 15 bis 16).
+- **Was ein gewöhnliches teuer macht** (weggelassen, in Prozent): Regen und Schnee 19, kleine Lampen 8, sechs Lampen 5, Schatten der Hügel 4. Gleiche Teile als echte Schleife zu schreiben bringt zusammen nur 12.
+- **Nächster Besuch:** Solange der Browser offen ist, 20 statt 400 ms. Nach dem Schließen macht Chrome dort alle neu, auch wenn es nur eines ist.
 
 ## Stand 27.12.2026 (Hang)
 
