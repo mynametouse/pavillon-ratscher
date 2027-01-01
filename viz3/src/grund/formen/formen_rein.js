@@ -3,7 +3,7 @@
 // earlier ones left. Between the edge of a level area and the land round it lies a bank 1 : n, or a retaining wall; how much earth that moves is counted from the same heights.
 //   FORMENREIN.aus(things, ground, o)     the earthworks among the planned things of a draft { id, typ, x, y, az, o } → like kette()
 //   FORMENREIN.kette(works, ground, o)    { hoehe(x, y, s), nach(i) → heights after the first i works, werke, bilanz(i), mauern(i) }       ground: (x, y) → z
-//     o.bleibt: outlines under which nothing changes (the houses)
+//     o.bleibt: outlines under which nothing changes (the houses)      o.merke = FORMENREIN.merke(): the same works laid again are not measured anew
 //     a work: { art: 'eben', P outline, z | stufe 'aus' | 'oben' | 'unten' and dz, n bank 1 : n, tal, berg: 'mauer' | 'boeschung', gef: [dz/dx, dz/dy], dick: the wall's thickness }
 //             { art: 'mulde', P, tief, n, sohle: 'eben' | 'weich' }     { art: 'huegel', kasten, auf(x, y) }
 //             { art: 'stufen', L: a way's line, b: its width, rand: 'mauer' | 'boeschung' }: level across, with steps where it climbs (formen_weg.js), after all others
@@ -64,7 +64,11 @@ export const FORMENREIN = (() => {
     const nah = (x, y, q) => x > K[0] - q && x < K[1] + q && y > K[2] - q && y < K[3] + q && abs(an(x, y)) < q,
       haar = q => q * (1 + 1e-9) + 1e-12; // (two ways of rounding must not hide a side)
     const R = { x: 0, y: 0, i: 0, an, nah, K }; // (i: the side it lies on)
+    let X = NaN, // (most places are asked for twice in a row: is the edge near, and how high is it there)
+      Y = NaN,
+      D = 0;
     function an(x, y) {
+      if (x === X && y === Y) return D;
       let g = 1e18,
         c = false,
         weit = haar((A[R.i * 5] - x) ** 2 + (A[R.i * 5 + 1] - y) ** 2);
@@ -97,7 +101,8 @@ export const FORMENREIN = (() => {
           if (ay > y !== ay + dy > y && x < (dx * (y - ay)) / dy + ax) c = !c;
         }
       }
-      return c ? sqrt(g) : -sqrt(g);
+      ((X = x), (Y = y));
+      return (D = c ? sqrt(g) : -sqrt(g));
     }
     return R;
   }
@@ -833,6 +838,9 @@ export const FORMENREIN = (() => {
 
   // ---------------- one after another ----------------
   // o.bleibt: houses, the ground under them stays; o.wege: all ways [{ L, b }], if there are others than those with steps
+  // o.merke = merke(): for whoever lays the same works several times over one ground, with others after them (the design engine does it four times for each garden): a work that is the
+  // same again, on the same ones before it, is not measured anew. Nobody may write into the works then
+  const merke = () => ({ grund: null, haeuser: '', L: [] });
   function kette(L, grund, o = {}) {
     const werke = [],
       wege0 = o.wege || L.filter(E => E.art === 'stufen'),
@@ -858,16 +866,29 @@ export const FORMENREIN = (() => {
         return F.length && imHaus(x, y, s, F) ? grund(x, y) : h;
       };
     };
-    for (const E of L)
-      werke.push(
+    const M = o.merke,
+      haeuser = M && JSON.stringify(o.bleibt || []);
+    if (M && (M.grund !== grund || M.haeuser !== haeuser)) Object.assign(M, { grund, haeuser, L: [] });
+    for (const E of L) {
+      const i = werke.length,
+        // (a hill says its height itself, in a function: nothing to compare)
+        k = M && !E.auf ? JSON.stringify(E.art === 'stufen' ? [E, wege0] : E) : null;
+      if (k && M.L[i] && M.L[i].k === k) {
+        werke.push(M.L[i].W);
+        continue;
+      }
+      const W =
         E.art === 'eben'
-          ? eben(E, nach(werke.length))
+          ? eben(E, nach(i))
           : E.art === 'mulde'
-            ? mulde(E, nach(werke.length))
+            ? mulde(E, nach(i))
             : E.art === 'stufen'
-              ? stufen(E, nach(werke.length), werke.slice(), wege0)
-              : Object.assign({}, E)
-      );
+              ? stufen(E, nach(i), werke.slice(), wege0)
+              : Object.assign({}, E);
+      werke.push(W);
+      // (what came after it then lay on something else)
+      if (M) M.L.splice(i, Infinity, { k, W });
+    }
     const hoehe = nach(werke.length),
       mauer = W => (W.art === 'eben' && (W.tal === 'mauer' || W.berg === 'mauer')) || (W.art === 'stufen' && W.wand),
       wege = werke.filter(W => W.art === 'stufen' && W.P.length);
@@ -1398,5 +1419,5 @@ export const FORMENREIN = (() => {
     }
     return neu;
   }
-  return { aus, kette, flicken, werk, ist, linien, seitwege, rand, dicht, platz, folge, SAUM, WEIT, DICK, LUFT };
+  return { aus, kette, merke, flicken, werk, ist, linien, seitwege, rand, dicht, platz, folge, SAUM, WEIT, DICK, LUFT };
 })();

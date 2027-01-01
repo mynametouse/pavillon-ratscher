@@ -77,6 +77,9 @@ export const ENTFORM = (() => {
         const k = b * (2 * M + 1) + a;
         return A[k] === A[k] ? A[k] : (A[k] = o.lage(G.mitte(a / 2, a / 2, b / 2, b / 2)));
       };
+    // (the free places in their order: in most gardens they are a hundredth of the grid)
+    const F = [];
+    for (let k = 0; k < M * N; k++) if (G.frei[k]) F.push(k);
     let best = null;
     for (let w = W[0]; w <= Math.min(M, W[1]); w++)
       for (let d = D[0]; d <= Math.min(N, D[1]); d++) {
@@ -85,23 +88,25 @@ export const ENTFORM = (() => {
         // (a hair more: sums are rounded in another order)
         const hoch = o.hoch ? o.hoch(w * mod, d * mod, f) + 1e-9 : Infinity;
         if (!A && best && hoch <= best.s) continue;
-        for (let j = 0; j + d <= N; j++)
-          for (let i = 0; i + w <= M; i++) {
-            if (!G.frei[j * M + i] || summe(i, i + w, j, j + d) < w * d) continue;
-            if (A && best && hoch + lage(2 * i + w, 2 * j + d) <= best.s) continue;
-            const q = {
-                i0: i,
-                i1: i + w,
-                j0: j,
-                j1: j + d,
-                w: w * mod,
-                d: d * mod,
-                m2: f,
-                m: G.mitte(i, i + w, j, j + d),
-              },
-              s = gilt(o, q, best);
-            if (s > 0 && (!best || s > best.s)) best = { ...q, s };
-          }
+        for (let l = 0; l < F.length; l++) {
+          const j = (F[l] / M) | 0,
+            i = F[l] - j * M;
+          if (j + d > N) break;
+          if (i + w > M || summe(i, i + w, j, j + d) < w * d) continue;
+          if (A && best && hoch + lage(2 * i + w, 2 * j + d) <= best.s) continue;
+          const q = {
+              i0: i,
+              i1: i + w,
+              j0: j,
+              j1: j + d,
+              w: w * mod,
+              d: d * mod,
+              m2: f,
+              m: G.mitte(i, i + w, j, j + d),
+            },
+            s = gilt(o, q, best);
+          if (s > 0 && (!best || s > best.s)) best = { ...q, s };
+        }
       }
     if (best) best.P = G.ecken(best.i0, best.i1, best.j0, best.j1);
     return best;
@@ -136,6 +141,15 @@ export const ENTFORM = (() => {
     return aus;
   }
   // ---- the way ----
+  // its queue: the cheapest first (t), each with its place k and what the way there cost (w). One for all ways, they are looked for one after the other
+  let HK = new Int32Array(4096),
+    HW = new Float64Array(4096),
+    HT = new Float64Array(4096);
+  const groesser = A => {
+    const B = new A.constructor(2 * A.length);
+    B.set(A);
+    return B;
+  };
   // o.hoehe: how high every cell of the raster lies (metres; a level place all at one height)
   const STEIGT = 4, // a metre up or down is worth so many metres of way round
     STUFE = 1, // … and that there is a step at all
@@ -157,36 +171,36 @@ export const ENTFORM = (() => {
       n = M * N * nS,
       best = new Float32Array(n).fill(1e9),
       her = new Int32Array(n).fill(-1),
-      H = [],
       knick = (o.knick ?? 1.2) / (nS === 8 ? 2 : 1),
       nah = o.nah ?? 0;
-    const rein = (k, w, t) => {
-      let i = H.length;
-      H.push(null);
-      while (i) {
-        const p = (i - 1) >> 1;
-        if (H[p].t <= t) break;
-        H[i] = H[p];
-        i = p;
-      }
-      H[i] = { k, w, t };
-    };
-    const raus = () => {
-      const a = H[0],
-        z = H.pop();
-      if (H.length) {
-        let i = 0;
-        for (;;) {
-          let c = 2 * i + 1;
-          if (c >= H.length) break;
-          if (c + 1 < H.length && H[c + 1].t < H[c].t) c++;
-          if (H[c].t >= z.t) break;
-          H[i] = H[c];
-          i = c;
+    let H = 0; // so many wait in the queue
+    const setze = (i, k, w, t) => ((HK[i] = k), (HW[i] = w), (HT[i] = t)),
+      rein = (k, w, t) => {
+        if (H === HK.length) [HK, HW, HT] = [HK, HW, HT].map(groesser);
+        let i = H++;
+        while (i) {
+          const p = (i - 1) >> 1;
+          if (HT[p] <= t) break;
+          setze(i, HK[p], HW[p], HT[p]);
+          i = p;
         }
-        H[i] = z;
+        setze(i, k, w, t);
+      };
+    // the first of the queue is taken out (read it before)
+    const raus = () => {
+      const k = HK[--H],
+        w = HW[H],
+        t = HT[H];
+      let i = 0;
+      for (;;) {
+        let c = 2 * i + 1;
+        if (c >= H) break;
+        if (c + 1 < H && HT[c + 1] < HT[c]) c++;
+        if (HT[c] >= t) break;
+        setze(i, HK[c], HW[c], HT[c]);
+        i = c;
       }
-      return a;
+      setze(i, k, w, t);
     };
     const frei = (i, j) => o.frei[zelle(i, j)],
       da = (i, j) => !!o.da && !!o.da[zelle(i, j)],
@@ -195,21 +209,29 @@ export const ENTFORM = (() => {
         const h = Math.abs(o.hoehe[zelle(x, y)] - o.hoehe[zelle(i, j)]) - SANFT * l;
         return h > 0 ? STEIGT * h + (h > 0.08 ? STUFE : 0) : 0;
       };
-    const rest = (i, j) => 0.3 * g * Math.hypot(i - B[0], j - B[1]);
+    // how far a place lies from the goal (reckoned once: a way comes past it from many sides)
+    const FERN = new Float64Array(M * N).fill(-1),
+      fern = (i, j) => {
+        const c = j * M + i;
+        return FERN[c] < 0 ? (FERN[c] = Math.hypot(i - B[0], j - B[1])) : FERN[c];
+      },
+      rest = (i, j) => 0.3 * g * fern(i, j);
     for (let r = 0; r < nS; r++) {
       const k = (A[1] * M + A[0]) * nS + r;
       best[k] = 0;
       rein(k, 0, rest(...A));
     }
     let ziel = -1;
-    while (H.length) {
-      const { k, w } = raus();
+    while (H) {
+      const k = HK[0],
+        w = HW[0];
+      raus();
       if (w > best[k] + 1e-4) continue;
       const r = k % nS,
         c = (k / nS) | 0,
         i = c % M,
         j = (c / M) | 0;
-      if (Math.hypot(i - B[0], j - B[1]) * g <= nah + 0.01) {
+      if (fern(i, j) * g <= nah + 0.01) {
         ziel = k;
         break;
       }
