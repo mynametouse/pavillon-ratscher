@@ -140,7 +140,7 @@ export const ALLES = (() => {
         {
           id: 'ideen',
           name: T('Ideen aus Pinterest & Instagram'),
-          satz: T('Das Ding aus dem Bild steht in 3D im Garten, Bank, Hütte oder Grill gleich rundum gebaut.'),
+          satz: T('Das Ding aus dem Bild steht in 3D im Garten, so gut, wie ein einziges Foto es zeigt.'),
           tu: T(
             'Rahm bei Pinterest oder Instagram mit Win+Umschalt+S ein Bild oder die ganze Pinnwand ein und drück hier Strg+V. Klick im Bild auf ein Ding, dann „In meinen Garten“.'
           ),
@@ -155,7 +155,7 @@ export const ALLES = (() => {
         {
           id: 'nachbauen',
           name: T('Ein Ding von allen Seiten'),
-          satz: T('Für Ungewöhnliches: Deine KI sieht das Bild an und schreibt den Bauplan, samt Rückseite.'),
+          satz: T('Genau dieses Ding: Deine KI sieht das Bild an und schreibt den Bauplan, samt Rückseite.'),
           tu: T(
             'Klick im Bild auf ein Ding, dann „Mit meiner KI nachbauen“. Kopier den Auftrag in deinen Chat und die Antwort hierher zurück.'
           ),
