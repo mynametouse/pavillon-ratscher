@@ -7,6 +7,7 @@ import { BAUPLAN } from '../../src/grund/ideen/bau_plan.js';
 import { BAUFORM } from '../../src/grund/ideen/bau_form.js';
 import { BAUBILD } from '../../src/grund/ideen/bau_bild.js';
 import { BAUMIT } from '../../src/grund/ideen/bau_mit.js';
+import { BAUPASST } from '../../src/grund/ideen/bau_passt.js';
 import { IDFORM } from '../../src/grund/ideen/id_form.js';
 import { ABLAGE } from '../../src/grund/ablage/ablage.js';
 import { TEILEN } from '../../src/grund/ablage/teilen.js';
@@ -321,4 +322,117 @@ test('a plan from a stranger is bounded: nothing but parts, no more than so many
   }
   assert.ok(Object.keys(BAUMIT.rein(Object.fromEntries(Array.from({ length: 500 }, (_, i) => [String(10000 + i), { plan: lies('bank') }])))).length <= 60); // prettier-ignore
   for (const v of [null, 5, 'x', [], [1]]) assert.deepEqual(BAUMIT.rein(v), {});
+});
+
+// ---------------- laid over its photograph ----------------
+// (a table with a dark top on light legs, two thirds as deep as broad: seen from any side one knows which way it stands)
+const tisch = (b, t, mehr = {}) => ({ name: 'Tisch', size: [b, 0.8, t], mats: { platte: { kind: 'paint', color: '#4a5a66' }, bein: { kind: 'paint', color: '#d8d2c4' } }, parts: [{ is: 'box', at: [0, 0.76, 0], size: [b, 0.08, t], mat: 'platte' }, ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => ({ is: 'box', at: [x * (b / 2 - 0.06), 0.36, z * (t / 2 - 0.06)], size: [0.1, 0.72, 0.1], mat: 'bein' })), { is: 'box', at: [0, 0.6, t / 2 - 0.05], size: [b, 0.22, 0.04], mat: 'platte' }], ...mehr }), // prettier-ignore
+  BILD = { breit: 900, hoch: 700 },
+  LAGE = { turn: 24, tilt: 14, f: 1.2, s: 0.34, u: 0.06, v: -0.03 };
+// a photograph of it: what it covers, and in which colours
+function foto(P, lage, toene) {
+  const E = BAUFORM.baue(P, { schatten: false }),
+    B = BAUPASST.bild(E, lage, BILD, 450);
+  let [x0, y0, x1, y1] = [B.b, B.h, 0, 0];
+  B.nr.forEach((v, i) => {
+    if (v < 0) return;
+    const [x, y] = [i % B.b, (i / B.b) | 0];
+    ((x0 = min(x0, x)), (x1 = max(x1, x + 1)), (y0 = min(y0, y)), (y1 = max(y1, y + 1)));
+  });
+  const M = { b: x1 - x0, h: y1 - y0, a: new Uint8Array((x1 - x0) * (y1 - y0)), x0: x0 / B.b, y0: y0 / B.h, x1: x1 / B.b, y1: y1 / B.h }, // prettier-ignore
+    px = new Uint8ClampedArray(M.b * M.h * 4);
+  for (let j = 0; j < M.h; j++)
+    for (let i = 0; i < M.b; i++) {
+      const v = B.nr[(j + y0) * B.b + i + x0],
+        o = j * M.b + i;
+      M.a[o] = v < 0 ? 0 : 255;
+      px.set(v < 0 ? [70, 110, 50, 255] : [...toene[E.L[v].mat], 255], o * 4);
+    }
+  return { ...BILD, M, px };
+}
+const TON = { platte: [88, 96, 116], bein: [206, 190, 158] };
+test('a camera puts the thing where the picture has it, as tall as there', () => {
+  const H = BAUPASST.haufen(BAUFORM.baue(plan(tisch(1.5, 1).parts, { mats: tisch(1.5, 1).mats }), { schatten: false }));
+  for (const q of [LAGE, { ...LAGE, turn: -70, tilt: 0, u: -0.3, v: 0.2 }, { ...LAGE, turn: 160, tilt: 40 }]) {
+    const [x, y] = BAUPASST.wirf({ P: new Float32Array(3), Q: new Float32Array(3) }, q);
+    nah(x, q.u, 1e-5, 'u');
+    nah(y, q.v, 1e-5, 'v');
+    // (upright: nothing leans to the side)
+    const K = BAUPASST.kamera(q);
+    nah(K.rechts[1], 0, 1e-9, 'level');
+    nah(
+      K.vor.reduce((s, v, i) => s + v * K.rechts[i], 0),
+      0,
+      1e-9,
+      'at right angles'
+    );
+  }
+  const Q = BAUPASST.wirf(H, { ...LAGE, turn: 0, tilt: 0, u: 0, v: 0 });
+  let [o, u] = [9, -9];
+  for (let i = 1; i < Q.length; i += 3) ((o = min(o, Q[i])), (u = max(u, Q[i])));
+  nah(u - o, LAGE.s, 0.08, 'its height');
+});
+test('laid over its photograph a thing gets the measures it has there, whatever the plan says', () => {
+  const wahr = BAUPLAN.lies(tisch(1.5, 1)).plan,
+    F = foto(wahr, LAGE, TON);
+  for (const [b, t, turn, tilt] of [
+    [1.5, 1, 24, 14],
+    [1.15, 1, 12, 20],
+    [1.9, 1.3, 38, 8],
+  ]) {
+    const P = BAUPLAN.lies(tisch(b, t)).plan,
+      t0 = performance.now(),
+      q = BAUPASST.passe(BAUFORM.baue(P, { ziel: 4000, schatten: false }), F.M, { turn, tilt }, F),
+      wie = `${b} × ${t}: ${JSON.stringify(q)}`;
+    assert.ok(q.deckt > 0.9, 'covers it, ' + wie);
+    nah((b * q.sx) / 0.8, 1.5 / 0.8, 0.16, 'broad, ' + wie);
+    nah((t * q.sz) / 0.8, 1 / 0.8, 0.22, 'deep, ' + wie);
+    nah(q.turn, LAGE.turn, 7, 'from where, ' + wie);
+    assert.ok(performance.now() - t0 < 6000);
+  }
+});
+test('measures taken from the photograph stay with the plan', () => {
+  const P = BAUPLAN.lies(tisch(1.5, 1, { fit: [1.2, 1, 0.8] })).plan;
+  assert.deepEqual(P.fit, [1.2, 1, 0.8]);
+  assert.deepEqual(BAUPLAN.lies(BAUPLAN.kurz(P)).plan.fit, [1.2, 1, 0.8]);
+  const [A, B] = [BAUFORM.baue(BAUPLAN.lies(tisch(1.5, 1)).plan), BAUFORM.baue(P)];
+  [1.2, 1, 0.8].forEach((f, e) => nah(B.box[e + 3] - B.box[e], (A.box[e + 3] - A.box[e]) * f, 2e-3, 'axis ' + e));
+  // (normals stay normals, and bodies stay closed)
+  for (const t of B.L) for (let i = 0; i < t.nor.length; i += 3) nah(hypot(t.nor[i], t.nor[i + 1], t.nor[i + 2]), 1, 1e-3, 'normal'); // prettier-ignore
+  assert.equal(koerper(B).offen, 0);
+  assert.equal(BAUPLAN.lies(tisch(1.5, 1, { fit: [1, 1, 1] })).plan.fit, undefined);
+  assert.deepEqual(BAUPLAN.lies(tisch(1.5, 1, { fit: [9, 'x', 0.01] })).plan.fit, [2, 1, 0.5]);
+});
+test('which colour it is the photograph knows, how light the day was it does not', () => {
+  const E = BAUFORM.baue(BAUPLAN.lies(tisch(1.5, 1)).plan, { schatten: false }),
+    mats = BAUPLAN.lies(tisch(1.5, 1)).plan.mats,
+    rgb = f => [0, 2, 4].map(i => parseInt(f.slice(i, i + 2), 16)),
+    nehme = toene => {
+      const F = foto(BAUPLAN.lies(tisch(1.5, 1)).plan, LAGE, toene);
+      return BAUPASST.farben(E, LAGE, F.M, mats, F);
+    },
+    // the top is a red one, the plan took it for grey
+    rot = rgb(nehme({ ...TON, platte: [120, 62, 58] }).platte);
+  assert.ok(rot[0] > rot[1] + 12 && rot[0] > rot[2] + 8, 'redder: ' + rot);
+  // the same picture on a dark day: the same colours
+  const hell = nehme(TON),
+    dunkel = nehme(Object.fromEntries(Object.entries(TON).map(([k, f]) => [k, f.map(v => v * 0.6)])));
+  for (const k of ['platte', 'bein']) rgb(hell[k]).forEach((v, i) => nah(v, rgb(dunkel[k])[i], 9, k));
+});
+test('asked with a picture, the program beside the page lays the thing over it and says so', async () => {
+  const F = foto(BAUPLAN.lies(tisch(1.5, 1)).plan, LAGE, TON),
+    P = JSON.stringify({ ...tisch(1.15, 1), view: { turn: 12, tilt: 20 } }),
+    K = await frage({ plan: P, foto: F }),
+    ohne = await frage({ plan: P });
+  assert.ok(K.passt.deckt > 0.9, JSON.stringify(K.passt));
+  nah(K.mass[0] / K.mass[1], 1.5 / 0.8, 0.16, 'broad');
+  nah(ohne.mass[0] / ohne.mass[1], 1.15 / 0.8, 0.02, 'without a picture as the plan says');
+  nah(K.plan.view.turn, LAGE.turn, 7, 'seen from there');
+  // (the text that is kept says the same)
+  assert.deepEqual(BAUPLAN.lies(K.text).plan.fit, K.plan.fit);
+  // what was cut out is something else altogether: nothing of it is taken over
+  const stab = { ...F, M: { ...F.M, a: F.M.a.map((_, i) => (i % F.M.b < 4 ? 255 : 0)) } },
+    anders = await frage({ plan: P, foto: stab });
+  assert.equal(anders.passt, null);
+  nah(anders.mass[0] / anders.mass[1], 1.15 / 0.8, 0.02, 'as the plan says');
 });

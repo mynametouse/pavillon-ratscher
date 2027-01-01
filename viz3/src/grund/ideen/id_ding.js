@@ -780,5 +780,6 @@ export const IDDING = (() => {
     hin,
     hoer: fn => void (neu = fn),
     offen: () => !!G,
+    einzeln: was => T(EINZELN[was] || IDWORTE.von(was).name), // what one of this kind is called
   };
 })();

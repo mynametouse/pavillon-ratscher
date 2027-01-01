@@ -363,7 +363,7 @@ export const BAUPASST = (() => {
         d = W.map((w, c) => mitte(w) - a[c]),
         hell = (d[0] * 0.3 + d[1] * 0.59 + d[2] * 0.11) / 1;
       // (bricks and stones are of many colours, with joints, moss and lichen between: there the plan knows better which one is meant)
-      L.push({ name, a, hell, bunt: d.map(v => v - hell), g: W[0].length, viel: /brick|stone|gravel/.test(mat.kind) ? 0.3 : 0.65 }); // prettier-ignore
+      L.push({ name, a, hell, bunt: d.map(v => v - hell), g: W[0].length, ...(/brick|stone|gravel/.test(mat.kind) ? { viel: 0.3, weit: 0.28 } : { viel: 0.65, weit: 0.45 }) }); // prettier-ignore
     }
     if (!L.length) return aus;
     // (the light of the day: what all of them have in common)
@@ -377,7 +377,9 @@ export const BAUPASST = (() => {
       bunt = [0, 1, 2].map(c => (L.length > 2 ? 0.6 * gemein(o => o.bunt[c]) : 0));
     for (const o of L) {
       const h = max(-0.3, min(0.3, 0.45 * (o.hell - hell))),
-        f = o.a.map((v, c) => zurueck(min(0.9, exp(v + h + max(-0.28, min(0.28, o.viel * (o.bunt[c] - bunt[c])))))));
+        f = o.a.map((v, c) =>
+          zurueck(min(0.9, exp(v + h + max(-o.weit, min(o.weit, o.viel * (o.bunt[c] - bunt[c]))))))
+        );
       aus[o.name] = f.map(v => Math.round(255 * min(1, v)).toString(16).padStart(2, '0')).join(''); // prettier-ignore
     }
     return aus;
