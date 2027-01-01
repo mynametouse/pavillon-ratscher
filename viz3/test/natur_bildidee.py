@@ -150,6 +150,7 @@ with lib.browser() as b:
                 pg.screenshot(clip={'x': 0, 'y': 0, 'width': 8, 'height': 8}); pg.wait_for_timeout(500); steps(1)
             return False
         da = gezeichnet(f"{KARTE}?.querySelector('.gg-da')?.textContent === 'nachgebaut' && {KARTE}.scrollIntoView({{ block: 'center' }}) === undefined", 40) and gezeichnet(BLOB, 80); steps(2); bild('11b-regal')
+        if not da: print('the card:', J(f"(k => k && [k.querySelector('.gg-da')?.textContent, k.querySelector('.gg-bild img')?.src.slice(0, 40), k.outerHTML.slice(0, 500), IDEEN.regal && Object.keys(IDEEN.regal)])({KARTE})"), flush=True)
         ck('what others have had built stands in his library, too, among its kind and with a picture', da); E(f"{KARTE}.click()"); ck('… one click, and he has it in his hand', bis("GG.armiert && GG.armiert.art === 'moebel' && GG.armiert.id.endsWith('-kn0rb')", 10)); E("GG.arm(null); GG.bibliothek.suche(''); 0"); steps(2)
 
     if 'quellen' in TEILE:
