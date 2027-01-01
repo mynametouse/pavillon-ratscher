@@ -129,6 +129,12 @@ export const BAUSTOFF = (() => {
         depthWrite: false,
       });
       m.color.copy(lin(q.color));
+    } else if (q.kind === 'glow') {
+      // (a flame, a lamp that is lit, embers: as bright by day as a lamp is by day, and it stays so when it gets dark)
+      m = plain({ roughness: 0.6 });
+      m.color.copy(lin(q.color)).multiplyScalar(0.35);
+      m.emissive.copy(lin(q.color));
+      m.emissiveIntensity = 0.9 + 1.2 * gloss;
     } else if (q.kind === 'water') {
       m = plain({ transparent: true, opacity: 0.8, roughness: 0.05 });
       m.color.copy(lin(q.color)).multiplyScalar(0.55);

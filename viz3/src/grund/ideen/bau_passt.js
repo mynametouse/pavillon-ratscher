@@ -358,7 +358,7 @@ export const BAUPASST = (() => {
     for (const [m, W] of G) {
       const name = E.L[m].mat,
         mat = mats[name];
-      if (!mat || mat.kind === 'glass' || mat.kind === 'water' || W[0].length < max(24, 0.004 * alle)) continue;
+      if (!mat || /glass|water|glow/.test(mat.kind) || mat.bands || W[0].length < max(24, 0.004 * alle)) continue;
       const a = [0, 2, 4].map(i => log(max(0.002, kanal(parseInt(mat.color.slice(i, i + 2), 16) / 255)))),
         d = W.map((w, c) => mitte(w) - a[c]),
         hell = (d[0] * 0.3 + d[1] * 0.59 + d[2] * 0.11) / 1;

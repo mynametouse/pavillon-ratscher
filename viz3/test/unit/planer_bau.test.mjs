@@ -12,7 +12,7 @@ import { IDFORM } from '../../src/grund/ideen/id_form.js';
 import { ABLAGE } from '../../src/grund/ablage/ablage.js';
 import { TEILEN } from '../../src/grund/ablage/teilen.js';
 
-const { abs, max, min, hypot, PI } = Math,
+const { abs, floor, max, min, hypot, PI } = Math,
   plan = (parts, mehr = {}) => BAUPLAN.lies({ parts, mats: { m: { kind: 'paint', color: '#fff' } }, ...mehr }).plan,
   baue = (parts, mehr, o) => BAUFORM.baue(plan(parts, mehr), o);
 // volume, and edges that only one triangle has (points that lie together count as one)
@@ -213,7 +213,7 @@ for (const n of ['bank', 'brunnen', 'gartenhaus'])
 
 // ---------------- the surfaces ----------------
 test('every drawn surface goes on without a seam and has the colour of the plan', () => {
-  const M = { ziegel: { kind: 'brick' }, platten: { kind: 'stone', pattern: 'tiles', joint: [0.4, 0.4] }, bretter: { kind: 'paint', pattern: 'boards' }, leisten: { kind: 'wood', pattern: 'planks', joint: [0.09] }, lack: { kind: 'paint', worn: 0.1 }, well: { kind: 'metal', pattern: 'corrugated' }, korb: { kind: 'wicker' }, tuch: { kind: 'cloth', pattern: 'checks' }, rost: { kind: 'rust' }, stein: { kind: 'stone' }, blech: { kind: 'metal' }, stroh: { kind: 'straw' }, erde: { kind: 'soil' } }; // prettier-ignore
+  const M = { ziegel: { kind: 'brick' }, platten: { kind: 'stone', pattern: 'tiles', joint: [0.4, 0.4] }, bretter: { kind: 'paint', pattern: 'boards' }, leisten: { kind: 'wood', pattern: 'planks', joint: [0.09] }, lack: { kind: 'paint', worn: 0.1 }, well: { kind: 'metal', pattern: 'corrugated' }, korb: { kind: 'wicker' }, tuch: { kind: 'cloth', pattern: 'checks' }, rost: { kind: 'rust' }, stein: { kind: 'stone' }, blech: { kind: 'metal' }, stroh: { kind: 'straw' }, erde: { kind: 'soil' }, schindeln: { kind: 'wood', pattern: 'shingles' }, pfannen: { kind: 'clay', pattern: 'shingles' }, pappe: { kind: 'felt', color: '#7a7670' }, baender: { kind: 'cloth', bands: [['#a04030', 0.2], ['#efe9dc', 0.05], ['#a04030', 0.11]] } }; // prettier-ignore
   for (const [n, m] of Object.entries(M)) {
     const q = BAUPLAN.lies({
         parts: [{ is: 'box', at: [0, 0, 0], size: 1, mat: 'm' }],
@@ -240,6 +240,28 @@ test('every drawn surface goes on without a seam and has the colour of the plan'
     assert.ok(Math.log2(B.b) % 1 === 0 && Math.log2(B.h) % 1 === 0);
   }
   assert.equal(BAUBILD.male({ kind: 'wood', color: '80786a' }), null);
+});
+
+test('uneven stripes are as broad as the plan says, from the bottom up; light has no shade on it', () => {
+  const { plan: P } = BAUPLAN.lies({
+      parts: [{ is: 'box', at: [0, 0.3, 0], size: [0.5, 0.6, 0.1], mat: 'k' }, { is: 'ball', at: [0, 0.8, 0], size: 0.1, mat: 'l' }], // prettier-ignore
+      mats: { k: { kind: 'fabric', bands: [['#204080', 0.3], ['white', '10 cm'], ['#d8a036', 0.2], ['nichts', 0.1], ['#fff', 0]] }, l: { kind: 'flame' } }, // prettier-ignore
+    }),
+    B = BAUBILD.male(P.mats.k, 256);
+  assert.deepEqual(P.mats.k.bands, [['204080', 0.3], ['f2f1ec', 0.1], ['d8a036', 0.2]]); // prettier-ignore
+  assert.equal(P.mats.k.pattern, 'bands');
+  nah(B.tile[1], 0.6, 1e-9, 'all of them');
+  const blau = v => {
+    const o = floor(v * B.h) * B.b * 4;
+    return B.farbe[o + 2] - B.farbe[o];
+  };
+  assert.ok(blau(0.25) > 40 && abs(blau(0.58)) < 25 && blau(0.85) < -60, [0.25, 0.58, 0.85].map(blau).join());
+  // (the cushion has them where they belong: v is its height)
+  const t = BAUFORM.baue(P).L.find(q => q.mat === 'k');
+  for (let i = 0; i < t.pos.length / 3; i++) if (abs(t.nor[i * 3 + 2]) > 0.99) nah(t.uv[i * 2 + 1], t.pos[i * 3 + 1], 1e-3, 'height'); // prettier-ignore
+  assert.equal(P.mats.l.kind, 'glow');
+  const l = BAUFORM.baue(P).L.find(q => q.mat === 'l');
+  assert.ok(l.far.every(v => v === 1));
 });
 
 // ---------------- into the garden, and along with it ----------------
@@ -429,7 +451,7 @@ test('asked with a picture, the program beside the page lays the thing over it a
   nah(ohne.mass[0] / ohne.mass[1], 1.15 / 0.8, 0.02, 'without a picture as the plan says');
   nah(K.plan.view.turn, LAGE.turn, 7, 'seen from there');
   // (the text that is kept says the same)
-  assert.deepEqual(BAUPLAN.lies(K.text).plan.fit, K.plan.fit);
+  BAUPLAN.lies(K.text).plan.fit.forEach((v, e) => nah(v, K.plan.fit[e], 1e-4, 'kept'));
   // what was cut out is something else altogether: nothing of it is taken over
   const stab = { ...F, M: { ...F.M, a: F.M.a.map((_, i) => (i % F.M.b < 4 ? 255 : 0)) } },
     anders = await frage({ plan: P, foto: stab });

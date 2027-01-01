@@ -28,7 +28,7 @@ function farbe(L, mats) {
   let g = 1e-9;
   for (const { mat, pos, idx } of L) {
     const m = mats[mat];
-    if (!m || m.kind === 'glass' || m.kind === 'water') continue;
+    if (!m || /glass|water|glow/.test(m.kind)) continue;
     let f = 0;
     for (let i = 0; i < idx.length; i += 3) {
       const [a, b, c] = [idx[i] * 3, idx[i + 1] * 3, idx[i + 2] * 3],
