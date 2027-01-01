@@ -56,10 +56,20 @@ const { GBENTWURF } = await import('../../src/gbau/gb_entwurf.js'),
   sekunden = n => mock.timers.tick(n * 1000);
 delete globalThis.GRUNDSTUECK;
 
+test('called ahead it starts and waits: nothing is asked, nobody loses patience', () => {
+  GBENTWURF.ruf();
+  GBENTWURF.ruf();
+  assert.deepEqual(HELFER.map(w => w.post.length), [0]); // prettier-ignore
+  sekunden(40);
+  assert.ok(!HELFER[0].tot);
+});
+
 test('however long a garden takes: who says that he goes on is waited for', async () => {
   const L = [],
     p = GBENTWURF.vorschlaege(ORT, { nur: 'wald' }, z => L.push(z)),
     w = HELFER[0];
+  sekunden(0.1); // (the leaves are painted once it has its question: a tenth of a second nobody has to wait for)
+  assert.deepEqual(w.post.map(m => Object.keys(m)[0]), ['daten', 'site', 'vorschlaege', 'bilder']); // prettier-ignore
   for (let i = 1; i < 30; i++) {
     sekunden(9);
     w.sagt('wald', { mehr: true, schritt: i });

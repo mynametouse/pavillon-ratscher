@@ -4,6 +4,7 @@
 // and the picture goes on. GBIDEEN.erzeugeLangsam asks here first; where there is no worker (a page that forbids it), or one that is no help, it draws on the page
 // as before.
 //   garden.karte             its plan as a card's picture, where the worker drew it (nobody changed it since)
+//   GBENTWURF.ruf()          it will be needed in a moment: the worker starts, nothing is asked yet (grund/entwurf_ein.js, while the plants are on their way)
 //   GBENTWURF.warm()         the shelf with the gardens is open: the worker starts and gets the plants and the plot of now
 //   GBENTWURF.ahne(opt)      the pointer rests on a card: its garden is drawn ahead (given up as soon as another one is asked for)
 //   opt.nebenbei: true       … it is only for the picture on its card: whatever somebody waits for goes first      opt.sagt(0 … 1)   how far it is
@@ -57,10 +58,8 @@ export const GBENTWURF = (() => {
       const w = neuer();
       W = w;
       S.start++;
-      // (no sign of life for half a minute – it takes one second to start: the page draws itself, nobody waits for ever)
-      const uhr = setTimeout(() => W === w && aus('no answer'), 30000);
       W.onmessage = e => {
-        clearTimeout(uhr);
+        clearTimeout(w.uhr);
         if (!weich()) still = 0;
         const f = OFFEN.get(e.data.nr);
         if (!e.data.mehr) OFFEN.delete(e.data.nr);
@@ -110,16 +109,19 @@ export const GBENTWURF = (() => {
   function bereit(q) {
     const roh = GPLAN.data.roh;
     if (!roh || !werk()) return false;
-    // … and the leaves and flowers are painted while nobody waits for them
+    // … and the leaves and flowers are painted while nobody waits for them: it has its question first
     if (!gemalt) {
       gemalt = true;
-      frag({ bilder: true }).then(r => {
+      setTimeout(async () => {
+        const r = await frag({ bilder: true });
         if (r.blatt) GBGRUEN.atlas(r.blatt);
         if (r.wiese) GBWIESENBILD.bild(r.wiese);
-      });
+      }, 0);
     }
     const w = W,
       gib = o => frag(o).then(r => r.fehler && W === w && aus(r.fehler));
+    // (no sign of life for half a minute after the first question – it takes one second to start: the page draws itself, nobody waits for ever)
+    w.uhr ||= setTimeout(() => W === w && aus('no answer'), 30000);
     if (daten !== roh) gib({ daten: (daten = roh) });
     if (site !== q) {
       VOR.clear();
@@ -195,6 +197,7 @@ export const GBENTWURF = (() => {
     l.ende = wartet();
     frag({ eilig: l.nr });
   }
+  const ruf = () => void (werk() && bald());
   function warm() {
     if (W === false || window.PHASE | 0) return Promise.resolve(false);
     return GPLAN.loadData()
@@ -401,6 +404,7 @@ export const GBENTWURF = (() => {
   }
   GBIDEEN.neben = zeichne;
   return {
+    ruf,
     warm,
     ahne,
     eilig,

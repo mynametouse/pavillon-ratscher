@@ -9,8 +9,10 @@ import lib
 port = sys.argv[1]; nur = lib.parts(('gleich', 'faeden', 'wieder')); ck = lib.Checks('planer_plaene'); errs = []; SEITE = f'http://localhost:{port}/planer/garten.html?beispiel=eben&gg&novoegel'
 # when the first picture stands, when the plants are there, when the first question goes to a worker – and whether a quarter of a second had gone by since both were there (a clock of the page:
 # where a picture takes a second it is late itself, but still behind whatever was begun at once)
-UHR = """(() => { const M = (window.UHR = {}), da = () => performance.now(), P = Worker.prototype.postMessage;
-  Worker.prototype.postMessage = function (o, t) { if (o && (o.vorrat || o.vorschlaege) && !M.beginn) { M.beginn = da(); M.spaet = !!M.viertel; } return P.call(this, o, t); };
+UHR = """(() => { const M = (window.UHR = {}), da = () => performance.now(), W = Worker, P = W.prototype.postMessage;
+  // (leer: nothing was asked of it in the moment it was called)
+  window.Worker = class extends W { constructor(u, o) { super(u, o); if (/entwurf/.test(u) && !M.ruf) { M.ruf = da(); Promise.resolve().then(() => (M.leer = !this.gefragt)); } } };
+  Worker.prototype.postMessage = function (o, t) { this.gefragt = true; if (o && (o.vorrat || o.vorschlaege) && !M.beginn) { M.beginn = da(); M.spaet = !!M.viertel; } return P.call(this, o, t); };
   const u = setInterval(() => { if (!M.bild && window.PAV_LOADED) M.bild = da(); if (!M.pflanzen && window.GPLAN && GPLAN.ready) M.pflanzen = da();
     if (M.bild && M.pflanzen) { clearInterval(u); setTimeout(() => (M.viertel = da()), 250); } }, 10); })();"""
 LANGSAM = "(() => { const f = window.fetch; window.fetch = (u, ...r) => /pflanzen\\.json/.test(String((u && u.url) || u)) ? new Promise(g => setTimeout(g, 5000)).then(() => f(u, ...r)) : f(u, ...r); })();"
@@ -24,7 +26,8 @@ with lib.browser() as b:
         except Exception: return False
     if 'gleich' in nur:
         pg = seite('', UHR, LANGSAM); ok = warte(pg, 'UHR.beginn && UHR.viertel'); u = pg.evaluate('UHR'); was = json.dumps({k: round(v) for k, v in u.items()})
-        ck('the plans of the shelf are begun', ok, was); ck('… after the first picture', ok and u['beginn'] >= u['bild'], was); ck('… and as soon as the plants are there', ok and not u['spaet'], was); pg.context.close()
+        ck('the plans of the shelf are begun', ok, was); ck('… after the first picture', ok and u['beginn'] >= u['bild'], was); ck('… and as soon as the plants are there', ok and not u['spaet'], was)
+        ck('… by a worker that was called while they were on their way', ok and u['leer'] and u['ruf'] < u['pflanzen'], was); pg.context.close()
     if 'faeden' in nur:
         R = []
         for n in (1, 3):
