@@ -9,9 +9,13 @@ import lib
 from planer_rundgang_hilfe import RAUS, UA
 nur = lib.parts(['laptop', 'handy']); OUT = lib.out('planer_startseite'); ck = lib.Checks('planer_startseite'); errs = []; port = int(sys.argv[1]) + 40
 SEITE = os.path.join(OUT, 'seite'); shutil.rmtree(SEITE, ignore_errors=True); os.makedirs(SEITE)
-r = subprocess.run([sys.executable, os.path.join(lib.ROOT, 'viz3/planer/erprobung/startseite/setzen.py'), SEITE], capture_output=True, text=True); print(r.stdout.strip(), r.stderr.strip()[-400:], flush=True)
+# (the product film lies on a branch of its own, filme-planer: here the small minute plays it)
+START = os.path.join(lib.ROOT, 'viz3/planer/erprobung/startseite'); DIST = os.path.join(lib.ROOT, 'viz3/dist/planer'); os.makedirs(os.path.join(SEITE, 'planer/film'))
+for n in os.listdir(DIST): n == 'film' or os.symlink(os.path.join(DIST, n), os.path.join(SEITE, 'planer', n))
+for n, q in (('planer.mp4', 'film/minute-klein.mp4'), ('planer-klein.mp4', 'film/minute-klein.mp4'), ('planer.webp', 'bilder/abend-schmal.webp')): os.symlink(os.path.join(START, q), os.path.join(SEITE, 'planer/film', n))
+for n in ('de', 'en'): open(os.path.join(SEITE, f'planer/film/planer.{n}.vtt'), 'w').write('WEBVTT\n\n00:00.000 --> 00:05.000\nDein Garten\n')
+r = subprocess.run([sys.executable, os.path.join(START, 'setzen.py'), SEITE], capture_output=True, text=True); print(r.stdout.strip(), r.stderr.strip()[-400:], flush=True)
 if not ck('the page is set into the site', r.returncode == 0): ck.done()
-os.symlink(os.path.join(lib.ROOT, 'viz3/dist/planer'), os.path.join(SEITE, 'planer'))
 for n in ('hilfe', 'datenschutz', 'impressum', 'quellen'): open(os.path.join(SEITE, n), 'w').write(n)
 
 
@@ -58,6 +62,9 @@ with lib.browser() as b:
         x = pg.locator('#zeit').bounding_box(); pg.mouse.click(x['x'] + x['width'] * 32.5 / 60, x['y'] + 20); ck('a click on the rule jumps there', bis(pg, f'Math.abs({T} - 32.5) < 0.6'), str(pg.evaluate(T))); pg.wait_for_timeout(300); bild(pg, 'vorschlag')
         pg.evaluate("document.querySelector('#fenster video').currentTime = 59.2"); pg.click('#spiel'); ck('at the end one\'s own garden is next, and the evening stands in the window again', bis(pg, "document.querySelector('#wort').innerText.startsWith('Und jetzt deiner.') && !document.querySelector('#fenster').classList.contains('laeuft')"), pg.inner_text('#wort')); pg.wait_for_timeout(900); bild(pg, 'ende')
         ck('one film was fetched, in the size of a laptop', len({u.split('?')[0] for u in pg.geholt if '/film/' in u}) == 1 and any('minute-gross' in u for u in pg.geholt), str({u for u in pg.geholt if '/film/' in u})); seitlich(pg, 'laptop')
+        pg.evaluate("document.querySelector('#fenster video').currentTime = 3"); pg.click('#spiel'); bis(pg, T + ' > 3.2 && !document.querySelector("#fenster video").paused'); pg.click('#ton'); V = "document.querySelector('dialog.film[open] video')"
+        ck('the film with its voice opens over the page and plays, and the minute stands still meanwhile', bis(pg, f"{V}?.currentTime > 0.4 && !{V}.muted && {V}.src.endsWith('planer/film/planer.mp4') && document.querySelector('#fenster video').paused"), pg.evaluate(f"{V}?.outerHTML.slice(0, 300)") or ''); bild(pg, 'film'); seitlich(pg, 'the film')
+        pg.keyboard.press('Escape'); ck('… and is gone with one key, nothing of it goes on', bis(pg, "!document.querySelector('dialog.film[open]') && !document.querySelector('dialog.film video')?.getAttribute('src') && document.activeElement.id === 'ton'"))
         ck('ideas: with a mouse a picture is copied and put in with two keys', 'Strg + V' in (q := pg.inner_text('.ideen p')) and 'wähl es' not in q, q)
         pg.evaluate("(async () => { for (const i of document.images) i.loading = 'eager'; await Promise.all([...document.images].map(i => i.decode().catch(() => 0))); })()"); ck('every picture is there', not (q := pg.evaluate("[...document.images].filter(i => !i.naturalWidth).map(i => i.src)")), str(q)); bild(pg, 'ganz', True)
         for w, h in ((1024, 700), (1180, 660), (1536, 730), (1920, 1000)):
@@ -75,6 +82,7 @@ with lib.browser() as b:
         ck('ideas: with a finger a picture of the screen is chosen', 'wähl es im Planer aus' in (q := pg.inner_text('.ideen p')) and 'Strg' not in q, q)
         pg.tap('#fenster'); ck('a tap on the picture starts the film', bis(pg, T + ' > 0.6')); ck('… the small one, and from a server that only sends whole files', any('minute-klein' in u for u in pg.geholt) and pg.evaluate("document.querySelector('#fenster video').src.startsWith('blob:')")); ck('… and the ring round the button told how far it was', pg.evaluate("document.querySelector('#minute').style.getPropertyValue('--weit')") == '1.000' and not pg.query_selector('.misst')); bild(pg, 'handy')
         x = pg.locator('#zeit').bounding_box(); pg.touchscreen.tap(x['x'] + x['width'] * 45 / 60, x['y'] + 20); ck('a tap on the rule jumps there', bis(pg, f'Math.abs({T} - 45) < 2.5'), str(pg.evaluate(T)))
+        q = pg.locator('#ton').bounding_box(); ck('the film with its voice: a button for a thumb under the rule', q['height'] >= 44 and q['y'] > x['y'] + 30, str(q)); pg.tap('#ton'); ck('… the small copy, played from whole files', bis(pg, "(v => v && v.currentTime > 0.4 && v.src.endsWith('planer/film/planer-klein.mp4'))(document.querySelector('dialog.film[open] video'))")); bild(pg, 'handy_film'); seitlich(pg, 'phone, the film'); pg.tap('dialog.film button'); ck('… and closed again', bis(pg, "!document.querySelector('dialog.film[open]')"))
         pg.evaluate("(async () => { for (const i of document.images) i.loading = 'eager'; await Promise.all([...document.images].map(i => i.decode().catch(() => 0))); })()"); bild(pg, 'handy_ganz', True); q = pg.evaluate("[...document.querySelectorAll('a, button, input')].filter(e => e.getClientRects().length && !e.closest('.unten, .sprung, p:not(:has(.taste))') && e.getBoundingClientRect().height < 24).map(e => e.textContent.trim())"); ck('everything is large enough for a finger', not q, str(q)); pg.context.close()
         cx = b.new_context(viewport={'width': 390, 'height': 780}, **TELEFON); pg = cx.new_page(); pg.route('**/film/*', lambda r: r.fulfill(status=404)); pg.goto(MIT, wait_until='load'); pg.tap('#spiel'); ck('no film: the page says so and goes on', bis(pg, "document.querySelector('#wort').innerText.includes('nicht abspielen') && !document.querySelector('#spiel').getClientRects().length"), pg.inner_text('#wort')); cx.close()
 ck.errors(errs); ck.done()
