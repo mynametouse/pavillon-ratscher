@@ -19,6 +19,8 @@
 //        inseln   the plantings of the islands in a middle of gravel      mulde: a hollow the rain of the roof runs into, planted      hofbaum: a tree with a bench round it in the paving
 //        ranken   { sonne, schatten }: what climbs up the walls
 //        on a slope:  hang     so many level steps of lawn (entwurf_plan.js hangRasen); without it the slope stays a meadow
+//                     unter    what the ground under shrubs is planted with where one sits and walks beside it, where else bark would lie open: 'decke' ground cover, 'kiesbeet' plants in
+//                              chippings, where it is sunny and not steep (entwurf_pflanzung.js)
 //                     baender  what grows in the bands that lie across it, one planting after the other ('wolke': a wave of clipped evergreens); without it there are none (baender)
 //                     mauer    what holds its level places and stairs: 'beton' | 'gabionen' | 'palisaden'; without it dry walls of natural stone (grund/entwuerfe/entw_motor.js)
 //   ENTVORLAGEN.mitForm(K, form)       the same template with other lines
@@ -207,6 +209,7 @@ export const ENTVORLAGEN = (() => {
       holz: 'grau',
       pflanz: { sonne: ['graeser', 'praerie'], hecke: 'schnitt', haus: ['kugelahorn', 'felsenbirne'], rand: ['felsenbirne', 'zierkirsche', 'feldahorn'], strauch: ['rispenhortensie', 'berberitze', 'eibe'] }, // prettier-ignore
       baender: ['graeser', 'praerie'],
+      unter: 'decke',
       mauer: 'beton',
       programm: { spiel: false, wasser: false },
       licht: { art: 'wegleuchten', abstand: 7, max: 6 },
@@ -246,6 +249,7 @@ export const ENTVORLAGEN = (() => {
       holz: 'ocker',
       pflanz: { sonne: ['lavendel', 'steingarten', 'graeser'], hecke: 'schnitt', haus: ['feige', 'quitte', 'mispel'], strauch: ['sommerflieder', 'garteneibisch', 'berberitze'] }, // prettier-ignore
       baender: ['lavendel', 'steingarten', 'graeser'],
+      unter: 'kiesbeet',
       programm: { spiel: false, wasser: false, gemueseMal: 0.6 },
       licht: { abstand: 8.5, max: 7 },
     },

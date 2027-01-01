@@ -4,7 +4,8 @@
 // (raum_art.js), and the window says so.
 //   await IDRAUM.gleich()                 may the network come without asking? 20 MB once: yes on a computer, or when it is here already; a telephone and whoever saves data is asked first
 //   IDRAUM.bereit(canvas, name)           gets a picture ready while one still looks for what to tap
-//   await IDRAUM.mache({ c, bild, punkte, maske, was, hoehe }, umriss)  → the body or null: none could be made; umriss(M): its whole outline, a few seconds earlier (as IDFORM.schneide)
+//   await IDRAUM.mache({ c, bild, punkte, maske, was, hoehe, M }, umriss)  → the body or null: none could be made; umriss(M): its whole outline, a few seconds earlier (as IDFORM.schneide);
+//                                         M: that outline, when somebody knows it already (IDAUGE.ganz)
 //   IDRAUM.seite(K)                       the side the picture shows, in degrees from its front
 //   IDRAUM.buehne(K)                      → a canvas on which it turns; a finger or the mouse turns it on
 //   await IDRAUM.stueck(K, { was, name, hoehe, farbe, url })  → what IDEIGEN.dazu keeps of it
@@ -30,12 +31,13 @@ export const IDRAUM = (() => {
   async function bereit(c, bild) {
     if (await gleich()) IDAUGE.raum(c, bild);
   }
-  async function mache({ c, bild, punkte, maske, was, hoehe }, umriss) {
+  async function mache({ c, bild, punkte, maske, was, hoehe, M: schon }, umriss) {
     const t = performance.now(),
       U = await IDAUGE.raum(c, bild, punkte, maske);
     if (U) S.hier = true;
     if (!U || !U.m) return null;
-    const M = IDFORM.schneide(U, null, c.width, c.height, 360);
+    // (what is cut out whole and sharp already stays as it is: the depth knows only its body better)
+    const M = schon ? { ...schon } : IDFORM.schneide(U, null, c.width, c.height, 360);
     if (!M) return null;
     M.hoch = U.hoch; // how tall it is in the picture, in heights of the camera (0: no ground to measure it on)
     // (whoever knows better what it is, now that one sees all of it, says so)

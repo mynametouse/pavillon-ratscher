@@ -72,6 +72,7 @@ export const GBPROJ = (() => {
     'teich-lang': 2.5,
     teichfrei: 2.5,
     wasserlauf: 3,
+    'wasserlauf-frei': 3.5, // planer-gutachten: a third of a ton of stone for every metre, and each basin level
     quellstein: 3.5, // garten-wasser2: dig in the basin, set the stone with two people, hose, pebbles
     // garten-wasser2, per m² of their place: a weir step about 3 h, a footbridge of 2 m about 10 h, a stepping stone half an hour
     staustufe: 4,

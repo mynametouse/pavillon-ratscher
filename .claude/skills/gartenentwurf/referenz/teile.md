@@ -67,7 +67,7 @@ Unter 130 m² trägt ein Garten **eine** Idee. Sie bekommt den besten Platz, all
 ## Streifen neben dem Haus
 
 - Unter 1,2 m: nur Weg, Wand berankt. Bis 2 m: Weg an der Grenze oder in der Mitte, dazu ein Beet von 40 bis 60 cm am Haus oder Zaun. Ab 2,5 m: ein Ort, etwa für Holz, Regentonne, Kübel.
-- Fester Belag, 1 m breit für die Schubkarre, 2 Prozent Gefälle vom Haus weg.
+- Fester Belag, 1 m breit für die Schubkarre, 2 Prozent Gefälle vom Haus weg. Hecke nur, wenn daneben noch 1,20 m frei bleiben, sonst ein Zaun.
 - Am Ende etwas, das man sieht: ein Topf, ein Tor, ein Strauch.
 
 ## Innenhof und Schattenhof

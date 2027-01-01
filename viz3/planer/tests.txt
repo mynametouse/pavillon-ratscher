@@ -21,6 +21,7 @@ planer_teilen_3d
 planer_klima_pflanzen
 planer_technik
 planer_ideen:bild
+planer_ideen:huette
 planer_3d:eben
 planer_tempo_gross
 planer_karte_3d:foto

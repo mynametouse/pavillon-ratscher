@@ -146,7 +146,7 @@ export const ENTWMOTOR = (() => {
       land = ENTWLAGE.hoehe(site),
       merke = FORMENREIN.merke(),
       boden = erde([...eben, ...ENTWSTUFEN.lege(I.items, eben, site, land, gel, D.K.mauer, merke)], site, I.items, land, merke); // prettier-ignore
-    return { ...I, eben: boden, items: [...boden, ...I.items.map(q => fest(ofen(q, site)))] };
+    return { ...I, eben: boden, items: [...boden, ...ENTWHANG.anMauern(I.items, boden).map(q => fest(ofen(q, site)))] };
   }
   // in seven states a small building is free of a permit only without a fireplace (klima/recht_bauten.js): there the sauna one is offered runs on current (gbau/gb_sauna.js)
   const ofen = (it, site) =>

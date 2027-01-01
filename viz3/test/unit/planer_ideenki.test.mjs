@@ -93,7 +93,8 @@ for (const d of fs.readdirSync(DORT))
 // what other chats, their pages and the clipboard make of an answer
 test('an answer written or copied in another way is the same plan', () => {
   const WIE = {
-    'words round it': t => 'Gern! Hier ist die Bauanleitung:\n\n```json\n' + t + '\n```\n\nSag Bescheid, wenn ich etwas ändern soll.',
+    'words round it': t =>
+      'Gern! Hier ist die Bauanleitung:\n\n```json\n' + t + '\n```\n\nSag Bescheid, wenn ich etwas ändern soll.',
     'copied with the buttons of the page': t => 'json\nCode kopieren\n' + t,
     'curly marks': t => t.replace(/"([^"]*)"/g, '“$1”'),
     'commas too many, remarks': t => t.replace(/\}\s*\]/g, '},]').replace('"parts"', '// the parts\n"parts"'),
@@ -111,7 +112,9 @@ test('an answer written or copied in another way is the same plan', () => {
     for (const [w, f] of Object.entries(WIE)) assert.deepEqual(BAUPLAN.lies(f(t)).plan, soll, `${n}: ${w}`);
   }
   // (what stands in marks stays as it is, whatever it looks like)
-  const p = BAUPLAN.lies("{v:1, name:'Omas 1/2 Fass, alt: \"rund\"', size:[1,1,1], parts:[{is:box, at:[0,1/2,0], size:[1,1,1]}]}").plan;
+  const p = BAUPLAN.lies(
+    '{v:1, name:\'Omas 1/2 Fass, alt: "rund"\', size:[1,1,1], parts:[{is:box, at:[0,1/2,0], size:[1,1,1]}]}'
+  ).plan;
   assert.equal(p.name, 'Omas 1/2 Fass, alt: "rund"');
   assert.deepEqual(p.parts[0].at, [0, 0.5, 0]);
 });
@@ -130,4 +133,20 @@ test('what it costs goes by what was built, not by what was tapped, and nothing 
   assert.ok(wagen[0] > 5000, `a shepherd's hut for ${wagen}`);
   // far larger than anything of its kind in the library: no number rather than a wrong one
   assert.equal(IDPREIS.von('feuerschale', [4, 3, 4]), null);
+});
+
+test('whoever wrote the plan may say what such a thing costs: that counts, and grows with its size', () => {
+  const lies = price => BAUPLAN.lies({ name: 'Gartensauna Kubus', size: [2.5, 2.5, 2.5], price, parts: [{ is: 'box', at: [0, 1.25, 0], size: [2.5, 2.5, 2.5] }] }).plan; // prettier-ignore
+  const plan = lies([14000, 26000]);
+  assert.deepEqual(plan.price, [14000, 26000]);
+  // (kept with the thing, and read again from there)
+  assert.deepEqual(BAUPLAN.lies(JSON.stringify(plan)).plan.price, [14000, 26000]);
+  assert.deepEqual(IDPREIS.von('sauna', [2.5, 2.5, 2.5], plan), [14000, 26000]);
+  assert.equal(IDPREIS.satz('', [2.5, 2.5, 2.5], plan), 'Kostet geschätzt 14.000 bis 26.000 €.');
+  // (in the garden it is the text that was kept)
+  assert.deepEqual(IDPREIS.von('', [2.5, 2.5, 2.5], BAUPLAN.kurz(plan)), [14000, 26000]);
+  assert.equal(IDPREIS.von('', [2.5, 2.5, 2.5], '{"price": kaputt'), null);
+  assert.ok(IDPREIS.mitte('sauna', [2, 2, 2], plan) < 20000 && IDPREIS.mitte('sauna', [3, 3, 3], plan) > 20000);
+  // what is no span is none
+  for (const p of [undefined, 9000, [9000], [0, 10], [500, 100], [1, 9000], ['viel', 'mehr'], [1e6, 2e6]]) assert.equal(lies(p).price, undefined, String(p)); // prettier-ignore
 });
