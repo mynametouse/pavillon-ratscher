@@ -52,12 +52,12 @@ jobs:
     if: github.ref != 'refs/heads/planer/browser'
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    # the main branch, planer/naechster (what comes next, put together and checked before it becomes the main branch) and planer/stand-… (a second state beside it) share the tests among six
-    # machines, a helper's branch takes one
+    # the main branch, planer/naechster (what comes next, put together and checked before it becomes the main branch) and planer/stand-… (a second state beside it) share the tests among eight
+    # machines, by how long each took before (tools/planer/verteilen.py), a helper's branch takes one
     strategy:
       fail-fast: false
       matrix:
-        teil: ${{ (contains(fromJSON('["refs/heads/planer/haupt", "refs/heads/planer/naechster"]'), github.ref) || startsWith(github.ref, 'refs/heads/planer/stand-')) && fromJSON('[1, 2, 3, 4, 5, 6]') || fromJSON('[1]') }}
+        teil: ${{ (contains(fromJSON('["refs/heads/planer/haupt", "refs/heads/planer/naechster"]'), github.ref) || startsWith(github.ref, 'refs/heads/planer/stand-')) && fromJSON('[1, 2, 3, 4, 5, 6, 7, 8]') || fromJSON('[1]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -93,7 +93,7 @@ jobs:
         run: bash viz3/planer/bauen.sh viz3/dist/planer
       - name: Browser-Tests
         run: |
-          T=$(sed 's/#.*//' "${{ steps.welche.outputs.datei }}" | awk 'NF { if (k++ % n == i) print $1 }' n=${{ strategy.job-total }} i=${{ strategy.job-index }})
+          T=$(python tools/planer/verteilen.py "${{ steps.welche.outputs.datei }}" "$((${{ strategy.job-index }} + 1))/${{ strategy.job-total }}")
           [ -n "$T" ] || exit 0
           set +e +o pipefail
           # (the longest test takes five minutes here; a browser that never answers again is ended after ten and gets one more go, which is written on the run)
@@ -189,6 +189,10 @@ jobs:
     if: contains(fromJSON('["refs/heads/planer/haupt", "refs/heads/planer/naechster"]'), github.ref) || startsWith(github.ref, 'refs/heads/planer/stand-')
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        orte: ['eben,einfach', 'hang,l-form']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -210,14 +214,16 @@ jobs:
           npm ci --prefix viz3 --no-audit --no-fund
           pip install playwright pillow
           timeout 300 python -m playwright install chromium
+          # (what draws does not matter here, only what it is asked to translate; with lavapipe it takes half the time)
+          source tools/ci/lavapipe.sh
       - name: Bauen
         run: bash viz3/planer/bauen.sh viz3/dist/planer
       - name: Sammeln
-        # (ten to eleven minutes; should the browser stand still, it is ended after sixteen and gets one more go)
-        run: python viz3/test/run.py --serve --limit 960 planer_programme
+        # (two to five minutes, as quick as the machine is; should the browser stand still, it is ended after fifteen and gets one more go)
+        run: python viz3/test/run.py --serve --limit 900 "planer_programme:${{ matrix.orte }}"
       - uses: actions/upload-artifact@v4
         with:
-          name: programme
+          name: programme-${{ strategy.job-index }}
           path: out/planer_programme/programme.json.gz
           retention-days: 3
 
@@ -229,7 +235,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        teil: ['1/2', '2/2']
+        # (each takes what one of the two above has collected)
+        teil: [0, 1]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -239,8 +246,6 @@ jobs:
           python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
-          name: programme
+          name: programme-${{ matrix.teil }}
       - run: pip install -q playwright
       - run: python tools/planer/grafikpruefung/windows.py programme.json.gz
-        env:
-          TEIL: ${{ matrix.teil }}

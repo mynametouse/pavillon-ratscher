@@ -17,6 +17,7 @@ import { ENTVORLAGEN } from '../entwurf/entwurf_vorlagen.js';
 import { ENTWORTE } from '../entwurf/entwurf_worte.js';
 import { GERAET } from '../boot/geraet.js';
 import { BASE } from '../core/head.js';
+import { LADETAKT } from '../boot/laden_takt.js';
 import { LADEVORRAT } from '../boot/laden_vorrat.js'; // natur-start
 import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
@@ -214,13 +215,15 @@ export const ENTEIN = (() => {
     if (S.F) S.F.ende(false);
     const n = plaetze().ideen.length;
     Object.assign(S, { site, key, reihe: null, laeuft: true, fehler: '', offen: n });
-    S.F = FORTSCHRITT.neu('entwuerfe', { zeichnen: n * (0.4 + GBFORM.inhalt(site.boundary) / 7000) }, z => {
+    // (measured: a third of a second for each on a common plot, twice that on a slope, a good second on 7,000 m²; several workers share them)
+    const je = (site.boden ? 0.5 : 0.2) + GBFORM.inhalt(site.boundary) / 8000;
+    S.F = FORTSCHRITT.neu('entwuerfe', { zeichnen: (n * je) / GBENTWURF.faeden }, z => {
       S.rest = z.satz; // (the first word comes while S.F is only being made)
       const w = S.laeuft && sagt(),
         p = w && document.querySelector('#ggbib .gg-wort .ee-zwei');
       if (p && p.textContent !== w) p.textContent = w;
     });
-    zeichne(site, S.frage, ++S.nr);
+    HAEPPCHEN.arbeit(zeichne(site, S.frage, ++S.nr));
     return false;
   }
   // every template once, one after the other; then the weaker ones again, and their cards change once more
@@ -344,7 +347,17 @@ export const ENTEIN = (() => {
       },
       { passive: true }
     );
-  let bald = 0;
+  // The shelf is open from the start: the garden first, and as soon as it stands its plans. The plants they need are fetched for them; up to 1 January 2027 the shelf looked a second and a
+  // half later whether they were there, and if not, again when something else had brought them. (Falko's own garden without a wish draws nothing: there it stays as it was)
+  let begonnen = false;
+  async function beginne() {
+    if (begonnen) return;
+    begonnen = true;
+    do await LADETAKT.warte(etwa() ? 1500 : 60);
+    while (!window.PAV_LOADED);
+    if (!GPLAN.ready && !etwa()) await Promise.resolve(GPLAN.loadData()).catch(() => 0);
+    begonnen = vor(true) || S.laeuft;
+  }
   // (what a garden costs and what it asks for: one line, with its room from the start, or the cards below would move once the price is there. Without a photo the plan is all there is to
   // see, so it is larger than a picture)
   function stil() {
@@ -371,8 +384,7 @@ export const ENTEIN = (() => {
   function karten(regal) {
     stil();
     if (regal && zu()) return [];
-    // (the shelf is open from the start: the garden first, then its plans. Where the plants are not there yet, it is tried again when they bring a new shelf)
-    if (!bald) bald = setTimeout(() => vor(true) || S.laeuft || (bald = 0), 1500);
+    beginne();
     const V = plaetze(),
       E = etwa();
     return V.ideen.map(({ id, name }) => {

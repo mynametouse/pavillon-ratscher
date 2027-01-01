@@ -35,6 +35,8 @@ import { IDBAU } from './id_bau.js';
 import { IDDING } from './id_ding.js';
 import { IDFINDEN } from './id_finden.js';
 import { IDREIHEN } from './id_reihen.js';
+import { IDALTGLAS } from './id_altglas_bau.js';
+import { BAUBUEHNE } from './bau_buehne.js';
 export const IDSAMMLUNG = (() => {
   const S = {
       B: null,
@@ -85,6 +87,7 @@ export const IDSAMMLUNG = (() => {
           stand(p, 'nichts');
           continue;
         }
+        if (await selbst(p)) continue;
         stand(p, 'sucht');
         const L = await IDFINDEN.finde(p.bild.c, p.b || {}, IDAUGE).catch(e => (console.warn('ideen/sammlung', e), []));
         if (L.length) Object.assign(p.d, { L, M: L[0].M });
@@ -94,6 +97,23 @@ export const IDSAMMLUNG = (() => {
       S.sucht = false;
     }
     if (S.B && S.B !== B) los(S.B);
+  }
+  // ---------------- what the planner draws itself: the greenhouse of old windows (id_altglas_bau.js) ----------------
+  // (a picture that is about such a house as a whole gets here what it gets when it is looked at alone, and first of all: there is nothing to cut out and nothing to guess. Together with
+  // three others the picture somebody had brought for it became a grey garden house, 1.1.2027)
+  async function selbst(p) {
+    if (!p.b || !(p.b.altglas >= 0.5)) return false;
+    stand(p, 'baut');
+    const id = IDALTGLAS.id(IDALTGLAS.aus({ b: p.b })),
+      von = { turn: -28, tilt: 10 },
+      K = await IDALTGLAS.probe(id, BAUBUEHNE.stoff).catch(e => (console.warn('ideen/sammlung', 'altglas', e), null)),
+      film = K && (await rundum((n, view) => BAUBUEHNE.bild(K.G, K.mass, view, n), von));
+    if (!film) return false;
+    const name = T(IDALTGLAS.NAME);
+    // (its name says all there is to it, so nothing of it has to be kept: nr is the whole of that name)
+    Object.assign(p.d, { was: 'altglas', name, hoehe: K.mass[1], film, seite: -von.turn, schief: false, R: { art: 'haus', id, nr: id.slice(6), name, mass: K.mass } }); // prettier-ignore
+    stand(p, 'da');
+    return true;
   }
   // ---------------- built anew: a bench, a pergola, a shed out of our own pattern book (id_bau.js) ----------------
   // (that is quick, asks for no download and knows a back. It goes first; whoever has no pattern goes on to baue(). Nobody who understands pictures is asked here, IDBAU.S.wer: thirty at once
@@ -128,7 +148,7 @@ export const IDSAMMLUNG = (() => {
   // D: the piece it was built after, { was, M }
   async function gebaut(p, K, D) {
     const d = p.d,
-      film = await rundum(K);
+      film = await rundum(...vonAllen(K));
     if (!film) return false;
     // (the sentences for single things know better what it is than the concepts for whole pictures)
     const was = D.was in K.kinds ? D.was : Object.keys(K.kinds)[0],
@@ -267,11 +287,11 @@ export const IDSAMMLUNG = (() => {
     F.g.getContext('2d').drawImage(gross, -X[0] * f - x, -Y[0] * f - y);
     return F;
   }
-  // what was built, from all sides, on the stage of id_bau.js
-  async function rundum(K) {
+  // what was built, from all sides, on the stage of id_bau.js: bild(size, view) → a picture of it, and how the photograph sees it
+  const vonAllen = K => [(n, view) => IDBAU.bild(K, n, view), K.passt || K.plan.view || { turn: -30, tilt: 12 }];
+  async function rundum(bild, { turn, tilt }) {
     const L = [],
-      { turn, tilt } = K.passt || K.plan.view || { turn: -30, tilt: 12 },
-      von = (i, n) => IDBAU.bild(K, n, { turn: turn + (i - RUND / 2) * (360 / RUND), tilt, schatten: false });
+      von = (i, n) => bild(n, { turn: turn + (i - RUND / 2) * (360 / RUND), tilt, schatten: false });
     for (let i = 0; i < RUND; i++) {
       L.push(await von(i, DREHT));
       if (!L[i]) return null;
@@ -332,7 +352,8 @@ export const IDSAMMLUNG = (() => {
   });
 
   // ---------------- into the garden ----------------
-  const name = R => R.name || T('Ding aus einem Bild');
+  const name = R => R.name || T('Ding aus einem Bild'),
+    kennung = R => R.id || IDEIGEN.id(R);
   const steht = d => !!d.R && IDEIGEN.steht(d.R.nr);
   // (one alone is looked at first from where its picture shows it; seite: id_raum.js)
   // (halb: from its middle to its front, gbau/gb_szenen.js zumHaus; breit, hoch: for where one sees it from)
@@ -341,7 +362,7 @@ export const IDSAMMLUNG = (() => {
       hoch = Math.max(...M.map(m => m.h));
     if (L.length === 1)
       return {
-        ...IDECKE.einzeln({ id: `idee-ding-${L[0].nr}-${++S.nr}`, name: name(L[0]), ding: IDEIGEN.id(L[0]), seite }),
+        ...IDECKE.einzeln({ id: `idee-ding-${L[0].nr}-${++S.nr}`, name: name(L[0]), ding: kennung(L[0]), seite }),
         halb: M[0].d / 2,
         breit: Math.max(M[0].w, M[0].d),
         hoch,
@@ -354,7 +375,7 @@ export const IDSAMMLUNG = (() => {
       breit: 2 * Math.max(...M.map((m, i) => Math.abs(P[i].x) + m.w / 2)),
       hoch,
       baue(K) {
-        L.forEach((R, i) => K.stell([IDEIGEN.id(R)], P[i].x, P[i].y));
+        L.forEach((R, i) => K.stell([kennung(R)], P[i].x, P[i].y));
       },
     };
   }
@@ -457,7 +478,7 @@ export const IDSAMMLUNG = (() => {
     try {
       if (baut) {
         q.R = q.R || (await IDEIGEN.dazu(await IDBAU.stueck(baut, { ...q, url: p.url || B.url || '' })));
-        const film = q.R && (await rundum(baut));
+        const film = q.R && (await rundum(...vonAllen(baut)));
         if (film) (Object.assign(p.d, q, { film, seite: IDBAU.seite(baut), schief: false }), stand(p, 'da'));
         return;
       }
