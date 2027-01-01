@@ -1464,7 +1464,8 @@ export const GGZUFUSS = (() => {
   function lehrt(dt) {
     const Q = LEHRE;
     if (Q.n === null) Q.n = safe(() => +SAVE.get(FUSS) || 0, 9);
-    const an = !Q.genug && Q.n < 3 && freieMaus() && !S.hand && !S.satz && !GGGRIFF.armiert() && !PLAY.seated();
+    // (not over a window that is open: there one reads something else)
+    const an = !Q.genug && Q.n < 3 && freieMaus() && !S.hand && !S.satz && !GGGRIFF.armiert() && !PLAY.seated() && !(window.GGFENSTER && window.GGFENSTER.offen().length);
     if (an && !Q.an) Object.assign(Q, { x: P.x, y: P.y, yaw: P.yaw });
     if (an !== Q.an) ((Q.an = an), male());
     if (!an) return;
@@ -1752,8 +1753,7 @@ export const GGZUFUSS = (() => {
       return;
     }
     // let go at once it is chosen. Pulled it moves if it was chosen before; otherwise one only looks round, whatever lies under the pointer (the same rule as in the bird's view, gg/gg_griff.js)
-    const g = G(),
-      sel = g && g.sel,
+    const sel = GGGRIFF.gewaehlt(),
       gewaehlt = !!sel && sel.art === q.c.art && String(sel.id) === String(q.c.id);
     S.druck = { x: e.clientX, y: e.clientY, e: q, zieht: false, schaut: !gewaehlt };
     S.da = null;

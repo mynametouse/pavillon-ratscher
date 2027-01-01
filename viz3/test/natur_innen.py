@@ -106,6 +106,7 @@ def raum(S):
     warte("GAME.P.mode === 'orbit' && !document.body.dataset.ggFlug && document.body.innerText.includes('Möbel anklicken und ziehen')", 30)
     steps(6)
     x = J(ober)
+    if not x['hin']: print('the line of hints:', J("({ f: GGGRIFF.S.fehler, hin: GGGRIFF.S.hin, einr: GGEINR.id, sel: GG.sel, arm: GG.armiert, zug: !!GGGRIFF.S.zug, flug: document.body.dataset.ggFlug, el: (e => e && [e.hidden, e.innerText, getComputedStyle(e).display, getComputedStyle(e).visibility, getComputedStyle(e).opacity, e.getClientRects().length])(document.getElementById('gghin')), body: { ...document.body.dataset } })"), flush=True)
     ck('furnishing from above: no tree over the room, no ring, no handles, no coloured ground', x['nah'] >= 1 and x['da'] == 0 and not x['ring'] and x['griffe'] == 0 and not x['zonen'] and x['hin'], json.dumps(x))
     knopf = S.klick('[data-ri="raum"][data-v="leseecke"]')
     da(a)

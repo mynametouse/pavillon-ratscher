@@ -227,8 +227,8 @@ export const GG = (() => {
       order: 20,
       ansicht: ['plan', 'vogel'],
       was: 'Verschieben',
-      wie: `Erst anklicken, dann ziehen. Große Flächen am Kreuz in der Mitte. Pfeiltasten: 10 cm, mit ${T('Umschalt')} 1 m.`,
-      finger: 'Erst antippen, dann ziehen. Große Flächen am Kreuz in der Mitte.',
+      wie: `Erst anklicken, dann ziehen, Großes am Kreuz. Pfeiltasten: 10 cm, mit ${T('Umschalt')} 1 m.`,
+      finger: 'Erst antippen, dann ziehen, Großes am Kreuz.',
     },
     {
       id: 'verschieben-fuss',
@@ -274,7 +274,7 @@ export const GG = (() => {
       order: 60,
       ansicht: ['vogel'],
       was: 'Blick',
-      wie: 'Ziehen dreht den Blick, auch über Beeten und Häusern. Am Trackpad: zwei Finger seitwärts drehen, auf und ab zoomen. Mit der Maus zoomt das Rad.',
+      wie: 'Ziehen dreht den Blick. Zwei Finger am Trackpad drehen und zoomen, das Mausrad zoomt.',
       finger: 'Ein Finger dreht den Blick, zwei Finger schieben ihn und zoomen.',
     },
     {
@@ -282,7 +282,7 @@ export const GG = (() => {
       order: 60,
       ansicht: ['fuss'],
       was: 'Gehen',
-      wie: `Mit den Pfeiltasten oder ${T('W')} ${T('A')} ${T('S')} ${T('D')}. Doppelklick auf den Boden bringt dich dorthin. Umsehen: ziehen, oder am Trackpad mit zwei Fingern.`,
+      wie: `Pfeiltasten oder ${T('W')} ${T('A')} ${T('S')} ${T('D')}, Doppelklick auf den Boden bringt dich hin. Umsehen: ziehen oder zwei Finger am Trackpad.`,
       finger: 'Der Kreis unten links geht, Wischen schaut sich um.',
     },
     {
