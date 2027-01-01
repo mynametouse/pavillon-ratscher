@@ -54,11 +54,11 @@ export const PROGRAMMEVOR = (() => {
     }
     return { da, gut };
   }
-  // how many at a time; 0: not here. Measured on Windows with Chrome; other browsers keep nothing for the next page, the garden of a phone and the simple view (boot/ohne_3d.js) have other
-  // texts, and two cores are busy with the map
+  // how many at a time; 0: not here. Measured on Windows with Chrome alone, so no other family of browsers; the garden of a phone and the simple view (boot/ohne_3d.js) have other texts, and
+  // two cores are busy with the page itself
   function darf({ marken, mobil, finger, kerne, sparen, einfach, suche }) {
     if (!marken || mobil || finger || sparen || einfach || /[?&]ohneprogramme\b/.test(suche)) return 0;
-    return Math.min(3, Math.floor(kerne / 4));
+    return kerne < 4 ? 0 : Math.min(3, 1 + Math.floor(kerne / 4));
   }
   function gemerkt() {
     try {

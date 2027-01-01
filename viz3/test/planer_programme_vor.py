@@ -22,7 +22,7 @@ if 'weg' in nur and CHROMIUM and P:
     DA = {v + '\0' + f for v, f, b in P}
     with lib.browser() as b:
         ctx = b.new_context(viewport=dict(width=1280, height=631)); pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.goto(seite + '?programme=an'); pg.wait_for_function('window.PROGRAMMEVOR && PROGRAMMEVOR.stand.fertig', timeout=180000, polling=200)
-        s = pg.evaluate('PROGRAMMEVOR.stand'); ck('the first page makes all of them, and each is a good one', s['gut'] == s['alle'] == len(P) and not s['warum'], s)
+        s = pg.evaluate('PROGRAMMEVOR.stand'); ck('the first page makes all of them, and each is a good one', s['gut'] == s['alle'] == len(P) and not s['warum'], s); ck('… the store of the other garden stays shut', pg.evaluate('GP_WACHE.verstoesse.length') == 0)
         pg.goto(seite + 'beispiele/'); alt, neu = pg.evaluate(KENNT, [[x for x in P if len(x[1]) > 60000][:9], J['e']]); ck('the next page of this browser finds them again', alt < 0.5 * neu, f'{alt:.1f} ms, one with a line more {neu:.1f} ms'); ctx.close()
         # (the programs themselves are counted in a browser that draws nothing and makes them beside the page, as Windows does)
         for was, garten, karte, fenster, dpr, vor in [('a garden the list was not made of', 'schrebergarten', None, (1280, 631), 1.5, ''), ('a large screen, a strong card', 'hang', 'ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Direct3D11 vs_5_0 ps_5_0, D3D11)', (1920, 940), 1, ''), ('a small screen, at night', 'eben', None, (1366, 640), 1, "localStorage.setItem('gp-beispiel-eben-light2', 'night');")]:

@@ -75,8 +75,8 @@ test('a graphics context that was taken away ends it', async () => {
 
 test('only where it was measured to help: a desktop browser of the Chromium family with a graphics card, nobody who saves data', () => {
   const W = { marken: [{ brand: 'Chromium' }], mobil: false, finger: false, kerne: 8, sparen: false, suche: '' };
-  assert.equal(darf(W), 2);
-  assert.equal(darf({ ...W, kerne: 4 }), 1);
+  assert.equal(darf(W), 3);
+  assert.equal(darf({ ...W, kerne: 4 }), 2);
   assert.equal(darf({ ...W, kerne: 16 }), 3);
   for (const [q, warum] of [
     [{ marken: null }, 'browser'],
