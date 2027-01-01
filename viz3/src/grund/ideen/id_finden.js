@@ -206,11 +206,20 @@ export const IDFINDEN = (() => {
     let D = bestes(V);
     if (!D) return [];
     const nach = fertig(D) ? 1 : 2,
-      G = await ganz(c, b, D, A, bild),
-      andere = V.filter(q => q !== D && !gruen(q) && (!G || !gleich(q, G)));
-    if (G) D = G;
+      L = V.filter(q => q !== D && !gruen(q)).sort((p, q) => q.sicher - p.sicher),
+      halb = q => !!q && q.sicher < 0.25 && q.ganz < 0.55;
+    let G = await ganz(c, b, D, A, bild);
     if (G && spur) spur.push(G);
-    return [D, ...andere.sort((p, q) => q.sicher - p.sicher).slice(0, nach)];
+    // (neither known for sure nor whole: then that was hardly the thing. The next ones have their turn, and the most complete of them is it)
+    if (halb(G))
+      for (const q of L.slice(0, 2)) {
+        const H = await ganz(c, b, q, A, bild);
+        if (H && spur) spur.push(H);
+        if (H && H.ganz > G.ganz + 0.05) [G, D] = [H, q];
+        if (!halb(G)) break;
+      }
+    const andere = V.filter(q => q !== D && !gruen(q) && (!G || !gleich(q, G)));
+    return [G || D, ...andere.sort((p, q) => q.sicher - p.sicher).slice(0, nach)];
   }
   // hedge, lawn and fence: never the thing when nobody said so
   const GRUEN = ['pflanze', 'boden', 'beet', 'grenze'],
