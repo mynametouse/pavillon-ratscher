@@ -2,7 +2,7 @@
  "v": 1,
  "name": "Gartensofa aus Holz",
  "kind": "lounge",
- "kinds": {"lounge": 1, "bank": 0.35, "paletten": 0.4},
+ "kinds": {"lounge": 1, "bank": 0.35, "paletten": 0.4}, "behind": true,
  "turns": 0,
  "vary": {"seats": ["2", "3", "1"], "arms": ["slats", "closed", "none"], "back": ["level", "upright"]},
  "knots": {"y": [0.325, 0.25, 0.42]},

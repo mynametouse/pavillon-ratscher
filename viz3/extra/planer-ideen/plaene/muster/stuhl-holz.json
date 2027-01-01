@@ -2,7 +2,7 @@
  "v": 1,
  "name": "Gartenstuhl aus Holz",
  "kind": "esstisch",
- "kinds": {"esstisch": 0.7, "bistro": 0.6, "holzsessel": 0.35, "bank": 0.2},
+ "kinds": {"esstisch": 0.7, "bistro": 0.6, "holzsessel": 0.35, "bank": 0.2}, "behind": true,
  "turns": 0,
  "vary": {"arms": ["yes", "no"], "back": ["upright", "level"], "cushion": ["no", "yes"]},
  "knots": {"y": [0.42, 0.38, 0.48]},

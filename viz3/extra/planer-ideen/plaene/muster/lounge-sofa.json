@@ -2,7 +2,7 @@
  "v": 1,
  "name": "Loungesofa",
  "kind": "lounge",
- "kinds": {"lounge": 1, "bank": 0.2},
+ "kinds": {"lounge": 1, "bank": 0.2}, "behind": true,
  "turns": 0,
  "vary": {"seats": ["2", "3", "1"], "arms": ["yes", "no"], "pillows": ["no", "yes"]},
  "knots": {"y": [0.262, 0.2, 0.36]},
