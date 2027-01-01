@@ -37,6 +37,13 @@ with lib.browser() as b:
     pg.evaluate("""() => { const p = structuredClone(PROBE.paket), G = p.grenze, Z = PROBE.funde.zustand().fragen; p.umgebung.linien = [0, 1, 2, 3].map(i => ({ typ: 'zaun', linie: [G[i], G[(i + 1) % 4]] })); return PROBE.noch(p); }"""); pg.wait_for_function('!PROBE.funde.zustand().sucht', timeout=20000); ruhe()
     ck('nothing open: only „Stimmt“', pg.locator('[data-frage=ringsum] button').count() == 1 and 'klick sie im Bild an' in text(), text()); bild('5_stimmt')
     pg.click('[data-ring=stimmt]'); ruhe(); ck('… and it is', not F()['fragt'] and sum(d['sicher'] == 1 for d in D()) >= 2 and not [d for d in D() if d['quelle'] == 'hand'])
+    # ---- while the photo is looked at, everything that does not hang on it can be done ----
+    Z = lambda: pg.evaluate("(() => { const z = PROBE.funde.zustand(); return { sucht: z.sucht, werkzeug: z.werkzeug, hand: z.dinge.filter(d => d.quelle === 'hand').map(d => d.typ).sort(), foto: z.dinge.filter(d => d.quelle === 'luftbild').length }; })()")
+    pg.goto(f'http://localhost:{port}/planer/probe/baeume.html?finder=wahrheit&dauer=6', wait_until='load'); pg.wait_for_function('window.PROBE && PROBE.funde && PROBE.funde.zustand().sucht', timeout=30000); ruhe()
+    ck('it says that it is looking, and asks nothing about the border yet', 'Ich suche' in pg.inner_text('.gp-fu-karte') and not text(), pg.inner_text('aside')[:200])
+    seite(i); pg.click('[data-ring=zaun]'); ruhe(); pg.click('[data-wz=baum]'); q = pg.evaluate("(() => { const r = PROBE.karte.el.getBoundingClientRect(), p = PROBE.funde.zustand().auf(0, 0); return [p[0] + r.left, p[1] + r.top]; })()"); pg.mouse.move(*q); pg.mouse.click(*q); ruhe(); z = Z(); bild('6_waehrend')
+    ck('… meanwhile a side of the border is answered and a tree is set', z['sucht'] and z['hand'] == ['baum', 'zaun'], json.dumps(z))
+    pg.keyboard.press('Escape'); pg.wait_for_function('!PROBE.funde.zustand().sucht', timeout=20000); ruhe(); z, s = Z(), F(); ck('then what it has found is there, too, and no hedge where somebody has said fence', z['hand'] == ['baum', 'zaun'] and z['foto'] > 4 and i not in s['foto'] and j in s['foto'] and i not in s['offen'], json.dumps([z, s])); bild('7_danach')
     # ---- the net itself, beside the page ----
     for g, hat in ((1, [0, 3]), (4, [0, 1]), (7, [0, 1])):
         t0 = time.time(); oeffne(f'?garten={g}&finder=netz'); s = F(); ck(f'garden {g}: the net sees the hedges on the photo, and the page does not wait long', all(i in s['foto'] for i in hat) and time.time() - t0 < 20, json.dumps([s, round(time.time() - t0, 1)])); bild(f'6_netz_{g}')

@@ -61,6 +61,8 @@ def lerne(P, minuten, von, name, ziel):
     opt = torch.optim.AdamW(netz.parameters(), 3e-3, weight_decay=1e-3); t1 = time.time(); zeit = 60 * minuten; i, naechste = 0, 120
     while time.time() - t1 < zeit:
         for g in opt.param_groups: g['lr'] = 3e-3 * min(1, (i + 1) / 60) * 0.5 * (1 + math.cos(math.pi * (time.time() - t1) / zeit)) + 2e-5
-        x1, y1 = ziehe(*A, 6); x2, y2 = ziehe(*B, 6); p = netz(torch.cat([x1, x2])); l = v_hoehen(p[:6], y1) + v_linien(p[6:], y2); opt.zero_grad(); l.backward(); nn.utils.clip_grad_norm_(netz.parameters(), 2); opt.step(); i += 1
+        x1, y1 = ziehe(*A, 8); x2, y2 = ziehe(*B, 6)
+        with torch.autocast('cpu', dtype=torch.bfloat16): p = netz(torch.cat([x1, x2]))  # (twice as fast where the processor has AMX, no slower elsewhere)
+        p = p.float(); l = v_hoehen(p[:8], y1) + v_linien(p[8:], y2); opt.zero_grad(); l.backward(); nn.utils.clip_grad_norm_(netz.parameters(), 2); opt.step(); i += 1
         if time.time() - t1 > naechste: naechste += max(120, zeit / 12); r, f, da = pruefe(netz, D, 5); print(f'{i} {time.time() - t1:.0f} s: right {r:.3f} found {f:.3f}, drawn ones {da}', flush=True); torch.save(netz.state_dict(), P(name + '.pt'))
     r, f, da = pruefe(netz, D); print(f'end {i}: right {r:.3f} found {f:.3f}, drawn ones {da}'); torch.save(netz.state_dict(), P(name + '.pt')); gib_aus(netz, ziel, guete=[round(r, 3), round(f, 3)], gelernt=len(A[0]) + len(B[0]))
