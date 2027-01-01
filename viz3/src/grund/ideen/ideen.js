@@ -931,7 +931,9 @@ export const IDEEN = (() => {
     return U.an;
   }
   IDDING.hoer(male);
-  IDAUGE.hoer(t => {
+  // (the file that sees how far away things are is waited for where the thing is: id_ding.js)
+  IDAUGE.hoer((t, was) => {
+    if (was === 'tiefe') return;
     U.teil = t;
     male();
   });

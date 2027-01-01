@@ -822,14 +822,16 @@ export const GGSZENEN = (() => {
   }
   let ortNr = 0;
   // from where one sees a corner from its front, d metres away: the first of these sides with no house in between
-  function freierBlick(o, d, blick) {
+  // seite: of a thing made after a picture, the side the picture shows (planer-ideen): from there, or as near to it as it goes
+  function freierBlick(o, d, blick, seite) {
     const U = umfeld(),
       H = [...(U.bauten || []), ...(U.geplant || []).filter(q => !q.fl)].map(q => q.P).filter(q => q && q.length > 2),
       quer = (a, b, p, q) => {
         const s = (u, v, t) => (v[0] - u[0]) * (t[1] - u[1]) - (v[1] - u[1]) * (t[0] - u[0]);
         return s(a, b, p) * s(a, b, q) < 0 && s(p, q, a) * s(p, q, b) < 0;
       };
-    for (const w of [334, 26, 306, 54, 278, 82, 244, 116]) {
+    const W = Number.isFinite(seite) ? [0, 15, 345, 32, 328, 50, 310, 75, 285, 105, 255].map(v => (v + seite + 360) % 360) : [334, 26, 306, 54, 278, 82, 244, 116]; // prettier-ignore
+    for (const w of W) {
       const a = rad(blick + w),
         p = [o.x + Math.sin(a) * (d + 1.2), o.y + Math.cos(a) * (d + 1.2)],
         q = [o.x, o.y];
@@ -857,10 +859,10 @@ export const GGSZENEN = (() => {
     } else {
       // from behind and a little to the side, so that one sees what the corner sees; one made after a picture as the picture shows it, from the front (planer-ideen)
       const blick = GBSZENEN.blickVon(o.az),
-        vorn = !!GBSZENEN.finde(S.id).idee,
+        { idee: vorn, seite } = GBSZENEN.finde(S.id),
         r = Q.r * (vorn ? 1.9 : 2.2) + 4,
         el = vorn ? 21 : 30,
-        w = vorn ? freierBlick(o, r * Math.cos(rad(el)), blick) : 152;
+        w = vorn ? freierBlick(o, r * Math.cos(rad(el)), blick, seite) : 152;
       const dahin = () => g.schau(o.x, o.y, boden(o.x, o.y) + 0.6, r, el, (blick + w) % 360);
       dahin();
       setTimeout(dahin, 40);

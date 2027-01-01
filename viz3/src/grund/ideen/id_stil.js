@@ -117,14 +117,19 @@ const TEXT = `
 .gp-id-wahl img{object-fit:cover}
 .gp-id-wahl i{display:grid;place-content:center;color:var(--muted);font:500 22px/1 var(--f-body)}
 .gp-id-wahl span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:5px 5px 0;overflow-wrap:anywhere;hyphens:auto}
-.gp-id-form{display:flex;align-items:center;gap:12px}
-.gp-id-form label{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.gp-id-form{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+.gp-id-form label{flex:1 1 200px;min-width:0;display:flex;align-items:center;gap:8px;font-size:13px}
 .gp-id-form input{flex:1;min-width:0;accent-color:var(--larch)}
 .gp-id-form output{flex:none;min-width:46px;font:500 13px/1 var(--f-body);text-align:right;font-variant-numeric:tabular-nums}
 .gp-id-tu .on{border-color:var(--larch);background:color-mix(in srgb,var(--larch) 17%,var(--paper))}
 .gp-id-bild>canvas.b{cursor:crosshair}
-.gp-id-stueck{display:grid;place-content:center;height:200px;border-radius:12px;background:var(--plate)}
+.gp-id-stueck{position:relative;display:grid;place-content:center;height:200px;border-radius:12px;background:var(--plate)}
 .gp-id-stueck canvas{max-width:300px;max-height:180px}
+/* the thing out of the picture in three dimensions: it turns, a finger turns it on */
+.gp-id-stueck canvas.dreht{max-width:none;max-height:none;height:196px;cursor:grab;touch-action:none}
+.gp-id-stueck canvas.dreht:active{cursor:grabbing}
+.gp-id-stueck.wird canvas{opacity:.55}
+.gp-id-stueck.wird .gg-btn{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);white-space:nowrap}
 .gp-id-stueck .leer{color:var(--muted)}
 .gp-id-form>span{flex:none;font-size:13px}
 #gpideen .gp-id-mehr,.gp-id-echter button{align-self:flex-start;margin:-4px 0 0;padding:0;border:0;background:none;color:var(--muted);font:400 12.5px/1.45 var(--f-body);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;cursor:pointer}

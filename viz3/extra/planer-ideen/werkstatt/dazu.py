@@ -1,6 +1,6 @@
 """One more concept for the finished small model: its sentences join worte-<hash>.bin, the eye stays as it is.   python dazu.py <folder blick/> <id> <offset> "sentence|sentence|…"
 The offset says how sure is sure (0 = as an average concept). altglas (31 Dec 2026): -0.3. A greenhouse of old windows then gets .83 to .87 with six looks; of 1,500 photos nobody trained with
-none has it on, of 8,442 with one look about ten (it also has to be surer than greenhouse, shed, tea house and pavilion: id_sicht.js)."""
+two have it on (a terrace of old windows, a weathered wooden house), of 8,442 with one look eleven (it also has to be surer than greenhouse, shed, tea house and pavilion: id_sicht.js)."""
 import sys, os, json, hashlib, numpy as np
 sys.path.insert(0, '/home/user/ml/arbeit'); import texte
 ordner, neu, versatz, saetze = sys.argv[1], sys.argv[2], float(sys.argv[3]), sys.argv[4].split('|')
