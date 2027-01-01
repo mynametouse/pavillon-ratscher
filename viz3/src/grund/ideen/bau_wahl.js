@@ -2,9 +2,11 @@
 // Nobody here understands the picture. But most of what stands in gardens is a bench, a pergola, a shed – and of those we have plans (bau_muster.js). Every one that comes into question is
 // built, laid over the outline, turned and stretched (bau_passt.js); the one that covers it best, and has its edges where the picture has some, is it. Then its details are tried one after
 // the other – slats across or upright, arms or none –, and the height of its seat or its eaves.
-//   BAUWAHL.waehle(book, { id: how near the picture is to it, as the eye says }, { breit, hoch, M, px }, { wort }) → { m, wahl, plan, q, deckt, kanten, gut, z, p, liste: [[id, how good], …] } or
-//     null      wort: { concept: how much of it is in the picture } (id_ding.js), p: what that says for this pattern
+//   BAUWAHL.waehle(book, { id: how near the picture is to it, as the eye says }, { breit, hoch, M, px }, { wort, vorher }) → { m, wahl, plan, q, deckt, kanten, gut, z, p,
+//     liste: [[id, how good], …], bleibt } or null      wort: { concept: how much of it is in the picture } (id_ding.js), p: what that says for this pattern
 //     plan: as bau_plan.js reads it, not stretched yet; q: how it lies there (BAUPASST.fein)
+//     vorher: { id, wahl, deckt }, what was built of it a moment ago, from a poorer cut. Somebody sees that already, so it stays what it is (bleibt: true, only its measures and colours get more
+//     exact; null: not even those) unless something of the same kind covers the better cut clearly better
 //   BAUWAHL.fertig(that, { breit, hoch, M, px }) → the plan in the measures and the colours of the picture, seen from where that shows it
 import { BAUFORM } from './bau_form.js';
 import { BAUMUSTER } from './bau_muster.js';
@@ -13,6 +15,7 @@ import { BAUPLAN } from './bau_plan.js';
 export const BAUWAHL = (() => {
   const { max, min } = Math,
     DA = new Map();
+  const art = m => Object.keys(m.kinds)[0];
   // built coarsely, once: the same pattern is asked for again with the next picture
   function koerper(m, wahl) {
     const k = m.id + '|' + JSON.stringify(wahl);
@@ -30,33 +33,60 @@ export const BAUWAHL = (() => {
     const { anteil } = BAUPASST.laub(H, gruen, q, P.F[2]);
     return blueht ? (anteil > 0.08 ? 0.03 : -0.04) : anteil > 0.12 ? -0.03 : 0;
   };
-  // (a cushion is a detail only where the picture has another colour there than beside it)
-  const kissen = ({ H, stoff }, q, P) => {
-    if (!stoff.includes(true) || !stoff.includes(false)) return 0;
-    const d = BAUPASST.anders(H, stoff, q, P.F[2]);
-    return d < 0 ? 0 : d < 0.045 ? -0.3 : d > 0.08 ? 0.01 : 0;
-  };
+  // (a cushion is a detail only where the picture has another colour there than beside it, and a plane: between the slats of a bench one looks through)
+  const flach = ({ H, stoff }, q, F) => BAUPASST.unruhig(H, stoff, q, F) < 0.12,
+    kissen = (K, q, P) => {
+      const { H, stoff } = K;
+      if (!stoff.includes(true) || !stoff.includes(false)) return 0;
+      if (!flach(K, q, P.F[2])) return -0.3;
+      const d = BAUPASST.anders(H, stoff, q, P.F[2]);
+      return d < 0 ? 0 : d < 0.045 ? -0.3 : d > 0.08 ? 0.01 : 0;
+    };
+  // (… and what has cushions in all of its variants is none of these where there is no such plane. Its frame may be of the same colour)
+  const polster = (m, K, q, F) => (art(m) === 'lounge' && !flach(K, q, F) ? -0.3 : 0);
   // (slats across or upright: which way the lines run, and whether it blooms, is looked at once it stands there)
-  const LAUF = 0.2;
+  const LAUF = 0.12;
   const dazu = (K, s, P) => ((s.w += bluete(K, s.q, P) + LAUF * BAUPASST.strich(K.H, s.q, P.F[3], K.gruen)), s);
   // (two ways to stand there, far from each other)
-  const fern = (a, b) => Math.abs(a.turn - b.turn) + Math.abs(a.tilt - b.tilt) + 60 * Math.abs(Math.log(a.sx / b.sx)) > 25; // prettier-ignore
+  const fern = (a, b) => Math.abs(a.turn - b.turn) + Math.abs(a.tilt - b.tilt) + 60 * Math.abs(Math.log(a.sx / b.sx)) > 25, // prettier-ignore
+    drei = G => G.reduce((L, g) => (L.length < 3 && L.every(o => fern(g.q, o.q)) ? [...L, g] : L), []);
   // (taller or broader than the other: a lamp with two arms, a trampoline without its net)
   const waechst = (A, B) => A.mass.some((v, e) => Math.abs(Math.log(v / B.mass[e])) > 0.1);
   // (a height in between, as a part of the whole height)
   const knoten = (m, H) => m.knots && m.knots.y && m.knots.y.map(y => max(0.02, min(0.98, (y - H.y0) / H.h)));
-  function waehle(buch, nah, foto, { wort = {}, zuerst = 9, dann = 3 } = {}) {
-    const P = BAUPASST.platz(foto.M, foto);
-    let L = BAUMUSTER.fuer(buch, nah);
-    if (!L.length) return null;
-    // (what such things look like counts as much as how well they fit)
-    const z0 = L[0].z,
-      // (and a little of what the whole picture said of this place)
+  // the one from before, laid over the better cut
+  function nochmal({ id, wahl }, buch, P) {
+    const m = buch.find(o => o.id === id),
+      K = m && koerper(m, wahl);
+    if (!K) return null;
+    const k = knoten(m, K.H),
+      r = drei(BAUPASST.grob(K.H, P)).map(g => BAUPASST.fein(K.H, P, g.q, { stufe: 2, m: 8, weit: 0.7, zuege: 90, knoten: k })).sort((a, b) => b.w - a.w)[0]; // prettier-ignore
+    return r && { m, wahl, K, r: BAUPASST.fein(K.H, P, r.q, { stufe: 3, m: 8, weit: 0.35, zuege: 160, knoten: k }) };
+  }
+  function waehle(buch, nah, foto, { wort = {}, vorher = null, ...q } = {}) {
+    const P = BAUPASST.platz(foto.M, foto),
+      // (what the whole picture said of this place, for this pattern)
       sagt = m =>
         min(
           1,
           Object.entries(m.kinds).reduce((s, [k, v]) => max(s, v * (wort[k] || 0)), 0)
         ),
+      A = vorher && nochmal(vorher, buch, P);
+    // (nothing covers clearly better than this)
+    const W = A && A.r.deckt > 0.85 ? null : suche(buch, nah, P, sagt, q);
+    if (!A) return vorher ? null : W;
+    if (W && art(W.m) === art(A.m) && W.deckt > A.r.deckt + 0.03 && W.gut > A.r.gut + 0.08) return W;
+    // (where it does not lie on the new cut as well as on the one it was made for, that one is of something else)
+    if (A.r.deckt < (vorher.deckt || 0) - 0.05) return null;
+    const { m, wahl, K, r } = A,
+      e = BAUMUSTER.fuer(buch, nah).find(o => o.m === m);
+    return { m, wahl, plan: K.plan, q: r.q, deckt: r.deckt, erklaert: r.erklaert, kanten: r.kanten, gut: r.gut, z: e ? e.z : -99, p: sagt(m), liste: W ? W.liste : [], bleibt: true }; // prettier-ignore
+  }
+  function suche(buch, nah, P, sagt, { zuerst = 9, dann = 3 }) {
+    let L = BAUMUSTER.fuer(buch, nah);
+    if (!L.length) return null;
+    // (what such things look like counts as much as how well they fit)
+    const z0 = L[0].z,
       vor = ({ z, m }) => 0.07 * (z - z0) + 0.06 * sagt(m),
       // (whoever has more to choose from fits a little better by that alone)
       anders = ({ m, wahl }) => 0.012 * Object.entries(BAUMUSTER.vorgabe(m)).filter(([k, v]) => wahl[k] !== v).length;
@@ -64,12 +94,10 @@ export const BAUWAHL = (() => {
       const wahl = BAUMUSTER.vorgabe(m),
         K = koerper(m, wahl);
       if (!K) return null;
-      const G = BAUPASST.grob(K.H, P),
-        // (two or three ways to stand there, far from each other)
-        drei = G.reduce((L, g) => (L.length < 3 && L.every(o => fern(g.q, o.q)) ? [...L, g] : L), []),
-        R = drei.map(g => BAUPASST.fein(K.H, P, g.q, { stufe: 1, m: 8, weit: 0.7, zuege: 60 })).sort((a, b) => b.w - a.w), // prettier-ignore
+      // (two or three ways to stand there, far from each other)
+      const R = drei(BAUPASST.grob(K.H, P)).map(g => BAUPASST.fein(K.H, P, g.q, { stufe: 1, m: 8, weit: 0.7, zuege: 60 })).sort((a, b) => b.w - a.w), // prettier-ignore
         r = R[0];
-      return { m, z, wahl, K, r, R, gut: r.w + vor({ m, z }) };
+      return { m, z, wahl, K, r, R, gut: r.w + vor({ m, z }) + polster(m, K, r.q, P.F[1]) };
     }).filter(Boolean).sort((a, b) => b.gut - a.gut); // prettier-ignore
     if (!L.length) return null;
     const liste = L.map(e => [e.m.id, +e.gut.toFixed(3), +e.r.deckt.toFixed(3)]);
@@ -97,7 +125,7 @@ export const BAUWAHL = (() => {
         // (the usual one where it makes no difference)
         if (best && best.s.w + best.k1 > r.w + k0 + 0.02) ((r = best.s), (wahl = best.a), (K = best.Q), (k0 = best.k1));
       }
-      return { ...e, wahl, K, r, gut: r.w + vor(e) - anders({ m: e.m, wahl }) };
+      return { ...e, wahl, K, r, gut: r.w + vor(e) - anders({ m: e.m, wahl }) + polster(e.m, K, r.q, P.F[2]) };
     }).sort((a, b) => b.gut - a.gut); // prettier-ignore
     // (the one it is: from the other ways it could stand there once more, now that its details are known)
     const e = L[0],
@@ -107,7 +135,7 @@ export const BAUWAHL = (() => {
       if (s.w > e.r.w) e.r = s;
     }
     const r = BAUPASST.fein(e.K.H, P, e.r.q, { stufe: 3, m: 8, weit: 0.35, zuege: 160, knoten: knoten(e.m, e.K.H) });
-    return { m: e.m, wahl: e.wahl, plan: e.K.plan, q: r.q, deckt: r.deckt, erklaert: r.erklaert, kanten: r.kanten, gut: r.w, z: e.z, p: sagt(e.m), liste }; // prettier-ignore
+    return { m: e.m, wahl: e.wahl, plan: e.K.plan, q: r.q, deckt: r.deckt, erklaert: r.erklaert, kanten: r.kanten, gut: r.gut, z: e.z, p: sagt(e.m), liste }; // prettier-ignore
   }
   function fertig({ m, plan: P, q }, foto) {
     const plan = structuredClone(P),

@@ -422,7 +422,7 @@ export const BAUPASST = (() => {
     return s / 2;
   }
   // which way the lines run in it: slats across or upright, a brace, a lattice. How many there are and where exactly each one lies hardly ever fits, the way they run does
-  //   gruen: which of its materials are leaves (they run anyhow)      → −1 … 1: against each other … just the same (0: nothing to be said)
+  //   gruen: which of its materials are leaves (they run anyhow)      → −1 … 1: against each other … just the same (0: nothing runs in it, or nothing is to be said)
   const ZELLE = 9;
   // (what lies inside of it, its openings too, two points away from its edge)
   function innen(da, b, h) {
@@ -480,13 +480,15 @@ export const BAUPASST = (() => {
       ton = k => (S[k] < 0 ? 0 : 0.4 + 0.6 * ((S[k] * 0.618) % 1)),
       weit = (k, l) => (S[k] < 0 && S[l] < 0 ? 0 : S[k] < 0 ? 1 : S[l] < 0 ? -1 : max(-1, min(1, (T[k] - T[l]) / (0.05 * T[k])))), // prettier-ignore
       B = lauf(k => [ton(k + 1) - ton(k - 1) + weit(k - 1, k + 1), ton(k + b) - ton(k - b) + weit(k - b, k + b)], innen(k => S[k] >= 0, b, h).map((v, k) => (v && !(S[k] >= 0 && gruen[(S[k] / 6) | 0]) ? 1 : 0)), F); // prettier-ignore
-    let [s, p, r, n] = [0, 0, 0, 0];
+    // (cell by cell: so two variants differ by no more than the cells in which they do. What runs in the picture is never as clear as what is built: half as much)
+    let [s, p] = [0, 0];
     for (let c = 0; c < B.Z.length; c++) {
-      if (!B.Z[c] || !F.lauf.Z[c]) continue;
-      const [u, v, x, y] = [F.lauf.L[c * 3], F.lauf.L[c * 3 + 1], B.L[c * 3], B.L[c * 3 + 1]];
-      ((s += u * x + v * y), (p += u * u + v * v), (r += x * x + y * y), n++);
+      if (!F.lauf.Z[c]) continue;
+      const [u, v] = [F.lauf.L[c * 3], F.lauf.L[c * 3 + 1]],
+        [x, y] = B.Z[c] ? [B.L[c * 3] / 2, B.L[c * 3 + 1] / 2] : [0, 0];
+      ((s += 2 * (u * x + v * y) - x * x - y * y), (p += u * u + v * v));
     }
-    return n < 6 || p < 0.2 || r < 0.2 ? 0 : s / sqrt(p * r);
+    return p < 0.3 ? 0 : max(-1, s / p);
   }
   // the outline made ready for that, from rough to exact
   function platz(M, { breit, hoch, px }) {
@@ -795,12 +797,27 @@ export const BAUPASST = (() => {
     const [A, B] = G.map(g => [...g.values()].filter(W => W[0].length > 14).map(W => sicht(W.map(mitte))));
     return !A.length || !B.length ? -1 : min(...A.map(a => fern(a, B[0])));
   }
+  const sprung = (F, k, o) => 0.3 * abs(F.C[k * 3] - F.C[o * 3]) + 0.59 * abs(F.C[k * 3 + 1] - F.C[o * 3 + 1]) + 0.11 * abs(F.C[k * 3 + 2] - F.C[o * 3 + 2]); // prettier-ignore
+  // how restless the picture is where these parts lie, for how light it is there: a cushion is one plane, between boards one looks through      → 0 … , −1: too little of it to be said
+  function unruhig(H, wahl, q, F) {
+    wirf(H, q);
+    const S = male(H, F, F.nr, F.tief, H.R),
+      da = k => S[k] >= 0 && F.A[k] >= 0.9 && wahl[(S[k] / 6) | 0];
+    let [n, d, h] = [0, 0, 0];
+    for (let j = 1; j < F.h - 1; j++)
+      for (let i = 1; i < F.b - 1; i++) {
+        const k = j * F.b + i;
+        if (!da(k) || !da(k + 1) || !da(k + F.b)) continue;
+        (n++, (h += punkt(F, k)), (d += max(sprung(F, k, k + 1), sprung(F, k, k + F.b))));
+      }
+    return n < 60 ? -1 : d / max(0.08 * n, h);
+  }
   // what grows in it, as the photograph has it      gruen: which of its materials are plants      → { blatt, bluete: colours, '' when there are none, anteil: how much of it is in bloom, 0 … 1 }
   // (leaves are green, yellowish or nearly black; blossoms are what is none of that, white ones light and without colour)
   function laub(H, gruen, q, F) {
     wirf(H, q);
     const S = male(H, F, F.nr, F.tief, H.R),
-      B = [],
+      gruenes = [],
       Z = Array.from({ length: 13 }, () => []);
     const farbe = k => [F.C[k * 3], F.C[k * 3 + 1], F.C[k * 3 + 2]],
       T = new Map();
@@ -809,7 +826,8 @@ export const BAUPASST = (() => {
       const m = S[k] < 0 ? -1 : (S[k] / 6) | 0;
       if (m >= 0 && F.A[k] > 0.9 && !gruen[m]) T.set(m, [...(T.get(m) || []), hsv(farbe(k))]);
     }
-    const fremd = [...T.values()].filter(L => L.length > 12).map(L => L.sort((a, b) => a[0] - b[0])[L.length >> 1]),
+    // (where leaves hang over its rim the pot is not green)
+    const fremd = [...T.values()].filter(L => L.length > 12).map(L => L.sort((a, b) => a[0] - b[0])[L.length >> 1]).filter(([, s, t]) => s < 0.2 || t < 58 || t > 185), // prettier-ignore
       topf = (v, s, ton) => fremd.some(([w, a, t]) => (s < 0.16 ? w > 0.7 && a < 0.18 : abs(s - a) < 0.3 && abs(((ton - t + 540) % 360) - 180) < 17)); // prettier-ignore
     for (let k = 0; k < S.length; k++) {
       if (S[k] < 0 || F.A[k] < 0.9 || !gruen[(S[k] / 6) | 0]) continue;
@@ -819,10 +837,13 @@ export const BAUPASST = (() => {
       if (v > 0.78 && s < 0.16) Z[12].push([v, f]);
       else if (s > 0.34 && v > 0.36 && (ton < 42 || ton > 185 || (ton < 62 && v > 0.66 && s > 0.5)))
         Z[Math.floor(ton / 30)].push([v, f]); // prettier-ignore
-      else if (ton > 42 && ton < 185) B.push([v, f]);
+      else if (ton > 42 && ton < 185) gruenes.push([v, f, ton]);
     }
-    const n = B.length + Z.reduce((a, L) => a + L.length, 0);
+    const n = gruenes.length + Z.reduce((a, L) => a + L.length, 0);
     if (n < 24) return { blatt: '', bluete: '', anteil: 0 };
+    // (the green most of it has: where a leaf and a blossom meet in one point it is neither, and earth is nearly black)
+    const gr = gruenes.length ? mitte(gruenes.map(w => w[2])) : 0,
+      B = gruenes.filter(w => abs(w[2] - gr) < 14);
     // (one kind of blossom: the most frequent, with the tones beside it. White may be a leaf that gleams: half as much)
     const mit = i => (i === 12 ? Z[12] : [...Z[i], ...Z[(i + 1) % 12]]),
       viel = i => mit(i).length * (i === 12 ? 0.5 : 1),
@@ -890,6 +911,7 @@ export const BAUPASST = (() => {
     toene,
     laub,
     anders,
+    unruhig,
     bild,
     kamera,
     wirf,
