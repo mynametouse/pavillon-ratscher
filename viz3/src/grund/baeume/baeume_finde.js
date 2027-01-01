@@ -273,7 +273,7 @@ export const BAEUME = (() => {
     },
     KAHL = 0.067, // the net's trees in the sun of the photo less green than this, in the middle (auge.js): most are bare. Told apart in forty public places in nine states
     NENNE = 0.15, // what is less likely is no find, not even an uncertain one: it waits for a click (gemeint)
-    NETZRUND = ['Baum innen', 'Baum innen gegen außen', 'Umriss Baum', 'Dach innen', 'Rasen innen'];
+    NETZRUND = ['baum_innen', 'baum_gegen_aussen', 'baum_umriss', 'dach_innen', 'rasen_innen'];
   let GRUEN = [0.04, 0.08]; // how green it is round about: below the first the trees there are bare, above the second in leaf
   const kahlBei = g => clamp((GRUEN[1] - g) / (GRUEN[1] - GRUEN[0]), 0, 1), // 0 … 1
     ringsum = F => F.echt || F.gw;
