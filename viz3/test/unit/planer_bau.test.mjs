@@ -105,6 +105,89 @@ test('a part that is no part is left out and named', () => {
 });
 
 // ---------------- where the pieces stand ----------------
+// (Falko, 1.1.2027, F23: one wants to sit on it, walk into it, and see how it is built)
+const HAUS = {
+  name: 'Gartenhaus',
+  made: 'on site',
+  steps: [
+    { name: ' Fundament ', why: 'Damit  es <b>nicht</b> einsinkt.' },
+    { why: 'ohne Namen' },
+    'Wände: Sie tragen das Dach.',
+    { name: 'Dach' },
+  ],
+  use: [
+    { do: 'door', group: 'TUER', hinge: [-0.4, 0, 1], open: '95' },
+    { do: 'door', group: 'TUER', hinge: [0, 0] },
+    { do: 'door', group: 'gibts nicht', hinge: [0, 0] },
+    { do: 'room', from: [0.9, 0.9], to: [-0.9, -0.9], floor: 0.1, high: 2.2 },
+    { do: 'room', from: [0, 0], to: [0.1, 0.1] },
+    { do: 'seat', at: [0, 0.45, -0.5], turn: 540, wide: 99 },
+    { do: 'light', mat: 'birne' },
+    { do: 'light' },
+    { do: 'fire' },
+    { do: 'fly', at: [0, 0, 0] },
+  ],
+  mats: { w: { kind: 'wood' }, Birne: { kind: 'glow' } },
+  groups: {
+    tuer: [
+      { is: 'box', at: [0, 1, 1], size: [0.8, 2, 0.04], mat: 'w' },
+      { is: 'ball', at: [0.3, 1, 1.05], size: 0.05, mat: 'w', step: 4 },
+    ],
+  },
+  parts: [
+    { is: 'box', at: [0, 0.05, 0], size: [2, 0.1, 2], mat: 'w', step: 1 },
+    { is: 'box', at: [-1, 1, 0], size: [0.1, 2, 2], mat: 'w', step: 3, mirror: 'x' },
+    { is: 'group', use: 'tuer', step: '3', mirror: 'z' },
+    { is: 'ball', at: [0, 2, 0], size: 0.1, mat: 'Birne', step: 99 },
+    { is: 'box', at: [0, 2.2, 0], size: [2.2, 0.1, 2.2], mat: 'w', repeat: { n: 2, step: [0, 0.1, 0] } },
+  ],
+};
+test('how it comes to be and what one does with it: read kindly, only what is there, and kept with the plan', () => {
+  const { plan: p } = BAUPLAN.lies(HAUS);
+  assert.equal(p.made, 'built');
+  assert.deepEqual(p.steps, [{ name: 'Fundament', why: 'Damit es b nicht /b einsinkt.' }, { name: 'Wände', why: 'Sie tragen das Dach.' }, { name: 'Dach', why: '' }]); // prettier-ignore
+  // (the one without a name fell out: whoever belonged to the third belongs to the second now, a step nobody named is the last)
+  assert.deepEqual(p.parts.map(q => q.step), [1, 2, 2, 3, undefined]); // prettier-ignore
+  assert.equal(p.groups.tuer[1].step, 3);
+  assert.deepEqual(p.use, [
+    { do: 'door', group: 'tuer', hinge: [-0.4, 1], open: 95 },
+    { do: 'room', from: [-0.9, -0.9], to: [0.9, 0.9], floor: 0.1, high: 2.2 },
+    { do: 'sit', at: [0, 0.45, -0.5], turn: 180, wide: 12 },
+    { do: 'light', mat: 'Birne' },
+  ]);
+  const t = BAUPLAN.kurz(p);
+  assert.equal(BAUPLAN.kurz(BAUPLAN.lies(t).plan), t, 'told short it is the same');
+  const S = BAUMIT.rein({ ab12c: { plan: HAUS, name: 'Haus' } });
+  assert.deepEqual(S.ab12c.plan.use, p.use, 'it goes along with the garden');
+  assert.deepEqual(BAUMIT.rein(TEILEN.sauber(JSON.parse(JSON.stringify(S)))), S, '… and through a link');
+  // nothing said, nothing there; nonsense neither
+  for (const x of [
+    {},
+    { made: 7, steps: 'x', use: {} },
+    { made: 'perhaps', steps: [null, 3, {}], use: [null, 'sit', { do: 'sit' }, { do: 'constructor', at: [0, 0, 0] }] },
+  ]) {
+    const q = plan([{ is: 'box', at: [0, 0, 0], size: 1, mat: 'm', step: [0, 1, 0] }], x);
+    assert.ok(!('made' in q) && !('steps' in q) && !('use' in q) && !('step' in q.parts[0]), JSON.stringify(x));
+  }
+  assert.equal(plan([{ is: 'box', at: [0, 0, 0], size: 1, mat: 'm' }], { made: 'bought' }).made, 'bought');
+  assert.deepEqual(plan([{ is: 'group', use: 'g' }], { groups: { g: [{ is: 'box', at: [0, 0, 0], size: 1, mat: 'm' }] }, use: [{ do: 'door', group: 'g', slide: { x: 0.8, z: 0 } }, { do: 'sit', at: [0, 0, 0] }] }).use, [{ do: 'door', group: 'g', slide: [0.8, 0] }, { do: 'sit', at: [0, 0, 0], turn: 0, wide: 0.5 }]); // prettier-ignore
+});
+test('a piece knows in which step it comes and which door it belongs to; asked for, it stays a body of its own', () => {
+  const { plan: p } = BAUPLAN.lies(HAUS),
+    S = BAUPLAN.stuecke(p),
+    T = S.filter(s => s.in);
+  assert.deepEqual(S.map(s => s.step), [1, 2, 2, 2, 3, 2, 3, 3, undefined, undefined]); // prettier-ignore
+  assert.deepEqual(T.map(s => [s.in[0].use, s.in[0].k]), [['tuer', 0], ['tuer', 0], ['tuer', 1], ['tuer', 1]]); // prettier-ignore
+  assert.ok(T[2].in[0].M[8] === -1 && T[0].in[0].M[8] === 1, 'the second one is the mirrored one');
+  const A = BAUFORM.baue(p),
+    B = BAUFORM.baue(p, { trenne: s => (s.in ? s.in[0].use + s.in[0].k : '') });
+  assert.equal(A.dreiecke, B.dreiecke);
+  assert.deepEqual(A.box, B.box);
+  assert.deepEqual([...new Set(B.L.map(t => t.teil))], [undefined, 'tuer0', 'tuer1']);
+  for (const k of ['tuer0', 'tuer1'])
+    assert.ok(B.L.filter(t => t.teil === k).every(t => t.mat === 'w' && t.idx.length));
+  assert.ok(A.L.every(t => !('teil' in t)));
+});
 test('rows, rings, mirrors and groups put every piece in its place', () => {
   const orte = (parts, groups) =>
     BAUPLAN.stuecke(plan(parts, { groups })).map(s => s.M.slice(9).map(v => Math.round(v * 1000) / 1000 + 0));
