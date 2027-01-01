@@ -58,6 +58,8 @@ jobs:
           pip install playwright
           # the system packages come from the Ubuntu mirror, which sometimes stalls: bounded, then the browser alone
           timeout 300 python -m playwright install chromium  # (no --with-deps since 23.12.2026: it only fetched fonts for other scripts, 75 s each time)
+          # Mesas lavapipe zeichnet statt SwiftShader, mehrfach so schnell (docs/planer/ausprobieren.md); „softgl“ bleibt beim alten, es prüft genau den
+          [ "${{ matrix.test }}" = softgl ] || source tools/ci/lavapipe.sh
       - name: Bauen wie veröffentlicht
         run: python viz3/build.py --fast --min
       - name: Test ${{ matrix.test }}
@@ -118,6 +120,8 @@ jobs:
           pip install playwright
           # the system packages come from the Ubuntu mirror, which sometimes stalls: bounded, then the browser alone
           timeout 300 python -m playwright install chromium  # (no --with-deps since 23.12.2026: it only fetched fonts for other scripts, 75 s each time)
+          # Mesas lavapipe zeichnet statt SwiftShader, mehrfach so schnell (docs/planer/ausprobieren.md)
+          source tools/ci/lavapipe.sh
       - name: Bauen wie veröffentlicht
         run: python viz3/build.py --fast --min
       - name: Test ${{ matrix.key }}

@@ -102,6 +102,8 @@ jobs:
           pip install playwright
           # (without --with-deps since 23.12.2026: the machine has all libraries; it only fetched Japanese, Thai and Cyrillic fonts, 75 s each time)
           timeout 300 python -m playwright install chromium
+          # Mesas lavapipe zeichnet statt SwiftShader, mehrfach so schnell (docs/planer/ausprobieren.md)
+          source tools/ci/lavapipe.sh
       - name: Schnellprüfung (Bauen, Lint, Format, Abhängigkeiten, Typen; die Einheitentests laufen daneben)
         if: matrix.check
         run: UNIT=0 bash tools/check.sh
