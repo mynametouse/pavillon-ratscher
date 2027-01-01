@@ -1,0 +1,30 @@
+# Measures what single parts of a drawing program cost Microsoft's compiler (docs/planer/tempo.md). Only on this probe branch; nothing is published.
+name: Teile unter Windows
+on:
+  push:
+    branches: ['planer/ladeprobe']
+concurrency:
+  group: windows-teile
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  teile:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/planer
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q playwright
+      - run: python tools/planer/start_windows/teile.py tools/planer/start_windows/teile3.json.xz 4
+        env:
+          PYTHONUTF8: '1'
+          PYTHONUNBUFFERED: '1'
+      - run: python tools/planer/start_windows/warm.py tools/planer/start_windows/hang.json.xz
+        env:
+          PYTHONUTF8: '1'
+          PYTHONUNBUFFERED: '1'

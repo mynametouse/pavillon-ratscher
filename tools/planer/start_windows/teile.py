@@ -16,7 +16,7 @@ with sync_playwright() as p:
             nr += 1; q = pg.evaluate(PROBE, [x[1], x[2], nr])
             if r: R[x[0]].append(q)
     b.close()
-med = lambda L, i: statistics.median(q[i] for q in L); erst = med(R[A[0][0]], 1)
+med = lambda L, i: statistics.median(q[i] for q in L); erst = max(1, med(R[A[0][0]], 1))
 for x in A:
     L = R[x[0]]
     if any(len(q) < 3 for q in L): print(f'{x[0]:40s} {[q for q in L if len(q) < 3][0][0]}'); continue
