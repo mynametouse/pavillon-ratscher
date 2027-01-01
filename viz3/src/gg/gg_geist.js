@@ -631,6 +631,14 @@ export const GGGEIST = (() => {
     FREI = { W, t: now, v: [l, r, da ? q.right - sr.left + 8 : 0, da ? q.bottom - sr.top + 8 : 0] };
     return FREI.v;
   }
+  // the free part of the picture altogether, [left, right, top, bottom] in pixels of the stage: below the bar at the top, above the switch of the views, and on a phone above the sheet of a thing
+  function raum(W, H) {
+    const [l, r] = zwischen(W),
+      e = document.getElementById('ggeig'),
+      q = e && !e.hidden ? e.getBoundingClientRect() : null,
+      unten = q && q.width > W * 0.6 && q.height > 60 ? q.top - stage.getBoundingClientRect().top - 8 : H - 76;
+    return [l, r, 68, Math.max(140, Math.min(H - 76, unten))];
+  }
   const setze = (el, k, v) => {
     if (D.last[k] === v) return;
     D.last[k] = v;
@@ -854,6 +862,7 @@ export const GGGEIST = (() => {
     frei,
     seite,
     bild,
+    raum,
     spur,
     fuss,
     teileVon,

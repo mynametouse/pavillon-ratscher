@@ -6,8 +6,10 @@
 // and the properties. A label says what it is, what it costs and whether it fits here. With the mouse free (no pointer lock: the
 // setting, a test, a refusal of the browser) the preview follows the pointer and a click without dragging sets it.
 // Vogelblick (P.mode 'orbit'): the armed thing follows the pointer over the ground, a click sets it, R turns it (Shift+wheel: finely) –
-// the wheel alone zooms as ever. With nothing armed a click chooses a thing (its outline, a ring with a knob that turns it), dragging
-// moves it (one undo step), a second click on the same place takes what lies below.
+// the wheel alone zooms as ever. With nothing armed a click chooses a thing (its outline, a ring with a knob that turns it), a second click
+// on the same place takes what lies below. Dragging moves what is chosen (one undo step), and nothing else: in a planted garden there is
+// something under the pointer everywhere, and whoever only wants to turn the view shoved it about (Falko, 1.1.2027). What fills a good part of
+// the picture, a meadow, a hut from close by, is moved by the cross in its middle: dragging on it turns the view round it.
 // Moving what stands there while one walks is gg/gg_zufuss.js (V65: a click takes it, one carries the thing itself); what it carries stands in S.hand here, and this
 // module keeps still meanwhile. Areas, hedges, fences and paths are staked out: a click for the start, a click for the end (an area between two
 // opposite corners; a line in pieces, the next one starting where the last ended – a corner at every click), Q ends.
@@ -28,6 +30,7 @@ import { cv } from '../game/input.js';
 import { PLAN } from '../pavilion/plan.js';
 import { PLAY } from '../game/play.js';
 import { HUD } from '../game/hud.js';
+import { toast } from '../audio/audio.js';
 import { DOORS } from '../core/geo.js';
 import { GPMODEL as M } from '../gplan/gplan_model.js';
 import { GPLAN } from '../gplan/gplan.js';
@@ -64,6 +67,9 @@ export const GGGRIFF = (() => {
     hoverK: '',
     zug: null,
     knopf: null,
+    // the cross that moves a large one: where it lies on the page (null: the thing itself is dragged); how often it was said that a click comes first
+    kreuz: null,
+    gesagt: 0,
     laedt: false,
     hin: null,
     rahmen: false,
@@ -1050,6 +1056,7 @@ export const GGGRIFF = (() => {
       az: 0,
       B: null,
       r: Math.max(0.3, s.w / 2),
+      h: s.h,
       pid: it.id,
       fest: it.st === 'gepflanzt' || !!it.sch,
     };
@@ -1127,12 +1134,18 @@ export const GGGRIFF = (() => {
       S.zug = { wie: 'dreh', ding: sel, x: L.x, y: L.y, az: L.az, az0: L.az, z: boden(L.x, L.y), bewegt: false };
       return true;
     }
-    const G = greife(st);
+    // the cross of a large one: taken there it moves, and nowhere else
+    const K = !nur && S.kreuz,
+      amKreuz = !!K && Math.hypot(e.clientX - K[0], e.clientY - K[1]) < (fin ? 30 : 20);
+    if (K && !amKreuz) return false;
+    const lk = amKreuz ? lage(sel) : null,
+      pk = lk && RN.ebene(st.o, st.d, boden(lk.x, lk.y)),
+      G = amKreuz ? { cands: pk ? [sel] : [], p: pk && [pk[0], pk[1], boden(lk.x, lk.y)] } : greife(st);
     if (!G.cands.length) return false;
-    // a finger drags what is chosen, nothing else: it would shove things about whenever one only wants to look round
-    const c = fin && !nur ? G.cands.find(q => RN.gleich(q, sel)) : G.cands[0],
+    // what is chosen is dragged, nothing else: things would be shoved about whenever one only wants to look round
+    const c = nur ? G.cands[0] : G.cands.find(q => RN.gleich(q, sel)),
       l = c && lage(c);
-    if (!l || (nur && !RN.gleich(c, nur)) || (fin && l.fest)) return false;
+    if (!l || (nur && !RN.gleich(c, nur)) || l.fest) return false;
     S.zug = {
       wie: 'zieh',
       ding: c,
@@ -1150,6 +1163,7 @@ export const GGGRIFF = (() => {
       fest: !!l.fest,
       bewegt: false,
       arm: !!nur,
+      kreuz: amKreuz,
       // garten-griff3: the whole line – the others go along by what this one moves (mx, my)
       mit: c.art === 'bau' && !nur ? linieMit(c.id) : null,
       x0: l.x,
@@ -1157,7 +1171,6 @@ export const GGGRIFF = (() => {
       mx: 0,
       my: 0,
     };
-    if (!nur && !RN.gleich(c, sel)) waehle(c);
     return true;
   }
   function zugLauf(e) {
@@ -1180,11 +1193,6 @@ export const GGGRIFF = (() => {
       g.bewegt = true;
     } else {
       if (!g.bewegt && Math.hypot(e.clientX - g.px, e.clientY - g.py) < 5) return;
-      // a plant in the ground stays where it is (the pointer's arrow says so)
-      if (g.fest) {
-        g.versucht = true;
-        return;
-      }
       const p = RN.ebene(st.o, st.d, g.z);
       if (!p) return;
       // garten-griff3: the whole line moves in steps of 10 cm (Alt: 1 cm) – no snapping of one piece pulls the others
@@ -1292,6 +1300,7 @@ export const GGGRIFF = (() => {
     const h = S.maus.auf && !S.ab ? greife(strahl(false)).cands[0] || null : null;
     if (!RN.gleich(h, S.hover) && (h || S.hover)) S.hover = h;
     S.maus.amKnopf = !!(S.maus.auf && S.knopf && Math.hypot(S.maus.x - S.knopf[0], S.maus.y - S.knopf[1]) < 16);
+    S.maus.amKreuz = !!(S.maus.auf && S.kreuz && Math.hypot(S.maus.x - S.kreuz[0], S.maus.y - S.kreuz[1]) < 20);
   }
   // ---------------- over the picture: what is chosen, its ring and knob, what the pointer is over ----------------
   let Z = null;
@@ -1301,7 +1310,9 @@ export const GGGRIFF = (() => {
       g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     g.setAttribute('data-g', 'griff');
     g.innerHTML =
-      '<path class="gg-griff-hv"/><path class="gg-griff-u"/><path class="gg-griff-s"/><path class="gg-griff-u gg-griff-ru"/><path class="gg-griff-r"/><circle class="gg-griff-k" r="8" hidden=""/>';
+      '<path class="gg-griff-hv"/><path class="gg-griff-u"/><path class="gg-griff-s"/><path class="gg-griff-u gg-griff-ru"/><path class="gg-griff-r"/>' +
+      '<g class="gg-griff-k" hidden=""><circle r="11"/><path d="M4.6,-2.6A5.3,5.3 0 1 0 5.2,1.2M5.3,-5.6V-2.3H2"/></g>' +
+      '<g class="gg-griff-x" hidden=""><circle r="16"/><path d="M-9,0H9M0,-9V9M-6,-3L-9,0L-6,3M6,-3L9,0L6,3M-3,-6L0,-9L3,-6M-3,6L0,9L3,6"/></g>';
     svg.appendChild(g);
     const q = c => g.querySelector(c);
     Z = {
@@ -1312,6 +1323,7 @@ export const GGGRIFF = (() => {
       ru: q('.gg-griff-ru'),
       r: q('.gg-griff-r'),
       k: q('.gg-griff-k'),
+      x: q('.gg-griff-x'),
       last: {},
     };
     return Z;
@@ -1341,7 +1353,8 @@ export const GGGRIFF = (() => {
     let hv = '',
       su = '',
       ru = '',
-      kn = null;
+      kn = null,
+      kx = null;
     if (an) {
       const Bd = GGGEIST.bild(),
         g = S.zug,
@@ -1372,24 +1385,53 @@ export const GGGRIFF = (() => {
         ru = GGGEIST.spur(RN.kreis(R.x, R.y, R.r, 56), Bd, zz);
         kn = RN.punkt(RN.szene(R.knopf[0], R.knopf[1], boden(R.knopf[0], R.knopf[1]) + 0.05), Bd.V, Bd.P, Bd.W, Bd.H);
       }
+      if (l && !neu && !(g && (g.wie === 'dreh' || !g.kreuz))) kx = kreuzVon(l, Bd, !!g);
     }
     put(z.hv, 'hv', hv);
     put(z.su, 'su', su);
     put(z.s, 's', su);
     put(z.ru, 'ru', ru);
     put(z.r, 'r', ru);
-    const ks = kn ? kn[0].toFixed(1) + ',' + kn[1].toFixed(1) : '';
-    if (z.last.k !== ks) {
-      z.last.k = ks;
-      z.k.toggleAttribute('hidden', !kn);
-      if (kn) {
-        z.k.setAttribute('cx', kn[0].toFixed(1));
-        z.k.setAttribute('cy', kn[1].toFixed(1));
-      }
-    }
-    // the knob's place on the page (the pointer's coordinates)
-    const r = kn ? cv.getBoundingClientRect() : null;
+    const ort = (el, k, p) => {
+      const t = p ? `translate(${p[0].toFixed(1)},${p[1].toFixed(1)})` : '';
+      if (z.last[k] === t) return;
+      z.last[k] = t;
+      el.toggleAttribute('hidden', !p);
+      if (p) el.setAttribute('transform', t);
+    };
+    ort(z.k, 'k', kn);
+    ort(z.x, 'x', kx);
+    // the knob's place on the page (the pointer's coordinates), and the cross's
+    const r = kn || kx ? cv.getBoundingClientRect() : null;
     S.knopf = kn ? [r.left + kn[0], r.top + kn[1]] : null;
+    S.kreuz = kx ? [r.left + kx[0], r.top + kx[1]] : null;
+  }
+  // ---------------- a large one ----------------
+  // What takes up a good part of the picture cannot be its own handle: whoever looks round it would shove it about. Where its cross lies in the picture, or null: small enough
+  const GROSS = 0.085;
+  let KR = { k: '', v: null };
+  function kreuzVon(l, Bd, zieht) {
+    if (!l || l.fest || (!l.B && !l.r)) return null;
+    const F = GGGEIST.raum(Bd.W, Bd.H),
+      k = [l.x, l.y, l.az, l.typ || l.pid, l.B ? l.B.facts.first : l.h, P.az, P.el, P.r, P.tgt, Bd.W, Bd.H, F, !!zieht].join(); // prettier-ignore
+    if (KR.k === k) return KR.v;
+    const f = l.B && l.B.foot,
+      flach = !!f && (!!f.form || !!l.B.facts.flaeche),
+      E = !f ? RN.kreis(l.x, l.y, l.r, 12) : f.form ? GBREGELN.grundriss(l, l.B) : GBREGELN.corners(l, [-f.hx, f.hx, -f.hy, f.hy + f.ver]), // prettier-ignore
+      hoch = flach ? 0 : (l.B ? l.B.facts.first : l.h) || 0,
+      bild = z =>
+        RN.insBild(
+          E.map(p => RN.szene(p[0], p[1], boden(p[0], p[1]) + z)),
+          Bd.V,
+          Bd.P,
+          Bd.W,
+          Bd.H
+        ),
+      Q = flach ? bild(0.05) : RN.huelle(bild(0).concat(bild(hoch))),
+      m = Q.length > 2 ? RN.mitteIm(Q, F) : null;
+    // (once it is being dragged by its cross it keeps it, and there is none while it is dragged itself)
+    KR = { k, v: m && (zieht || m.anteil > (S.kreuz ? GROSS * 0.85 : GROSS)) ? [m.x, m.y] : null };
+    return KR.v;
   }
   // ---------------- garten-griff3: staking – the corners set so far, and what has caught the hand ----------------
   let ZP = null;
@@ -1445,21 +1487,21 @@ export const GGGRIFF = (() => {
     put(ZP.fang, 'fang', fang);
   }
   // ---------------- garten-griff3: the pointer's arrow says what a press would do ----------------
-  // crosshair: a click sets what is armed · grab: a press takes the thing under the pointer (pointer: it is only chosen – what stands
-  // today, a plant in the ground) · grabbing: it is being dragged or turned · not-allowed: it does not move
+  // crosshair: a click sets what is armed · pointer: a click chooses the thing under it · grab: a press takes it (it is chosen) · grabbing: it is
+  // being dragged or turned
   function zeigerArt(a) {
     if (misst()) return '';
     const g = S.zug;
-    if (g) return g.fest ? (g.versucht ? 'not-allowed' : 'pointer') : 'grabbing';
+    if (g) return 'grabbing';
     if (P.mode === 'top') return '';
     if (a) return zuFuss() ? '' : S.maus.ueberNeu ? 'grab' : 'crosshair';
     if (P.mode !== 'orbit') return '';
     // (over a handle of the chosen thing the measures show their own arrow – on the stage, below the picture's own)
     if (window.GGMASSE && window.GGMASSE.amGriff) return '';
-    if (S.maus.amKnopf) return 'grab';
+    if (S.maus.amKnopf || S.maus.amKreuz) return 'grab';
     if (!S.hover) return '';
     const l = lage(S.hover);
-    if (!l || !l.fest) return 'grab';
+    if (!l || !l.fest) return !S.kreuz && RN.gleich(S.hover, gewaehlt()) ? 'grab' : 'pointer';
     // (what stands today is dragged at once while „Verschieben“ is on for it – gg/gg_bestand.js)
     const B = window.GGBEST && window.GGBEST.S ? window.GGBEST.S.an : null,
       k = S.hover.art === 'heute' ? 'h:' + S.hover.id : S.hover.art === 'baum' ? 'b:' + S.hover.id : S.hover.id;
@@ -1591,7 +1633,12 @@ export const GGGRIFF = (() => {
         try {
           cv.setPointerCapture(e.pointerId);
         } catch (er) {}
-      } else S.ab = { x: e.clientX, y: e.clientY, t: e.timeStamp, b: 0, leer: true, tipp: fin };
+      } else {
+        // the camera's. What the press lay on says later whether somebody wanted to move it (sagEs)
+        const c = greife(strahl(false)).cands[0] || null,
+          l = c && !RN.gleich(c, gewaehlt()) ? lage(c) : null;
+        S.ab = { x: e.clientX, y: e.clientY, t: e.timeStamp, b: 0, tipp: true, auf: l && !l.fest && !(l.B && l.B.facts.flaeche) ? c : null }; // prettier-ignore
+      }
       return;
     }
     if (zuFuss()) {
@@ -1641,19 +1688,21 @@ export const GGGRIFF = (() => {
     if (!d || misst() || (fin && GGFINGER.mehr)) return;
     // a click, not a drag (dragging turns the view). How long: by the events' own time – while a slow machine draws, both wait for their turn, and measured at
     // their turn a short click was a long one and did nothing
-    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || e.timeStamp - d.t > 700) return;
-    // a click on free ground in the Vogelblick lets go of what was chosen
-    if (d.leer && !d.tipp) return void (P.mode === 'orbit' && gewaehlt() && waehle(null));
-    // a finger's tap chooses what lies under it
+    const weit = Math.hypot(e.clientX - d.x, e.clientY - d.y);
+    if (d.auf && weit > 24) sagEs(fin);
+    if (weit > 6 || e.timeStamp - d.t > 700) return;
+    // a click chooses what lies under it, on free ground it lets go. Once more on what is chosen: the next one behind it (a finger means what it sees)
     if (d.tipp) {
       if (P.mode !== 'orbit') return;
       S.maus.x = e.clientX;
       S.maus.y = e.clientY;
       S.maus.auf = S.maus.je = true;
       applyCam();
-      const c = greife(strahl(false)).cands[0] || null;
-      S.maus.auf = false;
-      if (c || gewaehlt()) waehle(c);
+      const G = greife(strahl(false)).cands,
+        sel = gewaehlt(),
+        c = !fin && sel && G.length > 1 && RN.gleich(G[0], sel) ? RN.amKlick(G, sel) : G[0] || null;
+      if (fin) S.maus.auf = false;
+      if (c || sel) waehle(c);
       return;
     }
     if (!armiert()) return;
@@ -1682,6 +1731,12 @@ export const GGGRIFF = (() => {
     klick(e);
     if (fin) S.maus.auf = false;
   }
+  // pulled at something that was not chosen: the view has turned. Said twice, then one knows it
+  function sagEs(fin) {
+    if (S.gesagt > 1 || gewaehlt()) return;
+    S.gesagt++;
+    toast(fin ? 'So verschiebst du etwas: erst antippen, dann ziehen.' : 'So verschiebst du etwas: erst anklicken, dann ziehen.', 7000); // prettier-ignore
+  }
   // a second finger came down: the drag of the first ends where it began, its tap is none
   function zuZweit() {
     S.ab = null;
@@ -1699,6 +1754,8 @@ export const GGGRIFF = (() => {
     if (e.ctrlKey || S.hand || !armiert() || fliegt()) return;
     const walk = zuFuss();
     if (walk ? !(HUD.LOCK.on || e.target === cv) : !(P.mode === 'orbit' && e.shiftKey && e.target === cv)) return;
+    // (two fingers on a trackpad look round, also with something in hand: gg/gg_ansicht.js; R turns it)
+    if (walk && !HUD.LOCK.on && window.GGANSICHT && window.GGANSICHT.vomPad && window.GGANSICHT.vomPad(e)) return;
     e.preventDefault();
     // (the views' own wheel listens at the window too: it must not zoom while the wheel turns the preview)
     e.stopImmediatePropagation();
@@ -1818,7 +1875,9 @@ export const GGGRIFF = (() => {
       h = `<b>Klick</b> setzt ${pa === 'linie' ? 'den Anfang, jeder weitere eine Ecke' : 'die erste Ecke, der zweite die Ecke gegenüber'} · ${P.mode === 'walk' ? K('Q') : K('Esc')} legt weg`;
     else if (a && a.art === 'gilde') h = `<b>Klick</b> setzt die Gilde rund um diesen Punkt · ${K('Q')} abbrechen`;
     else if (a && P.mode === 'walk')
-      h = `<b>Mausrad</b> dreht · <b>Klick</b> setzt · ${K('Q')} abbrechen · ${K('Alt')} Maus frei`;
+      h = HUD.LOCK.on
+        ? `<b>Mausrad</b> dreht · <b>Klick</b> setzt · ${K('Q')} abbrechen · ${K('Alt')} Maus frei`
+        : `<b>Klick</b> setzt · ${K('R')} dreht · ${K('Q')} abbrechen`;
     else if (a && P.mode === 'orbit')
       h = S.neu
         ? `<b>Klick</b> setzt noch eins · das eben Gesetzte lässt sich gleich <b>ziehen</b> · ${K('R')} dreht · ${K('Esc')} legt weg`
@@ -1846,9 +1905,11 @@ export const GGGRIFF = (() => {
       h = `<b>Ganze Linie</b> (${linieAn().length} Stücke) · <b>Ziehen</b> verschiebt alle · ${K('Entf')} löscht alle · Klick daneben hebt die Auswahl auf`;
     else if (P.mode === 'orbit' && gewaehlt())
       // (F20: a thing out of a picture says how it grows)
-      h = GBAU.eigenMass(gewaehlt().art === 'bau' ? dingBau(gewaehlt().id) : null)
-        ? `<b>Ziehen</b> verschiebt · an den <b>Ecken</b> wird es größer oder kleiner · der <b>Ring</b> dreht · ${K('Entf')} löscht`
-        : `<b>Ziehen</b> verschiebt · der <b>Ring</b> dreht · ${K('Entf')} löscht · Klick daneben hebt die Auswahl auf`;
+      h = S.kreuz
+        ? `Am <b>Kreuz</b> ziehen verschiebt · der <b>Ring</b> dreht · ${K('Entf')} löscht · sonst dreht Ziehen die Ansicht`
+        : GBAU.eigenMass(gewaehlt().art === 'bau' ? dingBau(gewaehlt().id) : null)
+          ? `<b>Ziehen</b> verschiebt · an den <b>Ecken</b> wird es größer oder kleiner · der <b>Ring</b> dreht · ${K('Entf')} löscht`
+          : `<b>Ziehen</b> verschiebt · der <b>Ring</b> dreht · ${K('Entf')} löscht · Klick daneben hebt die Auswahl auf`;
     // the line names what is in hand first (as the frame's own line does)
     if (h && a) {
       const g = rahmen(),
@@ -2126,6 +2187,7 @@ export const GGGRIFF = (() => {
     drehe,
     gewaehlt,
     waehle,
+    sagEs: () => sagEs(false),
     greife: () => greife(strahl(false)),
     verschiebe,
     nimm,

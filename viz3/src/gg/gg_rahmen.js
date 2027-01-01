@@ -211,8 +211,8 @@ export const GG = (() => {
       order: 10,
       ansicht: ['fuss'],
       was: 'Setzen',
-      wie: `Eine Karte links oder ${T('1')}–${T('8')} wählen: es steht, wohin du schaust. Mausrad dreht, Klick oder ${T('E')} setzt, ${T('Q')} lässt los.`,
-      finger: 'Unten etwas wählen: Es steht, wohin du schaust. Tippen setzt es.',
+      wie: `Eine Karte links wählen: Das Ding folgt dem Zeiger. Klick setzt es, ${T('R')} dreht, ${T('Q')} legt weg.`,
+      finger: 'In der Bibliothek etwas wählen: Es steht, wohin du schaust. Tippen setzt es.',
     },
     {
       id: 'abstecken',
@@ -227,15 +227,15 @@ export const GG = (() => {
       order: 20,
       ansicht: ['plan', 'vogel'],
       was: 'Verschieben',
-      wie: `Anklicken wählt, Ziehen verschiebt. Pfeiltasten: 10 cm, mit ${T('Umschalt')} 1 m.`,
-      finger: 'Antippen wählt, Ziehen verschiebt.',
+      wie: `Erst anklicken, dann ziehen, Großes am Kreuz. Pfeiltasten: 10 cm, mit ${T('Umschalt')} 1 m.`,
+      finger: 'Erst antippen, dann ziehen, Großes am Kreuz.',
     },
     {
       id: 'verschieben-fuss',
       order: 20,
       ansicht: ['fuss'],
       was: 'Umstellen',
-      wie: 'Hinschauen, klicken, hintragen, klicken.', // (gg/gg_zufuss.js says it in full)
+      wie: 'Erst anklicken, dann ziehen.', // (gg/gg_zufuss.js says it in full)
       finger: 'Antippen, dann „Umstellen“.',
     },
     {
@@ -274,7 +274,7 @@ export const GG = (() => {
       order: 60,
       ansicht: ['vogel'],
       was: 'Blick',
-      wie: 'Auf freier Fläche ziehen dreht den Blick, das Mausrad zoomt.',
+      wie: 'Ziehen dreht den Blick. Zwei Finger am Trackpad drehen und zoomen, das Mausrad zoomt.',
       finger: 'Ein Finger dreht den Blick, zwei Finger schieben ihn und zoomen.',
     },
     {
@@ -282,7 +282,7 @@ export const GG = (() => {
       order: 60,
       ansicht: ['fuss'],
       was: 'Gehen',
-      wie: `${T('W')} ${T('A')} ${T('S')} ${T('D')} gehen, die Maus schaut. ${T('Alt')} oder ${T('Esc')} gibt die Maus frei.`,
+      wie: `Pfeiltasten oder ${T('W')} ${T('A')} ${T('S')} ${T('D')}, Doppelklick auf den Boden bringt dich hin. Umsehen: ziehen oder zwei Finger am Trackpad.`,
       finger: 'Der Kreis unten links geht, Wischen schaut sich um.',
     },
     {
@@ -290,7 +290,7 @@ export const GG = (() => {
       order: 61,
       ansicht: ['fuss'],
       was: 'Eigene Augen',
-      wie: `${T('V')} wechselt zwischen eigenen Augen und Figur, das Mausrad auch. ${T('H')} vergleicht mit heute.`,
+      wie: `${T('V')} wechselt zwischen eigenen Augen und Figur. ${T('H')} vergleicht mit heute.`,
       finger: '',
     },
     {

@@ -2,6 +2,27 @@
 
 > **Umstellen zu Fuß ist seit V65 neu:** [zu-fuss-umstellen.md](zu-fuss-umstellen.md) (`gg/gg_zufuss.js`). Was unten über „… anfassen · E“ steht, ist der Stand davor.
 
+## Seit V78 (1.1.2027): eine Regel für alle Ansichten, gemacht fürs Trackpad
+
+Falko, 1.1.2027, 19:20: „am Laptop hat man ja meistens keine Maus, sondern man benutzt gerade unterwegs eben einfach nur das Trackpad“, „dann ist es so, dass der Mauspfeil auf einmal Teil meiner Perspektivkontrolle wird, ohne dass ich quasi danach gefragt habe“, „diese inventarartige Ansicht … braucht es nicht“. In seinem eigenen Test kurz davor verschob er beim Drehen der Ansicht ständig Dinge.
+
+| Hand | Vogelblick | Zu Fuß |
+|---|---|---|
+| **Klick** | wählt, was darunter liegt; noch einmal das Nächste dahinter | wählt |
+| **Ziehen** | dreht den Blick, egal was darunter liegt | sieht sich um |
+| **Ziehen am Gewählten** | verschiebt es | stellt es um |
+| **Kreuz in der Mitte** | verschiebt, was mehr als ein Zwölftel des freien Bildes einnimmt (Wiese, Hütte von nahem); sonst dreht Ziehen die Ansicht darum herum (`kreuzVon`, `GGGRIFFREIN.mitteIm`) | – |
+| **Knopf am Ring** | dreht das Gewählte | – |
+| **Zwei Finger am Trackpad** | seitwärts drehen, auf und ab näher und weiter, spreizen näher | umsehen, spreizen: Figur näher |
+| **Mausrad** | näher und weiter | Figur näher und weiter |
+| **Pfeiltasten** | rücken das Gewählte 10 cm | gehen und drehen |
+
+- **Der Zeiger wird im Garten nicht gefangen** (`game/hud.js` `LOCK.want`, eigener Schlüssel `pav-gg-lock`). Wer es anders mag: Menü, „Maus“, „Steuert den Blick“. In den Spielen bleibt es, wie es war (`pav-lock`).
+- **Trackpad oder Mausrad?** `GGAR.pad`: Ein Rad dreht in ganzen großen Schritten, zwei Finger machen viele kleine, auch seitwärts. Was die ersten acht Punkte lang überwiegt, gilt für die ganze Bewegung.
+- Wer an etwas zieht, das nicht gewählt ist, liest zweimal „So verschiebst du etwas: erst anklicken, dann ziehen.“
+- **Die Schnellleiste ist weg** (`gg/gg_schnell.js`, Tasten 1 bis 8). Was unten darüber steht, ist Geschichte.
+- **In Tests:** vor dem Ziehen `lib.erst_klick(pg, punkt)`.
+
 Hilfs-Agent `griff` des Straßen-Chats (Auftrag `docs/plans/auftraege/garten-griff.md`, gemeinsamer Teil `garten-gemeinsam.md`).
 Falko, 3.12.2026: Dinge und Pflanzen setzen „sowohl beim Begehen als auch bei der Draufsicht“ – überall dieselbe Bedienung. Zielbild:
 `docs/plans/garten_gestalten/2-zu-fuss.jpg`.

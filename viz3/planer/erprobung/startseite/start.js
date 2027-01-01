@@ -1,4 +1,5 @@
-// The public start page: the address goes to the map, and the minute runs along the folding rule (docs/planer/startseite.md).
+// The public start page: the address goes to the map, and the minute runs along the folding rule (docs/planer/startseite.md). The landing page of the test phase has the same minute, and
+// another field (dabei.js, docs/planer/landingpage.md).
 import { SEKUNDEN, bei, kapitelBei } from './minute.js';
 const $ = s => document.querySelector(s),
   ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -9,7 +10,7 @@ const $ = s => document.querySelector(s),
   schmal = matchMedia('(max-width: 900px)').matches;
 
 // ---- the address: behind the #, so that it never reaches a server's list of visits ----
-for (const f of document.querySelectorAll('form.adresse'))
+for (const f of document.querySelectorAll('form.adresse:not(.dabei)'))
   f.addEventListener('submit', e => {
     e.preventDefault();
     const feld = f.querySelector('input'),
@@ -24,7 +25,7 @@ if (/Mac/.test(navigator.platform || '')) for (const k of document.querySelector
   const knopf = $('#idee');
   let da = null;
   const hole = () => (da ||= import('./ideen.js').then(m => m.auf()).catch(() => null)); // (not there: the link does it)
-  if (knopf.dataset.eingang !== undefined) {
+  if (knopf?.dataset.eingang !== undefined) {
     knopf.addEventListener('click', async e => {
       if (e.ctrlKey || e.metaKey || e.shiftKey) return;
       e.preventDefault();
@@ -91,7 +92,7 @@ let film = null,
   zieht = false,
   gesagt = '';
 function sage(t, ende) {
-  const q = ende ? { titel: 'Und jetzt deiner.', satz: 'Gib deine Adresse ein, dann beginnt es von vorn, nur in deinem Garten.' } : bei(t), // prettier-ignore
+  const q = ende ? { titel: 'Und jetzt deiner.', satz: document.body.dataset.ende || 'Gib deine Adresse ein, dann beginnt es von vorn, nur in deinem Garten.' } : bei(t), // prettier-ignore
     neu = q.titel + q.satz;
   if (neu !== gesagt) {
     gesagt = neu;
@@ -230,7 +231,7 @@ document.addEventListener('visibilitychange', () => document.hidden && laeuft() 
 if (!ruhig && !sparsam && !schmal)
   addEventListener('load', () => {
     const darf = () =>
-      !selbst && !document.hidden && scrollY < 200 && !document.querySelector('input[type=text]:focus');
+      !selbst && !document.hidden && scrollY < 200 && !document.querySelector('input:not([type=range]):focus');
     if (darf()) hole().catch(() => {}); // (on its way while the page is read)
     setTimeout(() => darf() && spiele(), 1600);
   });

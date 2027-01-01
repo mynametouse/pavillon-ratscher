@@ -81,7 +81,7 @@ body[data-gggaeste] #ggwerk{display:none}
 /* a phone held upright: the window makes room for the party. From above, and while a finding is looked at, it is a sheet over the lever of the views; on foot a few lines at the top */
 @media (max-width:619px){
 body[data-gg="1"] #p-3d#p-3d #gggaeste[data-lage="blatt"]{left:12px;right:12px;width:auto;top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 60px);max-height:min(42%,350px)}
-body[data-gg="1"]:has(#gggaeste[data-lage="blatt"]:not([hidden])) :is(#stage .gg-griff-schnell,#gghin){visibility:hidden}
+body[data-gg="1"]:has(#gggaeste[data-lage="blatt"]:not([hidden])) #gghin{visibility:hidden}
 body[data-gg="1"] #p-3d#p-3d #gggaeste[data-lage="fuss"]{left:12px;right:12px;width:auto}
 #gggaeste[data-lage="fuss"] :is(h5,[data-ga-prog]){display:none}
 #gggaeste[data-lage="fuss"] .gg-gaeste-lauf b{font-size:20px}

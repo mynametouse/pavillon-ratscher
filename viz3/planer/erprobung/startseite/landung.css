@@ -1,0 +1,94 @@
+/* The landing page of the test phase (docs/planer/landingpage.md): on the paper of start.css. One garden all the way down, from the photo taken from above to the sheets on the table. Two
+   switches to touch, both of radio buttons: they work with the arrow keys and without any script. */
+.held { max-height: 1120px; min-height: 640px; }
+.adresse .leise { margin-top: 10px; font-size: 14.5px; line-height: 1.45; }
+.sagt:empty { display: none; }
+.sagt { margin-top: 9px; font-weight: 500; }
+.nochnicht input { border-color: #b3401f; }
+.adresse button[disabled] { opacity: .6; cursor: default; }
+:is(.anfang, .auswahl, .bleib, .mehr, .test) { width: min(1224px, 100% - 2 * var(--seite)); margin-inline: auto; margin-top: clamp(64px, 9vw, 116px); }
+.text p + p { margin-top: 12px; }
+.text h2 + p { margin-top: 16px; }
+
+/* from the air to the garden: the photograph lies on the view like a print somebody has put there */
+.anfang { display: grid; grid-template-columns: minmax(0, 4.6fr) minmax(0, 7.4fr); gap: 30px 60px; align-items: center; }
+.anfang figure { position: relative; margin: 0 0 clamp(20px, 3vw, 40px); }
+.gross { width: 100%; border-radius: 16px; }
+.abzug { position: absolute; left: -5%; bottom: -9%; width: 40%; border: 7px solid #fbfbf8; border-radius: 3px; rotate: -2.5deg; box-shadow: 0 2px 3px rgb(35 36 31 / .25), 0 14px 30px -12px rgb(35 36 31 / .6); }
+
+/* the same place, several times */
+.auswahl .text { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 14px 56px; align-items: start; }
+.auswahl .text p { margin-top: 0; }
+.wechsel { position: relative; }
+.auswahl .wechsel { margin-top: 30px; }
+.bilder { display: grid; overflow: hidden; border-radius: 16px; background: var(--line); }
+.bilder img { grid-area: 1 / 1; width: 100%; opacity: 0; transition: opacity .45s ease; }
+.auswahl .bilder img { aspect-ratio: 16 / 8.2; object-fit: cover; object-position: 50% 30%; }
+:is(.auswahl, .bleib):has([value="1"]:checked) .bilder img:nth-child(1), :is(.auswahl, .bleib):has([value="2"]:checked) .bilder img:nth-child(2),
+:is(.auswahl, .bleib):has([value="3"]:checked) .bilder img:nth-child(3), :is(.auswahl, .bleib):has([value="4"]:checked) .bilder img:nth-child(4) { opacity: 1; }
+.schalter { display: inline-flex; padding: 4px; border-radius: 14px; background: var(--blatt); border: 1px solid var(--line); }
+.auswahl .schalter { position: absolute; left: 50%; bottom: 18px; translate: -50% 0; border-color: transparent; box-shadow: 0 10px 30px -12px rgb(20 22 15 / .7); }
+.bleib .schalter { margin-top: 22px; }
+.schalter label { position: relative; }
+.schalter input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.schalter span { display: grid; place-items: center; min-height: 44px; padding: 0 18px; border-radius: 10px; font-weight: 500; white-space: nowrap; }
+.schalter input:hover + span { text-decoration: underline; text-underline-offset: 4px; }
+.schalter input:checked + span { background: var(--ink); color: var(--auf); text-decoration: none; }
+.schalter input:focus-visible + span { outline: 2px solid var(--larch); outline-offset: 2px; }
+.bleib { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 30px 60px; align-items: center; }
+
+/* what else: words, no pictures */
+.mehr > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px 40px; margin-top: 26px; }
+h3 { margin: 0; font: 700 19px/1.3 var(--anzeige); }
+:is(.mehr, .offen) ul { margin: 12px 0 0; padding: 0; list-style: none; }
+:is(.mehr, .offen) li { padding: 9px 0; border-top: 1px solid var(--line); font-size: 16px; line-height: 1.4; }
+
+/* the test */
+.test { padding: clamp(30px, 4.6vw, 60px); border-radius: 20px; background: var(--blatt); scroll-margin-top: 20px; }
+.vorn { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 14px 56px; }
+.schritte { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 28px; margin: 38px 0 0; padding: 0; list-style: none; counter-reset: s; }
+.schritte li { counter-increment: s; line-height: 1.45; }
+.schritte li::before { content: counter(s); display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 12px; border-radius: 50%; background: linear-gradient(var(--holz), var(--holz2)); color: var(--strich); font: 700 18px/1 var(--anzeige); }
+.schritte b { display: block; font-weight: 600; }
+.offen { display: grid; grid-template-columns: 1fr 1fr; gap: 30px 56px; margin-top: 44px; }
+
+/* after the click */
+.danke { margin-top: 20px; max-width: 540px; outline: none; }
+.danke i { font-style: normal; font-weight: 600; overflow-wrap: anywhere; }
+.danke form { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.danke fieldset { margin: 12px 0 0; padding: 0; border: 0; }
+.danke legend, .danke form > label { padding: 0; font-weight: 600; font-size: 15px; }
+.danke form > label { display: block; margin-top: 12px; }
+.danke input[type="text"] { display: block; width: 100%; height: 48px; margin-top: 6px; padding: 0 14px; border: 1px solid var(--rand); border-radius: 12px; background: var(--feld); color: inherit; font: 400 16px/1.3 var(--text); }
+.danke input::placeholder { color: var(--muted); opacity: 1; }
+.knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.knoepfe label { position: relative; }
+.knoepfe input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.knoepfe span { display: grid; place-items: center; min-height: 44px; padding: 0 15px; border: 1px solid var(--rand); border-radius: 22px; background: var(--feld); font-size: 15.5px; }
+.knoepfe input:hover + span { border-color: var(--ink); }
+.knoepfe input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--auf); }
+.knoepfe input:focus-visible + span { outline: 2px solid var(--larch); outline-offset: 2px; }
+.danke .taste { background: none; color: inherit; cursor: pointer; }
+.danke .tu, .weiter { margin-top: 14px; }
+.held:has(.danke) { height: auto; max-height: none; }
+.schluss .danke { margin-top: 0; }
+.ohnejs { padding: 18px var(--seite); }
+
+/* on a telephone the button goes along, except where the field itself is to be seen */
+.unterwegs { display: none; }
+@media (max-width: 900px) {
+  .unterwegs:not([hidden]) { display: grid; place-items: center; position: fixed; z-index: 8; left: 18px; right: 18px; bottom: max(14px, env(safe-area-inset-bottom, 0px)); min-height: 54px; border-radius: 14px; background: var(--ink); color: var(--auf); font-weight: 600; text-decoration: none; box-shadow: 0 12px 30px -10px rgb(20 22 15 / .7); }
+  .anfang, .bleib { grid-template-columns: minmax(0, 1fr); }
+  .mehr > div, .schritte { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 760px) {
+  .auswahl .text, .vorn, .offen { grid-template-columns: minmax(0, 1fr); }
+  .abzug { left: -2%; }
+  .auswahl .bilder img { aspect-ratio: 4 / 3; object-position: 46% 30%; }
+  .auswahl .schalter { position: static; translate: none; display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; box-shadow: none; border-color: var(--line); }
+  .bleib .schalter { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .schalter span { padding: 0 8px; }
+  .test { margin-inline: 0; width: 100%; border-radius: 0; padding-inline: var(--seite); }
+}
+@media (max-width: 560px) { .mehr > div, .schritte { grid-template-columns: minmax(0, 1fr); } .schritte li { display: grid; grid-template-columns: 38px 1fr; column-gap: 16px; } .schritte li::before { grid-row: 1 / span 2; margin: 0; } }
+@media (prefers-reduced-motion: reduce) { .bilder img { transition: none; } }

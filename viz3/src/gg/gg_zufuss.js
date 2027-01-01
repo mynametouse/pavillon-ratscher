@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { $, cam, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { SAVE } from '../core/save.js';
 import { markDirty } from '../core/assets.js';
 import { MOTION } from '../render/render.js';
 import { DOOR, DKEYS, P } from '../game/walkable.js';
@@ -704,11 +705,9 @@ export const GGZUFUSS = (() => {
       name = R.mitStuehlen(e.name, stuehle(g)),
       tun = (e.tun = nutzen(e)),
       T = [];
-    if (freieMaus()) {
-      T.push(taste('Klick', 'wählen'));
-      if (!e.oben && !e.fest && !e.nurWeg) T.push(taste('Ziehen', wortE(e)));
-    } else {
-      if (tun) T.push(taste('E', esc(tun.charAt(0).toLowerCase() + tun.slice(1))));
+    if (tun) T.push(taste('E', esc(tun.charAt(0).toLowerCase() + tun.slice(1))));
+    if (freieMaus()) T.push(taste('Klick', 'wählen'));
+    else {
       if (e.fest) T.push('<span class="gg-zf-t">steht schon im Boden</span>');
       else if (!e.nurWeg) T.push(taste('Klick', wortE(e)));
       if (!e.fest && !e.nurWeg && T.length < 2 && !e.oben && e.art !== 'pflanze') T.push(taste('R', 'drehen'));
@@ -1457,6 +1456,39 @@ export const GGZUFUSS = (() => {
     S.satz = t ? { t, rest: ms / 1000, rot: !!rot, gilt: gilt || null, seit: 0 } : null;
     male();
   }
+  // The first times on foot: how one goes and looks round, one line where the bar full of things was (Falko, 1.1.2027, 19:20: „diese inventarartige Ansicht … braucht es nicht für diese Art von
+  // Objekten“), until one has done both. Three times at most
+  const FUSS = 'pav-gg-fuss-v2',
+    LEHRE = { n: null, x: 0, y: 0, yaw: 0, weg: 0, dreh: 0, t: 0, an: false, genug: false },
+    lehre = () => [taste('Pfeiltasten', 'gehen'), taste('Ziehen oder zwei Finger', 'umsehen'), taste('Klick', 'wählen')]; // prettier-ignore
+  function lehrt(dt) {
+    const Q = LEHRE;
+    if (Q.n === null) Q.n = safe(() => +SAVE.get(FUSS) || 0, 9);
+    // (not over a window that is open: there one reads something else)
+    const an =
+      !Q.genug &&
+      Q.n < 3 &&
+      freieMaus() &&
+      !S.hand &&
+      !S.satz &&
+      !GGGRIFF.armiert() &&
+      !PLAY.seated() &&
+      !(window.GGFENSTER && window.GGFENSTER.offen().length) &&
+      // (… nor over the button that switches off what is on)
+      (document.getElementById('ggwerk') || { hidden: true }).hidden;
+    if (an && !Q.an) Object.assign(Q, { x: P.x, y: P.y, yaw: P.yaw });
+    if (an !== Q.an) ((Q.an = an), male());
+    if (!an) return;
+    Q.t += dt;
+    Q.weg += Math.min(0.5, Math.hypot(P.x - Q.x, P.y - Q.y));
+    Q.dreh += Math.min(20, Math.abs(((P.yaw - Q.yaw + 540) % 360) - 180));
+    Object.assign(Q, { x: P.x, y: P.y, yaw: P.yaw });
+    const kann = Q.weg > 2.5 && Q.dreh > 45;
+    if (!kann && Q.t < 40) return;
+    Object.assign(Q, { n: kann ? 9 : Q.n + 1, an: false, genug: true });
+    safe(() => SAVE.set(FUSS, Q.n));
+    male();
+  }
   const ZEILE = () => {
     const h = S.hand;
     if (h.zeiger && !h.finger) return [taste('Loslassen', 'hinstellen'), taste('Esc', 'doch nicht')];
@@ -1466,7 +1498,7 @@ export const GGZUFUSS = (() => {
   function male() {
     if (!S.an && !D.tafel) return;
     const h = S.hand || (S.heim && S.heim.h),
-      d = h || S.da || S.tipp || S.satz || S.form || S.wahl ? seite() : D.tafel ? D : null;
+      d = h || S.da || S.tipp || S.satz || S.form || S.wahl || LEHRE.an ? seite() : D.tafel ? D : null;
     if (!d) return;
     let u = '',
       r = '',
@@ -1543,7 +1575,14 @@ export const GGZUFUSS = (() => {
     zeig(d.tafel, zeigt);
     if (d.tafel.classList.contains('finger') !== !!S.tipp) d.tafel.classList.toggle('finger', !!S.tipp);
     zeig(d.nein, !!S.hand && (h.o.lv > 1 || !!h.dort));
-    const z = S.hand && !h.finger ? ZEILE().join('') : S.satz ? `<span>${esc(S.satz.t)}</span>` : '';
+    const z =
+      S.hand && !h.finger
+        ? ZEILE().join('')
+        : S.satz
+          ? `<span>${esc(S.satz.t)}</span>`
+          : LEHRE.an && an
+            ? lehre().join('')
+            : '';
     if (z) setze(d.zeile, 'html:zeile', z);
     zeig(d.zeile, !!z && (an || P.mode === 'orbit'));
     if (d.zeile.classList.contains('oben') !== !!S.form) d.zeile.classList.toggle('oben', !!S.form);
@@ -1611,6 +1650,8 @@ export const GGZUFUSS = (() => {
         return void male();
       }
       if (!fuss || besetzt() || GGGRIFF.armiert()) {
+        // (nor does the line about walking: another view, a window, a card in hand)
+        if (LEHRE.an) ((LEHRE.an = false), male());
         if (S.da || S.tipp || S.wahl || (S.ang && S.ang.k)) {
           S.da = S.tipp = S.wahl = S.ang = null;
           S.unter = null;
@@ -1629,6 +1670,7 @@ export const GGZUFUSS = (() => {
       applyCam();
       HEU.warm();
       biete(dt);
+      lehrt(dt);
       // what was chosen with the free mouse keeps its line
       const g = G(),
         s = g && g.sel && (g.sel.art === 'bau' || g.sel.art === 'pflanze' || HEU.von(g.sel)) && !HUD.LOCK.on ? { art: g.sel.art, id: g.sel.id } : null; // prettier-ignore
@@ -1722,11 +1764,14 @@ export const GGZUFUSS = (() => {
       if (G() && G().sel && !GGGRIFF.wirdFangen()) S.leer = { x: e.clientX, y: e.clientY };
       return;
     }
-    // held on the thing: pulled it moves, let go at once it is chosen. The view does not turn, the mouse is not caught
+    // let go at once it is chosen. Pulled it moves if it was chosen before; otherwise one only looks round, whatever lies under the pointer (the same rule as in the bird's view, gg/gg_griff.js)
+    const sel = GGGRIFF.gewaehlt(),
+      gewaehlt = !!sel && sel.art === q.c.art && String(sel.id) === String(q.c.id);
+    S.druck = { x: e.clientX, y: e.clientY, e: q, zieht: false, schaut: !gewaehlt };
+    S.da = null;
+    if (!gewaehlt) return;
     e.stopPropagation();
     e.preventDefault();
-    S.druck = { x: e.clientX, y: e.clientY, e: q, zieht: false };
-    S.da = null;
     try {
       cv.setPointerCapture(e.pointerId);
     } catch (er) {}
@@ -1742,6 +1787,10 @@ export const GGZUFUSS = (() => {
     const d = S.druck;
     if (!d) return;
     if (e.buttons === 0) return void onUp(e);
+    if (d.schaut) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) d.zieht = true;
+      return;
+    }
     e.stopPropagation();
     if (!d.zieht && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) {
       d.zieht = true;
@@ -1766,6 +1815,8 @@ export const GGZUFUSS = (() => {
       if (leer && Math.hypot(e.clientX - leer.x, e.clientY - leer.y) < 5 && G() && G().sel) G().waehle(null);
       return;
     }
+    // (one has looked round: what lay under the pointer stays as it is)
+    if (d.schaut && d.zieht) return void (d.e.oben || d.e.fest || d.e.nurWeg || GGGRIFF.sagEs());
     lass(e);
     if (S.hand && S.hand.zeiger) {
       applyCam();
@@ -1780,6 +1831,11 @@ export const GGZUFUSS = (() => {
     if (d.zieht) return void (d.e.oben && form(d.e.c)); // (given up under way with Esc: nothing is chosen)
     GGGRIFF.waehle(d.e.c);
     markDirty();
+    // (the first times: what one does with it now)
+    if (d.schaut && !d.e.oben && !d.e.fest && !d.e.nurWeg && (S.gewaehltN = (S.gewaehltN || 0) + 1) < 3) {
+      const k = d.e.k;
+      sage('Jetzt ziehen: Es kommt mit. R dreht, Entf nimmt es weg.', 6000, false, () => !!S.wahl && S.wahl.k === k);
+    }
   }
   // the browser took the pointer away (a gesture of its own, another window): what was pulled goes back. (Not the one lass() sends to the game.)
   function onCancel(e) {
@@ -1962,8 +2018,8 @@ export const GGZUFUSS = (() => {
     if (!c) return false;
     if (k === 'r') return e.repeat || wende(c, e.shiftKey ? 15 : 90, true) || true;
     if (k === 'delete' || k === 'backspace') return !e.repeat && weg(c);
-    // (the arrows walk, as everywhere: they push only what was put down a moment ago or chosen)
-    if (/^arrow/.test(k) && (S.nach || !S.da)) return schiebe(c, k) || true;
+    // (the arrows walk. Only where the mouse is caught, and W A S D do that, they push what was put down a moment ago or chosen)
+    if (/^arrow/.test(k) && HUD.LOCK.on && (S.nach || !S.da)) return schiebe(c, k) || true;
     return false;
   }
   const TASTEN = [
@@ -2059,7 +2115,7 @@ export const GGZUFUSS = (() => {
         order: 20,
         ansicht: ['fuss'],
         was: 'Umstellen',
-        wie: `Hinschauen und klicken: Es kommt mit, wohin du schaust und gehst. Mausrad dreht, Klick stellt hin, Rechtsklick: doch nicht.`,
+        wie: 'Erst anklicken, dann ziehen: Es kommt mit. Loslassen stellt es hin, Esc legt es zurück.',
         finger: 'Tipp auf ein Ding, dann „Umstellen“: Zieh irgendwo auf dem Bild, es wandert mit.',
       });
       g.hilfe.zeile({
@@ -2067,7 +2123,7 @@ export const GGZUFUSS = (() => {
         order: 21,
         ansicht: ['fuss'],
         was: 'Drehen, weg',
-        wie: `${T('R')} dreht, was du ansiehst, ${T('Entf')} nimmt es weg. In der Hand und gleich danach rücken die Pfeile 10 cm.`,
+        wie: `${T('R')} dreht, was du angeklickt hast oder worauf du zeigst, ${T('Entf')} nimmt es weg.`,
         finger: '',
       });
     }

@@ -6,6 +6,7 @@ import { bildholer } from '../../erprobung/dienst/bildholer.js';
 import { bildsuche } from '../../erprobung/dienst/bildsuche.js';
 import { nachbau } from '../../erprobung/dienst/nachbau.js';
 import { konten, merkeImpressum } from './konten.js';
+import { dabei } from './liste.js';
 import { antwort, nein } from './kleines.js';
 export async function weiche(req, env, jetzt = Date.now()) {
   const weg = new URL(req.url).pathname,
@@ -17,6 +18,8 @@ export async function weiche(req, env, jetzt = Date.now()) {
     if (weg === '/api/ich') return antwort({ seite: 'test', an: FUNKTIONEN.an({ seite: 'test' }).filter(f => f !== 'konto'), konto: null });
     if (weg !== '/api/platz') return nein(404, 'Das gibt es hier nicht.');
   }
+  // (who wants to test puts himself on a list: docs/planer/landingpage.md)
+  if (env.KONTEN && /^\/api\/dabei(\/|$)/.test(weg)) return dabei(req, env, jetzt);
   if (!test) return nein(404, 'Das gibt es hier nicht.');
   // (things out of pictures, built after Claude's plan: its answer is a stream and a picture comes in, so it goes its own way)
   if (weg === '/api/nachbau') return nachbau(req, env, jetzt);

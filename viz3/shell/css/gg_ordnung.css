@@ -230,11 +230,6 @@ body[data-gg="1"] .toast{z-index:9}
 /* a window of the bar is open: the word stands over its lower edge, neither under it nor on its heading; the hint of the thing in the hand waits */
 #p-3d:has(#ggpop:not([hidden])) .toast,body[data-gg="1"]:has(#ggpop:not([hidden])) .toast{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 58px)}
 /* (V48: with the quick bar there, above it) */
-body[data-gg="1"][data-ggschnell="1"] #p-3d:has(#ggpop:not([hidden])) .toast{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 142px)}
 #gghin:has(~#ggpop:not([hidden])){visibility:hidden}
 /* the lower middle from below, each in its own height: the lever of the views, the quick bar, what is on, the hint, the game's action */
-body[data-gg="1"][data-ggschnell="1"] #p-3d:has(#ggwerk:not([hidden])) #actrow{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 174px)}
-body[data-gg="1"][data-ggschnell="1"] #p-3d:has(#ggwerk:not([hidden])):has(#gghin:not([hidden])) #actrow{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 220px)}
 /* the quick bar takes the place of the legend: it goes to the top there, as one line beside the properties; a narrow window has no room beside the lever */
-body[data-gg="1"][data-ggschnell="1"] .gg-zonen-leg{top:72px;bottom:auto;flex-direction:row;flex-wrap:wrap;gap:4px 12px;max-width:min(420px,calc(100% - 700px));padding:7px 12px}
-body[data-gg="1"][data-ggschnell="1"]:not([data-ggsel=""]) .gg-zonen-leg{max-width:min(420px,calc(100% - 850px))}

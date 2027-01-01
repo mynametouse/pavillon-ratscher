@@ -5,7 +5,7 @@
 /* ---- „Nur der Garten“: one rule for everything in the panel of the 3D view, also for what comes later; the action on foot stays, small; the plan keeps its
    drawing, the scale, a photo or a map laid under it and the line with its sources. A thing taken while the menus are away has its handles (gggreif) ---- */
 body[data-ggnur="1"] #p-3d>:not(#stage):not(#ggnur):not(#ggfoto):not(#loading):not(#menu):not(#actrow):not(#npcpanel):not(#npcsub):not(#talkbtn):not(#machwin):not(#topsvg):not(#topscale):not(#geoattr):not(.vw-bleibt),
-body[data-ggnur="1"] #stage>#gggaeste,body[data-ggnur="1"] #stage .gg-griff-schnell,
+body[data-ggnur="1"] #stage>#gggaeste,
 body[data-ggnur="1"]:not([data-gggreif="1"]) #stage>:not(canvas):not(.gg-luft-bild):not(.gg-sonne-bild){opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .16s,visibility 0s .16s}
 body[data-ggnur="1"] #p-3d>#actrow{left:12px;right:12px;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 28px);opacity:.82}
 #ggnur{position:absolute;z-index:9;right:14px;bottom:max(14px,env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:8px;box-sizing:border-box;height:34px;padding:0 9px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(24,24,22,.62);color:#f1f2ec;font:500 12.5px/1 var(--f-body);cursor:pointer;opacity:.5;transition:opacity .35s}
@@ -48,11 +48,10 @@ body[data-ggweg="regelt"] #p-3d>#ggbib{opacity:.13}
 @media (prefers-reduced-motion:reduce){body[data-gg="1"] #p-3d>*,#ggnur,#ggfoto,#ggschild{transition:none!important}}
 
 /* ---- on foot with the mouse caught: nothing can be clicked, so nothing stands before the garden; the quick bar (keys 1–8) is a breath ---- */
-body[data-gg="1"] #p-3d>:is(#ggtop,#gghebel,#ggwerk,.gg-ansicht-mini,.gg-zonen-leg),body[data-gg="1"] #stage .gg-griff-schnell{transition:opacity .5s}
+body[data-gg="1"] #p-3d>:is(#ggtop,#gghebel,#ggwerk,.gg-ansicht-mini,.gg-zonen-leg){transition:opacity .5s}
 body[data-gggeht="1"] #p-3d>:is(aside,#ggtop,#gghebel,#ggwerk,#ggpop,.gg-pan,.gg-ansicht-mini,.gg-zonen-leg,.gg-sonne-pan,.gg-luft-pan,.gg-pfade-pan,.gg-fenster):not(#npcpanel){opacity:0}
-body[data-gggeht="1"] #stage .gg-griff-schnell{opacity:.4}
 /* V65: … and arriving in a new garden („Hineingehen“, GGNUR.ankunft): the garden alone, until the first move */
-body[data-gggeht="da"] #p-3d>:is(aside,#ggtop,#gghebel,#ggwerk,#ggpop,#actrow,.gg-pan,.gg-ansicht-mini,.gg-zonen-leg,.gg-sonne-pan,.gg-luft-pan,.gg-pfade-pan,.gg-fenster):not(#npcpanel),body[data-gggeht="da"] #stage>:is(.gg-griff-schnell,#gggriff){opacity:0}
+body[data-gggeht="da"] #p-3d>:is(aside,#ggtop,#gghebel,#ggwerk,#ggpop,#actrow,.gg-pan,.gg-ansicht-mini,.gg-zonen-leg,.gg-sonne-pan,.gg-luft-pan,.gg-pfade-pan,.gg-fenster):not(#npcpanel),body[data-gggeht="da"] #stage>#gggriff{opacity:0}
 
 /* ---- the lever, the hint, the tools, the action stand in the middle of what is free (gg_fenster.js measures it) ---- */
 body[data-gg="1"]:not([data-ggnur="1"]) #p-3d>:is(#gghebel,#ggwerk,#gghin,#ggfrei,#actrow){left:var(--gg-l,324px);right:var(--gg-r,12px);max-width:calc(100% - var(--gg-l,324px) - var(--gg-r,12px))}
@@ -60,12 +59,7 @@ body[data-gg="1"] #p-3d>#ggfrei{max-width:min(calc(100% - var(--gg-l,324px) - va
 body[data-gg="1"] #p-3d>.toast.toast{left:var(--gg-l,324px);right:var(--gg-r,12px);max-width:min(440px,calc(100% - var(--gg-l,324px) - var(--gg-r,12px)))}
 body[data-gg="1"] #p-3d>#ggpop[data-k="hilfe"]{left:var(--gg-l,324px);right:var(--gg-r,12px);width:min(680px,calc(100% - var(--gg-l,324px) - var(--gg-r,12px)))}
 body[data-gg="1"] #p-3d>.gg-zonen-leg{right:var(--gg-r,12px)}
-body[data-gg="1"]:not([data-ggschnell="1"]) #p-3d:has(>.gg-zonen-leg:not([hidden]))>#gghin{right:calc(var(--gg-r,12px) + 162px);max-width:calc(100% - var(--gg-l,324px) - var(--gg-r,12px) - 162px)}
-body[data-gg="1"] #stage #gggriff.gg-griff-rahmen .gg-griff-schnell{left:calc((100% + var(--gg-l,12px) - var(--gg-r,12px))/2)}
-
-body[data-gg="1"] #stage #gggriff.gg-griff-rahmen .gg-griff-schnell{box-sizing:border-box;max-width:calc(100% - var(--gg-l,12px) - var(--gg-r,12px))}
-#gggriff.gg-griff-rahmen .gg-griff-sl{flex:0 1 58px;min-width:0}
-#gggriff.gg-griff-rahmen .gg-griff-bild{width:100%;max-width:50px}
+body[data-gg="1"] #p-3d:has(>.gg-zonen-leg:not([hidden]))>#gghin{right:calc(var(--gg-r,12px) + 162px);max-width:calc(100% - var(--gg-l,324px) - var(--gg-r,12px) - 162px)}
 
 /* ---- a narrow window, or little room between two of them: signs instead of words ---- */
 #ggtop.e6 .gg-nh4{display:none}
@@ -85,10 +79,10 @@ body[data-ggschmal="1"] #gghin .gg-hin-t{display:-webkit-box;-webkit-box-orient:
 @media (max-width:899px){body[data-gglinks="1"] #p-3d>#ggeig{width:auto;max-width:calc(100% - 428px)}}
 
 /* the legend of the place finder stands beside the lever; where there is no room for both, above it */
-body[data-ggleg="1"]:not([data-ggschnell="1"]) #p-3d>.gg-zonen-leg{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 58px)}
+body[data-ggleg="1"] #p-3d>.gg-zonen-leg{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 58px)}
 /* (while a thing is dragged the properties are away: the legend stands in the corner, the hint keeps to the middle) */
-body[data-gg="1"][data-ggweg="zieht"]:not([data-ggschnell="1"]) #p-3d>.gg-zonen-leg{right:12px;bottom:max(14px,env(safe-area-inset-bottom,0px))}
-body[data-gg="1"][data-ggweg="zieht"]:not([data-ggschnell="1"]) #p-3d:has(>.gg-zonen-leg:not([hidden]))>#gghin{right:var(--gg-r,12px);max-width:calc(100% - var(--gg-l,324px) - var(--gg-r,12px))}
+body[data-gg="1"][data-ggweg="zieht"] #p-3d>.gg-zonen-leg{right:12px;bottom:max(14px,env(safe-area-inset-bottom,0px))}
+body[data-gg="1"][data-ggweg="zieht"] #p-3d:has(>.gg-zonen-leg:not([hidden]))>#gghin{right:var(--gg-r,12px);max-width:calc(100% - var(--gg-l,324px) - var(--gg-r,12px))}
 /* the plan in a narrow window: the line with the sources along the lower edge, under the lever */
 @media (max-width:999px){
 body[data-gg="1"][data-ggv="plan"] #p-3d>#geoattr{left:0;bottom:0;width:auto;max-width:100%;padding:1px 8px;border-radius:0 6px 0 0;font-size:9.5px;line-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -105,7 +99,7 @@ body[data-gg="1"] #p-3d :is(#ggpop:is([data-k="listen"],[data-k="hinweise"]),#gg
 body[data-gg="1"] #p-3d :is(#ggpop,#ggproj,#gggaeste,#ggvs,#ggassi,#ggernte,#ggbluete){background:var(--paper)}
 body[data-gg="1"] #p-3d :is(#ggpop:is([data-k="listen"],[data-k="hinweise"]),#gggaeste,.gg-fenster[data-platz="rechts"]){max-height:calc(100% - var(--gg-ro,68px) - max(14px,env(safe-area-inset-bottom,0px)))}
 /* a word of the program while a list hangs from the bar: beside the legend, not on it */
-body[data-gg="1"]:not([data-ggschnell="1"]) #p-3d:has(>#ggpop:not([hidden])):has(>.gg-zonen-leg:not([hidden]))>.toast.toast{right:calc(var(--gg-r,12px) + 162px);max-width:min(440px,calc(100% - var(--gg-l,324px) - var(--gg-r,12px) - 162px))}
+body[data-gg="1"] #p-3d:has(>#ggpop:not([hidden])):has(>.gg-zonen-leg:not([hidden]))>.toast.toast{right:calc(var(--gg-r,12px) + 162px);max-width:min(440px,calc(100% - var(--gg-l,324px) - var(--gg-r,12px) - 162px))}
 
 /* ---- a click on the name folds the properties to this one line ---- */
 #ggeig .gg-eh>div{cursor:pointer}
@@ -148,7 +142,7 @@ body[data-gg="1"][data-ggv="plan"] #p-3d>:is(#ggvs,#ggassi,.gg-fenster[data-plat
 #p-3d>.gg-fenster>header{display:flex;align-items:center;gap:8px;flex:none;padding:11px 12px 9px 16px}
 #p-3d>.gg-fenster>header>b{flex:1;font:700 16px/1.2 var(--f-display)}
 #p-3d>.gg-fenster>.gg-inhalt{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px 16px 14px}
-body[data-ggfl="1"] #ggbib,body[data-ggfl="1"] .gg-griff-schnell{display:none!important}
+body[data-ggfl="1"] #ggbib{display:none!important}
 
 /* ---- watching a building go up: at 1280 px the bar ran over its edge and the choice of the tempo was squeezed to a line ---- */
 .gg-schau-tempo{flex:none}
