@@ -114,6 +114,7 @@ export const GAERTENSTIL = `
 .gp-knopf:disabled{opacity:.45;cursor:default}
 .gp-gast .gp-plan{aspect-ratio:476/236;margin-bottom:12px}
 .gp-tasten{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+@media (max-width:560px){.gp-tasten{flex-direction:column-reverse}.gp-tasten .gp-knopf{justify-content:center;min-height:42px}}
 .gp-klein{padding-top:12px;border-top:1px solid var(--r)}
 .gp-zeile{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:9px 0;border-top:1px solid var(--r)}
 .gp-zeile .gp-plan{border-radius:4px}
