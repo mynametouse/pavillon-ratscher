@@ -33,6 +33,7 @@ Für Falko (F2, 28.12.2026). Jeder Weg beginnt auf der Startseite https://myname
 | **Messen, Sonne, Höhenlinien, Luftbild** | oben „Werkzeuge“ | |
 | **Plan, Einkauf, Kosten** | oben „Plan & Listen“ | Preise sind Richtwerte |
 | **Gartenplan zum Ausdrucken** | oben „Plan & Listen“ → „Gartenplan drucken“: A4-Blätter im Maßstab mit Bildern, Pflanzliste und Einkauf, erst ansehen, dann drucken oder als PDF sichern | |
+| **Dein Grundstück auf einem Blatt** | oben „Plan & Listen“ → „Gartenplan drucken“ → zum Blatt „Das Grundstück“ blättern, geht auch ohne etwas Geplantes. Karte im Maßstab mit Sonnenstunden, Höhen und nassen Stellen, daneben Boden, Zufahrt, Abstände zur Grenze und wen man vorher fragt. „Nur dieses Blatt drucken“ oben auf dem Blatt druckt nur diese Seite | Leitungen und Tor kennt keine Karte: die Zeichen dafür stehen unter dem Plan, zum Eintragen mit dem Stift |
 | **Teilen** | Startseite: die drei Punkte an deinem Garten → „Teilen“. Im 3D-Garten: Menü (drei Striche) → „Garten teilen …“, oder das Plus neben „Entwurf A“. Dann „Link kopieren“ oder „Datei sichern“ | sehr große Gärten gehen nur als Datei |
 | **Datei öffnen** | Startseite oben rechts „Garten-Datei öffnen“, oder die Datei auf die Seite ziehen | |
 | **Englisch** | Startseite „English“; im 3D-Garten Menü (drei Striche) → „English“ | Stimmen sprechen deutsch |
