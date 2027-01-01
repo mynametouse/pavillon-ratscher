@@ -5,7 +5,7 @@ Falko hat am 1.1.2027 den ganzen Test selbst gemacht. Man weiß nicht, wo man wa
 ## Was es ist
 
 - Ein Fenster mit vierzehn Karten, geordnet nach dem, was man tun will: Umsehen, Hindurchgehen, Richtigstellen, was schon da ist, einen ganzen Garten aussuchen, Umstellen, Dazusetzen, Zeichnen, etwas aus einem Bild, Licht und Jahre, Kosten und Ernte, Bauen, der Plan, Pflöcke, Behalten und Zeigen.
-- Jede Karte: ein stummer Clip in Schleife (4 bis 8 Sekunden), ein Satz wozu, ein Satz wie, und wo es auf die Hände ankommt, kleine gezeichnete Zeichen dafür (am Laptop Trackpad und Tasten, am Handy Finger).
+- Jede Karte: ein stummer Clip in Schleife (4 bis 8 Sekunden, nur der Weg vom Bild in den Garten dauert 10), ein Satz wozu, ein Satz wie, und wo es auf die Hände ankommt, kleine gezeichnete Zeichen dafür (am Laptop Trackpad und Tasten, am Handy Finger).
 - „Ausprobieren“ schließt das Fenster, öffnet die Stelle, legt einen Ring um das Gemeinte und sagt in einer Zeile, was zu tun ist. Ist im Garten noch nichts geplant und braucht die Karte etwas, führt sie zuerst in die Bibliothek.
 - Die Tasten und Gesten der Ansicht sind der zweite Reiter, wie vorher hinter „?“.
 

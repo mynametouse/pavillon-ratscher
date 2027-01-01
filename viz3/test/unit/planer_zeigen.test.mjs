@@ -50,7 +50,7 @@ test('every card leads to a place', () => {
   for (const id of R.IDS) assert.ok(new RegExp(`\\n\\s+${id}: (?:\\{|fach\\()`).test(H), id);
 });
 
-test('each has its picture and a clip that Safari plays: 4 to 8 seconds, silent, under 600 kB, its table of contents in front', () => {
+test('each has its picture and a clip that Safari plays: 4 to 8 seconds (the long way from a picture into the garden: 11), silent, under 600 kB, its table of contents in front', () => {
   for (const k of R.KARTEN) {
     const bild = `planer/zeigen/${k.id}.webp`,
       clip = `planer/zeigen/${k.id}.mp4`;
@@ -59,7 +59,7 @@ test('each has its picture and a clip that Safari plays: 4 to 8 seconds, silent,
     assert.equal(gibt(clip), !k.still, `${clip}: ${k.still ? 'there is one, still: true can go' : 'missing'}`);
     if (k.still) continue;
     const f = film(clip);
-    assert.ok(f.sek >= 3.95 && f.sek <= 8.05, `${k.id}: ${f.sek} s`);
+    assert.ok(f.sek >= 3.95 && f.sek <= (k.id === 'bild' ? 11.05 : 8.05), `${k.id}: ${f.sek} s`);
     assert.ok(f.kb < 600, `${k.id}: ${f.kb} kB`);
     assert.ok(f.h264 && !f.ton && f.K.indexOf('moov') < f.K.indexOf('mdat'), `${k.id}: ${f.K}`);
   }

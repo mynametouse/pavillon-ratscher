@@ -24,14 +24,14 @@ NAH = {
 }
 CLIPS = {
     'umsehen': (1.9, [('umsehen', 0, 99, 1)]),
-    'heute': (4.6, [('heute', 0, 99, 1)]),
+    'heute': (6.7, [('heute', 0, 99, 1)]),
     'umstellen': (1.9, [('umstellen', 0.1, 99, 1.05)]),
     'setzen': (4.6, [('setzen', 0, 3.92, 1), ('setzen', 3.84, 3.96, 0.07)]),  # (the last one: what was set stands there for a moment, before the next one of its kind hangs on the pointer)
     'behalten': (2.75, [('behalten', 0, 3.42, 1), ('behalten', 3.42, 3.58, 0.1)]),  # (the last one: what it says stands there long enough to be read)
     'gaerten': (2.4, [('wahl', 0.9, 4.1, 1), ('rosen', 0.1, 1.6, 1), ('meer', 0.1, 1.7, 1)]),
     'gehen': (3.2, [('zufuss', 0.12, 99, 1.08)]),
     'zeichnen': (3.5, [('weg', 0, 3.0, 0.66)]),
-    'bild': (6.2, [('bild', 0, 99, 1)]),
+    'bild': (5.05, [('bild', 0, 99, 1)]),
     'licht': (4.6, [('jahre', 1.2, 8.0, 1.9), ('daemmerung', 1.2, 5.0, 1.3)]),
     'ernte': (1.5, [('ernte', 0, 2.2, 0.74), ('kosten', 0, 1.5, 0.75)]),
     'plan': (2.9, [('plan', 0, 2.2, 0.5)]),
