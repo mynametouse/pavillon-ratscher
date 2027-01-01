@@ -6,6 +6,7 @@
 // How it was taught and how good it is: docs/planer/hecken.md.
 //   await HECKENNETZ.karte(bild, { holen, geduld }) → { P: 0 … 1 per cell, first row north, b, h, m: 0.5, x0, y0, W, L, G } | null       bild as for BAEUME.finde. null: no weights, or it took
 //                                                     too long. W: how much it looks like something woody, L: how light, G: how green, both against the rest of the photo (hecken_spur.js judges by them)
+//   HECKENNETZ.voraus(bild, { holen })         that map begins already, for a photo that finde() will get: as soon as it is there (weiter.js), the offices still look for the houses then
 //   await HECKENNETZ.finde(bild, o) → BAEUME.finde(bild, { ...o, hecken: that map }); without the map as before. o.holen, o.geduld as above; the rest as for BAEUME.finde, but o.baum may be
 //                                                     a promise (auge.js reads the trees at the same time, in another worker): it is waited for two seconds more than the hedges, not longer
 import { NETZBILD } from '../karte/netz_bild.js';
@@ -34,10 +35,12 @@ export const HECKENNETZ = (() => {
       clearTimeout(uhr);
     }
   }
+  const BEGONNEN = new WeakMap(); // photo → the promise of its map
+  const voraus = (bild, o) => void (BEGONNEN.has(bild.data) || BEGONNEN.set(bild.data, karte(bild, o)));
   async function finde(bild, { holen, geduld, baum, ...o } = {}) {
-    const hecken = await karte(bild, { ...(holen && { holen }), ...(geduld && { geduld }) }),
+    const hecken = (await BEGONNEN.get(bild.data)) || (await karte(bild, { ...(holen && { holen }), ...(geduld && { geduld }) })), // prettier-ignore
       B = baum && (await Promise.race([baum, new Promise(ok => setTimeout(ok, NACH * 1000, null))]));
     return BAEUME.nebenbei(bild, { ...o, ...(hecken && { hecken }), ...(B && { baum: B }) });
   }
-  return { karte, finde };
+  return { karte, voraus, finde };
 })();

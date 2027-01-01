@@ -70,8 +70,9 @@ function funde(el, karte, paket, o) {
       haeuser: lauben ? lauben.andere : [],
     };
   }
-  // The trees as the net for the ground sees them, bare ones too, need nothing but the photo: they are read while the offices still look for the houses, and the search takes no longer
+  // Where the nets see hedges and trees, bare ones too, they know from the photo alone: they begin as soon as it is there, while the offices still look for the houses, and the search is over sooner
   const baeume = (bild, infrarot) => bild && AUGE.baeume(bild, { grenze: paket.grenze, infrarot });
+  foto.bild.then(bild => aus || (bild && HECKENNETZ.voraus(bild)));
   Promise.all([foto.bild, Promise.race([foto.rot, new Promise(ok => setTimeout(ok, 6000, null))])])
     .then(([bild, rot]) => aus || baeume(bild, rot && rot.data))
     .catch(() => {});

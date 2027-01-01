@@ -10,7 +10,8 @@
 //      sicher 0 … 1: about how often such a find is right; under 0.5 the page draws it dashed. hoehe is a guess from the crown.
 //      The list has the property kahl: true if the trees are bare on that photo: then without o.baum only evergreens can be sure.
 //   await BAEUME.nebenbei(bild, o) → the same, a step at a time: the page has its turn between them
-//   BAEUME.krone(bild, x, y, { typ }) → { x, y, krone, hoehe } | null     the crown under a click, a few milliseconds (after finde() on the same photo at once)
+//   BAEUME.krone(bild, x, y, { typ, ohne }) → { typ, x, y, krone, hoehe } | null     the crown under a click, a few milliseconds (after finde() on the same photo at once). ohne: the plants
+//           that are marked already     BAEUME.laubig(bild, x, y) → 0 … 1: how much that place looks like a tree, in leaf or bare; at once, 0 before finde()
 import { GBFORM } from '../../gbau/gb_form.js';
 import { RASTER } from './baeume_raster.js';
 import { HECKEN } from './baeume_hecken.js';
@@ -271,7 +272,7 @@ export const BAEUME = (() => {
       kahl: { marken: 0, netz: 1, g: [0.033, -1.869, -4.015, 0.144, 2.065, 2.5, -3.2, -1.916, 1.293, 1.879, 2.253, -0.293, 0.46, 0.147, -1.507, 3.788, 0.449, -2.618, 0.355, -3.452] }, // prettier-ignore
     },
     KAHL = 0.067, // the net's trees in the sun of the photo less green than this, in the middle (auge.js): most are bare. Told apart in forty public places in nine states
-    NENNE = 0.15, // what is less likely is no find, not even an uncertain one: it waits for a click (krone)
+    NENNE = 0.15, // what is less likely is no find, not even an uncertain one: it waits for a click (gemeint)
     NETZRUND = ['Baum innen', 'Baum innen gegen außen', 'Umriss Baum', 'Dach innen', 'Rasen innen'];
   let GRUEN = [0.04, 0.08]; // how green it is round about: below the first the trees there are bare, above the second in leaf
   const kahlBei = g => clamp((GRUEN[1] - g) / (GRUEN[1] - GRUEN[0]), 0, 1), // 0 … 1
@@ -472,7 +473,8 @@ export const BAEUME = (() => {
   }
   let RUNDGEWICHT = [3.474, 1.921, -0.286, 1.157, 0.786, 0.651, -1.672, -2.719, 3.618, 2.259, 2.399, 1.885, -0.085, 1.554, -10.763]; // prettier-ignore
   // B, g: the net's map and the weights that go with it
-  function* rundeStueck(F, T, az, ab, B) {
+  // (alle: gets every candidate, the likeliest first, also those that better ones cover)
+  function* rundeStueck(F, T, az, ab, B, alle) {
     const aus = yield* kandidatenStueck(F, T, az, ab),
       summe = (G, f) => f.reduce((z, v, q) => z + G[q] * v, G[f.length]);
     let wann = 0;
@@ -488,9 +490,10 @@ export const BAEUME = (() => {
     }
     // the best first, whatever it covers goes
     aus.sort((a, b) => b.s - a.s);
+    if (alle) for (const { x, y, r, s } of aus) if (s >= KAUM) alle.push({ x, y, r, s });
     const da = [];
     for (const c of aus) {
-      if (c.s < (B ? 0.03 : 0.08)) break; // (what is hardly there is kept for a click: krone)
+      if (c.s < (B ? NENNE : 0.08)) break;
       let gut = true;
       for (const q of da) {
         const d = Math.hypot(q.x - c.x, q.y - c.y);
@@ -655,7 +658,9 @@ export const BAEUME = (() => {
     const B = o.baum,
       winter = B && B.gruen !== null ? B.gruen < KAHL : kahl(F, o.monat).kahl;
     if (B) (yield* mitBaumStueck(F, T, B), yield);
-    let K = (yield* rundeStueck(F, T, az, 0, B)).map(c => anpassen(F, T, c));
+    const alle = B && [],
+      R = yield* rundeStueck(F, T, az, 0, B, alle);
+    let K = R.map(c => anpassen(F, T, c));
     yield;
     const Z = o.hecken ? yield* ausNetz(o.hecken, bild, o) : ausBild(F, T, az, K, o.grenze);
     yield;
@@ -673,11 +678,10 @@ export const BAEUME = (() => {
         if (n < 4) h.s = Math.min(h.s, 0.4);
       }
     }
-    MERK.set(bild.data, { F, T, K, netz: !!B });
+    MERK.set(bild.data, { F, T, K, alle });
     const aus = [];
     if (winter) aus.kahl = true;
     for (const c of K) {
-      if (B && c.s < NENNE) continue;
       const x = bild.x0 + c.x,
         y = bild.y0 - c.y;
       aus.push({
@@ -728,10 +732,36 @@ export const BAEUME = (() => {
     }
   }
   // ---------------- the crown under a click ----------------
-  // o.typ: 'baum' | 'strauch', without it whichever stands there. o.gesehen: only what the search has come across, named or not (under a moving pointer)
+  // how much a place looks like leaves or twigs that stand up, 0 … 1 (half a metre round about; 0 before the search has looked at the photo)
+  function laubig(bild, x, y) {
+    const { F, T } = (bild && MERK.get(bild.data)) || {};
+    if (!F) return 0;
+    let z = 0;
+    for (const [c, d] of STRAHL)
+      z += wert(T, F.w, F.h, (x - F.x0 + c * 0.5) / F.m - 0.5, (F.y0 - y + d * 0.5) / F.m - 0.5);
+    return z / 24;
+  }
+  // Somebody clicks on a tree the search has not named. There the photo says little: of its candidates round the click the likeliest whose middle is near tells the size, the middle is where the
+  // click was (on missed trees two of three clicks fit that way, one in eight when the clearest disc was taken). ohne: the plants that are marked already, theirs do not count
+  const NAHE = 4,
+    KAUM = 0.047,
+    NICHTS = 0.06;
+  function gemeint({ F, alle }, x, y, passt, ohne) {
+    const u = x - F.x0,
+      v = F.y0 - y,
+      M = ohne.map(d => [d.x - F.x0, F.y0 - d.y, d.krone / 2]);
+    let best = null,
+      z = -1e9;
+    for (const c of alle) {
+      const d = Math.hypot(c.x - u, c.y - v) / c.r,
+        w = Math.log(c.s / (1 - c.s)) - NAHE * d * d;
+      if (d < 0.9 && w > z && passt(c.r) && !M.some(([a, b, r]) => Math.hypot(a - c.x, b - c.y) < 0.6 * Math.max(r, c.r))) ((best = c), (z = w)); // prettier-ignore
+    }
+    return best;
+  }
+  // o.typ: 'baum' | 'strauch', without it whichever stands there
   function krone(bild, x, y, o = {}) {
     let q = MERK.get(bild.data);
-    if (o.gesehen && !(q && q.K)) return null;
     if (!q) MERK.set(bild.data, (q = { teile: [] }));
     let { F, T } = q;
     const m = bild.mProPx;
@@ -760,17 +790,16 @@ export const BAEUME = (() => {
       strauch = o.typ === 'strauch',
       passt = r => (strauch ? r < 1.6 : r > 0.9 || !o.typ),
       klein = r => strauch || (!o.typ && r < 1.2),
-      aus = (c, s) => ({ typ: klein(c.r) ? 'strauch' : 'baum', x: r2(F.x0 + c.x), y: r2(F.y0 - c.y), krone: r2(2 * c.r), hoehe: klein(c.r) ? r2(1 + 0.6 * c.r) : hoehe(c.r), s: r2(s) }); // prettier-ignore
+      aus = c => ({ typ: klein(c.r) ? 'strauch' : 'baum', x: r2(F.x0 + c.x), y: r2(F.y0 - c.y), krone: r2(2 * c.r), hoehe: klein(c.r) ? r2(1 + 0.6 * c.r) : hoehe(c.r) }); // prettier-ignore
     if (u < 0 || v < 0 || u > F.w * m || v > F.h * m) return null;
-    // one that was found there already, also where it was too little to be named
-    let da = null,
-      wert_ = 0;
-    for (const c of q.K || []) {
-      const d = Math.hypot(c.x - u, c.y - v) / c.r,
-        w = c.s * (1 - 0.5 * d * d);
-      if (d < 0.8 && passt(c.r) && c.s > (q.netz ? 0 : 0.15) && w > wert_) ((da = c), (wert_ = w));
+    if (q.alle) {
+      // (on the lawn beside a tree that tree is not meant)
+      const c = laubig(bild, x, y) < NICHTS ? null : gemeint(q, x, y, passt, o.ohne || []);
+      return c && aus({ x: u, y: v, r: c.r });
     }
-    if (da || o.gesehen) return da && aus(da, da.s);
+    // one that was found there already
+    const da = (q.K || []).filter(c => c.s > 0.15 && passt(c.r) && Math.hypot(c.x - u, c.y - v) < 0.7 * c.r).sort((a, b) => b.s - a.s)[0]; // prettier-ignore
+    if (da) return aus(da);
     // no leaves here at all
     let hier = 0;
     for (const [c, d] of STRAHL) hier += wert(T, F.w, F.h, (u + c * 0.5) / m - 0.5, (v + d * 0.5) / m - 0.5) / 24;
@@ -804,7 +833,7 @@ export const BAEUME = (() => {
     }
     if (!best) return null;
     best = anpassen(F, T, best);
-    return Math.hypot(best.x - u, best.y - v) < 1.1 * best.r ? aus(best, best.p) : null;
+    return Math.hypot(best.x - u, best.y - v) < 1.1 * best.r ? aus(best) : null;
   }
   // (the weights from outside, for fitting them)
   const setze = o => {
@@ -820,6 +849,7 @@ export const BAEUME = (() => {
     nebenbei,
     luft,
     krone,
+    laubig,
     ausgleich,
     kahl,
     felder,

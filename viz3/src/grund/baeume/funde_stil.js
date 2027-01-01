@@ -85,6 +85,8 @@ export const FUNDESTIL = `
 .gp-fu-wz button:hover{border-color:var(--m)}
 .gp-fu-wz button[aria-pressed="true"]{border-color:var(--i);background:var(--i);color:var(--p)}
 .gp-fu-wz svg{display:block;width:24px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+/* what stands where somebody has clicked on the photo (tippen.js) */
+.gp-fu-was button{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:66px;padding:7px 8px 6px;border-radius:10px}
 /* (the way on stays in sight, whatever else there is to say above it) */
 .gp-fu-unten{position:sticky;bottom:-14px;z-index:2;margin:auto -16px -14px;padding:2px 16px 14px;display:flex;flex-direction:column;gap:8px;background:var(--p);box-shadow:0 -8px 8px var(--p)}
 .gp-fu-unten .gp-fu-weiter{min-height:42px;font-size:14.5px}

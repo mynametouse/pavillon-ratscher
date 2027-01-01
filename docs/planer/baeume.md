@@ -1,14 +1,15 @@
 # Paket C: Bäume und Hecken im Luftbild, Schritt 3 „Das habe ich gefunden“
 
 Ordner `viz3/src/grund/baeume/`. Probe ohne Netz: `…/planer/probe/baeume.html?garten=1` (erfundene Gärten 1, 2, 3 …). Tests: `viz3/test/unit/planer_baeume_finde.test.mjs` (Finden), `planer_baeume_funde.test.mjs` (Liste dahinter),
-`viz3/test/planer_baeume.py` (Bedienung mit Maus und Tasten).
+`viz3/test/planer_baeume.py` (Bedienung mit Maus und Tasten). `?finder=auge` rechnet wie der Planer, mit beiden Netzen.
 
 ## Aufruf
 
 ```js
 WEITER.funde(el, karte, paket, { hinein(paket), fertig(paket), zeichnet() }); // der ganze Schritt 3 (viz3/planer/weiter.js) → { paket(), funde, weg() }
-BAEUME.finde(bild, { infrarot, haeuser, grenze, monat }); // bild wie von karte.bild(); → [{ typ: 'baum' | 'strauch' | 'hecke', x, y, krone | linie, breite, hoehe, sicher, quelle: 'luftbild' }], mit kahl: true ohne Laub
-BAEUME.krone(bild, x, y, { typ }); // → { x, y, krone, hoehe } | null: die Krone unter einem Klick
+BAEUME.finde(bild, { infrarot, haeuser, grenze, monat, hecken, baum }); // hecken: HECKENNETZ.karte, baum: AUGE.baeume (beides darf fehlen); bild wie von karte.bild(); → [{ typ: 'baum' | 'strauch' | 'hecke', x, y, krone | linie, breite, hoehe, sicher, quelle: 'luftbild' }], mit kahl: true ohne Laub
+BAEUME.krone(bild, x, y, { typ, ohne }); // → { typ, x, y, krone, hoehe } | null: die Krone unter einem Klick; ohne: was schon eingezeichnet ist
+BAEUME.laubig(bild, x, y); // → 0 … 1: wie sehr dort ein Baum aussieht, mit Laub oder kahl (nach finde, sofort)
 FUNDE.baue(el, karte, paket, { fertig(paket), foto, weiter, fuss, monat, finde }); // → { paket(), dazu(paket), notiz(satz, laeuft), suche(), waehle(id), zustand(), weg() }
 FUNDE.foto(karte, paket); // → { bild, rot }: Luftbild und Infrarot schon holen, bevor es etwas zu zeigen gibt
 MUSTER.garten(nr, { kahl, rauschen }); // → { bild, paket, wahrheit, sonne }: erfundenes Luftbild mit bekannter Wahrheit
@@ -26,6 +27,7 @@ MUSTER.garten(nr, { kahl, rauschen }); // → { bild, paket, wahrheit, sonne }: 
 | `baeume_muster.js` | `MUSTER`: erfundene Gärten von oben, mit Sonne, Schlagschatten, Rauschen; auch als Infrarotbild und mit kahlen Bäumen |
 | `funde.js`, `funde_stil.js` | `FUNDE`: Seitenleiste und Zeichnung auf der Karte |
 | `funde_rein.js` | `FUNDEREIN`: die Liste ohne Seite, mit Rückgängig; Arten, Maße, Einrasten |
+| `tippen.js` | `TIPPEN`: ein Klick, wo noch nichts eingezeichnet ist: der Baum steht da, oder „Was steht hier?“ |
 | `nachfrage.js`, `ringsum_rein.js` | `NACHFRAGE`, `RINGSUM`: „Was steht an deiner Grenze?“ und „Welches Dach hat das Haus?“ (31.12.2026) |
 | `musterkarte.js` | Karte ohne Netz für Probe und Test, dieselbe Schnittstelle wie `KARTE` |
 
@@ -41,7 +43,7 @@ Ein Paket, in dem schon Häuser oder Dinge stehen, wird nicht noch einmal abgefr
 
 ## So wird gefunden
 
-Kein gelerntes Modell und kein fremder Code, nur Rechnen. Drei Stufen, jede mit einer kurzen Liste von Gewichten (Zahlen im Quelltext):
+Kein fremder Code, nur Rechnen. Drei Stufen, jede mit einer kurzen Liste von Gewichten (Zahlen im Quelltext); was ein Baum ist, sagt seit dem 1.1.2027 auch das Netz vom Boden ([„Kahle Bäume“](#kahle-bäume-und-was-das-netz-vom-boden-dazu-sagt)):
 
 Vor allem anderen gleicht `ausgleich` das Foto aus: Der Dunst liegt je nach Land zwischen 0 und 80 von 255 Stufen, die Belichtung richtet sich nach dem besonnten Grün des Fotos selbst.
 
@@ -49,13 +51,41 @@ Vor allem anderen gleicht `ausgleich` das Foto aus: Der Dunst liegt je nach Land
 2. **Kronen** (14 Merkmale, Radius 0,55 bis 8,2 m): innen Laub, außen keins, hell gewölbt, Schatten dahinter, ein Rand ringsum. Danach sucht `anpassen` den Rand in 24 Richtungen und legt den Kreis hinein.
 3. **Hecken** (20 Merkmale): ein Band, das laubiger ist als beide Seiten, mindestens gut doppelt so lang wie breit, nicht aus Kronen zusammengesetzt, nicht am Dach entlang. An der Grenze zählt es etwas mehr.
 
-**Infrarot** sagt nur, was keine Pflanze ist (Kupferdach, grüne Bänke, Wasser), und hilft bei rotlaubigen Bäumen. **Kahle Fotos** erkennt `kahl` am Foto oder am Monat; sicher ist dort nur Dunkelgrünes (Immergrüne).
+**Infrarot** sagt nur, was keine Pflanze ist (Kupferdach, grüne Bänke, Wasser), und hilft bei rotlaubigen Bäumen. **Kahle Fotos** erkennt ohne das Netz `kahl` am Foto oder am Monat; sicher ist dort dann nur Dunkelgrünes (Immergrüne).
 
 Die **Richtung der Schatten** steht in keinem Bild dabei. `schatten` probiert sieben Richtungen: Wo sehen die Kronen am sichersten aus, auf welcher Seite von Laub und bekannten Dächern ist es dunkel? Angenommen wird nur, dass Schatten ungefähr nach Norden fallen (geflogen wird um Mittag).
 
+## Kahle Bäume und was das Netz vom Boden dazu sagt
+
+Falko hat am 1.1.2027 den Planer geprüft (F22): Nicht alle Bäume wurden erkannt. Der Hauptgrund: **Viele Länder fliegen im Frühling.** In Berlin und fast ganz Sachsen stehen die Laubbäume kahl auf dem Foto, ebenso an
+allen vier geprüften Orten in Niedersachsen und an fünf von dreizehn in Thüringen, oft neben Birken im ersten Grün und Nadelbäumen. Kahle Kronen haben keins der 18 Merkmale von Laub; gefunden wurden davon 3 von 100.
+
+- Das Netz, das Höfe und Wege liest (`auge.md`), kennt auch kahle Kronen. `AUGE.baeume(bild)` braucht dafür nur das Foto und läuft, während die Ämter noch nach Häusern gefragt werden. Schritt 3 dauert nicht länger:
+  Der Finder wartet höchstens zwei Sekunden länger als auf die Hecken, im Regelfall gar nicht, und rechnet so lange wie vorher (Mitte von zwölf Fenstern: 628 statt 640 ms).
+- `mitBaum` legt beides übereinander. Wo es grün ist, zählen Merkmale und Netz je zur Hälfte, wo nicht, das Netz allein. Das entscheidet sich **an jeder Stelle für sich** (`GRUEN`), nicht für das ganze Foto: Im April steht
+  beides nebeneinander. Das war der größte Schritt (bei gleich vielen falschen 26 statt 21 von 100 Bäumen auf gemischten Fotos).
+- Jede Krone wird mit 19 Merkmalen gewogen, 5 davon aus der Karte des Netzes, mit einer Liste für belaubt, einer für kahl und allem dazwischen. Genannt wird, was ab 0,15 wahrscheinlich ist.
+- Höhen, die ein Land aus Fotos berechnet (BB, BE, MV), machen einen Fund wahrscheinlicher, aber nicht mehr sicher, und was nur sie zeigen, steht mit Fragezeichen da (3 von 12 waren Bäume).
+
+| gezählt an öffentlichen Orten, jeder beim Lernen ausgelassen | Bäume | sicher gefunden | mit den unsicheren | falsch, sicher + unsicher | sichere, die stimmen |
+|---|---|---|---|---|---|
+| mit Laub: 14 Fenster zu 50 m in Museen und Parks an 9 Orten, von Hand gezählt | 168 | 32 → 42 % | 65 → 64 % | 11 + 30 → 6 + 10 | 83 → 92 % |
+| meist kahl: 35 Orte in Sachsen, gezählt hat der Laser (79 ha) | 2260 | 1 → 19 % | 3 → 30 % | 5 + 61 → 74 + 157 | 74 → 86 % |
+| kahl: 28 Parks und Schulhöfe in Berlin, gezählt hat das Baumkataster (63 ha) | 2514 | 2 → 9 % | 14 → 18 % | 11 + 202 → 36 + 51 | 78 → 87 % |
+
+Freistehende Bäume mit einer Krone über 8 m, die auf dem Foto kahl sind: in Sachsen 55 von 100, in Berlin 30. In geschlossenen Beständen zählt der Laser Kronen, die auf dem Foto niemand trennt.
+
+**Warum Berlin schlechter ist:** Das Netz hat kahle Bäume nur in Sachsen gelernt, wo der Laser sie sieht. In Berlin und Brandenburg sagten ihm aus Fotos berechnete Höhen, da stehe nichts. Besser würde es mit dem Baumkataster
+als Lehrer (Berlin, Leipzig, Dresden haben offene), auf einem Rechner mit Grafikkarte.
+
+**Was fehlt, setzt ein Klick, was falsch ist, nimmt ein Klick weg** (`tippen.js`, „Bedienung“). Ein falscher Baum ist schlimmer als ein fehlender, darum wird im Zweifel geschwiegen. Von 69 übersehenen Bäumen in 22 Fenstern
+stehen 63 von 100 mit dem ersten Klick da, bei den anderen fragt er „Was steht hier?“. Zwei von drei haben gleich die passende Größe. Ein Klick auf Rasen oder Pflaster setzt in 10 von 100 Fällen einen Baum; Strg+Z oder ✕.
+
+Gelernt wurde mit logistischer Regression an den drei Gruppen der Tabelle, mit und ohne Infrarot. Fotos, Marken und Skripte liegen nicht im Repo. Baumkataster: Geoportal Berlin / Baumbestand Berlin (dl-de/zero-2-0), Laser: GeoSN (dl-de/by-2-0).
+
 ## Wie gut
 
-Stand 27.12.2026, so wie die Seite arbeitet: Schattenrichtung aus dem Bild, große Gebäude bekannt. „Blind“ heißt: gelernt ohne das Land, in dem gezählt wird. Gezählt gegen Marken von Hand, nach Augenmaß.
+Stand 27.12.2026, noch ohne das Netz vom Boden, so wie die Seite arbeitet: Schattenrichtung aus dem Bild, große Gebäude bekannt. „Blind“ heißt: gelernt ohne das Land, in dem gezählt wird. Gezählt gegen Marken von Hand, nach Augenmaß.
 
 | Bilder | Bäume sicher gefunden | mit den unsicheren | sichere, die stimmen | falsche Hecken |
 |---|---|---|---|---|
@@ -68,7 +98,7 @@ Stand 27.12.2026, so wie die Seite arbeitet: Schattenrichtung aus dem Bild, gro�
 - **Hecken:** seit dem 31.12.2026 sieht sie ein eigenes kleines Netz, nachgemessen an 866 Grundstücken in neun Ländern: [`hecken.md`](hecken.md). Ohne das Netz (Rückfall): im erfundenen Garten 91 % gefunden, in Wohngärten 25 % sicher und 45 % mit den unsicheren.
 - **Größe und Ort:** Kronen auf echten Fotos im Mittel 21 % daneben (13 % zu groß), ihr Ort 1,5 m; erfunden 7 % und 0,3 m.
 - **Infrarot** (zehn Ausschnitte): gefunden 84 → 89 %, sichere richtig 82 → 87 %, falsche Hecken halbiert.
-- **Kahle Fotos:** 9 von 10 erkannt, kein belaubtes falsch.
+- **Kahle Fotos:** am Grün der Bäume, die das Netz sieht, in 27 von 27 Parks richtig erkannt; auf Stücken von 60 m in 9 von 10. Nur der Satz im Fenster hängt noch daran.
 - **Zeit:** 150 × 150 m bei 20 cm in 1,6 bis 1,9 s, eine Krone unter dem Klick wenige Millisekunden.
 
 **Offen und ehrlich**
@@ -95,6 +125,8 @@ Die Gewichte sind mit logistischer Regression an 33 Ausschnitten und den erfunde
 ## Bedienung
 
 - Ein Klick wählt, ✓ und ✕ stehen am Ding. Rand ziehen ändert die Krone, Mitte ziehen versetzt, Pfeile schieben 10 cm (mit Umschalt 1 m). Noch ein Klick auf Gewähltes nimmt das nächste darunter.
+- **Fehlt etwas, genügt ein Klick darauf** (1.1.2027, F22): Sieht das Foto dort nach einem Baum aus, steht er da, gewählt, mit ✕ am Rand; der Zeiger zeigt es vorher (Pfeil mit Plus). Sonst fragt ein kleines Feld „Was steht hier?“ nach Baum, Strauch, Hecke oder Schuppen; Esc oder ein Klick daneben schließt es. Ist etwas gewählt, lässt ein Klick ins Leere nur los. Ein Doppelklick meint die Karte, was sein erster Klick gesetzt hat, ist wieder weg.
+- **Falsch Erkanntes geht mit einem Klick weg:** Steht die Maus auf einem Fund aus Foto oder Höhen, sitzt an seinem Rand ein ✕ (bei unsicheren an der Stelle des „?“). Der Finger tippt das Ding an und dann ✕.
 - Enter: stimmt. Entf: weg. Beides geht weiter zum nächsten Unsicheren. Esc bricht ab, auch mitten im Ziehen. Strg+Z und Strg+Y.
 - Ein Werkzeug bleibt in der Hand. Baum und Strauch: Klick (Größe aus `BAEUME.krone`) oder aufziehen; ein Klick auf einen vorhandenen bestätigt ihn.
 - Hecke, Zaun, Weg: Klick für Klick, Doppelklick beendet. Bei Hecke und Zaun nimmt ein Doppelklick auf eine Grenzseite die ganze Seite. Punkte rasten an Ecken, Enden und Grenze ein.
@@ -122,7 +154,7 @@ Die Gewichte sind mit logistischer Regression an 33 Ausschnitten und den erfunde
 ## Fallen
 
 - Die Karte muss auch nicht verbrauchte `pointerup` an die Schicht geben, daran erkennt sie den Klick.
-- `BAEUME.krone` läuft auch beim Schweben. Nach `finde` auf demselben Bild nutzt sie dessen Felder; vorher rechnet sie 40 m um den Klick.
+- `BAEUME.krone` läuft auch beim Schweben mit einem Werkzeug, `laubig` beim Schweben ohne. Nach `finde` auf demselben Bild nutzt sie dessen Felder; vorher rechnet sie 40 m um den Klick.
 - Die Streuung der Helligkeit taugt nicht als Maß für Laub: Sie leuchtet an jeder Kante.
 - `dazu` nimmt nur Dinge mit `quelle: 'osm'` auf, auch in jeden Schritt von Rückgängig. Alles andere aus dem zweiten Ergebnis (Umgebung, Quellen, Gelände) ersetzt das erste.
 - `GBFORM.band` ist für weiche Wege. Hecken mit Ecken zeichnet `FUNDEREIN.streifen`.

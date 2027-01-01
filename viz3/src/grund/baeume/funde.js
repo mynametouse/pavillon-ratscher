@@ -477,7 +477,6 @@ export const FUNDE = (() => {
       TUER.male(g, L);
       if (strich) maleStrich(g, L);
       else if (geist && werkzeug) maleGeist(g, L);
-      else if (TIPP.unter && !werkzeug && !zieh) maleUnter(g, L, TIPP.unter);
       if (TIPP.ort) (ring(g, L.auf(...TIPP.ort), 6, true), TIPP.male(L));
       const u = ueber && ueber !== wahl && !werkzeug && !zieh && Z.ding(ueber);
       if (d) {
@@ -489,18 +488,6 @@ export const FUNDE = (() => {
         if (u) schild(g, ...ueberDing(L, u, 15), beschreibe(u), true);
       }
       if (u) wegknopf(g, L, u);
-    }
-    // a crown the photo shows and nobody has marked, under the mouse: what a click would set there
-    function maleUnter(g, L, d) {
-      const [x, y] = L.auf(d.x, d.y);
-      form(g, L, d);
-      g.fillStyle = 'rgba(255,210,74,.14)';
-      g.fill();
-      linie(g, GELB, 2, [6, 4]);
-      g.beginPath();
-      (g.moveTo(x - 5, y), g.lineTo(x + 5, y), g.moveTo(x, y - 5), g.lineTo(x, y + 5));
-      linie(g, '#fff', 2);
-      schild(g, ...ueberDing(L, d, 15), T(d.typ === 'baum' ? 'Baum dazusetzen' : 'Strauch dazusetzen'), true);
     }
     function maleStrich(g, L) {
       const P = strich.slice(),
@@ -951,7 +938,6 @@ export const FUNDE = (() => {
       strich = geist = null;
       if (w) wahl = null;
       TIPP.zu();
-      TIPP.schwebe(null);
       TUER.zu();
       FRAGEN.zu();
       zeigerForm();
@@ -977,41 +963,27 @@ export const FUNDE = (() => {
     function kroneBei(p, typ) {
       let k = null;
       try {
-        k = bild && BAEUME.krone ? BAEUME.krone(bild, p[0], p[1], { typ }) : null;
+        k = bild && BAEUME.krone ? BAEUME.krone(bild, p[0], p[1], { typ, ohne: Z.dinge.filter(d => d.krone) }) : null; // prettier-ignore
         if (messung && messung.krone) k = messung.krone(p[0], p[1], typ, k);
       } catch {
         k = null;
       }
+      typ ||= (k && k.typ) || 'baum';
       const usual = F.groesse(typ).k;
       if (!k || !(k.krone > 0)) return { typ, x: p[0], y: p[1], krone: usual };
       if (typ === 'strauch' && k.krone > 4) return { typ, x: p[0], y: p[1], krone: usual };
       return { typ, x: k.x, y: k.y, krone: k.krone, ...(k.hoehe ? { hoehe: k.hoehe } : {}), ...(k.gemessen ? { gemessen: k.gemessen } : {}) }; // prettier-ignore
     }
-    // the crown one sees at a place where nothing is marked | null. gesehen: as the search has come across it (under the moving mouse), and not one that was taken away here
-    const PFLANZE = /^(baum|strauch)$/;
-    function kroneDa(p, gesehen) {
-      if (!bild || sucht || !BAEUME.krone) return null;
-      let k = null;
-      try {
-        k = BAEUME.krone(bild, p[0], p[1], { gesehen });
-        if (k && messung && messung.krone) k = { ...k, ...messung.krone(p[0], p[1], k.typ, k) };
-      } catch {
-        k = null;
-      }
-      if (!k || !(k.krone > 0)) return null;
-      const d = {
-        typ: k.typ,
-        x: k.x,
-        y: k.y,
-        krone: k.krone,
-        ...(k.gemessen && { hoehe: k.hoehe, gemessen: k.gemessen }),
-      };
-      if (gesehen && (Z.hier(d) || Z.entfernt.some(q => PFLANZE.test(q.typ) && Math.hypot(q.x - d.x, q.y - d.y) < 0.4 * d.krone + 0.5))) return null; // prettier-ignore
-      return d;
-    }
+    // Does the photo show a tree at a place of the plot where nothing is marked? It says little there, or the search would have named it: two in three of those it has missed are set by a
+    // click at once, about the others the click asks what stands there (TIPPEN)
+    const SIEHT = 0.15,
+      aufGrund = p => GBFORM.abstand(G, p[0], p[1]) > -1, // (so far beyond the border a trunk is still one's own)
+      baumDa = p => !sucht && !!bild && aufGrund(p) && BAEUME.laubig(bild, p[0], p[1]) >= SIEHT,
+      // (a meadow or a yard lies beneath a tree)
+      ueberGrund = id => !id || Z.ding(id).typ === 'flaeche';
     const TIPP = TIPPEN.baue(karte, {
-      krone: kroneDa,
-      darf: p => GBFORM.abstand(G, p[0], p[1]) > -1.5,
+      krone: p => (baumDa(p) ? kroneBei(p) : null),
+      darf: aufGrund,
       arten: WERKZEUG.filter(([id]) => /^(baum|strauch|hecke|schuppen)$/.test(id)),
       setze: d => ((wahl = Z.hier(d) || Z.setze(d)), TUER.zu(), FRAGEN.zu(), neu()),
       waehle(was, p) {
@@ -1263,12 +1235,11 @@ export const FUNDE = (() => {
         weg = knoepfe.find(q => q.id && Math.hypot(ev.px[0] - q.x, ev.px[1] - q.y) < 26),
         id = k && k.id ? k.id : da || (weg && !g && !t ? weg.id : null);
       const s = !k && !t && !g && !w && seiteBei(p, L, id),
-        rand = FRAGEN.schwebe(s ? p : null, s),
-        frei = !k && !t && !g && !w && !id && !FRAGEN.ueber && !TUER.offen && (!ev.e || ev.e.pointerType !== 'touch');
-      const anders = [TUER.schwebe(t || w || null), rand, TIPP.schwebe(frei ? p : null)].some(Boolean);
-      zeigerForm(
-        k ? 'pointer' : t ? 'grab' : g && !w ? FORM[g.teil] : w || id || FRAGEN.ueber || TIPP.unter ? 'pointer' : ''
-      );
+        rand = FRAGEN.schwebe(s ? p : null, s);
+      // (a tree nobody has marked: a click sets it)
+      const neuer = !k && !t && !g && !w && !FRAGEN.ueber && !TUER.offen && !TIPP.ort && ueberGrund(id) && baumDa(p);
+      zeigerForm(k ? 'pointer' : t ? 'grab' : g && !w ? FORM[g.teil] : neuer ? 'copy' : w || id || FRAGEN.ueber ? 'pointer' : ''); // prettier-ignore
+      const anders = TUER.schwebe(t || w || null) || rand;
       if (id !== ueber || anders) {
         if (id !== ueber) kamher = [ev.px[0] + 15, ev.px[1] - 15];
         ueber = id;
@@ -1299,7 +1270,13 @@ export const FUNDE = (() => {
           if (s && FRAGEN.klick(p, ev.e && ev.e.pointerType === 'touch' ? 1.6 * s : s))
             ((wahl = ueber = null), TIPP.zu(), TUER.zu(), neu());
           // (a choice that stands open is closed by a click beside it, and nothing else)
-          else if (w || id || sucht || TUER.offen || FRAGEN.gewaehlt || !TIPP.klick(p, !!wahl)) {
+          else if (
+            w ||
+            TUER.offen ||
+            FRAGEN.gewaehlt ||
+            (id ? !ueberGrund(id) || !baumDa(p) : sucht) ||
+            !TIPP.klick(p, !!wahl)
+          ) {
             waehle(w ? null : id);
             if (w) TUER.frage(w);
           }
