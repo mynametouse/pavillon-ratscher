@@ -3,7 +3,8 @@
 // photograph shows it, then once all round, so that one sees its back; a finger or the mouse turns it on.
 //   BAUBUEHNE.zeige(G, mass, view)        → a canvas on which it turns (one stage for all of them: the last one shown has it)      view: { turn, tilt }, or where it stands in its
 //                                           photograph, as bau_passt.js found it ({ turn, tilt, f, s, u, v, R: the piece of the photograph that fills the stage }): then it begins exactly so
-//   BAUBUEHNE.bild(G, mass, view, n)      → a canvas with a picture of it, clear around it       G: bau_stoff.js netze(K, BAUBUEHNE.stoff), its front to −z
+//   BAUBUEHNE.bild(G, mass, view, n)      → a canvas with a picture of it, clear around it       G: bau_stoff.js netze(K, BAUBUEHNE.stoff), its front to −z      view.schatten: false: without the
+//                                           shadow on the ground
 //   BAUBUEHNE.zurueck()                   back to how the photograph has it, and there it stays      BAUBUEHNE.VERH, .B: how broad the stage is to its height, and in pixels
 //   BAUBUEHNE.zu()                                  gives back what it holds of the graphics card (it does so by itself when nobody has looked for a while)
 // turn: degrees to the right of its front, tilt: above level – as the plan says them (bau_plan.js view).
@@ -72,7 +73,7 @@ export const BAUBUEHNE = (() => {
     hm.dispose();
     s.environment = E.texture;
     s.environmentIntensity = 0.85;
-    V = { R, c, s, cam, sonne, um, E, G: null, mass: [1, 1, 1], turn: 0, uhr: 0, lauf: 0 };
+    V = { R, c, s, cam, sonne, boden, um, E, G: null, mass: [1, 1, 1], turn: 0, uhr: 0, lauf: 0 };
     c.addEventListener('webglcontextlost', e => (e.preventDefault(), (V = null)));
     c.className = 'dreht';
     c.setAttribute('role', 'img');
@@ -243,10 +244,15 @@ export const BAUBUEHNE = (() => {
     stell(G, mass, q.turn);
     groesse(n, n, 1);
     richte(q, BAUPASST.rahmen(mass, q, 1));
+    V.boden.visible = !view || view.schatten !== false;
     V.R.render(V.s, V.cam);
+    V.boden.visible = true;
     k.getContext('2d').drawImage(V.c, 0, 0, n, n);
     S.bilder++;
     if (war && war !== G) stell(war, wm, wt);
+    // (many pictures and nobody looking at the stage itself: it goes as well, after a while)
+    const X = V;
+    if (!X.c.isConnected) (clearTimeout(X.uhr), (X.uhr = setTimeout(() => V === X && !X.c.isConnected && zu(), 45000)));
     return k;
   }
   return { S, B, VERH, zeige, bild, zurueck: () => V && V.zurueck && V.zurueck(), stoff, zu, offen: () => !!V };
