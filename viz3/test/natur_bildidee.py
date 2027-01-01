@@ -129,7 +129,7 @@ with lib.browser() as b:
         shutil.copy(os.path.join(lib.ROOT, 'viz3', 'planer', 'pinnwand.html'), os.path.join(lib.ROOT, 'viz3', 'dist', 'planer', 'pinnwand.html')); HOLT = []; NR = 'a' * 24
         def dort(r):
             u = r.request.url; HOLT.append(u); k = {'access-control-allow-origin': '*'}
-            if '/api/bild' in u: return r.fulfill(headers={**k, 'content-type': 'image/webp'}, body=foto('ecke-abendbank-tag'))
+            if '/api/holebild' in u: return r.fulfill(headers={**k, 'content-type': 'image/webp'}, body=foto('ecke-abendbank-tag'))
             r.fulfill(headers={**k, 'content-type': 'application/json'}, body=json.dumps({'ok': True, 'rest': 60}))
         def pinterest(r):
             P = [{'id': str(10 ** 11 + i), 'is_video': False, 'description': '', 'board': {'name': ['Lauben', 'Beete'][i % 2], 'url': f"/gartenfee_erfunden/{['lauben', 'beete'][i % 2]}/", 'pin_count': 9}, 'images': {'236x': {'url': f'https://i.pinimg.com/236x/aa/bb/cc/{i:032x}.jpg'}}} for i in range(6)]
@@ -138,5 +138,5 @@ with lib.browser() as b:
         pg.route('https://i.pinimg.com/**', lambda r: r.fulfill(headers={'content-type': 'image/webp', 'access-control-allow-origin': 'https://www.pinterest.com'}, body=foto('ecke-haengematte-tag')))
         pg.add_init_script(f"try {{ localStorage.setItem('gp-tuer', '{NR}') }} catch (e) {{}}"); auf(); pg.click('.gp-id-tuer'); ok = bis("document.querySelectorAll('#gpideen .gp-id-quellen button').length === 4", 20); bild('16-quellen'); ck('the window begins with the four ways to a picture', ok)
         pg.click('#gpideen [data-id=quelle][data-w=pinterest]'); pg.fill('#gpideen [data-fpin]', 'gartenfee_erfunden'); pg.keyboard.press('Enter'); ck('his boards stand in his garden', bis("document.querySelectorAll('#gpideen .gp-id-pinnwaende li').length === 2", 30), E("document.querySelector('#gpideen').innerText.slice(0, 200)")); bild('17-pinnwaende')
-        pg.click('#gpideen [data-id=pinbild]'); ok = bis("IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!IDEEN.werk.lauf(IDEEN.U.I).bild", 90); ck('a pin comes through the service of the test website, with his number, and can be read', ok and E('IDEEN.werk.lauf(IDEEN.U.I).bild.lesbar') and any(f'/api/bild?id={NR}&u=https%3A%2F%2Fi.pinimg.com%2F736x%2F' in u for u in HOLT), HOLT[-2:])
+        pg.click('#gpideen [data-id=pinbild]'); ok = bis("IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!IDEEN.werk.lauf(IDEEN.U.I).bild", 90); ck('a pin comes through the service of the test website, with his number, and can be read', ok and E('IDEEN.werk.lauf(IDEEN.U.I).bild.lesbar') and any(f'/api/holebild?id={NR}&u=https%3A%2F%2Fi.pinimg.com%2F736x%2F' in u for u in HOLT), HOLT[-2:])
     ck.errors([e for e in errs if 'Failed to load resource' not in e]); ck.done()

@@ -20,12 +20,12 @@ class Dienst(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
         q = urllib.parse.urlparse(self.path); a = urllib.parse.parse_qs(q.query); self.RUFE.append((q.path, a.get('u', [''])[0])); gut = a.get('id') == [ID]
-        d, art = (BANK, 'image/webp') if q.path == '/api/bild' and gut else (json.dumps({'ok': gut, 'rest': 12}).encode(), 'application/json')
-        if q.path == '/api/bild' and 'weg' in a.get('u', [''])[0]: self.send_response(502); d, art = b'{"ok":false,"grund":"weg"}', 'application/json'
+        d, art = (BANK, 'image/webp') if q.path == '/api/holebild' and gut else (json.dumps({'ok': gut, 'rest': 12}).encode(), 'application/json')
+        if q.path == '/api/holebild' and 'weg' in a.get('u', [''])[0]: self.send_response(502); d, art = b'{"ok":false,"grund":"weg"}', 'application/json'
         else: self.send_response(200)
         self.send_header('content-type', art); self.send_header('access-control-allow-origin', '*'); self.end_headers(); self.wfile.write(d)
 dienst = http.server.ThreadingHTTPServer(('localhost', 0), Dienst); dienst.daemon_threads = True; threading.Thread(target=dienst.serve_forever, daemon=True).start(); DORT = f'http://localhost:{dienst.server_port}'
-geholt = lambda: [u for p, u in Dienst.RUFE if p == '/api/bild']
+geholt = lambda: [u for p, u in Dienst.RUFE if p == '/api/holebild']
 
 # ---- Pinterest, played: two boards of somebody who does not exist ----
 def pin(i, brett): a = f'{i:02x}/{i:02x}/{i:02x}/{i:032x}'; return {'id': str(10 ** 11 + i), 'is_video': False, 'description': f'Gartenidee {i}', 'dominant_color': '#8a9a6b', 'board': brett, 'images': {'236x': {'width': 236, 'height': 177, 'url': f'https://i.pinimg.com/236x/{a}.jpg'}}}

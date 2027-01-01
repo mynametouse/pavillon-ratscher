@@ -2,7 +2,7 @@
 // Browserfenster zu ziehen“). A browser shows every picture of the web, but it lets a page read only its own and those whose website says yes: Pinterest said no to everybody at the end of 2026.
 // What cannot be read cannot be cut out, and nothing can be built after it. So this service fetches the one picture somebody chose and hands it on, as the programs do that show a small
 // picture beside a link. Nothing is kept of it, and the other website sees this service instead of the person.
-//   GET /api/bild?id=<the tester's random number>&u=<https address>      → the picture as it is, or { ok: false, grund }
+//   GET /api/holebild?id=<the tester's random number>&u=<https address>      → the picture as it is, or { ok: false, grund }
 //        u may be a page as well: then it is the picture that page names for itself (og:image), a shop's garden house for example
 //        grund: 'wer' not a tester · 'adresse' no public https address · 'keinbild' nothing there to look at · 'weg' the other website does not give it · 'gross' too large ·
 //               'heute' enough for today · 'alle' all of them together had enough

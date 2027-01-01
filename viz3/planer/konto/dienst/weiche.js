@@ -19,8 +19,8 @@ export async function weiche(req, env, jetzt = Date.now()) {
   if (!test) return nein(404, 'Das gibt es hier nicht.');
   // (things out of pictures, built after Claude's plan: its answer is a stream and a picture comes in, so it goes its own way)
   if (weg === '/api/nachbau') return nachbau(req, env, jetzt);
-  // (… and a picture of another website goes out)
-  if (weg === '/api/bild') return bildholer(req, env, jetzt);
+  // (… and a picture of another website goes out. /api/bild is another thing: what a tester sent along with his answers)
+  if (weg === '/api/holebild') return bildholer(req, env, jetzt);
   // the imprint is one for both sites: Falko writes it into the evaluation of the test, the public one shows the same
   const r = await dienst(req.clone(), env, jetzt);
   if (env.KONTEN && r.ok && /^\/api\/(auswertung|einstellung)$/.test(weg) && (req.headers.get('authorization') || '').startsWith('Bearer '))

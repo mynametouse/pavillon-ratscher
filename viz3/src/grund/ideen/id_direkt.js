@@ -58,7 +58,7 @@ export const IDDIREKT = (() => {
     }
   }
   // (behind the same door another website's picture is fetched: id_bild.js netz)
-  IDBILD.TUER.von = () => tuerAdr().replace('/api/nachbau?', '/api/bild?');
+  IDBILD.TUER.von = () => tuerAdr().replace('/api/nachbau?', '/api/holebild?');
   async function frag() {
     const a = tuerAdr();
     if (!a || (N.offen !== null && Date.now() - N.wann < 9e4)) return;

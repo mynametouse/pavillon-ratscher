@@ -19,7 +19,7 @@ function neu(sagt = JPG, mehr = {}) {
 }
 const ruf = (env, weg, kopf = {}, t = T0, art = 'GET', d) => weiche(new Request(W + '/api/' + weg, { method: art, headers: { ...kopf }, ...(d ? { body: JSON.stringify(d) } : {}) }), env, t); // prettier-ignore
 const tester = (env, n, t = T0) => ruf(env, 'post', { origin: W }, t, 'POST', { id: ID(n), von: 'freunde', L: [{ nr: 1, art: 'schritt', t, d: { id: 'garten' } }] }); // prettier-ignore
-const hol = (env, n, u, kopf = {}, t = T0) => ruf(env, `bild?id=${ID(n)}&u=${encodeURIComponent(u)}`, kopf, t);
+const hol = (env, n, u, kopf = {}, t = T0) => ruf(env, `holebild?id=${ID(n)}&u=${encodeURIComponent(u)}`, kopf, t);
 
 test('a tester gets the picture as it is, and nothing of him goes along', async () => {
   const env = neu();
@@ -38,7 +38,7 @@ test('nobody else: no number, a wrong one, another website; on the public site i
   const env = neu();
   await tester(env, 1);
   assert.equal((await hol(env, 2, PIN)).status, 403);
-  assert.equal((await ruf(env, 'bild?u=' + encodeURIComponent(PIN))).status, 403);
+  assert.equal((await ruf(env, 'holebild?u=' + encodeURIComponent(PIN))).status, 403);
   assert.equal((await hol(env, 1, PIN, { origin: 'https://boese.example.com' })).status, 403);
   assert.equal((await hol(neu(undefined, { SEITE: 'offen' }), 1, PIN)).status, 404);
   assert.equal(env.RUFE.length, 0);
@@ -49,7 +49,7 @@ test('nobody else: no number, a wrong one, another website; on the public site i
 });
 
 test('only public addresses, never one of anybody’s own network, and not itself', async () => {
-  for (const u of ['http://i.pinimg.com/a.jpg', 'https://127.0.0.1/a.jpg', 'https://[::1]/a.jpg', 'https://2130706433/a.jpg', 'https://0x7f.1/a.jpg', 'https://localhost/a.jpg', 'https://drucker.local/a.jpg', 'https://intern/a.jpg', 'https://a:b@i.pinimg.com/a.jpg', 'https://i.pinimg.com:8443/a.jpg', 'ftp://x.de/a.jpg', 'data:image/png;base64,AAAA', 'javascript:alert(1)', '', 'https://gartenprobe.pages.dev/api/bild?u=x', W + '/a.jpg', 'https://x.de/' + 'a'.repeat(2100)]) assert.equal(ziel(u, 'gartenprobe.example.com'), null, u); // prettier-ignore
+  for (const u of ['http://i.pinimg.com/a.jpg', 'https://127.0.0.1/a.jpg', 'https://[::1]/a.jpg', 'https://2130706433/a.jpg', 'https://0x7f.1/a.jpg', 'https://localhost/a.jpg', 'https://drucker.local/a.jpg', 'https://intern/a.jpg', 'https://a:b@i.pinimg.com/a.jpg', 'https://i.pinimg.com:8443/a.jpg', 'ftp://x.de/a.jpg', 'data:image/png;base64,AAAA', 'javascript:alert(1)', '', 'https://gartenprobe.pages.dev/api/holebild?u=x', W + '/a.jpg', 'https://x.de/' + 'a'.repeat(2100)]) assert.equal(ziel(u, 'gartenprobe.example.com'), null, u); // prettier-ignore
   for (const u of [PIN, 'https://encrypted-tbn0.gstatic.com/images?q=tbn:AB', 'https://www.obi.de/p/123/gartenhaus', 'https://scontent-fra3-1.cdninstagram.com/v/t51/1_n.jpg?_nc_ht=x']) assert.equal(ziel(u).href, u); // prettier-ignore
   // (a door that leads back into somebody's house: the last address counts, too)
   const env = neu(() => Object.defineProperty(JPG(), 'url', { value: 'https://192.168.1.1/a.jpg' }));
