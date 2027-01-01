@@ -32,6 +32,11 @@ def schild(im, x, y, text, k=1.0, farbe=(244, 197, 24), tinte=(22, 20, 14), gr=3
         f = schrift(gr * 2); w = max(breit * 2 if breit else 0, int(f.getlength(text)) + gr * 2); h = int(gr * 3.1); a = Image.new('RGBA', (w + 40, h + 40), (0, 0, 0, 0)); s = Image.new('L', a.size, 0); ImageDraw.Draw(s).rounded_rectangle((20, 26, 20 + w, 26 + h), h // 2, fill=120); v = np.zeros((a.size[1], a.size[0], 4), np.uint8); v[..., 3] = cv2.GaussianBlur(np.asarray(s), (0, 0), 7)
         a = Image.fromarray(v); d = ImageDraw.Draw(a); d.rounded_rectangle((20, 20, 20 + w, 20 + h), h // 2, fill=(*farbe, 255)); d.text((20 + w / 2, 20 + h / 2), text, font=f, fill=(*tinte, 255), anchor='mm'); bild._f[q] = np.asarray(a.resize((a.size[0] // 2, a.size[1] // 2), Image.LANCZOS))
     p = bild._f[q]; return lege(im, p, x - p.shape[1] / 2, y - p.shape[0] / 2, k)
+def scheibe(im, x, y, b, k):
+    """the name of a corner of the house: a disc above it, a line down to the place"""
+    if k <= 0: return im
+    l = im.copy(); p = lambda u, v: (int(round(u * 16)), int(round(v * 16))); cv2.line(l, p(x, y), p(x, y - 34), (31, 36, 35), 3, cv2.LINE_AA, 4); cv2.circle(l, p(x, y), 5 * 16, (31, 36, 35), -1, cv2.LINE_AA, 4); cv2.circle(l, p(x, y - 46), 20 * 16, (255, 255, 255), -1, cv2.LINE_AA, 4); cv2.circle(l, p(x, y - 46), int(17.5 * 16), (31, 36, 35), -1, cv2.LINE_AA, 4)
+    q = Image.fromarray(l[..., ::-1]); ImageDraw.Draw(q).text((x, y - 46), b, font=schrift(23), fill=(255, 255, 255), anchor='mm'); return cv2.addWeighted(np.asarray(q)[..., ::-1].copy(), k, im, 1 - k, 0)
 def strecke(im, a, b, text, k=1.0, gut=False):
     """a measure between two places on the ground: a line with its ends, its length below it"""
     if k <= 0: return im
@@ -80,6 +85,8 @@ def bild_(s, u, t):
     if s in ('p3', 'p4') and m:
         k = rein(0.55, 0.9) if s == 'p3' else 1.0
         for e in 'ab': im = schild(im, m[e][0] * B, m[e][1] * H, zahl(m[e][2]), k, breit=150)
+        for e in 'AB':  # (the two corners have their names, as on the sheet)
+            if e in m: im = scheibe(im, m[e][0] * B, m[e][1] * H, e, rein(0.3, 0.6))
     if s == 'p5' and m:
         k = rein(2.75, 3.25); im = auf_rasen(im, m['links'], 'Beet', 3.6, 6.5, 2.3, k); im = auf_rasen(im, m['rechts'], 'Beet', 3.6, 6.5, 2.3, k); im = auf_rasen(im, m['platz'], 'Terrasse', 4.8, 4.0, 3.5, rein(2.95, 3.45))
     if s == 'p6' and m: im = strecke(im, m['a'], m['b'], zahl(m['m']), rein(1.0, 1.35))

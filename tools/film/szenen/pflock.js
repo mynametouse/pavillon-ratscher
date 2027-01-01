@@ -194,7 +194,7 @@
       const hand = s => [mix(x - 0.275 * s, E[0] - 0.05 * s, zu), mix(y - 0.3, Y0 + 0.02, zu), mix(g + 0.98, g + 0.86, zu)], r = hand(1), l = hand(-1);
       F.frei({ R: { p: r, art: 'greif', r: 0.0135 }, L: { p: l, art: 'greif', r: 0.0135 }, an: zu > 0.05 ? [E[0], Y0, g + 0.5] : [x + 0.4 * sin(t), y - 6, g + 1.2] }); F.takt(DT);
       [[r, A], [l, B]].forEach(([p, H], i) => { const d = atan2(H[0] - p[0], H[1] - p[1]) / D2R; R[i].hand(p, d); const a = d * D2R; L[i] = M[i].leg([H[0], H[1], z(H[0], H[1], 0.22)], [p[0] + sin(a) * 0.075, p[1] + cos(a) * 0.075, p[2] + 0.145], { durch: 0.34 + 0.02 * sin(t * 4) }); L[i] = mix(L[i], weit(H, [ENG, Y0]), zu); O[i] = [mix(H[0], p[0], 0.52), mix(H[1], p[1], 0.52), mix(z(...H, 0.22), p[2], 0.52) - 0.05]; });
-    }, marken: () => ({ a: [...P.schirm3(...O[0]), L[0]], b: [...P.schirm3(...O[1]), L[1]] }),
+    }, marken: () => ({ a: [...P.schirm3(...O[0]), L[0]], b: [...P.schirm3(...O[1]), L[1]], A: auf(...A, 0.22), B: auf(...B, 0.22) }),
       kam: t => welt(fahrt([-1.35, -9.3, 3.3, -1.15, 1.9, 0.75, 42, 11], [-1.85, -7.7, 3.35, -1.4, 0.3, 0.6, 42, 6.3], P.ruhig(t / 4, 0.25))) };
   }, { blende: 0.006, proben: 5 });
 
