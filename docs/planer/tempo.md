@@ -120,7 +120,7 @@ Falko, 19:27: „Entwickle einen coolen, interessanten Ladebildschirm der die Us
 
 Gemessen mit `python3 tools/planer/tempo.py gross` und den Tests `planer_tempo_gross` (Browser und Modul), `planer_tempo_seite`, `planer_fortschritt`: 7900 m², Fluss daneben, erfunden (`tools/planer/tempo_dorf.py`).
 
-- **Abstand von vielen Punkten zu einem Umriss:** `GBFORM.randVon(P, offen)` → `.nah(x, y, bis)`, `.drin(x, y)`, `.quadrat(x, y, bis)`; in `gb_natuerlich.js` `aussenVon`, `randVon`. Dieselben Zahlen wie einzeln gefragt, 10 bis 30 Mal so schnell. Nie `edgeDist` oder `aussen` in einer Schleife über den ganzen Garten.
+- **Abstand von vielen Punkten zu einem Umriss:** `GBFORM.randVon(P, offen)` → `.nah(x, y, bis)`, `.drin(x, y)`, `.quadrat(x, y, bis)`; in `gb_natuerlich.js` `aussenVon`, `randVon`. Dieselben Zahlen wie einzeln gefragt, 10 bis 50 Mal so schnell, am schnellsten Zeile für Zeile und mit `bis`. Nie `edgeDist`, `aussen` oder `GBFORM.abstand` in einer Schleife über den ganzen Garten.
 - **Beste Stelle suchen** (`ENTFORM.rechteck`, `kreis`): erst das Billige, dann das Teure. `mal(q)` (nimmt etwas weg, 0 … 1), `hoch(w, d, m2)` (mehr kann diese Größe nicht wert sein), `lage(m)` (hängt nur an der Mitte). In `entwurf_pflanzung.js` `suche`: `wert` vor `passt`.
 - **Kein zweiter Versuch, wo er nichts ändert** (`entw_wahl.js` `WEIT`): Bedeckt ein Garten weniger als ein Viertel des Grundstücks, füllt ihn auch ein anderer Wurf nicht.
 - **Vergleichen:** Nach jedem Umbau müssen dieselben Gärten herauskommen, bis zum letzten Strauch.
@@ -173,6 +173,17 @@ Zeit bis zum ersten Bild, je zwei Läufe in Chrome auf GitHubs Windows-Rechner, 
 - **Wie viele zugleich:** zwei bei 4 Kernen, sonst drei. Alles, worauf das erste Bild wartet, ist auf 4 Kernen nach 3,4 Sekunden fertig, eines nach dem anderen nach 5,6.
 - **Nicht** am Handy, in Firefox und Safari (dort nicht gemessen), ohne Grafikkarte, im Datensparmodus, unter 4 Kernen und in der einfachen Ansicht (andere Texte). `?ohneprogramme` schaltet es ab, `?programme=an` erzwingt es.
 - **Bringt nichts:** die Programme erst am Anfang der Gartenseite anzustoßen (8,5 bis 9,6 statt 9,7 Sekunden). Sie nehmen der Seite die Kerne weg.
+
+## Vom Klick „Passt so, in 3D öffnen“ bis zum ersten Bild (1.1.2027)
+
+Abgegangen mit den echten Diensten an einem öffentlichen Ort am Wannsee (Museum, 7.900 m²): 3 Häuser, 36 Bäume, 19 Wege, ringsum 23 Häuser und 124 Bäume, daneben der See. Hier, ohne Zeichnen: **5,1 statt 13,4 Sekunden.** Die Beispiele zeigen davon nichts: Keines liegt an einem See, und für erfundene Orte fragt der Garten kein Luftbild.
+
+- **Der Grund eines Sees** (`bau/bau_bett.js`) fragte für 619.000 Punkte einzeln, wie weit das Ufer weg ist, und das Ufer hat ausgerundet 1.664 Ecken: 7,6 Sekunden, in denen die Seite stand. Jetzt 0,14. Das Ufer wird einmal vorbereitet (`GBFORM.randVon`), und ab 1,6 m vom Ufer fragt niemand mehr, weil der See dort nicht tiefer wird. Jede Höhe ist dieselbe Zahl.
+- **Wo der Grund eben ist, bleibt das Netz grob:** 91.000 statt 313.000 Dreiecke im Gelände, in jedem Bild, das die Grafikkarte zeichnet. Geteilt wird nur noch, wo der Grund von den zwei Dreiecken des Felds abweicht.
+- **`randVon` merkt sich** die letzte Zeile (wo sie den Umriss kreuzt) und den Kreis, in dem nichts in der Nähe war. Wer Punkte Zeile für Zeile fragt, bekommt sie noch einmal viermal so schnell.
+- **Luftbild und gemessene Höhen** (`daten/dienstlager.js` `DIENSTLAGER`): Ohne beides geht kein Garten auf, denn daraus liest er die Dächer. Die Dienste brauchen dafür 1 bis 4 Sekunden und verbieten dem Browser das Aufheben (`no-cache`) oder sagen nichts dazu, dann hebt er auch nichts auf. Darum liegen die Antworten jetzt in einem eigenen Lager, dem Cache `gp-dienste`: höchstens 24, 30 Tage lang, 1 MB je Garten. Schritt 3 füllt es, sobald Karte und Luftbild stehen (`VORAB.voraus`, zusammen mit den amtlichen Dächern), der Garten liest daraus, und **beim nächsten Öffnen ist es auch noch da**. Kommt eine Antwort zu spät für diesmal, ist sie das nächste Mal da. Die amtlichen 3D-Häuser kommen nie hinein, ihre Lizenz erlaubt das nicht.
+- **Dieselbe Adresse** entsteht nur aus derselben Rechnung: `VORAB.umland(paket)` und `VORAB.hoehen(paket)` sagen beiden Seiten, welches Stück Land gemeint ist.
+- **Messen:** `tempo_dorf.see()` in `tools/planer/` ist ein erfundener Garten dieser Größe an einem See. Geprüft in `planer_bau3d_bett`, `planer_dienstlager` (Einheiten) und `planer_karte_dachform` (Browser).
 
 ## Stand 27.12.2026 (Hang)
 
