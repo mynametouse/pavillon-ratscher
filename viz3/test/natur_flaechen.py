@@ -178,7 +178,7 @@ with lib.browser() as b:
         ck('the blades of the lawn keep their height', all(abs(p - q) < 1e-6 for p, q in zip(h0, h1)), json.dumps([h0, h1]))
         inn, aus = J(f"NF.rand({i}, 0.3)"), J(f"NF.rand({i}, -0.35)")
         ck('no blade in the pond, the lawn just outside it', all(v == 0 for v in inn) and sum(1 for v in aus if v > 0) >= 0.85 * len(aus), json.dumps([inn, aus]))
-        ck('few new programs, a handful of draw calls', c['programs'] - a['programs'] <= 9 and c['calls'] - a['calls'] <= 14, json.dumps([a, c]))
+        ck('few new programs, a handful of draw calls', c['programs'] - a['programs'] <= 9 and c['calls'] - a['calls'] <= 18, json.dumps([a, c]))  # (V69b: 16, its plants near by are plants and no pictures since V64)
         bild('teich_fuss', fuss(x - 1.5, y - 5, 14, -14)); bild('teich_nah', fuss(x - 0.4, y - 2.9, 6, -30)); bild('teich_tief', fuss(x - 2.6, y - 3.2, 38, -9, 60, 0.7))
         ansicht('vogel'); bild('teich_vogel', f"GAME.orbit(200, 36, 9, [{x}, {y}, 0])")
         # from above: what one sees inside the outline is water, stones, leaves – not the lawn that would close over it

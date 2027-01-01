@@ -434,6 +434,7 @@ self.onmessage = async ({ data }) => {
   if (data.op === 'start') {
     O = data;
     ort.env.wasm.wasmPaths = data.ort;
+    if (data.seiten) globalThis.ORT_SEITEN = data.seiten; // (grund/ideen/id_auge.js says why)
     return;
   }
   const { nr, op } = data;

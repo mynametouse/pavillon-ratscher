@@ -21,6 +21,19 @@ import { T } from '../src/grund/grund_text.js';
 const Q = new URLSearchParams(location.search);
 // (a website with accounts: its module keeps this shelf and the account alike, planer/konto/konto.js)
 window.PLANER_ABLAGE = ABLAGE;
+// Ways out of the garden. On a phone the page one goes to takes its place in the history: Safari would keep the garden for „back“, more than a gigabyte of it, in the same memory the next
+// garden opens in – and close the page (1.1.2027, in Apple's simulator). Everywhere else „back“ leads into the garden, as it always did
+const klein = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches,
+  geh = (window.PLANER_GEH = wohin => location[klein ? 'replace' : 'assign'](wohin));
+if (klein)
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]'),
+      u = a && !a.target && !a.hasAttribute('download') && new URL(a.href, location.href);
+    if (!u || e.defaultPrevented || e.button || u.origin !== location.origin || u.pathname === location.pathname)
+      return;
+    e.preventDefault();
+    geh(u.href);
+  });
 // No garden to show: a window says why and leads on. (The program's own line, #loading, lies behind the picture, and what would bring it to the front, boot/laden_bild.js, is part of
 // the program that did not come.) Should the garden come after all, the window goes by itself
 const fehler = (titel, satz, mehr) => Object.assign(Error(titel), { titel, satz, ...mehr });
@@ -30,7 +43,7 @@ function halte({ titel, satz, message, konto, nochmal = !titel }) {
   const { E, knopf } = GPFENSTER,
     KO = konto && window.PLANER_KONTO,
     anmelden = KO && !KO.mail && knopf(T('Anmelden'), { tu: 'anmelden', pri: true, onclick: () => (window.addEventListener('gp-konto', () => KO.mail && location.reload()), KO.oeffne('an')) }), // prettier-ignore
-    zurueck = () => location.assign('./'),
+    zurueck = () => geh('./'),
     unten = document.querySelector('#ladebild .lb-unten');
   if (unten) unten.hidden = true;
   halt = GPFENSTER.auf().fenster(
@@ -107,8 +120,10 @@ async function vomRegal(id) {
   for (const a of document.querySelectorAll('[data-gp-aendern]')) if (aendern) Object.assign(a, { hidden: false, href: aendern }); // prettier-ignore
   // … and goes back onto the shelf a few seconds after something was planned (window.PLANER_GESICHERT: what lies there now), and when the page is left – should that
   // come too late, the room is still there and the newer of the two holds (RAUM.vor)
-  let stand = p.entwurf ? p.entwurf.stand : 0;
+  let stand = p.entwurf ? p.entwurf.stand : 0,
+    fort = false;
   const sichere = async () => {
+    if (fort) return;
     // (PLANER_WECHSEL: the garden is about to be opened anew with what was planned on another device, konto/konto.js)
     const e = window.PAV_LOADED && !window.PLANER_WECHSEL && RAUM.nach(id);
     if (!e || e.stand === stand) return;
@@ -121,8 +136,16 @@ async function vomRegal(id) {
     else if (stand === e.stand) stand = alt; // (once more at the next look)
   };
   setInterval(sichere, 3000);
-  addEventListener('pagehide', sichere);
-  document.addEventListener('visibilitychange', () => document.hidden && sichere());
+  // Left: nobody begins anything with the database now. Safari keeps the page as it is for „back“, with what it has begun still open, and the next page waits for it for ever – „Meine
+  // Gärten“ stayed white on an iPhone after the first garden (iOS 26, in the simulator, 1.1.2027; tools/handy/probe_idb.py). The room gets its mark, which needs no waiting; the first
+  // page brings what is in it onto the shelf (RAUM.heim)
+  addEventListener('pagehide', () => {
+    fort = true;
+    if (window.PAV_LOADED && !window.PLANER_WECHSEL) RAUM.nach(id);
+  });
+  addEventListener('pageshow', e => e.persisted && ((fort = false), sichere()));
+  // … only out of sight, another app or another tab: a blink later, where a page that is being left does not come any more
+  document.addEventListener('visibilitychange', () => document.hidden && setTimeout(sichere, 250));
   return p;
 }
 async function beispiel(b) {

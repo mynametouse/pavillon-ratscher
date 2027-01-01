@@ -77,9 +77,12 @@ with lib.browser() as b:
             ck('… and leaps in with a plop', E("(GTIERCHEN.stat.plumps || 0) > 0 && GTTON.played.includes('plumps')"), str(J("GTIERCHEN.stat")))
         # the robin comes to the one who digs
         at(10, 0); E("GTIERCHEN.leer(); GTIERCHEN.max = 1; GTIERCHEN.probe = { el: 30, temp: 12, regen: 0 }; 0"); steh(mitte[0], mitte[1]); lauf(1)
-        E("GTIERCHEN.leer(); KERN.emit('tierchen:graben', { x: GAME.P.x + 0.8, y: GAME.P.y + 0.8 }); 0"); lauf(8)
-        q = J("GTIERCHEN.list()[0] || null")
-        ck('dig, and the robin is there within three metres or so', bool(q) and q['id'] == 'rotkehlchen' and q['d'] < 6, str(q))
+        E("GTIERCHEN.leer(); KERN.emit('tierchen:graben', { x: GAME.P.x + 0.8, y: GAME.P.y + 0.8 }); 0"); naechst = None
+        # (watched for eight seconds: at the end of them it may be on its way again)
+        for _ in range(8):
+            lauf(1); q = J("GTIERCHEN.list()[0] || null")
+            if q and q['id'] == 'rotkehlchen' and (not naechst or q['d'] < naechst['d']): naechst = q
+        ck('dig, and the robin is there within three metres or so', bool(naechst) and naechst['d'] < 6, str(naechst or q))
         E("GTIERCHEN.max = 5; 0"); lauf(30); steps(0.1)
         c1 = J("({ p: GAME.R.info.programs.filter(p => !p.pavAnkunft).length, n: GTIERCHEN.live.length, tri: GTIERCHEN.live.reduce((s, a) => s + a.A.tri, 0) })")
         ck('no new shader program', c1['p'] <= c0['p'] + 1, f'{c0} {c1}')
