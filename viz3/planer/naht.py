@@ -253,7 +253,7 @@ for (const [k, v] of Object.entries({
     # the last button of the bar leads back to the shelf (what was planned is kept: planer/laden.js)
     'gg/gg_rahmen.js': [
         ('title="Planung beenden – das Geplante bleibt im Garten stehen">Beenden</button>`;', 'title="Zurück zu deinen Gärten – das Geplante ist gesichert">Meine Gärten</button>`;'),
-        ("else if (a === 'ende') GBAU.exit();", "else if (a === 'ende') location.href = './';"),
+        ("else if (a === 'ende') GBAU.exit();", "else if (a === 'ende') window.PLANER_GEH('./');"),
         ('title="Menü: Modus wechseln, Einstellungen, Hilfe (Esc)"', 'title="Menü: Meine Gärten, Einstellungen, Hilfe (Esc)"'),
     ],
     # one welcome, with what every garden can do; no news from the workshop

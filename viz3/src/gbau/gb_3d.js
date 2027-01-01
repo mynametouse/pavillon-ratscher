@@ -5,7 +5,9 @@
 // never removed – game/walkable.js keeps indices), the doors as hinged doors of the walk controller (core/geo.js DOORS).
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { scene, V } from '../core/head.js';
+import { R as MALER, scene, V } from '../core/head.js';
+import { GERAET } from '../boot/geraet.js';
+import { PORTION } from '../boot/laden_portion.js';
 import { KERN } from '../core/kern.js';
 import { HAEPPCHEN } from '../core/haeppchen.js'; // v26-fluss
 import { ANISO, dimIndoor, grime, markDirty, patchSV, pbrMat, plain } from '../core/assets.js';
@@ -1929,11 +1931,14 @@ export const GB3D = (() => {
   // (welle, v26-fluss: awaited between the ground, the buildings and the plants – what is there so far dissolves in, gg/gg_ideen.js)
   async function steige(sagt, ms = 8, welle = null) {
     const N = NACH,
+      // (V69b: on a phone the next few things come when the last ones are drawn. A whole garden handed over at the pace of the page had piled up before the process that draws until Safari
+      // ended it – Apple's simulator, 1.1.2027; the same as with the first picture, boot/laden_portion.js)
+      fertig = () => (GERAET.finger ? PORTION.abwarten(MALER.getContext()) : 0),
       bild = () =>
         new Promise(r => {
           requestAnimationFrame(() => r());
           setTimeout(r, 80);
-        });
+        }).then(fertig);
     if (!N) return;
     const alle = N.reihe.length;
     let sch = 0,

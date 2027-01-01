@@ -146,8 +146,7 @@ jobs:
         run: |
           npm ci --prefix viz3 --no-audit --no-fund
           pip install playwright pillow
-          timeout --kill-after=30 900 python -m playwright install --with-deps ${{ matrix.welcher }} || echo "Systempakete nicht vollständig"
-          python -m playwright install ${{ matrix.welcher }}
+          bash tools/ci/webkit.sh ${{ matrix.welcher }}
       - name: Bauen
         run: bash viz3/planer/bauen.sh viz3/dist/planer
       - name: Browser-Tests

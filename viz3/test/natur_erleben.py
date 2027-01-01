@@ -390,7 +390,8 @@ with lib.browser() as b:
             if w > 0: time.sleep(w)
         G = {L[i]: [q(M, 0.1), q(M, 0.5), q(M, 0.9), max(m[1] for m in M)] for i, M in B.items() if 0 <= i < len(L)}
         print('      the walk (quiet 10 %, half, 90 %, peak)', json.dumps(G), round(time.time() - t0), 's, music', E('GGMUSIK.an'), flush=True)
-        ck('the walk: every picture has its sound, none silent, none leaps out', all(g[1] > -58 and g[3] < 0.95 for g in G.values()) and max(g[2] for g in G.values()) - min(g[2] for g in G.values()) < 26, json.dumps(G))
+        # (heard before the compressor of audio/audio.js, which takes 1.6 down to about 0.75; since V48 somebody speaks in it, his loudest syllables reach 1.0 to 1.35)
+        ck('the walk: every picture has its sound, none silent, none leaps out', all(g[1] > -58 and g[3] < 1.6 for g in G.values()) and max(g[2] for g in G.values()) - min(g[2] for g in G.values()) < 26, json.dumps(G))
         E("GGRUNDGANG.ende(false); WETTER.preset(null); WETTER.snap(); 0"); steps(4)
 
     # ---------------- the day, moment after moment ----------------

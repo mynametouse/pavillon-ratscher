@@ -14,8 +14,9 @@ echo "System: $RT, Gerät: $TYP"
 ID=$(xcrun simctl create Falko "$TYP" "$RT") || { xcrun simctl list devicetypes | grep iPhone; exit 1; }
 xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b | tail -1
 xcrun simctl openurl "$ID" "$URL"
-T0=$(date +%s); N=0
-while [ $(($(date +%s) - T0)) -lt "$SEK" ]; do
+# (the visitor of weg_planer.js says when he is through: <out>/fertig)
+T0=$(date +%s); N=0; echo "# $T0" >> "$OUT/speicher.txt"
+while [ $(($(date +%s) - T0)) -lt "$SEK" ] && [ ! -e "$OUT/fertig" ]; do
   sleep 6; N=$(($(date +%s) - T0))
   xcrun simctl io "$ID" screenshot --type=jpeg "$OUT/$(printf %04d $N).jpg" > /dev/null 2>&1
   for P in $(pgrep -f 'com.apple.WebKit.(WebContent|GPU)'); do
@@ -23,6 +24,13 @@ while [ $(($(date +%s) - T0)) -lt "$SEK" ]; do
     M=$(sudo footprint -p "$P" 2> /dev/null | grep -m1 -i 'phys_footprint:' | awk '{print $2, $3}')
     echo "$N $W $P ${M:-$(ps -o rss= -p "$P" | awk '{printf "%.0f MB (rss)", $1 / 1024}')}" >> "$OUT/speicher.txt"
   done
+  # the picture stands still (server.py): what is the process that draws doing just then? Two seconds of it, at most eight times
+  if [ -e "$OUT/steht" ] && [ "${PN:-0}" -lt 8 ] && [ $((N - ${PT:-0})) -ge 14 ]; then
+    PT=$N; PN=$((${PN:-0} + 1))
+    for Q in $(pgrep -f 'com.apple.WebKit.GPU' | tail -1); do
+      sudo sample "$Q" 2 5 -mayDie -file "/tmp/steht.txt" > /dev/null 2>&1; sudo head -c 400000 /tmp/steht.txt > "$OUT/steht-$(printf %04d $N).txt"; sudo rm -f /tmp/steht.txt
+    done
+  fi
   # what it is made of, now and then: the program's own memory, WebAssembly and typed arrays, pictures, shared surfaces
   # (a slow machine gives few rounds: then every one counts)
   read -r GR P <<< "$(pgrep -f 'com.apple.WebKit.WebContent' | while read -r Q; do echo "$(ps -o rss= -p "$Q") $Q"; done | sort -n | tail -1)"
@@ -31,6 +39,8 @@ while [ $(($(date +%s) - T0)) -lt "$SEK" ]; do
   fi
 done
 # the large blocks of the page's own memory at the end, by kind and size (the program's heap is one of many things in it)
+# (KURZ=ja: without them, they take longer than the walk)
+[ -n "${KURZ:-}" ] && P=
 if [ -n "${P:-}" ]; then { sudo heap -s -H "$P" 2>&1 | head -90; echo; sudo heap -s -H -showSizes "$P" 2>&1 | grep -v '^Process\|^$' | head -120; } > "$OUT/haufen_mac.txt"; fi
 # … and what stands in the largest ones that come more than once: the first bytes of three of each size say whether it is text, pictures or numbers
 if [ -n "${P:-}" ]; then
