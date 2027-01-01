@@ -181,7 +181,7 @@ with lib.browser() as b:
                 if p: break
             if ck('zu Fuß: ein Baum im Garten liegt unter dem Zeiger', bool(p)):
                 bild('60_fuss_vorher'); p = J(f"BE.wo('baum', 9, {v['x']}, {v['y']}, 1.7, 90)") or p; klick(p); steps(6); ck('zu Fuß: ein Klick wählt ihn', gewaehlt('baum', 9), E('JSON.stringify(BE.sel())')); lib.page_shot(pg, OUT, '61_fuss_gewaehlt')
-                P0 = J('[GAME.P.x, GAME.P.y, GAME.P.yaw]'); ck('zu Fuß: „Umsetzen“ steht da', knopf('Umsetzen', 'body'))
+                P0 = J('[GAME.P.x, GAME.P.y, GAME.P.yaw]'); ck('zu Fuß: eine Zeile sagt, wie man ihn mitnimmt', 'E nimmt ihn mit' in E('document.body.innerText')); ruhig(4); pg.keyboard.down('e'); steps(3); pg.keyboard.up('e'); ruhig(2)  # (since V66 with a key, on a phone „Umsetzen“)
                 E(f'GAME.view({P0[0]}, {P0[1]}, 1.65, {P0[2]} + 38, -10); 0'); ruhig(2); r = J("(r => [r.left + r.width / 2, r.top + r.height * 0.55])(BE.cv().getBoundingClientRect())")
                 pg.mouse.move(*r); ruhig(3); lib.page_shot(pg, OUT, '62_fuss_in_der_hand'); klick(r); steps(4); m = J('BE.baum(9)'); bild('63_fuss_abgesetzt')
                 ck('zu Fuß: abgesetzt steht er dort, wohin man zeigt', 1.5 < math.hypot(m['x'] - v['x'], m['y'] - v['y']) < 40, json.dumps([m['x'] - v['x'], m['y'] - v['y']]))

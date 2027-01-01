@@ -72,6 +72,8 @@ jobs:
           pip install playwright pillow opencv-python-headless
           timeout --kill-after=30 900 python -m playwright install --with-deps ${{ matrix.welcher }} || echo "Systempakete nicht vollständig"
           python -m playwright install ${{ matrix.welcher }}
+          # Mesas lavapipe zeichnet in Chromium statt SwiftShader, mehrfach so schnell (docs/planer/ausprobieren.md)
+          if [ "${{ matrix.welcher }}" = chromium ]; then source tools/ci/lavapipe.sh; fi
       - name: Bauen
         run: bash viz3/planer/bauen.sh viz3/dist/planer
       - name: Browser-Tests

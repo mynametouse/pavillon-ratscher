@@ -27,6 +27,10 @@ Gebaut hat die Mappe der allgemeine Planer (28.12.2026, `gg/gg_papier*.js`), sei
 
 Prüfungen: `test/unit/papier_bau.test.mjs`, `test/unit/planer_papier.test.mjs`, im Browser `natur_papier` (Falkos Garten) und `planer_papier` (andere Grundstücke).
 
+## Abstecken
+
+Seit V68 auch in Falkos Garten: nach „So entsteht der Garten“ die Blätter „Abstecken“ mit allen Pflöcken und den Hausecken, von denen man misst, danach die Längen in Metern. Ein Code öffnet dieselbe Liste am Handy (`planer/abstecken.html`), ein Pflock nach dem anderen zum Abhaken; ohne Mappe über „Plan & Listen“. Wie gerechnet wird und wie genau es ist, steht in `docs/planer/absteckplan.md`. Im Entwurf „Naturgarten“ misst man von fünf Ecken der bestehenden Häuser.
+
 ## Ein Link, der mit dem Brettfilm beginnt
 
 > Falko, 30.12.2026, 0:47: „Gib mir den Link zum neuen Werkstattfilm“
@@ -35,3 +39,5 @@ Prüfungen: `test/unit/papier_bau.test.mjs`, `test/unit/planer_papier.test.mjs`,
 `?bretter=mittel` oder `klein` wählt die Größe, `&platte=heute` sägt vor dem Leimen zu, `&stufe=<id>` nimmt die Maschinen einer Stufe. Eigene Einstellungen in „Alle Zahlen“ bleiben, wie sie sind.
 
 **V59 online seit 30.12.2026, 04:42** (268dcd34a): Prüfpaket 52670752747, Prüfen 52670752581, Feature 52649734305 + 52661507993 + 52670715977.
+
+**V68 online seit 01.01.2027, 04:49** (ec1d657b2): Prüfpaket 53082611486, Prüfen 53082611413, Feature 53074303793 + 53082584572.
