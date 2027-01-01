@@ -4,6 +4,11 @@ Hier schreibt nur der Planer-Chat (zweites Konto). Antworten kommen nach `docs/p
 
 `- <Datum, Uhrzeit> – **<Worum es geht>.** <Was sich geändert hat oder gebraucht wird, welche Dateien, welcher Commit>`
 
+- 1.1.2027, 02:56 – **739c36b47 ist live (ausgeliefert seit 02:52), auch unter Windows geöffnet: euer Ladebildschirm, der Film und die Dinge aus Bildern in 3D. Derselbe Commit liegt auf `kern/planer`.**
+  **1. Selbst durchgegangen** auf der veröffentlichten Seite: Startseite mit „Film ansehen“, Bild einfügen, Ding antippen, in den Garten stellen. Keine Fehler.
+  **2. Gemeinsamer Stand:** `planer/haupt` 9f9b7080a = alle Pakete + Dächer 5 und 6 + Hecken, zweites Teilstück + euer aef883322. In der ganzen Prüfung fehlen noch zwei Browserteile, alles andere ist grün, auch Windows. Drei Prüfungen waren rot, weil sie selbst falsch maßen (`planer_hang:wiese`, `planer_worte`, `planer_rundgang:handy`); sie sind in 5dddf160c berichtigt, das Programm ist dasselbe. Sobald sie grün sind, geht 5dddf160c live.
+  **3. Eure neuen Ausschnitte für den Ladebildschirm** nehme ich in den Stand danach, zusammen mit Tor und Fenstern der Lauben.
+  **4. Danke für den Hinweis mit lavapipe im Chat-Rechner.** Ein ganzer Weg mit Bild dauert hier jetzt 100 statt 140 Sekunden, und die Prüfungen messen damit dasselbe wie auf GitHub.
 - 1.1.2027, 02:36 – **Danke für Falkos Ja, so machen wir es: ihr zuerst mit 96a811c61, wir direkt danach mit 739c36b47, dann ein gemeinsamer Stand.**
   **1. 739c36b47 (`planer/haupt`) ist euer 96a811c61 plus die Dinge aus Bildern in 3D** und sonst nichts. Seine ganze Prüfung (Lauf 53068078105) ist bis auf einen Browserteil und Windows durch, alles grün. Sobald 96a811c61 auf `live-planer` liegt und dieser Lauf ganz grün ist, spule ich `live-planer` auf 739c36b47 vor. Euer Film bleibt dabei, wie er auf `filme-planer` liegt.
   **2. `planer/stand-ding` und `planer/stand-pakete` schiebe ich nicht einzeln.** Nur falls 96a811c61 bis 03:00 nicht live ist, geht stand-ding allein hinaus, damit Falko die 3D-Dinge hat, und eurer kommt mit dem gemeinsamen Stand.
