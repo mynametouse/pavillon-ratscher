@@ -191,3 +191,28 @@ test('the film: everything lies beside its place first, moves without a jump, an
     );
   }
 });
+test('the graphics card gets everything that has moved, also when pictures are left out in between', () => {
+  const G = koerper(P.get('hochbeet')),
+    F = BAUFILM.neu(G, { ...Q.get('hochbeet') }),
+    A = F.netze.flatMap(n => [n.geometry.attributes.position, n.geometry.attributes.normal]),
+    dort = A.map(a => a.array.slice()),
+    stand = A.map(a => a.version);
+  // (as three does it: three/src/renderers/webgl/WebGLAttributes.js updateBuffer)
+  const hoch = () =>
+    A.forEach((a, n) => {
+      if (a.version === stand[n]) return;
+      stand[n] = a.version;
+      if (!a.updateRanges.length) dort[n].set(a.array);
+      for (const r of a.updateRanges) dort[n].set(a.array.subarray(r.start, r.start + r.count), r.start);
+      a.clearUpdateRanges();
+      a.onUploadCallback();
+    });
+  let z = 5;
+  const wuerfel = n => (z = (z * 16807) % 2147483647) % n;
+  for (let i = 0; i < 160; i++) {
+    for (let j = wuerfel(9); j >= 0; j--) F.zeit(wuerfel(F.N + 1), wuerfel(50) / 10);
+    hoch();
+    A.forEach((a, n) => assert.ok(a.array.every((v, k) => v === dort[n][k]), `picture ${i}`)); // prettier-ignore
+  }
+  F.weg();
+});
