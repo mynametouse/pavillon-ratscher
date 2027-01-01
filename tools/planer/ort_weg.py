@@ -1,5 +1,6 @@
 # Walks like somebody with an address: search, border, what was found, 3D, a template; pictures and the packet go to out/ort_weg/.
 # bash tools/browser_lock.sh python3 tools/planer/ort_weg.py <port> <prefix> <lat,lon or address> [template name]      (real services: public places only, a few at a time)
+# (the packet is somebody's ground: it stays in out/, never into the repo; tempo_vorlage.py and tempo_profil.py take it from there)
 import sys, time, json
 import os; W = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0, W + '/viz3/test'); import lib
 os.makedirs(W + '/out/ort_weg', exist_ok=True)
