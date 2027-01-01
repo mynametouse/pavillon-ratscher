@@ -52,8 +52,7 @@ export const IDAUGE = (() => {
       if (!P.offen.size) P.uhr = setTimeout(ruhe, RUHE, P);
     };
     const u = p => new URL(p, new URL(BASE, document.baseURI)).href;
-    // (seiten, V69b: on a phone or a tablet so much memory at most, in pages of 64 kB, build.py: the eye and the scissors take 100 MB, the depths 300)
-    P.w.postMessage({ op: 'start', ort: u('piper/'), blick: IDORT.zu('blick/'), lager: IDORT.LAGER, seiten: GERAET.leicht ? (P === S ? 3072 : 6144) : 0 }); // prettier-ignore
+    P.w.postMessage({ op: 'start', ort: u('piper/'), blick: IDORT.zu('blick/'), lager: IDORT.LAGER, still: GERAET.leicht }); // prettier-ignore
     return P.w;
   }
   function aus(P, e) {

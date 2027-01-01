@@ -2,9 +2,11 @@
 // handy/planer…): the first page, the example on the slope, five gardens from the shelf one after the other, walking in, the evening, an idea out of a picture and a thing of it in 3D; then a
 // plot of one's own, from the search box (a museum with a garden, a public place) into its garden. The server knows how far he is (/__gang), so he goes on from page to page – and it shows
 // when Safari has thrown a page away by itself and opened it again. In two parts, for two machines: 'beispiel' up to the first page again, 'eigen' from there on.
+// A third part walks through the test website (docs/planer/erprobung.md) as one of its fifty people does: 'tester', from the invitation to the answers and back to his garden.
 (() => {
   const ORT = 'Münter-Haus, Murnau am Staffelsee',
     BILD = 'beispiele/bilder/ecke-haengematte-tag.webp',
+    HIN = '#ggbib [data-bib=hinein], #ggbib [data-fertig=hin]', // (a strip of its own on a phone, one of the buttons under the garden's name on a laptop)
     $ = s => document.querySelector(s),
     alle = s => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length),
     knopf = t => alle('button, a').find(e => e.innerText.trim().startsWith(t)),
@@ -63,6 +65,28 @@
     da = () => window.PAV_LOADED && window.GG && GG.on,
     karte = n => () => (GG.bibliothek.zeige('ideen'), setTimeout(() => tipp('#ggbib .gg-card', n), 1500)),
     abend = () => ((CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 20.6 * 60), window.DN && DN.update(true));
+  async function speicher() {
+    const aus = [];
+    for (const [art, von, bis] of [
+      ['n', 256, 65536],
+      ['n', 1600, 65536],
+      ['n', 4800, 65536],
+      ['s', 256, 512],
+      ['s', 256, 1024],
+      ['s', 256, 2048],
+      ['s', 256, 3072],
+      ['s', 256, 6144],
+      ['s', 256, 8192],
+      ['s', 256, 65536],
+    ]) {
+      // prettier-ignore
+      const q = `try { new WebAssembly.Memory({ initial: ${von}, maximum: ${bis}${art === 's' ? ', shared: true' : ''} }); postMessage('ok'); } catch (e) { postMessage(e.message); }`,
+        W = new Worker(URL.createObjectURL(new Blob([q], { type: 'text/javascript' })));
+      aus.push(`${art} ${von}/${bis} ${await new Promise(f => ((W.onmessage = e => f(e.data)), (W.onerror = e => f('worker ' + e.message)), setTimeout(f, 4000, 'no answer')))}`); // prettier-ignore
+      W.terminate();
+    }
+    F.push('(no error) memory: ' + aus.join(' · '));
+  }
   // name, page, what there has to be, how long it is waited for at most (s), what he does, how long he looks (s); 'fort': it leads to another page
   const ALLES = [
     ['first page', 'index', () => alle('.gp-beispiel .gp-auf').length, 30, () => 0, 5],
@@ -88,18 +112,11 @@
     ['garden 4 stands', 'garten', liegt, 200, () => 0, 5],
     ['garden 5', 'garten', regal, 60, karte(4), 5],
     ['garden 5 stands', 'garten', liegt, 200, () => 0, 5],
-    [
-      'walks in',
-      'garten',
-      () => alle('#ggbib [data-bib=hinein]').length,
-      20,
-      () => tipp('#ggbib [data-bib=hinein]'),
-      14,
-    ],
+    ['walks in', 'garten', () => alle(HIN).length, 20, () => tipp(HIN), 14],
     ['on foot', 'garten', () => 1, 1, () => { const e = document.elementFromPoint(190, 300) || document.body; zeiger(e, 'pointerdown', 190, 300); zeiger(e, 'pointerup', 190, 300); }, 6], // prettier-ignore
     ['enjoys it', 'garten', () => 1, 1, () => $('#ggtop [data-bereich=geniessen]')?.click(), 9],
     ['in the evening', 'garten', () => 1, 1, abend, 14],
-    ['plans on', 'garten', () => 1, 1, () => $('#ggtop [data-bereich=garten], #gggzurueck')?.click(), 6],
+    ['plans on', 'garten', () => 1, 1, () => (alle('#gggzurueck')[0] || $('#ggtop [data-bereich=garten]'))?.click(), 6],
     ['the plan', 'garten', () => 1, 1, () => GG.ansicht('plan'), 6],
     ['from above', 'garten', () => 1, 1, () => GG.ansicht('vogel'), 6],
     ['plan and lists', 'garten', () => 1, 1, () => tipp('#ggtop [data-gg=listen]'), 5],
@@ -108,6 +125,8 @@
     ['a thing of it', 'garten', () => IDEEN.U.I, 20, () => void IDEEN.ding.tippe(IDEEN.U.I, 0.5, 0.6), 8],
     // (what the small model could not do is an error of the walk, too: the window says it kindly and goes on without it)
     ['… in 3D', 'garten', () => !IDEEN.ding.S.laeuft, 240, () => [IDEEN.auge.S, IDEEN.auge.S.raum].forEach((P, k) => P.fehler && F.push(`picture model ${k}: ${P.fehler}`)), 12], // prettier-ignore
+    // (which memory a program of its own still gets in a full garden: s shared, n not; pages of 64 kB at the start / at most. Every try in a worker of its own)
+    ['what memory there is', 'garten', () => 1, 1, speicher, 10],
     ['leaves the ideas', 'garten', () => 1, 1, () => IDEEN.zeige(false), 4],
     [
       'back to the first page',
@@ -158,21 +177,73 @@
     ],
     ['a garden for it', 'garten', () => (GG.bibliothek.zeige('ideen'), regal()), 240, karte(0), 5],
     ['it stands', 'garten', liegt, 200, () => 0, 8],
-    [
-      'walks in',
-      'garten',
-      () => alle('#ggbib [data-bib=hinein]').length,
-      20,
-      () => tipp('#ggbib [data-bib=hinein]'),
-      14,
-    ],
+    ['walks in', 'garten', () => alle(HIN).length, 20, () => tipp(HIN), 14],
     ['in the evening', 'garten', () => 1, 1, abend, 14],
+  ];
+  // one of the fifty: what is the same as above is taken from there by its name
+  const von = n => ALLES.find(w => w[0] === n),
+    mm = s => () => tipp('.mm-karte ' + s),
+    schreib = t => {
+      const e = $('.mm-karte textarea');
+      if (!e) return void U.push('not there: a field to write in');
+      e.value = t;
+      e.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    note = (n, t) => () => {
+      const e = $(`.mm-karte .mm-skala input[value="${n}"]`);
+      e ? e.click() : U.push('not there: ' + n + ' of 5');
+      if (t) schreib(t);
+      setTimeout(() => tipp('.mm-karte [data-mm=weiter]'), 900);
+    },
+    karteAuf = () => $('.mm-karte')?.hidden && tipp('.mm-knopf');
+  const TESTER = [
+    ['the invitation', 'einladung', () => $('#los'), 30, () => 0, 5],
+    ['says yes', 'einladung', () => 1, 1, () => ($('input[value=haus]').click(), $('#ja').click()), 3],
+    ['begins', 'einladung', () => !$('#los').disabled, 10, () => tipp('#los'), 0, 'fort'],
+    ['the first page', 'index', () => $('.mm-band') && alle('.gp-beispiel .gp-auf').length, 40, () => 0, 6],
+    von('opens the example'),
+    von('the garden'),
+    von('plans by himself'),
+    ['the button calls', 'garten', () => $('.mm-knopf.mm-neu'), 120, karteAuf, 4],
+    ['how do you like it', 'garten', () => $('.mm-karte .mm-skala'), 20, note(4), 4],
+    ['what is missing', 'garten', () => $('.mm-karte .mm-skala'), 20, note(2, 'Mein Haus fehlt.'), 4],
+    ['puts the card away', 'garten', () => 1, 1, mm('[data-mm=zu]'), 2],
+    von('the shelf'),
+    von('garden 1'),
+    von('garden 1 stands'),
+    von('walks in'),
+    ['plans on', 'garten', () => 1, 1, () => (alle('#gggzurueck')[0] || $('#ggtop [data-bereich=garten]'))?.click(), 6],
+    ['a picture', 'garten', () => 1, 1, async () => IDEEN.nimm({ dateien: [new File([await (await fetch(BILD)).blob()], 'bild.webp', { type: 'image/webp' })] }), 8], // prettier-ignore
+    von('what is in it'),
+    von('a thing of it'),
+    von('… in 3D'),
+    von('what memory there is'),
+    von('leaves the ideas'),
+    // (either a task is open, then it can be given up, or the card already asks how it went)
+    ['something is stuck', 'garten', () => 1, 1, () => (karteAuf(), setTimeout(() => ($('.mm-karte [data-mm=klemmt]') ? mm('[data-mm=klemmt]') : note(5, 'Die Hecke habe ich lange gesucht.'))(), 1500)), 5], // prettier-ignore
+    ['says what', 'garten', () => 1, 1, () => $('.mm-karte [data-mm=aufgeben]') && (schreib('Ich finde die Hecke nicht.'), setTimeout(mm('[data-mm=aufgeben]'), 1200)), 5], // prettier-ignore
+    ['all of it has gone out', 'garten', () => MITMACHEN.P.offen() === 0, 40, () => 0, 2],
+    von('back to the first page'),
+    von('his garden on the shelf'),
+    ['opens it again', 'index', () => 1, 1, () => tipp('.gp-blatt .gp-auf'), 0, 'fort'],
+    ['it is still there', 'garten', () => da() && GBAU.state.items.length > 8, 300, () => 0, 10],
   ];
   const EIGEN = ALLES.findIndex(w => w[0] === 'looks for his own'),
     TEIL = window.GANG_TEIL || '',
-    W = TEIL === 'beispiel' ? ALLES.slice(0, EIGEN) : TEIL === 'eigen' ? ALLES.slice(EIGEN) : ALLES;
+    W =
+      TEIL === 'tester'
+        ? TESTER
+        : TEIL === 'beispiel'
+          ? ALLES.slice(0, EIGEN)
+          : TEIL === 'eigen'
+            ? ALLES.slice(EIGEN)
+            : ALLES;
   W.push(['the end', W[W.length - 1][1], () => 1, 1, () => 0, 1e9]);
-  const seite = (location.pathname.split('/').pop() || 'index.html').replace('.html', ''),
+  // (the invitation of the test website is the page of its root)
+  const seite =
+      location.pathname === '/'
+        ? 'einladung'
+        : (location.pathname.split('/').pop() || 'index.html').replace('.html', ''),
     post = (w, d) => fetch(w, { method: 'POST', body: JSON.stringify(d), keepalive: true }).catch(() => {});
   let G = { i: 0, fort: 1 };
   try {

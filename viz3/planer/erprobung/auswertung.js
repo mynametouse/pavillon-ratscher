@@ -32,14 +32,14 @@ async function hole() {
   const alles = { leute: [], post: [], themen: [], zu: [], einstellung: {} };
   for (let ab = 0; ; ) {
     const r = await frage('auswertung?ab=' + ab);
-    if (r.leute) Object.assign(alles, { leute: r.leute, themen: r.themen, zu: r.zu, einstellung: r.einstellung });
+    if (r.leute) Object.assign(alles, { leute: r.leute, themen: r.themen, zu: r.zu, einstellung: r.einstellung, nachbau: r.nachbau });
     alles.post.push(...r.post);
     if (!r.weiter) break;
     ab = r.weiter;
   }
   roh = alles;
 }
-const V = VERWALTUNG({ E, frage, probe: id => probe(werte(roh), id), neu: () => zeige(), zweimal: (text, sicher, tu) => zweimal(text, sicher, tu, true) });
+const V = VERWALTUNG({ E, frage, probe: id => probe(werte(roh), id), neu: () => zeige(), zweimal: (text, sicher, tu) => zweimal(text, sicher, tu, true), dazu: id => id === 'claude' && nachbau() });
 // three things in one page: the answers, the functions, the accounts (#funktionen, #konten); the last two only where there is a database for them
 const REITER = [['', 'Rückmeldungen'], ['funktionen', 'Funktionen'], ['konten', 'Konten']];
 const reiter = () => (V.da && REITER.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : '');
@@ -158,6 +158,26 @@ function einrichten() {
     E('h3', {}, 'Impressum'), E('p', { class: 'leise' }, 'Name, Straße, Ort und E-Mail, jede Angabe in eine Zeile. Das steht öffentlich auf der Testseite und ist Pflicht, bevor jemand mitmacht.'), feld, sagt,
     E('div', { class: 'leiste' }, knopf('Sichern', () => ({ impressum: feld.value })), frei !== 'ja' && knopf(frei === 'aus' ? 'Wieder öffnen' : 'Sichern und Test öffnen', () => ({ impressum: feld.value, frei: 'ja' }), true), frei !== 'nein' && knopf(frei === 'ja' ? 'Vorerst schließen' : 'Nur geschlossen halten', () => ({ frei: 'nein' })), frei === 'ja' && zweimal('Test beenden', 'Wirklich beenden?', () => sag('einstellung', { frei: 'aus' }))),
     E('h3', {}, 'Links zum Verschicken'), E('div', { class: 'tafel' }, E('table', {}, Object.entries(EINLADUNGEN).map(([k, t]) => E('tr', {}, E('td', {}, t), E('td', {}, new URL(k, location.href).href.replace(/^https?:\/\//, '')))))));
+}
+// ---------------- „Genau nachbauen“, below its switch: how often, whether it goes on, and the link with which Falko's own garden may ask too (dienst/nachbau.js) ----------------
+function nachbau() {
+  const N = roh.nachbau;
+  if (!N) return null;
+  const an = (roh.einstellung || {}).nachbau !== 'aus', wo = E('div', {}), sagt = E('p', { role: 'alert', class: 'schwach' });
+  const tu = fn => async e => {
+    const b = e.currentTarget;
+    b.disabled = true;
+    sagt.textContent = '';
+    try { await fn(); } catch (f) { sagt.textContent = f.message; }
+    b.disabled = false;
+  };
+  const gib = neu => async () => {
+    const { id } = await sag('tuer', { neu }), link = `https://mynametouse.github.io/pavillon-ratscher/#nachbau=${id}`;
+    fuell(wo, E('p', {}, 'Öffne diesen Link einmal auf jedem Gerät, auf dem du planst. Danach geht es dort in deinem Garten und im Gartenplaner auf GitHub. Gib ihn nicht weiter: Wer ihn hat, baut auf deine Kosten.'),
+      E('div', { class: 'tu' }, E('a', { class: 'taste', href: link, target: '_blank', rel: 'noopener noreferrer' }, 'Hier freischalten'), E('button', { class: 'taste leicht', onclick: async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(link); b.textContent = 'Kopiert'; } catch (f) { b.textContent = link; } } }, 'Link kopieren'), zweimal('Neuer Link', 'Der alte gilt dann nicht mehr', gib(true), true)));
+  };
+  return [E('p', { class: 'leise' }, !N.da ? 'Der Schlüssel von Anthropic liegt noch nicht auf der Testseite. Bis dahin ist es zu.' : `${an ? '' : 'Angehalten. '}Heute ${N.heute} von höchstens ${N.alleJeTag}, diesen Monat ${N.monat} von ${N.alleJeMonat}. Das sind geschätzt ${zahl(N.monat / 10, 2)} US-Dollar.`),
+    N.da && E('div', { class: 'leiste' }, E('button', { class: 'taste leicht', onclick: tu(async () => { await sag('einstellung', { nachbau: an ? 'aus' : 'an' }); await oeffne(); }) }, an ? 'Nachbauen anhalten' : 'Nachbauen wieder erlauben'), E('button', { class: 'taste leicht', onclick: tu(gib(false)) }, 'Auch in meinem eigenen Garten')), sagt, wo];
 }
 // ---------------- what becomes of it: the subjects Claude has put together, and Falko's click ----------------
 const STAND = { frage: 'Deine Entscheidung', neu: 'Neu', verbessern: 'Kommt dran', laeuft: 'Wird gebaut', fertig: 'Umgesetzt', nein: 'Nicht' },

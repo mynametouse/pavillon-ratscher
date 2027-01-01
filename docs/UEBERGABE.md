@@ -58,7 +58,7 @@ Alles aus Falkos Nachrichten vom 27.12. (9:35, 11:00) und 28.12. (15:52, 18:04) 
 - **Fahrten mit dem Rollwagen:** Die Kamera weicht nur Maschinen aus (`GGFHALLE.klar`), nicht den Pfosten des Unterstands; auf kurzen Wegen steht manchmal einer davor.
 - **„Rückgängig“, während eine Vorlage noch gezeichnet wird**, hält sie seit V61 an (`natur_entwurf:zurueck`). Die drei Funde in `node viz3/test/nachbau/haerte.mjs heil 1/1` danach noch nicht wieder gemessen.
 - **`v25_haerte:nachbau=heil+wechsel` und `=zufall`:** Die vielen Funde „gespeichert ist etwas anderes“ waren ein Fehler der Prüfung, nicht des Planers (geklärt 30.12.): Solange man einen Vorschlag ansieht (`gg/gg_vor.js`), steht ein anderer Satz Dinge im Entwurf, gespeichert bleibt der wartende (`GBAU.geprobt`). `haerte_seite.js` vergleicht seit V62 mit ihm. Dieselbe Ursache hat „zurück und wieder vor ergibt einen anderen Plan“ in `haerte_teile.js`; dort steht die Ausnahme seit V64. Übrig waren zuletzt nur Kleinigkeiten: „Was ist neu?“ schließt beim ersten Start nicht mit Esc.
-- **`SITE.tempo` für Falkos Garten** ist gebaut und war für V57 eingeschaltet, steht aber wieder aus, weil die volle Prüfung fehlt: GitHub bricht jeden Auftrag nach 60 Minuten ab, im Lauf mit allen Themen (52380769913) traf das die meisten. Vorher die Themen auf zwei Listen teilen. Gewinn, gemessen mit gedrosselter Leitung: 49 statt 53 Sekunden. Rot waren darin `natur_fluss:entsteht` (im Arbeitsordner mit dem Schalter grün) und der Klang des Rundgangs in `natur_erleben` (der war es schon in V56).
+- **`SITE.tempo` für Falkos Garten** bleibt aus: am 1.1.2027 gemessen, kein Gewinn (±2 %, am Handy 1 bis 4 % langsamer; `docs/features/natur-laden.md`).
 
 Was danach am nächsten liegt (Falkos Reihenfolge zählt, nicht diese):
 

@@ -1179,7 +1179,7 @@ export const GBWTEXT = (() => {
   T.saunaDaemmen = c =>
     S(
       'Dämmen, Dampfsperre kleben',
-      `Zwischen die Pfosten 5 cm Mineralwolle, darüber an Wänden und Decke Alufolie, die blanke Seite nach innen: ${de(c.m2, 0)} m². Die Bahnen 10 cm überlappen und jede Naht mit Aluband kleben. Dünne Latten darauf halten Luft hinter der Verkleidung. Das alles ist nicht gezeichnet.`,
+      `Zwischen die Pfosten 5 cm Mineralwolle, darüber an Wänden und Decke Alufolie, die blanke Seite nach innen: ${de(c.m2, 0)} m². Die Bahnen 10 cm überlappen und jede Naht mit Aluband kleben. Dünne Latten darauf halten Luft hinter der Verkleidung. ${c.strom ? 'Das Kabel zum Ofen kommt vorher in die Wand, auf die kalte Seite der Dämmung. ' : ''}Das alles ist nicht gezeichnet.`,
       'Innen eine Lampe einschalten: Von außen schimmert nirgends Licht durch eine Naht.',
       'Ein Loch übersehen. Der Dampf zieht hindurch, wird in der Wolle zu Wasser, und das Gerüst fault.',
       'Mineralwolle juckt und staubt: Handschuhe, Brille, Staubmaske.',
@@ -1205,9 +1205,11 @@ export const GBWTEXT = (() => {
   T.saunaDecke = c =>
     S(
       'Decke verkleiden',
-      `${Zahl(c.n)} Bretter von ${m(c.l)} quer über den Raum. Einer stützt mit einer Latte von unten, der andere klammert. Wo später das Rohr durchgeht, bleibt ein Feld von 50 × 50 cm frei.`,
+      `${Zahl(c.n)} Bretter von ${m(c.l)} quer über den Raum. Einer stützt mit einer Latte von unten, der andere klammert. ${c.strom ? 'Ringsum bleibt eine Fuge von 1 cm zur Wand, am Ende verdeckt sie eine Leiste.' : 'Wo später das Rohr durchgeht, bleibt ein Feld von 50 × 50 cm frei.'}`,
       'Eine lange Latte darunter gehalten zeigt: Die Decke hängt nirgends durch.',
-      'Das Loch für das Rohr knapp ausschneiden. Wie viel Abstand das Holz braucht, steht auf dem Typenschild des Ofens.',
+      c.strom
+        ? 'Die Bretter stramm an die Wand schieben. Beim Aufguss wird das Holz breiter und drückt sich hoch.'
+        : 'Das Loch für das Rohr knapp ausschneiden. Wie viel Abstand das Holz braucht, steht auf dem Typenschild des Ofens.',
       'Arbeiten über Kopf: Schutzbrille auf und öfter abwechseln.',
       ['Tacker', SAEGE, LEITER, 'Stützlatte'],
       [`${de(c.m2 * 1.1, 1)} m² Profilholz Espe`]
@@ -1238,12 +1240,38 @@ export const GBWTEXT = (() => {
       [WW, 'Sackkarre', AS, BAND],
       ['Bodenplatte aus Stein', '2 Hitzeschutzplatten', 'Holzofen für Saunen']
     );
-  T.saunaSteine = () =>
+  // planer: a heater that runs on current (gbau/gb_sauna.js). c: { kg, kw }
+  T.saunaStrom = c =>
+    S(
+      'Elektro-Ofen aufstellen',
+      `Zuerst die Steinplatte, auf sie tropft beim Aufguss das Wasser. Darauf steht der Ofen mit ${de(c.kw, 1)} Kilowatt, leer wiegt er rund ${kg(c.kg)}. Bis zur Wand und zum Gitter bleibt so viel Luft, wie in seiner Anleitung steht.`,
+      'Die Wasserwaage auf dem Ofen steht in beide Richtungen in der Mitte, und nirgends berührt ihn Holz.',
+      'Den Ofen nach Gefühl größer kaufen. Ein Kilowatt je Kubikmeter Raum genügt, bei viel Glas etwas mehr.',
+      '',
+      [WW, AS, BAND],
+      ['Bodenplatte aus Stein', `Elektro-Ofen für Saunen, ${de(c.kw, 1)} kW`]
+    );
+  T.saunaAnschluss = () =>
+    S(
+      'Steuerung und Anschluss',
+      'Das Steuergerät hängt draußen neben der Tür, denn in die heiße Kabine gehören keine Schalter. So ein Ofen läuft mit Drehstrom: Er bekommt ein eigenes Kabel mit fünf Adern aus der Verteilung im Haus. Den Graben dafür, 60 cm tief mit einem Bett aus Sand, kann man selbst ausheben.',
+      'Nach der eingestellten Zeit geht der Ofen von selbst aus.',
+      'Erst die Sauna bauen und dann fragen, ob der Hausanschluss reicht.',
+      'Anschließen, absichern und messen darf nur eine Elektrofachkraft.',
+      ['Spaten', AS, 'Schraubendreher'],
+      ['Steuergerät für den Saunaofen', 'Kabel mit fünf Adern', 'Sand und Warnband']
+    );
+  // c: { strom }
+  T.saunaSteine = c =>
     S(
       'Saunasteine einschichten',
-      'Die Steine waschen und locker in den Korb schichten, große nach unten, kleine obenauf. Zwischen ihnen muss heiße Luft aufsteigen können.',
-      'Von oben sind überall Lücken zu sehen.',
-      'Feldsteine vom Acker nehmen. Sie können in der Hitze platzen.',
+      c.strom
+        ? 'Die Steine waschen und locker um die Heizstäbe schichten, große nach unten, kleine obenauf. Zwischen ihnen muss heiße Luft aufsteigen können.'
+        : 'Die Steine waschen und locker in den Korb schichten, große nach unten, kleine obenauf. Zwischen ihnen muss heiße Luft aufsteigen können.',
+      c.strom ? 'Von oben sind überall Lücken zu sehen, aber kein Heizstab.' : 'Von oben sind überall Lücken zu sehen.',
+      c.strom
+        ? 'Die Steine fest zwischen die Stäbe drücken. Dann verbiegen sie sich und brennen durch.'
+        : 'Feldsteine vom Acker nehmen. Sie können in der Hitze platzen.',
       '',
       ['Eimer', 'Bürste'],
       ['rund 25 kg Saunasteine']
@@ -1259,16 +1287,27 @@ export const GBWTEXT = (() => {
       ['Stichsäge', 'Blechschere', AS, LEITER],
       [`${m(c.l)} Ofenrohr`, 'Dachdurchführung', 'Regenhaube']
     );
-  T.saunaFertig = () =>
-    S(
-      'Ofengitter, Lüftung, Probeheizen',
-      'Ein Gitter aus Leisten hält die Beine vom heißen Ofen fern. Frische Luft kommt unten neben dem Ofen herein, verbrauchte zieht gegenüber unter der oberen Bank ab. Zum ersten Mal zwei Stunden leer und bei offener Tür heizen, bis der Lack ausgebrannt ist.',
-      'Ein Streichholz vor das untere Gitter halten: Die Flamme neigt sich nach innen.',
-      'Die Lüftung zustopfen, um Wärme zu sparen. Dem Feuer und den Menschen fehlt dann der Sauerstoff.',
-      'Die Tür geht nach außen auf und hat kein Schloss. Ein Kohlenmonoxid-Melder gehört dazu.',
-      [AS, 'Handsäge', 'Lochsäge'],
-      ['Leisten Espe', '2 Lüftungsgitter', 'Kohlenmonoxid-Melder']
-    );
+  // c: { strom }
+  T.saunaFertig = c =>
+    c.strom
+      ? S(
+          'Ofengitter, Lüftung, Probeheizen',
+          'Ein Gitter aus Leisten hält die Beine vom heißen Ofen fern. Frische Luft kommt unten neben dem Ofen herein, verbrauchte zieht gegenüber unter der oberen Bank ab. Zum ersten Mal eine Stunde leer und bei offener Tür heizen, bis nichts mehr riecht.',
+          'Einen Streifen Papier vor das untere Gitter halten: Er weht nach innen.',
+          'Die Lüftung zustopfen, um Strom zu sparen. Dann wird die Luft stickig, und das Holz trocknet nicht mehr.',
+          'Nie ein Handtuch auf oder über den Ofen hängen. Die Tür geht nach außen auf und hat kein Schloss.',
+          [AS, 'Handsäge', 'Lochsäge'],
+          ['Leisten Espe', '2 Lüftungsgitter']
+        )
+      : S(
+          'Ofengitter, Lüftung, Probeheizen',
+          'Ein Gitter aus Leisten hält die Beine vom heißen Ofen fern. Frische Luft kommt unten neben dem Ofen herein, verbrauchte zieht gegenüber unter der oberen Bank ab. Zum ersten Mal zwei Stunden leer und bei offener Tür heizen, bis der Lack ausgebrannt ist.',
+          'Ein Streichholz vor das untere Gitter halten: Die Flamme neigt sich nach innen.',
+          'Die Lüftung zustopfen, um Wärme zu sparen. Dem Feuer und den Menschen fehlt dann der Sauerstoff.',
+          'Die Tür geht nach außen auf und hat kein Schloss. Ein Kohlenmonoxid-Melder gehört dazu.',
+          [AS, 'Handsäge', 'Lochsäge'],
+          ['Leisten Espe', '2 Lüftungsgitter', 'Kohlenmonoxid-Melder']
+        );
   // ---------------------------------------------------------------- done ----------------------------------------------------------------
   // c: { farbe (true: painted), name, haus, rinne }
   T.fertig = c =>

@@ -11,10 +11,11 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
   V = path.join(ROOT, 'viz3'),
   brauch = createRequire(path.join(ROOT, 'tools/check/package.json')),
   lies = f => fs.readFileSync(f, 'utf8'),
+  // (blick/: the small networks and a runtime that is not ours)
   dateien = (d, art) =>
     fs.readdirSync(d, { withFileTypes: true }).flatMap(e => {
       const f = path.join(d, e.name);
-      return e.isDirectory() ? (e.name === 'node_modules' ? [] : dateien(f, art)) : art.test(e.name) ? [f] : [];
+      return e.isDirectory() ? (/^(node_modules|blick)$/.test(e.name) ? [] : dateien(f, art)) : art.test(e.name) ? [f] : [];
     });
 // → the names a text uses and does not know: [{ name, zeile }]
 export function pruefer() {

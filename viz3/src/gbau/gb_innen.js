@@ -329,6 +329,7 @@ export const GBINNEN = (() => {
       const [sx, sy] = X.stove;
       // the stove's body (the guard and the stones on it), its door to the room side (−y)
       R.ofen = { x: sx, y: sy, r: [sx - 0.24, sx + 0.24, sy - 0.28, sy + 0.28, 0, 0.9], auf: [0, -1] };
+      if (X.kw) R.ofen.strom = X.kw; // planer: no fire door, no flue
       // the stove with its guard rail (gbau/gb_bau.js ausbau: 31 cm beside it on the room's side, 35 cm before it)
       const sd = sx > 0 ? 1 : -1;
       R.fest.push([
@@ -373,6 +374,7 @@ export const GBINNEN = (() => {
       // the sauna's stove: wood in through the fire door (it faces the room, −y), the stones on top for the Aufguss
       const [sx, sy] = X.stove;
       add('ofen', sx, sy - 0.62, 0.35, 'Saunaofen', {
+        ...(X.kw ? { strom: X.kw } : null), // planer: one that runs on current is switched on (gbau/gb_sauna.js)
         flue: X.flue ? [cm(X.flue[0]), cm(X.flue[1]), cm(X.flue[2] - B.zf)] : null,
         ofen: [sx, sy],
       });
@@ -846,9 +848,11 @@ export const GBINNEN = (() => {
           'warn',
           'ofen',
           `${name} ist ${a < 0.01 ? 'direkt am' : 'nur ' + Math.round(a * 100) + ' cm vom'} Ofen`,
-          `Was brennen kann, bleibt ${Math.round(OFEN_ABSTAND * 100)} cm vom Ofen weg, wenn der Hersteller nichts anderes sagt (Feuerungsverordnung § 4 Abs. 7).`
+          R.ofen.strom
+            ? `Was brennen kann, bleibt ${Math.round(OFEN_ABSTAND * 100)} cm vom Ofen weg, wenn in seiner Anleitung nichts anderes steht.`
+            : `Was brennen kann, bleibt ${Math.round(OFEN_ABSTAND * 100)} cm vom Ofen weg, wenn der Hersteller nichts anderes sagt (Feuerungsverordnung § 4 Abs. 7).`
         );
-      else if (!d.wand && flaecheSchn(h, vorn, 0.01))
+      else if (!d.wand && !R.ofen.strom && flaecheSchn(h, vorn, 0.01))
         add(
           'warn',
           'ofen',

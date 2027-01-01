@@ -52,7 +52,8 @@ export const ENTHIER = (() => {
     if (D.eignungEigen && D.eignungSatz) aus.push({ art: 'eigen', satz: D.eignungSatz });
     // then the piece the garden is about
     const STUECK = { selbstversorger: 'kueche', bauerngarten: 'kueche', naturgarten: 'wasser', japanisch: 'wasser', skandinavisch: 'haeuschen' }, // prettier-ignore
-      stueck = STUECK[K.id];
+      // (and the large pond before the terrace, wherever there is one)
+      stueck = (raum.wasser || {}).weiher ? 'wasser' : STUECK[K.id];
     if (stueck && an(raum[stueck])) SAG[stueck === 'haeuschen' ? 'haus' : stueck](an(raum[stueck]));
     if (M && M.nr && D.art) {
       const q = { m2: rund(M.m2), h: rund(mitte(L.sonne)) };

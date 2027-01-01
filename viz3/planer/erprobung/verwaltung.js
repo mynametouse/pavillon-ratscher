@@ -1,9 +1,9 @@
 // The administration (docs/planer/konten.md), beside the answers of the test in the same page (auswertung.js): which function is for whom, whether the public site is open, and the accounts.
 // What a click does is said on the page itself. The rules behind it: src/grund/funktionen.js; who may do what: konto/dienst/konten.js.
 //   const V = VERWALTUNG({ E, frage, zweimal, neu, probe })       zweimal(text, sure?, do): a button that asks twice          neu() draws the page again
-//                                                                 probe(id): how the test of a function goes (rechnen.js)
+//                                                                 probe(id): how the test of a function goes (rechnen.js)      dazu(id): more about it (auswertung.js)
 //   await V.hole()          V.funktionen(), V.konten() → elements
-export function VERWALTUNG({ E, frage, zweimal, neu, probe = () => null }) {
+export function VERWALTUNG({ E, frage, zweimal, neu, probe = () => null, dazu = () => null }) {
   let v = null;
   const tag = t => new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : '2-digit' }),
     wann = t => new Date(t).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }),
@@ -37,7 +37,7 @@ export function VERWALTUNG({ E, frage, zweimal, neu, probe = () => null }) {
       E('p', { class: 'leise' }, 'Neues steht zuerst nur auf der Testseite. Hier entscheidest du, wer es bekommt. Das gilt sofort, sobald jemand die Seite neu öffnet.'),
       E('div', { class: 'zettel themen' }, v.funktionen.map(f => E('article', {},
         E('header', {}, E('span', { class: 'chip ' + CHIP[f.stand][0] }, CHIP[f.stand][1]), E('span', {}, 'seit ' + tag(f.seit)), f.haben > 0 && E('span', {}, viele(f.haben, 'Konto hat sie eigens', 'Konten haben sie eigens')), f.stand !== 'aus' && E('span', { class: 'aus' }, zweimal('Überall ausschalten', 'Wirklich überall aus?', () => tu({ tu: 'funktion', id: f.id, stand: 'aus' })))),
-        E('h3', {}, f.name), E('p', {}, f.was), beweis(probe(f.id)),
+        E('h3', {}, f.name), E('p', {}, f.was), beweis(probe(f.id)), dazu(f.id),
         reihe('Öffentliche Seite', [['test', 'Noch nicht'], ['frei', 'Für alle'], ['zusatz', 'Nur bestimmte Konten']], f.stand, stand => tu({ tu: 'funktion', id: f.id, stand })),
         reihe('Testseite', [['alle', 'Für alle'], ['einige', 'Nur bestimmte Konten']], f.stand === 'aus' ? '' : f.probe, probe => tu({ tu: 'funktion', id: f.id, probe, ...(f.stand === 'aus' ? { stand: 'test' } : {}) }))))),
       E('h2', {}, 'Wer gibt frei?'),

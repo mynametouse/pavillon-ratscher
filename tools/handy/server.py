@@ -6,11 +6,14 @@ Three rounds: the first visit, the second one, and – V62 – a third without a
 itself once more; from then on every connection but its reports is cut, until it has walked through everything again (/__an). Before: bash tools/site/wie_live.sh <folder>
 V63: files may be kept for ten minutes, as GitHub says; and the sound is switched on, as the first tap of a visitor does (nobody taps in the simulator).
     python tools/handy/server.py <port> <folder> <out> planer[:beispiel|:eigen]
-… the general planner instead (1.1.2027): every page of <folder>/planer/ gets the visitor of weg_planer.js; the server remembers how far he is, and writes <out>/fertig when he is through."""
-import hashlib, http.server, json, os, sys, time, functools
-port, folder, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]; PLANER = (sys.argv[4:] or [''])[0].startswith('planer')
+… the general planner instead (1.1.2027): every page of <folder>/planer/ gets the visitor of weg_planer.js; the server remembers how far he is, and writes <out>/fertig when he is through.
+    python tools/handy/server.py <port> - <out> planer:tester <address of tools/erprobung/server.mjs>
+… a tester on the test website: every page and every answer comes from there, only the visitor is put into the pages (and the policy that would forbid him is left out)."""
+import hashlib, http.client, http.server, json, os, sys, time, functools, urllib.parse
+port, folder, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]; PLANER = (sys.argv[4:] or [''])[0].startswith('planer'); ZIEL = urllib.parse.urlsplit(sys.argv[5]) if len(sys.argv) > 5 else None
 os.makedirs(out, exist_ok=True); t0 = time.time(); LOG = open(os.path.join(out, 'melde.jsonl'), 'a'); STILL = [0]; WEG = [{'i': 0, 'fort': 1}]
-SIMULATOR = """
+# (OHNE_FLICKEN=ja: a real Safari or Chrome, tools/handy/mac.sh and android.sh, gets the page without this patch for the simulator)
+SIMULATOR = '' if os.environ.get('OHNE_FLICKEN') else """
 // (Safari in the simulator reads past the end of a compressed picture it is handed – its graphics process fell over that at the first picture of the garden, 30.12.2026: ANGLE,
 // UploadTextureContents < compressedTexSubImage2D; every texture goes through a staging buffer there and only there. From a buffer with room behind the picture it does not matter.)
 (() => {
@@ -76,8 +79,20 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
     def end_headers(self):
         self.send_header('Cache-Control', 'max-age=600' if self.path.split('?')[0].count('.') and not self.path.startswith(('/__', '/index.html', '/dateien.txt', '/sw.js')) else 'no-store'); super().end_headers()
+    def dort(self, b=None):
+        """the same question to the test website's own server, its answer from here; a page gets the visitor"""
+        c = http.client.HTTPConnection(ZIEL.hostname, ZIEL.port, timeout=60); H = {k: v for k, v in self.headers.items() if k.lower() not in ('accept-encoding', 'connection')}
+        c.request(self.command, self.path, b, H); r = c.getresponse(); d = r.read()
+        if (r.getheader('content-type') or '').startswith('text/html') and not self.path.startswith('/planer/pinnwand'): d = d.replace(b'</head>', b'<script>' + BESUCH.replace('</script', '<\\/script').encode() + b'</script></head>', 1)
+        http.server.BaseHTTPRequestHandler.send_response(self, r.status)
+        for k, v in r.getheaders():
+            if k.lower() not in ('content-length', 'transfer-encoding', 'connection', 'content-security-policy', 'date', 'server'): self.send_header(k, v)
+        self.send_header('Content-Length', str(len(d))); http.server.BaseHTTPRequestHandler.end_headers(self); self.wfile.write(d); c.close()
+    def do_DELETE(self): return self.dort(self.rfile.read(int(self.headers.get('Content-Length') or 0)))
+    do_PUT = do_DELETE
     def do_POST(self):
         b = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+        if ZIEL and not self.path.startswith('/__'): return self.dort(b)
         if self.path == '/__melde':
             # (no picture a second or one: simulator.sh asks the process that draws what it is doing just then)
             z = os.path.join(out, 'steht')
@@ -94,6 +109,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if time.time() < STILL[0]: self.close_connection = True; return # (no answer at all, as without a network)
         p = self.path.split('?')[0]
+        if ZIEL: return self.text('application/json', json.dumps(WEG[0]).encode()) if p == '/__gang' else self.dort()
         if PLANER:
             q = p + 'index.html' if p.endswith('/') else p; f = os.path.join(folder, q.lstrip('/'))
             if p == '/__gang': return self.text('application/json', json.dumps(WEG[0]).encode())
@@ -107,4 +123,4 @@ class H(http.server.SimpleHTTPRequestHandler):
             s = seite(); h = hashlib.sha1(b'blob %d\0' % len(s) + s).hexdigest()[:10]
             self.text('text/plain', ''.join(h + ' index.html\n' if l.endswith(' index.html\n') and l.count('/') == 0 else l for l in open(os.path.join(folder, 'dateien.txt'), encoding='utf8')).encode())
         else: super().do_GET()
-http.server.ThreadingHTTPServer(('0.0.0.0', port), functools.partial(H, directory=folder)).serve_forever()
+http.server.ThreadingHTTPServer(('0.0.0.0', port), functools.partial(H, directory=folder if folder != '-' else '.')).serve_forever()

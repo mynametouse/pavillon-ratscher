@@ -2,6 +2,7 @@
 // second, and nobody should feel them.
 //   { nr, op: 'baue', plan: a text with the plan in it, or the plan, ziel, foto } → { nr, plan, text, hinweise, L, B, mass, farbe, dreiecke, stuecke, geraten, passt, ms } or { nr, fehler }
 //     foto: { breit, hoch, M, px }, the picture it stands in, and what was cut out of it: then it is laid over that (bau_passt.js), and takes its colours from there. passt: how it lies
+//     halb: [names of materials drawn before]: the plan is still being written. What stands in it so far, where the plan says and as large as it is going to be, so that nothing moves when more comes
 //     L: its bodies, B: its drawn surfaces (bau_stoff.js netze takes both); in metres, in the middle and on the ground, its front to −z as every thing of the garden has it
 //   { nr, op: 'waehle', buch: the address of our own patterns (bau_muster.js), nah: { id: how near the picture is to it }, wort: { concept: how much of it is there }, ziel, foto }
 //     → the same, and muster: which one it is, auswahl: with which details, deckt, kanten, z, p; einig: how sure it is that it is such a thing (0 … 1, bau_sicher.js)
@@ -15,9 +16,9 @@ import { BAUPROFIL } from '../ideen/bau_profil.js';
 import { BAUSICHER } from '../ideen/bau_sicher.js';
 import { BAUWAHL } from '../ideen/bau_wahl.js';
 
-// into the middle, onto the ground, its front where the garden has it
-function stelle({ L, box }) {
-  const [x, y, z] = [(box[0] + box[3]) / 2, box[1], (box[2] + box[5]) / 2];
+// into the middle, onto the ground, its front where the garden has it     (mass: as large as it is going to be. Then it is not all there yet and stands where its plan says)
+function stelle({ L, box }, mass) {
+  const [x, y, z] = mass ? [0, 0, 0] : [(box[0] + box[3]) / 2, box[1], (box[2] + box[5]) / 2];
   for (const { pos, nor } of L)
     for (let i = 0; i < pos.length; i += 3) {
       pos[i] = x - pos[i];
@@ -26,7 +27,7 @@ function stelle({ L, box }) {
       nor[i] = -nor[i];
       nor[i + 2] = -nor[i + 2];
     }
-  return [box[3] - box[0], box[4] - box[1], box[5] - box[2]];
+  return mass || [box[3] - box[0], box[4] - box[1], box[5] - box[2]];
 }
 // what colour it is from far away: every material by how much of it there is
 function farbe(L, mats) {
@@ -59,27 +60,27 @@ function passe(plan, foto) {
   plan.view = { turn: q.turn, tilt: q.tilt };
   return { ...q, sx: 1, sz: 1 };
 }
-function baue({ plan: roh, ziel, foto }) {
+function baue({ plan: roh, ziel, foto, halb }) {
   const t = performance.now(),
     { plan, hinweise, fehler } = BAUPLAN.lies(roh);
   if (!plan) return { fehler };
   return {
     hinweise,
-    ...fertig(plan, ziel, foto && plan.cut !== 'part' ? passe(plan, foto) : null),
+    ...fertig(plan, halb ? 12000 : ziel, foto && plan.cut !== 'part' ? passe(plan, foto) : null, halb),
     ms: Math.round(performance.now() - t),
   };
 }
 // its bodies and its surfaces
-function fertig(plan, ziel, passt) {
+function fertig(plan, ziel, passt, halb) {
   const E = BAUFORM.baue(plan, ziel ? { ziel } : {});
   if (!E.dreiecke) return { fehler: 'keine Teile' };
   const B = {};
   for (const { mat, idx } of E.L) {
     const m = mat === '·k' ? BAUBILD.LAUB : plan.mats[mat],
-      b = idx.length && m && BAUBILD.male(m);
+      b = idx.length && m && !(halb && halb.includes(mat)) && BAUBILD.male(m);
     if (b) B[mat] = b;
   }
-  return { plan, text: BAUPLAN.kurz(plan), L: E.L, B, mass: stelle(E), farbe: farbe(E.L, plan.mats), dreiecke: E.dreiecke, stuecke: E.stuecke, geraten: E.geraten, passt }; // prettier-ignore
+  return { plan, text: BAUPLAN.kurz(plan), L: E.L, B, mass: stelle(E, halb && plan.size), farbe: farbe(E.L, plan.mats), dreiecke: E.dreiecke, stuecke: E.stuecke, geraten: E.geraten, passt }; // prettier-ignore
 }
 // nobody has written a plan: which of our own is it?
 let BUCH = null;

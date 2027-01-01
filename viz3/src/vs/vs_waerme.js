@@ -5,6 +5,7 @@
 //   VSWAERME.hausjahr(S, Q, nutz)   one building with its sources over the year: { monat: [{ kwh, gedeckt, rm, tmin }], kwh, rm, deckung, tmin }
 //   VSWAERME.quellen(N, id)         the sources that warm a building: [{ kw, eta, art, kg, … }]        VSWAERME.haus(N, id) → S with its insulation
 import { GBFORM } from '../gbau/gb_form.js';
+import { GBSAUNA } from '../gbau/gb_sauna.js'; // planer
 import { VSWETTER } from './vs_wetter.js';
 import { VSNUTZ } from './vs_nutzung.js';
 import { VSWHAUS } from './vs_waerme_haus.js';
@@ -348,7 +349,11 @@ export const VSWAERME = (() => {
     // a sauna house has its stove built in
     const k = N.knoten.get(id);
     if (k && k.T && k.o && k.o.innen === 'sauna')
-      L.push({ name: 'Saunaofen', kw: 13, eta: 0.65, art: 'dauer', kg: 80, sauna: true });
+      L.push(
+        GBSAUNA.ist(k.o)
+          ? { name: 'Saunaofen', kw: GBSAUNA.kw(k.o), eta: 1, art: 'dauer', kg: 40, sauna: true }
+          : { name: 'Saunaofen', kw: 13, eta: 0.65, art: 'dauer', kg: 80, sauna: true }
+      );
     // … as have a wagon, a yurt, a round house (vs_waerme_arten.js)
     else if (k && k.T && k.T.ganz) {
       const S = VSWHAUS.vonKnoten(k, null);
@@ -404,7 +409,7 @@ export const VSWAERME = (() => {
       if (los && da) {
         const q = (z.G * (80 - W.T) + (C * 60) / 3) / 1000 + 2; // the stones and the ventilation
         R.kwh = R.gedeckt = q;
-        R.holz = q / 0.65 / RM;
+        if (!S.elektro) R.holz = q / 0.65 / RM; // (planer: what an electric one takes is in the demand for current, vs_kern.js)
       }
       return R;
     }

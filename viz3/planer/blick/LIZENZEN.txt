@@ -14,7 +14,7 @@ Womit das Fenster „Ideen“ arbeitet / What the window “Ideas” works with
    TinySAM by Han Shu, Wenshuo Li, Yehui Tang, Yiman Zhang, Yihao Chen, Houqiang Li, Yunhe Wang and Xinghao Chen (Apache-2.0,
    https://github.com/xinghaochen/TinySAM; its weights tinysam_42.3.pth from the releases there), which learned from Segment Anything (Meta, Apache-2.0).
    Changed: a fixed size of 512 x 512 points, rewritten as two ONNX files, stored in 8 bits, packed with gzip.
-3. ONNX Runtime Web 1.22.0: rechnet die Modelle / runs the models
+3. ONNX Runtime Web 1.22.0, am Handy 1.18.0 (ort-still-*): rechnet die Modelle / runs the models, on phones 1.18.0
    Copyright (c) Microsoft Corporation, MIT (https://github.com/microsoft/onnxruntime)
 4. three.js r169 and its GLTFLoader: 3D-Dateien lesen und zeichnen / reads and draws 3D files
    Copyright (c) 2010-2024 three.js authors, MIT (https://github.com/mrdoob/three.js)

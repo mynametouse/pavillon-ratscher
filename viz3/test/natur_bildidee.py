@@ -48,9 +48,14 @@ with lib.browser() as b:
         n = E('GBAU.state.items.length'); pg.click('#gpideen button:has-text("In meinen Garten")'); ck('the place for its corner is shown first', bis("document.querySelector('#gpideen button') && [...document.querySelectorAll('#gpideen button')].some(k => k.innerText.trim() === 'Hier hinstellen')", 60)); bild('03-hier')
         pg.click('#gpideen button:has-text("Hier hinstellen")'); ck('one more click, and it stands there', bis(f'GBAU.state.items.length > {n}', 60), E('GBAU.state.items.length')); steps(12); pg.wait_for_timeout(1500); steps(4); bild('04-steht')
         E("document.activeElement.blur && document.activeElement.blur(); 0"); pg.keyboard.press('Control+z'); ck('Ctrl + Z takes the whole corner back', bis(f'GBAU.state.items.length === {n}', 20), E('GBAU.state.items.length'))
+        # (1.1.2027, a tester's walk on a laptop: who walks through the garden has the menus away – the pasted picture stood large on the screen, its window was nowhere)
+        E("IDEEN.zeige(false); GG.ansicht('fuss'); 0"); bis('!GGANSICHT.fliegt && GG.ansichtNow() === "fuss"', 40); steps(6); E('GGNUR.setze(true); 0'); steps(2); weg = E('!!GGNUR.an')
+        bringe('paste', [('bild.webp', 'image/webp', foto('ecke-haengematte-tag'))]); da = bis("!GGNUR.an && (r => r.width > 200 && !!document.elementFromPoint(r.x + r.width / 2, r.y + 20)?.closest('#gpideen'))(document.querySelector('#gpideen').getBoundingClientRect())", 20)
+        ck('on foot, with the menus away, a pasted picture brings its window along', weg and da, [weg, da]); bis(IDEE, 60); bild('06-zu-fuss'); E("IDEEN.zeige(false); GG.ansicht('vogel'); 0"); bis('!GGANSICHT.fliegt && GG.ansichtNow() === "vogel"', 40)
 
     if 'raum' in TEILE:
-        NETZ.clear(); bringe('paste', [('bild.webp', 'image/webp', foto('ecke-abendbank-tag'))]); bis(IDEE, 120); pg.wait_for_selector('#gpideen .gp-id-bild canvas.b'); r = E("(r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideen .gp-id-bild').getBoundingClientRect())")
+        # (the idea before still lies there: wait for the new one, and until its picture has been laid out)
+        E("window.__alt = IDEEN.U.I || 1; 0"); NETZ.clear(); bringe('paste', [('bild.webp', 'image/webp', foto('ecke-abendbank-tag'))]); bis("IDEEN.U.I && IDEEN.U.I !== window.__alt", 60); bis(IDEE, 120); bis("document.querySelector('#gpideen .gp-id-bild canvas.b')", 30); r = E("(r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideen .gp-id-bild').getBoundingClientRect())")
         pg.mouse.click(r[0] + r[2] * .46, r[1] + r[3] * .62); ck('a tap on the bench: this very thing is made in three dimensions', bis("['da', 'nichts'].includes(IDEEN.ding.S.raum)", 240)); K = J("(S => ({ raum: S.raum, was: S.was, mass: S.K && S.K.mass, n: S.K && S.K.idx.length / 3 }))(IDEEN.ding.S)"); steps(2); bild('05-raeumlich')
         ck('… a body as large as such things are', K['raum'] == 'da' and .5 < K['mass'][1] < 1.3 and K['n'] > 1500, json.dumps(K)); n = E('GBAU.state.items.length')
         for _ in range(3):
