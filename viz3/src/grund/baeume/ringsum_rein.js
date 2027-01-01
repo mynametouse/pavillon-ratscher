@@ -8,6 +8,7 @@
 //   RINGSUM.ding(art, seiten, i, ring) → a thing    for grund_schema.js: a hedge stands on one's own ground, a fence and a wall on the line. ring: its neighbours get the same, the corner closes
 //   RINGSUM.bei(G, [x, y], tol) → index | null      the side near a place
 //   RINGSUM.auf(linie, line) → true                 this line runs along that side, all of it or nearly
+//   RINGSUM.teile(G, hedge) → [[line, here] …]      a hedge in pieces, in their order: what stands on the property or at its border, and what runs on along the neighbours'. One piece: its own line
 const { abs, hypot, max, min, atan2, PI } = Math;
 export const RINGSUM = (() => {
   const KNICK = 25, // degrees: from here on a corner parts two sides
@@ -99,6 +100,46 @@ export const RINGSUM = (() => {
     const Q = punkte(L);
     return Q.filter(p => (z => z.d < NAH && laengs(p[2], z.w))(zu(p, linie))).length > 0.7 * Q.length;
   };
+  // A hedge along a path belongs to every garden it passes. Here is what is here: inside, or beyond the border as far as a hedge of the border may seem to stand, abreast of a side (where two
+  // sides meet only as far as it takes to close the corner)
+  function teile(G, { linie: L, breite = 0 }) {
+    const KURZ = 2, // m: no piece is shorter
+      Z = 0.25,
+      n = G.length,
+      drin = ([x, y]) => G.reduce((w, a, i) => { const b = G[(i + 1) % n]; return a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0] ? !w : w; }, false), // prettier-ignore
+      hier = p => {
+        if (drin(p)) return true;
+        const { d } = zu(p, G, true);
+        return d <= (G.some(g => abst(g, p) < d + 1e-6) ? 0.4 : NAH) + breite / 2;
+      },
+      T = []; // { hier, L: its line, l: how long }
+    L.slice(1).forEach((b, i) => {
+      const a = L[i],
+        k = max(1, Math.round(abst(a, b) / Z));
+      for (let j = 0; j < k; j++) {
+        const [p, m, q] = [j, j + 0.5, j + 1].map(t => [0, 1].map(c => a[c] + ((b[c] - a[c]) * t) / k)),
+          da = hier(m),
+          t = T.at(-1);
+        if (!t || t.hier !== da) T.push({ hier: da, L: [j ? p : a, j === k - 1 ? b : q], l: abst(p, q) });
+        else {
+          // (on a straight piece only its end moves)
+          if (j) t.L.pop();
+          t.L.push(j === k - 1 ? b : q);
+          t.l += abst(p, q);
+        }
+      }
+    });
+    while (T.length > 1) {
+      const k = T.reduce((m, t, i) => (t.l < T[m].l ? i : m), 0);
+      if (T[k].l >= KURZ) break;
+      // (too short for a piece of its own: part of what goes on beside it)
+      const von = max(0, k - 1),
+        Q = T.slice(von, k + 2);
+      T.splice(von, Q.length, { hier: !T[k].hier, L: Q.flatMap((t, i) => (i ? t.L.slice(1) : t.L)), l: Q.reduce((s, t) => s + t.l, 0) }); // prettier-ignore
+    }
+    if (T.length === 1) return [[L, T[0].hier]];
+    return T.map(t => [t.L.filter((p, i) => !i || i === t.L.length - 1 || L.includes(p)), t.hier]);
+  }
   const offen = (G, dinge, S = seiten(G)) => S.flatMap((s, i) => (s.laenge >= 2 && steht(s.linie, dinge).anteil < LEER ? [i] : [])); // prettier-ignore
   function fragen(G, dinge, S = seiten(G), O = offen(G, dinge, S)) {
     return O.reduce((s, i) => s + S[i].laenge, 0) >= 0.25 * S.reduce((s, q) => s + q.laenge, 0);
@@ -149,5 +190,5 @@ export const RINGSUM = (() => {
     });
     return best;
   }
-  return { seiten, steht, offen, fragen, ding, bei, auf };
+  return { seiten, steht, offen, fragen, ding, bei, auf, teile };
 })();
