@@ -156,7 +156,8 @@ def main():
     # (the public site begins with a page of its own: docs/planer/startseite.md)
     if OFFEN: sys.path.insert(0, HIER + '/startseite'); import setzen; setzen.setze(ziel, ADRESSE)
     schreib(os.path.join(ziel, '_redirects'), '' if OFFEN else '\n'.join(f'/{v} /?von={v} 302' for v in ('freunde', 'verein', 'offen', 'probelauf')) + '\n')
-    lang = '\n'.join(f'/{o}/*\n  Cache-Control: public, max-age=604800' for o in ORDNER)
+    # (the runtime of the pictures is a module of its own, and a browser runs one only when it is called JavaScript)
+    lang = '\n'.join(f'/{o}/*\n  Cache-Control: public, max-age=604800' for o in [*ORDNER, 'piper']) + '\n/piper/ort-wasm-simd-threaded.mjs\n  Content-Type: text/javascript; charset=utf-8'
     schreib(os.path.join(ziel, '_headers'), f"""/*
   X-Robots-Tag: noindex
   X-Content-Type-Options: nosniff

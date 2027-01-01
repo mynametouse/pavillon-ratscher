@@ -1,6 +1,6 @@
 """What the walk on the iPhone says, step by step: how long, how much memory the page and the drawing took (tools/handy/simulator.sh, speicher.txt), pictures a second, what was missing.
     python tools/handy/auswerten.py <out>        (after: server.py … planer and simulator.sh)
-On a phone Safari closes a page that takes too much; where exactly Apple does not say. Seen in practice: trouble from about 1.4 GB on for a page on a phone with 4 GB (iPhone 12 mini), less on 3 GB."""
+On a phone Safari closes a page that takes too much; where exactly Apple does not say, about 1.5 GB on one with 4 GB (docs/features/auf-dem-handy.md), less on 3 GB."""
 import json, os, re, sys
 out = sys.argv[1]; M = [json.loads(l) for l in open(os.path.join(out, 'melde.jsonl'), encoding='utf8')]
 S, t0 = [], None

@@ -21,6 +21,19 @@ import { T } from '../src/grund/grund_text.js';
 const Q = new URLSearchParams(location.search);
 // (a website with accounts: its module keeps this shelf and the account alike, planer/konto/konto.js)
 window.PLANER_ABLAGE = ABLAGE;
+// Ways out of the garden. On a phone the page one goes to takes its place in the history: Safari would keep the garden for „back“, more than a gigabyte of it, in the same memory the next
+// garden opens in – and close the page (1.1.2027, in Apple's simulator). Everywhere else „back“ leads into the garden, as it always did
+const klein = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches,
+  geh = (window.PLANER_GEH = wohin => location[klein ? 'replace' : 'assign'](wohin));
+if (klein)
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]'),
+      u = a && !a.target && !a.hasAttribute('download') && new URL(a.href, location.href);
+    if (!u || e.defaultPrevented || e.button || u.origin !== location.origin || u.pathname === location.pathname)
+      return;
+    e.preventDefault();
+    geh(u.href);
+  });
 // No garden to show: a window says why and leads on. (The program's own line, #loading, lies behind the picture, and what would bring it to the front, boot/laden_bild.js, is part of
 // the program that did not come.) Should the garden come after all, the window goes by itself
 const fehler = (titel, satz, mehr) => Object.assign(Error(titel), { titel, satz, ...mehr });
@@ -30,7 +43,7 @@ function halte({ titel, satz, message, konto, nochmal = !titel }) {
   const { E, knopf } = GPFENSTER,
     KO = konto && window.PLANER_KONTO,
     anmelden = KO && !KO.mail && knopf(T('Anmelden'), { tu: 'anmelden', pri: true, onclick: () => (window.addEventListener('gp-konto', () => KO.mail && location.reload()), KO.oeffne('an')) }), // prettier-ignore
-    zurueck = () => location.assign('./'),
+    zurueck = () => geh('./'),
     unten = document.querySelector('#ladebild .lb-unten');
   if (unten) unten.hidden = true;
   halt = GPFENSTER.auf().fenster(

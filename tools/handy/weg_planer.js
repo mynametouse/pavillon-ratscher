@@ -113,7 +113,7 @@
       'garten',
       () => window.PLANER_GESICHERT,
       60,
-      () => (location.href = 'index.html'),
+      () => $('a.mresume[href="./"]').click(),
       0,
       'fort',
     ],
