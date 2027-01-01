@@ -1,0 +1,6 @@
+# werk-v80b: der Rest von V80. Auf 37f4011e3 (53213524365) waren alle anderen aus viz3/extra/werk-v80/tests.txt grün, dazu Prüfpaket (53213555785) und Prüfen (53213555788); seitdem änderten sich
+# die Landingpage, das Finden von Bäumen und Schuppendächern im allgemeinen Planer (planer/haupt prüft beides ganz) und hier nur die Wartezeit in natur_bildidee
+#website
+natur_bildidee:link,haus
+natur_einfuehrung
+natur_bildidee:ecke,raum,foto
