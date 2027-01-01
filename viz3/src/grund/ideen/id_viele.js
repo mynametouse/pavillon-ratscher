@@ -20,7 +20,7 @@ export const IDVIELE = (() => {
   // (the photographs lie there as they are. What a program had cut out of them was shown in full colour before, the rest faded, and nobody kept to it: of one chair out of two, both came. And
   // leaves of a tree behind a roof that the cut had left in full colour grew on that roof, id_auftrag.js)
   const KOPF = (N, R) =>
-    `You see numbered photos (${N.join(', ')}). Each shows a thing for a garden: what somebody would keep that photo for.${R.length ? ` A thin pink ring${R.length < N.length ? ` in ${R.join(', ')}` : ''} marks what is meant and is no part of it.` : ''} For each: Write the plan from which a program builds exactly this thing in 3D, whole, to be walked round: back, underside and inside too, with the care it would get alone. All that belongs to it is meant (legs, wheels, frame, roof, ropes, what stands in it), nothing that only shows behind, beside or under it (trees, a hedge, the terrace). Of a building find the corners and where its edges run to; openings are open, with a room behind. Dusk makes colours darker and bluer than they are. What shines is "glow".`;
+    `You see numbered photos (${N.join(', ')}). Each shows a thing for a garden: what somebody would keep that photo for.${R.length ? ` A thin pink ring${R.length < N.length ? ` in ${R.join(', ')}` : ''} marks what is meant and is no part of it.` : ''} For each: Write the plan from which a program builds exactly this thing in 3D, whole, to be walked round: back, underside and inside too, with the care it would get alone. All that belongs to it is meant (legs, wheels, frame, roof, ropes, what stands in it), nothing that only shows behind, beside or under it (trees, a hedge, the terrace). Of a building find the corners and where its edges run to; openings are open, with a room behind. Dusk makes colours darker and bluer than they are.`;
   function text({ sprache = 'de', nummern, ringe = [] }) {
     let t = IDAUFTRAG.text({ sprache });
     const statt = (von, bis, neu) => {
@@ -40,6 +40,8 @@ export const IDVIELE = (() => {
     statt('First think:', '', 'First think, for each:');
     statt('and nothing else:', '', `and nothing else, {${nummern.map(n => `"${n}":plan`).join(',')}}, each plan so:`);
     statt(',"cut":', 'in full colour', '');
+    statt('one sentence in', '', 'in');
+    statt('the hidden sides",', '', 'hidden sides","price":[from,to in euros, new in Germany],');
     statt('20 to 90 entries.', '', '20 to 60 entries each.');
     // (a shorter example: the whole of it has to stay a text, IDAUFTRAG.MAX)
     for (const [w, neu = ''] of [

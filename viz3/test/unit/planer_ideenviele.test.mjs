@@ -13,7 +13,8 @@ const P = (n, k = 3) => ({ v: 1, name: `Ding ${n}`, size: [k, 1, 1], view: { tur
 test('the order for a sheet stays a text, names its numbers, and asks for what the order for one thing asks for', () => {
   for (const sprache of ['de', 'en', 'fr', 'it', 'es', 'nl', 'pl', 'da', 'sv', 'cs', 'pt', 'tr', 'xx', ''])
     for (const nummern of [[1, 2, 3, 4], [97, 98, 99, 100], [5]]) {
-      const t = IDVIELE.text({ sprache, nummern, ringe: nummern });
+      // (a ring in some of them takes most words)
+      const t = IDVIELE.text({ sprache, nummern, ringe: nummern.slice(0, 3) });
       assert.ok(t.length < IDAUFTRAG.MAX, `${sprache} ${nummern}: ${t.length}`);
     }
   const t = IDVIELE.text({ nummern: [5, 6, 7] });
@@ -37,6 +38,12 @@ test('the photographs lie there as they are: nothing is said about a cut, and a 
   assert.ok(!/full colour|faded|"cut"|nearer\./.test(t), 'nothing is faded, nothing is there twice');
   assert.ok(!/ring/.test(t.replace(/"closed" true for a ring|"rings"/g, '')), 'no ring');
   assert.match(IDVIELE.text({ nummern: [1, 2, 3, 4], ringe: [2, 4] }), /A thin pink ring in 2, 4 marks/);
+});
+
+test('what such a thing costs is asked for with each plan, and comes through', () => {
+  assert.match(IDVIELE.text({ nummern: [1, 2] }), /"guess":"[^"]*","price":\[from,to in euros, new in Germany\],"mats"/);
+  const [a, b] = IDVIELE.teile(JSON.stringify({ 1: { ...P(1), price: [900, 1400] }, 2: P(2) }), [1, 2]).map(q => BAUPLAN.lies(q.plan).plan); // prettier-ignore
+  assert.deepEqual([a.price, b.price], [[900, 1400], undefined]);
 });
 
 // ---------------- what comes back ----------------

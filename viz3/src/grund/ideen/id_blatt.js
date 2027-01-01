@@ -330,6 +330,7 @@ export const IDBLATT = (() => {
 .gp-id-blatt:empty{display:none}
 .gp-id-blatt .blatt{display:grid;grid-template-columns:104px 1fr;gap:12px;align-items:center;margin-top:9px}
 #gpideen .gp-id-blatt .blatt :is(p,.b){margin:0}
+#gpideen .gp-id-blatt small button+button{margin-left:8px}
 .gp-id-blatt .blatt .b{height:84px;border-radius:7px}
 #gpideen .gp-id-blatt .mehr{display:block;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .gp-id-blatt .mehr .gg-btn{display:block;margin-top:6px}
