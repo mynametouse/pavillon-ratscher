@@ -58,8 +58,11 @@ export const ENTDINGE = (() => {
       stelle = (typ, x, y, az, o, st) => da(typ) && items.push({ typ, x: r2(x), y: r2(y), az: Math.round(az) % 360, o: typ === 'feuerstelle' || typ === 'gewaechshaus' ? o : { farbe: D.K.holz || 'natur', ...o }, st }), // prettier-ignore
       moebel = (d, x, y, az, w, dd, st, h = 0.9) => items.push({ typ: 'ding', x: r2(x), y: r2(y), az: Math.round(az) % 360, o: { w, d: dd, h, moebel: [{ d, x: 0, y: 0, az: 90 }] }, st }); // prettier-ignore
     // a round line may swing out over the border, or into a wall, between two of its points: there it runs straight, and at worst a way gets a little narrower
+    // (a way ends at a door or at the terrace, close to the wall: there it may slip under it. In between it has to pass)
     function drinnen(P, zu, b, weg) {
-      const haeuser = zu ? (D.L.site.buildings || []).map(h => h.foot) : [];
+      const haeuser = zu || weg ? (D.L.site.buildings || []).map(h => h.foot) : [],
+        enden = weg ? [P[0], P[P.length - 1]] : [],
+        nah = 0.8 * (b || 0);
       let t = null;
       for (let n = 0; n < 8; n++) {
         t = GBFORM.legen(P, { zu, b, az: 90 });
@@ -67,7 +70,8 @@ export const ENTDINGE = (() => {
         let raus = null;
         for (const p of GBFORM.umriss(t.o.f)) {
           const q = [p[0] + t.x, p[1] + t.y],
-            d = haeuser.reduce((a, h) => Math.min(a, 0.015 - GBFORM.abstand(h, q[0], q[1])), GBFORM.abstand(bd, q[0], q[1])); // prettier-ignore
+            H = enden.some(e => Math.hypot(e[0] - q[0], e[1] - q[1]) < nah) ? [] : haeuser,
+            d = H.reduce((a, h) => Math.min(a, 0.015 - GBFORM.abstand(h, q[0], q[1])), GBFORM.abstand(bd, q[0], q[1])); // prettier-ignore
           if (d < -0.005 && (!raus || d < raus.d)) raus = { d, q };
         }
         if (!raus) return t;
@@ -103,7 +107,8 @@ export const ENTDINGE = (() => {
       };
     function hinein(p, d) {
       if (!d) return p;
-      if (d > 0.3 && D.L.gate && Math.hypot(p[0] - D.L.gate[0], p[1] - D.L.gate[1]) < 0.7) d = 0.16;
+      // (the end of a way is round and reaches a quarter of its width further than its last point: a hand's breadth was not enough for a wide one, and the way to the door got half as wide)
+      if (d > 0.3 && D.L.gate && Math.hypot(p[0] - D.L.gate[0], p[1] - D.L.gate[1]) < 0.7) d = Math.max(0.16, (d - 0.08) / 2 + 0.01); // prettier-ignore
       let q = p;
       for (let r = 0; r < 4; r++) {
         let b = null;

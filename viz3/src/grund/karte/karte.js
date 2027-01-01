@@ -44,7 +44,7 @@ export const KARTE = (() => {
 .gk-mass i{display:block;height:5px;margin-top:2px;border:2px solid #fff;border-top:0;filter:drop-shadow(0 0 1.5px #000)}
 .gk-quellen{pointer-events:auto;font-size:11px;line-height:1.35;padding:3px 8px;background:color-mix(in srgb,var(--gkp) 90%,transparent);border-top-left-radius:7px;max-width:min(70%,720px);text-align:right}
 .gk-quellen a{color:inherit}
-.gk-kurz{display:none;border:0;background:transparent;color:inherit;font:inherit;min-height:22px;padding:2px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.gk-kurz{display:none;border:0;background:transparent;color:inherit;font:inherit;min-height:26px;padding:4px 6px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .gk-hinweis{position:absolute;left:12px;right:292px;top:12px;width:fit-content;max-width:460px;margin-inline:auto;background:var(--gkp);border-left:4px solid #e2a21d;border-radius:8px;box-shadow:0 3px 14px #0005;padding:9px 13px;display:flex;gap:12px;align-items:center}
 .gk-hinweis[hidden]{display:none}
 @media (max-width:700px){.gk-hinweis{right:62px;top:56px;margin-inline:0;flex-wrap:wrap;gap:8px 12px}.gk-quellen{max-width:80%;font-size:10px;line-height:1.3;padding:2px 6px}.gk-kurz{display:inline-block}.gk-quellen.zu .gk-lang{display:none}}
@@ -652,8 +652,10 @@ export const KARTE = (() => {
       },
       { passive: false }
     );
+    kiste.addEventListener('blur', () => kiste.classList.remove('maus'));
     kiste.addEventListener('keydown', e => {
-      kiste.classList.remove('maus');
+      // (the ring is for whoever moves the map by keys, not for Esc, Entf or Strg+Z between two clicks)
+      if (/^(Arrow|Tab$|[-+=]$)/.test(e.key)) kiste.classList.remove('maus');
       if (e.target !== kiste || e.ctrlKey || e.metaKey || e.altKey) return;
       const P = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if (P) {

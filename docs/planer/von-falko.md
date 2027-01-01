@@ -65,7 +65,7 @@ Meine Antwort an ihn (16:26), in dieser Reihenfolge. Was gebaut ist, steht dahin
 2. **Der Garten muss stimmen.** *Gebaut am 31.12.:* „Was steht an deiner Grenze?“, „Welches Dach hat das Haus?“, eine Frage nach der anderen (`docs/planer/baeume.md`).
 3. **Handy.** Auf einem echten iPhone hat noch niemand geprüft.
 4. **Etwas für draußen.** *Gebaut am 31.12.:* „In meinen Kalender“ (erinnert jeden Monat) und „Womit anfangen?“ bei „Plan & Listen“.
-5. **Für alle bedienbar.** *Gebaut am 31.12.:* Vergrößert auf 150 % bleibt der Arbeitsplatz. Offen: Tastatur und Vorlesen einmal ganz durchgehen.
+5. **Für alle bedienbar.** *Gebaut am 31.12.:* Vergrößert auf 150 % bleibt der Arbeitsplatz; kleine Schrift besser lesbar, alles mit Tastatur und Finger erreichbar (`docs/planer/pruefer.md`, „Für alle bedienbar“).
 
 Offen für ihn: eigener Name und Adresse, Startseite, Mailversand. Werkstatt- und Wohnungsplaner warten, bis der Gartenplaner den Test besteht. Fahrplan: 4. bis 10. Januar fünf Tester, ab 11. alle, Februar Name und Recht, 1. März offen.
 

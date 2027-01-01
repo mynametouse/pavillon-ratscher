@@ -4,12 +4,16 @@ import { ABLAGE } from '../src/grund/ablage/ablage.js';
 import { GAERTEN } from '../src/grund/ablage/gaerten.js';
 import { RAUM } from '../src/grund/ablage/raum.js';
 import { T } from '../src/grund/grund_text.js';
+import { FILM } from './film.js';
 document.title = T('Gartenplaner für dein Grundstück');
 // (a website with accounts: its module keeps this shelf and the account alike, planer/konto/konto.js)
 window.PLANER_ABLAGE = ABLAGE;
 const g = GAERTEN.baue(document.body, {
+  // (window.PLANER_FILM: a site without the file says false, a test brings its own)
+  film: window.PLANER_FILM === undefined ? FILM.da && FILM : window.PLANER_FILM,
   // (what was typed goes along behind the #: it stays in the browser)
   neu: ort => (location.href = 'neu.html' + (ort ? '#suche=' + encodeURIComponent(ort) : '')),
+  aendere: (id, was) => (location.href = `neu.html?${was}=${encodeURIComponent(id)}`),
   async oeffne(paket) {
     const r = await ABLAGE.schreib(paket);
     if (!r.ok) return g.melde(r.text);

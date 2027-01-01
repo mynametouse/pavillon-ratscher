@@ -6,7 +6,7 @@
 //   'figur'  an animal, a statue: rounded from its outline towards the middle, the back in the same colours without the face
 // What such a body cannot be: a chair or a table with legs one looks through. For those the catalogue has real models (id_werk.js einzeln).
 //   IDFORM.schneide({ b, h, m }, [x, y], bildB, bildH)    the mask of the whole picture (bytes), the point tapped (0 … 1) or several, the picture's size
-//                                                        → { x0, y0, x1, y1 (0 … 1), b, h, a: alpha b × h } the piece under the point, or null: too small
+//                                                        → { x0, y0, x1, y1 (0 … 1), b, h, a: alpha b × h } the piece under the point, or null: too small; no point: all that is in it
 //   IDFORM.art(M, concept)                               → 'rund' | 'flach' | 'figur'
 //   IDFORM.kontur(M)                                     → { achse, oben, unten, ellipse, radien } of a turned body
 //   IDFORM.bild(M, px, art)                              → { b, h, px }: the picture for it (its colours run on past the edge; on the right half the back)        IDFORM.farbe(M, px) → '8899aa'
@@ -34,7 +34,7 @@ export const IDFORM = (() => {
         return s;
       },
       // (several points: a thing of several parts, the bowl and its foot)
-      S = (Array.isArray(punkte[0]) ? punkte : [punkte]).map(start).filter(i => i >= 0);
+      S = punkte ? (Array.isArray(punkte[0]) ? punkte : [punkte]).map(start).filter(i => i >= 0) : Array.from(m.keys()).filter(an); // prettier-ignore
     if (!S.length) return null;
     const T = new Uint8Array(b * h),
       Q = [...new Set(S)];
@@ -560,25 +560,26 @@ export const IDFORM = (() => {
     return N;
   }
   // ---------------- how tall, by what it is (metres) ----------------
-  const HOCH = { kuebel: 0.5, feuerschale: 0.45, laterne: 0.4, kerze: 0.18, leuchtkugel: 0.4, fass: 0.85, brunnen: 0.9, vogelbad: 0.75, schirm: 2.5, buchs: 0.6, wegleuchte: 0.5, fackel: 1.3, miniteich: 0.45, grill: 1.05, kuerbis: 0.3, ampel: 0.6, skulptur: 0.8, zwerg: 0.35, tier: 0.4, findling: 0.5, sichtschutz: 1.8, gartentor: 1.1, rankgitter: 1.8, rosenbogen: 2.3, windspiel: 0.7, insektenhotel: 0.9, vogelhaus: 0.35, holzlager: 1.6, olive: 1.6, zitrus: 1.3, gartendusche: 2.2, dusche: 2.2, liege: 0.8, holzsessel: 0.95, haengesessel: 1.95, bank: 0.85, lounge: 0.75, strandkorb: 1.6, kissen: 0.45, wimpel: 0.6 }; // prettier-ignore
+  const HOCH = { kuebel: 0.5, feuerschale: 0.45, laterne: 0.4, kerze: 0.18, leuchtkugel: 0.4, fass: 0.85, brunnen: 0.9, vogelbad: 0.75, schirm: 2.5, buchs: 0.6, wegleuchte: 0.5, fackel: 1.3, miniteich: 0.45, grill: 1.05, kuerbis: 0.3, ampel: 0.6, skulptur: 0.8, zwerg: 0.35, tier: 0.4, findling: 0.5, sichtschutz: 1.8, gartentor: 1.1, rankgitter: 1.8, rosenbogen: 2.3, windspiel: 0.7, insektenhotel: 0.9, vogelhaus: 0.35, holzlager: 1.6, olive: 1.6, zitrus: 1.3, gartendusche: 2.2, dusche: 2.2, liege: 0.8, holzsessel: 0.95, haengesessel: 1.95, bank: 0.85, lounge: 0.75, strandkorb: 1.6, kissen: 0.45, wimpel: 0.6, pergola: 2.5, pavillon: 2.9, gewaechshaus: 2.3, altglas: 2.3, orangerie: 2.8, gartenhaus: 2.5, sauna: 2.3, badezuber: 1.1, pool: 1.2, baumhaus: 3.6, teehaus: 2.8, wagen: 3, jurte: 2.8, aussenkueche: 1.6, pizzaofen: 1.7, feuerstelle: 0.45, kamin: 2, kino: 2, bruecke: 1.1, paletten: 0.8, esstisch: 0.95, bistro: 0.95, picknicktisch: 0.8, baumbank: 0.85, stammbank: 0.5, haengematte: 1.3, schaukel: 2, segel: 2.6, lichterkette: 2.4, holzzaun: 1.1, flechtzaun: 1.2, hochbeet: 0.8, blumenkasten: 0.4, upcycling: 0.6, sandkasten: 0.4, spielturm: 2.8, spielhaus: 1.9, trampolin: 2.4, tipi: 2, huehner: 1.3, bienen: 0.9, teich: 0.3, stufen: 0.6, tomate: 1.5, erdbeere: 0.4, geranie: 0.4, sukkulente: 0.3, palme: 1.8, bambus: 2.2, hortensie: 1.1, rhododendron: 1.5, rose: 1, kletterrose: 2.2, chinaschilf: 1.8, farn: 0.8, lavendel: 0.5, sonnenblume: 2 }; // prettier-ignore
   const hoehe = c => HOCH[c] || 0.7;
   // what is in it: earth, water, ash
   const FUELLT = { kuebel: 'erde', ampel: 'erde', blumenkasten: 'erde', hochbeet: 'erde', upcycling: 'erde', olive: 'erde', zitrus: 'erde', vogelbad: 'wasser', miniteich: 'wasser', feuerschale: 'asche', feuerstelle: 'asche' }; // prettier-ignore
   const fuellt = c => FUELLT[c] || '';
   // ---------------- its name ----------------
   const A36 = (v, n) => max(0, min(36 ** n - 1, round(v))).toString(36).padStart(n, '0'); // prettier-ignore
-  const ART = { rund: 'r', flach: 'f', figur: 'g', modell: 'm' },
+  const ART = { rund: 'r', flach: 'f', figur: 'g', modell: 'm', haus: 'h' },
     TRA = Object.fromEntries(Object.entries(ART).map(e => [e[1], e[0]]));
-  function kurz({ art: form, mass, radien, farbe, nr }) {
+  // (a house the planner draws itself has twelve signs of its own in the place of the outline: id_altglas_bau.js)
+  function kurz({ art: form, mass, radien, farbe, nr, mehr = '' }) {
     const M = mass.map(v => A36(v * 100, 2)).join('');
-    let P = '';
+    let P = mehr;
     if (radien) {
       const g = max(...radien) || 1;
       for (let i = 0; i < 12; i++) P += A36((radien[round((i * (radien.length - 1)) / 11)] / g) * 35, 1);
     }
     return `eigen-${ART[form]}${M}${farbe}${P}-${nr}`;
   }
-  const NAME = /^eigen-([rfgm])([0-9a-z]{2})([0-9a-z]{2})([0-9a-z]{2})([0-9a-f]{6})([0-9a-z]{12})?-([0-9a-z]{4,6})$/;
+  const NAME = /^eigen-([rfgmh])([0-9a-z]{2})([0-9a-z]{2})([0-9a-z]{2})([0-9a-f]{6})([0-9a-z]{12})?-([0-9a-z]{4,6})$/;
   function lies(id) {
     const q = NAME.exec(id || '');
     if (!q) return null;
@@ -586,7 +587,8 @@ export const IDFORM = (() => {
       art: TRA[q[1]],
       mass: [2, 3, 4].map(i => parseInt(q[i], 36) / 100),
       farbe: q[5],
-      radien: q[6] ? [...q[6]].map(c => parseInt(c, 36) / 35) : null,
+      radien: q[6] && q[1] !== 'h' ? [...q[6]].map(c => parseInt(c, 36) / 35) : null,
+      ...(q[1] === 'h' ? { mehr: q[6] || '' } : {}),
       nr: q[7],
     };
   }

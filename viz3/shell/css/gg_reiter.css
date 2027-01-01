@@ -35,6 +35,8 @@ body[data-gg="1"] #p-3d>#ggarbeiten{background:var(--paper)}
 /* the works of a month: twelve months in a row like the head of the bloom calendar, below four columns */
 .gg-arb-m{flex:none;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
 .gg-arb-m .gg-chip{justify-content:center;padding:0}
+/* (twelve in a row are too narrow for a finger) */
+@media (max-width:480px){.gg-arb-m{grid-template-columns:repeat(6,minmax(0,1fr))}.gg-arb-m .gg-chip{min-height:32px}}
 #ggarbeiten .gg-arb-sp{grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));padding-top:8px;border-top:1px solid var(--line)}
 #ggarbeiten h5{margin:0;font:700 13.5px/1.25 var(--f-display)}
 #ggarbeiten ul{list-style:none;margin:0;padding:0}

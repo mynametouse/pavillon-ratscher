@@ -4,12 +4,19 @@ Ein Bild, ein Link oder eine ganze Pinnwand kommt in den Planer; der sagt, was d
 
 **Wo man klickt:** im 3D-Garten links oben „Idee aus Pinterest, Instagram, Foto“ (auch unter „Werkzeuge“ und auf „Was alles geht“).
 
+**Schon auf der Startseite** (`id_eingang.js`, seit 31.12.2026): Strg+V, hineinziehen oder „Bild auswählen“. Ohne Garten hat man die Wahl: gleich im Beispielgarten ausprobieren oder erst den eigenen anlegen,
+dann wartet die Idee dort. Mit einem Garten geht es geradewegs hinein, bei mehreren wird gefragt. Der Garten öffnet sich mit dem Fenster „Ideen“ und dem Bild darin (`garten.html?g=…&zeig=idee`).
+Unterwegs liegt das Bild nur in diesem Browser (`IDLAGER.eingang`, Datenbank `gp-ideen`, höchstens einen Tag); keine Adresse und kein Server sieht es, Pinterest wird auf der Startseite nie gefragt.
+Eine andere Seite von uns bekommt denselben Eingang mit drei Zeilen: `const e = IDEINGANG.auf({ basis: 'planer/' }); el.append(e.band());`. Er bringt sein Aussehen mit und nimmt die Farben der Seite
+(`--p` Papier, `--f` Karte, `--r` Rand, `--t` Tinte, `--l` leise, `--a` Akzent, `--et` und `--e` Taste), wo sie welche hat.
+
 | Woher | Was man tut | Was geschieht |
 |---|---|---|
 | Pinterest oder Instagram, ein Bild | Win+Umschalt+S, Bild einrahmen, Strg+V (bei Pinterest geht auch Rechtsklick, „Bild kopieren“, Strg+V) | wird erkannt, „In meinen Garten“ baut die Ecke |
 | eine ganze Pinnwand, auch eine geheime, oder alles Gemerkte bei Instagram | dasselbe mit allen Bildern, die auf den Bildschirm passen; der nächste Ausschnitt kommt dazu | der Ausschnitt wird in seine Bilder geteilt (`id_schnitt.js`), jedes erkannt: was sie gemeinsam haben, „Ecke daraus bauen“, passende ganze Gärten |
 | Link einer öffentlichen Pinnwand | Strg+V | alle Bilder zum Ansehen (höchstens 50). Erkannt wird nur, was in Worten dabeisteht, siehe unten; das Fenster sagt es und nennt den Ausschnitt |
-| Bild aus dem Pinterest-Fenster | herüberziehen | wie der Link: Es zählt die Beschreibung, die Pinterest mitgibt |
+| Bild aus dem Pinterest-Fenster | herüberziehen | wie der Link eines Bildes |
+| Link eines einzelnen Bildes bei Pinterest | Strg+V, dann Rechtsklick auf das Bild, „Bild kopieren“, Strg+V | der Link zeigt nur das Bild und diese zwei Handgriffe; nach den Worten dazu geht es erst auf Wunsch weiter |
 | Link einer Themenseite oder Suche („…/ideas/feuerstelle-garten-pergola/…“) | Strg+V | die Worte in der Adresse werden zur Ecke |
 | Link eines Instagram-Beitrags | Strg+V | zeigt ihn auf Wunsch groß zum Einrahmen |
 | Foto, Katalog, Webseite | ziehen, kopieren, Datei wählen | wie ein Bild |
@@ -17,19 +24,47 @@ Ein Bild, ein Link oder eine ganze Pinnwand kommt in den Planer; der sagt, was d
 | Worte | „Rosenbogen mit Bank“ ins Feld | dieselbe Ecke ohne Bild |
 | 3D-Datei (GLB, glTF) | hineinziehen | steht so da, wie sie ist, mit wählbarer Höhe |
 
-**Ein Ding im Bild antippen:** Es wird ausgeschnitten. Dann entweder „Genau dieses“ (ein Körper aus dem Bild: rund, gewölbt oder flach) oder ein passendes aus der Bibliothek, gleich in den Farben des Bildes.
+**Ein Ding im Bild antippen:** Es wird ausgeschnitten. Dann entweder „Genau dieses“ (ein Körper aus dem Bild: räumlich, rund, gewölbt oder flach) oder ein passendes aus der Bibliothek, gleich in den Farben des Bildes.
+
+## Räumlich: genau dieses Ding in 3D
+
+Wer den Grill auf einem Bild antippt, will diesen Grill. Seit dem 1.1.2027 wird aus dem angetippten Ding auf dem eigenen Gerät ein 3D-Körper, der das Foto als Oberfläche trägt (`id_raum.js`, `raum_*.js`). Er dreht sich im Fenster, lässt sich drehen und steht nach zwei Klicks im Garten.
+
+1. **Tiefe:** Ein Netz sagt für jeden Bildpunkt, wie weit er weg ist (Depth Anything V2 Small, Apache 2.0; `blick/tiefe-….bin`, 20 MB, einmal geladen). Rund 4 Sekunden auf einem Büro-Rechner; gerechnet wird schon, während man noch schaut, was man antippt.
+2. **Boden** (`raum_lage.js`): die Ebene, auf der alles steht. Aus ihr folgt für jeden Punkt die Höhe über dem Boden, ohne dass jemand etwas misst.
+3. **Umriss** (`raum_umriss.js`, `raum_schnitt.js`): Farbe, Tiefe, Höhe und die Schere (MediaPipe) zusammen sagen, was zum Ding gehört und was Boden oder Hintergrund ist.
+4. **Körper** (`raum_koerper.js`, `raum_haut.js`): vorn die Fläche, die das Foto zeigt. Dahinter, was solche Dinge haben (`raum_art.js`): Kästen werden gerade geschlossen, Rundes wird gedreht, Haus und Topf bekommen ihre andere Hälfte, Stühle und Regale bleiben offen. Zuletzt höchstens 20.000 Dreiecke.
+
+- **Was geraten ist, steht dabei:** „Das Bild zeigt nur eine Seite. Was dahinter liegt, hat der Planer geraten.“ Auch die Größe ist geraten (übliche Höhe solcher Dinge, `HOCH` in `id_form.js`) und lässt sich am Regler ändern.
+- **Wird nichts daraus**, sagt das Fenster es in einem Satz und zeigt die passenden Stücke der Bibliothek oder die einfachen Formen.
+- **Am Handy** wird gefragt, bevor die 20 MB geladen werden, ebenso bei „Daten sparen“.
+- **Pflanzen** werden nicht so gestellt: Ein Baum aus einem Foto hätte nur eine Seite, die Bibliothek hat ganze (`RAUMART.zuerst`).
+- **Nichts geht hinaus.** Der Körper liegt wie jedes eigene Ding nur in diesem Browser; in Link und Datei steht sein Kürzel.
+- **Fallen:** Ein kleines Bild muss scharf vergrößert werden (`KUBISCH` in `lazy/ideen.js`); weich vergrößert verlor eine Schaukel ihr Gestell. Ob etwas hohl ist (Regal, Unterstand), sagt `hohl` in `raum_koerper.js`, und Rundes ist davon ausgenommen.
+
+## Das Gewächshaus aus alten Fenstern
+
+Das erste Bild, das Falko wirklich eingefügt hat, zeigte ein kleines Haus aus alten Fenstern voller Sukkulenten, und der Katalog hat nichts dergleichen. Seit dem 31.12.2026 zeichnet der Planer es selbst (`id_altglas.js`, rund 42.700 Dreiecke, 2,12 × 1,85 m, 2,29 m hoch): fünfeckig, vorn offen, abblätternder Lack, drei Borde und ein Eisengestell mit 34 Töpfen, abgemessen an dem Bild.
+
+- **Erkennen:** eigener Begriff `altglas` im Modell (`worte-….bin`, dazu mit `werkstatt/dazu.py`). An ist er nur, wenn er sicherer ist als Gewächshaus, Gartenhaus, Teehaus und Pavillon (`id_sicht.js`). Auf 1.500 fremden Gartenfotos ist er zweimal zu Unrecht an, beide Male knapp (.56 und .62: eine Terrasse aus alten Fenstern, ein verwittertes Holzhaus), mit nur einem Blick auf 8.442 bei elf.
+- **Hinstellen:** „In meinen Garten“ stellt es auf Kies, daneben nur, was auf dem Bild ist (`BAUE.altglas` in `id_ecke.js`). Einzeln steht es beim Antippen eines Gewächshauses mit zur Wahl.
+- **Teilen:** Sein Name `eigen-h…-glas` sagt Größe, Farben und Inhalt. Es ist nichts aus einem Foto darin, deshalb steht es auf jedem Gerät so da, auch im geteilten Garten.
+- **Noch nicht:** die Farben von Holz und Lack aus dem Bild (`IDALTGLAS.id({ holz, lack })` kann es schon) und die Höhe am Regler.
 
 ## Dateien
 
 | Datei in `viz3/src/grund/ideen/` | Was darin steht |
 |---|---|
 | `ideen.js`, `id_stil.js` | das Fenster, Einfügen, Hineinziehen, Link, Datei |
+| `id_eingang.js` | der Eingang auf der Startseite; `id_lager.js` hebt auf, was von dort mitkommt |
 | `id_schnitt.js` | ein Bildschirmausschnitt mit vielen Bildern, an den gleichfarbigen Lücken geteilt |
 | `id_quelle.js`, `id_pinterest.js`, `viz3/planer/pinnwand.html` | Links lesen; öffentliche Pinnwände so, wie Pinterests eigene Einbettung sie holt, in einem Rahmen ohne Rechte |
-| `id_auge.js`, `viz3/src/grund/lazy/ideen.js`, `viz3/planer/blick/` | das kleine Bildmodell (6 MB) und das Ausschneiden (3 MB), neben der Seite; geladen erst mit dem ersten Bild |
-| `id_worte.js`, `id_text.js`, `id_sicht.js`, `id_farbe.js` | 169 Begriffe, Texte, Urteil, Farben |
+| `id_auge.js`, `viz3/src/grund/lazy/ideen.js`, `viz3/planer/blick/` | das kleine Bildmodell (6 MB) und das Ausschneiden (3 MB), neben der Seite; geladen erst mit dem ersten Bild. Die Tiefe (20 MB) kommt erst mit dem ersten Ding, das räumlich werden soll |
+| `id_worte.js`, `id_text.js`, `id_sicht.js`, `id_farbe.js` | 170 Begriffe, Texte, Urteil, Farben |
 | `id_werk.js`, `id_ecke.js`, `id_pflanzen.js` | aus der Idee wird ein Rezept für `GGSZENEN` |
 | `id_ding.js`, `id_form.js`, `id_eigen.js` | ein Ding antippen: ausgeschnitten und als Körper gestellt |
+| `id_raum.js`, `raum_lage.js`, `raum_umriss.js`, `raum_schnitt.js`, `raum_koerper.js`, `raum_haut.js`, `raum_runde.js`, `raum_art.js` | „Räumlich“: aus einem Bild wird genau dieses Ding. `raum_*` rechnen nur, ohne Seite und ohne Netz |
+| `id_altglas.js`, `id_altglas_bau.js`, `viz3/src/grund/lazy/altglas.js`, `viz3/planer/blick/stoff/` | das Gewächshaus aus alten Fenstern: Form (neben der Seite gerechnet), Oberflächen, Name |
 | `id_modell.js`, `id_teile.js` | fertige 3D-Modelle, auf höchstens 45.000 Dreiecke und 1.024 Punkte je Bild gebracht |
 | `id_lager.js` | Bilder und Dinge bleiben in diesem Browser (IndexedDB `gp-ideen`, bei Falko `pav-ideen`) |
 
@@ -39,29 +74,30 @@ Der Ordner hängt an keinem Ort und kann in Falkos Garten übernommen werden. F�
 
 - **Fremde Bilder reisen nie mit.** In Link und Datei steht nur ein Kürzel mit Form, Maß und Farbe (`eigen-…`); auf einem anderen Gerät steht dort eine schlichte Form.
 - **Nichts verlässt den Browser von selbst.** Nur Pinterest wird gefragt, und nur nach einem Link, den jemand einfügt. Ein Instagram-Beitrag wird erst nach einem Klick gezeigt.
-- **Bilder von Pinterest kann eine fremde Seite zeigen, aber nicht lesen** (gemessen am 28.12.2026: `i.pinimg.com` erlaubt es nur `www.pinterest.com`). Bei einem Link zählen deshalb nur die Worte, und die fehlen oft: Von den letzten Pins hatten bei `meinschoenergarten` 16 von 27 eine Beschreibung, bei `gardena` 18 von 50. Ein Umweg über fremde Zwischenserver kommt nicht in Frage. Was jemand selbst kopiert oder vom eigenen Bildschirm ausschneidet, ist lesbar. Erlaubt Pinterest es eines Tages, schaut das Modell von selbst hin (`durch` in `ideen.js`).
+- **Bilder von Pinterest kann eine fremde Seite zeigen, aber nicht lesen** (gemessen am 28.12.2026: `i.pinimg.com` erlaubt es nur `www.pinterest.com`). Bei einem Link zählen deshalb nur die Worte, und die fehlen oft: Von den letzten Pins hatten bei `meinschoenergarten` 16 von 27 eine Beschreibung, bei `gardena` 18 von 50. Ein Umweg über fremde Zwischenserver kommt nicht in Frage. Beim Link eines einzelnen Bildes rät der Planer seit dem 31.12.2026 nicht mehr aus den Worten: Der erste echte Versuch, ein Gewächshaus aus alten Fenstern, wurde so zu einem „Gewächshaus mit bepflanzter Schubkarre“. Was jemand selbst kopiert oder vom eigenen Bildschirm ausschneidet, ist lesbar. Erlaubt Pinterest es eines Tages, schaut das Modell von selbst hin (`durch` in `ideen.js`).
 - **Instagram wird nicht ausgelesen:** Die Bedingungen von Meta verbieten es, und für Gemerktes gibt es keine Schnittstelle. Deshalb der eigene Bildausschnitt.
 - **Tests fragen Pinterest und Instagram nicht:** Beide sperren Programme in ihrer `robots.txt`. `planer_ideen` spielt ihre Antworten nach. Das Echte prüft ein Mensch.
 - **Kein Dienst für 3D-Modelle aus Bildern.** Ob einer genannt wird, entscheidet Falko, weil das Bild dann an andere geht (`DIENST` in `id_ding.js`, leer).
 
 ## Wie gut es erkennt
 
-Geprüft an 5.671 Gartenfotos, die das Modell nie gesehen hat: Wo Menschen zu einem Foto eine Angabe gemacht haben, stimmten 82 % der Nennungen (591 bestätigt, 126 widerlegt). Zehn Bilder einer Pinnwand dauern auf einem freien Rechner 2,5 s. Schwach: Gewächshaus gegen Pavillon, einzelne Staudenarten und Bilder, die der Planer selbst gezeichnet hat, denn gelernt hat es an Fotos.
+Geprüft an 5.671 Gartenfotos, die das Modell nie gesehen hat: Wo Menschen zu einem Foto eine Angabe gemacht haben, stimmten 82 % der Nennungen (591 bestätigt, 126 widerlegt). Zehn Bilder einer Pinnwand dauern auf einem freien Rechner 2,5 s. Schwach: einzelne Staudenarten und Bilder, die der Planer selbst gezeichnet hat, denn gelernt hat es an Fotos.
+**Gewächshaus und Wintergarten** (31.12.2026): Beide Namen stehen füreinander (`STATT` in `id_sicht.js`), und wo das Modell beide sicher sah, warf jeder den anderen hinaus. Jetzt nimmt der sicherere dem anderen den Platz, und nur einer, der selbst an ist. Auf 1.500 fremden Gartenfotos sind von 18 mit Gewächshaus nun 14 erkannt, vorher 8, ohne eine falsche Nennung mehr (widerlegt 103, wie zuvor).
 Das Modell entstand mit `viz3/extra/planer-ideen/werkstatt/`. Ein größeres (rund 20 MB) ist begonnen; der Tausch beträfe nur `viz3/planer/blick/`.
 
 ## Quellen und Lizenzen
 
-Im Fenster unter „Womit erkannt wird“, ausführlich in `viz3/planer/blick/LIZENZEN.txt`: Vision Transformer, SigLIP 2 und MediaPipe (Google, Apache 2.0), Open Images (Fotos CC BY 2.0, Angaben CC BY 4.0; kein Foto liegt im Repo), ONNX Runtime (Microsoft, MIT), three.js (MIT), meshoptimizer (MIT).
+Im Fenster unter „Womit erkannt wird“, ausführlich in `viz3/planer/blick/LIZENZEN.txt`: Vision Transformer, SigLIP 2 und MediaPipe (Google, Apache 2.0), Depth Anything V2 Small (Apache 2.0), Open Images (Fotos CC BY 2.0, Angaben CC BY 4.0; kein Foto liegt im Repo), ONNX Runtime (Microsoft, MIT), three.js (MIT), meshoptimizer (MIT).
 
 ## Tests
 
 ```bash
-node --no-warnings --test viz3/test/unit/planer_ideenbild.test.mjs
+node --no-warnings --test viz3/test/unit/planer_ideenbild.test.mjs viz3/test/unit/planer_raum.test.mjs
 bash viz3/planer/bauen.sh viz3/dist/planer
-bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_ideen:bild planer_ideen:brett planer_ideen:insta planer_ideen:handy
+bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_ideen:bild planer_ideen:brett planer_ideen:insta planer_ideen:haus planer_ideen:raum planer_ideen:handy
 ```
 
 ## Fehlt
 
 - Kurze Links (`pin.it`) kann eine Seite nicht auflösen; das Fenster bittet, ihn zu öffnen.
-- Die Rückseite eines Dings aus einem Foto ist ergänzt. Echt von allen Seiten wird es nur mit einer 3D-Datei.
+- Die Rückseite eines Dings aus einem Foto ist geraten. Echt von allen Seiten wird es nur mit einer 3D-Datei.

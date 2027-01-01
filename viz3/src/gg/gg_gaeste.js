@@ -167,7 +167,7 @@ export const GGGAESTE = (() => {
     KERN.emit('gaeste:kommen', { fest: S.fest, n: S.n });
     zeichne();
     // a look at the place, not from the plan's far height – unless one stands in the garden
-    if (P.mode !== 'walk' && !o.still) safe(() => blickAuf('vogel', P0.mi[0], P0.mi[1], 17));
+    if (P.mode !== 'walk' && !o.still) safe(blickFest);
     markDirty(true);
     return true;
   }
@@ -577,14 +577,22 @@ export const GGGAESTE = (() => {
         }
         return h;
       }
+      const nr = [];
+      let an = '';
       S.L.forEach((q, i) => {
         if (!q.ort || !(q.oben || S.wahl === i)) return;
         const [x, y] = p2(q.ort[0], q.ort[1]),
           e = p2(q.ort[0] + q.r, q.ort[1]),
           r = Math.max(13, Math.hypot(e[0] - x, e[1] - y));
-        h += `<g class="gg-gaeste-m ${q.lv}${S.wahl === i ? ' an' : ''}"><circle class="r" cx="${x}" cy="${y}" r="${r.toFixed(1)}"/><circle class="n" cx="${x}" cy="${y}" r="10"/><text x="${x}" y="${(+y + 4).toFixed(1)}">${i + 1}</text></g>`;
+        // (more than one finding at the same place: their numbers side by side, the chosen one on top)
+        let u = +x;
+        while (nr.some(n => Math.hypot(n[0] - u, n[1] - y) < 21)) u += 23;
+        nr.push([u, +y]);
+        const g = `<g class="gg-gaeste-m ${q.lv}${S.wahl === i ? ' an' : ''}"><circle class="r" cx="${x}" cy="${y}" r="${r.toFixed(1)}"/><circle class="n" cx="${u}" cy="${y}" r="10"/><text x="${u}" y="${(+y + 4).toFixed(1)}">${i + 1}</text></g>`;
+        if (S.wahl === i) an = g;
+        else h += g;
       });
-      return h;
+      return h + an;
     },
   };
   function hook(an) {
@@ -721,10 +729,17 @@ export const GGGAESTE = (() => {
   const lage = zuFuss =>
     S.stand === 'laeuft' ? (zuFuss ? 'fuss' : 'blatt') : S.stand === 'fertig' && (S.L[S.wahl] || {}).ort ? 'blatt' : '';
   // … and what it speaks of is seen beside it (gg_ansicht.js daneben), not behind a house or a crown
-  function blickAuf(v, x, y, r) {
+  function blickAuf(v, x, y, r, frei = true) {
     const G = rahmen();
     if (el) el.dataset.lage = lage(false);
-    if (G) G.ansicht(v, { x, y, r, fokus: null, neben: el, frei: true });
+    if (G) G.ansicht(v, { x, y, r, fokus: null, neben: el, frei });
+  }
+  // the party from above: its table, the grill, the fire and whoever sits round them are what is to be seen – above all the table, with room for those who stand at it
+  function blickFest() {
+    const { mi, tisch: t, grill, feuer } = S.P0,
+      um = t ? [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].map(d => ({ x: t.x + d[0], y: t.y + d[1] })) : [], // prettier-ignore
+      L = [t, ...um, grill, feuer, ...S.F.N.sitze].filter(q => q && Math.hypot(q.x - mi[0], q.y - mi[1]) < 8);
+    blickAuf('vogel', mi[0], mi[1], 17, L.length ? L.map(q => [q.x, q.y]) : true);
   }
   const blick = () => ({ zuFuss: P.mode === 'walk', radio: GGMUSIK.an, TASTEN: SPIEL.TASTEN });
   const html = () => FEN.html(S, blick());
@@ -816,7 +831,7 @@ export const GGGAESTE = (() => {
     const G = rahmen(),
       m = S.P0 && S.P0.mi;
     if (!G || !m) return;
-    if (P.mode === 'walk') return void blickAuf('vogel', m[0], m[1], 17);
+    if (P.mode === 'walk') return void blickFest();
     const N = S.F.N;
     let q = null;
     for (const r of [6, 5, 4, 7.5]) {

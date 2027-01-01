@@ -90,7 +90,8 @@ export const GBKARTEN = (() => {
   // normals did
   let ALTBILD = null,
     LICHT = null;
-  function ausschnitt(q, x, y, w, h) {
+  // (on a phone the sheet is there at half its size, core/assets.js TEXHALF: k)
+  function ausschnitt(q, x, y, w, h, k = 1) {
     // a picture's rows from the bottom up, as the sheet counts them
     const c = document.createElement('canvas');
     c.width = w;
@@ -98,7 +99,7 @@ export const GBKARTEN = (() => {
     const g = c.getContext('2d', { willReadFrequently: true });
     g.translate(0, h);
     g.scale(1, -1);
-    g.drawImage(q, x, y, w, h, 0, 0, w, h);
+    g.drawImage(q, x * k, y * k, w * k, h * k, 0, 0, w, h);
     if (!LICHT) {
       LICHT = new Uint8Array(64 * 64 * 4);
       for (let i = 0; i < LICHT.length; i += 4) LICHT.set([128, 222, 70, 235], i);
@@ -109,7 +110,7 @@ export const GBKARTEN = (() => {
     b.code
       ? GBSTAUDE.altesBild('code:' + art, 128, 128, () => ausschnitt(codeBild(), CODE[art] * 128, 0, 128, 128))
       : GBSTAUDE.altesBild('alt:' + b.zelle, 128, 128, () =>
-          ausschnitt(ALTBILD, b.zelle[0] * 128, b.zelle[1] * 128, 128, 128)
+          ausschnitt(ALTBILD, b.zelle[0] * 128, b.zelle[1] * 128, 128, 128, ALTBILD.width / 1024)
         );
   function material() {
     lade();

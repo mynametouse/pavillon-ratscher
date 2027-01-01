@@ -1299,6 +1299,42 @@ export const GBREGELN = (() => {
             'So steht es in den Aufbauanleitungen: Abstand zu Zaun, Haus, Ästen, Wäscheleinen und Stromleitungen, damit niemand dagegen springt oder fällt. Am besten steht es eben und weich, auf Rasen oder Rindenmulch.'
           );
       }
+      // a heat pump: room for the cold air it blows out at its front, and what has to be known before one decides where it stands
+      if (B.innen && B.innen.vorn) {
+        const frei = B.innen.vorn,
+          yv = B.foot.hy + B.foot.ver,
+          zone = corners(it, [-B.foot.hx, B.foot.hx, yv, yv + frei - 0.1]),
+          davor = [
+            ...((site && site.buildings) || []).map(b => ({ name: b.name, P: b.foot })),
+            ...items
+              .filter(q => q !== it && !q.B.facts.flaeche && q.B.facts.first > 0.3 && !HANG.has(typeOf(q)))
+              .filter(q => !(q.B.innen && q.B.innen.haengt))
+              .map(q => ({ name: q.B.facts.name, P: grundriss(q, q.B) })),
+          ].find(e => overlap(zone, e.P));
+        if (davor)
+          add(
+            it.id,
+            'hint',
+            'luft',
+            `${nm}: Davor steht etwas (${davor.name}), vorn sollte ${de(frei, 0)} m frei sein.`,
+            'Vorn kommt die kalte Luft heraus. Prallt sie zurück, saugt das Gerät sie wieder an und braucht mehr Strom.'
+          );
+        else if (site && site.boundary && zone.some(p => !inP(p, site.boundary)))
+          add(
+            it.id,
+            'hint',
+            'luft',
+            `${nm}: Sie bläst zum Nachbarn hinüber.`,
+            'Dort kommen kalte Luft und Schall zuerst an. Besser zeigt sie zur Straße oder in den eigenen Garten.'
+          );
+        add(
+          it.id,
+          'tipp',
+          'waermepumpe',
+          `${nm}: 1 m Abstand zu Fenstern, Türen und Lichtschächten, wenn sie mit Propan (R290) läuft.`,
+          'Propan ist brennbar und schwerer als Luft, deshalb nennt jeder Hersteller einen Schutzbereich. Nachts darf vor dem Fenster des Nachbarn im allgemeinen Wohngebiet höchstens 40 dB(A) ankommen, im reinen 35 (TA Lärm). Ob das passt, rechnet der Schallrechner des Bundesverbands Wärmepumpe aus.'
+        );
+      }
       // what children put into their mouths, what a rabbit nibbles at, what one falls into: each plant is named once, at the thing it stands next to
       const reihe = L => L.slice(0, 3).map(e => `${e.name} (${e.d < 0.05 ? 'direkt daneben' : de(e.d) + ' m'})`).join(', ') + (L.length > 3 ? ' …' : '.'), // prettier-ignore
         mit = L => L.flatMap(e => e.wo),

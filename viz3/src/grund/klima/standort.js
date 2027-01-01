@@ -7,6 +7,7 @@
 //   STANDORT.reihe(list, nurJa)            → the plants, what suits first               .zahlen(list) → { ja, knapp, nein }
 //   the adviser   rat([{ p, items }])      → [[level, items, text, why, key] …], one for all plants with the same trouble
 //                 frostblueht(p)           may its blossom freeze here, one year in ten? (true while nobody knows)      frostsatz() → ''      bodenwort(p) → 'passt zu deinem Lehmboden' | ''
+//                 bodenart(soil)           → 'Lehmboden, kalkhaltig, pH 6,5'        bodennass(soil) → 'Das Grundwasser steht hier oft hoch.' | ''
 //   the data      daten({ pflanzen, regeln, gilden })  → with the sixty of arten_neu.js, and without the words of the garden the data were written for (WORTE)
 import { ARTENNEU } from './arten_neu.js';
 import { BODEN } from './boden.js';
@@ -73,14 +74,18 @@ export const STANDORT = (() => {
     stau: T('Nach langem Regen steht hier oft Wasser.'),
   };
   const bodenname = b => (BODEN.ART[b.art] || { name: T('Boden') }).name,
-    bodensatz = b => {
+    bodenart = b => {
       const karte = b.quelle === 'Bodenkarte',
         kalk = b.kalk && (karte ? T('kalkhaltig') : T('laut Karte kalkhaltig')),
         stein = b.stein && (karte ? T('steinig') : T('laut Karte steinig')),
-        ph = b.ph && 'pH ' + String(b.ph).replace('.', ','),
-        name = [bodenname(b), kalk, stein, ph].filter(Boolean).join(', '),
-        satz = karte ? T('Dein Boden laut Bodenkarte: {name}.', { name }) : T('Dein Boden: {name}.', { name });
-      return Object.hasOwn(WASSER, b.nass) ? `${satz} ${WASSER[b.nass]}` : satz;
+        ph = b.ph && 'pH ' + String(b.ph).replace('.', ',');
+      return [bodenname(b), kalk, stein, ph].filter(Boolean).join(', ');
+    },
+    bodennass = b => (Object.hasOwn(WASSER, b.nass) ? WASSER[b.nass] : ''),
+    bodensatz = b => {
+      const name = bodenart(b),
+        satz = b.quelle === 'Bodenkarte' ? T('Dein Boden laut Bodenkarte: {name}.', { name }) : T('Dein Boden: {name}.', { name }); // prettier-ignore
+      return [satz, bodennass(b)].filter(Boolean).join(' ');
     };
   const frostsatz = () => {
     const k = klima();
@@ -195,6 +200,8 @@ export const STANDORT = (() => {
     frostblueht,
     frostsatz,
     bodenwort,
+    bodenart,
+    bodennass,
     daten,
     WORTE,
   };

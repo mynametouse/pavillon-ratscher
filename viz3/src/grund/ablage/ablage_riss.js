@@ -4,6 +4,7 @@
 //   RISS.svg(paket, { b = 320, h = 214, links = 0, stueck }) → '<svg …>'   every part is one path with data-t: haus, baum, hecke …, neu-beet, neu-baum … (what is planned), nachbar
 //                                                          (surroundings), grenze, massstab; stueck: [x0, x1, y0, y1] this piece of the ground instead of the whole
 //                                                          garden with its frame, without border and bar; links: so many px at the left lie behind something, the garden stands in the rest
+//   RISS.geplant(paket)                   what is planned, by kind: { beet: [[[x, y] …] …], baum: [[x, y, width] …] … }
 //   RISS.ARTEN                            the kinds of planned shapes (riss_plan.js), in the order in which they lie on top of each other
 import { GBFORM } from '../../gbau/gb_form.js';
 import { RISSPLAN } from './riss_plan.js';
@@ -267,5 +268,5 @@ export const RISS = (() => {
     );
   }
   const bild = s => 'data:image/svg+xml,' + encodeURIComponent(s);
-  return { svg, bild, ARTEN: Object.keys(NEU) };
+  return { svg, bild, geplant, ARTEN: Object.keys(NEU) };
 })();

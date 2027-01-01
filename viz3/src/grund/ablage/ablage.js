@@ -5,7 +5,7 @@
 //   await ABLAGE.schreib(paket)       → { ok, id, grund: '' | 'paket' | 'voll' | 'fehler', text }   call it after every change; a new garden gets its name here (paket.id)
 //         … (paket, { geaendert, merken })     a version from another device (planer/konto/abgleich.js): when it was changed there; merken: what it replaces is kept as a state in any case
 //   await ABLAGE.lies(id)             → paket | null (a copy)
-//   await ABLAGE.liste()              → [{ id, name, flaeche, umfang, angelegt, geaendert, bild (SVG text: RISS.bild), staende (how many), nurHier? }]   the newest first
+//   await ABLAGE.liste()              → [{ id, name, flaeche, umfang, angelegt, geaendert, bild (SVG text: RISS.bild), staende (how many), nurHier?, erfunden? }]   the newest first
 //   await ABLAGE.habe(paket, nurSo)   → the id of this very garden, if it is here already, planned in since it came or not (nurSo: only as it came) | null
 //   await ABLAGE.merke(paket, q)      a link tells of this garden as q, a little simpler than it is: habe(q) finds it, too
 //   await ABLAGE.nenne(id, name)  .kopiere(id)  .weg(id)  .hole(id) (back from the bin)  .geloescht() → like liste(), with weg: since when
@@ -236,6 +236,7 @@ export const ABLAGE = (() => {
         alles,
         von: alt ? alt.von || {} : { [zeichen]: zeichen }, // signs by which it is known again → its own at that time
         bild: RISS.svg(p),
+        ...(GRUND.erfunden(p) && { erfunden: true }),
       };
       if (alt && (merken || z - alt.gemerkt >= PAUSE || bekannt.get(p.id) !== alt.zeichen)) {
         const vorher = await t.lies('pakete', p.id),

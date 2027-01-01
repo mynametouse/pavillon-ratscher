@@ -54,6 +54,19 @@ export const BAUMKRONE = (() => {
       const t = klemm((v - a) / (b - a), 0, 1);
       return t * t * (3 - 2 * t);
     };
+  // (a point of the lattice is asked for by everything round it: the last ones are remembered, number for number the same)
+  const GP = new Float64Array(2048).fill(NaN),
+    GK = new Float64Array(2048),
+    GW = new Float64Array(2048),
+    gitter = (p, k) => {
+      const s = (p + k * 409) & 2047;
+      if (GP[s] !== p || GK[s] !== k) {
+        GP[s] = p;
+        GK[s] = k;
+        GW[s] = hash(p + k * 17.7);
+      }
+      return GW[s];
+    };
   // smooth noise in space, −1…1 (one value per lattice point, trilinear)
   function rausch(x, y, z, k) {
     const xi = Math.floor(x),
@@ -62,7 +75,7 @@ export const BAUMKRONE = (() => {
       u = x - xi,
       v = y - yi,
       w = z - zi,
-      g = (a, b, c) => hash((xi + a) * 157 + (yi + b) * 311 + (zi + c) * 74 + k * 17.7),
+      g = (a, b, c) => gitter((xi + a) * 157 + (yi + b) * 311 + (zi + c) * 74, k),
       s = t => t * t * (3 - 2 * t),
       m = (a, b, t) => a + (b - a) * t,
       U = s(u),
@@ -78,8 +91,9 @@ export const BAUMKRONE = (() => {
     );
   }
   function licht(geo, o = {}) {
-    const P = geo.attributes.position,
-      n = P.count >> 2,
+    const P = geo.attributes.position.array,
+      anz = geo.attributes.position.count,
+      n = anz >> 2,
       N = 15;
     let x0 = 1e9,
       y0 = 1e9,
@@ -87,10 +101,10 @@ export const BAUMKRONE = (() => {
       x1 = -1e9,
       y1 = -1e9,
       z1 = -1e9;
-    for (let i = 0; i < P.count; i++) {
-      const x = P.getX(i),
-        y = P.getY(i),
-        z = P.getZ(i);
+    for (let i = 0; i < anz * 3; i += 3) {
+      const x = P[i],
+        y = P[i + 1],
+        z = P[i + 2];
       if (x < x0) x0 = x;
       if (x > x1) x1 = x;
       if (y < y0) y0 = y;
@@ -109,21 +123,17 @@ export const BAUMKRONE = (() => {
       at = (i, j, k) => (k * ny + j) * nx + i;
     // the leaves' area in each cell (a card's picture covers about a third of it), shared between the eight cells round its middle
     for (let c = 0; c < n; c++) {
-      const q = c * 4;
+      const q = c * 12;
       let x = 0,
         y = 0,
         z = 0;
-      for (let k = 0; k < 4; k++) {
-        x += P.getX(q + k);
-        y += P.getY(q + k);
-        z += P.getZ(q + k);
+      for (let k = q; k < q + 12; k += 3) {
+        x += P[k];
+        y += P[k + 1];
+        z += P[k + 2];
       }
-      const br = Math.hypot(
-          P.getX(q + 2) - P.getX(q + 1),
-          P.getY(q + 2) - P.getY(q + 1),
-          P.getZ(q + 2) - P.getZ(q + 1)
-        ),
-        ho = Math.hypot(P.getX(q) - P.getX(q + 1), P.getY(q) - P.getY(q + 1), P.getZ(q) - P.getZ(q + 1)),
+      const br = Math.hypot(P[q + 6] - P[q + 3], P[q + 7] - P[q + 4], P[q + 8] - P[q + 5]),
+        ho = Math.hypot(P[q] - P[q + 3], P[q + 1] - P[q + 4], P[q + 2] - P[q + 5]),
         a = br * ho * 0.3,
         gx = (x / 4 - ox) / s - 0.5,
         gy = (y / 4 - oy) / s - 0.5,
@@ -141,51 +151,49 @@ export const BAUMKRONE = (() => {
     // what a ray loses per cell: half of the leaves' area stands across it
     const f = ((o.dicht ?? STANDARD.dicht) * 0.5) / (s * s);
     for (let i = 0; i < A.length; i++) A[i] *= f;
-    // out from every cell in every direction: how much of the light there comes in, and from where
-    const O = new Float32Array(A.length),
+    // out from a cell in every direction: how much of the light there comes in, and from where. Worked out when somebody first asks for the cell (−1: not yet) –
+    // the grid is a box, a crown is round, and nobody asks for its corners
+    const O = new Float32Array(A.length).fill(-1),
       B = new Float32Array(A.length * 3);
-    for (let k = 0; k < nz; k++)
-      for (let j = 0; j < ny; j++)
-        for (let i = 0; i < nx; i++) {
-          let sum = 0,
-            ges = 0,
-            bx = 0,
-            by = 0,
-            bz = 0;
-          const q0 = at(i, j, k);
-          // (v61: read by number – taken apart as a list, each of the 26 left an object behind, 340 MB of them at the start)
-          for (let r = 0; r < RI.length; r++) {
-            const R = RI[r],
-              dx = R[0],
-              dy = R[1],
-              dz = R[2],
-              l = R[3],
-              ex = R[4],
-              ey = R[5],
-              ez = R[6];
-            // from cell to cell along the direction, to the edge of the grid
-            const schritt = (ez * ny + ey) * nx + ex,
-              weit = Math.min(
-                ex > 0 ? nx - 1 - i : ex < 0 ? i : 99,
-                ey > 0 ? ny - 1 - j : ey < 0 ? j : 99,
-                ez > 0 ? nz - 1 - k : ez < 0 ? k : 99
-              );
-            let t = 0.35 * A[q0] * l;
-            for (let e = 1, c = q0 + schritt; e <= weit && t < 6; e++, c += schritt) t += A[c] * l;
-            const T = Math.exp(-t),
-              // most of it comes from the sky, some from the sides, a little back from the ground
-              g = 0.3 + 0.7 * Math.max(0, dy) + 0.25 * (1 - Math.abs(dy));
-            sum += T * g;
-            ges += g;
-            bx += T * dx;
-            by += T * dy;
-            bz += T * dz;
-          }
-          O[q0] = sum / ges;
-          B[q0 * 3] = bx;
-          B[q0 * 3 + 1] = by;
-          B[q0 * 3 + 2] = bz;
-        }
+    function zelle(q0, i, j, k) {
+      let sum = 0,
+        ges = 0,
+        bx = 0,
+        by = 0,
+        bz = 0;
+      // (v61: read by number – taken apart as a list, each of the 26 left an object behind, 340 MB of them at the start)
+      for (let r = 0; r < RI.length; r++) {
+        const R = RI[r],
+          dx = R[0],
+          dy = R[1],
+          dz = R[2],
+          l = R[3],
+          ex = R[4],
+          ey = R[5],
+          ez = R[6];
+        // from cell to cell along the direction, to the edge of the grid
+        const schritt = (ez * ny + ey) * nx + ex,
+          weit = Math.min(
+            ex > 0 ? nx - 1 - i : ex < 0 ? i : 99,
+            ey > 0 ? ny - 1 - j : ey < 0 ? j : 99,
+            ez > 0 ? nz - 1 - k : ez < 0 ? k : 99
+          );
+        let t = 0.35 * A[q0] * l;
+        for (let e = 1, c = q0 + schritt; e <= weit && t < 6; e++, c += schritt) t += A[c] * l;
+        const T = Math.exp(-t),
+          // most of it comes from the sky, some from the sides, a little back from the ground
+          g = 0.3 + 0.7 * Math.max(0, dy) + 0.25 * (1 - Math.abs(dy));
+        sum += T * g;
+        ges += g;
+        bx += T * dx;
+        by += T * dy;
+        bz += T * dz;
+      }
+      O[q0] = sum / ges;
+      B[q0 * 3] = bx;
+      B[q0 * 3 + 1] = by;
+      B[q0 * 3 + 2] = bz;
+    }
     function probe(x, y, z, out) {
       const gx = klemm((x - ox) / s - 0.5, 0, nx - 1.001),
         gy = klemm((y - oy) / s - 0.5, 0, ny - 1.001),
@@ -202,7 +210,11 @@ export const BAUMKRONE = (() => {
         bz = 0;
       for (let e = 0; e < 8; e++) {
         const g = (e & 1 ? u : 1 - u) * (e & 2 ? v : 1 - v) * (e & 4 ? w : 1 - w),
-          q = at(i + (e & 1), j + ((e >> 1) & 1), k + (e >> 2));
+          ci = i + (e & 1),
+          cj = j + ((e >> 1) & 1),
+          ck = k + (e >> 2),
+          q = at(ci, cj, ck);
+        if (O[q] < 0) zelle(q, ci, cj, ck);
         a += g * O[q];
         bx += g * B[q * 3];
         by += g * B[q * 3 + 1];
@@ -219,9 +231,10 @@ export const BAUMKRONE = (() => {
   // the leaf cards of a crown (four vertices a card: two at its tip, two at its foot – uv.y 1 and 0)
   function laub(geo, F, o = {}) {
     const E = Object.assign({}, STANDARD, o),
-      P = geo.attributes.position,
-      UV = geo.attributes.uv,
-      n = P.count,
+      P = geo.attributes.position.array,
+      UV = geo.attributes.uv.array,
+      n = geo.attributes.position.count,
+      { karte, wirr } = E,
       [x0, y0, z0, x1, y1, z1] = F.box,
       cx = (x0 + x1) / 2,
       cy = y0 + (y1 - y0) * 0.42,
@@ -236,26 +249,27 @@ export const BAUMKRONE = (() => {
       ky = 0,
       kz = 0; // the card's own direction: how it stands, and a chance of its own – no two twigs take the light alike
     for (let i = 0; i < n; i++) {
-      const x = P.getX(i),
-        y = P.getY(i),
-        z = P.getZ(i);
+      const p = i * 3,
+        x = P[p],
+        y = P[p + 1],
+        z = P[p + 2];
       F.probe(x, y, z, q);
       off[i] = q[0];
       if (i % 4 === 0) {
-        const ux = P.getX(i + 2) - P.getX(i + 1),
-          uy = P.getY(i + 2) - P.getY(i + 1),
-          uz = P.getZ(i + 2) - P.getZ(i + 1),
-          vx = x - P.getX(i + 1),
-          vy = y - P.getY(i + 1),
-          vz = z - P.getZ(i + 1);
+        const ux = P[p + 6] - P[p + 3],
+          uy = P[p + 7] - P[p + 4],
+          uz = P[p + 8] - P[p + 5],
+          vx = x - P[p + 3],
+          vy = y - P[p + 4],
+          vz = z - P[p + 5];
         kx = uy * vz - uz * vy;
         ky = uz * vx - ux * vz;
         kz = ux * vy - uy * vx;
         const l = Math.hypot(kx, ky, kz) || 1,
-          s = (kx * q[1] + ky * q[2] + kz * q[3] < 0 ? -E.karte : E.karte) / l;
-        kx = kx * s + (hash(i + 0.1) - 0.5) * E.wirr;
-        ky = ky * s + (hash(i + 0.2) - 0.5) * E.wirr;
-        kz = kz * s + (hash(i + 0.3) - 0.5) * E.wirr;
+          s = (kx * q[1] + ky * q[2] + kz * q[3] < 0 ? -karte : karte) / l;
+        kx = kx * s + (hash(i + 0.1) - 0.5) * wirr;
+        ky = ky * s + (hash(i + 0.2) - 0.5) * wirr;
+        kz = kz * s + (hash(i + 0.3) - 0.5) * wirr;
       }
       // the direction the light comes from, a third the whole crown's own round shape, a little upwards
       let bl = Math.hypot(q[1], q[2], q[3]) || 1,
@@ -280,7 +294,7 @@ export const BAUMKRONE = (() => {
       const h1 = hash(c >> 1), // (the two cards of a cross are one twig)
         h2 = hash((c >> 1) + 0.37),
         i0 = c * 4,
-        gr = rausch(P.getX(i0) * ng, P.getY(i0) * ng, P.getZ(i0) * ng, 3) * E.gruppe,
+        gr = rausch(P[i0 * 3] * ng, P[i0 * 3 + 1] * ng, P[i0 * 3 + 2] * ng, 3) * E.gruppe,
         v = 1 + (h1 * 2 - 1) * E.streu;
       let mitte = 0;
       for (let k = 0; k < 4; k++) mitte += off[i0 + k];
@@ -288,7 +302,7 @@ export const BAUMKRONE = (() => {
       for (let k = 0; k < 4; k++) {
         const i = i0 + k,
           a = klemm((off[i] - lo) / (hi - lo), 0, 1),
-          spitze = UV.getY(i),
+          spitze = UV[i * 2 + 1],
           sonne = a * weich(-0.35, 0.75, nor[i * 3 + 1]),
           L = (E.dunkel + (E.hell - E.dunkel) * Math.pow(a, 0.85)) * v * (0.8 + 0.32 * spitze);
         for (let j = 0; j < 3; j++) {
@@ -338,6 +352,19 @@ export const BAUMKRONE = (() => {
     P.needsUpdate = true;
     return geo;
   }
+  // rows of corner numbers end to end, as narrow as they may be (three's own rule: from 65535 on they take four bytes)
+  function nummern(...L) {
+    let n = 0,
+      weit = false;
+    for (const l of L) {
+      n += l.length;
+      for (let i = 0; i < l.length && !weit; i++) weit = l[i] >= 65535;
+    }
+    const A = new (weit ? Uint32Array : Uint16Array)(n);
+    n = 0;
+    for (const l of L) (A.set(l, n), (n += l.length));
+    return new THREE.BufferAttribute(A, 1);
+  }
   // vertices of a new part put onto the bark's geometry (A: { position, normal, uv, color? }, idx: with the numbers as they will be)
   function dazu(geo, A, idx) {
     for (const [name, L] of Object.entries(A)) {
@@ -348,7 +375,7 @@ export const BAUMKRONE = (() => {
       F.set(L, alt.array.length);
       geo.setAttribute(name, new THREE.BufferAttribute(F, alt.itemSize));
     }
-    geo.setIndex([...geo.index.array, ...idx]);
+    geo.setIndex(nummern(geo.index.array, idx));
     geo.computeBoundingBox();
     geo.computeBoundingSphere();
     return geo;

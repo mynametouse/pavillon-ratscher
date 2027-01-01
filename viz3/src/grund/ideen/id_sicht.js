@@ -35,6 +35,7 @@ export const IDSICHT = (() => {
     wagen: 'gartenhaus',
     baumhaus: 'gartenhaus spielhaus',
     spielhaus: 'gartenhaus',
+    altglas: 'gewaechshaus orangerie gartenhaus teehaus steingarten',
     gewaechshaus: 'orangerie',
     orangerie: 'gewaechshaus gartenhaus',
     pavillon: 'gartenhaus',
@@ -55,11 +56,13 @@ export const IDSICHT = (() => {
     tomate: 'gemuesebeet',
     erdbeere: 'beeren',
   };
-  // the surest of these alone: one roof over one's head, one kind of timber
+  // the surest of these alone: one roof over one's head, one house in a corner, one kind of timber
+  const HOLZ = ['holzhell', 'holzdunkel', 'weiss'];
   const EINS = [
-    ['pergola', 'pavillon', 'segel', 'schirm', 'orangerie', 'gewaechshaus', 'teehaus'],
+    ['pergola', 'pavillon', 'segel', 'schirm', 'orangerie', 'altglas', 'gewaechshaus', 'teehaus'],
+    ['gartenhaus', 'orangerie', 'altglas', 'gewaechshaus', 'teehaus', 'sauna', 'wagen', 'jurte'],
     ['esstisch', 'bistro', 'picknicktisch'],
-    ['holzhell', 'holzdunkel', 'weiss'],
+    HOLZ,
     ['feuerstelle', 'feuerschale', 'kamin', 'pizzaofen'],
     ['sichtschutz', 'holzzaun', 'flechtzaun', 'steinmauer', 'hecke'],
   ];
@@ -86,12 +89,31 @@ export const IDSICHT = (() => {
       const w = (worte && worte.get(c.id)) || 0,
         t = (brett && brett.get(c.id)) || 0,
         m = blick ? blick[c.id] || 0 : 0;
-      // words name what is meant, the model sees what is there: together they are surer than one alone; a word nothing in the picture speaks for counts less
-      let v = blick ? oder(m, w * (0.55 + 0.45 * Math.min(1, m * 4))) : w;
+      // words name what is meant, the model sees what is there: together they are surer than one alone; a word nothing in the picture speaks for is offered, not taken
+      let v = blick ? oder(m, w * (0.35 + 0.65 * Math.min(1, Math.max(0, m - 0.1) * 4))) : w;
       v = blick ? Math.max(v, m > 0.12 ? oder(m, t * 0.4) : v) : oder(v, t * 0.45);
       if (v > 0.04) b[c.id] = Math.min(1, v);
     }
     const beste = g => Object.entries(b).filter(([id]) => g(IDWORTE.von(id).g)).sort((p, q) => q[1] - p[1])[0] || ['', 0]; // prettier-ignore
+    if (blick) {
+      // two names for a house of glass: with nothing to sit on in it, it is there for the plants (looked at on 25 photos of the 1,500 it was tried with)
+      // one of old windows is both, and more: where it is surer than a plain greenhouse and a shed it is meant (2 of 1,500 photos were called one wrongly, both just over the line), else it is only offered
+      if (b.altglas) {
+        const meint =
+          b.altglas > Math.max(...['gewaechshaus', 'gartenhaus', 'teehaus', 'pavillon'].map(c => b[c] || 0));
+        if (!meint) b.altglas = Math.min(b.altglas, 0.35);
+        else if (b.altglas >= 0.5 && b.orangerie) b.orangerie = Math.min(b.orangerie, b.altglas * 0.9);
+      }
+      if (
+        b.gewaechshaus >= 0.4 &&
+        b.orangerie > b.gewaechshaus &&
+        !(b.altglas >= 0.5) &&
+        beste(g => g === 'sitzen')[1] < 0.5
+      )
+        [b.gewaechshaus, b.orangerie] = [b.orangerie, b.gewaechshaus];
+      // succulents in pots are no rock garden, however much they look like one
+      if (b.steingarten >= 0.5 && b.kuebel > b.steingarten * 0.8 && b.sukkulente >= 0.4) b.steingarten = 0.45;
+    }
     const kein = beste(g => g === 'sonst'),
       ja = beste(g => g !== 'sonst' && g !== 'zeit' && g !== 'stoff'),
       st = beste(g => g === 'stil');
@@ -104,10 +126,11 @@ export const IDSICHT = (() => {
     };
   }
   function marken(b, wille = {}) {
-    const raus = new Map();
-    for (const [id, v] of Object.entries(b))
-      for (const a of (STATT[id] || '').split(' '))
-        if (a && b[a] && v >= b[a] * 0.6 && v >= 0.4) raus.set(a, Math.max(raus.get(a) || 0, v));
+    // the surest first: what is out itself, or not sure enough to be on, takes no other one's place (a greenhouse and an orangery stand for each other, and both were gone)
+    const raus = new Set();
+    for (const [id, v] of Object.entries(b).sort((p, q) => q[1] - p[1]))
+      if (v >= 0.5 && !raus.has(id))
+        for (const a of (STATT[id] || '').split(' ')) if (a && b[a] && v >= b[a] * 0.6) raus.add(a);
     const M = Object.entries(b)
       .map(([id, w]) => ({ c: IDWORTE.von(id), w }))
       .filter(e => e.c && ZEIGT.has(e.c.g) && (e.w >= 0.18 || wille[e.c.id] !== undefined))
@@ -130,14 +153,14 @@ export const IDSICHT = (() => {
     }
     // (nothing is sure: the likeliest alone, rather than an empty answer)
     if (!alle && M.length && M[0].w >= 0.25 && wille[M[0].id] === undefined) M[0].an = true;
-    // those that are on stand first, then what might be in it; a general one behind its particular one last
-    return M.map(m => [m, (m.an ? 2 : 0) + m.w - (raus.has(m.id) ? 1 : 0)])
+    // those that are on stand first, a building before what stands in it, then what might be in it; a general one behind its particular one last
+    return M.map(m => [m, (m.an ? 2 : 0) + m.w + (m.g === 'bau' ? 0.2 : 0) - (raus.has(m.id) ? 1 : 0)])
       .sort((p, q) => q[1] - p[1])
       .map(q => q[0]);
   }
   function wahl(M, b, stil) {
     const W = Object.fromEntries(M.filter(m => m.an).map(m => [m.id, Math.max(m.w, 0.6)]));
-    for (const c of IDWORTE.LISTE) if (c.g === 'stoff' && b[c.id] >= 0.5 && !EINS[2].some(a => a !== c.id && EINS[2].includes(c.id) && b[a] > b[c.id])) W[c.id] = b[c.id]; // prettier-ignore
+    for (const c of IDWORTE.LISTE) if (c.g === 'stoff' && b[c.id] >= 0.5 && !(HOLZ.includes(c.id) && HOLZ.some(a => b[a] > b[c.id]))) W[c.id] = b[c.id]; // prettier-ignore
     if (b.abend >= 0.5) W.abend = b.abend;
     if (b.klein >= 0.5) W.klein = b.klein;
     if (stil) W[stil] = Math.max(0.9, b[stil] || 0);
@@ -194,6 +217,7 @@ export const IDSICHT = (() => {
     sauna: 'sauna',
     pavillon: 'pavillon',
     teehaus: 'pavillon',
+    altglas: 'gewaechs',
     gewaechshaus: 'gewaechs',
     orangerie: 'gewaechs',
   };

@@ -3,7 +3,7 @@
 // page has already (core/assets.js plain with vertex colours: the program of the garden's stones and small animals – none of its own), so a basket full of
 // fruit, all the ripe fruit near the walker, a rack of jars are one draw call each. Every thing is built once per variant and kept.
 //   GGERNTEBILD.geo(teile)        [{ ding, o, M }] → BufferGeometry (M: a placing of GPEFORM, three's frame)      .mesh(teile, name)
-//   GGERNTEBILD.fern(name, reif)  the same thing as twenty triangles in its colours, for far off
+//   GGERNTEBILD.fern(name, reif)  the same thing as a ball of twenty triangles in its colours, for far off (a truss: one ball for each fruit)
 //   GGERNTEBILD.setze(mesh, teile)  gives a mesh a new net, the old one is freed
 //   GGERNTEBILD.bildchen(name, o) a small picture (data URL) painted from the model itself – for the lists
 import * as THREE from 'three';
@@ -46,66 +46,109 @@ export const GGERNTEBILD = (() => {
     }
     return q;
   }
-  // a ball of twenty triangles as large as the thing and in its colours
+  // what a thing is made of, seen from far: the bodies that hang beside each other (the tomatoes of a truss, not the leaves of a cabbage, which lie in each other)
+  function koerper(g) {
+    const n = g.pos.length / 3,
+      zu = Int32Array.from({ length: n }, (_, i) => i),
+      wer = i => {
+        while (zu[i] !== i) i = zu[i] = zu[zu[i]];
+        return i;
+      };
+    for (let i = 0; i < g.idx.length; i += 3) for (const k of [1, 2]) zu[wer(g.idx[i + k])] = wer(g.idx[i]);
+    const L = new Map();
+    for (let i = 0; i < g.idx.length; i += 3) {
+      const w = wer(g.idx[i]);
+      let q = L.get(w);
+      if (!q) L.set(w, (q = { a: [9, 9, 9], b: [-9, -9, -9], t: [] }));
+      q.t.push(i);
+      for (let e = 0; e < 3; e++)
+        for (let k = 0; k < 3; k++) {
+          const v = g.pos[g.idx[i + e] * 3 + k];
+          q.a[k] = Math.min(q.a[k], v);
+          q.b[k] = Math.max(q.b[k], v);
+        }
+    }
+    const M = [...L.values()];
+    for (const q of M) q.v = (q.b[0] - q.a[0]) * (q.b[1] - q.a[1]) * (q.b[2] - q.a[2]);
+    M.sort((x, y) => y.v - x.v);
+    const gross = M.filter(q => q.v > 0.2 * M[0].v).slice(0, 7),
+      mitte = q => [0, 1, 2].map(k => (q.a[k] + q.b[k]) / 2),
+      weit = q => Math.cbrt(q.v),
+      frei =
+        gross.length > 1 &&
+        gross.every((q, i) =>
+          gross.every(
+            (r, j) => j <= i || Math.hypot(...mitte(q).map((v, k) => v - mitte(r)[k])) > 0.3 * (weit(q) + weit(r))
+          )
+        );
+    if (frei) return gross;
+    const alle = { a: [9, 9, 9], b: [-9, -9, -9], t: M.flatMap(q => q.t) };
+    for (const q of M)
+      for (let k = 0; k < 3; k++) {
+        alle.a[k] = Math.min(alle.a[k], q.a[k]);
+        alle.b[k] = Math.max(alle.b[k], q.b[k]);
+      }
+    return [alle];
+  }
+  // every body as a ball of twenty triangles, as large as it is and in its colours. (Until 31.12.2026 one ball for the whole thing: a truss of tomatoes looked like a single
+  // fruit as large as a hand, from above also close by)
   const FERN = new Map();
   let IKO = null;
   function fern(name, o = {}) {
     const key = name + '|' + JSON.stringify(o);
     let q = FERN.get(key);
     if (q) return q;
-    const g = proto(name, o),
-      a = [9, 9, 9],
-      b = [-9, -9, -9];
-    for (let i = 0; i < g.pos.length; i++) {
-      a[i % 3] = Math.min(a[i % 3], g.pos[i]);
-      b[i % 3] = Math.max(b[i % 3], g.pos[i]);
-    }
-    // V55: the colour of its skin on this side, every triangle by its size – by all its corners an apple was as brown as its stalk, which has many small ones
-    const F3 = [];
-    for (let i = 0; i < g.idx.length; i += 3) {
-      const [p, q, r] = [g.idx[i] * 3, g.idx[i + 1] * 3, g.idx[i + 2] * 3],
-        u = [0, 1, 2].map(k => g.pos[q + k] - g.pos[p + k]),
-        v = [0, 1, 2].map(k => g.pos[r + k] - g.pos[p + k]),
-        m = [0, 1, 2].map(k => (g.pos[p + k] + g.pos[q + k] + g.pos[r + k]) / 3 - (a[k] + b[k]) / 2),
-        l = Math.hypot(...m) || 1;
-      F3.push([
-        Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]),
-        ...m.map(x => x / l),
-        ...[0, 1, 2].map(k => (g.col[p + k] + g.col[q + k] + g.col[r + k]) / 3),
-      ]);
-    }
-    const SEITE = new Map(), // (twelve corners, sixty times)
-      haut = (x, y, z) => {
-        const k = [x, y, z].map(t => t.toFixed(2)).join();
-        let c = SEITE.get(k);
-        if (!c) {
-          c = [0, 0, 0];
-          let ganz = 0;
-          for (const t of F3) {
-            const w = t[0] * (0.02 + Math.max(0, t[1] * x + t[2] * y + t[3] * z) ** 3);
-            ganz += w;
-            for (let q = 0; q < 3; q++) c[q] += w * t[4 + q];
-          }
-          for (let q = 0; q < 3; q++) c[q] /= ganz || 1;
-          SEITE.set(k, c);
-        }
-        return c;
-      };
     if (!IKO) IKO = new THREE.IcosahedronGeometry(1, 0).attributes.position.array;
-    const m = IKO.length / 3,
-      pos = new Float32Array(m * 3),
-      nor = new Float32Array(m * 3),
-      col = new Float32Array(m * 3),
-      idx = new Uint16Array(m);
-    for (let i = 0; i < m; i++) {
-      const c = haut(IKO[i * 3], IKO[i * 3 + 1], IKO[i * 3 + 2]);
-      for (let k = 0; k < 3; k++) {
-        pos[i * 3 + k] = (a[k] + b[k]) / 2 + (IKO[i * 3 + k] * (b[k] - a[k])) / 2;
-        nor[i * 3 + k] = IKO[i * 3 + k];
-        col[i * 3 + k] = c[k];
+    const g = proto(name, o),
+      K = koerper(g),
+      m = IKO.length / 3,
+      pos = new Float32Array(m * 3 * K.length),
+      nor = new Float32Array(m * 3 * K.length),
+      col = new Float32Array(m * 3 * K.length),
+      idx = new Uint16Array(m * K.length);
+    K.forEach(({ a, b, t }, nr) => {
+      // V55: the colour of its skin on this side, every triangle by its size – by all its corners an apple was as brown as its stalk, which has many small ones
+      const F3 = [];
+      for (const i of t) {
+        const [p, q, r] = [g.idx[i] * 3, g.idx[i + 1] * 3, g.idx[i + 2] * 3],
+          u = [0, 1, 2].map(k => g.pos[q + k] - g.pos[p + k]),
+          v = [0, 1, 2].map(k => g.pos[r + k] - g.pos[p + k]),
+          m = [0, 1, 2].map(k => (g.pos[p + k] + g.pos[q + k] + g.pos[r + k]) / 3 - (a[k] + b[k]) / 2),
+          l = Math.hypot(...m) || 1;
+        F3.push([
+          Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]),
+          ...m.map(x => x / l),
+          ...[0, 1, 2].map(k => (g.col[p + k] + g.col[q + k] + g.col[r + k]) / 3),
+        ]);
       }
-      idx[i] = i;
-    }
+      const SEITE = new Map(), // (twelve corners, sixty times)
+        haut = (x, y, z) => {
+          const k = [x, y, z].map(t => t.toFixed(2)).join();
+          let c = SEITE.get(k);
+          if (!c) {
+            c = [0, 0, 0];
+            let ganz = 0;
+            for (const t of F3) {
+              const w = t[0] * (0.02 + Math.max(0, t[1] * x + t[2] * y + t[3] * z) ** 3);
+              ganz += w;
+              for (let q = 0; q < 3; q++) c[q] += w * t[4 + q];
+            }
+            for (let q = 0; q < 3; q++) c[q] /= ganz || 1;
+            SEITE.set(k, c);
+          }
+          return c;
+        };
+      for (let i = 0; i < m; i++) {
+        const j = nr * m + i,
+          c = haut(IKO[i * 3], IKO[i * 3 + 1], IKO[i * 3 + 2]);
+        for (let k = 0; k < 3; k++) {
+          pos[j * 3 + k] = (a[k] + b[k]) / 2 + (IKO[i * 3 + k] * (b[k] - a[k])) / 2;
+          nor[j * 3 + k] = IKO[i * 3 + k];
+          col[j * 3 + k] = c[k];
+        }
+        idx[j] = j;
+      }
+    });
     q = { pos, nor, col, idx };
     FERN.set(key, q);
     return q;

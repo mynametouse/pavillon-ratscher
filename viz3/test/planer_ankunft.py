@@ -12,7 +12,7 @@ TEILE = lib.parts(['laptop', 'handy'])
 OUT = lib.out('planer_ankunft'); ck = lib.Checks('planer_ankunft'); errs = []; W = f'http://localhost:{sys.argv[1]}/'
 # where the border and its plan stand in the drawing, and what covers it
 PLAN = """() => { const K = document.getElementById('ladebild').querySelector(':scope > img').getBoundingClientRect(), w = document.getElementById('lb-wahl').getBoundingClientRect(), u = document.querySelector('.lb-unten').getBoundingClientRect();
-  return { bild: [K.left, K.top, K.right, K.bottom].map(Math.round), wahl: [w.left, w.top, w.right, w.bottom].map(Math.round), unten: [u.left, u.top, u.right, u.bottom].map(Math.round), fenster: [innerWidth, innerHeight], zahl: document.querySelectorAll('#lb-wahl button').length }; }"""
+  return { bild: [K.left, K.top, K.right, K.bottom].map(Math.round), wahl: [w.left, w.top, w.right, w.bottom].map(Math.round), unten: [u.left, u.top, u.right, u.bottom].map(Math.round), fenster: [innerWidth, innerHeight], zahl: document.querySelectorAll('#lb-wahl button').length, fotos: Math.round(Math.max(...[...document.querySelectorAll('#lb-wahl button')].map(b => b.getBoundingClientRect().bottom))) }; }"""
 # the card: all of it in the window and on top, and no button of the planner under it
 KARTE = """() => { const k = document.getElementById('gpankunft'), r = k.getBoundingClientRect(), da = [], unter = new Set();
   for (let i = 0; i <= 12; i++) for (let j = 0; j <= 6; j++) { const x = r.left + 3 + (r.width - 6) * i / 12, y = r.top + 3 + (r.height - 6) * j / 6, L = document.elementsFromPoint(x, y); da.push(k.contains(L[0]) || (i % 12 === 0 && j % 6 === 0));
@@ -36,7 +36,7 @@ with lib.browser() as b:
         steht(M); M.ruhe(6000); ck('… and nothing greets', not E('ANKUNFT.offen || !!GGNEU.offen')); M.ctx.close()
     if 'handy' in TEILE:
         M = auf(b, 'handy', 'hang', True); E = M.E; M.pg.wait_for_selector('#lb-wahl button'); M.ruhe(600); P = E(PLAN); print('  ', json.dumps(P), flush=True); M.bild('laedt')
-        ck('on a phone the photos stand below the plan, above the sentence', P['wahl'][0] == 0 and P['wahl'][2] == P['fenster'][0] and P['bild'][3] <= P['wahl'][1] + 24 and P['wahl'][3] <= P['unten'][1], json.dumps(P))
+        ck('on a phone the photos stand below the plan, and the bar below the photos', P['wahl'][0] == 0 and P['wahl'][2] == P['fenster'][0] and P['bild'][3] <= P['wahl'][1] + 24 and P['fotos'] <= P['unten'][1], json.dumps(P))
         ck('the garden is there', steht(M)); ck('and the card', M.bis('ANKUNFT.offen', 60) and not E('!!GGNEU.offen')); M.ruhe(1200); M.bild('da'); K = E(KARTE)
         ck('the card is in the window, on top, and lies on no button', K['drin'] and K['oben'] and not K['unter'], json.dumps(K)); t = M.pg.inner_text('#gpankunft'); ck('it speaks of fingers and offers a suggestion', 'Zeig mir einen Vorschlag' in t and 'Finger' in t, t)
         M.tipp('#gpankunft [data-an=heute]'); ck('what is wrong is put right among the things of today', M.bis("!ANKUNFT.offen && !document.getElementById('ggbib').classList.contains('zu') && document.getElementById('ggbib').dataset.fach === 'heute'", 30)); M.ruhe(900); M.bild('heute')

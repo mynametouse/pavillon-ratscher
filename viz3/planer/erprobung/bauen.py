@@ -64,6 +64,15 @@ def main():
     shutil.rmtree(os.path.join(ziel, 'planer', 'probe'), ignore_errors=True)  # (pages for our own tests)
     bild(os.path.join(ziel, 'planer/beispiele/start/garten-abend.webp'), 1200, os.path.join(ziel, 'planer/beispiele/start/vorschau.jpg'))  # (the picture a messenger shows beside the link)
 
+    # ---- the product film (planer/film.js), if it lies beside the planner's pages (or in the folder FILM). One file may have 25 MB here: then the small copy is the only one ----
+    shutil.rmtree(os.path.join(ziel, 'planer', 'film'), ignore_errors=True); kino = False
+    if re.search(r'^  da: true', lies(os.path.join(PLANER, 'film.js')), re.M) and not VORSCHAU:
+        F = {os.path.basename(f): f for f in glob.glob(os.path.join(U('FILM', os.path.join(DIST, 'planer', 'film')), 'planer*')) if os.path.getsize(f) < 25 * 2 ** 20}
+        if 'planer-klein.mp4' in F: F.setdefault('planer.mp4', F['planer-klein.mp4'])
+        kino = 'planer.mp4' in F
+        if kino: os.makedirs(os.path.join(ziel, 'planer', 'film')); [shutil.copy2(f, os.path.join(ziel, 'planer', 'film', n)) for n, f in F.items()]
+        else: print('erprobung/bauen.py: no film here')
+
     # ---- our own programs ----
     os.makedirs(os.path.join(ziel, 'erprobung'))
     if VORSCHAU:
@@ -81,6 +90,7 @@ def main():
         if f in ('index', 'garten'):
             k = f'../erprobung/konto.js?seite={s}&v={V}'; dazu += f'<script type="module" src="{k.replace("&", "&amp;")}"></script>'
             vor = f"<script>window.PLANER_VORHER=id=>import(new URL('{k}',document.baseURI).href).then(m=>m.vorher(id))</script>" if f == 'garten' else ''
+            if f == 'index' and not kino: vor = '<script>window.PLANER_FILM=false</script>'
             i = t.index('<script'); t = t[:i] + ICH + vor + '\n' + t[i:]
         # (the page fills itself: ours is moved behind that)
         if f in ('index', 'alles'): dazu = f'<nav class="er-recht">{recht}<a href="../hilfe" target="_blank" rel="noopener">Hilfe</a><a href="../quellen" target="_blank" rel="noopener">Quellen</a></nav><style>.er-recht{{display:flex;flex-wrap:wrap;gap:4px 20px;max-width:1360px;margin:0 auto;padding:4px clamp(16px,3.6vw,48px) 90px;font:400 13px/1.6 "IBM Plex Sans",system-ui,sans-serif}}.er-recht a{{color:var(--muted,#5f635a);text-underline-offset:3px}}</style><script type="module">document.body.append(document.querySelector(".er-recht"))</script>' + dazu
@@ -109,6 +119,9 @@ def main():
         i = t.index('window.PAV_RAUM'); a = t.rindex('<script>', 0, i); e = t.index('</script>', i)
         t = t[:a] + re.sub(r'^\s*//.*\n', '', t[a:e], flags=re.M) + t[e:]
         if VORSCHAU and f == 'garten':
+            # (what vorholen.js fetches ahead lies one floor higher, too)
+            q = os.path.join(ziel, 'planer', 'vorrat.json'); hoeher = lambda u: '../' + u if u.startswith('../') else u
+            schreib(q, json.dumps([[hoeher(v[0]), *v[1:]] if isinstance(v, list) else hoeher(v) for v in json.loads(lies(q))], indent=0))
             for alt, neu in (("ASSET_BASE='../'", "ASSET_BASE='../../'"), ("EZ_TREE_BASE='../tree/'", "EZ_TREE_BASE='../../tree/'")):
                 if t.count(alt) != 1: ende(f'planer/garten.html: {alt} is not there once')
                 t = t.replace(alt, neu)
@@ -127,7 +140,7 @@ def main():
             t = t.replace(a, 'Diese Vorschau liegt bei GitHub, Inc., San Francisco, USA. Der Test selbst wird so laufen: ' + a)
         if '{{' in t: ende(f'{p}: a place is left open: ' + t[t.index('{{'):][:40])
         schreib(os.path.join(ziel, os.path.basename(p)), vorschau(t, '', V) if p.endswith('.html') else t)
-    schreib(os.path.join(ziel, 'quellen.html'), quellen(V))
+    schreib(os.path.join(ziel, 'quellen.html'), quellen(V, kino))
 
     if VORSCHAU:
         G = [os.path.join(r, f) for r, _, F in os.walk(ziel) for f in F]
@@ -185,7 +198,7 @@ def fuer_seite(t):
     if re.search(r'<!--/?(TEST|OFFEN)-->', t): ende('a passage for one of the sites has no end')
     return t
 
-def quellen(V):
+def quellen(V, kino=False):
     """whose pictures, models, sounds and maps these are: the list of the big website without what only it uses, and every office the map asks (out of the program itself)"""
     h = lies(os.path.join(DIST, 'index.html')); a = h.index('<details class="credits">'); L = re.findall(r'<li>(.*?)</li>', h[a:h.index('</ul>', a)], re.S)
     weg = re.compile(r'Ratscher|Schleusingen|Suhl|Meiningen|Trusetal|Veßra|Werratal|Zombie|Grenzland|Zukünfte|Entdeckerbuch|Hubert|Läden|Busse|Toreinfahrten|Fernes Gelände|ETHOS|Kronenhöhenmodell|Luftbild Thüringen|Karte, Gebäudegrundrisse|Bach und Feldweg|voice/|Natürliche Stimmen|Spielfiguren Sarah|Dorfbewohner|Straßen \(feat')
@@ -204,6 +217,7 @@ def quellen(V):
         ('Klima und Wetter', 'Open-Meteo.com (ERA5, Copernicus/ECMWF; Deutscher Wetterdienst)', 'CC BY 4.0', 'https://open-meteo.com/'), ('Klima der Wetterstationen', 'Deutscher Wetterdienst und NOAA GHCN-Daily, eigene Auswertung', 'frei', 'https://opendata.dwd.de'), ('Boden', 'SoilGrids 2.0, ISRIC – World Soil Information', 'CC BY 4.0', 'https://www.isric.org'), ('Bodenkarte', 'BÜK200, © BGR, Hannover, 2018', 'siehe dort', 'https://www.bgr.bund.de'),
         ('Schutzgebiete', 'Bundesamt für Naturschutz (Daten bearbeitet)', 'dl-de/by-2-0', 'https://www.bfn.de'), ('Hochwasser', 'WasserBLIcK/BfG und zuständige Behörden der Länder', 'siehe dort', 'https://geoportal.bafg.de'), ('Hochwasser', 'LUBW Landesanstalt für Umwelt Baden-Württemberg; Bayerisches Landesamt für Umwelt', 'siehe dort', 'https://www.lfu.bayern.de'),
         ('Bebauungspläne', 'Geoportal Berlin, Land Mecklenburg-Vorpommern, Land NRW, GL Berlin-Brandenburg, Freie und Hansestadt Hamburg', 'siehe dort', 'https://www.govdata.de')]
+    if kino: andere += [('Musik im Film', '„Felicity“ von Scott Buckley', 'CC BY 4.0', 'https://www.scottbuckley.com.au'), ('Stimme im Film', 'ElevenLabs', 'elevenlabs.io', 'https://elevenlabs.io')]
     prog = [('three.js', 'Copyright © 2010–2026 three.js authors', 'MIT', 'https://github.com/mrdoob/three.js'), ('ez-tree', 'Daniel Greenheck', 'MIT', 'https://github.com/dgreenheck/ez-tree'), ('meshoptimizer', 'Arseny Kapoulkine', 'MIT', 'https://github.com/zeux/meshoptimizer'), ('ONNX Runtime Web', 'Microsoft Corporation', 'MIT', 'https://github.com/microsoft/onnxruntime'), ('Basis Universal', 'Binomial LLC', 'Apache 2.0', 'https://github.com/BinomialLLC/basis_universal'),
         ('Schriften IBM Plex, Zen Kaku Gothic New', 'IBM Corp.; The Zen Project Authors', 'SIL Open Font License 1.1', 'planer/schrift/LIZENZ.txt'), ('Bilderkennung bei „Ideen“', 'Google, Microsoft und andere', 'Apache 2.0, MIT', 'planer/blick/LIZENZEN.txt')]
     tafel = lambda K, R: '<div class="tafel"><table><tr>' + ''.join(f'<th>{k}</th>' for k in K) + '</tr>' + R + '</table></div>'
