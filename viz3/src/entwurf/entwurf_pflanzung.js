@@ -358,6 +358,15 @@ export const ENTPFLANZ = (() => {
           const k = gut[i] ? -1 : R.zelle(...R.lok(p[0], p[1]));
           return k < 0 || (L.vorn && (L.gebiet[k] === L.vorn) !== vorn) ? 0 : art[k];
         });
+      // (a stump of less than two metres beside a place, mostly round a corner of the border, is no hedge: what closes the gap goes on there)
+      for (let i = 0; i < Q.length; i++) {
+        const an = j => (i0 + i + j + Q.length) % Q.length;
+        let n = 0;
+        while (i + n < Q.length && gut[an(n)]) n++;
+        const nr = n && n <= 6 ? liegt[an(-1)] || liegt[an(n)] : 0;
+        for (let j = 0; nr && j < n; j++) [gut[an(j)], liegt[an(j)]] = [false, nr];
+        i += n;
+      }
       for (let i = 0; i < Q.length; i++) {
         const nr = liegt[(i0 + i) % Q.length];
         if (!nr) continue;
