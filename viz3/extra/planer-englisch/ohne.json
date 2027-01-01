@@ -96,7 +96,7 @@
 "Two pictures: the whole photo, then nearer.",
 "Genau nachbauen mit Claude",
 "Ein Ding in einem Bild antippen, und der Planer baut genau dieses nach, auch von hinten: Claude schreibt im Hintergrund die Bauanleitung.",
-"Auf der Testseite geht das mit Falkos Schlüssel, höchstens 12 je Tester und Tag und 600 im Monat, geschätzt 10 Cent je Ding.",
+"Auf der Testseite braucht dafür niemand einen eigenen Schlüssel: höchstens 12 Dinge je Tester und Tag, 600 im Monat zusammen, geschätzt 10 Cent je Ding.",
 "{0} First think: 1. What is it, what is it made of, how is such a thing built, how does it stand, what carries what?",
 "Answer with one JSON code block and nothing else: {\"v\":1,\"name\":\"what it is, in {0}, 1 to 4 words\",\"size\":[width,height,depth],\"view\":{\"turn\":degrees the camera stands to the right of its front (left: negative),\"tilt\":degrees above level},\"guess\":\"one sentence in {1}: what you assumed about the hidden sides\",\"mats\":{\"a name\":{...}},\"groups\":{\"a name\":[parts]},\"parts\":[parts]} Metres.",
 "You see a photo of a garden.",
