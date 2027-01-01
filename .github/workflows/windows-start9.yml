@@ -29,11 +29,10 @@ jobs:
           Z="$RUNNER_TEMP/site/planer"; mkdir -p seite/a seite/b seite/l
           bash viz3/planer/bauen.sh "$Z"
           python tools/planer/programme.py "$Z" || { python -m playwright install chromium; python tools/planer/programme.py "$Z"; }
-          cp -r "$Z" seite/b/planer; cp -r "$Z" seite/l/planer
+          cp -r "$Z" seite/b/planer; python viz3/planer/bauen3d.py "$Z" --schnell; cp -r "$Z" seite/l/planer
           V=tools/planer/start_windows
           cp $V/bau_bett.js viz3/src/grund/bau/; cp $V/gb_form.js viz3/src/gbau/; cp $V/frisch.js $V/frisch_vorab.js viz3/src/grund/daten/; cp $V/dachfarbe.js $V/luftboden.js viz3/src/grund/welt/
           bash viz3/planer/bauen.sh "$Z"; cp seite/b/planer/programme.json "$Z/"; cp -r "$Z" seite/a/planer
-          git checkout -q -- viz3/src; python viz3/planer/bauen3d.py seite/l/planer --schnell
           ls seite/*/planer/garten-*.js
       - uses: actions/upload-artifact@v4
         with:
