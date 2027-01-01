@@ -52,7 +52,7 @@ Findet jeder Klick seinen Knopf? Das zeigt ein Lauf ohne den gezeichneten Garten
 
 Eine Karte ohne Clip trägt `still: true`, dann steht nur das Bild da.
 
-**Der Film „Wozu Pflöcke?“** liegt in `viz3/planer/schau/pflock/`: `pflock.mp4` (groß), `pflock-klein.mp4` (Handy), `pflock.webp` (Standbild) und zwei Untertitel. Wie er entsteht: `docs/planer/produktfilm.md`. Seine Länge steht in `pflock_film.js`; der Einheitentest vergleicht sie mit der Datei. Fehlt der Film, stehen Bild und Sätze allein da. Der eigene Ordner hat einen Grund: Jedes `.webp` direkt in `schau/` gilt dem Ladebildschirm als Kapitel.
+**Der Film „Wozu Pflöcke?“** liegt in `viz3/planer/schau/pflock/`: `pflock.mp4` (groß), `pflock-klein.mp4` (Handy), `pflock.webp` (Standbild) und zwei Untertitel. Wie er entsteht: `docs/planer/produktfilm.md`. Seine Länge steht in `pflock_film.js`; der Einheitentest vergleicht sie mit der Datei. Das Bild der Karte (`zeigen/pfloecke.webp`) ist seine Sekunde 11,5. Fehlt der Film, stehen Bild und Sätze allein da. Der eigene Ordner hat einen Grund: Jedes `.webp` direkt in `schau/` gilt dem Ladebildschirm als Kapitel.
 
 ## Eine Karte ändern oder dazunehmen
 
