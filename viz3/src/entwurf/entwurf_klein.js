@@ -224,7 +224,7 @@ export const ENTKLEIN = (() => {
       b = hw ? hw.b : W.stufenlos ? 1.3 : weg.b || 0.9,
       x0 = weg.wo === 'mitte' ? w / 2 : rb + b / 2,
       xw = hw ? hw.x : f.am && f.am[1] - f.am[0] > b ? clamp(x0, f.am[0] + b / 2, Math.max(f.am[0], f.am[1] - 0.06) - b / 2) : x0; // prettier-ignore
-    return { Z, z, L, K, W, w, d, rb, rf, hb, b, xw, xg: xw + b / 2, xi: rb, xe: w - rf, xd: f.xd, weg, haus: hw, gurt: [], baum: [], schuppen, werk: false, mitWeg: false, flanke: !!f.flanke, stamm: f.stamm, dunkel: z.sonne(w / 2, d / 2) < DUNKEL }; // prettier-ignore
+    return { Z, z, L, K, W, w, d, rb, rf, hb, b, xw, xg: xw + b / 2, xi: rb, xe: w - rf, xd: f.xd, weg, haus: hw, gurt: [], baum: [], schuppen, werk: false, mitWeg: false, flanke: !!f.flanke, vor: !!f.vor, stamm: f.stamm, dunkel: z.sonne(w / 2, d / 2) < DUNKEL }; // prettier-ignore
   }
   // the parts one behind the other, as many as there is depth for → what found no place
   function stapel(E, teile) {
@@ -382,6 +382,8 @@ export const ENTKLEIN = (() => {
           if (k < 0 || (art[k] && !/^(rasen|wiese)$/.test(flaechen[art[k] - 1].art))) continue;
           if (z.vomRand(x, y) < soll - 0.004 || ab(x, y) < 0.8 || (L.haus && L.dH[k] < 1.9) || L.krone[k]) continue;
           const m = z.welt(x, y);
+          // (where there is a tree already, one more in one's view is none the better)
+          if ((nr || E.alt) && y < frei) continue;
           if (streng && ueber(SCHUPPEN, m, 1.8)) continue;
           // (a second tree never takes the middle of the lawn: then one is enough)
           if (nr && art[k] && !E.obst && V.baum !== 'mitte' && amRand(m) > 0.7) continue;
@@ -398,7 +400,7 @@ export const ENTKLEIN = (() => {
     };
     // (no crown over the shed, unless there is no other place at all)
     let O = sammle(true);
-    if (!O.length && !nr) O = sammle(false);
+    if (!O.length && !nr && !E.alt) O = sammle(false);
     // (a handful of spots, a step apart)
     const M = allein ? [allein] : [];
     for (const o of O) {

@@ -1082,8 +1082,12 @@ export const ENTPFLANZ = (() => {
         M = [];
       let m2 = 0;
       for (let k = 0; k < R.n; k++) if (rest[k] && L.gebiet[k] !== L.vorn) ((m2 += R.q * R.q), M.push(k));
-      const soll = clamp(Math.round(m2 / 8), 0, 6);
-      for (let n = D.straeucher.length; n < soll; n++) {
+      const soll = clamp(Math.round(m2 / 8), 0, 6),
+        // (so many steps before the terrace stay low, fewer in a garden of six metres)
+        nahe = clamp(0.28 * L.typ.laenge, 1.2, 2.2),
+        // (what stands in the front garden is no shrub of this one)
+        hinten = D.straeucher.filter(s => L.gebiet[Math.max(0, R.zelle(...R.lok(s.x, s.y)))] !== L.vorn).length;
+      for (let n = hinten; n < soll; n++) {
         let best = null;
         for (const k of M) {
           const m = R.ort(k),
@@ -1092,19 +1096,22 @@ export const ENTPFLANZ = (() => {
             weg = Math.hypot(du, Math.max(0, dv)),
             nah = Math.min(9, ...D.straeucher.map(s => weit([s.x, s.y], p)));
           // (straight before the terrace nothing stands in one's view, and for the next steps only what stands at the side)
-          if ((du < 0.3 && (dv < 2.2 || (dv < 6 && vomRand(p) > 1.4))) || nah < 1.5) continue;
+          if ((du < 0.3 && (dv < nahe || (dv < 6 && vomRand(p) > 1.4))) || nah < 1.5) continue;
           const wert = (0.6 * Math.min(offen[k], 1.3)) / 1.3 + 0.35 * Math.min(1, weg / 7) + (vomRand(p) < 1.4 ? 0.2 : 0) - 0.7 * Math.exp(-nah / 2); // prettier-ignore
           if (best && wert <= best.wert) continue;
-          const w = A.find(x => platz(x, m, p, k));
+          // (and what whoever knows plants would take out again is not put there: the next kind may do)
+          const w = A.find(x => platz(x, m, p, k) && !(o.nachsehen && o.nachsehen([{ id: x[0], x: p[0], y: p[1] }]).length)); // prettier-ignore
           if (w) best = { wert, w, p };
         }
         if (!best) break;
         const { w, p } = best;
         D.straeucher.push({ x: r2(p[0]), y: r2(p[1]), r: w[2] / 2, h: w[3], id: w[0], name: w[1] });
       }
-      // (a court so dark that no shrub would bloom there: yew, clipped to cushions, grows in the deepest shade and is green in winter. It is poisonous, so never where children play)
-      if (D.straeucher.length || soll < 2 || W.kinder || W.hund || raum.spiel || K.id === 'familiengarten') return;
-      const [lang, b, h] = [1.7, 0.85, 1.3],
+      // (a court so dark that no shrub would bloom there: yew, clipped to cushions, grows in the deepest shade and is green in winter. It is poisonous: where children play ostrich ferns stand there
+      // instead, three together, as high as the children)
+      if (soll < 2 || D.straeucher.some(s => L.gebiet[Math.max(0, R.zelle(...R.lok(s.x, s.y)))] !== L.vorn)) return;
+      const farn = W.kinder || W.hund || raum.spiel || K.id === 'familiengarten',
+        [lang, b, h] = [1.7, 0.85, 1.3],
         soweit = abstand(h, 'hecke', undefined, b) + SPIEL,
         da = [];
       for (let n = 0; n < Math.min(3, soll); n++) {
@@ -1125,6 +1132,13 @@ export const ENTPFLANZ = (() => {
           }
         if (!best) break;
         da.push(best.m);
+        if (farn) {
+          for (const i of [0, 2, 4]) {
+            const p = R.welt(...best.Q[i]);
+            D.straeucher.push({ x: r2(p[0]), y: r2(p[1]), r: 0.5, h: 1.3, id: 'straussenfarn', name: 'Straußenfarn' });
+          }
+          continue;
+        }
         const L0 = [best.Q[0], best.Q[4]].map(q => [...R.welt(...q).map(r2), 1]);
         D.hecken.push({ art: 'wolke', kissen: true, L: L0, dicht: L0, b, h, farbe: '#3f6b3a' });
       }
