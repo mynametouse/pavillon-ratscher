@@ -19,6 +19,7 @@ import { HOCHFUND } from '../src/grund/karte/hochfund.js';
 import { HECKENNETZ } from '../src/grund/baeume/hecken_netz.js';
 import { KLEINKARTE } from '../src/grund/karte/kleingartenkarte.js';
 import { NASS } from '../src/grund/karte/nass.js';
+import { SCHREBERANLAGE } from '../src/grund/karte/schreber_anlage.js';
 import { SCHREBERLAUBE } from '../src/grund/karte/schreber_laube.js';
 import { SCHUTZ } from '../src/grund/karte/schutz.js';
 import { SCHUTZBILD } from '../src/grund/karte/schutz_bild.js';
@@ -75,7 +76,10 @@ function funde(el, karte, paket, o) {
     p.quellen = samt(paket.quellen, p.quellen);
     const l = GRUND.lies(p);
     if (!l.paket) console.warn('planer: packet of the services:', l.fehler);
-    return l.paket || paket;
+    // (in a colony of allotments a hedge is no taller than allowed, and a small house is a hut)
+    const q = SCHREBERANLAGE.huetten(KLEINKARTE.trageEin(l.paket || paket, klein), anlage);
+    if (!steht && q.bestand.some(d => d.funktion === 'laube')) ((steht = true), F && zeigeAmtliches());
+    return q;
   }
   // the climate of the place comes beside the houses (Open-Meteo); without it the built-in map speaks (KLIMA.schaetze)
   let klima = null;
@@ -97,10 +101,14 @@ function funde(el, karte, paket, o) {
   const liegt = s => ((schutz = s), zeigeAmtliches());
   // … and whether it is a plot in a colony of allotments, where another law holds (the federal map)
   let klein = paket.kleingarten || null,
-    lauben = null, // … whose huts stand on no official map: they are read from the photo, the garden’s own ones are finds, those of the neighbours stand round it
+    anlage = null, // … that reaches so far (SCHREBERANLAGE.wo): a small house the map knows there is a hut
+    lauben = null, // … and most of its huts stand on no official map: they are read from the photo, the garden’s own ones are finds, those of the neighbours stand round it
+    fern = null, // (… the far ones are still to come: a promise that never fails)
     steht = (paket.bestand || []).some(d => d.funktion === 'laube'); // (its own one, known already or among the finds)
   const kolonie = klein ? Promise.resolve(klein) : KLEINKARTE.fuer(paket),
-    huetten = kolonie.then(k => (k ? SCHREBERLAUBE.hole(paket) : null)).then(r => (lauben = r));
+    wo = kolonie.then(k => (k ? SCHREBERANLAGE.wo(paket) : null)).then(w => (anlage = w)),
+    huetten = kolonie.then(k => (k ? SCHREBERLAUBE.hole(paket, { wo, abbruch: stopp.signal }) : null)).then(r => (lauben = r)); // prettier-ignore
+  huetten.then(r => r && (fern = r.fern.then(() => (fern = null))));
   if (!klein) kolonie.then(k => ((klein = KLEINKARTE.trageEin(paket, k).kleingarten || null), k && (zeigeAmtliches(), F && !aus && F.neu()))); // prettier-ignore
   if (!schutz) SCHUTZ.fuer(paket, { zuerst: liegt }).then(liegt);
   if (!bplan) BPLAN.fuer(paket).then(b => ((bplan = b), zeigeAmtliches()));
@@ -108,7 +116,7 @@ function funde(el, karte, paket, o) {
     if (F) p = F.gemerkt(p);
     if (klima) p = KLIMA.trageEin(p, klima);
     if (boden) p = BODEN.trageEin(p, boden);
-    p = SCHREBERLAUBE.trageEin(p, lauben);
+    p = SCHREBERLAUBE.trageEin(SCHREBERANLAGE.huetten(p, anlage), lauben);
     return { ...KLEINKARTE.trageEin(BPLAN.trageEin(SCHUTZ.trageEin(NASS.trageEin(p, nass), schutz), bplan), klein), name: paket.name }; // prettier-ignore
   };
   // on the photo not before its box explains it. Of several development plans the one is hatched that the mouse points at in the list
@@ -206,11 +214,11 @@ function funde(el, karte, paket, o) {
   }
   async function los(p) {
     if (geht) return;
-    // (somebody goes on before the ways and fences are there: a few seconds are waited for them, a second click goes at once)
-    if (rest && !wartet) {
+    // (somebody goes on before the ways and fences are there, or the huts of the colony: a few seconds are waited for them, a second click goes at once)
+    if ((rest || fern) && F && !wartet) {
       wartet = true;
-      F.notiz(T('Einen Augenblick, Wege und Zäune kommen noch. Ein zweiter Klick öffnet sofort.'), true);
-      await Promise.race([rest, new Promise(ok => setTimeout(ok, 10000))]);
+      F.notiz(rest ? T('Einen Augenblick, Wege und Zäune kommen noch. Ein zweiter Klick öffnet sofort.') : T('Einen Augenblick, die Lauben ringsum kommen noch. Ein zweiter Klick öffnet sofort.'), true); // prettier-ignore
+      await Promise.race([rest || fern, new Promise(ok => setTimeout(ok, rest ? 10000 : 3000))]);
       if (aus || geht) return;
       const q = F.paket();
       p = { ...q, quellen: samt(q.quellen, p.quellen) };
