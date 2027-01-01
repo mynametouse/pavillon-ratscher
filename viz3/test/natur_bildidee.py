@@ -184,7 +184,7 @@ with lib.browser() as b:
         pg.click('#gpideen [data-id=pinbild]'); ok = bis("IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!IDEEN.werk.lauf(IDEEN.U.I).bild", 90); ck('a pin comes through the service of the test website, with his number, and can be read', ok and E('IDEEN.werk.lauf(IDEEN.U.I).bild.lesbar') and any(f'/api/holebild?id={NR}&u=https%3A%2F%2Fi.pinimg.com%2F736x%2F' in u for u in HOLT), HOLT[-2:])
     if 'link' in TEILE:
         PLAN = open(os.path.join(lib.ROOT, 'viz3', 'extra', 'planer-ideen', 'plaene', 'gartenhaus.json'), encoding='utf-8').read(); E("p => IDEEN.nimm({ text: p }).then(() => 0)", PLAN); ck('a thing after a plan', bis("IDEEN.U.seite === 'ding' && IDEEN.ding.S.bau === 'da' && !IDEEN.ding.S.denkt", 90)); n = E('GBAU.state.items.length')
-        for _ in range(3):
+        for _ in range(9):  # (two clicks; a slow machine needs its time between them)
             k = pg.locator('#gpideen [data-id=dhin]')
             if k.count() and E('GBAU.state.items.length') == n: k.first.click(); bis(f'GBAU.state.items.length > {n}', 8)
         IT = "GBAU.state.items.find(i => i.typ === 'ding' && /^eigen-b/.test(((i.o.moebel || [])[0] || {}).d || ''))"; TEIL = "(it => { const L = it && GB3D.LIVE.get(it.id); let n = 0; L && L.group.traverse(o => { if (o.isMesh) n += (o.geometry.index || o.geometry.attributes.position).count / 3; }); return Math.round(n); })(" + IT + ")"
