@@ -95,6 +95,13 @@ export const GGZEIG = (() => {
     // (a picture that does not come leaves its plain place, no torn one)
     el.addEventListener('error', e => e.target.tagName === 'IMG' && (e.target.style.visibility = 'hidden'), true);
     el.addEventListener('keydown', e => {
+      // (it covers everything: Tab goes round in it)
+      if (e.key === 'Tab') {
+        const L = [...el.querySelectorAll('button,a[href],video[controls]')].filter(sichtbar),
+          i = L.indexOf(document.activeElement);
+        if (e.shiftKey ? i <= 0 : i === L.length - 1) (e.preventDefault(), L[e.shiftKey ? L.length - 1 : 0].focus());
+        return;
+      }
       const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
       if (!d || S.seite !== 'zeigen' || !e.target.closest('.gz-liste')) return;
       e.preventDefault();
