@@ -658,6 +658,7 @@ export const KLANG = (() => {
     'teich-rund': 'wasser',
     'teich-lang': 'wasser',
     wasserlauf: 'wasser',
+    'wasserlauf-frei': 'wasser',
   };
   const UMRISS = new WeakMap();
   // what is planned at (x, y): { art, haus: a closed house and one stands in it, offen: under an open roof }

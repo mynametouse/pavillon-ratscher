@@ -13,6 +13,7 @@ import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
 import { GBSPASS } from './gb_spass.js'; // natur-spass
 import { hausPreis } from './gb_mehr_haeuser.js'; // natur-haeuser
 import { GBKAUF } from './gb_kauf.js'; // v25-praxis
+import { GBSAUNA } from './gb_sauna.js'; // planer: a sauna that runs on current
 export const GBLISTE = (() => {
   const de = (v, n = 1) => v.toFixed(n).replace('.', ',');
   const eur = v => Math.round(v / 10) * 10;
@@ -129,6 +130,7 @@ export const GBLISTE = (() => {
         r.m2 * (b.startsWith('Dachrinne') ? PREIS.rinne_m : b.startsWith('Fallrohr') ? PREIS.fallrohr_m : PREIS.tonne),
         false,
       ];
+    if (r.kat === 'Sauna' && GBSAUNA.preis(b)) return [GBSAUNA.preis(b), false]; // planer: one that runs on current
     if (r.kat === 'Sauna')
       return b.startsWith('Holz-Saunaofen')
         ? [PREIS.ofen, false]

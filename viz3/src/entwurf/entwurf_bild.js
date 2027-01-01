@@ -154,6 +154,11 @@ export const ENTBILD = (() => {
         s += `<polyline points="${pt(f.dicht)}" fill="none" stroke="#8f897d" stroke-width="${r2(f.b + 0.2)}" stroke-dasharray=".34 .1"/><polyline points="${pt(f.dicht)}" fill="none" stroke="#d9cfb9" stroke-width="${r2(f.b - 0.08)}"/>`; // prettier-ignore
         continue;
       }
+      // (the brook on the slope: gravel, the water in it, and white where it falls over a stone)
+      if (f.art === 'bach') {
+        s += `<polyline points="${pt(f.dicht)}" fill="none" stroke="#cfc6b2" stroke-width="${r2(f.b * 0.85)}" stroke-linecap="round"/><polyline points="${pt(f.dicht)}" fill="none" stroke="#8f897d" stroke-width="${r2(f.b * 0.66)}" stroke-dasharray=".3 .3" stroke-opacity=".7"/><polyline points="${pt(f.dicht)}" fill="none" stroke="#7db7d8" stroke-width="${r2(f.b * 0.42)}" stroke-linecap="round"/><polyline points="${pt(f.dicht)}" fill="none" stroke="#fff" stroke-width="${r2(f.b * 0.36)}" stroke-dasharray=".1 .5" stroke-opacity=".85"/>`; // prettier-ignore
+        continue;
+      }
       if (f.art === 'weg' || (f.art === 'bestand' && f.linie)) {
         const P = f.dicht || f.linie;
         if (f.belag === 'tritt') {

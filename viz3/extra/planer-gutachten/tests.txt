@@ -1,4 +1,5 @@
-# planer-gutachten (F17, Paket 5): der Zweig bringt nur Werkzeuge und das Urteil, die Vorlagen ändert Paket 4. Darum genügt, dass Regal und Hang noch gehen
+# planer-gutachten (F17, Paket 5): Gärten am Hang und auf großen Grundstücken, der Elektro-Ofen der Sauna. Was sie ausmacht, prüfen die Einheitentests (planer_gross, planer_hang_*,
+# planer_sauna_strom); im Browser genügt, dass Regal und Hang noch gehen
 #website
 planer_vorschlaege:regal
 planer_formen:hang

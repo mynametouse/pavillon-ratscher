@@ -107,7 +107,7 @@ export const SCHREBERANLAGE = (() => {
         }
     }
     for (let q = 0; q < L.length; q++) if (G[q]) ((L[q] /= G[q]), (I[q] /= G[q]));
-    return { laube: L, innen: I, n, z, x0, y0, quelle: F.quelle };
+    return { laube: L, innen: I, n, z, x0, y0, foto: F, quelle: F.quelle };
   }
   return { wo, huetten, karten };
 })();

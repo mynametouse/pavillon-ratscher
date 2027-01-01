@@ -166,7 +166,8 @@ export const GBKAUF = (() => {
     [/haften|trennlage|einhangblech|stehfalz/i, /stehfalz/i],
     [/wellblech|dichtschraube/i, /wellblech/i],
     [/mineralwolle|alufolie|profilholzklammer/i, /innenverkleidung/i],
-    [/saunasteine|holzofen für saunen|kohlenmonoxid/i, /saunaofen/i],
+    [/saunasteine|(holz|elektro-)ofen für saunen|kohlenmonoxid|steuergerät für den saunaofen/i, /saunaofen/i],
+    [/^kabel mit fünf adern/i, /^kabel und anschluss/i], // planer
     [/mörtel|^klinker/i, /klinker/i],
     [/schotter|zement|^kies|stahlmatte/i, /^fundament aus schotter|^punktfundamente (30|\(schraub)/i],
     [/^kies 8/i, /^kies 8\/16/i],
@@ -326,6 +327,7 @@ export const GBKAUF = (() => {
     [/^klinker/i, 3.4],
     [/^(mauersteine|hintermauerung|gabionensteine|decksteine|lesesteine)/i, { t: 1000, 'm³': 1700, m: 60 }],
     [/^holz-saunaofen/i, 95],
+    [/^elektro-saunaofen/i, 50], // planer: with its stones and the control
     [/^doppeltür/i, 50],
     [/^(brettertür|tür)/i, 28],
     [/^fenster/i, 18],

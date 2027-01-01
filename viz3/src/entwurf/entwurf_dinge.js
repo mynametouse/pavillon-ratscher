@@ -239,6 +239,8 @@ export const ENTDINGE = (() => {
     for (const f of D.flaechen.filter(x => x.art === 'weg')) if (f.linie && f.m2 > 0.1 && !f.imBelag) lege('weg-frei', f.linie, { belag: WEGE.has(f.belag) ? f.belag : 'kies', rand: /^(pflaster|klinker)$/.test(f.belag) ? 'buendig' : f.belag === 'tritt' || !eckig ? 'weich' : 'stahl', ...(f.ton && { ton: f.ton }), ...(f.verband && { verband: f.verband }) }, 'ent-weg', false, f.b); // prettier-ignore
     // (the bed of the rain on its way to the hollow: gravel between field stones)
     for (const f of D.flaechen) if (f.art === 'rinne') lege('weg-frei', f.linie, { belag: 'kies', rand: 'stein' }, 'ent-rinne', false, f.b); // prettier-ignore
+    // (the brook from above into the pond: the pump stands in the pond)
+    for (const f of D.flaechen) if (f.art === 'bach') lege('wasserlauf-frei', f.linie, { stein: f.stein || 'kalk', ende: 'teich' }, 'ent-bach', false, f.b); // prettier-ignore
     // (the shrubs stand in high grass or in bark: D.grund, a few large pieces – what D.beete calls 'gehoelz' only says where which shrubs go)
     for (const b of D.grund || []) lege(b.art === 'saum' ? 'wiese-frei' : 'beet-frei', b.P, b.art === 'saum' ? { wiese: 'hoch' } : { pflanzung: 'leer', rand: 'weich' }, 'ent-gehoelz', true, 0, b.loecher); // prettier-ignore
     for (const b of D.beete || []) if (b.art !== 'gehoelz' && !b.flaeche) lege('beet-frei', b.P, { pflanzung: PFLANZUNG[b.pflanzung] || 'stauden', rand: b.rand || 'weich' }, 'ent-beet', true, 0, b.loecher); // prettier-ignore
@@ -364,6 +366,7 @@ export const ENTDINGE = (() => {
       }
     if (q.szenen) for (const e of ecken) ecke(D, e, q, items, pflanzen);
     halbschatten(items, pflanzen);
+    if (D.L.site.formen || D.L.site.ring) elektrisch(items, D.L.site);
     if (da('ding')) lichter(D, items, moebel, pflanzen);
     const t = D.text || {},
       alle = passend(items, D.L.site, loecher, Q =>
@@ -623,6 +626,14 @@ export const ENTDINGE = (() => {
       aus.push({ name: 'Hecke', P: [[x0 + nx, y0 + ny], [x1 + nx, y1 + ny], [x1 - nx, y1 - ny], [x0 - nx, y0 - ny]] }); // prettier-ignore
     }
     return aus;
+  }
+  // a wood stove keeps five metres from every house (sparks; gbau/gb_regeln.js). Where the plot does not have them its sauna runs on current (gbau/gb_sauna.js)
+  function elektrisch(items, site) {
+    for (const it of items.filter(q => /^sauna/.test(q.typ) && !q.o.ofen)) {
+      const P = GBFORM.welt(it, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [(a * it.o.w) / 2, (b * it.o.d) / 2])), // prettier-ignore
+        nah = b => Math.min(...P.map(p => -GBFORM.abstand(b.foot, p[0], p[1])), ...b.foot.map(p => -GBFORM.abstand(P, p[0], p[1]))) < 5; // prettier-ignore
+      if ((site.buildings || []).some(nah)) it.o = { ...it.o, ofen: 'strom' };
+    }
   }
   // a ready-made corner on the place the design keeps for it: turned as it likes to look, at its tree or wall, and out of the way of all that stands round it
   // the trees of the design keep off the flowers that need the sun (entwurf_pflanzung.js); what a ready-made corner brings along, trees as well as beds, is known only now. A bed a crown will

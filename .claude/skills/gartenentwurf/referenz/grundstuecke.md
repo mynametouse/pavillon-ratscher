@@ -9,7 +9,7 @@ Das Werkzeug erkennt die Art selbst (`garten.mjs lesen`) und nennt Ideen, die da
 | Breit und flach | Tiefe unter drei Vierteln der Breite | man schaut gegen den Zaun | Räume nebeneinander, Tiefe durch gestaffelte Pflanzen | Kreise, Klare Linien |
 | Um die Ecke, L-Form | Fläche unter 88 Prozent ihrer Hülle | der hintere Teil verkommt | er wird ein eigener Raum, den man erst unterwegs entdeckt | Kreise, Naturnah |
 | Schief, spitz zulaufend | keine Seite parallel zum Haus | schräge Restflächen | die Figuren folgen dem Haus, das Schiefe nimmt die Bepflanzung auf | Kreise, Naturnah |
-| Groß | über 1500 m² | alles Rasen, oder überall ein bisschen etwas | am Haus gepflegt, nach außen immer wilder: Wiese, Obst, Hain | Waldrand und Wiese, Naturnah |
+| Groß | über 1500 m² | alles Rasen, oder überall ein bisschen etwas | am Haus gepflegt, nach außen immer wilder: Wiese, Obst, Hain; ein Rahmen an den fernen Grenzen (unten) | Waldrand und Wiese, Naturnah |
 | Hang | über 6 cm je Meter | die Terrasse schwebt, die Wege sind zu steil | ebene Plätze mit Mauer oder Böschung, Wege quer zum Hang, Stufen | Naturnah, Waldrand |
 | Garten nach Norden | Hauptrichtung zwischen 300 und 60 Grad | die Terrasse liegt im Schatten | ein zweiter Platz dort, wo abends Sonne ist; Schattenbeete am Haus sind kein Makel | alle |
 | Freizeitgarten ohne Wohnhaus | nur Laube, Garage oder nichts | kein Anfang | der Hauptplatz kommt dorthin, wo Sonne und Ruhe am besten sind, der Weg vom Tor führt hin | Klare Linien, Ernte |
@@ -18,6 +18,15 @@ Das Werkzeug erkennt die Art selbst (`garten.mjs lesen`) und nennt Ideen, die da
 | Alte Bäume | mehrere Kronen über 7 m | Rasen, der nicht wächst | Waldboden statt Rasen, die Lichtung zur offenen Mitte machen | Waldrand, Kreise |
 | Am Bach | Wasserlauf am Rand | Teich und Obst im nassen Streifen | Abstand halten, dort nur Pflanzen, die nasse Füße vertragen | Naturnah |
 | Mit nasser Senke | die Starkregenkarte zeigt 30 cm Wasser und mehr | Sitzplatz, Hütte oder Gemüse in der Senke | Teich, Mulde oder Regengarten genau dort, alles andere daneben | Naturnah |
+
+## Groß
+
+Ein großer Garten ist auch ein Raum. Ohne Wände geht er in das Feld des Nachbarn über, und alles darin steht verloren.
+
+- **Die fernen Grenzen bekommen eine Hecke, die wachsen darf, wie sie will.** In Stücken von höchstens 26 m, dazwischen Fenster von rund fünf Metern (E). Zum Feld hin reichen geschlossene Ecken: Der weite Blick braucht einen Rahmen, keine Wand.
+- **Bäume stehen in Gruppen oder Reihen, nicht einzeln.** Im Wäldchen gut vier Meter auseinander, mit Laub statt Rasen darunter. Obst in Reihen, am Hang entlang der Höhenlinien. Ein oder zwei Bäume vor jeder Ecke.
+- **Keine Weide, um die niemand gebeten hat.** Tausend Quadratmeter mit einer Hütte in der Mitte sehen leer aus.
+- **Mehr Rahmen ist mehr Arbeit:** rund eine Stunde in der Woche je 130 m freiwachsende Hecke in der Saison (E). Das gehört dazugesagt.
 
 ## Schrebergarten
 

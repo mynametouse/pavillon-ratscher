@@ -41,7 +41,7 @@ Bis V56 standen sie im Regal, jetzt zeichnet sie dort niemand mehr. Die Tests ha
 
 ## Gutachten am Hang und auf großen Grundstücken (F17, Paket 5, seit 31.12.2026)
 
-Jede Vorlage auf steile und große Grundstücke gelegt und beurteilt wie von einem Landschaftsarchitekten (Skill `gartenentwurf`). Was nicht überzeugt, wird hier auch besser gemacht und in kleinen Ständen an den Hauptthread gegeben: Vorschlag 1 bis 3 sind seit dem 1.1.2027, 3:10 Uhr, live, Vorschlag 4 (kein oranger Hinweis, keine zu hohe Stufe) folgt.
+Jede Vorlage auf steile und große Grundstücke gelegt und beurteilt wie von einem Landschaftsarchitekten (Skill `gartenentwurf`). Was nicht überzeugt, wird hier auch besser gemacht und in kleinen Ständen an den Hauptthread gegeben: Vorschlag 1 bis 3 sind seit dem 1.1.2027, 3:10 Uhr, live. Vorschlag 4 (kein oranger Hinweis, keine zu hohe Stufe) und 5 (große Grundstücke, großer Teich) liegen beim Hauptthread.
 
 **So wird geprüft**
 
@@ -75,7 +75,7 @@ Jede Vorlage auf steile und große Grundstücke gelegt und beurteilt wie von ein
 
 Auf dem erfundenen Grundstück „steil“ kostet eine Vorlage im Mittel 31.950 € statt 43.130 €. hang600-quer15 hat nur 370 m² Garten; Modern, Regengarten und Selbstversorger stellen ihr Hauptstück erst ab 380 bis 420 m² auf, das ist richtig so.
 
-**Nach Vorschlag 4**, auf allen 51 Grundstücken der Abnahme (859 Gärten): Vorher kamen 196 Gärten mit einem orangen Hinweis an (306 Hinweise), danach 19, mit dem Nachtrag (Werkstätten, Schäferwagen) noch 3.
+**Nach Vorschlag 4**, auf allen 51 Grundstücken der Abnahme (859 Gärten): Vorher kamen 196 Gärten mit einem orangen Hinweis an (306 Hinweise), danach 19, mit dem ersten Nachtrag (Werkstätten, Schäferwagen) 3. Als die kleinen Gärten und der große Teich dazukamen, waren es wieder 18: elfmal eine Spielwiese neben dem Teich, sonst zu kleine Abstände. Mit dem zweiten Nachtrag bleibt einer, und der stimmt: im Naturgarten von tal7600 stehen zwei lose Dinge 9,6 m vom Bach.
 
 | Hinweis | vorher | nachher | was sich geändert hat |
 |---|---|---|---|
@@ -85,9 +85,30 @@ Auf dem erfundenen Grundstück „steil“ kostet eine Vorlage im Mittel 31.950 
 | Sonnenstauden unter einer Krone | 25 | 0 | Bäume halten Abstand, sonst wachsen dort Gräser oder Schattenstauden |
 | Hochbeete in Ost-West-Richtung | 13 | 0 | gedreht, am Weg vor dem Haus als Kamm aus zwei bis drei Beeten |
 | ein Ding im anderen oder im Weg | 15 | 0 | Werkstatt und Kompost, Strauch in der Hängematte, Baum im Weg, Weg durch den Teich |
-| Ofen neben einem Gebäude oder unter einer Krone | 9 | 2 | `ecke` (Sauna 2 m neben dem Haus, das Grundstück ist zu klein) und `mulde` (4,1 m neben dem Stall, daneben zu steil). Ein Elektro-Ofen würde beide lösen, den kennt `gbau/` noch nicht |
-| Baurecht: Schäferwagen, Sauna im Außenbereich | 11 | 1 | einmal die Sauna im Außenbereich, das stimmt und bleibt. Der Satz zum Schäferwagen ist kein Einwand gegen den Plan, er steht im Planer grau unter „gut zu wissen“ (`viz3/planer/naht_klima.py` nimmt `wagen-recht` in `RAT` auf). Im Ratscher-Planer bleibt alles, wie es war |
+| Ofen neben einem Gebäude oder unter einer Krone | 9 | 0 | Wo ein Holzofen zu nah an einem Haus stünde oder in diesem Land eine Genehmigung bräuchte, heizt die vorgeschlagene Sauna mit Strom (`gbau/gb_sauna.js`, `entwurf_dinge.js` `elektrisch`, `entw_motor.js` `ofen`) |
+| Baurecht: Schäferwagen, Sauna | 11 | 0 | Mit Elektro-Ofen zählt eine Sauna wie ein Schuppen: Sie ist kein Aufenthaltsraum ([VG Bayreuth, 14.8.2024, B 2 K 22.692](https://www.gesetze-bayern.de/Content/Document/Y-300-Z-BECKRS-B-2024-N-39703)), und der Hinweis am Ofen schickt trotzdem zum Bauamt. Der Satz zum Schäferwagen ist kein Einwand gegen den Plan, er steht im Planer grau unter „gut zu wissen“ (`viz3/planer/naht_klima.py` nimmt `wagen-recht` in `RAT` auf). Im Ratscher-Planer bleibt alles, wie es war |
 | übrige (Quellstein ohne Bachlauf, Veranda nach Norden, Krone über dem Schuppen, Kino gegen die Abendsonne) | 13 | 0 | |
+
+**Nach Vorschlag 5**, auf allen 51 Grundstücken der Abnahme (859 Gärten, 366 davon ab 1.300 m²). Falkos eigenes Grundstück bekommt genau die Gärten wie vorher: Alles Neue fragt, ob das Grundstück aus dem Planer kommt (`L.site.formen || L.site.ring`).
+
+| | vorher | nachher |
+|---|---|---|
+| Hauptstück liegt vor der Terrasse, nicht neben oder hinter dem Haus | 484 | 580 |
+| … und ist von dort zu sehen | 580 | 617 |
+| keine offene Mitte | 66 | 25 (kleine Höfe, die wie eine Wohnung gezeichnet sind) |
+| unter 80 Punkten | 25 | 6 |
+| ab 1.300 m²: Hauptstück vor der Terrasse | 249 von 366 | 323 von 366 |
+| ab 1.300 m²: Hecke am Rand, im Mittel | 83 m | 184 m, freiwachsend, mit Lücken für den Blick |
+| ab 1.300 m²: Bäume, im Mittel | 40 | 43 |
+| ab 1.300 m²: Pflege in der Saison | 6,4 Stunden in der Woche | 7,2 Stunden |
+| Teich im Wassergarten und im Japanischen Garten | bis 1.300 m²: 8 bis 20 m² am Rand; darüber groß, aber weit draußen in der Wiese | 30 bis 90 m² vor der Terrasse, auf ebenem Grund ab etwa 380 m² Garten |
+
+Was sich geändert hat:
+
+- **Was das Thema ausmacht, sieht man von der Terrasse** (`entwurf_plan.js` `gesehen`): Das Hauptstück sucht zuerst einen Platz vor ihr, mit freiem Blick und höchstens 25 m weit weg. Weiter draußen ist eine Tafel nur noch ein Punkt in der Wiese. Findet es keinen, gilt die alte Suche.
+- **Ein Garten, der vom Wasser handelt, hat einen Teich und keine Pfütze** (`entwurf_plan.js` `weiher`): Er kommt vor der Wiese an die Reihe, liegt vor der Terrasse, und sein Deck steht an dem Ufer, von dem man abends auf das Wasser sieht. Zehn Meter zum Bach, zwei zur Grenze, keine Krone darüber. In der Note zählt er zur offenen Mitte, denn über Wasser sieht man hinweg wie über Rasen. Eine Spielwiese gibt es neben ihm nicht: Wer kleine Kinder angibt, bekommt keinen Teich.
+- **Ein großer Garten ist auch ein Raum** (`entwurf_pflanzung.js` `rahmenhecke`): An den fernen Grenzen wächst eine Hecke in Stücken von höchstens 26 m, dazwischen Fenster von fünf Metern. Wer das Feld sehen will, bekommt nur geschlossene Ecken. Vor jeder Ecke stehen ein oder zwei Bäume.
+- **Wäldchen und Obst** (`entwurf_ausbau.js`): Im Wäldchen stehen die Bäume gut vier Meter auseinander mit Laub darunter, Obstbäume in Reihen. Eine Weide gibt es nur, wo jemand Tiere will oder die Vorlage davon lebt.
 
 **Was nicht überzeugt, das Wichtigste zuerst**
 
@@ -101,29 +122,37 @@ Auf dem erfundenen Grundstück „steil“ kostet eine Vorlage im Mittel 31.950 
 | H6 | Der Wassergarten hat weniger Wasser als andere Vorlagen: auf hang800 800 Liter, auf land3000 liegt sein Teich mit Steg neben dem Haus, der große Teich hinter dem Wäldchen | `entwurf_vorlagen.js` `wassergarten`, `entwurf_ausbau.js` | Bei ihm kommt der Teich zuerst, er ist der größte im Regal und liegt vor der Terrasse |
 | H7 | Zwei parallele Wege den Hang hinunter (mediterran, bauerngarten), 29 Wege enden im Gras | `entwurf_plan.js` Wegenetz | Ein Weg in Kehren, der alle Plätze der Reihe nach erreicht |
 
-**Stand 1.1.2027:** H1 und H2 sind erledigt (Vorschlag 1 und 2). H3 zum größten Teil: Gegraben wird unter alten Kronen nur noch, wo sonst gar kein Platz wäre. H5 zur Hälfte: Mauern passen zur Vorlage, Geländer stehen nur, wo die Bauordnung sie verlangt, bei 45 % bleiben es trotzdem viele. H4, H6 und H7 sind offen.
+**Der Bach am Hang** (Wassergarten und Japanischer Garten, `entwurf_plan.js` `bach`, das Ding dazu `gbau/gb_hangbach.js`, „Bachlauf am Hang“):
+
+- Gesucht wird vom Teich aus bergauf: 24 Richtungen, eine Biegung, höchstens 14 m. Er muss auf 3,6 m frei fallen, mindestens 55 cm und 7 %, nie über eine Mauer. Gewertet werden Länge, Fallhöhe, was man von der Terrasse davon sieht und wie nah er ihr kommt. Abzug gibt es, wo er den Weg von der Terrasse zu einem Platz kreuzt und wo er mitten durch die offene Mitte liefe.
+- Er kommt vor den Wegen an die Reihe: Das Wasser kann nur dort laufen, wo der Hang will, ein Weg kann ausweichen. Neben ihm bleibt ein halber Meter Gras, damit ihn kein Beet verdeckt.
+- Gegraben wird für ihn nichts, er liegt auf dem Hang, wie er ist (`WEICH` in `grund/entwuerfe/entw_hang.js`). Jedes Becken steht waagerecht, die Stufen macht das Gelände.
+- Die Pumpe steht im Teich. Im Fenster des Dings stehen Förderhöhe, Pumpe, Kosten und Strom im Jahr, beides als Schätzung: 10 m kosten rund 1.700 € und 90 € Strom (April bis Oktober, zehn Stunden am Tag, 37 ct/kWh nach [BDEW, Oktober 2026](https://www.bdew.de/media/documents/BDEW_Strompreisanalyse_102026_1.pdf)).
+- Keinen Bach gibt es, wo kleine Kinder spielen, auf ebenem Grund und in Falkos eigenem Garten.
+
+**Stand 1.1.2027:** H1, H2, H6, H11 und H14 sind erledigt (Vorschlag 1 und 2, Nachträge, der Bach am Hang). H3 zum größten Teil: Gegraben wird unter alten Kronen nur noch, wo sonst gar kein Platz wäre. H5 zur Hälfte: Mauern passen zur Vorlage, Geländer stehen nur, wo die Bauordnung sie verlangt, bei 45 % bleiben es trotzdem viele. Vorschlag 5 erledigt H4, H8 und H9. Offen sind H7, H10, H12, H13, H15 und H17.
 
 **Urteil je Vorlage** (Bilder von schräg oben, aus der Terrassentür und am Hauptstück; Hang: „steil“, hang800-ab25, hang3000-quer20; große Fläche: land3000, hang3000-quer20)
 
 | Vorlage | Am Hang | Auf großer Fläche | Was noch besser werden muss |
 |---|---|---|---|
-| Waldgarten | **Sehr gut.** Apfelinsel mit Bank, ruhige Wiese, kaum Erdarbeit, am billigsten (21.800 €) | Auf Augenhöhe sehr gut | Das Wäldchen ist zu licht (H8) |
-| Naturgarten | **Sehr gut.** Bienenplatz an der Treppe, der Hang bleibt Wiese | Bienenplatz in der Wiese sehr gut, daneben eine Hütte allein auf leerer Weide | Keine Weide, um die niemand gebeten hat (H9) |
+| Waldgarten | **Sehr gut.** Apfelinsel mit Bank, ruhige Wiese, kaum Erdarbeit, am billigsten (21.800 €) | Auf Augenhöhe sehr gut, das Wäldchen ist jetzt eines | – |
+| Naturgarten | **Sehr gut.** Bienenplatz an der Treppe, der Hang bleibt Wiese | Bienenplatz in der Wiese sehr gut | – |
 | Familiengarten | **Sehr gut.** Rasenstufe zum Spielen, Feuerplatz in den Hang gegraben | Überzeugt: Küchengarten in der Achse, Feuerplatz am Ende des Wegs. Auf 20 % Gefälle teuer (103.560 €, 161 m³ Erde) | Auf geneigter Fläche eine Rasenstufe statt zwei |
 | Abendgarten | Gut. Feuerplatz an der Mauer, sie wärmt am Abend | Auf Augenhöhe sehr gut | – |
-| Selbstversorger | Gut. Beete und Beeren quer zum Hang | Der Blick geht auf ein Geländer statt in den Garten | Gemüse auf langen schmalen Stufen, die man ohne Geländer bauen darf (H10) |
-| Bauerngarten | Gut. Kräuterspirale und Beete begleiten die Treppe | Noch nicht auf Augenhöhe beurteilt | – |
-| Rosengarten | Gut. Rosenbogen und Rosenband | Bogen und Beete am Haus gut, die runden Beete draußen verlieren sich in der Wiese | Runde Beete nur da, wo ein Weg vorbeiführt |
-| Wassergarten | **Schwach.** Kleiner Teich, von unten sieht man nur Treppen | **Schwach.** Der große Teich liegt am fernen Rand, vom Haus sieht man kein Wasser | Wasser zuerst (H6), am Hang ein Bach in Stufen (H11) |
-| Tafelgarten | **Sehr gut.** Lange Tafel, Pflanzbänder quer zum Hang | Auf Augenhöhe sehr gut | – |
-| Hängemattengarten | Gut | Hütte allein auf leerer Weide wie beim Naturgarten | H9 |
+| Selbstversorger | Gut. Beete und Beeren quer zum Hang | **Sehr gut**, die Beete liegen in einer langen Achse. Am Hang geht der Blick auf ein Geländer | Gemüse auf langen schmalen Stufen, die man ohne Geländer bauen darf (H10) |
+| Bauerngarten | Gut. Kräuterspirale und Beete begleiten die Treppe | **Sehr gut**, auch auf 20 % Gefälle (78.900 €). Die Weide mit dem schwarzen Unterstand liegt dort im Blick | Unterstand aus hellem Holz oder mit dem Rücken zum Rand |
+| Rosengarten | Gut. Rosenbogen und Rosenband | **Sehr gut**, seit Bogen und Beete in der Achse der Terrasse liegen | – |
+| Wassergarten | Jetzt **gut**: Ein Bach fällt von Becken zu Becken in den Teich am Deck | Auf ebenem Grund jetzt **sehr gut**: 66 bis 88 m² Wasser vor der Terrasse, Deck am Abendufer, 98 bis 99 Punkte (30.790 € auf 3.000 m²) | |
+| Tafelgarten | **Sehr gut.** Lange Tafel, Pflanzbänder quer zum Hang | Auf Augenhöhe sehr gut, auch auf 20 % Gefälle (58.190 €, 42 m Mauer) | – |
+| Hängemattengarten | Gut | Gut. Die Hängematte ist auf sehr großen Flächen oft weit weg | – |
 | Modern | Klar: Beton und eine Rasenstufe | **Am klarsten von allen:** gerade Achsen bis an die Grenze | Einzelne Beete bleiben braun (H12) |
 | Landhausgarten | Gut. Rosenbogen, Hochbeete | **Sehr überzeugend:** Bogen mit Zaun und Stauden, Küchengarten von Hecken gefasst. Auf 20 % Gefälle 92.700 € | Erdarbeit auf geneigter Fläche |
-| Mediterran | **Sehr gut.** Trockenmauer, Boule, drei Reihen quer zum Hang | Am Haus gut, der Rest ist Wiese | Öl- und Obstbäume in Reihen weiterführen (H8) |
-| Japanisch | Gut. Grüne Welle, Wolkenhecke, Teich an der Terrasse | **Schwach.** Blaue Gartenstühle unter Apfelbäumen, der Teich weit weg, nichts Japanisches | Eine eigene Ecke: Felsen, Ahorn, Kies, Laterne (H13) |
-| Skandinavisch | Gut. Rote Sauna, weiter Blick | Sauna und Feuerplatz auf Augenhöhe sehr gut | Sauna mit Elektroofen anbieten, wo fünf Meter zum Haus fehlen (H14) |
+| Mediterran | **Sehr gut.** Trockenmauer, Boule, drei Reihen quer zum Hang | In Ordnung, aber eher eine Blumenwiese als der Süden | Reihen aus Lavendel und kleinen Bäumen vor der Terrasse |
+| Japanisch | Gut. Grüne Welle, Wolkenhecke, Teich an der Terrasse | Auf ebenem Grund jetzt **gut**: Der Teich liegt vor der Terrasse, am Ufer Schwertlilien und Seerosen, ein Kiesweg schwingt daran vorbei. Auf 20 % Gefälle schwach | Eine eigene Ecke: Felsen, Ahorn, Kies, Laterne (H13) |
+| Skandinavisch | Gut. Rote Sauna, weiter Blick | Sauna und Feuerplatz auf Augenhöhe sehr gut, auch auf 20 % Gefälle | Erledigt: Wo fünf Meter zum Haus fehlen, heizt die Sauna mit Strom (H14) |
 | Regengarten | Gut. Insel mit Insektenhotel | Bank, Wasserschale, Insektenhotel sehr gut | Am Hang Mulden entlang der Höhenlinien (H15) |
-| Kiesgarten | Wird am Hang nicht angeboten | Noch nicht auf Augenhöhe beurteilt | – |
+| Kiesgarten | Wird am Hang nicht angeboten | Überzeugt, seit sein Kiesplatz vor der Terrasse liegt (97 statt 86 Punkte) | – |
 | Gartenzimmer, Kleiner Hof | Nur für kleine Gärten, siehe Paket 4 | | |
 
 **Was große Grundstücke gemeinsam haben** (von oben und auf Augenhöhe in fast jedem Bild): Die äußere Hälfte geht ohne Rand in das Feld des Nachbarn über, Bäume stehen einzeln statt in Gruppen oder Reihen, und was man zuerst sehen soll, steht oft neben dem Haus.
@@ -133,9 +162,10 @@ Auf dem erfundenen Grundstück „steil“ kostet eine Vorlage im Mittel 31.950 
 | H8 | Kein Rahmen an den fernen Grenzen. Das Wäldchen hat 4 bis 5 Bäume auf 300 m², die Obstwiese 3 bis 6 auf 350 bis 620 m² | `entwurf_ausbau.js` `NACH` | Freiwachsende Hecke in Stücken mit Lücken für den weiten Blick, Wäldchen mit gut vier Metern Abstand und Laub darunter, Obstbäume in Reihen entlang der Höhenlinien |
 | H9 | Eine „Weide“ von rund 1.000 m² mit einer Hütte mittendrin, obwohl niemand Tiere halten will | `entwurf_bereiche.js` THEMA, `entwurf_ausbau.js` `weide` | Nur auf Wunsch oder wo die Vorlage davon lebt, die Hütte mit dem Rücken zum Rand |
 | H10 | Gemüse am Hang braucht ein Geländer vor dem Blick | `entwurf_hang.js` | Stufen unter einem Meter Höhe, 2,4 bis 3 m tief, davor ein Pflanzband |
-| H11 | Der Wassergarten am Hang hat Wasser nur an einer Stelle | `entwurf_ecken.js`, `entwurf_ausbau.js` | Quellstein oben, Bach in Stufen neben der Treppe, Teich dort, wo man sitzt |
+| H11 | Der Wassergarten am Hang hat Wasser nur an einer Stelle | `entwurf_plan.js` `bach`, `gbau/gb_hangbach.js` | erledigt: Ein Bach kommt oben zwischen Steinen heraus und läuft in Bögen in den Teich, in 16 von 24 geprüften Hanggärten |
 | H12 | Flächen „Leeres Beet“ sind von oben braune Platten (Modern, Mediterran) | `entwurf_dinge.js` `PFLANZUNG` | Kies oder Bodendecker statt leerer Erde |
 | H13 | Keine fertige Ecke ist japanisch | `entwurf_ecken.js`, Szenen | Trittsteine durch Moos, drei Felsen, Ahorn, Laterne |
-| H14 | Eine Sauna mit Holzofen braucht 5 m zu jedem Gebäude, auf kleinen Eckgrundstücken sind sie nicht da | `gbau` Typ `sauna` | Zweite Ausführung mit Elektroofen |
+| H14 | Eine Sauna mit Holzofen braucht 5 m zu jedem Gebäude, auf kleinen Eckgrundstücken sind sie nicht da | `gbau` Typ `sauna` | erledigt: Elektro-Ofen zur Wahl (`gbau/gb_sauna.js`), die Vorschläge nehmen ihn, wo die fünf Meter fehlen |
 | H15 | Der Regengarten versickert am Hang wie in der Ebene in einer runden Mulde | `entwurf_plan.js` `mulde` | Flache Mulden quer zum Hang, jede läuft in die nächste über |
 | H16 | „Räder machen den Schäferwagen nicht genehmigungsfrei“ zählte als Einwand gegen den Plan, ist aber nur gut zu wissen | `viz3/planer/naht_klima.py` | erledigt, nur im Planer |
+| H17 | Wo schon ein Teich liegt, gräbt der Wassergarten vier Meter daneben einen zweiten, die anderen Vorlagen übersehen ihn | `entwurf_plan.js` `amWasser`, `SETZE.wasser` | Der Teich von heute ist der Mittelpunkt: Steg, Sitzplatz und Ufersaum an ihn, kein zweiter in seiner Nähe |

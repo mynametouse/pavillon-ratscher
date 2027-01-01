@@ -16,6 +16,7 @@
 //   ort(N, [id, connection], ziel)   the point of a connection on the site, [x, y, z]
 import { GBKAT } from '../gbau/gb_katalog.js';
 import { GBFORM } from '../gbau/gb_form.js';
+import { GBSAUNA } from '../gbau/gb_sauna.js'; // planer
 import { VERSORGUNG } from '../gbau/gb_mehr_versorgung.js';
 import { VSWETTER } from './vs_wetter.js';
 import { VSNUTZ } from './vs_nutzung.js';
@@ -107,7 +108,15 @@ export const VSKERN = (() => {
   function bedarfTyp(T, o) {
     if (T.vs && T.vs.bedarf) return typeof T.vs.bedarf === 'function' ? T.vs.bedarf(o) : T.vs.bedarf;
     if (T.id === 'quellstein' || T.kind === 'klein') return [];
-    if (o.innen === 'sauna' || T.gruppe === 'Sauna') return [LICHT(15, 40)]; // (its stove burns wood – what an electric one would take says `strom`)
+    // (its stove burns wood. planer: one that runs on current takes its power for an hour, then half of it for an hour and a half, on Saturdays as in vs_waerme.js; three-phase)
+    if (GBSAUNA.ist(o)) {
+      const kw = GBSAUNA.kw(o);
+      return [
+        LICHT(15, 40),
+        { id: 'saunaofen', name: 'Saunaofen', netz: 'ac230', W: kw * 1000, wh: kw * 1750, wann: 'abend', samstag: true, drei: true, anlauf: kw * 1000 }, // prettier-ignore
+      ];
+    }
+    if (o.innen === 'sauna' || T.gruppe === 'Sauna') return [LICHT(15, 40)];
     if (T.kind === 'haus') return [LICHT(20, 60)];
     return [];
   }

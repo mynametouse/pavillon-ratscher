@@ -61,6 +61,32 @@ export const SCHREBERWAHL = (() => {
     return [g, e, q[0], q[1], drinnen(R.kante, k) / (inhalt(k) || 1), drinnen(R.innen, P) / f, a, max(0, P.length - 4), min(8, rand * z) / 8, (4 * PI * f) / (u * u), drinnen(R.mein, P) / f, e * g]; // prettier-ignore
   }
 
+  // A corner that lies on a way: where ways meet, many a garden has its corner cut off. The piece of the map that is this garden hardly shows it, the other map does: the tip is no garden at all.
+  // There the outline goes along the slanting line that leaves most of the way outside, unless the corner moved inwards would do as well. I: the rows of `innen`, z: metres a cell
+  const TIPP = 1.5, // m: how much of the corner is asked
+    WEG = 0.35, // … and how little garden has to be in it
+    LOHNT = 0.1, // m² of way that the cut keeps out and a moved corner does not
+    AB = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5], // m of a side that may fall away
+    ZU = [0, 0.25, 0.5, 0.75, 1, 1.5, 2]; // … and by which the corner may move
+  function stutze(P, I, z) {
+    const gut = Q => (drinnen(I, Q) - inhalt(Q) / 2) * z * z;
+    for (let e = P.length - 1; e >= 0 && P.length < 7; e--) {
+      const [a, p, b] = [P[(e + P.length - 1) % P.length], P[e], P[(e + 1) % P.length]],
+        [u, v] = [a, b].map(q => { const l = hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / l / z, (q[1] - p[1]) / l / z, l * z]; }), // prettier-ignore
+        an = (s, t) => [p[0] + u[0] * s + v[0] * t, p[1] + u[1] * s + v[1] * t],
+        T = [an(TIPP, 0), p, an(0, TIPP)];
+      if (drinnen(I, T) > WEG * inhalt(T)) continue;
+      const statt = C => [...P.slice(0, e), ...C, ...P.slice(e + 1)],
+        beste = (S, form) => { let r = [-1e9]; for (const s of S) for (const t of S) { const Q = form(s, t), w = Q ? gut(Q) : -1e9; if (w > r[0]) r = [w, Q]; } return r; }, // prettier-ignore
+        ab = beste(
+          AB,
+          (s, t) => s < 0.6 * u[2] && t < 0.6 * v[2] && s <= 3 * t && t <= 3 * s && statt([an(s, 0), an(0, t)])
+        );
+      if (ab[0] > LOHNT + beste(ZU, (s, t) => statt([an(s, t)]))[0]) P = ab[1];
+    }
+    return P;
+  }
+
   const DICHT = [0.5, 0.3, 0.7], // how sure a half metre has to be to belong to the garden: the usual, a wider and a tighter reading
     VIELE = 10; // rectangles that are looked at closely
   function lesarten({ kante: K, innen: I, mein, n }, z, x, y) {
@@ -102,7 +128,8 @@ export const SCHREBERWAHL = (() => {
       aus.push(k);
       if (aus.length === viele) break;
     }
-    return aus;
+    const I = aus.length && reihen(karten.innen, karten.n);
+    return aus.map(k => ({ ...k, P: stutze(k.P, I, z) }));
   }
-  return { waehle, lesarten, merkmale, deckt, GUT };
+  return { waehle, lesarten, merkmale, deckt, stutze, GUT };
 })();

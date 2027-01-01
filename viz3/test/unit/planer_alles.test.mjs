@@ -31,10 +31,19 @@ test('every entry says what it is, what one gets, where it stands, and opens som
     assert.ok([undefined, 'platz', 'garten'].includes(e.braucht), e.id);
   }
 });
+test('every entry has a sign of its own on the page', () => {
+  const S = fs.readFileSync(path.join(VIZ, 'src/grund/pruefer/alles_seite.js'), 'utf8'),
+    T = S.slice(S.indexOf('BILD = {'));
+  for (const e of ALLES.L) assert.match(T, new RegExp(`\\n      ${e.id}:`), `${e.id} has no picture`);
+});
 test('on a phone an entry speaks of no side, no key and no mouse', () => {
   for (const e of ALLES.L.filter(e => e.auf)) {
     const da = e.finger || FINGERWORT.de(e.tu);
-    assert.doesNotMatch(da, /[Kk]lick|\b[Ll]inks auf|\b[Rr]echts (stellst|änderst|entstehen|ins|auf)|Taste|Maus|\b(Esc|R|X|E)\b/, e.id);
+    assert.doesNotMatch(
+      da,
+      /[Kk]lick|\b[Ll]inks auf|\b[Rr]echts (stellst|änderst|entstehen|ins|auf)|Taste|Maus|\b(Esc|R|X|E)\b/,
+      e.id
+    );
     if (e.finger) assert.notEqual(e.finger, FINGERWORT.de(e.tu), `${e.id}: that word turns by itself`);
   }
 });
