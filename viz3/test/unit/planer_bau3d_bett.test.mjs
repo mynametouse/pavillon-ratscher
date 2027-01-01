@@ -169,6 +169,70 @@ test('a lake that goes on beyond the edge of the net stays under water up to it'
   assert.ok(Math.abs(N.hoehe(30, 0) - BAUBETT.saum(1, 25, wl)) < 0.01, 'there the land beyond begins');
 });
 
+// a lake on a plot by the water: its bank has a thousand corners and it fills a third of the ground (1 January 2027: seven and a half seconds for the bed alone)
+const see = (r, n, x = 0, y = 0) => ({ id: 's' + x, typ: 'wasser', art: 'see', umriss: rund(r, n).map(p => [p[0] * (1 + 0.1 * Math.sin(p[1] / 3)) + x, p[1] + y]) }), // prettier-ignore
+  // the height of a place of the fine lattice, asked one by one
+  einzeln = (N, paket) => {
+    const T = BAUBODEN.laeufe(paket, N.roh).T;
+    return (x, y) => {
+      let z = N.roh(x, y);
+      const r = Math.max(0, Math.min(1, (30 - Math.max(Math.abs(x), Math.abs(y))) / 4));
+      for (const t of T) {
+        const q = GBFORM.abstand(t.P, x, y),
+          s = BAUBETT.saum(N.roh(x, y), q, t.wl);
+        if (q > 0) z = s + (BAUBODEN.teichhoehe(N.roh(x, y), q, t.wl) - s) * r;
+      }
+      return z;
+    };
+  };
+
+test('the bed of a lake is the same at every place as if each had been asked for by itself', () => {
+  const P = paket(see(13, 90, -6, 4), see(9, 60, 22, -12)),
+    N = BAUBETT.netz(land(), P),
+    soll = einzeln(N, P);
+  let tief = 0;
+  for (let j = 0; j <= 200; j++)
+    for (let i = 0; i <= 200; i++) {
+      const [x, y] = [-30 + i * 0.3, -30 + j * 0.3],
+        z = soll(x, y);
+      assert.ok(Math.abs(N.hoehe(x, y) - z) < 1e-5, `${x} ${y}: ${N.hoehe(x, y)} ${z}`);
+      if (z < N.roh(x, y) - 0.5) tief++;
+    }
+  assert.ok(tief > 4000, 'deep places: ' + tief);
+});
+
+test('the corners of a long bank are not looked at for every place of the ground', () => {
+  // (counted, not timed: a time fails on a machine that has other things to do)
+  const P = paket(see(25, 200)),
+    { laeufe } = BAUBODEN;
+  let n = 0;
+  BAUBODEN.laeufe = (...A) => {
+    const R = laeufe(...A);
+    return { ...R, T: R.T.map(t => ({ ...t, P: t.P.map(p => new Proxy(p, { get: (o, k) => (n++, o[k]) })) })) };
+  };
+  try {
+    BAUBETT.netz(land(), P);
+  } finally {
+    BAUBODEN.laeufe = laeufe;
+  }
+  assert.ok(n < 2e4, `${n} looks at 200 corners`);
+});
+
+test('where the bed of a lake is level nothing is cut finer, and what is drawn stays what one stands on', () => {
+  const P = paket(see(25, 200), bach),
+    N = BAUBETT.netz(land(), P),
+    F = finder(N);
+  assert.ok(N.ix.length / 3 < 26000, `${N.ix.length / 3} triangles`);
+  for (let i = 0; i < 4000; i++) {
+    const x = -29.5 + 59 * ((i * 0.754877666) % 1),
+      y = -29.5 + 59 * ((i * 0.569840291) % 1),
+      Z = F(x, y);
+    assert.ok(Z.length >= 1, `covered at ${x} ${y}`);
+    for (const z of Z) assert.ok(Math.abs(z - N.hoehe(x, y)) < 2e-3, `${x} ${y}: ${z} ${N.hoehe(x, y)}`);
+  }
+  for (let i = 0; i < N.nor.length; i += 3) assert.ok(Math.abs(Math.hypot(...N.nor.slice(i, i + 3)) - 1) < 1e-3);
+});
+
 test('a basin is cut out of the land along its walls, and only there', () => {
   const becken = { id: 'p', typ: 'wasser', art: 'becken', umriss: [[-9, 3], [-2, 5], [-4, 11], [-10, 9]] }, // prettier-ignore
     G = land(),
