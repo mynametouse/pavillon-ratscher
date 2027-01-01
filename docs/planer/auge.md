@@ -46,7 +46,7 @@ ein Hof im tiefen Schatten). Kein Umriss kreuzt sich, 84 % der Kantenlänge lauf
 **Dauer:** Auf üblichen Grundstücken unter einer Sekunde nach den Bäumen, ohne dass die Seite stockt: Gerechnet wird in Schritten von 20 ms, und angesehen wird nur das Grundstück mit 12 m Rand. Auf dem größten der 40 (3 ha) sind
 es 25 s; wer nicht warten will, klickt zweimal.
 
-**Vorschläge:** An 17 von 17 geprüften Orten zeichnet der Entwurfs-Motor weiter alle Entwürfe. Er rührt das Pflaster von heute nicht an, darum werden sie dort dünner, wo es viel vom freien Garten einnimmt (zwei kleine Grundstücke).
+**Vorschläge:** An 17 von 17 geprüften Orten zeichnet der Entwurfs-Motor weiter alle Entwürfe. Wo ein Hof hinter dem Haus mehr als ein Drittel des Gartens einnimmt, wurden sie dünn, denn er rührte das Pflaster nicht an. Seit 1.1.2027 schlägt das Grundstück dort vor, dass der Hof kleiner wird, und jeder Plan sagt, wie viele Quadratmeter wegkommen (`entwuerfe.md`, „Ein Hof, der zu groß ist“). Steht eine Garage dahinter, bleibt er.
 
 ## Womit es gelernt hat
 

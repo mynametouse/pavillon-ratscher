@@ -6,7 +6,7 @@
 #   konten   from the message to the improvement: a Claude account reads with its signature, Falko clicks „Verbessern“ in the evaluation, the tester hears of it
 #   echt     a plot of one's own on the real map (public garden of a museum, needs the network: GitHub only)
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_erprobung:seiten
-import json, os, shutil, subprocess, sys
+import json, os, re, shutil, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_seite_hilfe as SEITE
 from planer_seite_hilfe import WORT, IMP, baue
@@ -139,6 +139,8 @@ try:
             ck('… and cannot begin without a click', 'Nichts zu tun' in fb('auftraege').stdout and fb('thema', json.dumps({'id': tid, 'stand': 'laeuft'})).returncode == 1)
             F = Mensch(b, 'auswertung'); F.pg.goto(W + 'auswertung', wait_until='load'); F.pg.fill('#wort', 'falsch und zu kurz'); F.tipp('#tuer button'); F.ruhe(600); ck('a wrong password opens nothing', 'stimmt nicht' in F.pg.inner_text('#fehler') and F.E("document.getElementById('seite').hidden"))
             F.pg.fill('#wort', WORT); F.tipp('#tuer button'); F.pg.wait_for_selector('.themen article'); F.ruhe(400); F.bild('offen', voll=True)
+            # (Falko, 1.1.2027, 17:54) … and come over from a garden that is not let in yet: signed in, one button, which leads back to GitHub
+            V = Mensch(b, 'frei'); V.pg.goto(W + 'auswertung#nachbau', wait_until='load'); a = V.pg.inner_text('#tuer'); V.bild('tuer'); V.pg.fill('#wort', WORT); V.tipp('#tuer button'); V.pg.wait_for_selector('#hinein'); V.ruhe(300); V.bild('hinein'); h = V.pg.get_attribute('#hinein', 'href'); ck('from a garden where it is not open: the sign-in says what for, then one button back to it', 'freischalten' in a and re.fullmatch(r'https://mynametouse\.github\.io/pavillon-ratscher/planer/frei\.html#nachbau=[a-z0-9]{16,32}', h) and V.pg.locator('#seite .zahlen').count() == 0, [a[:90], h]); V.pg.click('#seite a.leicht'); V.pg.wait_for_selector('.zahlen'); ck('… and the evaluation is one click away', V.E("location.hash") == ''); V.ctx.close()
             F.tipp('.themen .tu button'); F.pg.fill('.themen .tu textarea', 'Bitte 80 cm bis 1,80 m.'); F.tipp('.themen .tu .taste'); ck('Falko clicks „Verbessern“ and says how', F.bis("document.querySelector('.chip.verbessern')", 20) and db('SELECT was FROM thema WHERE id = ?', tid)[0][0].endswith('Falko: Bitte 80 cm bis 1,80 m.')); F.bild('frei', voll=True)
             ck('now it stands among the orders', 'Zaun zu hoch' in fb('auftraege').stdout); fb('thema', json.dumps({'id': tid, 'stand': 'laeuft'})); ck('Claude says what it has done', fb('thema', json.dumps({'id': tid, 'stand': 'fertig', 'notiz': 'Zäune lassen sich jetzt von 80 cm bis 1,80 m wählen.'})).returncode == 0)
             pg.goto(W + 'planer/', wait_until='load'); ck('the tester hears of it', M.bis("document.querySelector('.mm-neues') && document.querySelector('.mm-neues').innerText.includes('1,80 m')", 20)); M.bild('bewirkt')

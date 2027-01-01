@@ -7,6 +7,7 @@
 #   abstecken.html            the pegs of a garden to tick off on the phone; the list stands in the address (abstecken.js)
 #   garten.html               the garden in 3D (bauen3d.py); needs the website's page one folder up for the lists of its pictures and models
 #   pinnwand.html, blick/     „Ideen“: the frame a public board is read in, the files of the small model that looks at pictures
+#   frei.html                 „Genau nachbauen“: lets one browser in, opened from the evaluation page
 #   probe/<name>.html         one page per probe/<name>.js: a part of the planner by itself, to try and to test (probe/probe.html is the page around it)
 # <script src="wache.js"></script> stands in every page as its very first script and is put into the page itself here (viz3/planer/wache.js)
 set -euo pipefail
@@ -62,7 +63,7 @@ if [ -d "$hier/schau" ]; then cp -r "$hier/schau" "$ziel/schau"; fi
 if [ -d "$hier/blick" ]; then cp -r "$hier/blick" "$ziel/blick"; fi
 # the small net that sees where one allotment ends and the next begins (docs/planer/schreber.md)
 cp -r "$hier/netz" "$ziel/netz"
-cp "$hier/pinnwand.html" "$ziel/pinnwand.html"
+cp "$hier/pinnwand.html" "$hier/frei.html" "$ziel/"
 # the 3D garden: garten.html and its program (naht.py: what it takes from the other garden's)
 if [ -f "$ziel/../index.html" ]; then python3 "$hier/bauen3d.py" "$ziel"; else echo "planer: garten.html left out – no page of the website at $ziel/../index.html (tests.txt: #website)"; fi
 rm -f "$ziel"/sprache/kopf*.html

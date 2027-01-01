@@ -49,14 +49,20 @@ jobs:
                   for t in ln.split('#', 1)[0].split():
                       if t not in tests: tests.append(t)
           # the topics are shared out by how long they took before (viz3/test/dauer.json, tools/ci/dauer.py): the longest first, each to the machine
-          # that has least to do – about as many minutes for each as the longest test needs, at least eight, and never more than 17 machines (GitHub
+          # that has least to do – about as many minutes for each as the longest test needs, at least six, and never more than 17 machines (GitHub
           # gives twenty in all). smoke with the quick checks stays alone. run.py goes on after a red one; its log names it.
+          # A long test that knows parts goes to several machines (viz3/test/teile.json): on 1.1.2027 three of them lay on one, 27 minutes, and everybody
+          # waited for that one (Falko, 17:27: „Warum bist du so super langsam?“)
           D = json.load(open('viz3/test/dauer.json')) if os.path.exists('viz3/test/dauer.json') else {}
+          T = json.load(open('viz3/test/teile.json')) if os.path.exists('viz3/test/teile.json') else {}
+          for t in [t for t in tests if t in T]:
+              P = [f'{t}:{p}' for p in T[t]]; tests[tests.index(t):tests.index(t) + 1] = P
+              for p in P: D.setdefault(p, D.get(t, 240 * len(P)) / len(P) + 60)
           rest = sorted(tests[1:], key=lambda t: -D.get(t, 240))
           groups = [['smoke']]
           if rest:
-              ganz = max(480, D.get(rest[0], 240))
-              k = min(17, len(rest), -(-sum(D.get(t, 240) for t in rest) // ganz))
+              ganz = max(360, D.get(rest[0], 240))
+              k = min(17, len(rest), int(-(-sum(D.get(t, 240) for t in rest) // ganz)))
               last = [[0, []] for _ in range(k)]
               for t in rest:
                   m = min(last, key=lambda x: x[0]); m[0] += D.get(t, 240) + 5; m[1].append(t)

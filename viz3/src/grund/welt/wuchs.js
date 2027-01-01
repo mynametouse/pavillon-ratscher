@@ -3,6 +3,7 @@
 // property and what lies beside it.
 // Out there the aerial photo knows more than the packet (a yard, a car park, a drive): where it shows stone nothing grows.
 //   WUCHSWELT.foto((x, y) → stone there | null)   as long as the photo is shown (welt/luftboden.js)
+//   WUCHSWELT.auf((x, y) → taken up | null)       where a plan has taken up a way or a yard of today (belag_weg.js) the garden's own green grows
 //   WUCHSWELT.at(x, y)   the code (class | vigour << 5)        .KASTEN  { x0, x1, y0, y1 } the property with a few metres round it        .RES  metres per cell there
 import { WUCHS } from './wuchs_rein.js';
 export const WUCHSWELT = (() => {
@@ -35,17 +36,26 @@ export const WUCHSWELT = (() => {
     const f = aus(FERN, x, y);
     return f >= 0 ? f : 2 | (5 << 5); // beyond the near ground nothing is known: public green
   };
-  function foto(stein) {
+  let bild = null,
+    frei = null;
+  const gruen = P0 => ({ ...P0, bestand: P0.bestand.filter(d => d.typ !== 'weg' && d.typ !== 'flaeche') });
+  function neu() {
     for (const R of [FERN, NAH]) {
-      const { x0, y0, w, h, res } = R.k;
-      R.A = stein
-        ? R.war.map((c, i) =>
-            c & 31 && stein(x0 + ((i % w) + 0.5) * res, y0 + (Math.floor(i / w) + 0.5) * res) ? 0 : c
-          )
-        : R.war;
+      const { x0, y0, w, res } = R.k;
+      if (frei && !R.ohne) R.ohne = WUCHS.raster(gruen(P), R.k);
+      R.A =
+        bild || frei
+          ? R.war.map((c, i) => {
+              const [x, y] = [x0 + ((i % w) + 0.5) * res, y0 + (Math.floor(i / w) + 0.5) * res];
+              if (frei && frei(x, y)) return R.ohne[i];
+              return bild && c & 31 && bild(x, y) ? 0 : c;
+            })
+          : R.war;
     }
     const K = window.BWKARTE;
     if (K) (K.neu(), K.basisNeu());
   }
-  return { at, foto, KASTEN, RES };
+  const foto = stein => ((bild = stein), neu()),
+    auf = was => ((frei = was), neu());
+  return { at, foto, auf, KASTEN, RES };
 })();

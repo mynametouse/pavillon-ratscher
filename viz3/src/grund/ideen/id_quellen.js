@@ -17,7 +17,8 @@ export const IDQUELLEN = (() => {
     // wer: the name at Pinterest      P: what came of it { von, url, bretter, pins } or { grund }      wort, L, seite, mehr: the search
     S = { wer: '', P: null, fragt: false, wort: '', L: null, seite: 0, mehr: false, sucht: false, fehlt: '', holt: false, tipp: {} }; // prettier-ignore
   // von(words, { seite }) → [{ klein, gross, titel, von, lizenz, url }]      (null: no search of our own yet, only the others')
-  const SUCHE = { von: null };
+  // (pixabay(): its pictures are among them – it wants to be named then)
+  const SUCHE = { von: null, pixabay: () => false };
   let D = null;
   try {
     S.wer = localStorage.getItem(NAME) || '';
@@ -49,9 +50,20 @@ export const IDQUELLEN = (() => {
     if (n > 2) return void m.closest('li')?.remove();
     setTimeout(() => m.isConnected && (m.src = m.src), 900 * n); // eslint-disable-line no-self-assign
   }
+  // (an old photograph without colour, an engraving: nobody makes a thing for the garden out of that. It is seen on the small picture, and its tile goes)
+  function grau(ev) {
+    const m = ev.target,
+      g = IDBILD.flaeche(12, 12).getContext('2d', { willReadFrequently: true });
+    try {
+      g.drawImage(m, 0, 0, 12, 12);
+      if (IDBILD.einfarbig(g.getImageData(0, 0, 12, 12).data)) m.closest('li')?.remove();
+    } catch {}
+  }
   function bildchen(p) {
-    const m = D.el('img', { src: p.klein, alt: p.text || '', loading: 'lazy', referrerpolicy: 'no-referrer' });
+    const offen = p.bunt && /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(p.klein), // (these may be read)
+      m = D.el('img', { ...(offen ? { crossorigin: 'anonymous' } : {}), src: p.klein, alt: p.text || '', loading: 'lazy', referrerpolicy: 'no-referrer' }); // prettier-ignore
     m.addEventListener('error', nochmal);
+    if (offen) m.addEventListener('load', grau);
     return m;
   }
   const kacheln = (art, L) => D.el('ul', { class: 'gp-id-brett' }, L.map((p, i) => D.el('li', {}, D.knopf(art, { 'data-w': String(i), title: p.text || T('Diese Idee ansehen') }, bildchen(p))))); // prettier-ignore
@@ -138,13 +150,14 @@ export const IDQUELLEN = (() => {
       SUCHE.von && form('suche', S.wort, T('Orangerie, Pergola aus Holz …'), T('Suchen'), T('Wonach suchst du?')),
       S.sucht && !S.L && wartet(T('Sucht Bilder …')),
       S.L && S.L.length > 0 && D.el('p', { class: 'leise' }, T('Tippe ein Bild an, dann auf das Ding darin, das du haben möchtest.')), // prettier-ignore
-      S.L && S.L.length > 0 && kacheln('suchbild', S.L.map(e => ({ klein: e.klein, text: [e.titel, e.von, e.lizenz].filter(Boolean).join(' · ') }))), // prettier-ignore
+      S.L && S.L.length > 0 && kacheln('suchbild', S.L.map(e => ({ klein: e.klein, bunt: true, text: [e.titel || e.name, e.von, e.lizenz].filter(Boolean).join(' · ') }))), // prettier-ignore
       S.fehlt && D.el('p', { class: 'gp-id-hin', role: 'status' }, S.fehlt),
       S.L && S.mehr && D.knopf('suchmehr', { class: 'gg-btn', 'aria-busy': String(S.sucht) }, S.sucht ? T('Sucht Bilder …') : T('Mehr zeigen')), // prettier-ignore
       IDFENSTER.kann() && D.el('h4', {}, SUCHE.von ? T('Noch mehr Auswahl') : T('Bildsuche')),
       IDFENSTER.kann() && D.el('p', {}, T('Such dort weiter und hol das Bild dann hierher:')),
       IDFENSTER.kann() && D.el('div', { class: 'gp-id-tu frei' }, ausser(S.wort).map(([n, a]) => aussen(n, a)), holen()), // prettier-ignore
-      SUCHE.von && D.el('p', { class: 'leise' }, T('Gesucht wird in freien Sammlungen (Openverse, Wikimedia Commons). Google lässt seine Bildsuche seit dem 1. Januar 2027 in keiner anderen Seite mehr zu.')), // prettier-ignore
+      SUCHE.von && SUCHE.pixabay() && D.el('p', { class: 'leise' }, T('Die Bilder kommen von') + ' ', aussen('Pixabay', 'https://pixabay.com/', 'gp-id-link'), ' ' + T('und aus freien Sammlungen (Wikimedia Commons, Openverse).')), // prettier-ignore
+      SUCHE.von && !SUCHE.pixabay() && D.el('p', { class: 'leise' }, T('Gesucht wird in freien Sammlungen (Openverse, Wikimedia Commons). Google lässt seine Bildsuche seit dem 1. Januar 2027 in keiner anderen Seite mehr zu.')), // prettier-ignore
     ];
   }
 

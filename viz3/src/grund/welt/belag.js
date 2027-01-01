@@ -6,6 +6,8 @@
 // On the property always; round about only where no aerial photo lies on the land (an invented garden). Grass and meadows stay what the ground draws. Where the ground is shaped
 // (grund/formen/) it is laid again.
 //   BELAG.netz    the mesh or null       BELAG.neu()   lays everything again       BELAG.zahl   { dinge, dreiecke, ms }
+//   BELAG.ohne(W, S) without what a plan has taken up (belag_weg.js, W as belag_weg_rein.js works it out; null: all of it); S: cut already, by
+//   BELAG.schnitt(W) a generator that cuts the net in small steps
 import * as THREE from 'three';
 import { scene } from '../../core/head.js';
 import { markDirty } from '../../core/assets.js';
@@ -14,21 +16,36 @@ import { BAUBODEN } from '../bau/bau_boden.js';
 import { BAUGITTER } from '../bau/bau_boden_gitter.js';
 import { NACHHER } from '../tempo/an.js';
 import { BELAGREIN } from './belag_rein.js';
+import { BELAGWEGREIN } from './belag_weg_rein.js';
 import { BELAGSTOFF } from './belag_stoff.js';
 import { GELAENDE } from './gelaende.js';
 export const BELAG = (() => {
   const P = window.GRUNDSTUECK,
     L = BELAGREIN.dinge(P),
     zahl = { dinge: L.length, dreiecke: 0, ms: 0 };
-  let M = null;
-  function neu() {
-    const t0 = performance.now(),
-      F = window.FORMEN && window.FORMEN.FLICK,
+  let M = null,
+    ganz = null, // as it lies on the ground, all of it
+    W = null;
+  function lege() {
+    const F = window.FORMEN && window.FORMEN.FLICK,
       fein = F && F.zellen.length ? new Set(F.zellen) : null,
       // (a level garden has a few large cells until somebody digs in it)
       R = fein && GELAENDE.raster.schritt > 2 ? { weite: GELAENDE.raster.weite, schritt: 1.5, n: GELAENDE.raster.weite / 1.5 } : GELAENDE.raster, // prettier-ignore
       G = BAUGITTER.fremd({ ...R, hoehe: GELAENDE.hoehe }, fein ? (i, j) => (fein.has(j * R.n + i) ? F.fein : 1) : undefined), // prettier-ignore
-      N = BELAGREIN.netz(P, L, { gitter: G, hoehe: GELAENDE.hoehe, BODEN: BAUBODEN }),
+      N = BELAGREIN.netz(P, L, { gitter: G, hoehe: GELAENDE.hoehe, BODEN: BAUBODEN });
+    return N;
+  }
+  function neu() {
+    ganz = null;
+    zeige();
+  }
+  function* schnitt(w) {
+    const von = (ganz ||= lege());
+    return { von, N: yield* BELAGWEGREIN.schneideS(von, w) };
+  }
+  function zeige(S) {
+    const t0 = performance.now(),
+      N = S && S.von === ganz ? S.N : BELAGWEGREIN.schneide((ganz ||= lege()), W),
       alt = M;
     if (N) {
       const g = new THREE.BufferGeometry();
@@ -55,8 +72,14 @@ export const BELAG = (() => {
       if (NACHHER.los && L.some(q => BELAGREIN.trifft(q, kasten))) neu();
     });
   }
+  function ohne(w, S) {
+    W = w;
+    if (L.length && NACHHER.los) zeige(S);
+  }
   return {
     neu,
+    ohne,
+    schnitt,
     zahl,
     get netz() {
       return M;

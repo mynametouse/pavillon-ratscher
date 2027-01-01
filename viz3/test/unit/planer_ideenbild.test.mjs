@@ -660,3 +660,22 @@ test('the name of a thing out of a picture can say another size, and nothing els
   assert.deepEqual(g, [12.95, 0.01, 2]);
   assert.equal(IDFORM.anders('bank', [1, 1, 1]), 'bank');
 });
+
+// ---------------- pictures without colour (the search, 1.1.2027) ----------------
+test('a photograph of before there was colour is known by its points, and nothing else is taken for one', () => {
+  const bild = (n, fn) => Uint8ClampedArray.from({ length: n * 4 }, (_, i) => (i % 4 === 3 ? 255 : fn(i >> 2)[i % 4])),
+    zufall = i => ((i * 7919) % 101) / 101;
+  const grau = i => Array(3).fill(20 + 200 * zufall(i)),
+    sepia = i => { const h = 60 + 150 * zufall(i); return [h + 18, h, h - 26]; }, // prettier-ignore
+    wiese = i => (i % 3 ? [70 + 60 * zufall(i), 120 + 50 * zufall(i + 5), 40 + 30 * zufall(i + 9)] : [150 + 40 * zufall(i), 160 + 40 * zufall(i), 190 + 50 * zufall(i)]); // prettier-ignore
+  assert.equal(IDBILD.einfarbig(bild(144, grau)), true);
+  assert.equal(IDBILD.einfarbig(bild(144, sepia)), true);
+  assert.equal(IDBILD.einfarbig(bild(144, i => (i % 12 === 11 ? [[200, 30, 40], [30, 160, 60], [40, 60, 200]][i % 3] : grau(i)))), true, 'a strip of colours beside it'); // prettier-ignore
+  assert.equal(IDBILD.einfarbig(bild(144, wiese)), false);
+  assert.equal(
+    IDBILD.einfarbig(bild(144, i => (i % 5 ? grau(i) : [90, 140, 60]))),
+    false,
+    'a grey wall with green before it'
+  );
+  assert.equal(IDBILD.einfarbig(bild(144, () => [90, 130, 80])), false, 'a plain area is no photograph');
+});

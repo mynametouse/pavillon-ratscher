@@ -35,7 +35,7 @@ export const IDDIREKT = (() => {
   let D = null,
     nurHier = null; // (a browser that keeps nothing: as long as this page is open)
   // the door of this website: offen null: not asked yet      rest: how often today      wann: when it was asked last
-  const N = { offen: null, rest: 0, grund: '', wann: 0, ja: '' },
+  const N = { offen: null, rest: 0, grund: '', wann: 0, ja: '', geht: false },
     // (Falko's own garden and the planner on GitHub have no service of their own: he opens a link from the evaluation once on each of his devices, #nachbau=…, and they ask the test website's)
     HAUS = 'gp-tuer',
     ORT = 'https://gartenprobe.pages.dev/api/nachbau?id=',
@@ -46,7 +46,11 @@ export const IDDIREKT = (() => {
         return '';
       }
     },
-    tuerAdr = () => (typeof window.PLANER_NACHBAU === 'function' ? window.PLANER_NACHBAU() : schluesselloch() && ORT + schluesselloch()) || ''; // prettier-ignore
+    tuerAdr = () => (typeof window.PLANER_NACHBAU === 'function' ? window.PLANER_NACHBAU() : schluesselloch() && ORT + schluesselloch()) || '', // prettier-ignore
+    // (Falko, 1.1.2027, 17:54: „vorhin konnte ich irgendwie via Claude API nachbauen …, und jetzt … konnte nicht mehr“. That browser had never been let in, and the window said nothing of it: the
+    // button was just not there. Where a door can be opened, it is there, and leads to it)
+    FREI = 'https://gartenprobe.pages.dev/auswertung#nachbau',
+    ohneTuer = () => (typeof window.PLANER_NACHBAU === 'function' ? 'wer' : window.PLANER_FREI || /(^|\.)github\.io$/.test(location.hostname) ? 'frei' : ''); // prettier-ignore
   {
     const m = /^#nachbau=([a-z0-9]{16,32})$/.exec(location.hash);
     if (m) {
@@ -57,6 +61,13 @@ export const IDDIREKT = (() => {
       setTimeout(() => toast(T('Freigeschaltet: „Genau nachbauen“ gibt es jetzt auch auf diesem Gerät.'), 7000, true), 4000); // prettier-ignore
     }
   }
+  // (opened in another window, planer/frei.html: this one sees it at once)
+  addEventListener('storage', e => {
+    if (e.key !== HAUS || !e.newValue) return;
+    Object.assign(N, { offen: null, wann: 0, geht: false });
+    toast(T('Freigeschaltet: „Genau nachbauen“ gibt es jetzt auch auf diesem Gerät.'), 7000, true);
+    frag();
+  });
   // (behind the same door another website's picture is fetched: id_bild.js netz)
   IDBILD.TUER.von = () => tuerAdr().replace('/api/nachbau?', '/api/holebild?');
   async function frag() {
@@ -269,7 +280,16 @@ export const IDDIREKT = (() => {
     guthaben: ['guthaben', 'Zum Guthaben'],
     grenze: ['grenze', 'Zur Obergrenze'],
   };
+  // no door yet, or one that does not know this number any more
+  const zu = () => (!tuerAdr() ? ohneTuer() : N.offen === false && N.grund === 'wer' && ohneTuer() === 'frei' ? 'frei' : ''); // prettier-ignore
   function feld({ el, knopf, nach }) {
+    if (zu() === 'frei' && !nach && !(darf() && lager().k) && !laeuft())
+      return el(
+        'div',
+        { class: 'gp-id-direkt' },
+        knopf('difrei', { class: 'gp-id-kiauf' }, el('b', {}, T('Genau nachbauen')), el('span', {}, N.geht ? T('Melde dich im neuen Fenster an. Danach geht es hier weiter, dein Bild bleibt stehen.') : T('Auf diesem Gerät noch nicht freigeschaltet. Ein Klick führt dich zur Anmeldung, das ist nur einmal nötig.'))), // prettier-ignore
+        el('p', { class: 'neben' }, knopf('kiauf', {}, T('Mit meiner KI nachbauen')))
+      );
     if (!darf()) return null;
     if (laeuft()) return stand({ el, knopf });
     if (offen()) return einrichten({ el, knopf });
@@ -299,8 +319,15 @@ export const IDDIREKT = (() => {
   }
   // right below the thing: what it cost, or why nothing came of it
   function sagt({ el, knopf }) {
-    // (it was to be had here, and is used up: otherwise one looks for the button)
-    if (tuerAdr() && !bietet() && !laeuft() && ['heute', 'alle'].includes(N.grund) && D.S.bau !== 'da' && !(seins() && H.grund)) return el('p', { class: 'gp-id-dsagt' }, T(SAGT[N.grund])); // prettier-ignore
+    // (it was to be had here, and is used up, or does not answer: otherwise one looks for the button)
+    if (!laeuft() && D.S.bau !== 'da' && !(seins() && H.grund)) {
+      if (zu() === 'wer') return el('p', { class: 'gp-id-dsagt' }, T(SAGT.wer) + ' ', link(el, '/', T('Mitmachen')));
+      if (tuerAdr() && N.offen !== null && !bietet() && zu() !== 'frei') {
+        // (open, and nothing left of it: that was the last one for today)
+        const voll = N.offen ? 'heute' : ['heute', 'alle'].find(g => g === N.grund);
+        return el('p', { class: 'gp-id-dsagt' + (voll ? '' : ' f') }, T(SAGT[voll || 'zu']), !voll && ' ', !voll && knopf('dinoch', {}, T('Noch einmal versuchen'))); // prettier-ignore
+      }
+    }
     if (!darf() || laeuft() || !seins()) return null;
     const { B } = D.S,
       dort = DORT[H.grund];
@@ -375,7 +402,14 @@ export const IDDIREKT = (() => {
   }
   function klick(w) {
     if (w === 'dilos') los();
-    else if (w === 'dierst') (will('frag'), D.neu());
+    else if (w === 'difrei') {
+      N.geht = true;
+      window.open(FREI, 'gp-frei');
+      D.neu();
+    } else if (w === 'dinoch') {
+      Object.assign(N, { offen: null, wann: 0 });
+      frag();
+    } else if (w === 'dierst') (will('frag'), D.neu());
     else if (w === 'dihalt') H.halt && H.halt.abort();
     else if (w === 'diauf' || w === 'diliste') {
       Object.assign(H, { auf: w === 'diauf' ? 'ding' : 'liste', sagt: '', ...(seins() ? {} : { v: D.S.v, grund: '', B: null }) }); // prettier-ignore

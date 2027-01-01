@@ -56,7 +56,20 @@ async function oeffne() {
   }
   $('tuer').hidden = true;
   $('seite').hidden = false;
+  if (HER) return hinein();
   zeige();
+}
+// ---------------- come over from a garden where „Genau nachbauen“ is not open yet (src/grund/ideen/id_direkt.js FREI): nothing but that, and back again ----------------
+const HER = location.hash === '#nachbau';
+// (a light page on GitHub keeps the number in this browser; the garden in the other window hears of it at once)
+const HIN = id => `https://mynametouse.github.io/pavillon-ratscher/planer/frei.html#nachbau=${id}`;
+async function hinein() {
+  const sagt = E('p', { role: 'alert', class: 'schwach' });
+  let id = '';
+  try { ({ id } = await sag('tuer', { neu: false })); } catch (e) { sagt.textContent = e.message; }
+  fuell($('seite'), E('section', { class: 'ein' }, E('h2', {}, '„Genau nachbauen“ in diesem Browser'), E('p', {}, 'Danach baut Claude hier die Dinge aus deinen Bildern nach, in deinem Garten und im Gartenplaner. Das ist einmal je Browser nötig.'),
+    E('div', { class: 'leiste' }, id && E('a', { class: 'taste', id: 'hinein', href: HIN(id) }, 'Hier freischalten'), E('a', { class: 'taste leicht', href: '#', onclick: () => setTimeout(() => location.reload()) }, 'Zur Auswertung')), sagt));
+  $('hinein')?.focus();
 }
 // the password is sent once; what stays in the browser is a mark that runs out by itself
 let erst = false; // (nobody has set one yet: whoever opens this page first does)
@@ -172,7 +185,7 @@ function nachbau() {
     b.disabled = false;
   };
   const gib = neu => async () => {
-    const { id } = await sag('tuer', { neu }), link = `https://mynametouse.github.io/pavillon-ratscher/#nachbau=${id}`;
+    const { id } = await sag('tuer', { neu }), link = HIN(id);
     fuell(wo, E('p', {}, 'Öffne diesen Link einmal auf jedem Gerät, auf dem du planst. Danach geht es dort in deinem Garten und im Gartenplaner auf GitHub. Gib ihn nicht weiter: Wer ihn hat, baut auf deine Kosten.'),
       E('div', { class: 'tu' }, E('a', { class: 'taste', href: link, target: '_blank', rel: 'noopener noreferrer' }, 'Hier freischalten'), E('button', { class: 'taste leicht', onclick: async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(link); b.textContent = 'Kopiert'; } catch (f) { b.textContent = link; } } }, 'Link kopieren'), zweimal('Neuer Link', 'Der alte gilt dann nicht mehr', gib(true), true)));
   };
@@ -251,6 +264,10 @@ function zweimal(text, sicher, tu, selbst) {
 const loesche = l => { const b = zweimal('Löschen', 'Wirklich?', () => frage('weg', { method: 'POST', body: JSON.stringify({ id: l.id }) })); b.style.cssText = 'min-height:34px;padding:0 12px;font-size:14px;font-weight:400'; return b; };
 const allesWeg = () => zweimal('Alles löschen', 'Wirklich alles löschen? Das geht nicht zurück', () => frage('weg', { method: 'POST', body: JSON.stringify({ alles: true }) }));
 
+if (HER) {
+  $('tuer').querySelector('h1').textContent = '„Genau nachbauen“ freischalten';
+  $('satz').textContent = 'Melde dich mit dem Passwort der Auswertung an. Wer beim Test mitmacht, braucht das nicht: Auf der Testseite ist es schon frei.';
+}
 wort = lager('localStorage')?.getItem('auswertung-marke') || lager('sessionStorage')?.getItem('auswertung-marke') || '';
 if (wort) { $('tuer').hidden = true; oeffne(); }
 fetch('api/stand').then(r => r.json()).then(({ eingerichtet }) => {

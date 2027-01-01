@@ -44,14 +44,15 @@ test('everything the planner has a German name for is known in English', () => {
 });
 
 // ---------------- what is asked ----------------
-test('two short questions at most for each service, and nothing but the words goes there', () => {
+test('two short questions at most for each service and one for the drawers of Commons, and nothing but the words goes there', () => {
   for (const w of ['Gartenhaus', 'Gartenbank aus Holz, weiß', 'Xylophon', 'Orangerie Potsdam', 'garden bench']) {
     const Q = anfragen(frage(w));
     for (const bei of ['openverse', 'commons'])
-      assert.ok([1, 2].includes(Q.filter(q => q.bei === bei).length), `${w}: ${bei}`);
+      assert.ok([1, 2].includes(Q.filter(q => q.bei === bei && !q.fach).length), `${w}: ${bei}`);
+    assert.ok(Q.filter(q => q.fach).length <= 1 && Q.filter(q => q.fach).every(q => q.bei === 'commons'), w);
     assert.equal(new Set(Q.map(q => q.adr)).size, Q.length, w);
   }
-  const [o, , c, d] = anfragen(frage('Gartenhaus'), 3).map(q => new URL(q.adr));
+  const [o, , c, d, f] = anfragen(frage('Gartenhaus'), 3).map(q => new URL(q.adr));
   assert.equal(o.origin + o.pathname, 'https://api.openverse.org/v1/images/');
   const { source, ...rest } = Object.fromEntries(o.searchParams);
   assert.deepEqual(rest, { q: 'garden shed', page: '3', page_size: '20', license_type: 'commercial,modification' });
@@ -62,6 +63,11 @@ test('two short questions at most for each service, and nothing but the words go
     ['garden shed filetype:bitmap', '48', '*', '330', '6']
   );
   assert.equal(d.searchParams.get('gsrsearch'), 'Gartenhaus filetype:bitmap');
+  // (the drawers bear the plural: „Garden sheds“, „Aviaries“, „Park benches“)
+  assert.equal(f.searchParams.get('gsrsearch'), 'incategory:"Garden sheds|Garden shed|Wooden sheds|Wooden shed" filetype:bitmap'); // prettier-ignore
+  const fach = w => frage(w).fach.filter((_, i) => !(i % 2));
+  assert.deepEqual([fach('Voliere'), fach('Gartenbank')], [['Aviaries', 'Garden aviaries'], ['Garden benches', 'Park benches']]); // prettier-ignore
+  assert.deepEqual([frage('Xylophon').fach, frage('japanischer Garten').fach], [[], []], 'no thing, no drawer');
 });
 
 // ---------------- what they answer ----------------
@@ -125,6 +131,15 @@ test('the thing by its name comes first, what only looks like an answer goes bac
   const R = frage('rote Gartenbank');
   assert.ok(w(R, 'Red garden bench') > w(R, 'Garden bench') + 0.5);
 });
+test('what somebody sorted by hand comes before a word in the text; old photographs and pictures of pictures go back', () => {
+  const F = frage('Gartenhaus');
+  assert.ok(w(F, 'Sunday', 'Garden sheds', { fach: true }) > w(F, 'Sunday', 'Garden sheds') + 1);
+  assert.ok(
+    w(F, 'Garden shed', 'Garden sheds') > w(F, 'Sunday', 'Garden sheds', { fach: true }),
+    'its title still says more'
+  );
+  for (const s of ['Black and white photographs of gardens', 'Historical images of Berlin', 'Postcards of Weimar', 'Paintings of gardens']) assert.ok(w(F, 'Garden shed', s) < w(F, 'Garden shed', 'Weimar') - 0.4, s); // prettier-ignore
+});
 test('what nobody wants to see in a garden planner never comes', () => {
   const F = frage('Sauna');
   for (const [t, s] of [['Outdoor sauna', 'Nude women in saunas'], ['Nackt in der Sauna', ''], ['Topless sauna', ''], ['Sauna', 'Naturism | Saunas']]) assert.equal(w(F, t, s), -99, t); // prettier-ignore
@@ -165,12 +180,12 @@ test('Commons is asked first, and where that is enough nobody else; no picture c
   const A = await IDSUCHE.suche('Gartentor');
   assert.deepEqual(
     R.map(u => u.hostname),
-    ['commons.wikimedia.org', 'commons.wikimedia.org']
+    ['commons.wikimedia.org', 'commons.wikimedia.org', 'commons.wikimedia.org']
   );
   assert.equal(A.length, 20);
   // (the two questions bring the same pictures here: four are left, so it goes on)
   const B = await IDSUCHE.suche('Gartentor', { seite: 2 });
-  assert.deepEqual([...new Set(R.slice(2).map(u => u.searchParams.get('gsroffset')))], ['24']);
+  assert.deepEqual([...new Set(R.slice(3).map(u => u.searchParams.get('gsroffset')))], ['24']);
   assert.equal(B.length, 20);
   const alle = [...A, ...B].map(e => e.url);
   assert.equal(new Set(alle).size, alle.length);
@@ -219,5 +234,48 @@ test('one of the questions silent: the other one is enough; nobody: it is said; 
   globalThis.fetch.mock.restore();
   spiel(t, wer => (wer === 'o' ? { results: [] } : { batchcomplete: true }));
   assert.deepEqual(await IDSUCHE.suche('Xylophon'), []);
+  // (one question without an answer, the other without a picture: nobody knows whether there is one – seen on 1.1.2027 from an address many share)
+  globalThis.fetch.mock.restore();
+  spiel(t, (wer, p) =>
+    wer === 'c' && /Gartensauna/.test(p.get('gsrsearch')) ? { batchcomplete: true } : { status: 429 }
+  );
+  await assert.rejects(IDSUCHE.suche('Gartensauna'));
   assert.deepEqual(await IDSUCHE.suche(' , '), []);
+});
+
+// ---------------- the door to Pixabay (erprobung/dienst/bildsuche.js) ----------------
+test('where there is a door to Pixabay it is asked first, in both languages; what it has is enough, and shut it is not knocked at again', async t => {
+  const TUER = 'https://gartenprobe.example.com/api/bildsuche?id=abc';
+  IDSUCHE.EIGEN.von = () => TUER;
+  const pix = (n, von, mehr = {}) => ({ ok: true, alle: n, L: Array.from({ length: n }, (_, i) => ({ nr: von + i, klein: `https://pixabay.com/get/g${von + i}_340.jpg`, gross: `https://pixabay.com/get/g${von + i}_1280.jpg`, b: 4000, h: 3000, worte: 'rosenbogen, garten, rosen', von: `P${i % 15}`, url: `https://pixabay.com/photos/x-${von + i}/`, ...mehr })) }); // prettier-ignore
+  let R = [];
+  t.mock.method(globalThis, 'fetch', async adr => {
+    const u = new URL(adr);
+    R.push(u);
+    if (u.pathname !== '/api/bildsuche') return { ok: true, status: 200, json: async () => ({ query: { pages: viele(24, 9000, c, 'Hydrangea') } }) }; // prettier-ignore
+    return u.searchParams.get('q') === 'hydrangea' || /Hortensie/.test(u.searchParams.get('q')) ? { ok: false, status: 503, json: async () => ({}) } : { ok: true, status: 200, json: async () => pix(20, u.searchParams.get('sprache') === 'de' ? 100 : 110) }; // prettier-ignore
+  });
+  const A = await IDSUCHE.suche('Rosenbogen aus Metall');
+  assert.deepEqual(R.map(u => [u.hostname, u.searchParams.get('q'), u.searchParams.get('sprache')]), [['gartenprobe.example.com', 'Rosenbogen Metall', 'de'], ['gartenprobe.example.com', 'metal rose arch', 'en']]); // prettier-ignore
+  assert.equal(A.length, 20);
+  assert.ok(
+    A.every(e => e.lizenz === 'Pixabay' && e.url.startsWith('https://pixabay.com/') && e.name === 'rosenbogen, garten')
+  );
+  assert.equal(
+    new Set(A.map(e => e.nr)).size,
+    20,
+    'both languages bring the same ones: each once, also without a title'
+  );
+  assert.equal(IDSUCHE.EIGEN.da, true);
+  R = [];
+  const B = await IDSUCHE.suche('Hortensie');
+  assert.ok(B.length > 10 && B.every(e => e.lizenz !== 'Pixabay') && R.some(u => u.hostname === 'commons.wikimedia.org'), 'shut: the free collections'); // prettier-ignore
+  R = [];
+  await IDSUCHE.suche('Blumenampel');
+  assert.ok(R.length && R.every(u => u.hostname !== 'gartenprobe.example.com'), 'not knocked at again');
+  Object.assign(IDSUCHE.EIGEN, { von: () => '', da: false, zu: false });
+});
+test('a picture of another address than Pixabay’s own never gets in', () => {
+  const [a] = lies.pixabay({ L: [{ nr: 1, klein: 'https://boese.example.com/a.jpg', gross: 'https://pixabay.com/get/a.jpg', worte: '<b>x</b>', von: 'P', url: 'https://pixabay.com/' }] }); // prettier-ignore
+  assert.deepEqual([a.klein, a.name], ['', 'x']);
 });

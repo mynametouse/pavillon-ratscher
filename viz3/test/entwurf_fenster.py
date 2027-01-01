@@ -59,6 +59,10 @@ with lib.browser() as b:
         K = E("[...document.querySelectorAll('.entw-k')].map((k, i) => ({ id: F.S.D[i].K.id, idee: k.querySelector('p').textContent === F.S.D[i].K.idee, satz: k.querySelector('.entw-hier').textContent, z: k.querySelector('.entw-z').innerText.replace(/\\s+/g, ' '), h: F.S.D[i].guete.zahlen.stundenWoche }))")
         ck('every card: its idea, a sentence of its own about this plot, its hours of care', all(k['idee'] and k['satz'].endswith('.') and f"{str(k['h']).replace('.0', '').replace('.', ',')} h Pflege je Woche" in k['z'] for k in K) and all(a['satz'] != b['satz'] for a, b in zip(K, K[1:])), json.dumps([[k['satz'], k['z']] for k in K], ensure_ascii=False)[:600])
         ck('… and the price where it is known', [k['id'] for k in K if '€' in k['z']] == [k['id'] for k in K if k['id'] == 'skandinavisch'], '')
+        # (1.1.2027: a finger rests on a card for a moment. What was exchanged between down and up heard no click: every seventh one was lost while the gardens were being drawn)
+        auf('siedlung'); pg.wait_for_function("document.querySelectorAll('.entw-k').length > 1", timeout=60000); pg.mouse.move(*E("(r => [r.x + r.width / 2, r.y + 60])(document.querySelector('.entw-k').getBoundingClientRect())")); pg.mouse.down(); n = E('F.S.D.length'); pg.wait_for_timeout(1500)
+        r = E('({ n: F.S.D.length, fertig: F.S.fertig })'); pg.mouse.up(); pg.wait_for_timeout(200); ck('a slow click on a card opens its garden while the others are still being drawn', not r['fertig'] and E("F.S.wahl !== null && !!document.querySelector('.entw-plan svg')"), f"{n} → {json.dumps(r)}")
+        fertig(); ck('… and then they are all drawn', E('F.S.D.length') >= 4)
         auf('stadt'); fertig(); ck('seventy square metres get gardens, too', E("document.querySelectorAll('.entw-k').length") >= 3); bild('stadt.png')
     if 'garten' in ARG:
         auf('siedlung'); fertig(); klick('.entw-k'); pg.wait_for_timeout(200)

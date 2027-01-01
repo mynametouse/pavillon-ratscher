@@ -25,6 +25,9 @@ export const GRUND = (() => {
     linie = n => L => Array.isArray(L) && L.length >= n && L.every(punkt),
     mass = (a, b) => v => zahl(v) && v >= a && v <= b,
     r2 = v => Math.round(v * 100) / 100;
+  // The tone of stones, 1 as they usually are: red, green, blue (linear). Stone is grey or warm, slate a little blue, old slabs a little green. What is bluer was seen in the shade, where only the sky
+  // gives light: yards under trees lay in the garden as blue as ponds (1.1.2027)
+  const stein = t => Array.isArray(t) && t.length === 3 && t.every(mass(0, 4)) && Math.max(t[1], t[2]) <= 1.25 * t[0];
   const DACH = ['flach', 'pult', 'sattel', 'walm', 'krueppelwalm', 'zelt', 'mansard', 'rund', 'unbekannt'];
   // the kinds of things: muss: what each has to have, darf: what is checked when it is there (else left out). krone is a DIAMETER; every hoehe counts from the ground there
   const hoch = mass(0.05, 80),
@@ -51,9 +54,9 @@ export const GRUND = (() => {
     hecke: { muss: { linie: linie(2) }, ...band },
     zaun: { muss: { linie: linie(2) }, ...band },
     mauer: { muss: { linie: linie(2) }, ...band },
-    weg: { eins: { linie: linie(2), umriss: linie(3) }, ...band }, // belag: asphalt, pflaster, platten, kies, erde, gras, holz
+    weg: { eins: { linie: linie(2), umriss: linie(3) }, darf: { ...band.darf, ton: stein } }, // belag: asphalt, pflaster, platten, kies, erde, gras, holz
     wasser: { eins: { linie: linie(2), umriss: linie(3) }, ...band }, // art: bach, graben, fluss, teich, see, becken
-    flaeche: { muss: { umriss: linie(3) }, darf: {} }, // art: terrasse, beet, rasen, wiese, acker, wald, hof, parkplatz, sand
+    flaeche: { muss: { umriss: linie(3) }, darf: { ton: stein } }, // art: terrasse, beet, rasen, wiese, acker, wald, hof, parkplatz, sand
   };
   const NAME = { haus: 'Haus', baum: 'Baum', strauch: 'Strauch', hecke: 'Hecke', zaun: 'Zaun', mauer: 'Mauer', weg: 'Weg', wasser: 'Gewässer', flaeche: 'Fläche' }; // prettier-ignore
   const inhalt = P => {
@@ -218,5 +221,5 @@ export const GRUND = (() => {
       return fern(x, y) * (1 - w) + nah(x, y) * w;
     };
   }
-  return { V, ARTEN, DACH, lies, leer, ding, neueId, inhalt, umfang, hoehe, r2, erfunden };
+  return { V, ARTEN, DACH, lies, leer, ding, neueId, inhalt, umfang, hoehe, r2, erfunden, stein };
 })();

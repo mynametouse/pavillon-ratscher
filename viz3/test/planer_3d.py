@@ -41,8 +41,16 @@ with lib.browser() as b:
         linie.append(pg.evaluate("(() => { let da = false; const M = GRENZLINIE.netz, f = M.onBeforeRender; M.onBeforeRender = (...a) => { da = true; f(...a); }; GAME.shot(); M.onBeforeRender = f; return da; })()"))
         pg.evaluate("GAME.go('garten')"); pg.wait_for_timeout(1200); foto(pg, OUT, name + '-fuss'); linie.append(pg.evaluate("GRENZLINIE.netz.visible"))
         ck(f'{name}: the border is a line on the ground in the bird\'s-eye view only', linie == [True, False, False], str(linie))
-        liegt = pg.evaluate("(() => { const { position: p, aBe: a } = BELAG.netz.geometry.attributes, L = []; for (let i = 0; i < p.count; i += 7) if (a.getZ(i) !== 3) L.push(p.getY(i) - KERN.terrain(p.getX(i), -p.getZ(i))); return [BELAG.zahl.dinge, Math.min(...L), Math.max(...L)]; })()")
+        liegt = pg.evaluate("(() => { const { position: p, aBe: a } = BELAG.netz.geometry.attributes, L = []; for (let i = 0; i < p.count; i += 7) if (Math.floor(a.getZ(i)) !== 3) L.push(p.getY(i) - KERN.terrain(p.getX(i), -p.getZ(i))); return [BELAG.zahl.dinge, Math.min(...L), Math.max(...L)]; })()")
         ck(f'{name}: ways, yards and terraces lie on the ground (their kerbs reach into it)', liegt[0] > 0 and liegt[1] > 0 and liegt[2] < 0.08, str(liegt))
+        # a lawn laid on them takes their place (grund/welt/belag_weg.js): no stone under it, the mask of the grass opened there, and with „Heute“ or taken back again all stones lie as before
+        D = [d for d in paket['bestand'] if d['typ'] in ('flaeche', 'weg') and (d.get('umriss') or d.get('linie')) and d.get('art') not in ('beet', 'sand')]; d = next((q for q in D if q.get('umriss')), D[0])
+        W = d.get('umriss') or d['linie'][len(d['linie']) // 2 - 1:][:2]; x, y = (round(sum(q[i] for q in W) / len(W), 2) for i in (0, 1))
+        STEINE = f"(() => {{ const g = BELAG.netz.geometry, p = g.attributes.position, I = g.index; let n = 0; for (let i = 0; i < I.count; i += 3) {{ const m = f => (f(I.getX(i)) + f(I.getX(i + 1)) + f(I.getX(i + 2))) / 3; if (Math.abs(m(k => p.getX(k)) - {x}) < 0.9 && Math.abs(-m(k => p.getZ(k)) - {y}) < 0.9) n++; }} return [n, I.count / 3]; }})()"
+        warte = lambda s: pg.wait_for_function(s, timeout=40000, polling=200); war = pg.evaluate(STEINE)
+        pg.evaluate(f"GBAU.add('rasen-frei', {x}, {y}, {{ az: 0, o: {{ f: {{ p: [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], zu: true }} }} }})"); warte('BELAGWEG.S.m2 > 0'); weg = [pg.evaluate('BELAGWEG.S.m2'), pg.evaluate(STEINE)[0], pg.evaluate(f'BELAGWEG.drin({x}, {y})')]
+        pg.evaluate('GB3D.sichtbar(false)'); warte('BELAGWEG.S.m2 === 0'); heute = pg.evaluate(STEINE); pg.evaluate('GB3D.sichtbar(true)'); warte('BELAGWEG.S.m2 > 0'); pg.evaluate('GBAU.undo()'); warte('BELAGWEG.S.m2 === 0')
+        ck(f'{name}: a lawn laid on a way or a yard takes the place of its stones, and they come back', war[0] > 0 and 0.5 < weg[0] <= 4.1 and weg[1:] == [0, True] and heute == war and pg.evaluate(STEINE) == war, json.dumps([war, weg, heute, pg.evaluate('BELAGWEG.S')]))
         fuss = pg.evaluate("(P => ({ x: P.x, y: P.y, z: P.feet, soll: KERN.ground(P.x, P.y) }))(GAME.P)")
         ck(f'{name}: on foot one stands on the ground of the packet', abs(fuss['z'] - fuss['soll']) < 0.05, json.dumps(fuss))
         # what is written on the plan: this garden's own houses, nobody's name from elsewhere

@@ -25,6 +25,7 @@ Im Regal stehen die fünfzehn Vorlagen, für das Grundstück gezeichnet, was am 
 | `viz3/planer/naht_entwurf.py` | die Nähte in `gb_ideen`, `gb_entwurf`, `gg_ideen` und im Arbeiter; dazu: Formen weiter als 80 m vom Haus gehen nicht mehr verloren |
 
 - **Urteil:** Jeder Garten geht durch dieselben Berater wie ein selbst geplanter und durch `ENTWPRUEF`. Was sie finden, bessert der Motor vor dem Zeigen aus (`nachsehen`); was bleibt, sind erlaubte Hinweise.
+- **Ein Hof, der zu groß ist** (1.1.2027): Seit die Seite Höfe im Luftbild findet, gab es Grundstücke, auf denen jede Vorlage grau blieb. Liegt hinter dem Haus mehr als ein Drittel des Gartens unter Pflaster (`hofVon` in `entwurf_lage.js`: über 35 Prozent und 25 m², keine Garage und kein Carport dahinter), ist die vorgeschlagene Antwort auf „Was wird aus dem, was schon da ist?“ jetzt „Der Hof darf kleiner werden“. Vor der Tür bleibt eine Terrasse davon, neben und vor dem Haus bleibt alles. Der Plan sagt unter „Kommt weg“, wie viele Quadratmeter es sind und dass Aufnehmen und Abfahren nicht in den Kosten stehen. In 3D verschwinden die Steine dort wirklich (`schoenheit.md`, „Wege, Höfe und Terrassen von heute“). Auf Grundstücken ohne so einen Hof ändert sich kein Plan. Test: `planer_hof_kleiner.test.mjs`.
 - **Tests:** `planer_vorschlaege_urteil.test.mjs` (Regeln, jede aus einem Fehler entstanden), `planer_vorschlaege.test.mjs` (Karten, Preis, Arbeiter), `planer_schnitt.test.mjs`, `entwurf.test.mjs` (der Motor allein), im Browser `planer_vorschlaege` und `entwurf_fenster`.
 
 ## Die 19 Gärten des Generators
