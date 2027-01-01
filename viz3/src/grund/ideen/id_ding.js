@@ -5,6 +5,7 @@
 //   IDDING.auf(I)                         the picture large                IDDING.zu(): away with it
 //   await IDDING.tippe(I, x, y, was)      the thing at this point (0 … 1); was: the concept, when a find was clicked
 //   IDDING.zeig(R)                        one that was made before, or came as a file (id_modell.js): no picture behind it, everything else the same
+//   IDDING.ersetze(R)                     a model of this very thing with all its sides takes the place of the body made here
 //   IDDING.feld({ el, knopf, platz })     the window's part about it       IDDING.klick(what, button) → true when the click was one of its own
 //   IDDING.S  { I, M, was, name, wahl, art, hoehe, karten, fertig … }      IDDING.hoer(fn): something changed
 //      raum: '' | 'fragt' (its network has to come first, 20 MB, on a telephone that is asked) | 'rechnet' | 'da' | 'nichts' (none could be made of it)      K: that body
@@ -423,8 +424,17 @@ export const IDDING = (() => {
       el('ol', {}, el('li', {}, sichern), el('li', {}, el('a', { href: DIENST, target: '_blank', rel: 'noopener noreferrer' }, 'TRELLIS.2 ↗'), ' ' + T('öffnen (offen, von Microsoft, ohne Konto) oder einen anderen Dienst, Bild hochladen, GLB laden')), el('li', {}, T('Die GLB-Datei hier hineinziehen'))) // prettier-ignore
     );
   }
+  // the same thing with all its sides, from elsewhere: a record of id_modell.js takes the place of the body made here, in the window and in the garden
+  function ersetze(R) {
+    Object.assign(R, { name: S.name || R.name, was: S.was || R.was, hoehe: S.hoehe });
+    IDEIGEN.merke(R);
+    setze({ R3: R, K: S.K || { fremd: true }, raum: 'da', art: 'raum', wahl: 'form', echter: false });
+    umgestellt();
+  }
   // it turns; until then the piece itself and what is going on
   function raumfeld({ el, knopf }) {
+    // (a model out of a file has a picture of its own)
+    if (S.R3 && !S.R3.raum) return el('div', { class: 'gp-id-stueck' }, vorschau(S.R3) || el('span', { class: 'leer' }, '…')); // prettier-ignore
     if (S.K) return el('div', { class: 'gp-id-stueck' }, S.el);
     const stueck = ausgeschnitten(IDWERK.lauf(S.I).bild.c, S.M, 360);
     return el(
@@ -581,6 +591,7 @@ export const IDDING = (() => {
     zu,
     tippe,
     zeig,
+    ersetze,
     feld,
     klick,
     regle,

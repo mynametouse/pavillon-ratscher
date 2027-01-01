@@ -96,10 +96,13 @@ async function worte() {
 
 // ---------------- a part of the picture, N × N, as the eye wants it ----------------
 // (every pixel of the small one is the mean of what lies under it, weighted like a tent: what the photos it learned from were made with)
-function ausschnitt(px, b, h, [x0, y0, x1, y1], N, aus, o) {
+// (scharf: a cubic curve instead of the tent. A small picture made large stays crisp, and the depth network finds thin posts and ropes in it that it loses in a soft one)
+const KUBISCH = x => (x < 1 ? (1.5 * x - 2.5) * x * x + 1 : x < 2 ? ((-0.5 * x + 2.5) * x - 4) * x + 2 : 0);
+function ausschnitt(px, b, h, [x0, y0, x1, y1], N, aus, o, scharf) {
   const achse = (von, bis, lang) => {
     const f = (bis - von) / N,
-      r = Math.max(1, f),
+      s1 = Math.max(1, f),
+      r = scharf ? 2 * s1 : s1,
       L = [];
     for (let i = 0; i < N; i++) {
       const m = von + (i + 0.5) * f,
@@ -108,7 +111,8 @@ function ausschnitt(px, b, h, [x0, y0, x1, y1], N, aus, o) {
         G = [];
       let s = 0;
       for (let k = a; k <= e; k++) {
-        const w = Math.max(0, 1 - Math.abs(k + 0.5 - m) / r);
+        const d = Math.abs(k + 0.5 - m) / s1,
+          w = scharf ? KUBISCH(d) : Math.max(0, 1 - d);
         G.push(w);
         s += w;
       }
@@ -299,7 +303,8 @@ async function raum({ bild, px, b, h, punkte, schere }) {
       F = N * N,
       P = new Uint8ClampedArray(px),
       ein = new Float32Array(3 * F);
-    ausschnitt(P, b, h, [0, 0, 1, 1], N, ein, 0);
+    ausschnitt(P, b, h, [0, 0, 1, 1], N, ein, 0, true);
+    for (let i = 0; i < 3 * F; i++) ein[i] = Math.min(1, Math.max(-1, ein[i]));
     // (the colours as this network learned them)
     const M = [0.485, 0.456, 0.406],
       W = [0.229, 0.224, 0.225];
