@@ -10,14 +10,18 @@ import { ENTFORM } from './entwurf_form.js';
 export const ENTNETZ = (() => {
   const RAD = Math.PI / 180,
     ZU = 1e6;
-  // a queue that gives back the cheapest first
+  // a queue that gives back the cheapest first: raus() → its key, wert → what it costs
   function schlange() {
     let W = new Float32Array(4096),
       K = new Int32Array(4096),
-      n = 0;
+      n = 0,
+      wert = 0;
     return {
       get n() {
         return n;
+      },
+      get wert() {
+        return wert;
       },
       rein(k, w) {
         if (n === W.length) {
@@ -38,8 +42,9 @@ export const ENTNETZ = (() => {
         K[i] = k;
       },
       raus() {
-        const aus = [K[0], W[0]],
-          w = W[--n],
+        const aus = K[0];
+        wert = W[0];
+        const w = W[--n],
           k = K[n];
         let i = 0;
         for (;;) {
@@ -80,21 +85,18 @@ export const ENTNETZ = (() => {
         const [a, b] = her(p[0], p[1]);
         return Math.max(0, Math.min(N - 1, Math.floor((b - b0) / g))) * M + Math.max(0, Math.min(M - 1, Math.floor((a - a0) / g))); // prettier-ignore
       };
+    const BX = [0.5, 0.2, 0.8, 0.2, 0.8],
+      BY = [0.5, 0.2, 0.2, 0.8, 0.8];
     for (let z = 0; z < M * N; z++) {
       const i = z % M,
         j = (z / M) | 0;
       let w = 0,
         zu = 0;
-      for (const [x, y] of [
-        [0.5, 0.5],
-        [0.2, 0.2],
-        [0.8, 0.2],
-        [0.2, 0.8],
-        [0.8, 0.8],
-      ]) {
-        // prettier-ignore
-        const p = hin(a0 + (i + x) * g, b0 + (j + y) * g),
-          k = R.zelle(p[0], p[1]);
+      for (let b = 0; b < 5; b++) {
+        const x = BX[b],
+          u = a0 + (i + x) * g,
+          v = b0 + (j + BY[b]) * g,
+          k = R.zelle(u * c - v * s, u * s + v * c);
         if (k < 0 || q.kosten[k] >= ZU) zu++;
         else {
           w += q.kosten[k];
@@ -114,16 +116,49 @@ export const ENTNETZ = (() => {
       // what climbing costs: nothing up to 5 %, up to 12 % one pushes a wheelbarrow, beyond that there are steps
       steig = h => (h < 0.05 ? 1 : h < 0.12 ? 1 + 12 * (h - 0.05) : 1.84 + (q.sanft ? 110 : 42) * (h - 0.12)),
       knick = (q.knick ?? 2) / (nS / 4),
+      // from every direction the ones it may turn to (a right angle at most), and what the turn costs
+      WENDE = S.map((_, r) => S.map((_, t) => [t, Math.min((t - r + nS) % nS, (r - t + nS) % nS)]).filter(([, dr]) => dr <= nS / 4)), // prettier-ignore
+      nW = WENDE[0].length,
+      wohin = Int32Array.from(WENDE.flatMap(W => W.map(([t]) => t))),
+      dreh = Float64Array.from(WENDE.flatMap(W => W.map(([, dr]) => dr * knick))),
       Q = schlange(),
       best = new Float32Array(M * N * nS),
-      vor = new Int32Array(M * N * nS);
-    // from all these cells outwards until one of them is a goal: ist(cell, cost) → true ends the search
-    function lauf(quellen, preis, ist) {
+      vor = new Int32Array(M * N * nS),
+      kost = new Float64Array(M * N * nS),
+      ab = Int32Array.from(S, ([x, y], t) => (y * M + x) * nS + t); // (from the place of a cell in the lists to the one of its neighbour there)
+    // What a step from every cell in every direction costs at these prices. A search comes to a cell from up to sixteen directions and looks at nine from each: so this is reckoned
+    // once for all searches at the same prices, and not at every look
+    function preise(preis) {
+      const P = new Float64Array(M * N);
+      for (let z = 0; z < M * N; z++) P[z] = preis(z);
+      for (let j = 0, z = 0; j < N; j++)
+        for (let i = 0; i < M; i++, z++) {
+          // (nobody comes to a closed cell, nor past it: nobody goes on from there)
+          if (P[z] >= ZU / 2 && !netz[z]) continue;
+          for (let t = 0; t < nS; t++) {
+            const x = i + S[t][0],
+              y = j + S[t][1];
+            let f = ZU;
+            if (x >= 0 && y >= 0 && x < M && y < N) {
+              f = P[y * M + x];
+              if (quer[t]) for (const [a, b] of quer[t]) f = Math.max(f, P[(j + b) * M + i + a] * 0.5 + f * 0.5);
+            }
+            if (f >= ZU / 4) {
+              kost[z * nS + t] = Infinity;
+              continue;
+            }
+            if (Z0) f *= steig(Math.abs(Z0[y * M + x] - Z0[z]) / (g * weite[t]));
+            kost[z * nS + t] = f * g * weite[t];
+          }
+        }
+    }
+    // from all these cells outwards, at the prices last set, until one of them is a goal: ist(cell, cost) → true ends the search
+    function lauf(quellen, ist) {
       best.fill(1e9);
       vor.fill(-1);
       Q.leer();
       quelle(quellen);
-      return weiter(preis, ist);
+      return weiter(ist);
     }
     // … more cells to begin from, and on with the same search: what is known about the ground so far stays true
     function quelle(Z) {
@@ -136,27 +171,20 @@ export const ENTNETZ = (() => {
           Q.rein(k, 0);
         }
     }
-    function weiter(preis, ist) {
+    function weiter(ist) {
       while (Q.n) {
-        const [k, w] = Q.raus();
+        const k = Q.raus(),
+          w = Q.wert;
         if (w > best[k] + 1e-4) continue;
         const z = (k / nS) | 0,
-          r = k % nS;
+          r = k - z * nS;
         if (ist(z, w)) return { k, w };
-        const i = z % M,
-          j = (z / M) | 0;
-        for (let t = 0; t < nS; t++) {
-          const dr = Math.min((t - r + nS) % nS, (r - t + nS) % nS);
-          if (dr > nS / 4) continue;
-          const x = i + S[t][0],
-            y = j + S[t][1];
-          if (x < 0 || y < 0 || x >= M || y >= N) continue;
-          let f = preis(y * M + x);
-          if (quer[t]) for (const [a, b] of quer[t]) f = Math.max(f, preis((j + b) * M + i + a) * 0.5 + f * 0.5);
-          if (f >= ZU / 4) continue;
-          if (Z0) f *= steig(Math.abs(Z0[y * M + x] - Z0[z]) / (g * weite[t]));
-          const v = w + f * g * weite[t] + dr * knick,
-            l = (y * M + x) * nS + t;
+        for (let i = r * nW, e = i + nW; i < e; i++) {
+          const t = wohin[i],
+            s = kost[z * nS + t];
+          if (s === Infinity) continue;
+          const v = w + s + dreh[i],
+            l = z * nS + ab[t];
           if (v < best[l] - 1e-4) {
             best[l] = v;
             vor[l] = k;
@@ -198,23 +226,9 @@ export const ENTNETZ = (() => {
       hier = new Uint8Array(M * N);
     for (let z = 0; z < M * N; z++) if (netz[z]) quellen.push(z);
     for (const z of ziele) hier[z] = 1;
-    for (
-      let e =
-        quellen.length &&
-        lauf(
-          quellen,
-          z => F[z],
-          z => hier[z] === 1
-        );
-      e;
-      e =
-        offen.size &&
-        weiter(
-          z => F[z],
-          z => hier[z] === 1
-        )
-    ) {
-      // prettier-ignore
+    const da = z => hier[z] === 1;
+    if (quellen.length) preise(z => F[z]);
+    for (let e = quellen.length && lauf(quellen, da); e; e = offen.size && weiter(da)) {
       const Z = spur(e.k),
         z = (e.k / nS) | 0,
         alt = netz.slice();
@@ -236,7 +250,8 @@ export const ENTNETZ = (() => {
       d[von] = 0;
       Q.rein(von, 0);
       while (Q.n) {
-        const [z, w] = Q.raus();
+        const z = Q.raus(),
+          w = Q.wert;
         if (w > d[z] + 1e-4) continue;
         const i = z % M,
           j = (z / M) | 0;
@@ -254,22 +269,31 @@ export const ENTNETZ = (() => {
     };
     // what a ring from this goal on would be worth: { x, Z: its cells, i }
     const n = Math.ceil(4 / g),
-      nah = new Uint8Array(M * N);
+      nah = new Uint8Array(M * N),
+      umweg = q.umweg || 45;
+    let neuePreise = true;
     const ring = (i, von) => {
       const d = strecke(von);
-      let e = null;
-      lauf(
-        [von],
-        z => (netz[z] ? 6 * F[z] : nah[z] ? 1.8 * F[z] : F[z]),
-        (z, w) => {
-          // (worth it is a piece that saves much of the way back, and a round of some length)
-          if (netz[z] && w > 12 && d[z] < 1e8 && d[z] > Math.max(q.umweg || 45, 0.75 * w)) {
-            const x = (d[z] / (w + 14)) * Math.min(1, (d[z] + w) / 130);
-            if (!e || x > e.x) e = { x, z };
+      // (the longest way back there is: a piece is worth it up to a third more than that, and with none of some length nobody has to look)
+      let weitest = 0,
+        e = null;
+      for (let z = 0; z < M * N; z++) if (netz[z] && d[z] < 1e8 && d[z] > weitest) weitest = d[z];
+      if (!(weitest > umweg)) return null;
+      if (neuePreise) preise(z => (netz[z] ? 6 * F[z] : nah[z] ? 1.8 * F[z] : F[z]));
+      neuePreise = false;
+      let bis = Math.min(130, weitest / 0.75 + 1e-3);
+      lauf([von], (z, w) => {
+        // (worth it is a piece that saves much of the way back, and a round of some length)
+        if (netz[z] && w > 12 && d[z] < 1e8 && d[z] > Math.max(umweg, 0.75 * w)) {
+          const x = (d[z] / (w + 14)) * Math.min(1, (d[z] + w) / 130);
+          if (!e || x > e.x) {
+            e = { x, z };
+            // (from there on even the longest way back would be worth less)
+            bis = Math.min(bis, weitest / x - 14 + 1e-3);
           }
-          return w > 130;
         }
-      );
+        return w > bis;
+      });
       if (!e) return null;
       // (the cheapest of its directions)
       let k = e.z * nS;
@@ -285,6 +309,7 @@ export const ENTNETZ = (() => {
         if (netz[z])
           for (let y = Math.max(0, ((z / M) | 0) - n); y <= Math.min(N - 1, ((z / M) | 0) + n); y++)
             for (let x = Math.max(0, (z % M) - n); x <= Math.min(M - 1, (z % M) + n); x++) nah[y * M + x] = 1;
+      neuePreise = true;
       if (!liste) {
         liste = [];
         for (const [i, von] of ziele.entries()) {
