@@ -7,11 +7,12 @@
 #   foto   a bare file dropped on the garden: on the left it is a photo for the notebook, on the right an idea
 #   tuer   „Genau nachbauen“ (Falko, 1.1.2027: „für mich und die Tester“): he opens a link once, from then on his own garden asks the door of the test website too (played here)
 #   quellen  his own boards at Pinterest by his name, a pin through the service of the test website, a picture out of another window (F20; everything else of it: planer_ideen_quellen)
-#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9361 --serve natur_bildidee[:ecke|raum|foto|tuer|quellen]
+#   link   what was built after a picture goes along when he shows his garden to somebody: in the link, and in the file (V75)
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9361 --serve natur_bildidee[:ecke|raum|foto|tuer|quellen|link]
 import base64, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
-port = sys.argv[1]; TEILE = lib.parts(['ecke', 'raum', 'foto', 'tuer', 'quellen']); OUT = lib.out('natur_bildidee'); ck = lib.Checks('natur_bildidee'); errs = []; NETZ = []
+port = sys.argv[1]; TEILE = lib.parts(['ecke', 'raum', 'foto', 'tuer', 'quellen', 'link']); OUT = lib.out('natur_bildidee'); ck = lib.Checks('natur_bildidee'); errs = []; NETZ = []
 BILDER = os.path.join(lib.ROOT, 'viz3', 'planer', 'beispiele', 'bilder'); foto = lambda n: open(os.path.join(BILDER, n + '.webp'), 'rb').read()
 # (on the website the planner's folder lies beside this garden; where only this garden was built, its models come from the source)
 DA = os.path.join(lib.ROOT, 'viz3', 'dist', 'planer', 'blick')
@@ -143,4 +144,22 @@ with lib.browser() as b:
         pg.add_init_script(f"try {{ localStorage.setItem('gp-tuer', '{NR}') }} catch (e) {{}}"); auf(); pg.click('.gp-id-tuer'); ok = bis("document.querySelectorAll('#gpideen .gp-id-quellen button').length === 4", 20); bild('16-quellen'); ck('the window begins with the four ways to a picture', ok)
         pg.click('#gpideen [data-id=quelle][data-w=pinterest]'); pg.fill('#gpideen [data-fpin]', 'gartenfee_erfunden'); pg.keyboard.press('Enter'); ck('his boards stand in his garden', bis("document.querySelectorAll('#gpideen .gp-id-pinnwaende li').length === 2", 30), E("document.querySelector('#gpideen').innerText.slice(0, 200)")); bild('17-pinnwaende')
         pg.click('#gpideen [data-id=pinbild]'); ok = bis("IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!IDEEN.werk.lauf(IDEEN.U.I).bild", 90); ck('a pin comes through the service of the test website, with his number, and can be read', ok and E('IDEEN.werk.lauf(IDEEN.U.I).bild.lesbar') and any(f'/api/holebild?id={NR}&u=https%3A%2F%2Fi.pinimg.com%2F736x%2F' in u for u in HOLT), HOLT[-2:])
+    if 'link' in TEILE:
+        PLAN = open(os.path.join(lib.ROOT, 'viz3', 'extra', 'planer-ideen', 'plaene', 'gartenhaus.json'), encoding='utf-8').read(); E("p => IDEEN.nimm({ text: p }).then(() => 0)", PLAN); ck('a thing after a plan', bis("IDEEN.U.seite === 'ding' && IDEEN.ding.S.bau === 'da' && !IDEEN.ding.S.denkt", 90)); n = E('GBAU.state.items.length')
+        for _ in range(3):
+            k = pg.locator('#gpideen [data-id=dhin]')
+            if k.count() and E('GBAU.state.items.length') == n: k.first.click(); bis(f'GBAU.state.items.length > {n}', 8)
+        IT = "GBAU.state.items.find(i => i.typ === 'ding' && /^eigen-b/.test(((i.o.moebel || [])[0] || {}).d || ''))"; TEIL = "(it => { const L = it && GB3D.LIVE.get(it.id); let n = 0; L && L.group.traverse(o => { if (o.isMesh) n += (o.geometry.index || o.geometry.attributes.position).count / 3; }); return Math.round(n); })(" + IT + ")"
+        ck('it stands in his garden, of many parts', bis(TEIL + ' > 300', 40), E(TEIL)); q = J(TEIL); D = J(IT + '.o.moebel[0].d'); steps(4); bild('20-meiner'); ADR = E("GGTEILEN.link()"); ck('there is a link to it, short enough to send', '#entwurf=1.' in ADR and len(ADR) < 8000, len(ADR))
+        TEXT = json.loads(E('GGDATEI.text()')); nr = D.split('-')[-1]; ck('the file has it, too', list((TEXT.get('bau') or {}).keys()) == [nr], list((TEXT.get('bau') or {}).keys())); ck('… and the states the garden remembers by itself do not carry it about', not E("'bau' in GGDATEI.paket(undefined, false)"))
+        # (one garden at a time: two of them are too much for a small computer without a graphics card)
+        pg.goto('about:blank'); p2 = lib.page(b, 1280, 631, errs, tier='schnell'); p2.set_default_timeout(240000); lib.boot(p2, port, '?gg&modus=garten&bauphase=0#' + ADR.split('#', 1)[1])
+        def bei(js, sek=60):
+            for _ in range(int(sek / .4)):
+                if p2.evaluate('!!(' + js + ')'): return True
+                p2.evaluate("GAME.step && GAME.step(.05); 0"); p2.wait_for_timeout(400)
+            return False
+        ck('somebody else opens it, who has nothing of it: the same thing, of the same parts', bei("window.GG && GG.on && window.IDEEN && !!(" + IT + ")", 90) and bei(f"({TEIL}) === {q}", 90) and p2.evaluate(IT + '.o.moebel[0].d') == D and p2.evaluate('IDEEN.eigen.S.ersatz') == 0, [q, p2.evaluate(TEIL), p2.evaluate('IDEEN.eigen.S.ersatz')]); lib.page_shot(p2, OUT, '21-drueben')
+        p2.close()
+
     ck.errors([e for e in errs if 'Failed to load resource' not in e]); ck.done()

@@ -20,6 +20,7 @@
 //                                        there is nobody, „Gebaut“ is there only with a plan at hand
 import { BASE } from '../../core/head.js';
 import { SAVE } from '../../core/save.js';
+import { GGDATEI } from '../../gg/gg_datei.js';
 import { BAUBUEHNE } from './bau_buehne.js';
 import { BAUMIT } from './bau_mit.js';
 import { BAUPASST } from './bau_passt.js';
@@ -204,6 +205,8 @@ export const IDBAU = (() => {
     const q = BAUMIT.von(nr);
     return q && { nr, art: 'bau', fremd: true, ...q };
   };
+  // … and out of a file or a link (V75)
+  GGDATEI.MIT.von = BAUMIT;
   // (what stands in none of its drafts any more stays behind; a garden that is opened first puts its things back)
   const plan = SAVE.keys().find(k => /-gbau-v1$/.test(k.key)),
     stehen = plan && SAVE.get(plan.key);

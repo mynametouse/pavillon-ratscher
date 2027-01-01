@@ -131,7 +131,10 @@ test('without the word every garden is the same garden, number for number', () =
   for (const n of ['eben', 'hang', 'l-form', 'schrebergarten']) {
     const P = GRUND.lies(fs.readFileSync(new URL(`../../planer/beispiele/${n}.json`, import.meta.url), 'utf8')).paket;
     assert.equal('tor' in P, false);
-    summe.update(JSON.stringify([P, ortVon(P), AENDERN.umgrenzt(P, P.grenze.map(q => [q[0] * 1.1, q[1] * 1.1])), SCHLANK.mach(P, 0).kurz])); // prettier-ignore
+    // (since 1.1.2027 a place also says when its year turns, for the window „Jahreszeit und Licht“: nothing of the garden hangs on it)
+    const { jahreszeiten, ...ort } = ortVon(P);
+    assert.ok(jahreszeiten.fruehling.length === 2 && jahreszeiten.herbst.length === 2);
+    summe.update(JSON.stringify([P, ort, AENDERN.umgrenzt(P, P.grenze.map(q => [q[0] * 1.1, q[1] * 1.1])), SCHLANK.mach(P, 0).kurz])); // prettier-ignore
   }
   assert.equal(summe.digest('hex').slice(0, 16), 'f26d1a8868becc4a');
 });
