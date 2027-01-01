@@ -2,7 +2,7 @@
 // The parts of a building plan (bau_plan.js) as geometry: boards with broken edges, posts, turned pots, cushions, stones, leaves. What a plan does not say, a hand that builds does: no edge is
 // quite sharp, no board quite like the next, in the corners it is darker. Worked out beside the page (grund/lazy/ideen.js op 'baue'); bau_stoff.js gives it its surfaces.
 //   BAUFORM.baue(plan, { ziel }) → { L: [{ mat, pos, nor, uv, far, idx, st: [number of a piece, its first point, how many, …] }], box: [x0, y0, z0, x1, y1, z1], dreiecke, stuecke, geraten: how much of it was concluded (0 … 1) }
-//     { trenne: piece (BAUPLAN.stuecke) → a word }: what has another word stays a body of its own, L: { mat, teil: that word, … }: the leaf of a door, what comes in one step of the building
+//     { trenne: (piece (BAUPLAN.stuecke), its number there) → a word }: what has another word stays a body of its own, L: { mat, teil: that word, … }: the leaf of a door, what comes in one step of the building
 //     metres, x to the right, y up, z to the front; on the ground      far: shade at every point, linear (a plant: its colour)      uv: metres; along the grain is v      ziel: triangles at most
 import { Earcut } from 'three/src/extras/Earcut.js';
 import { BAUBILD } from './bau_bild.js';
@@ -1031,10 +1031,8 @@ export const BAUFORM = (() => {
       },
       Z = new Map(),
       F = new Map();
-    let n = 0,
-      nr = -1;
-    for (const s of S) {
-      nr++;
+    let n = 0;
+    for (const [nr, s] of S.entries()) {
       const mat = s.is === 'plant' ? '·' : s.mat,
         m = plan.mats[s.mat] || {},
         art = s.is === 'plant' ? 'leaves' : m.kind || 'wood',
@@ -1056,7 +1054,7 @@ export const BAUFORM = (() => {
         [du, dv] = muster ? [0, 0] : FASER.has(art) ? [rnd(0, 3), rnd(0, 3)] : [rnd(0, 1), rnd(0, 1)],
         seite = art === 'wood' && !muster && (K.seiten = K.seiten || seiten(K)),
         brett = seite && bretter(seite, rnd),
-        teil = trenne ? String(trenne(s) ?? '') : '';
+        teil = trenne ? String(trenne(s, nr) ?? '') : '';
       for (const [N, wo] of K.kern
         ? [
             [K, mat],

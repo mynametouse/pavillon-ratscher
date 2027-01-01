@@ -3,6 +3,7 @@
 //   { nr, op: 'baue', plan: a text with the plan in it, or the plan, ziel, foto } → { nr, plan, text, hinweise, L, B, mass, farbe, dreiecke, stuecke, geraten, passt, ms } or { nr, fehler }
 //     foto: { breit, hoch, M, px }, the picture it stands in, and what was cut out of it: then it is laid over that (bau_passt.js), and takes its colours from there. passt: how it lies
 //     halb: [names of materials drawn before]: the plan is still being written. What stands in it so far, where the plan says and as large as it is going to be, so that nothing moves when more comes
+//     orte: where on it one can sit, what shines and burns (bau_orte.js; not while it is still being written)
 //     L: its bodies, B: its drawn surfaces (bau_stoff.js netze takes both); in metres, in the middle and on the ground, its front to −z as every thing of the garden has it
 //   { nr, op: 'waehle', buch: the address of our own patterns (bau_muster.js), nah: { id: how near the picture is to it }, wort: { concept: how much of it is there }, ziel, foto }
 //     → the same, and muster: which one it is, auswahl: with which details, deckt, kanten, z, p; einig: how sure it is that it is such a thing (0 … 1, bau_sicher.js)
@@ -12,6 +13,7 @@
 //     text: the plan as short as it goes, to be kept      farbe: the colour of it all together      geraten: how much of it no picture showed (0 … 1)
 import { BAUBILD } from '../ideen/bau_bild.js';
 import { BAUFORM } from '../ideen/bau_form.js';
+import { BAUORTE } from '../ideen/bau_orte.js';
 import { BAUPASST } from '../ideen/bau_passt.js';
 import { BAUPLAN } from '../ideen/bau_plan.js';
 import { BAUPROFIL } from '../ideen/bau_profil.js';
@@ -93,7 +95,7 @@ function fertig(plan, ziel, passt, halb) {
       b = idx.length && m && !(halb && halb.includes(mat)) && BAUBILD.male(m);
     if (b) B[mat] = b;
   }
-  return { plan, text: BAUPLAN.kurz(plan), L: E.L, B, mass: stelle(E, halb && plan.size), farbe: farbe(E.L, plan.mats), dreiecke: E.dreiecke, stuecke: E.stuecke, geraten: E.geraten, passt, auf: halb ? null : auf(plan) }; // prettier-ignore
+  return { plan, text: BAUPLAN.kurz(plan), L: E.L, B, mass: stelle(E, halb && plan.size), farbe: farbe(E.L, plan.mats), dreiecke: E.dreiecke, stuecke: E.stuecke, geraten: E.geraten, passt, auf: halb ? null : auf(plan), orte: halb ? null : BAUORTE.tut(plan) }; // prettier-ignore
 }
 // nobody has written a plan: which of our own is it?
 let BUCH = null;
