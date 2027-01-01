@@ -24,6 +24,6 @@ lauf() { # <site> <port> <more>
 }
 # one after the other, and once more if need be: both open the same databases, and two that begin at the same moment stand in each other's way (SQLITE_BUSY, then one of them is gone)
 da() { for _ in $(seq 1 "$2"); do curl -s -o /dev/null --noproxy 127.0.0.1 "http://127.0.0.1:$1/impressum" && return 0; sleep 1; done; return 1; }
-lauf test "$A" --d1 DB=gartenprobe; da "$A" 60 || { echo "note the first runtime is started again"; lauf test "$A" --d1 DB=gartenprobe; da "$A" 60 || true; }
+lauf test "$A" --d1 DB=gartenprobe --d1 DINGE=gartendinge; da "$A" 60 || { echo "note the first runtime is started again"; lauf test "$A" --d1 DB=gartenprobe --d1 DINGE=gartendinge; da "$A" 60 || true; }
 lauf offen "$B"; da "$B" 60 || { echo "note the second runtime is started again"; lauf offen "$B"; da "$B" 60 || true; }
 node --no-warnings tools/erprobung/laufzeit.mjs "http://127.0.0.1:$A" "http://127.0.0.1:$B" || { for w in test offen; do tail -n 30 "$T/$w.txt" | cut -c1-300; done; exit 1; }

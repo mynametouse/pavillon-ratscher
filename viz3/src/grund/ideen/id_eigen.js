@@ -20,7 +20,8 @@ import { IDLAGER } from './id_lager.js';
 import { IDPREIS } from './id_preis.js';
 import { IDWORTE } from './id_worte.js';
 export const IDEIGEN = (() => {
-  const S = { L: [], da: null, gebaut: 0, ersatz: 0, ms: 0, modell: null, bau: null, mit: () => null, haus: {} },
+  // (kopf, holt: what stands on the shelf for everybody, its name now and its plan when it is wanted; neu: somebody has made one – id_regal.js)
+  const S = { L: [], da: null, gebaut: 0, ersatz: 0, ms: 0, modell: null, bau: null, mit: () => null, kopf: () => null, holt: () => null, neu: null, haus: {} }, // prettier-ignore
     DINGE = new Map(), // id → the thing as the catalogue would describe it
     // a photograph shows colours in the light, a material is given them without it (as gbau/gb_ton.js)
     LICHT = 0.74;
@@ -41,7 +42,7 @@ export const IDEIGEN = (() => {
         id,
         eigen: q.nr,
         get name() {
-          return H ? T(H.name) : (von(q.nr) || S.mit(q.nr) || {}).name || T('Ding aus einem Bild');
+          return H ? T(H.name) : wer().name || T('Ding aus einem Bild');
         },
         // (estimated after its kind and its size; its text says so)
         get preis() {
@@ -57,8 +58,9 @@ export const IDEIGEN = (() => {
         such: '',
         macht: fertig => void baue(q).then(fertig, () => fertig(null)),
       },
-      plan = () => (H ? null : (von(q.nr) || S.mit(q.nr) || {}).plan),
-      art = () => (H ? 'altglas' : ((R = {}) => R.was || IDPREIS.art(R.plan))(von(q.nr) || S.mit(q.nr) || undefined)),
+      wer = () => von(q.nr) || S.mit(q.nr) || S.kopf(q.nr) || {},
+      plan = () => (H ? null : wer().plan),
+      art = () => (H ? 'altglas' : (R => R.was || IDPREIS.art(R.plan))(wer())),
       beschrieben = () => H ? T(H.text) : q.art === 'bau' ? T('Nach einem Bild Teil für Teil nachgebaut.') : von(q.nr) ? T('Aus deinem Bild gemacht.') : T('Aus einem Bild gemacht, das bei seinem Besitzer geblieben ist. Hier steht es schlicht in Form und Farbe.'); // prettier-ignore
     DINGE.set(id, d);
     return d;
@@ -71,7 +73,7 @@ export const IDEIGEN = (() => {
       if (STOFFE.size > 7) STOFFE.delete(STOFFE.keys().next().value);
       const P = IDLAGER.form(nr)
         .catch(() => null)
-        .then(R => R || S.mit(nr))
+        .then(R => R || S.mit(nr) || S.holt(nr))
         .then(R => (R ? { R, farbe: {}, modell: null } : (STOFFE.delete(nr), null)));
       STOFFE.set(nr, P);
     }
@@ -210,6 +212,7 @@ export const IDEIGEN = (() => {
     const R = { nr: neueNr(), url: '', zeit: Date.now(), ...q };
     S.L = [R, ...S.L];
     await merke(R);
+    if (S.neu) S.neu(R);
     return R;
   }
   const merke = R => IDLAGER.form(R.nr, R);
