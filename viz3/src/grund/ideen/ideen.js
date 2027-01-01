@@ -10,6 +10,7 @@
 // Which ways the two services allow, and which not: docs/planer/ideen.md.
 import { $, stage } from '../../core/head.js';
 import { KERN } from '../../core/kern.js';
+import { SAVE } from '../../core/save.js';
 import { toast } from '../../audio/audio.js';
 import { GGORD } from '../../gg/gg_ordnung.js';
 import { GGSZENEN } from '../../gg/gg_szenen.js';
@@ -1089,9 +1090,14 @@ export const IDEEN = (() => {
     const bib = $('ggbib'),
       kopf = bib && bib.querySelector('.gg-bh');
     if (!kopf || bib.querySelector('.gp-id-tuer')) return;
-    const b = el('button', { type: 'button', class: 'gp-id-tuer', title: T('Bild herüberziehen oder mit Strg + V einfügen') }, zeichen(Z.idee, 20), el('span', {}, T('Idee aus Pinterest, Instagram, Foto'))); // prettier-ignore
+    // (Falko's library begins with the photos of whole gardens, two rows of them in sight at once: there it is a short key beside the search, not a line of its own)
+    const kurz = !SAVE.raum,
+      name = T('Idee aus Pinterest, Instagram, Foto'),
+      wie = T('Bild herüberziehen oder mit Strg + V einfügen'),
+      b = el('button', { type: 'button', class: 'gp-id-tuer' + (kurz ? ' kurz' : ''), title: kurz ? `${name}: ${wie}` : wie, 'aria-label': kurz && name }, zeichen(Z.idee, 20), el('span', {}, kurz ? 'Bild' : name)); // prettier-ignore
     b.addEventListener('click', () => zeige(!U.an));
-    kopf.after(b);
+    if (kurz) kopf.insertBefore(b, kopf.lastElementChild);
+    else kopf.after(b);
   }
   (window.GGQ = window.GGQ || []).push(GG => {
     if (!GG) return;

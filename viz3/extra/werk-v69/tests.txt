@@ -1,6 +1,5 @@
 # werk-v69: das Fenster „Ideen“ (Bilder aus Pinterest, Instagram, Fotos) in Falkos Garten (docs/CHANGELOG.md), dazu Abstecken und alles aus V68.
-# Alles andere lief am selben Programm in Lauf 53074303793 (werk-v68) und war grün; natur_bestand und garten_ansicht_gg erwarteten dort noch die Bedienung vor V64 und V66
+# Am fast gleichen Programm grün: Lauf 53074303793 (werk-v68, 35 Prüfungen) und 53080107293 (natur_zufuss, natur_tagebuch, natur_handy, garten_tempo, natur_bestand, garten_ansicht_gg, natur_laden)
 natur_bildidee
-natur_bestand:setzen,plan,fuss garten_ansicht_gg natur_zufuss:heute,frei,handy,planer
-garten_rahmen natur_menue:einstieg,schmal,eig natur_ordnung garten_ansicht
-natur_tagebuch natur_handy:garten,fenster natur_laden:start garten_tempo
+natur_ordnung garten_rahmen natur_menue:einstieg,schmal,eig garten_ansicht
+natur_laden:start natur_papier:mappe

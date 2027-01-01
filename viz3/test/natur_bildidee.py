@@ -41,8 +41,8 @@ with lib.browser() as b:
     ck('the garden of today stands', auf())
 
     if 'ecke' in TEILE:
-        q = J("(t => t && [t.innerText.trim(), Math.round(t.getBoundingClientRect().height), !!document.elementFromPoint(t.getBoundingClientRect().x + 20, t.getBoundingClientRect().y + 15).closest('.gp-id-tuer')])(document.querySelector('.gp-id-tuer'))")
-        ck('the library has a line for it, and nothing lies on it', q and 'Pinterest' in q[0] and q[1] >= 30 and q[2], q); pg.click('.gp-id-tuer'); ck('… that opens the window', bis("!document.querySelector('#gpideen').hidden && IDEEN.U.an", 20)); bild('01-fenster')
+        q = J("(t => t && [t.title, Math.round(t.getBoundingClientRect().height), !!document.elementFromPoint(t.getBoundingClientRect().x + 20, t.getBoundingClientRect().y + 15).closest('.gp-id-tuer')])(document.querySelector('.gp-id-tuer'))")
+        ck('the library has a key for it beside the search, and nothing lies on it', q and 'Pinterest' in q[0] and q[1] >= 30 and q[2], q); pg.click('.gp-id-tuer'); ck('… that opens the window', bis("!document.querySelector('#gpideen').hidden && IDEEN.U.an", 20)); bild('01-fenster')
         NETZ.clear(); bringe('paste', [('bild.webp', 'image/webp', foto('ecke-haengematte-tag'))]); ck('a picture is looked at', bis(IDEE, 120)); c = chips(); ck('and called what it is', 'Hängematte' in c, c); bild('02-erkannt')
         ck('by the small models of the planner’s folder', any('/planer/blick/auge-' in u for _, u in NETZ) and not any(re.search(r'//[^/]+/blick/', u) for _, u in NETZ), [u for _, u in NETZ if 'blick' in u][:4])
         n = E('GBAU.state.items.length'); pg.click('#gpideen button:has-text("In meinen Garten")'); ck('the place for its corner is shown first', bis("document.querySelector('#gpideen button') && [...document.querySelectorAll('#gpideen button')].some(k => k.innerText.trim() === 'Hier hinstellen')", 60)); bild('03-hier')
