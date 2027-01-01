@@ -3,6 +3,7 @@
 // quite sharp, no board quite like the next, in the corners it is darker. Worked out beside the page (grund/lazy/ideen.js op 'baue'); bau_stoff.js gives it its surfaces.
 //   BAUFORM.baue(plan, { ziel }) → { L: [{ mat, pos, nor, uv, far, idx, st: [number of a piece, its first point, how many, …] }], box: [x0, y0, z0, x1, y1, z1], dreiecke, stuecke, geraten: how much of it was concluded (0 … 1) }
 //     { trenne: (piece (BAUPLAN.stuecke), its number there) → a word }: what has another word stays a body of its own, L: { mat, teil: that word, … }: the leaf of a door, what comes in one step of the building
+//     { grob: as simple as it goes, nur: (piece) → is it wanted, schatten: false }: for whoever only wants to measure it (bau_orte.js)
 //     metres, x to the right, y up, z to the front; on the ground      far: shade at every point, linear (a plant: its colour)      uv: metres; along the grain is v      ziel: triangles at most
 import { Earcut } from 'three/src/extras/Earcut.js';
 import { BAUBILD } from './bau_bild.js';
@@ -1023,7 +1024,7 @@ export const BAUFORM = (() => {
       return a.map((v, e) => v + (b[e] - v) * k);
     };
   }
-  function einmal(plan, S, stufe, trenne) {
+  function einmal(plan, S, stufe, trenne, nur) {
     let saat = 29;
     const rnd = (a = 0, b = 1) => {
         saat = (saat * 1664525 + 1013904223) >>> 0;
@@ -1033,6 +1034,7 @@ export const BAUFORM = (() => {
       F = new Map();
     let n = 0;
     for (const [nr, s] of S.entries()) {
+      if (nur && !nur(s)) continue;
       const mat = s.is === 'plant' ? '·' : s.mat,
         m = plan.mats[s.mat] || {},
         art = s.is === 'plant' ? 'leaves' : m.kind || 'wood',
@@ -1121,10 +1123,10 @@ export const BAUFORM = (() => {
       return { ...s, q: { ...s.q, profile: dicht(s.q.profile).map(([r, y]) => [r * an(y + ty), y]) } };
     });
   }
-  function baue(plan, { ziel = 42000, schatten = true, trenne = null } = {}) {
+  function baue(plan, { ziel = 42000, schatten = true, trenne = null, grob = false, nur = null } = {}) {
     const S = plan.form ? geschwellt(BAUPLAN.stuecke(plan), plan.form) : BAUPLAN.stuecke(plan);
     let E = null;
-    for (let stufe = 0; stufe < 4; stufe++) if ((E = einmal(plan, S, stufe, trenne)).n <= ziel) break;
+    for (let stufe = grob ? 3 : 0; stufe < 4; stufe++) if ((E = einmal(plan, S, stufe, trenne, nur)).n <= ziel) break;
     const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity],
       fit = plan.fit;
     if (plan.bend) biege(E.L, plan.bend);

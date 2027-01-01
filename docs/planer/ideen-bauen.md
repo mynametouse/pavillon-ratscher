@@ -154,6 +154,37 @@ unübliche Einzelheit ein wenig.
   - Teile, die im Muster fast eine Farbe haben, bekommen eine gemeinsame, wenn das Bild nicht klar zwei zeigt (Sitz in der Sonne, Beine im Schatten).
 - **Kissen:** nur, wo das Bild eine andere Farbe zeigt als daneben (`anders`) und eine ruhige Fläche (`unruhig`). Zwischen den Latten einer Bank schaut man hindurch.
 
+## Benutzen und hineingehen (F23)
+
+Falko, 1.1.2027: „finde auch einen weg aus bildern erstellte objekte interaktionsfähig und gebäude begehbar zu machen … wie das bei bestehenden gebäuden der fall ist“. Nichts davon ist neu neben dem Alten: Das
+Ding sagt dem Garten, was man an ihm tut, und alles andere (Taste E, Genießen, Gäste, Licht in der Dämmerung, Türen, Böden) macht, was es für die Bibliothek und die geplanten Häuser schon gibt.
+
+| Datei | Was sie tut |
+| --- | --- |
+| `bau_orte.js` (Worker) | baut das Ding grob, legt es in kleine Würfel (4 bis 10 cm) und findet: Sitz- und Liegeflächen, Licht, Feuer, Wasser, und wo man hinkommt (`wege`, `gang`: von außen Schritt für Schritt, so breit und hoch wie ein Erwachsener) |
+| `bau_haus.js` (Worker) | Häuser und Tore: die Tür finden, aufschneiden, was dahinter steht, das Blatt als eigenen Körper abgeben (`L[].teil`), und einem Haus ohne Innenleben eins geben |
+| `bau_tun.js` (Seite) | entscheidet nach der Art des Dings, was davon gemeint ist (ein Hochbeet ist so hoch wie eine Bank), und rechnet es auf die Größe um, die jemand gezogen hat |
+| `id_eigen.js` | das Ding im Garten: `nutzen`, `licht`, `daemmer`, `fest`, `boeden`, `tueren`. Bekannt ist das, sobald es gebaut ist; dann wird, was schon steht, einmal neu gesetzt (`orte`, `stand`) |
+
+**Was der Plan sagt, gilt** (`use`, siehe oben). Ein Sitz wird trotzdem nachgemessen: Er ist da, wo eine ebene Fläche ist. Sagt der Plan nichts (ältere Pläne, Musterbuch, Antwort aus einem Chat), wird gesucht:
+
+- **Sitzen:** eine ebene Fläche, 26 bis 68 cm über ihrem Boden, Luft darüber. Man schaut von der Lehne weg, ohne Lehne zum Tisch, sonst nach vorn. Auf einer Bank haben mehrere Platz (55 cm je Kopf).
+- **Eine Tür:** eine Gruppe oder ein Brett, so groß wie ein Türblatt, das so heißt, einen Griff oder Bänder hat; oder zwei Pfosten (zwei Fugen in der Wand) mit einem Griff dazwischen, dann geht die Wand selbst
+  auf. Sie zählt nur, wenn dahinter ein Raum ist, in dem man stehen kann, und man durch sie hineinkommt. Auf geht sie nach außen, am Band oder gegenüber vom Griff.
+- **Ein Tor** (nur, was so heißt): alles, was zwischen zwei Pfosten hängt und den Boden nicht berührt, ab 1,75 m in zwei Flügeln.
+- **Offenes** (Laube, Pergola, Bogen, Schirm): Fest sind nur die Pfosten. **Eine Brücke, ein Podest:** Man geht darauf.
+
+**Ein Haus aus einem Klotz.** Manche Pläne zeichnen ein Haus als einen Quader mit aufgesetzter Tür. Von innen sähe man nichts (die Flächen schauen nach außen). `innen` misst das mit Strahlen vom Raum aus: Sieht man
+mehr als ein Drittel der Wände von hinten, kommen Bretterwand, Decke und Dielen hinein, die Decke folgt dem Dach. Fenster werden durch beides geschnitten. Eine Hütte ohne Boden bekommt nur Dielen.
+
+**Maße des Spaziergängers** (`LEIB`) stammen aus `game/walkable.js`: 21 cm Radius, von 27 cm über den Füßen bis 1,74 m, eine Stufe bis 40 cm. Eine Fuge bis 17 cm zwischen Stufe und Schwelle überbrückt er. Ein Haus, das so
+klein gezogen wurde, dass niemand mehr durch die Tür passt, ist wieder ein Klotz auf dem Rasen.
+
+**Prüfen:** `viz3/test/unit/planer_nutzen.test.mjs` geht in jedes Haus des Musterbuchs hinein (Tür zu: kein Durchkommen; auf: bis in die Mitte; durch keine Wand), `viz3/test/planer_ideen_nutzen.py` dasselbe im Garten.
+
+**Fehlt:** Was man in ein solches Haus stellt, steht auf dem Rasen darunter und nicht auf seinem Boden. Innen ist es so hell wie draußen im Schatten (die geplanten Häuser rechnen ihr Raumlicht, `drinnen/raeume_neu.js`). Eine
+Wand, die schräg zum Haus steht, hält als Treppe aus kleinen Kästen auf.
+
 ## Beim Aufbau zusehen (F23)
 
 Falko, 1.1.2027: „um zu sehen wie es stück um stück sinnvoll entsteht und warum … Außer natürlich es sind dinge die man so im ganzen kauft bzw. geliefert bekommt.“
