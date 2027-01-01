@@ -33,7 +33,7 @@ HELF = r"""window.ZF = {
   stand: () => { const h = GGZUFUSS.S.hand, z = s => { const e = document.querySelector(s); return e && !e.hidden && e.getClientRects().length ? e.innerText.replace(/\s+/g, ' ').trim() : ''; };
     return { da: GGZUFUSS.da, hand: h && { name: h.name, x: h.s[0], y: h.s[1], az: h.s[2], lv: h.o.lv, los: h.los, mit: h.mit.length }, tafel: z('.gg-zf-tafel'), zeile: z('.gg-zf-zeile'), nein: z('.gg-zf-nein'), unten: z('.gg-zf-unten'), heim: z('.gg-zf-heim'),
       knopf: z('#doorbtn'), best: PLAY.best ? PLAY.best.label() : '', f: GGZUFUSS.S.fehler + GGGRIFF.S.fehler + GGGEIST.S.fehler }; },
-  zeile: () => { const a = document.querySelector('.gg-zf-zeile').getBoundingClientRect(), b = document.querySelector('#stage .gg-griff-schnell'), r = b && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden' ? b.getBoundingClientRect() : null; return { hoch: a.height, oben: a.top, unten: a.bottom, leiste: r && [r.top, r.bottom], frei: !r || a.bottom <= r.top || a.top >= r.bottom }; },
+  zeile: () => { const a = document.querySelector('.gg-zf-zeile').getBoundingClientRect(), b = document.querySelector('#gghebel'), r = b && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden' ? b.getBoundingClientRect() : null; return { hoch: a.height, oben: a.top, unten: a.bottom, leiste: r && [r.top, r.bottom], frei: !r || a.bottom <= r.top || a.top >= r.bottom }; },
   schrift: s => { const e = document.querySelector(s); return e ? parseFloat(getComputedStyle(e).fontSize) : 0; },
 }; 0"""
 

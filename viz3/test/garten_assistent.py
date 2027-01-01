@@ -154,12 +154,12 @@ with lib.browser() as b:
         ck('the adviser has no objection (the path before the door takes a bend – the assistant said so)', all(k == 'weg' for k in w), json.dumps(w))
         voll += [('steht', q) for q in J(PRUEF)]
         landen()
-        n = J("({ b: GGASSI.U.blick, bar: (e => (e && !e.hidden ? getComputedStyle(e).display : 'none'))(document.querySelector('.gg-griff-schnell')) })")
+        n = J("({ b: GGASSI.U.blick })")
         # … and the picture really gets there (not the workplace's own view of what is chosen)
         steps(30, 0.05)
         pj = J("({ az: GAME.P.az, r: GAME.P.r, x: GAME.P.tgt[0], y: GAME.P.tgt[1] })")
         ck('the camera stands there', abs((pj['az'] - n['b']['az'] + 180) % 360 - 180) < 3 and abs(pj['r'] - n['b']['r']) < 1.5, json.dumps([pj, n['b']]))
-        ck('set down it is seen from the same side, between the two panels; the quick bar makes room', abs(n['b']['az'] - frei[0]['az']) < 0.5 and n['b']['x'] != frei[0]['x'] and n['bar'] == 'none', json.dumps(n))
+        ck('set down it is seen from the same side, between the two panels', abs(n['b']['az'] - frei[0]['az']) < 0.5 and n['b']['x'] != frei[0]['x'], json.dumps(n))
         bild('f_steht')
         # ---- the measures (gg/gg_assistent_mass.js)
         if E("!!window.GGASSIMASS"):

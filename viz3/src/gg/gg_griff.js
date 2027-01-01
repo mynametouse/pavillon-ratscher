@@ -1875,7 +1875,9 @@ export const GGGRIFF = (() => {
       h = `<b>Klick</b> setzt ${pa === 'linie' ? 'den Anfang, jeder weitere eine Ecke' : 'die erste Ecke, der zweite die Ecke gegenüber'} · ${P.mode === 'walk' ? K('Q') : K('Esc')} legt weg`;
     else if (a && a.art === 'gilde') h = `<b>Klick</b> setzt die Gilde rund um diesen Punkt · ${K('Q')} abbrechen`;
     else if (a && P.mode === 'walk')
-      h = `<b>Mausrad</b> dreht · <b>Klick</b> setzt · ${K('Q')} abbrechen · ${K('Alt')} Maus frei`;
+      h = HUD.LOCK.on
+        ? `<b>Mausrad</b> dreht · <b>Klick</b> setzt · ${K('Q')} abbrechen · ${K('Alt')} Maus frei`
+        : `<b>Klick</b> setzt · ${K('R')} dreht · ${K('Q')} abbrechen`;
     else if (a && P.mode === 'orbit')
       h = S.neu
         ? `<b>Klick</b> setzt noch eins · das eben Gesetzte lässt sich gleich <b>ziehen</b> · ${K('R')} dreht · ${K('Esc')} legt weg`

@@ -1460,7 +1460,7 @@ export const GGZUFUSS = (() => {
   }
   // The first times on foot: how one goes and looks round, one line where the bar full of things was (Falko, 1.1.2027, 19:20: „diese inventarartige Ansicht … braucht es nicht für diese Art von
   // Objekten“), until one has done both. Three times at most
-  const FUSS = 'pav-gg-fuss-v1',
+  const FUSS = 'pav-gg-fuss-v2',
     LEHRE = { n: null, x: 0, y: 0, yaw: 0, weg: 0, dreh: 0, t: 0, an: false, genug: false },
     lehre = () => [taste('Pfeiltasten', 'gehen'), taste('Ziehen oder zwei Finger', 'umsehen'), taste('Klick', 'wählen')]; // prettier-ignore
   function lehrt(dt) {

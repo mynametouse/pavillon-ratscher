@@ -344,7 +344,7 @@ if (typeof window !== 'undefined') window.SAVE = SAVE; // (no window: a module t
   ); // garten-zonen
   // natur-menue: „Nur der Garten“ on foot (gg/gg_nur.js)
   K(
-    'pav-gg-fuss-v1',
+    'pav-gg-fuss-v2',
     'Garten: zu Fuß, wie oft gezeigt wurde, wie man geht und sich umsieht',
     'num',
     0,

@@ -316,7 +316,7 @@ export const GGEINLEKTION = (() => {
             : 'Unten wechselst du die Ansicht: Plan, Vogelblick oder mitten hinein.'
           : F()
             ? 'Geh zu deiner Bank: Der Kreis unten links geht, Wischen schaut sich um.'
-            : `Geh zu deiner Bank: ${T('W')} ${T('A')} ${T('S')} ${T('D')}, die Maus schaut. ${T('Alt')} gibt die Maus frei.`,
+            : 'Geh mit den Pfeiltasten zu deiner Bank. Umsehen: ziehen, oder am Trackpad mit zwei Fingern.',
       ziel: () => {
         if (P.mode !== 'walk') return q('#gghebel [data-v="fuss"]');
         const it = bankDa();
@@ -352,7 +352,7 @@ export const GGEINLEKTION = (() => {
             ? 'Steht die Bank gut? Tippe auf sie, dann auf <b>Umstellen</b>.'
             : document.pointerLockElement
               ? 'Steht die Bank gut? Geh nah heran, schau sie an, dann ein <b>Klick</b>.'
-              : 'Steht die Bank gut? Zieh sie mit gedrückter Maustaste, wohin du willst.',
+              : 'Steht die Bank gut? Klick sie an, dann zieh sie, wohin du willst.',
       ziel: () => {
         const it = bankDa();
         return it && !window.GGZUFUSS.traegt ? { w: [it.x, it.y, (KERN.ground(it.x, it.y) || 0) + 0.45], r: 40 } : null;
@@ -514,7 +514,7 @@ export const GGEINLEKTION = (() => {
       id: 'gehen',
       titel: 'Ein paar Schritte',
       beginn: c => Object.assign(c, { x: NaN, w: 0 }),
-      satz: () => (F() ? 'Der Kreis unten links geht, Wischen schaut sich um.' : `${T('W')} ${T('A')} ${T('S')} ${T('D')} gehen, die Maus schaut.`), // prettier-ignore
+      satz: () => (F() ? 'Der Kreis unten links geht, Wischen schaut sich um.' : 'Mit den Pfeiltasten gehst du. Umsehen: ziehen, oder am Trackpad mit zwei Fingern.'), // prettier-ignore
       ziel: () => null,
       fertig(c) {
         if (document.body.dataset.ggFlug || P.mode !== 'walk') return false;

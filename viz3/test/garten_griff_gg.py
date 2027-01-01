@@ -58,7 +58,6 @@ with lib.browser() as b:
     try:
         lib.garten(pg, port, '?modus=garten&gg=1')
         E(HELP)
-        E("localStorage.removeItem('pav-gg-schnell-v1'); GGSCHNELL.S.l = null")
         for _ in range(20):
             steps(2)
             if E("!!(window.GG && GG.on)"):
@@ -90,13 +89,12 @@ with lib.browser() as b:
             g = J("({ an: GGGEIST.S.an, x: GGGEIST.S.x, y: GGGEIST.S.y, lv: GGGEIST.S.lv })")
             hin = J("[!document.getElementById('gghin').hidden, document.getElementById('gghin').textContent]")
             ck('its preview follows the pointer; the frame\'s hint line says how to set and turn it', g['an'] and abs(g['x'] - x0) < 0.2 and abs(g['y'] - y0) < 0.2 and hin[0] and 'Klick' in hin[1] and 'dreht' in hin[1], json.dumps([g, hin], ensure_ascii=False))
-            # natur-ordnung (23.12.2026): beside the open library, which holds the same things, the quick bar is not drawn (its keys work); folded away it is
             bib, heb, hn = J("TST.box('ggbib')"), J("TST.box('gghebel')"), J("TST.box('gghin')")
-            weg = E("(e => !e || e.hidden)(document.querySelector('#gggriff .gg-griff-schnell'))")
-            ck('beside the open library no quick bar; the hint sits above the lever, nothing overlaps', weg and bib and heb and hn and hn[0] >= bib[2] - 1 and hn[3] <= heb[1] + 1, json.dumps([weg, bib, heb, hn]))
+            weg = not E("!!document.querySelector('.gg-griff-schnell')")
+            ck('the library is the only shelf (Falko, 1.1.2027: no bar full of things at the bottom); the hint sits above the lever, nothing overlaps', weg and bib and heb and hn and hn[0] >= bib[2] - 1 and hn[3] <= heb[1] + 1, json.dumps([weg, bib, heb, hn]))
             pg.click('#ggbib [data-bib=zu]'); steps(3); raf()
-            sb, heb, hn = J("TST.box('#gggriff .gg-griff-schnell')"), J("TST.box('gghebel')"), J("TST.box('gghin')")
-            ck('the library folded away: the quick bar is there, above the lever, the hint above the bar', sb and heb and hn and sb[3] <= heb[1] + 1 and hn[3] <= sb[1] + 1, json.dumps([sb, heb, hn]))
+            heb, hn = J("TST.box('gghebel')"), J("TST.box('gghin')")
+            ck('the library folded away: the hint above the lever', heb and hn and hn[3] <= heb[1] + 1, json.dumps([heb, hn]))
             pg.click('#ggbib [data-bib=auf]'); steps(3); raf()
             pg.mouse.move(px[0], px[1]); steps(4); raf()
             lib.shot(pg, OUT, 'a_vogel')
@@ -119,7 +117,7 @@ with lib.browser() as b:
             E("GG.waehle(null)")
             steps(2)
             p0, p1 = J(f"TST.pix({x0}, {y0}, {g0} + 1.2)"), J(f"TST.pix({x0} + 3, {y0} - 2, {g0} + 1.2)")
-            pg.mouse.move(p0[0], p0[1])
+            lib.erst_klick(pg, p0)
             steps(2)
             pg.mouse.down()
             pg.mouse.move(p1[0], p1[1], steps=6)
@@ -190,8 +188,6 @@ with lib.browser() as b:
             if E("HUD.open"):
                 pg.keyboard.press('Escape')
                 steps(2)
-            sb = J("TST.box('#gggriff .gg-griff-schnell')")
-            ck('on foot the quick bar is there too', bool(sb), json.dumps(sb))
             # a guild of the planner: set round the point one looks at, once
             ok = False
             for _ in range(40):
@@ -219,8 +215,8 @@ with lib.browser() as b:
 
         E("GBAU.exit()")
         steps(4)
-        st = J("({ layer: !!document.getElementById('gggriff'), an: GGGRIFF.an, act: KERN.acts().some(a => a.id === 'gg:griff'), bar: document.body.dataset.ggschnell || '', f: [GGGEIST.S.fehler, GGGRIFF.S.fehler, GGSCHNELL.S.fehler] })")
-        ck('after „Beenden“ everything of this module is gone', not st['layer'] and not st['an'] and not st['act'] and not st['bar'] and st['f'] == ['', '', ''], json.dumps(st))
+        st = J("({ layer: !!document.getElementById('gggriff'), an: GGGRIFF.an, act: KERN.acts().some(a => a.id === 'gg:griff'), f: [GGGEIST.S.fehler, GGGRIFF.S.fehler] })")
+        ck('after „Beenden“ everything of this module is gone', not st['layer'] and not st['an'] and not st['act'] and st['f'] == ['', ''], json.dumps(st))
     except Exception as e:
         import traceback
         traceback.print_exc()

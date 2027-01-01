@@ -48,7 +48,6 @@ HELF = """window.MN = {
       o[n] = b;
     };
     for (const e of h.children) if (!['SCRIPT', 'STYLE', 'CANVAS'].includes(e.tagName) && !['stage', 'loading'].includes(e.id)) nimm(e, e.id || String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).split(' ')[0] || e.tagName);
-    for (const e of document.querySelectorAll('#stage .gg-griff-schnell')) nimm(e, 'schnellleiste');
     const g = document.querySelector('#stage #gggaeste'); if (g) nimm(g, 'gggaeste');
     return o;
   },
