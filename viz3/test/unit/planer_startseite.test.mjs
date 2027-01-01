@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SEKUNDEN, KAPITEL, WORTE, bei, kapitelBei } from '../../planer/erprobung/startseite/minute.js';
@@ -46,7 +46,7 @@ test('each sentence can be read while it stands there, and names its chapter', (
 });
 
 test('the name of the product stands in one place', () => {
-  for (const f of ['index.html', 'start.js', 'start.css', 'minute.js', 'ideen.js']) assert.doesNotMatch(lies(f), /Gartenplaner|Garten-Planer/, f);
+  for (const f of ['index.html', 'start.js', 'start.css', 'minute.js', 'ideen.js', 'film.js']) assert.doesNotMatch(lies(f), /Gartenplaner|Garten-Planer/, f);
   assert.equal(lies('setzen.py').match(/^NAME = '([^']+)'/m).length, 2);
 });
 
@@ -54,6 +54,8 @@ test('it promises nothing that is not so', () => {
   assert.doesNotMatch(sichtbar, /kostenlos|gratis|umsonst|garantiert|baugenehmigungsfrei|rechtssicher/i);
   assert.match(sichtbar, /Schätzungen/); // measures, amounts, prices, building law
   assert.match(sichtbar, /Zuerst in Deutschland/);
+  // „Genau nachbauen“ sends one picture to Claude, when somebody has said yes: the page may not say that none ever leaves
+  assert.match(sichtbar, /Bilder bleiben dabei in deinem Browser\. Hinaus geht eins nur mit deinem Ja\./);
   // Pinterest and Instagram are named, nobody is signed in there and no picture of theirs is fetched
   assert.doesNotMatch(sichtbar, /(Pinterest|Instagram)[^.]*(verbind|anmeld|Konto)/i);
 });
@@ -92,6 +94,29 @@ test('it is set into the site: nothing is left open, notes of ours stay at home,
       const f = m[1].split(/[?#]/)[0].replace(/\/$/, '/index').replace(/\.html$/, '');
       assert.ok([`../${f}.html`, `../seiten/${f}.html`, `../../${f.replace(/^planer\//, '')}.html`].some(p => existsSync(join(ORT, p))) || ['planer/garten', 'quellen'].includes(f) || f.startsWith('planer/schrift/') || f === 'planer/schrift/schrift.css', m[1]); // prettier-ignore
     }
+  } finally {
+    rmSync(Z, { recursive: true, force: true });
+  }
+});
+
+test('the product film, with its voice, is offered where it lies beside the page, and only there', () => {
+  const Z = mkdtempSync(join(tmpdir(), 'startseite-')),
+    setz = () => {
+      execFileSync('python3', [join(ORT, 'setzen.py'), Z], { stdio: 'pipe' });
+      return readFileSync(join(Z, 'index.html'), 'utf8');
+    };
+  try {
+    assert.doesNotMatch(setz(), /id="ton"/);
+    assert.ok(!existsSync(join(Z, 'start/film.js')));
+    mkdirSync(join(Z, 'planer/film'), { recursive: true });
+    writeFileSync(join(Z, 'planer/film/planer.mp4'), '');
+    const t = setz(),
+      dauer = +readFileSync(new URL('../../planer/film.js', import.meta.url), 'utf8').match(/dauer: (\d+)/)[1],
+      V = t.match(/start\/start\.js\?v=(\w{8})/)[1];
+    assert.match(t, new RegExp(`<button[^>]*id="ton"[^>]*>Film mit Ton ansehen <small>${Math.floor(dauer / 60)}:${String(dauer % 60).padStart(2, '0')}</small></button>`));
+    // (its player is the planner's own, in a piece of the page with the version of all the others)
+    assert.match(readFileSync(join(Z, 'start/film.js'), 'utf8'), /film\/planer\.mp4/);
+    assert.ok(readFileSync(join(Z, 'start/start.js'), 'utf8').includes(`'./film.js?v=${V}'`));
   } finally {
     rmSync(Z, { recursive: true, force: true });
   }

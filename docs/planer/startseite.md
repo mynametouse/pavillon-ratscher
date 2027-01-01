@@ -9,12 +9,13 @@ Alles liegt in `viz3/planer/erprobung/startseite/`, sie rührt an keine Datei de
 |---|---|
 | Erster Blick | links die Worte und das Adressfeld, rechts der Garten am Abend, darunter die Minute mit dem Zollstock |
 | Zollstock | 60 cm, je Zentimeter eine Sekunde. Man zieht daran, klickt auf ein Kapitel oder geht mit den Pfeiltasten Sekunde für Sekunde |
+| „Film mit Ton ansehen“ | der Produktfilm (2:14 Minuten, mit Stimme, `produktfilm.md`) in einem Fenster über der Seite, mit demselben Abspieler wie auf der ersten Seite des Planers. Der Knopf steht nur da, wo der Film neben der Seite liegt (`planer/film/`), geholt wird er erst mit dem Klick |
 | Ideen | aus Pinterest, Instagram oder einem Foto. Mit der Maus: Bild kopieren, Strg + V. Am Handy: Bildschirmfoto, auswählen. Der Knopf öffnet den Eingang des Planers (`src/grund/ideen/id_eingang.js`), Strg + V geht auf der ganzen Seite |
 | Vier Gärten | die Beispielgärten, ohne Adresse |
 | Mappe | was gedruckt herauskommt |
 | Gut zu wissen | woher die Daten kommen, dass es Schätzungen sind, was man braucht, wo die Gärten bleiben |
 
-**Der Name** steht an einer einzigen Stelle: `NAME` in `setzen.py`. Bis Falko ihn gibt, heißt die Seite „Gartenplaner“.
+**Der Name** steht an einer einzigen Stelle: `NAME` in `setzen.py`. „Gartenplaner“ ist der Arbeitstitel, unter dem die Seite online gehen darf (Falko, 1.1.2027, 13:19: „startseite darf online gehen aber spricht dich ab. nimm als namen einen arbeitstitel“).
 
 ## Die Minute
 
@@ -40,6 +41,7 @@ Die amtlichen 3D-Dächer (LoD2) dürfen wir nicht speichern. Bei der Aufnahme is
 |---|---|
 | `index.html`, `start.css`, `start.js` | die Seite. `start.js` holt den Film erst, wenn ihn jemand will, in passender Größe |
 | `minute.js` | Kapitel und Sätze mit ihren Sekunden, rein, mit Einheitentest |
+| `film.js` | das Fenster mit dem Produktfilm, von `setzen.py` gepackt, wenn der Film da ist |
 | `ideen.js` | der Eingang für Ideen, von `setzen.py` gepackt, erst geladen, wenn die Seite ruht |
 | `setzen.py` | setzt die Seite in die fertige Website: `python3 viz3/planer/erprobung/startseite/setzen.py <ordner>/seite` |
 | `bilder/`, `film/` | die Bilder; der Film groß (1280 Punkte breit) und klein (854, fürs Handy), beide H.264. `idee-1` bis `idee-3` kommen vom Ideen-Helfer: ein Durchlauf des Eingangs, nur mit eigenen Bildern des Planers |
@@ -101,9 +103,8 @@ Auf `planer/startseite` läuft nur das (`viz3/extra/planer-startseite/tests.txt`
 
 ## Offen
 
-- Der Name. Er steht hier an einer Stelle, dazu in `erprobung/seiten/*.html`, `bauen.py` und den Seiten des Planers.
+- Der endgültige Name. Er steht hier an einer Stelle, dazu in `erprobung/seiten/*.html`, `bauen.py` und den Seiten des Planers.
 - „Etwa 15 MB“ unter „Gut zu wissen“ stimmt ab `planer/ladegewicht` 426834dd9 (Laptop 16, Handy 10; vorher 30) und der Absteckplan ab `planer/absteckplan` eeed22aad. Die Seite gehört also zu einem Stand, in dem beide sind.
 - Auf dem Tisch im Film liegt noch die Mappe ohne Absteckplan.
 - Englisch: Die Seite spricht nur Deutsch. Sätze der Minute stehen in `minute.js`, die übrigen in `index.html`.
 - Ein echtes iPhone hat die Seite noch nicht gesehen.
-- Der Produktfilm des Ratscher-Chats (2:14 Minuten, mit Stimme, `produktfilm.md`) spielt im selben Garten. Er bekommt hier einen eigenen Knopf, sobald Falko ihn freigibt. Die Minute ist stumm, damit man an ihr ziehen kann.
