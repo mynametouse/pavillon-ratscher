@@ -211,7 +211,7 @@ function genannt(name, [wort, g, gen]) {
   if (!name || name === wort) return [wort, g, gen];
   const k = !/\s/.test(name) && ['f', 'n', 'm'].find(k => ARTIKEL[k].test(name));
   if (!k) return [`${wort} „${name}“`, g, `${gen} „${name}“`];
-  return [name, k, k === 'f' ? `der ${name}` : `des ${name}${/haus$/i.test(name) ? 'es' : 's'}`];
+  return [name, k, (k === 'f' ? 'der ' : 'des ') + name + (k === 'f' ? '' : /haus$/i.test(name) ? 'es' : 's')];
 }
 function haeuserVon(p) {
   const eins = (d, key, nachbar) => {
