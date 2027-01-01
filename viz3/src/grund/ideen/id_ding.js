@@ -695,11 +695,13 @@ export const IDDING = (() => {
     const echt = (form || IDECHT.laeuft()) && (!wo || IDECHT.bleibt()) && IDECHT.feld({ el, knopf });
     if (wo !== 'hand' && IDECHT.fragt()) return [kopf, IDECHT.feld({ el, knopf })];
     if (ki && IDKI.offen()) return [kopf, ki];
+    // (while it is being made over there, how far it is stands right below what turns here)
+    const oben = (raum && !wo) || ((raum || bau) && IDECHT.laeuft());
     return [
       kopf,
       raum && raumfeld({ el, knopf }),
       bau && baufeld({ el, knopf }),
-      raum && !wo && echt,
+      oben && echt,
       raum && !wo && ki,
       el(
         'ul',
@@ -728,7 +730,7 @@ export const IDDING = (() => {
               S.raum === 'nichts' ? nichts : '',
               T('Aus der Bibliothek, gleich in den Farben vom Bild.')
             ),
-      (bau || (raum && wo)) && echt,
+      (raum || bau) && !oben && echt,
       (bau || (raum && wo)) && ki,
       wo && platz(wo === 'hand'),
       el(

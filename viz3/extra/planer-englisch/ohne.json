@@ -616,5 +616,14 @@
 "weg-frei:kies weg-frei:kies-stein weg-frei:splitt weg-frei:mulch weg-frei:platten weg-frei:tritt weg-frei:bohlen weg-frei:gras weg-frei:hirnholz weg-frei:holzpflaster",
 "{0} Euer Garten hier bleibt gespeichert.",
 "{0} {1} Lichter",
-"{0}, von Hand geändert"
+"{0}, von Hand geändert",
+"Dinge in 3D von Hugging Face",
+"Für alle ohne eigene KI: Wer ein Ding aus einem Bild antippt und zustimmt, schickt den Ausschnitt an eine freie Vorführung, die ein 3D-Modell daraus macht.",
+"Kostet nichts.",
+"Upsampler",
+"TRELLIS.2 Turbo",
+"Hugging Apps",
+"Dienst: {0}",
+"Bearer {0}",
+"{0}authorize?{1}"
 ]

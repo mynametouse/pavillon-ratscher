@@ -1,10 +1,12 @@
 # Ein Ding aus einem Bild mit allen Seiten, freiwillig bei Hugging Face
 
-Die Hauptsache ist, was der Planer selbst baut (`ideen.md`). Dies ist nur der Zusatzweg: Wer ein Ding angetippt hat, kann es mit „Noch echter, mit allen Seiten?“ von einer freien Vorführung bei Hugging Face rechnen lassen. Falko hat ihn am 1.1.2027 gewählt („Freie Vorführung bei Hugging Face“, 00:37) und die Anmeldung dazu („Ja, freiwillig, mit kostenlosem Konto“, 01:46). Seit er das erste Ergebnis gesehen hat (02:07: „dein 3d modell … ist wesentlich besser als das von hugging face!“), steckt hier nichts Größeres mehr drin.
+Die Hauptsache ist, was der Planer selbst baut (`ideen.md`), und was er nach der Anleitung der eigenen KI baut (`ideen-eigene-ki.md`). Dies ist nur der Zusatzweg für alle ohne eigene KI: Wer ein Ding angetippt hat, kann es von einer freien Vorführung bei Hugging Face rechnen lassen. Falko hat ihn am 1.1.2027 gewählt („Freie Vorführung bei Hugging Face“, 00:37) und die Anmeldung dazu („Ja, freiwillig, mit kostenlosem Konto“, 01:46). Seit er das erste Ergebnis gesehen hat (02:07: „dein 3d modell … ist wesentlich besser als das von hugging face!“), steckt hier nichts Größeres mehr drin.
+
+**Der Weg hat einen Schalter und ist zu** (`funktionen.js`, `vorfuehrung`, Stand `test`), denn er schickt auf Wunsch ein Bild hinaus. Wo der Schalter zu ist, führt nichts dorthin: auf GitHub immer, auf der öffentlichen Seite auch. Offen ist er auf der Testseite mit Konten, dort schaltet ihn Falko in der Verwaltung. Zum Freigeben überall: in der Liste `stand: 'frei'`.
 
 ## Was geschieht
 
-1. Im Fenster „Ideen“, am angetippten Ding, steht „Noch echter, mit allen Seiten?“. Der Klick zeigt erst, was wohin geht: nur dieser Ausschnitt, nichts vom Garten.
+1. Im Fenster „Ideen“, ganz unten unter „Mit meiner KI nachbauen“, steht „Keine eigene KI? Freie Vorführung bei Hugging Face“. Der Klick zeigt erst, was wohin geht: nur dieser Ausschnitt, nichts vom Garten. Das × führt zurück.
 2. **„Ausschnitt hinschicken“** ist der einzige Klick, nach dem etwas hinausgeht. Vorher fragt die Seite dort nichts, auch nicht, ob es die Vorführung gibt.
 3. Das Ding darf schon im Garten stehen. Kommt das Modell nach etwa einer Minute, tauscht es sich dort von selbst ein; „Lieber das vom eigenen Gerät“ nimmt das andere wieder, „Noch ein Versuch“ rechnet mit einer neuen Zahl.
 4. Geht es nicht, steht ein Satz da, sonst nichts: Zeit für heute verbraucht (und wann es weitergeht), gerade voll, geschlossen, nicht erreichbar. Was dort Geld kostet, nennt der Planer nicht.
@@ -27,7 +29,7 @@ Die Hauptsache ist, was der Planer selbst baut (`ideen.md`). Dies ist nur der Zu
 | Datei | Aufgabe |
 |---|---|
 | `id_dienst.js` | spricht mit den Vorführungen (das Protokoll von Gradio: `upload`, `queue/join`, `queue/data`). Welche Felder ein Aufruf hat, steht in deren `/config` und wird am selben Tag gelesen |
-| `id_echt.js` | der Kasten im Fenster: was wohin geht, wie weit es ist, tauschen und zurück |
+| `id_echt.js` | die Zeile, die hierher führt (`tuer`), und der Kasten im Fenster: was wohin geht, wie weit es ist, tauschen und zurück |
 | `id_konto.js` | die freiwillige Anmeldung |
 | `planer/hf/index.html`, `planer/hf/oauth-cimd` | die kleine Seite, auf die Hugging Face zurückschickt, und wer wir sind |
 
