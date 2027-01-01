@@ -14,7 +14,8 @@
 //   await IDAUGE.koerper(name, { hoehe, hinten, form, tief })   → that thing as a body (grund/lazy/ideen.js op 'koerper'), or null      await IDAUGE.ansicht(name, angle, n)  → { b, h, px } of it
 //   IDAUGE.hoer(fn): fn(0 … 1, which file) while one comes
 //   await IDAUGE.duenn(part, n)           the same part of a 3D model with about n triangles (id_modell.js)
-//   IDAUGE.da  null: not asked yet, true, false: cannot                 IDAUGE.fort(): lets go of the memory
+//   IDAUGE.da  null: not asked yet, true, false: cannot                 IDAUGE.fort(): lets go of the memory                 IDAUGE.vonVorn(): what is under way is given up, the next question
+//                                         gets a program of its own, also after one that could not start (somebody tries once more)
 import { GERAET } from '../../boot/geraet.js';
 import { BASE } from '../../core/head.js';
 import { IDBILD } from './id_bild.js';
@@ -118,6 +119,10 @@ export const IDAUGE = (() => {
     P.w.terminate();
     P.w = null;
   }
+  function vonVorn(P = S) {
+    aus(P, '');
+    P.da = null;
+  }
   const fort = () => [S, S.raum, S.zwei].forEach(ruhe);
   return {
     S,
@@ -130,6 +135,7 @@ export const IDAUGE = (() => {
     ansicht,
     duenn,
     fort,
+    vonVorn: () => vonVorn(),
     hoer: fn => void S.hoerer.push(fn),
     get da() {
       return S.da;

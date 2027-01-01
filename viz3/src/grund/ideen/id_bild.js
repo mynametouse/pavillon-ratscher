@@ -120,7 +120,17 @@ export const IDBILD = (() => {
     ZU.add(u.host);
     return { ...fertig(zeichne(m, m.naturalWidth, m.naturalHeight, eng ? 384 : LANG), false), url: u.href };
   }
-  const px = c => c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data;
+  // (a canvas that lives on the graphics card cannot be read everywhere, Safari on a virtual Mac throws: a copy of it in plain memory can)
+  function px(c) {
+    const lies = k => k.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, k.width, k.height).data;
+    try {
+      return lies(c);
+    } catch {
+      const k = flaeche(c.width, c.height);
+      k.getContext('2d', { willReadFrequently: true }).drawImage(c, 0, 0);
+      return lies(k);
+    }
+  }
   const klein = (c, n) => zeichne(c, c.width, c.height, n);
   const blob = (c, art = 'image/jpeg', g = 0.82) => new Promise(gut => c.toBlob(gut, art, g));
   return { datei, stuecke, netz, px, klein, blob, flaeche, zeichne };
