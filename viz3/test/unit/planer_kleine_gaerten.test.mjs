@@ -183,3 +183,23 @@ test('one way, never two side by side; where a shed stands today it leads on to 
       if (ort === 'beispiel:reihe' && id !== 'bauerngarten') assert.ok(W.some(f => /Schuppen/.test(f.name) && f.belag === W.find(q => q.name === 'Gartenweg').belag), `${wo}: paved alike all the way`); // prettier-ignore
     }
 });
+
+// (seen on the live page on 1.1.2027, reihenhaus/modern: low grasses on both sides, and one sat at the table right beside the table of the neighbours)
+test('beside the terrace of a terraced house stands a screen, in every template and on both sides', () => {
+  for (const ort of ['beispiel:reihe', ...REIHE.filter(o => o !== 'reihe-ende')])
+    for (const { wo, D, I } of alle(ort)) {
+      const { L } = D,
+        t = D.flaechen.find(f => f.art === 'terrasse').P.map(p => L.R.lok(p[0], p[1])),
+        [u0, u1, v0] = [Math.min(...t.map(p => p[0])), Math.max(...t.map(p => p[0])), Math.min(...t.map(p => p[1]))],
+        W = I.items.filter(it => it.typ === 'zaun-frei' && it.o.h >= 1.5).map(it => GBFORM.welt(it, GBFORM.kurve(it.o.f.p.map(p => [p[0], p[1]]), false, 0.1))); // prettier-ignore
+      for (const u of [u0, u1]) {
+        const S = Array.from({ length: 14 }, (_, i) => L.R.welt(u, v0 + 0.2 + 0.2 * i)),
+          zu = S.filter(p => W.some(Q => Q.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.35))).length;
+        assert.ok(zu >= 13, `${wo}: ${zu} of 14 places beside the terrace are closed`);
+      }
+      // (and nothing that stands on the terrace stands in it)
+      for (const m of D.moebel)
+        for (const q of W.flat()) assert.ok(m.P ? GBFORM.abstand(m.P, q[0], q[1]) < -0.04 : Math.hypot(q[0] - m.x, q[1] - m.y) > m.r + 0.04, `${wo}: ${m.was} in the screen`); // prettier-ignore
+      assert.match(D.flaechen.find(f => f.art === 'terrasse').grund, /Sichtschutz/, wo);
+    }
+});
