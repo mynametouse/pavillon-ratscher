@@ -61,7 +61,12 @@ test('water: a brook is a line with its width, a pond is kept free, without wate
   assert.deepEqual(ideenOrt(B('eben')).bach.line, []);
   const p = B('eben');
   p.bestand.push({ id: 'wasser1', typ: 'wasser', art: 'teich', umriss: [[0, -10], [4, -10], [4, -7], [0, -7]] }); // prettier-ignore
-  assert.deepEqual(ideenOrt(p).reserve.map(r => [r.name, r.foot.length]), [['Teich', 4]]); // prettier-ignore
+  // (drawn with four corners it is laid out softly between them, as it is seen in 3D; a pool keeps its corners)
+  const [teich] = ideenOrt(p).reserve;
+  assert.equal(teich.name, 'Teich');
+  assert.ok(teich.foot.length > 12 && teich.foot.every(([x, y]) => x > -1 && x < 5 && y > -11 && y < -6));
+  p.bestand.at(-1).art = 'becken';
+  assert.deepEqual(ideenOrt(p).reserve.map(r => r.foot.length), [4]);
 });
 test('it can be sent to the worker: nothing in it is a function', () => {
   assert.deepEqual(structuredClone(ideenOrt(B('hang'))), ideenOrt(B('hang')));
