@@ -65,7 +65,7 @@ test('the order a builder would choose', () => {
     assert.ok(n.every((v, i) => v >= 0 && (!i || v > n[i - 1])), `${id}: ${da} – wanted ${L}`); // prettier-ignore
   };
   vor('gartenhaus*', 'fundament', 'wand', 'dachstuhl', 'dach', 'fenster');
-  vor('haus-giebel', 'boden', 'geruest', 'wand', 'dachstuhl', 'dach', 'fenster');
+  vor('haus-giebel', 'boden', 'pfosten', 'wand', 'dachstuhl', 'dach', 'fenster');
   vor('schuppen-pult', 'boden', 'wand', 'dachstuhl', 'dach');
   vor('pergola', 'pfosten', 'dachstuhl');
   vor('pavillon-acht', 'boden', 'pfosten', 'balken', 'gelaender', 'dach');

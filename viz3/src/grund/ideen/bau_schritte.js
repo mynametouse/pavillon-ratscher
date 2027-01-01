@@ -363,7 +363,16 @@ export const BAUSCHRITTE = (() => {
         if (rand || breit > 0.1 * H * max(W, D)) return brett(k) && LANG(k) && steil(k) < 0.2 && m > 0.8 * H && k.l[1] < 0.2 ? 'klein' : 'wand'; // prettier-ignore
         return 'ausbau';
       }
-      if (LANG(k)) return m < max(0.3, 0.13 * H) ? 'boden' : m > 0.66 * H ? 'dachstuhl' : rand ? 'balken' : 'ausbau';
+      if (LANG(k))
+        return m < max(0.3, 0.13 * H)
+          ? 'boden'
+          : m > 0.66 * H
+            ? 'dachstuhl'
+            : !rand
+              ? 'ausbau'
+              : art === 'haus' && k.l[0] < 0.55 * min(W, D)
+                ? 'klein'
+                : 'balken';
       if (!k.kern && m > 0.6 * H && k.l[0] > 0.5 * W) return k.voll ? 'dach' : 'dachstuhl';
       return rand && y1 - y0 > 0.5 * H ? 'wand' : 'ausbau';
     }
@@ -558,9 +567,11 @@ export const BAUSCHRITTE = (() => {
     for (const [nr, g] of G.entries()) {
       let { R, rest } = fuege(g.L, false);
       // (what it stands on belongs to a later step: then that comes now. What only hangs below something waits for it)
-      const nach = new Map(G.slice(nr + 1).filter(e => !SPAET.has(e.id)).flatMap(e => e.L.map(i => [i, e]))), // prettier-ignore
+      const nach = new Map(G.slice(nr + 1).filter(e => !SPAET.has(e.id) && !(e.id === 'wand' && /^(pfosten|geruest|balken)$/.test(g.id))).flatMap(e => e.L.map(i => [i, e]))), // prettier-ignore
         traegt = i => N[i].filter(j => nach.has(j) && K[j].c[1] < K[i].c[1] && (boden(j) || N[j].some(h => da[h])));
-      for (let n = 0; rest.length && n < 12; n++) {
+      // (one that has to wait waits; most of a step in the air, and what is below it comes first)
+      const viele = rest.length > 0.4 * g.L.length;
+      for (let n = 0; viele && rest.length && n < 12; n++) {
         const Z = [...new Set(rest.flatMap(traegt))];
         if (!Z.length) break;
         for (const j of Z) ((nach.get(j).L = nach.get(j).L.filter(i => i !== j)), nach.delete(j));
@@ -595,7 +606,7 @@ export const BAUSCHRITTE = (() => {
   const VIELE = 9,
     FUELLT = new Set(['erde', 'kies', 'wasser', 'pflanze', 'holz', 'licht']),
     // (too little for a step of its own: it goes with this one)
-    ZU = { pfosten: 'wand', balken: 'wand', geruest: 'wand', dachstuhl: 'dach', ausbau: 'klein', aufsatz: 'klein', gestell: 'beine', arme: 'lehne', rand: 'wand', abdeckung: 'oben', stoff: 'klein' }; // prettier-ignore
+    ZU = { klein: ['ausbau', 'fenster', 'gitter', 'gelaender', 'dach', 'lehne', 'platte', 'sitz', 'wand', 'oben', 'mitte'], pfosten: 'wand', balken: 'wand', geruest: 'wand', dachstuhl: 'dach', ausbau: 'klein', aufsatz: 'klein', gestell: 'beine', arme: 'lehne', rand: 'wand', abdeckung: 'oben', stoff: 'klein' }; // prettier-ignore
   function von(plan) {
     const S = BAUPLAN.stuecke(plan),
       K = S.map(s => koerper(s, plan.fit)),
@@ -669,7 +680,7 @@ export const BAUSCHRITTE = (() => {
     for (let i = 0; i < G.length && G.length > 2; i++) {
       const g = G[i];
       if (BLEIBT.has(g.id) || haut(g.L) > 0.02 * ganz || g.L.length > 7) continue;
-      const nach = G.find(e => e !== g && e.id === ZU[g.id]) || G[i - 1] || G[i + 1];
+      const nach = [ZU[g.id]].flat().map(id => G.find(e => e !== g && e.id === id)).find(Boolean) || G[i - 1] || G[i + 1]; // prettier-ignore
       nach.L = [...nach.L, ...g.L];
       G.splice(i--, 1);
     }
