@@ -4,6 +4,7 @@
 // must be behind. Tried with the planner's own things, photographed from the front and looked at from behind afterwards: docs/planer/ideen-eigene-ki.md.
 //   IDAUFTRAG.text({ sprache, name })   the whole of it; name: what somebody called the thing, if they did. Nothing about the garden or the person is in it
 //     … { wo: [x, y] or true }          asked by the planner itself (id_claude.js), where nobody counts the letters: what else is worth saying, and where in the picture it was tapped (0 … 1)
+//     … { wo, kurz: true }              put into a chat by hand, and nothing could be cut out: the photograph as it is with a ring where it was tapped, and only as many letters as a chat reads
 //   IDAUFTRAG.besser({ sprache })       the second round: the photograph on the left, what was built of it on the right
 //   IDAUFTRAG.nochmal(warum, sprache)   one sentence for the chat when its answer cannot be built: 'kein' (no plan in it) | 'halb' (it broke off)
 //   IDAUFTRAG.ist(text)                 our own question is in this text        IDAUFTRAG.danach(text) what comes after it: a whole conversation that was copied holds the example too
@@ -21,8 +22,9 @@ export const IDAUFTRAG = (() => {
   const GANZ = (
     L,
     was,
-    wo
-  ) => `${wo ? GETIPPT(was, wo) : `You see a photo of a thing for a garden${was}. Write the plan from which a program builds exactly this thing in 3D, whole, to be walked round: back, underside and inside too. In full colour is what a program took for it. It cuts roughly: what it missed (legs, wheels, a frame, a roof, ropes) belongs to it, and if it caught only a part or the contents (a seat, the shelves of a greenhouse), the whole thing is meant, never the ground or other things. Two pictures: the whole photo, then nearer.`}
+    wo,
+    kurz
+  ) => `${wo ? GETIPPT(was, wo, kurz) : `You see a photo of a thing for a garden${was}. Write the plan from which a program builds exactly this thing in 3D, whole, to be walked round: back, underside and inside too. In full colour is what a program took for it. It cuts roughly: what it missed (legs, wheels, a frame, a roof, ropes) belongs to it, and if it caught only a part or the contents (a seat, the shelves of a greenhouse), the whole thing is meant, never the ground or other things. Two pictures: the whole photo, then nearer.`}
 
 First think:
 1. What is it, what is it made of, how is such a thing built, how does it stand, what carries what?
@@ -56,8 +58,8 @@ Any part may have "repeat": {"n":5,"step":[x,y,z]} or {"n":8,"around":[x,y,z],"a
 20 to 90 entries. Example, a planter:
 ${MUSTER}`;
   // … asked by the planner itself: the photograph as it is, and where somebody tapped
-  const GETIPPT = (was, wo) =>
-    `You see a photo of a garden. Somebody tapped on one thing in it${was}${Array.isArray(wo) ? `, about ${Math.round(wo[0] * 100)} % from the left and ${Math.round(wo[1] * 100)} % from the top of this picture; the thin pink ring marks that place and is not part of the photo (more than one ring: all of them are on that same thing)` : ''}. Write the plan from which a program builds exactly that thing in 3D, whole, to be walked round: back, underside and inside too. The whole thing is meant, with all that belongs to it (legs, wheels, a frame, a roof, ropes, what stands in it), and nothing else of the photo. Two pictures: the whole photo, then nearer.`;
+  const GETIPPT = (was, wo, kurz) =>
+    `You see a photo of a garden. Somebody tapped on one thing in it${was}${Array.isArray(wo) ? `, about ${Math.round(wo[0] * 100)} % from the left and ${Math.round(wo[1] * 100)} % from the top of this picture; the thin pink ring marks that place and is not part of the photo${kurz ? '' : ' (more than one ring: all of them are on that same thing)'}` : ''}. Write the plan from which a program builds exactly that thing in 3D, whole, to be walked round: back, underside and inside too. The whole thing is meant, with all that belongs to it (legs, wheels, a frame, a roof, ropes, what stands in it), and nothing else of the photo. Two pictures: the whole photo, then nearer.`;
   // (1.1.2027, a garden house on a deck, photographed at dusk: the tree behind it grew on its roof, its dark grey came out navy blue, its paper lamp lost its corners)
   const MEHR = `
 
@@ -82,14 +84,14 @@ More about this:
     MARKE = 'Write the plan from which a program builds',
     ENDE = MUSTER.slice(-24);
   return {
-    text({ sprache = 'de', name = '', wo = null } = {}) {
+    text({ sprache = 'de', name = '', wo = null, kurz = false } = {}) {
       // (only what somebody wrote as its name: a few words, no quotes, no line of its own)
       const n = String(name)
         .replace(/[^\p{L}\p{N} ,.&-]/gu, ' ')
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, 60);
-      return `${in_(VORN, sprache)}\n\n${GANZ(SPRACHE[welche(sprache)] || 'English', n ? ` (${n})` : '', wo)}${wo ? MEHR : ''}`;
+      return `${in_(VORN, sprache)}\n\n${GANZ(SPRACHE[welche(sprache)] || 'English', n ? ` (${n})` : '', wo, kurz)}${wo && !kurz ? MEHR : ''}`;
     },
     besser: ({ sprache = 'de' } = {}) => in_(BESSER, sprache),
     nochmal: (warum, sprache = 'de') => in_(NOCHMAL[warum] || NOCHMAL.kein, sprache),
