@@ -349,7 +349,7 @@ export const ENTPARZELLEB = (() => {
     busch: ['sommerflieder', 'johannisbeere-gold'],
     plan(E) {
       const { z, w, d, xl, xr, G, alt } = E,
-        grund = T('Inseln aus Thymian, Salbei und Federgras, dazwischen schmale Wege aus Kies. Ein Schottergarten, wie ihn viele Anlagen verbieten, ist das nicht: Zwei Drittel der Fläche wachsen.'), // prettier-ignore
+        grund = T('Inseln aus Thymian, Salbei und Federgras, dazwischen schmale Wege aus Kies. Ein Schottergarten, wie ihn viele Anlagen verbieten, ist das nicht: Auf zwei Dritteln der Fläche wächst etwas.'), // prettier-ignore
         seiten = alt ? [[0, xl], ...(w - xr > 1.5 ? [[xr, w]] : [])] : [[0, w]];
       seiten.forEach(([a, c], i) => {
         const f = z.flaeche({ id: 'mitte', art: 'platz', belag: 'kies', name: 'Garten ohne Gießen', kurz: 'Kiesgarten', still: i > 0, raum: als(E, 'mitte'), P: z.weich(a, 0.02, c, d, 1), grund: i ? '' : grund }); // prettier-ignore
