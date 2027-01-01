@@ -10,7 +10,7 @@
 // Messages: { op: 'start', ort, blick, lager } · { nr, op: 'blick', px, b, h, eng } → { nr, w, ms }: what is in it · { nr, op: 'wo', px, b, h, ids } → { nr, orte, karten, ms }: where
 //           { nr, op: 'tipp', px, b, h, x, y } → { nr, b, h, m }: the thing there · { art: 'laedt', teil } while a file comes · { nr, fehler }
 //           { nr, op: 'raum', bild, px, b, h, punkte, schere } → { nr, b, h, m }: the whole outline of the thing at these points, its legs and posts too; bild: a name for the picture, its
-//             depth is reckoned once; what fills only a part of the picture is looked at a second time by itself
+//             depth is reckoned once; what fills only a part of the picture is looked at a second time by itself (not with grob: several points are only compared)
 //           { nr, op: 'koerper', bild, hoehe, hinten, form, tief, ziel } → { nr, pos, nor, uv, idx, tex: { b, h, px }, mass, dreh, hinten, eins }: that thing as a body, how much of it is one piece
 //           { nr, op: 'ansicht', bild, winkel, kante } → { nr, b, h, px }: that body seen from there
 //           { nr, op: 'duenn', pos, nor, uv, far, idx, ziel } → the same with about so many triangles: a part of a 3D model out of a file (meshoptimizer's simplifier, MIT)
@@ -313,7 +313,7 @@ async function tiefe(P, b, h, Q) {
 }
 // the picture whose depth is known: the last one somebody tapped in      X: what the body is made from, the whole picture or the piece round the thing
 let RAUM = null;
-async function raum({ bild, px, b, h, punkte, schere: maske }) {
+async function raum({ bild, px, b, h, punkte, schere: maske, grob }) {
   const t0 = performance.now();
   if (!RAUM || RAUM.bild !== bild) {
     const P = new Uint8ClampedArray(px);
@@ -331,9 +331,10 @@ async function raum({ bild, px, b, h, punkte, schere: maske }) {
     R = q ? q.R : maske && Uint8Array.from({ length: L.W * L.H }, (_, i) => (maske.m[((((i / L.W) | 0) + 0.5) * (maske.h / L.H) | 0) * maske.b + (((i % L.W) + 0.5) * (maske.b / L.W) | 0)] >= 128 ? 1 : 0)); // prettier-ignore
   if (!R) return { b: L.W, h: L.H, m: null };
   RAUM.X = { L, B, R, px: P, b, h };
+  const hoch = B ? spitze(L, B, R) : 0;
   // the closer look (on a device that took long for the first one it stays at that)
   const k = RAUMNAH.kasten(L, R, b, h);
-  if (q && k.nah && RAUM.dauer < 9000) {
+  if (q && k.nah && !grob && RAUM.dauer < 9000) {
     const [x0, y0, x1, y1] = k.px,
       Q = [x0 / b, y0 / h, x1 / b, y1 / h],
       bn = x1 - x0,
@@ -349,10 +350,17 @@ async function raum({ bild, px, b, h, punkte, schere: maske }) {
     const Y = RAUMNAH.nah({ ...RAUM.X }, k, { px: stueck, d: await tiefe(P, b, h, Q), N: TIEF, schere: M, punkte });
     if (Y) {
       RAUM.X = Y;
-      return { ...ganz(weich(Y.R, Y.L.W, Y.L.H), Y.L, Q), ms: Math.round(performance.now() - t0) };
+      return { ...ganz(weich(Y.R, Y.L.W, Y.L.H), Y.L, Q), hoch, ms: Math.round(performance.now() - t0) };
     }
   }
-  return { b: L.W, h: L.H, m: weich(R, L.W, L.H), ms: Math.round(performance.now() - t0) };
+  return { b: L.W, h: L.H, m: weich(R, L.W, L.H), hoch, ms: Math.round(performance.now() - t0) };
+}
+// how far its top is above the ground, in heights of the camera (whoever takes the picture holds it at about 1.5 m: so one knows a bowl of fire from a chimney)
+function spitze({ W, Z }, { e }, R) {
+  const V = [];
+  for (let i = 0; i < R.length; i++) if (R[i]) V.push(1 - (e[0] * (i % W) + e[1] * ((i / W) | 0) + e[2]) / Z[i]);
+  V.sort((p, q) => p - q);
+  return V.length ? V[(V.length * 0.97) | 0] - Math.min(0.3, Math.max(0, V[(V.length * 0.03) | 0])) : 0;
 }
 // the outline of a piece as one of the whole picture, as fine as the piece
 function ganz(m, { W, H }, [x0, y0, x1, y1]) {

@@ -833,7 +833,7 @@ export const IDECKE = (() => {
       kurz: '',
       gut: '',
       gruppe: 'feier',
-      sucht: 'blick',
+      sucht: 'haus', // (one looks at it: its front to the house, its back to the border)
       nah: 0.7,
       idee: true,
       seite, // (from where one looks at it first, degrees from its front: gg/gg_szenen.js dorthin)

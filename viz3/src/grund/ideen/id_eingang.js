@@ -30,6 +30,7 @@ export const IDEINGANG = (() => {
 .gp-id-feld p{max-width:38ch;font-size:15px;line-height:1.55;text-wrap:balance}
 .gp-gaerten dialog .gp-id-klein{padding-top:12px;color:var(--l,#5f635a);font-size:13px}
 .gp-id-bild{display:block;max-width:100%;max-height:min(190px,28vh);margin:0 0 13px;border-radius:9px}
+.gp-id-bilder{display:flex;gap:6px;height:92px;margin:0 0 13px}.gp-id-bilder img{flex:1 1 0;min-width:0;height:100%;object-fit:cover;border-radius:7px}.gp-id-bilder span{flex:none;align-self:center;padding:0 4px;font-weight:600}
 .gp-id-ziel{position:fixed;z-index:60;inset:14px;display:grid;place-items:center;padding:20px;border:2px dashed var(--a,#9b6a3a);border-radius:14px;background:color-mix(in srgb,var(--p,#eceee8) 92%,transparent);color:var(--t,#23241f);font:600 20px/1.3 var(--f-body,"IBM Plex Sans",system-ui,"Segoe UI",sans-serif);text-align:center;pointer-events:none}
 @media (max-width:700px){.gp-id-band{flex-wrap:wrap;padding:12px 14px 13px}.gp-id-band p{flex:1 1 200px}.gp-id-band .gp-knopf{flex:1 0 100%;height:42px}.gp-id-feld .gp-knopf{height:42px}}
 @media (max-width:560px){.gp-kopf .gp-id-knopf{order:3;flex:1 0 100%;height:42px}}`;
@@ -85,16 +86,23 @@ export const IDEINGANG = (() => {
       hin(K[0].id);
     }
     function waehle(d, F, K) {
-      const bild = F.find(f => !modell(f)),
-        adr = bild && URL.createObjectURL(bild),
-        img = adr && E('img', { class: 'gp-id-bild', src: adr, alt: '' }),
+      // (several photos at once: all of them go along, the first ones are shown)
+      const bilder = F.filter(f => !modell(f)),
+        adr = bilder.slice(0, 4).map(f => URL.createObjectURL(f)),
+        mehr = bilder.length - adr.length,
+        viele = bilder.length > 1,
+        img =
+          adr.length &&
+          (viele
+            ? E('div', { class: 'gp-id-bilder' }, ...adr.map(src => E('img', { src, alt: '' })), mehr > 0 && E('span', {}, `+${mehr}`)) // prettier-ignore
+            : E('img', { class: 'gp-id-bild', src: adr[0], alt: '' })),
         mit = fn => async () => {
           await IDLAGER.eingang(d);
           fn();
         };
       const f = K.length
         ? fenster(
-            T('In welchen Garten soll die Idee?'),
+            viele ? T('In welchen Garten sollen die {n} Bilder?', { n: bilder.length }) : T('In welchen Garten soll die Idee?'), // prettier-ignore
             img,
             ...K.slice(0, 12).map(k =>
               E(
@@ -107,9 +115,9 @@ export const IDEINGANG = (() => {
             )
           )
         : fenster(
-            T('Wohin mit der Idee?'),
+            viele ? T('Wohin mit den {n} Bildern?', { n: bilder.length }) : T('Wohin mit der Idee?'),
             img,
-            E('p', {}, T('Probier sie gleich im Beispielgarten aus. Oder leg zuerst deinen Garten an, dann wartet sie dort auf dich.')), // prettier-ignore
+            E('p', {}, viele ? T('Im Garten macht der Planer aus jedem Bild ein Ding in 3D. Probier es gleich im Beispielgarten aus, oder leg zuerst deinen Garten an, dann warten sie dort auf dich.') : T('Probier sie gleich im Beispielgarten aus. Oder leg zuerst deinen Garten an, dann wartet sie dort auf dich.')), // prettier-ignore
             E(
               'div',
               { class: 'gp-tasten' },
@@ -125,11 +133,11 @@ export const IDEINGANG = (() => {
               })
             )
           );
-      if (adr) f.addEventListener('close', () => URL.revokeObjectURL(adr));
+      f.addEventListener('close', () => adr.forEach(a => URL.revokeObjectURL(a)));
       f.querySelector('.gp-knopf.pri,[data-hin]').focus();
     }
     function zeige() {
-      const wahl = E('input', { type: 'file', accept: finger() ? 'image/*' : 'image/*,.glb,.gltf', hidden: true, onchange: () => wahl.files.length && bringe({ dateien: [...wahl.files] }) }); // prettier-ignore
+      const wahl = E('input', { type: 'file', multiple: true, accept: finger() ? 'image/*' : 'image/*,.glb,.gltf', hidden: true, onchange: () => wahl.files.length && bringe({ dateien: [...wahl.files] }) }); // prettier-ignore
       fenster(
         T('Idee aus Pinterest, Instagram oder Foto'),
         E(
@@ -137,7 +145,7 @@ export const IDEINGANG = (() => {
           { class: 'gp-id-feld' },
           GPFENSTER.zeichen(ZEICHEN, 38),
           finger()
-            ? E('p', {}, T('Mach ein Bildschirmfoto von dem, was dir gefällt, und wähl es hier aus.'))
+            ? E('p', {}, T('Mach Bildschirmfotos von dem, was dir gefällt, und wähl sie hier aus, auch mehrere auf einmal.'))
             : E('p', {}, ...mitTaste(T('Rechtsklick auf das Bild, „Bild kopieren“, dann hier {t}. Oder zieh es aus dem anderen Fenster hierher.'))), // prettier-ignore
           knopf(T('Bild auswählen'), { tu: 'ideebild', pri: true, onclick: () => wahl.click() }),
           wahl

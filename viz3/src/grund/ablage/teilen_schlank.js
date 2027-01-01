@@ -124,6 +124,7 @@ export const SCHLANK = (() => {
       };
     p.ort = { ...p.ort, lat: auf(p.ort.lat, 1e-6), lon: auf(p.ort.lon, 1e-6), hoehe: auf(p.ort.hoehe, 0.1) };
     p.grenze = aufP(G, 0.01);
+    if (p.tor) [p.tor] = aufP([p.tor], 0.01);
     if (p.klima) p.klima = { ...p.klima, regen: (p.klima.regen || []).map(v => auf(v, 1)), sonne: (p.klima.sonne || []).map(v => auf(v, 0.1)) }; // prettier-ignore
     if (g) {
       const { fern: weit, ...nah } = g,
@@ -198,6 +199,11 @@ export const SCHLANK = (() => {
       if ((L['pfade-v1'] || '').length > 1500) {
         delete L['pfade-v1'];
         weg.push(T('Trampelpfade fehlen im Link.'));
+      }
+      // (what was built after pictures, ideen/bau_mit.js: three or four of them have room)
+      if ((L['ideen-bau-v1'] || '').length > 24000) {
+        delete L['ideen-bau-v1'];
+        weg.push(T('Was nach Bildern gebaut ist, steht im Link nur schlicht da.'));
       }
       if (Object.keys(L).length) p.entwurf = { v: 1, lager: L };
     }

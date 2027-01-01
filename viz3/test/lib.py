@@ -53,6 +53,18 @@ def _geduld(b, mal=3, hoechstens=180000):
         f.geduldig = True; return f
     for n in ('wait_for_function', 'wait_for_selector', 'wait_for_url'):
         if not getattr(getattr(Page, n), 'geduldig', False): setattr(Page, n, mit(getattr(Page, n)))
+    # (and once in a few hundred pictures Chrome there says „Unable to capture screenshot“ after a fifth of a second, 1.1.2027; asked again it takes it.
+    # A page that is loaded anew while its first address is still on the way says „Not attached to an active page“, the same)
+    def nochmal(alt, sagt):
+        def f(self, *a, **kw):
+            for i in range(3):
+                try: return alt(self, *a, **kw)
+                except Exception as e:
+                    if i == 2 or sagt not in str(e): raise
+                    self.wait_for_timeout(500)
+        f.geduldig = True; return f
+    for n, sagt in (('screenshot', 'Unable to capture screenshot'), ('reload', 'Not attached to an active page')):
+        if not getattr(getattr(Page, n), 'geduldig', False): setattr(Page, n, nochmal(getattr(Page, n), sagt))
     raum = b.new_context
     def kontext(*a, **kw): c = raum(*a, **kw); c.set_default_timeout(30000 * mal); return c
     b.new_context = kontext

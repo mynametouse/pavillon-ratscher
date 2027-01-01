@@ -191,7 +191,7 @@ export const ENTBILD = (() => {
         continue;
       }
       s += `<polygon points="${P}" fill="${farbe}"${rand ? ` stroke="${rand}" stroke-width=".1"` : ''}/>`;
-      if ((f.art === 'terrasse' || f.art === 'platz') && f.belag !== 'kies' && f.belag !== 'splitt') s += `<polygon points="${P}" fill="url(#${id}${{ holz: 'h', klinker: 'k', pflaster: 's' }[f.belag] || 'p'})"/>`; // prettier-ignore
+      if ((f.art === 'terrasse' || f.art === 'platz') && !/^(kies|splitt|mulch)$/.test(f.belag)) s += `<polygon points="${P}" fill="url(#${id}${{ holz: 'h', klinker: 'k', pflaster: 's' }[f.belag] || 'p'})"/>`; // prettier-ignore
       if (f.art === 'wiese' || f.art === 'obst' || f.art === 'hain')
         GBFORM.streu(rundweg(f.P), 0.9, f.nr || 1, 0.3)
           .slice(0, 700)

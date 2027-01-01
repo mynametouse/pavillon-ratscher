@@ -270,6 +270,21 @@ Von oben sieht niemand, wo die Terrassentür ist, und mit ihr beginnt jeder Gart
 
 Prüfungen: `planer_karte_tueren` (Teile `hand`, `finger`, `garten`; Probe `probe/karte_tueren.html`), `planer_karte_tueren.test.mjs`.
 
+## Tor: wo man hereinkommt
+
+Am Tor beginnt der Rundgang, dort bleiben Hecke und Zaun offen, und von dort führen Vorlagen ihre Wege. Bestimmt wird es in dieser Reihenfolge (`grund_ort.js` `torVon`):
+
+1. das Tor eines Zauns (`zaun.tor`, Meter entlang der Linie),
+2. `tor` im Paket,
+3. wo ein Weg des Gartens an die Grenze stößt,
+4. die Stelle der Grenze, die dem nächsten Weg oder der Straße am nächsten liegt.
+
+### Im Paket: `tor`
+
+`tor: [x, y]`, freiwillig, in Metern wie die Grenze. Gemeint ist die nächste Stelle der Grenze. Liegt der Punkt mehr als 2 m neben ihr, lässt `GRUND.lies` ihn weg. Er übersteht Speichern, Teilen und „Grenze ändern“; verläuft die neue Grenze dort nicht mehr, fällt er weg und Regel 3 oder 4 gilt. Ohne das Feld ist jeder Garten Zahl für Zahl derselbe (Prüfsumme über die vier Beispiele im Test).
+
+Gesetzt wird es bisher nur in einer Anlage von Schrebergärten (`karte/schreber_tor.js`, siehe `schreber.md`, „Das Tor“). Prüfung: `viz3/test/unit/schreber_tor.test.mjs`.
+
 ## Boden: die Bodenkarte des Bundes
 
 Welcher Boden es ist, sagt die [Bodenübersichtskarte 1 : 200 000](https://services.bgr.de/arcgis/rest/services/boden/buek200/MapServer) der BGR (GeoNutzV, „BÜK200, © BGR, Hannover, 2018“). Sie ersetzt den Vorschlag von SoilGrids, dessen Dienst Pause macht; `BODEN.vorschlag` (`klima/boden.js`) fragt der Reihe nach: Bodenkarte, dann SoilGrids. Schritt 3 legt die Antwort ins Paket. Ein Garten von früher ohne Boden fragt, sobald sein Pflanzenregal aufgeht; das bleibt nur im Speicher. Die drei Fragen (Fingerprobe) gehen immer vor.

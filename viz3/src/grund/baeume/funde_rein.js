@@ -19,7 +19,7 @@
 //     Z.seite([x, y], tol) → [a, b] the side of the border there | null         .winkel(x, y, far) → degrees: along the nearest wall or side (far: however far it is)
 //     Z.rand(thing) → metres from a building to the border, below 0: so far it stands across it
 //     Z.paket() → the packet with all of it: the list in bestand, the uncertain ones with their sicher (so they are open again the next time), what was taken away in entfernt,
-//                  the neighbours' trees in umgebung. Most of the uncertain ones are right: left out, they were missing without a word. An older packet has them apart, in offen
+//                  the neighbours' trees and hedges in umgebung. Most of the uncertain ones are right: left out, they were missing without a word. An older packet has them apart, in offen
 //   One thing → another one:  .verschoben(d, dx, dy) .mitKrone(d, k) .mitPunkt(d, i, p) .punktDazu(d, k, p) .punktWeg(d, i) .mitEcke(d, i, p) .gedreht(d, degrees)
 //   .gebaeude(kind, x, y, length, depth, degrees) a building set by hand (.BAU: the kinds with their usual size and roof)   .masse(d) → [length, depth]   .mitMassen(d, length, depth): round its middle
 //   .griff(d, x, y, tol, dreh) → { teil: 'krone' | 'mitte' | 'punkt' | 'neu' | 'ecke' | 'dreh', i? } | null  .mitte(d) .quer(d) .kasten(d) .drehGriff(d, m)
@@ -210,10 +210,23 @@ export const FUNDEREIN = (() => {
 
   // ---------------- the same thing twice? ----------------
   const gleicherBaum = (a, b) => abst([a.x, a.y], [b.x, b.y]) < 0.35 * ((a.krone + b.krone) / 2) + 0.5;
+  // (most of a runs along b, beside it. What goes on from its end, leaves it at a corner or only crosses it is another one)
   function gleicheHecke(a, b) {
     const m = ((a.breite || 1) + (b.breite || 1)) / 2 + 0.6,
-      Q = proben(a.linie);
-    return Q.filter(q => zurLinie(b.linie, q) < m).length >= 0.6 * Q.length;
+      Q = proben(a.linie),
+      L = b.linie,
+      neben = (q, k) => {
+        const [p, r] = [Q[Math.max(0, k - 1)], Q[Math.min(Q.length - 1, k + 1)]];
+        return L.slice(1).some((e, i) => {
+          const c = L[i],
+            { d, t } = GGECKEN.fuss(q, c, e),
+            ende = (!i && !t) || (i === L.length - 2 && t === 1),
+            gleichauf =
+              Math.abs((r[0] - p[0]) * (e[0] - c[0]) + (r[1] - p[1]) * (e[1] - c[1])) > 0.82 * abst(p, r) * abst(c, e); // (within 35 degrees)
+          return d < (ende ? 0.6 : m) && gleichauf;
+        });
+      };
+    return Q.filter(neben).length >= 0.6 * Q.length;
   }
 
   // ---------------- one thing → another ----------------
@@ -490,6 +503,8 @@ export const FUNDEREIN = (() => {
     }
 
     // ---------------- the finder's list ----------------
+    // (a hedge nobody has measured: in an allotment it is no taller than allowed)
+    const niedrig = d => !!paket.kleingarten && d.typ === 'hecke' && !d.gemessen && !(d.hoehe <= 1.2);
     // nobody wants to say yes or no thirty times: of the doubtful finds the likeliest and largest stay, some more on a larger property
     function wenige(D) {
       const viele = clamp(Math.round(GRUND.inhalt(G) / 100), 8, 20),
@@ -498,21 +513,20 @@ export const FUNDEREIN = (() => {
         Q = D.filter(d => gesucht(d) && unsicher(d) && (pflanze(d) || d.linie)).sort((a, b) => wert(b) - wert(a)); // prettier-ignore
       for (const d of Q.slice(viele)) D.splice(D.indexOf(d), 1);
     }
+    // a hedge runs on along a whole row of gardens: what of it stands at this one is its own, the rest are the neighbours’. → [[thing, is it here?, what it was before it was cut]]
+    const geteilt = f =>
+      f.typ === 'hecke' ? RINGSUM.teile(G, f).map(([linie, da]) => [{ ...f, linie }, da, f]) : [[f, drinnen(G, f), f]];
     // a state with them: one of the history gets them, too, so what somebody has done while the photo was looked at can still be undone
     function mitFunden(S, F) {
       // what an earlier look at the photo suggested and nobody touched makes room for this one
       const D = S.dinge.filter(d => !gesucht(d) || d.sicher === 1),
-        nachbarn = [],
+        bleibt = F.filter(([f]) => !warWeg(f, S)),
+        nachbarn = bleibt.flatMap(([f, da]) => (da ? [] : [f])),
+        // (a hedge that was taken away in one piece, before it was cut: that holds for the piece here)
+        hier = bleibt.flatMap(([f, da, ganz]) => (da && !(drinnen(G, ganz) && warWeg(ganz, S)) ? [f] : [])),
         // (nor is there a hedge from the photo where somebody has said already what stands along that side)
-        L = [...(S.gesagt.length ? RINGFOTO.antwort(G, F, 'nichts', S.gesagt).dinge : F)];
-      // (the surest first: of two that are the same, that one stays; hedges before bushes, which may be part of them)
-      L.sort((a, b) => (b.typ === 'hecke') - (a.typ === 'hecke') || (b.sicher ?? 1) - (a.sicher ?? 1));
+        L = S.gesagt.length ? RINGFOTO.antwort(G, hier, 'nichts', S.gesagt).dinge : hier;
       for (const f of L) {
-        if (warWeg(f, S)) continue;
-        if (!drinnen(G, f)) {
-          nachbarn.push(f);
-          continue;
-        }
         if (pflanze(f)) {
           if (D.some(d => d.typ === 'hecke' && f.krone < 3 * (d.breite || 1) && weit(d, [f.x, f.y]) < 0.3)) continue;
           const i = D.findIndex(d => pflanze(d) && gleicherBaum(d, f));
@@ -532,13 +546,18 @@ export const FUNDEREIN = (() => {
         if (pflanze(o)) Object.assign(o, { x: r2(o.x), y: r2(o.y), krone: r1(o.krone), hoehe: r1(o.hoehe ?? hoehe(o.typ, o.krone)) }); // prettier-ignore
         if (o.linie) o.linie = o.linie.map(p2);
         if (o.quelle === 'luftbild' && o.hoehe && !o.gemessen) o.geschaetzt = true;
+        if (niedrig(o)) o.hoehe = 1.2;
         D.push(o);
       }
       wenige(D);
       return [{ ...S, dinge: D }, nachbarn];
     }
     function finde(liste) {
-      const F = (liste || []).map(heil).filter(Boolean).map(f => benannt({ ...f, id: '' })), // prettier-ignore
+      // (the surest first: of two that are the same, that one stays; hedges before bushes, which may be part of them)
+      const F = (liste || []).map(heil).filter(Boolean)
+          .sort((a, b) => (b.typ === 'hecke') - (a.typ === 'hecke') || (b.sicher ?? 1) - (a.sicher ?? 1))
+          .flatMap(geteilt)
+          .map(([f, ...wo]) => [benannt({ ...f, id: '' }), ...wo]), // prettier-ignore
         mit = S => mitFunden(S, F)[0];
       hin = hin.map(mit);
       her = her.map(mit);
@@ -779,6 +798,16 @@ export const FUNDEREIN = (() => {
         neues = true;
       }
       if (neues) P.umgebung = { radius: 15, ...paket.umgebung, baeume: da };
+      // … and so do their hedges, in the place of those an earlier photo showed
+      const hecken = aussen.filter(f => f.typ === 'hecke' && f.linie && (f.sicher ?? 1) >= SICHER);
+      if (hecken.length) {
+        const gleich = (f, L) => L.some(d => d.typ === 'hecke' && gleicheHecke(f, d)),
+          linien = ((P.umgebung || {}).linien || []).filter(d => d.typ !== 'hecke' || (!gesucht(d) && !gleich(d, stand.dinge))); // prettier-ignore
+        for (const f of hecken)
+          if (!gleich(f, linien) && !gleich(f, stand.dinge))
+            linien.push({ typ: 'hecke', linie: f.linie.map(p2), breite: f.breite, hoehe: niedrig(f) ? 1.2 : f.hoehe, quelle: f.quelle, ...(f.gemessen && { gemessen: f.gemessen }) }); // prettier-ignore
+        P.umgebung = { radius: 15, ...P.umgebung, linien };
+      }
       return P;
     }
 

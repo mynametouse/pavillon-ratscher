@@ -218,6 +218,21 @@ test('much higher or lower than it stands there by now: an old height, or a tree
   // the official model counts from the lowest ground along the walls
   assert.equal(wie(flach(0, 0, 20, 12, 5), misst('flach', [2.4, 2.4], { hang: 1.5 })).traufe, 5);
 });
+test('an official slab where a storey is set back: two levels', () => {
+  const teile = { haupt: eck(0, 3, 9, 8), neben: [{ P: eck(0, 0, 9, 3), z: 6.1 }] },
+    M = { ...misst('flach', [9, 9]), mittel: 8.2, hang: 0.5, teile },
+    h = haus(0, 0, 9, 11, 'flach', 0, 9.4, 9.4),
+    wie = (q, w = {}) => DACHPROBE.pruefe([q], hoehen(q, { ...M, ...w }))[0],
+    a = wie(h);
+  assert.equal(a.dach, 'flach');
+  // (heights of the official model count from the lowest ground along the walls)
+  assert.deepEqual(a.flaechen.map(F => [F.length, ...new Set(F.map(p => p[2]))]), [[4, 9.5], [4, 6.6]]); // prettier-ignore
+  assert.deepEqual([a.traufe, a.first, a.dachGeschaetzt], [9.5, 9.5, undefined]);
+  // one that has its levels keeps them, and so does one whose higher part is not flat
+  const schon = { ...h, traufe: 8.2, flaechen: [eck(0, 3, 9, 8).map(p => [...p, 9.3]), eck(0, 0, 9, 3).map(p => [...p, 6.2])] }; // prettier-ignore
+  assert.equal(wie(schon), schon);
+  assert.equal(wie(h, { flach: 0.4, laengs: 0.6 }), h);
+});
 test('a house with a low wing is as high as the official model says when one of the two agrees: its top, or the whole on average', () => {
   const f = (x0, x1, z) => [[x0, 0, z], [x1, 0, z], [x1, 10, z], [x0, 10, z]], // prettier-ignore
     h = haus(0, 0, 20, 10, 'flach', 0, 8.9, 8.9, { flaechen: [f(0, 7, 8.9), f(7, 20, 3)] }),

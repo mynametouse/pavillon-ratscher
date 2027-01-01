@@ -1,6 +1,6 @@
 // ===================== entwurf 11: a design as the things of the 3D garden (ENTDINGE, pure) =====================
 // The design says where; the garden planner has had the things for a long time: free areas, ways, hedges (gbau/gb_flaeche.js, gb_weg.js, gb_linie.js), huts, loose things, plants, corners.
-//   ENTDINGE.idee(D, q)   → { name, text, items: [{ typ, x, y, az, o, st }], pflanzen: [{ id, x, y, st }], eben: [{ P }], ecken: [{ id, x, y, az, g }] }, as gbau/gb_ideen.js makes an idea
+//   ENTDINGE.idee(D, q)   → { name, text, items: [{ typ, x, y, az, o, st }], pflanzen: [{ id, x, y, st }], eben: [{ P }], ecken: [{ id, x, y, az, g }], klein?: true (a small garden) }, as gbau/gb_ideen.js makes an idea
 //     q: { kat(typ) → the catalogue's entry or null, so that nothing is set that the page does not know;  szenen: GBSZENEN (gbau/gb_szenen.js), then the ready-made corners are laid
 //          out as things and plants, too (without it only `ecken` says where they belong);  nord: heading of true north in the drawing }
 // What is there today stays as it is: lawn, meadow and beds end exactly at the walls, the paving and the ways, whatever shape those have; nothing lies outside the border.
@@ -164,7 +164,7 @@ export const ENTDINGE = (() => {
       if (f.art === 'rasen')
         lege(
           'rasen-frei',
-          f.P,
+          f.ganz || f.P, // (with the corner the sandpit stands in: one lawn, no edging across it)
           { gras: D.W.natur || f.frei ? 'kraeuter' : 'kurz', rand: eckig ? 'stahl' : 'weich' },
           st
         );
@@ -175,7 +175,7 @@ export const ENTDINGE = (() => {
         const loch = f.belag === 'kies' ? null : f.loecher;
         lege('platz-frei', f.P, { belag: BELAG[f.belag] || 'splitt', rand: eckig && !loch ? 'stahl' : 'weich' }, st, true, 0, loch); // prettier-ignore
         eben.push({ P: f.P.map(p => [p[0], p[1]]), st });
-      } else if (f.art === 'spiel') lege('rasen-frei', f.P, { gras: 'kurz', rand: 'holz' }, st);
+      } else if (f.art === 'spiel') f.imRasen || lege('rasen-frei', f.P, { gras: 'kurz', rand: 'holz' }, st);
       else if (f.art === 'kueche') {
         lege('platz-frei', f.P, { belag: 'splitt', rand: 'holz' }, st);
         eben.push({ P: f.P.map(p => [p[0], p[1]]), st });
@@ -301,7 +301,7 @@ export const ENTDINGE = (() => {
     const t = D.text || {},
       alle = passend(items, D.L.site, loecher, hinein);
     if (land) saeen(alle);
-    return { name: t.name || D.K.name, text: t.idee || D.K.idee, worte: (t.warum || []).map(w => w.satz), items: alle, pflanzen, eben, ecken }; // prettier-ignore
+    return { name: t.name || D.K.name, text: t.idee || D.K.idee, worte: (t.warum || []).map(w => w.satz), items: alle, pflanzen, eben, ecken, ...(D.gezeichnet && { klein: true }) }; // prettier-ignore
   }
   const kreis = (m, r, n = 14) => Array.from({ length: n }, (_, i) => [r2(m[0] + r * Math.cos((i / n) * 2 * Math.PI)), r2(m[1] + r * Math.sin((i / n) * 2 * Math.PI))]); // prettier-ignore
   // the ground of a part of a large plot: what kind it is, and what is cut out of it – its beds, the ways through it, the rounds of its corners

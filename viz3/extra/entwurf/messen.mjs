@@ -240,7 +240,7 @@ export function messe(D, site, { I, arten, passt } = {}) {
   return {
     punkte: D.guete.punkte, m2: Math.round(m2),
     gruen: r1((100 * zahl(gruen)) / m2), leer: r1((100 * zahl(leer)) / m2), loch: r1(loch),
-    allein: allein.map(f => f.name), ortlos: r1((100 * ortlos) / m2), weiteste: r1(weiteste), vorDerTuer: r1(vorDerTuer), schwelle: r1(schwelle), beginnt: beginnt || !!D.nurVorn, zurTuer, ohneTonnen: !!vorplatz && !D.flaechen.some(f => f.art === 'stell'), ueber: r1(Math.max(0, ueber.m)), ueberWer: ueber.wer,
+    allein: allein.map(f => f.name), ortlos: r1((100 * ortlos) / m2), weiteste: r1(weiteste), vorDerTuer: r1(vorDerTuer), schwelle: r1(schwelle), beginnt: beginnt || !!D.nurVorn || (!!D.gezeichnet && L.typ.garten < 45), zurTuer, ohneTonnen: !!vorplatz && !D.flaechen.some(f => f.art === 'stell'), ueber: r1(Math.max(0, ueber.m)), ueberWer: ueber.wer,
     ziele: ziele.length, dichte: r1((1000 * ziele.length) / m2), teile: D.bereiche ? D.bereiche.zonen.length : 0, rasen: r1((100 * teil('rasen')) / m2),
     wegM: Math.round(wegM), steil: Math.round(100 * steil), steilM: Math.round(steilM), stufen: stufen.reduce((s, i) => s + ((i.o.erd && i.o.erd.laeufe) || []).reduce((a, l) => a + l[2], 0), 0),
     stiege: hohe && { hoch: Math.round(100 * hohe.hoch), wo: hohe.wo, tief: kurze ? Math.round(100 * kurze.tief) : 99, wo2: kurze && kurze.wo },

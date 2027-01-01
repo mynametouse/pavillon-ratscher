@@ -159,7 +159,7 @@ export const ENTVORN = (() => {
   }
   // ---------------- what lies where ----------------
   function lege(Z, o = {}) {
-    const { L, R, K, W } = Z,
+    const { L, R, K, W, art, flaechen } = Z,
       r = rahmen(Z, o);
     if (!r) return null;
     const z = ENTZEICHNER.an(Z, r.F),
@@ -370,7 +370,7 @@ export const ENTVORN = (() => {
       const EIGEN = {
         quelle: () => {
           const p = passt(1.3, 1.3) && ort(X(M.t0 + 0.6), my, 1.05, 1.05); // (near the way: one is to hear it)
-          if (p) z.sache('quellstein', 'Quellstein', p[0], p[1], 1.05, 1.05, 0, 1, { o: { w: 1.05, d: 1.05 }, farbe: '#7db7d8', bild: 'quelle', eigen: true, grund: T('Ein Findling, aus dem Wasser quillt: Man hört ihn, bevor man die Tür aufschließt. Ohne offenes Becken, auch für kleine Kinder sicher.') }); // prettier-ignore
+          if (p) z.sache('quellstein', 'Quellstein', p[0], p[1], 1, 1, 0, 1, { o: { w: 1, d: 1 }, farbe: '#7db7d8', bild: 'quelle', eigen: true, grund: T('Ein Findling, aus dem Wasser quillt: Man hört ihn, bevor man die Tür aufschließt. Ohne offenes Becken, auch für kleine Kinder sicher.') }); // prettier-ignore
         },
         // a field of gravel round the foot of the tree, in it one thing
         kiesfeld: grund => {
@@ -474,7 +474,13 @@ export const ENTVORN = (() => {
             geht = { wand: te - ta > 2.15, mitte: te - tu > 3.4, schwung: leer ? te > 3.7 : te - tu > 3.6 && te - ta > 3.2 && !radG, nah: (leer && te > 3.3) || (te - tu > 3.6 && !radG) }, // prettier-ignore
             lage = d >= 3.6 && geht[Q.lage] ? Q.lage : 'ende',
             platz = (P, q) => z.flaeche({ id: 'sitz-vorn', art: 'platz', belag: Q.belag, name: Q.name, kurz: Q.ding === 'haengesessel' ? 'Hängesessel' : 'Bank', vorn: true, P, grund: T(Q.grund), ...q }), // prettier-ignore
-            pfad = (P, grund, weich) => z.weg(P, b1, 'Weg zur Bank', { belag: Q.weg, ...(Q.weg === V.belag && { ton: V.ton, verband: V.verband }), wart: Q.weg === 'tritt' ? 'tritt' : 'neben', vorn: true, weich, grund }), // prettier-ignore
+            // (the way round the house may run there already: then the bench stands at that one)
+            schon = P => {
+              const Q = GBFORM.kurve(P, false, 0.3).filter((q, i, A) => i < A.length - 2),
+                da = ([x, y]) => [0, 0.5, -0.5, 0.9, -0.9].some(v => { const k = R.zelle(...z.p(x, y + v)); return k >= 0 && art[k] && flaechen[art[k] - 1].name === 'Weg ums Haus'; }); // prettier-ignore
+              return Q.length > 3 && Q.filter(da).length > 0.5 * Q.length;
+            },
+            pfad = (P, grund, weich) => !schon(P) && z.weg(P, b1, 'Weg zur Bank', { belag: Q.weg, ...(Q.weg === V.belag && { ton: V.ton, verband: V.verband }), wart: Q.weg === 'tritt' ? 'tritt' : 'neben', vorn: true, weich, grund }), // prettier-ignore
             sitz = (t, y, dx, dy) => z.ding(Q.ding, Q.ding === 'haengesessel' ? 'Hängesessel' : 'Bank', X(t), y, dx, dy, { eigen: true }), // prettier-ignore
             wand = T(
               'An der Hauswand entlang, hinter den Blumen: Zur Straße hin steht alles dazwischen, was hier wächst.'
@@ -499,7 +505,7 @@ export const ENTVORN = (() => {
             sitz(tc, 0.1 + bt / 2, 0, 1);
             const stein = nass && q();
             if (stein)
-              z.sache('quellstein', 'Quellstein', stein[0], stein[1], 1.05, 1.05, 0, 1, { o: { w: 1.05, d: 1.05 }, farbe: '#7db7d8', bild: 'quelle', eigen: true, grund: T('Ein Findling, aus dem Wasser quillt: Man hört ihn, bevor man die Tür aufschließt. Ohne offenes Becken, auch für kleine Kinder sicher.') }); // prettier-ignore
+              z.sache('quellstein', 'Quellstein', stein[0], stein[1], 1, 1, 0, 1, { o: { w: 1, d: 1 }, farbe: '#7db7d8', bild: 'quelle', eigen: true, grund: T('Ein Findling, aus dem Wasser quillt: Man hört ihn, bevor man die Tür aufschließt. Ohne offenes Becken, auch für kleine Kinder sicher.') }); // prettier-ignore
             else if (nass) EIGEN.quelle();
             if (V.eigen === 'regen') {
               // (the hollow lies between the bench and the street: everything that falls on roof and paving runs there)
@@ -507,7 +513,7 @@ export const ENTVORN = (() => {
                 rechts = baum ? (baum[0] - eg) * s - 0.5 : te - 0.2,
                 c = clamp((d - saum - t2 - 0.35) / 2, 0.55, 1),
                 a = clamp((rechts - links) / 2, 0.8, 1.7);
-              z.flaeche({ id: 'mulde', art: 'beet', mulde: 0.25, pflanzung: 'feucht', name: 'Mulde für den Regen', kurz: 'Regenmulde', vorn: true, P: z.oval(X(links + a), t2 + 0.25 + c, a, c, 12), grund: T('Hierhin läuft der Regen vom Dach und versickert in einem Tag. Iris, Wasserdost und Blutweiderich mögen beides, nass und trocken.') }).r = c; // prettier-ignore
+              z.flaeche({ id: 'mulde', art: 'beet', mulde: 0.25, pflanzung: 'feucht', name: 'Mulde für den Regen', kurz: 'Regenmulde', vorn: true, P: z.oval(X(links + a), t2 + 0.25 + c, a, c, 12), grund: T('Hierhin läuft der Regen vom Dach und versickert in einem Tag. Iris, Seggen und Blutweiderich mögen beides, nass und trocken.') }).r = c; // prettier-ignore
             }
             return;
           }
@@ -564,7 +570,7 @@ export const ENTVORN = (() => {
           if (V.eigen === 'regen') {
             const a = clamp((te - 0.3 - Math.max(tu, radG ? 2 : 0) - 0.5) / 2, 0.9, 1.45),
               c = clamp((d - saum - 1.65) / 2, 0.45, 0.85);
-            if (d - saum - 1.65 > 0.85) z.flaeche({ id: 'mulde', art: 'beet', mulde: 0.25, pflanzung: 'feucht', name: 'Mulde für den Regen', kurz: 'Regenmulde', vorn: true, P: z.oval(X(Math.max(tu, radG ? 2 : 0) + 0.45 + a), 1.6 + c, a, c, 12), grund: T('Hierhin läuft der Regen vom Dach und versickert in einem Tag. Iris, Wasserdost und Blutweiderich mögen beides, nass und trocken.') }).r = c; // prettier-ignore
+            if (d - saum - 1.65 > 0.85) z.flaeche({ id: 'mulde', art: 'beet', mulde: 0.25, pflanzung: 'feucht', name: 'Mulde für den Regen', kurz: 'Regenmulde', vorn: true, P: z.oval(X(Math.max(tu, radG ? 2 : 0) + 0.45 + a), 1.6 + c, a, c, 12), grund: T('Hierhin läuft der Regen vom Dach und versickert in einem Tag. Iris, Seggen und Blutweiderich mögen beides, nass und trocken.') }).r = c; // prettier-ignore
           }
         },
         // gravel from the door to under the tree, a table on it, and all round it plants

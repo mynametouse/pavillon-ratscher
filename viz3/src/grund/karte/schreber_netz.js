@@ -153,7 +153,8 @@ export const SCHREBERNETZ = (() => {
   }
   const ORDNER = 'netz/schreber';
   let gewichte = null,
-    helfer = null;
+    helfer = null,
+    reihe = Promise.resolve(); // one question after the other: the worker’s answer does not say whose it is
   const hol = holen =>
     (gewichte ||= Promise.all([holen(ORDNER + '.json').then(r => (r.ok ? r.json() : Promise.reject(r.status))), holen(ORDNER + '.bin').then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))]).catch(e => ((gewichte = null), Promise.reject(e)))); // prettier-ignore
   function neben(x, n, lagen, bytes) {
@@ -163,11 +164,16 @@ export const SCHREBERNETZ = (() => {
     } catch (e) {
       return Promise.resolve(rechne(x, n, lagen, bytes));
     }
-    return new Promise((ok, nein) => {
-      helfer.onmessage = e => ok(e.data);
-      helfer.onerror = nein;
-      helfer.postMessage([x, n, lagen, bytes]);
-    });
+    const r = reihe.then(
+      () =>
+        new Promise((ok, nein) => {
+          helfer.onmessage = e => ok(e.data);
+          helfer.onerror = nein;
+          helfer.postMessage([x, n, lagen, bytes]);
+        })
+    );
+    reihe = r.catch(() => {});
+    return r;
   }
   async function frag(d, n, { holen = (...a) => fetch(...a) } = {}) {
     const [spez, bytes] = await hol(holen);

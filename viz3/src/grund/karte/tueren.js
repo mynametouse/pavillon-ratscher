@@ -15,7 +15,7 @@ import { GRUND } from '../grund_schema.js';
 import { T } from '../grund_text.js';
 import { BAUHAUS } from '../bau/bau_haus.js';
 import { BAULOOK } from '../bau/bau_look.js';
-import { FRISCH } from '../daten/frisch.js';
+import { VORAB } from '../daten/frisch_vorab.js';
 import { TUERENREIN as R } from './tueren_rein.js';
 export const TUEREN = (() => {
   const GELB = '#ffd24a',
@@ -117,7 +117,7 @@ export const TUEREN = (() => {
     function gemerkt(p) {
       umfeld = umfeldVon(p);
       const bestand = p.bestand.map(d => {
-        const L = d.typ === 'haus' && FRISCH.offen(d) ? R.gemerkt(d, haus(d).L) : [];
+        const L = d.typ === 'haus' && VORAB.offen(d) ? R.gemerkt(d, haus(d).L) : [];
         return L.length ? { ...d, tueren: L } : d;
       });
       return { ...p, bestand };

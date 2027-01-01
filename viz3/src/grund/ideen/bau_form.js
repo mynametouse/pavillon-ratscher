@@ -10,7 +10,8 @@ export const BAUFORM = (() => {
   const { abs, max, min, round, floor, ceil, sin, cos, tan, sqrt, hypot, PI, sign } = Math;
   // (materials with a grain: it runs along the longest side; all others lie upright)
   const FASER = new Set(['wood', 'paint', 'straw', 'wicker']),
-    WEICH = new Set(['cloth']);
+    WEICH = new Set(['cloth']),
+    LICHT = new Set(['glass', 'water', 'glow']); // (light goes through them or comes out of them: no shade on them, none from them)
   const kreuz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
     dazu = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s],
     fern = (a, b) => hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]),
@@ -757,7 +758,7 @@ export const BAUFORM = (() => {
         Q = [kreuz(b, c), kreuz(c, a), kreuz(a, b)],
         det = skal(a, Q[0]),
         dreht = det < 0 ? -1 : 1,
-        hell = s.is === 'plant' || art === 'glass' || art === 'water' ? 1 : rnd(0.9, 1.07),
+        hell = s.is === 'plant' || LICHT.has(art) ? 1 : rnd(0.9, 1.07),
         [du, dv] = muster ? [0, 0] : FASER.has(art) ? [rnd(0, 3), rnd(0, 3)] : [rnd(0, 1), rnd(0, 1)];
       for (let i = 0; i < N.pos.length; i += 3) {
         const [x, y, z] = [N.pos[i], N.pos[i + 1], N.pos[i + 2]],
@@ -778,7 +779,14 @@ export const BAUFORM = (() => {
     const S = BAUPLAN.stuecke(plan);
     let E = null;
     for (let stufe = 0; stufe < 4; stufe++) if ((E = einmal(plan, S, stufe)).n <= ziel) break;
-    const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity],
+      fit = plan.fit;
+    if (fit)
+      for (const t of E.L)
+        for (let i = 0; i < t.pos.length; i += 3) {
+          const n = eins([0, 1, 2].map(e => t.nor[i + e] / fit[e]));
+          for (let e = 0; e < 3; e++) ((t.pos[i + e] *= fit[e]), (t.nor[i + e] = n[e]));
+        }
     for (const t of E.L)
       for (let i = 0; i < t.pos.length; i++) {
         box[i % 3] = min(box[i % 3], t.pos[i]);
@@ -812,7 +820,7 @@ export const BAUFORM = (() => {
       };
     for (const t of L) {
       const art = (plan.mats[t.mat] || {}).kind;
-      if (art === 'glass' || art === 'water') continue;
+      if (LICHT.has(art)) continue;
       for (let i = 0; i < t.idx.length; i += 3) {
         const P = [0, 1, 2].map(e => t.pos.slice(t.idx[i + e] * 3, t.idx[i + e] * 3 + 3)),
           l = max(fern(P[0], P[1]), fern(P[1], P[2]), fern(P[2], P[0])),
@@ -829,7 +837,7 @@ export const BAUFORM = (() => {
       merk = new Map();
     for (const t of L) {
       const art = (plan.mats[t.mat] || {}).kind;
-      if (art === 'glass' || art === 'water') continue;
+      if (LICHT.has(art)) continue;
       for (let i = 0; i < t.pos.length; i += 3) {
         const p = t.pos.slice(i, i + 3),
           n = t.nor.slice(i, i + 3),

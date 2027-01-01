@@ -148,7 +148,9 @@ def main():
         print(f'erprobung, preview: {len(G)} files, {sum(map(os.path.getsize, G)) / 1e6:.0f} MB → {ziel}'); return
 
     # ---- what Cloudflare is to know ----
-    schreib(os.path.join(ziel, '_redirects'), '/ /planer/ 302\n' if OFFEN else '\n'.join(f'/{v} /?von={v} 302' for v in ('freunde', 'verein', 'offen', 'probelauf')) + '\n')
+    # (the public site begins with a page of its own: docs/planer/startseite.md)
+    if OFFEN: sys.path.insert(0, HIER + '/startseite'); import setzen; setzen.setze(ziel, ADRESSE)
+    schreib(os.path.join(ziel, '_redirects'), '' if OFFEN else '\n'.join(f'/{v} /?von={v} 302' for v in ('freunde', 'verein', 'offen', 'probelauf')) + '\n')
     lang = '\n'.join(f'/{o}/*\n  Cache-Control: public, max-age=604800' for o in ORDNER)
     schreib(os.path.join(ziel, '_headers'), f"""/*
   X-Robots-Tag: noindex
@@ -164,6 +166,8 @@ def main():
 /planer/schrift/*
   Cache-Control: public, max-age=604800
 /planer/beispiele/*
+  Cache-Control: public, max-age=604800
+/start/*
   Cache-Control: public, max-age=604800
 """)
     # (only these addresses are counted as work of the service, everything else is a plain file: free, and as many as one likes)
@@ -252,7 +256,7 @@ def quellen(V, kino=False):
   <h2>Lizenztexte</h2>
   {lic}
 </main>
-<footer class="unten"><a href="./">{'Zum Planer' if OFFEN else 'Zum Test'}</a><a href="hilfe">Hilfe</a><a href="datenschutz">Datenschutz</a><a href="impressum">Impressum</a></footer>
+<footer class="unten"><a href="{'planer/' if OFFEN else './'}">{'Zum Planer' if OFFEN else 'Zum Test'}</a><a href="hilfe">Hilfe</a><a href="datenschutz">Datenschutz</a><a href="impressum">Impressum</a></footer>
 </body>
 </html>
 """

@@ -56,6 +56,8 @@ Wahrheit in Sachsen: die amtlichen Laserhöhen (25 cm). In den acht anderen Län
   sich, auch wo eine mitten an der anderen endet: bis 1,2 m immer, außer die Karte zeigt dazwischen gar nichts, bis 4 m nur, wo sie durchgehend Hecke zeigt. Sonst liegt dort ein Tor oder ein Weg, und die Lücke bleibt.
   Offen sind in Sachsen noch 60 solche Stellen statt 179, in den acht Ländern 20 statt 93; bis 1,2 m sind es 5 statt 84. Von den geschlossenen kennt der Laser 103: An 92 steht Hecke, an 11 nicht.
   Was dadurch im Garten steht: an 202 statt 200 Seiten richtig, an 26 statt 25 falsch.
+  Danach teilt `RINGSUM.teile` jede Hecke am Grundstück: Was hier steht, gehört zum Garten, der Rest den Nachbarn. Dabei darf an der Ecke nichts verloren gehen. Eine, die wegführt, wird an der Ecke geteilt und nicht 2 m
+  dahinter, und was nur am Ende einer anderen ansetzt, ist nicht dieselbe Hecke (`gleicheHecke` in `funde_rein.js`). Nachmessen nach jeder Änderung daran: Sonst sind es statt 81 schnell 186 offene Stellen.
 - **Lieber eine Hecke zu wenig als eine, die es nicht gibt.** Wie streng geurteilt wird, ist eine Zahl (die erste in `GEWICHT`). Über Kreuz gemessen, jede Hälfte der sächsischen Gärten mit dem, was die andere gelehrt hat:
 
   | Strenge | Sachsen gefunden | dort fälschlich | acht Länder gefunden |

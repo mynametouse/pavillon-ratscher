@@ -112,7 +112,7 @@ export const ENTORTE = (() => {
     const h = (D.hecken || []).find(q => bis(q.dicht || q.L, x, y) < q.b / 2 + 0.1);
     if (h) {
       const i = h.quer ? suche(q => q.quer) : -1;
-      return { t: T(HECKE[h.art] || 'Hecke'), i, id: 'hecke-' + (h.quer ? 'quer' : D.hecken.indexOf(h)), F: i < 0 ? [{ L: h.dicht || h.L, b: h.b }] : formen(D, i) }; // prettier-ignore
+      return { t: T(h.kissen ? 'Eibenkissen' : HECKE[h.art] || 'Hecke'), i, id: 'hecke-' + (h.quer ? 'quer' : D.hecken.indexOf(h)), F: i < 0 ? [{ L: h.dicht || h.L, b: h.b }] : formen(D, i) }; // prettier-ignore
     }
     const f = D.art && D.art[k] ? D.flaechen[D.art[k] - 1] : null;
     if (f) {

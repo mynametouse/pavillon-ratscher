@@ -378,7 +378,7 @@ export const ENTVORLAGEN = (() => {
       raeume: ['ziel', 'kueche'],
       fuell: [],
       hofbaum: true,
-      ranken: { sonne: ['kletterrose', 'clematis', 'wein-regent', 'blauregen'], schatten: ['clematis', 'wilder-wein'] }, // prettier-ignore
+      ranken: { sonne: ['kletterrose', 'clematis', 'wein-regent', 'blauregen'], schatten: ['clematis', 'wilder-wein', 'efeu'] }, // prettier-ignore
       belag: { terrasse: 'platten', weg: 'platten', platz: 'platten', neben: 'splitt' },
       pflanz: { sonne: ['weiss', 'graeser', 'stauden'], hecke: 'schnitt', haus: ['felsenbirne', 'kugelahorn', 'faecherahorn'], strauch: ['rispenhortensie', 'berberitze', 'fargesia'] }, // prettier-ignore
       programm: { spiel: false, wasser: false, feuer: false, obst: false, gemuese: 0 },
@@ -474,7 +474,8 @@ export const ENTVORLAGEN = (() => {
     const V = finde(id) || {},
       da = [...new Set(items.map(it => it.st).filter(Boolean))],
       echt = st => (da.includes(st) ? st : (teile && da.find(q => q.replace(/^ent-z\d+-/, 'ent-') === st)) || null);
-    return [...new Set([...(V.blick || []), ...(V.ecken || []).map(q => 'ent-ecke-' + q[0]), 'ent-ziel', 'terrasse'].map(echt).filter(Boolean))]; // prettier-ignore
+    // (in a small garden its middle, too: what the theme is about lies there. entwurf_klein.js)
+    return [...new Set([...(V.blick || []), ...(V.ecken || []).map(q => 'ent-ecke-' + q[0]), 'ent-ziel', ...(teile ? ['ent-wasser', 'ent-kueche', 'ent-parterre', 'ent-mulde', 'ent-spiel', 'ent-mitte'] : []), 'terrasse'].map(echt).filter(Boolean))]; // prettier-ignore
   }
   return { LISTE, LINIEN, fuer, finde, mitForm, blicke };
 })();
