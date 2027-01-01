@@ -1,8 +1,5 @@
 @-
 #
 planer_zeigen:laptop
-planer_zeigen:falko
-natur_einfuehrung
-natur_handy:fenster
-planer_zeigen:handy
-natur_ordnung
+planer_zeigen:sparsam,englisch
+planer_absteck

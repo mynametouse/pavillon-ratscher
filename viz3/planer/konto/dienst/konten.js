@@ -305,8 +305,11 @@ async function ich(req, env, jetzt, url) {
     await db.batch([setze(db, 'geputzt', tag), ...['sitzung', 'einmal', 'zaehler'].map(t => db.prepare(`DELETE FROM ${t} WHERE bis > 0 AND bis < ?1`).bind(jetzt)), ...(vorbei(jetzt) ? [db.prepare('DELETE FROM liste')] : [])]);
     for (const a of (await db.prepare('SELECT id FROM konto WHERE zuletzt < ?1 LIMIT 20').bind(jetzt - RUHE * TAG).all()).results) await loesche(db, a.id);
   }
-  // (which version runs on the public site: the administration stands on the other one)
-  if (seite === 'offen' && env.FASSUNG && (await einst(db, 'fassung-offen')) !== env.FASSUNG) await db.batch([setze(db, 'fassung-offen', env.FASSUNG), setze(db, 'adresse-offen', url.origin)]);
+  // (which version runs on the public site, and where: the administration stands on the other one. Its own address stays, once it has been seen there: tor.js)
+  if (seite === 'offen' && env.FASSUNG && (await einst(db, 'fassung-offen')) !== env.FASSUNG) {
+    const bleibt = !!env.ADRESSE && (await einst(db, 'adresse-offen')) === env.ADRESSE;
+    await db.batch([setze(db, 'fassung-offen', env.FASSUNG), ...(bleibt ? [] : [setze(db, 'adresse-offen', url.origin)])]);
+  }
   return antwort({ seite, an: FUNKTIONEN.an({ seite, schalter: await schalter(db), rechte: zusatz }), konto: k ? { mail: k.mail, seit: k.seit, test: !!k.test, zusatz } : null });
 }
 export async function konten(req, env, jetzt = Date.now(), darf = null) {

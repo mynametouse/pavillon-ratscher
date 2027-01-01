@@ -61,7 +61,8 @@ ${MUSTER}`;
   const GETIPPT = (was, wo, kurz) =>
     `You see a photo of a garden. Somebody tapped on one thing in it${was}${Array.isArray(wo) ? `, about ${Math.round(wo[0] * 100)} % from the left and ${Math.round(wo[1] * 100)} % from the top of this picture; the thin pink ring marks that place and is not part of the photo${kurz ? '' : ' (more than one ring: all of them are on that same thing)'}` : ''}. Write the plan from which a program builds exactly that thing in 3D, whole, to be walked round: back, underside and inside too. The whole thing is meant, with all that belongs to it (legs, wheels, a frame, a roof, ropes, what stands in it), and nothing else of the photo. A second picture, if any: the same, nearer.`;
   // (1.1.2027, a garden house on a deck, photographed at dusk: the tree behind it grew on its roof, its dark grey came out navy blue, its paper lamp lost its corners)
-  const MEHR = `
+  // (Falko, 1.1.2027, F23: one wants to sit on it, walk into it, and see how it is built and why in that order)
+  const MEHR = L => `
 
 More about this:
 - What only shows behind, above, before or beside the thing is no part of it: a tree behind a roof, a hedge, grass, the terrace or deck it stands on, water, steps, a railing, lanterns and pots around it. Follow the edge of a roof: green above it that hangs in the air or belongs to a tree is not planted on it.
@@ -73,7 +74,15 @@ More about this:
 - What leans on a wall or is carried by a wall (a pergola or a roof at a house, a wall fountain) gets a piece of that wall where the photo has it: 0.2 thick, a little wider than the thing, as high as it is needed, plain, in the wall's colour, without the rooms, windows and furniture there. No posts that the photo does not show.
 - Nothing lies in the same place twice: a cladding stands a little before its wall, a joint a little before the cladding. Joints, boards and cladding end where their wall ends, none sticks out at a corner.
 - Before you answer, walk round it in your mind: on every side, the hidden ones too, the cladding reaches from corner to corner and from the ground to the roof.
-- After "guess" add "price":[from,to]: what just such a thing costs new in Germany today, in euros, ready to use as in the photo. An honest span, no wish: a designer's garden house is not a tool shed.`;
+- A building one can enter: walls all round with the opening for its door left free, a floor, a ceiling or the underside of the roof. The leaf of a door is a group of its own that stands closed in that opening, two leaves are two groups.
+- After "guess" add "price":[from,to]: what just such a thing costs new in Germany today, in euros, ready to use as in the photo. An honest span, no wish: a designer's garden house is not a tool shed.
+- Then "made": "bought" if it comes whole (a chair, a lamp, a pot, a grill), "kit" if it comes in parts that one only puts together, "built" if somebody builds it there (a garden house, a pergola, a brick oven).
+- Unless it is "bought", then "steps": 3 to 9, in the order in which one really builds it, [{"name":"1 to 3 words in ${L}","why":"one plain sentence in ${L} for somebody who has never built anything: why this comes now"},...]: what carries comes before what it carries, a roof before what must stay dry, loose things last. Every entry in "parts" then ends with "step": the number of its step, from 1; entries inside "groups" need none.
+- Then "use": [...], what one can do with it, only what is really there, often nothing:
+  {"do":"sit","at":[x,y,z],"turn":0,"wide":1.2} "at" the middle of the seat, on top of it; "turn" where one looks: 0 to z, 90 to x; one entry for each chair, one for a whole bench. "lie" in the same way.
+  {"do":"light","mat":"the glow one switches on"} {"do":"fire","at":[x,y,z]}
+  {"do":"door","group":"its leaf","hinge":[x,z],"open":95} the upright axis it turns about, degrees seen from above, counted from x to z; or "slide":[dx,dz] instead of both.
+  {"do":"room","from":[x,z],"to":[x,z],"floor":y,"high":h} the free room inside, between the inner faces of its walls.`;
   const BESSER = {
       de: 'Links das Foto, rechts, was nach deiner Bauanleitung gebaut wurde, von derselben Seite. Vergleiche genau: Umriss und Verhältnisse, Anzahl der Teile, Farben, was fehlt, was zu viel ist. Dann schick die verbesserte Anleitung, wieder vollständig und nur als JSON in einem Codeblock.',
       en: 'On the left the photo, on the right what was built after your plan, seen from the same side. Compare closely: outline and proportions, how many of each part, colours, what is missing, what is too much. Then send the improved plan, whole again and only as JSON in one code block.',
@@ -93,7 +102,7 @@ More about this:
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, 60);
-      return `${in_(VORN, sprache)}\n\n${GANZ(SPRACHE[welche(sprache)] || 'English', n ? ` (${n})` : '', wo, kurz)}${wo && !kurz ? MEHR : ''}`;
+      return `${in_(VORN, sprache)}\n\n${GANZ(SPRACHE[welche(sprache)] || 'English', n ? ` (${n})` : '', wo, kurz)}${wo && !kurz ? MEHR(SPRACHE[welche(sprache)] || 'English') : ''}`;
     },
     besser: ({ sprache = 'de' } = {}) => in_(BESSER, sprache),
     nochmal: (warum, sprache = 'de') => in_(NOCHMAL[warum] || NOCHMAL.kein, sprache),

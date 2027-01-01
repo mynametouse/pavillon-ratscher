@@ -127,7 +127,7 @@ export const ZEIGREIN = (() => {
       id: 'bauen',
       name: T('Zusehen, wie etwas gebaut wird'),
       wozu: T('Jeder Schritt, vom ersten Pfosten bis zum Dach.'),
-      wie: T('Eine Laube oder ein Haus anklicken, dann auf „Zuschauen“.'),
+      wie: T('Eine Laube, ein Haus oder ein Ding aus einem Bild anklicken, dann auf „Zuschauen“.'),
       jetzt: T('Klick eine Laube, einen Schuppen oder ein Gewächshaus an. „Zuschauen“ steht dann auf seiner Karte.'),
       leer: T('Hol dir zuerst eine Laube in den Garten. „Zuschauen“ steht dann auf ihrer Karte.'),
     },

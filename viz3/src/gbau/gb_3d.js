@@ -1513,6 +1513,7 @@ export const GB3D = (() => {
     (PFL.has(it.typ) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') +
     (LINIE(it) ? '|h' + (GBKARTEN.woche() >> 1) : '') +
     (PFL.has(it.typ) && window.GGERNTE ? GGERNTE.schluessel(it.id) : '') + // natur-ernte: what was harvested here
+    (it.typ === 'ding' && window.IDEIGEN ? window.IDEIGEN.stand(it) : '') + // planer „Ideen“: a thing out of a picture knows what one does with it once it is built
     (GBWEG.leicht === it.id ? '|leicht' : ''); // natur-wege
   const rotOf = it => {
     const a = (it.az * Math.PI) / 180;
