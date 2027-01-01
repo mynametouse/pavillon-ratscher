@@ -175,6 +175,12 @@ Zeit bis zum ersten Bild, je zwei Läufe in Chrome auf GitHubs Windows-Rechner, 
 - **Nicht** am Handy, in Firefox und Safari (dort nicht gemessen), ohne Grafikkarte, im Datensparmodus, unter 4 Kernen und in der einfachen Ansicht (andere Texte). `?ohneprogramme` schaltet es ab, `?programme=an` erzwingt es.
 - **Bringt nichts:** die Programme erst am Anfang der Gartenseite anzustoßen (8,5 bis 9,6 statt 9,7 Sekunden). Sie nehmen der Seite die Kerne weg.
 
+### Im offenen Garten steht die Seite für keines mehr (1.1.2027)
+
+- **Ein Ding, dessen Programm noch entsteht, fehlt so lange im Bild** (`render/programme.js`). Für die Schatten galt das bisher nicht: Beim Legen einer Vorlage stand die Seite, bis die zwei Programme für die Schatten der gemalten Pflanzen fertig waren, unter Windows je eine halbe Sekunde. Jetzt wirft so ein Ding einen Moment lang keinen Schatten, danach werden alle Schatten neu gezeichnet.
+- **Dabei gefunden:** Verschwand ein Ding, während sein Programm noch entstand, galt es bis zum Ende des Besuchs als offen. Jeder Garten, den jemand danach legte, ging deshalb erst nach der längsten Wartezeit von 2,2 Sekunden auf. Das kam in jeder zweiten Öffnung vor, ohne einen Klick.
+- **Prüfen:** `planer_haenger` (Browser). Er zählt Programme, auf die die Seite wartet (`TEMPO.gewartet` in `tools/planer/tempo_zaehler.js`), keine Zeit.
+
 ## Vom Klick „Passt so, in 3D öffnen“ bis zum ersten Bild (1.1.2027)
 
 Abgegangen mit den echten Diensten an einem öffentlichen Ort am Wannsee (Museum, 7.900 m²): 3 Häuser, 36 Bäume, 19 Wege, ringsum 23 Häuser und 124 Bäume, daneben der See. Hier, ohne Zeichnen: **5,1 statt 13,4 Sekunden.** Die Beispiele zeigen davon nichts: Keines liegt an einem See, und für erfundene Orte fragt der Garten kein Luftbild.
