@@ -154,7 +154,7 @@ await mal('the same account on the public site, where accounts are not released 
 await mal('Falko switches: a function for one account, one for everybody, the public site open', async () => {
   const tu = async d => (await sag('POST', '/api/verwaltung', d, auf)).s,
     v = (await sag('GET', '/api/verwaltung', null, auf)).j;
-  assert.deepEqual([v.zahlen, v.fassung, v.konten.length], [{ konten: 50, tester: 50, gaerten: 150 }, { test: 'probe', offen: 'probe' }, 50]);
+  assert.deepEqual([v.zahlen, v.fassung, v.konten.length], [{ konten: 50, tester: 50, gaerten: 150, liste: 0 }, { test: 'probe', offen: 'probe' }, 50]);
   assert.equal(await tu({ tu: 'recht', konto: v.konten.find(k => k.mail === 'mensch7@example.org').id, funktion: 'konto', an: true }), 200);
   const B = browser(O), C = browser(O);
   await B('POST', '/api/konto/an', await wer(7));

@@ -23,6 +23,7 @@ def lies(p): return open(p, encoding='utf8').read()
 def schreib(p, t):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, 'w', encoding='utf8') as f: f.write(t)
+MARKE = json.loads(lies(HIER + '/startseite/marke.json'))['name']  # (how the whole thing is called: every page of both websites, and the mails)
 
 # ---- what of the big website the planner uses (its program names these folders). Not: the village, the towns, the films, voices, anybody's name ----
 ORDNER = 'basis bewuchs chars ferne film gaerten gartenplaner gbau grass hdri models modus nah natur sky snd tex tex2 tiere tree wetter'.split()
@@ -105,7 +106,9 @@ def main():
             # (the address search serves all visitors of a website together once a second: ours take turns, karte/suche.js)
             t = t.replace('<header class="kopf">', "<script>window.PLANER_SUCHPLATZ = () => fetch('/api/platz').then(r => (r.ok ? r.json() : { warte: 0 })).then(j => j.warte)</script>\n<header class=\"kopf\">", 1)
             if 'PLANER_SUCHPLATZ' not in t: ende('planer/neu.html: no head any more')
-            a = '<ol class="schritte" id="schritte"></ol>'
+            a = '<a class="marke" href="./">Gartenplaner</a>'
+            if t.count(a) != 1: ende('planer/neu.html: no name in the head')
+            t = t.replace(a, a.replace('Gartenplaner', MARKE)); a = '<ol class="schritte" id="schritte"></ol>'
             if t.count(a) != 1: ende('planer/neu.html: no place for the links')
             # (in the head, where nothing lies beneath; on a small screen one goes back to the first page for them)
             t = t.replace(a, a + f'<nav class="er-recht">{recht}</nav><style>.er-recht{{display:flex;gap:18px;margin-left:auto;font-size:13px;opacity:.8}}.er-recht+*{{margin-left:0!important}}.er-recht a{{color:inherit;text-underline-offset:3px}}@media (max-width:1020px){{.er-recht{{display:none}}}}</style>')
@@ -135,7 +138,7 @@ def main():
         schreib(p, vorschau(t.replace('</body>', dazu + '</body>'), '../', V))
 
     # ---- imprint, privacy, sources ----
-    W = {'V': V, 'FILM': 'ja' if kino else '', 'ADRESSE': ADRESSE, 'LOESCHEN': LOESCHEN, 'STAND': time.strftime('%d.%m.%Y')}
+    W = {'V': V, 'NAME': MARKE, 'FILM': 'ja' if kino else '', 'ADRESSE': ADRESSE, 'LOESCHEN': LOESCHEN, 'STAND': time.strftime('%d.%m.%Y')}
     for p in glob.glob(HIER + '/seiten/*'):
         n0 = os.path.basename(p)
         if n0 in (('index.html', 'auswertung.html', 'auswertung.css') if OFFEN else ('bald.html',)): continue
@@ -248,7 +251,7 @@ def quellen(V, kino=False):
 <style>pre{{overflow-x:auto;white-space:pre-wrap;font-size:13px;line-height:1.45}} .viele li{{overflow-wrap:anywhere;font-size:15px}}</style>
 </head>
 <body class="schmal">
-<header class="kopf"><a class="marke" href="./">Gartenplaner</a></header>
+<header class="kopf"><a class="marke" href="./">{MARKE}</a></header>
 <main>
   <h1>Quellen und Lizenzen</h1>
   <p>Der Planer steht auf offenen Daten und freier Arbeit vieler Leute. Welche Quelle in deinem Garten steckt, zeigt dort der Knopf „Quellen“ am unteren Rand.</p>

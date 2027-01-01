@@ -42,6 +42,7 @@ const TEXT = `
 .gp-id-wort input{flex:1;min-width:0;box-sizing:border-box;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--gg-feld);color:var(--ink);font:400 13.5px/1 var(--f-body)}
 .gp-id-wort input::placeholder{color:var(--muted)}
 .gp-id-wort .gg-btn{height:36px}
+@media (pointer:coarse){.gp-id-wort :is(input,.gg-btn){height:44px}.gp-id-wort input{font-size:16px}}
 .gp-id-hin{margin:0;padding:9px 12px 10px;border-radius:10px;background:var(--plate);font-size:13px;line-height:1.6}
 .gp-id-hin a{font-weight:600}
 /* a picture that can only be shown: the two movements that let the planner see it */

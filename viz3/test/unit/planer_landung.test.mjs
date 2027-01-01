@@ -3,9 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { einladung } from '../../planer/erprobung/anmeldungen.js';
 import { ENDE } from '../../planer/erprobung/dienst/schema.js';
 import { FRAGEN } from '../../planer/erprobung/startseite/fragen.js';
 
@@ -25,8 +26,15 @@ const TEST = setz('test', 'https://beispiel.example/'),
 test('name and domain stand in one file, and nowhere else on the page', () => {
   assert.deepEqual(Object.keys(MARKE), ['name', 'adresse']);
   assert.ok(MARKE.name && (!MARKE.adresse || /^https:\/\/[^/]+$/.test(MARKE.adresse)));
-  for (const f of ['landung.html', 'landung.css', 'dabei.js', 'fragen.js', 'setzen.py']) assert.doesNotMatch(lies(f).replace(/Der Gartenplaner, der/g, '').replace(/Ein Gartenplaner, der/g, ''), new RegExp(MARKE.name + '\\b'), f); // prettier-ignore
+  for (const f of ['landung.html', 'landung.css', 'dabei.js', 'fragen.js', 'setzen.py']) assert.doesNotMatch(lies(f), new RegExp(MARKE.name + '\\b'), f);
   assert.ok(SEITE.includes(`<a class="marke" href="./">${MARKE.name}</a>`));
+});
+
+test('the other pages of both websites and the mail to a tester take the name from there, too', () => {
+  const S = join(ORT, '../seiten');
+  for (const f of readdirSync(S).filter(f => f.endsWith('.html'))) assert.doesNotMatch(readFileSync(join(S, f), 'utf8'), /(class="marke"[^>]*>|<title>|title" content=")Gartenplaner/, f);
+  const m = new URL(einladung('erika@example.org', '', 'https://beispiel.example/auswertung'));
+  assert.ok(m.searchParams.get('subject').includes(MARKE.name) && m.searchParams.get('body').includes(MARKE.name + ' testen'), m.searchParams.get('body'));
 });
 
 test('it lies beside the start page, and calls the root its address: there it stands while the test runs', () => {
