@@ -107,8 +107,10 @@ async function vomRegal(id) {
   for (const a of document.querySelectorAll('[data-gp-aendern]')) if (aendern) Object.assign(a, { hidden: false, href: aendern }); // prettier-ignore
   // … and goes back onto the shelf a few seconds after something was planned (window.PLANER_GESICHERT: what lies there now), and when the page is left – should that
   // come too late, the room is still there and the newer of the two holds (RAUM.vor)
-  let stand = p.entwurf ? p.entwurf.stand : 0;
+  let stand = p.entwurf ? p.entwurf.stand : 0,
+    fort = false;
   const sichere = async () => {
+    if (fort) return;
     // (PLANER_WECHSEL: the garden is about to be opened anew with what was planned on another device, konto/konto.js)
     const e = window.PAV_LOADED && !window.PLANER_WECHSEL && RAUM.nach(id);
     if (!e || e.stand === stand) return;
@@ -121,8 +123,16 @@ async function vomRegal(id) {
     else if (stand === e.stand) stand = alt; // (once more at the next look)
   };
   setInterval(sichere, 3000);
-  addEventListener('pagehide', sichere);
-  document.addEventListener('visibilitychange', () => document.hidden && sichere());
+  // Left: nobody begins anything with the database now. Safari keeps the page as it is for „back“, with what it has begun still open, and the next page waits for it for ever – „Meine
+  // Gärten“ stayed white on an iPhone after the first garden (iOS 26, in the simulator, 1.1.2027; tools/handy/probe_idb.py). The room gets its mark, which needs no waiting; the first
+  // page brings what is in it onto the shelf (RAUM.heim)
+  addEventListener('pagehide', () => {
+    fort = true;
+    if (window.PAV_LOADED && !window.PLANER_WECHSEL) RAUM.nach(id);
+  });
+  addEventListener('pageshow', e => e.persisted && ((fort = false), sichere()));
+  // … only out of sight, another app or another tab: a blink later, where a page that is being left does not come any more
+  document.addEventListener('visibilitychange', () => document.hidden && setTimeout(sichere, 250));
   return p;
 }
 async function beispiel(b) {

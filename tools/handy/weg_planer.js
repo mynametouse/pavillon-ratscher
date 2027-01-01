@@ -1,7 +1,7 @@
 // A visitor of the general garden planner on an iPhone that nobody can steer from outside (tools/handy/server.py <port> <folder> <out> planer; .github/workflows/handy.yml, branches
 // handy/planer…): the first page, the example on the slope, five gardens from the shelf one after the other, walking in, the evening, an idea out of a picture and a thing of it in 3D; then a
 // plot of one's own, from the search box (a museum with a garden, a public place) into its garden. The server knows how far he is (/__gang), so he goes on from page to page – and it shows
-// when Safari has thrown a page away by itself and opened it again.
+// when Safari has thrown a page away by itself and opened it again. In two parts, for two machines: 'beispiel' up to the first page again, 'eigen' from there on.
 (() => {
   const ORT = 'Münter-Haus, Murnau am Staffelsee',
     BILD = 'beispiele/bilder/ecke-haengematte-tag.webp',
@@ -64,7 +64,7 @@
     karte = n => () => (GG.bibliothek.zeige('ideen'), setTimeout(() => tipp('#ggbib .gg-card', n), 1500)),
     abend = () => ((CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 20.6 * 60), window.DN && DN.update(true));
   // name, page, what there has to be, how long it is waited for at most (s), what he does, how long he looks (s); 'fort': it leads to another page
-  const W = [
+  const ALLES = [
     ['first page', 'index', () => alle('.gp-beispiel .gp-auf').length, 30, () => 0, 5],
     ['first page, below', 'index', () => 1, 1, () => scrollTo(0, 1e6), 3],
     ['opens the example', 'index', () => 1, 1, () => tipp('.gp-beispiel[data-b=hang] .gp-auf'), 0, 'fort'],
@@ -166,8 +166,11 @@
       14,
     ],
     ['in the evening', 'garten', () => 1, 1, abend, 14],
-    ['the end', 'garten', () => 1, 1, () => 0, 1e9],
   ];
+  const EIGEN = ALLES.findIndex(w => w[0] === 'looks for his own'),
+    TEIL = window.GANG_TEIL || '',
+    W = TEIL === 'beispiel' ? ALLES.slice(0, EIGEN) : TEIL === 'eigen' ? ALLES.slice(EIGEN) : ALLES;
+  W.push(['the end', W[W.length - 1][1], () => 1, 1, () => 0, 1e9]);
   const seite = (location.pathname.split('/').pop() || 'index.html').replace('.html', ''),
     post = (w, d) => fetch(w, { method: 'POST', body: JSON.stringify(d), keepalive: true }).catch(() => {});
   let G = { i: 0, fort: 1 };

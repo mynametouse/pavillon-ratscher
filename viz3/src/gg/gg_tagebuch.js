@@ -193,7 +193,8 @@ export const GGTAGEBUCH = (() => {
     e.preventDefault();
     e.returnValue = '';
   });
-  document.addEventListener('visibilitychange', () => document.hidden && sichere());
+  // (a blink later: a page that is being left does not begin anything with the database any more – in Safari the next one would wait for it for ever, planer/laden.js)
+  document.addEventListener('visibilitychange', () => document.hidden && setTimeout(sichere, 250));
 
   // ---------------- a photo comes in ----------------
   async function male(b, max, q) {

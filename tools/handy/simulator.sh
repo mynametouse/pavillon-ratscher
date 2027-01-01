@@ -32,6 +32,8 @@ while [ $(($(date +%s) - T0)) -lt "$SEK" ] && [ ! -e "$OUT/fertig" ]; do
   fi
 done
 # the large blocks of the page's own memory at the end, by kind and size (the program's heap is one of many things in it)
+# (KURZ=ja: without them, they take longer than the walk)
+[ -n "${KURZ:-}" ] && P=
 if [ -n "${P:-}" ]; then { sudo heap -s -H "$P" 2>&1 | head -90; echo; sudo heap -s -H -showSizes "$P" 2>&1 | grep -v '^Process\|^$' | head -120; } > "$OUT/haufen_mac.txt"; fi
 # … and what stands in the largest ones that come more than once: the first bytes of three of each size say whether it is text, pictures or numbers
 if [ -n "${P:-}" ]; then

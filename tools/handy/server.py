@@ -5,10 +5,10 @@ through its areas – so that a browser nobody can steer from outside (Safari in
 Three rounds: the first visit, the second one, and – V62 – a third without a network: as soon as the garden lies on the phone (gg/gg_ohne_netz.js) the page asks for silence (/__aus) and opens
 itself once more; from then on every connection but its reports is cut, until it has walked through everything again (/__an). Before: bash tools/site/wie_live.sh <folder>
 V63: files may be kept for ten minutes, as GitHub says; and the sound is switched on, as the first tap of a visitor does (nobody taps in the simulator).
-    python tools/handy/server.py <port> <folder> <out> planer
+    python tools/handy/server.py <port> <folder> <out> planer[:beispiel|:eigen]
 … the general planner instead (1.1.2027): every page of <folder>/planer/ gets the visitor of weg_planer.js; the server remembers how far he is, and writes <out>/fertig when he is through."""
 import hashlib, http.server, json, os, sys, time, functools
-port, folder, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]; PLANER = 'planer' in sys.argv[4:]
+port, folder, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]; PLANER = (sys.argv[4:] or [''])[0].startswith('planer')
 os.makedirs(out, exist_ok=True); t0 = time.time(); LOG = open(os.path.join(out, 'melde.jsonl'), 'a'); STILL = [0]; WEG = [{'i': 0, 'fort': 1}]
 SIMULATOR = """
 // (Safari in the simulator reads past the end of a compressed picture it is handed – its graphics process fell over that at the first picture of the garden, 30.12.2026: ANGLE,
@@ -70,7 +70,7 @@ GANG = SIMULATOR + """
   }, 3000);
 })();
 """
-BESUCH = SIMULATOR + open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'weg_planer.js'), encoding='utf8').read() if PLANER else ''
+BESUCH = SIMULATOR + "window.GANG_TEIL = '%s';\n" % (sys.argv[4:] or [''])[0].partition(':')[2] + open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'weg_planer.js'), encoding='utf8').read() if PLANER else ''
 class H(http.server.SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass

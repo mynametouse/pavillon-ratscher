@@ -134,7 +134,7 @@ jobs:
           bash tools/ci/eigenes.sh viz3/dist
           npm ci --prefix viz3 --no-audit --no-fund
           bash viz3/planer/bauen.sh viz3/dist/planer
-          tar -C viz3/dist -czf planer.tgz $(cd viz3/dist && ls -d basis bewuchs chars ferne gaerten gartenplaner gbau grass hdri models modus nah natur sky snd tex tex2 tiere tree wetter planer 2>/dev/null)
+          tar -C viz3/dist -czf planer.tgz $(cd viz3/dist && ls -d basis bewuchs chars ferne gaerten gartenplaner gbau grass hdri models modus nah natur piper sky snd tex tex2 tiere tree wetter planer 2>/dev/null)
           ls -la planer.tgz
       - uses: actions/upload-artifact@v4
         with:
@@ -144,7 +144,7 @@ jobs:
           compression-level: 0
 
   planer:
-    name: Der Planer in Safari (${{ matrix.geraet }})
+    name: Der Planer in Safari (${{ matrix.geraet }}, ${{ matrix.teil }})
     needs: planer-bau
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
@@ -152,8 +152,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mac: macos-15, geraet: iPhone 12 mini }
-          - { mac: macos-15, geraet: iPhone SE (3rd generation) }
+          - { mac: macos-15, geraet: iPhone 12 mini, teil: beispiel, kurz: mini-beispiel }
+          - { mac: macos-15, geraet: iPhone 12 mini, teil: eigen, kurz: mini-eigen }
+          - { mac: macos-15, geraet: iPhone SE (3rd generation), teil: beispiel, kurz: se-beispiel }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -165,15 +166,15 @@ jobs:
       - name: Durch den Planer
         run: |
           mkdir -p out seite && tar -C seite -xzf planer.tgz
-          python tools/handy/server.py 9361 seite out planer & S=$!
+          python tools/handy/server.py 9361 seite out planer:${{ matrix.teil }} & S=$!
           sleep 2; curl -sI http://localhost:9361/planer/index.html | head -1
-          bash tools/handy/simulator.sh "http://localhost:9361/planer/index.html" out "${{ matrix.geraet }}" 1300 || true
+          KURZ=ja bash tools/handy/simulator.sh "http://localhost:9361/planer/index.html" out "${{ matrix.geraet }}" 1300 || true
           kill $S; python tools/handy/auswerten.py out | tee out/ergebnis.txt
-          tail -1 out/ergebnis.txt | sed "s/^/::notice title=${{ matrix.geraet }}::/"
+          tail -1 out/ergebnis.txt | sed "s/^/::notice title=${{ matrix.geraet }} ${{ matrix.teil }}::/"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: planer-${{ startsWith(matrix.geraet, 'iPhone SE') && 'se' || 'mini' }}
+          name: planer-${{ matrix.kurz }}
           path: out/
           if-no-files-found: ignore
           retention-days: 3
