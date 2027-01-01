@@ -3,8 +3,8 @@
 // takes for dwellings. Here those become what they are, and the photo of everything round the garden is looked at, piece by piece, with the small net that finds the borders (schreber_netz.js).
 //   await SCHREBERANLAGE.wo({ ort, grenze }, { holen }) → (x, y) → does this place (metres round `ort`) lie in a colony?        null: the map has none at this garden, or says nothing
 //   SCHREBERANLAGE.huetten(paket, wo) → the packet, its small houses in the colony are huts, by name and as high as one builds them; the very same where there is nothing to change
-//   await SCHREBERANLAGE.dachkarte({ ort, grenze }, { wo, bild, netz, abbruch }) → { laube, n, z, x0, y0, quelle } | null        how much each of n × n cells of z metres looks like the roof of a hut, from the
-//       north west corner x0, y0 on; 120 m far on every side, 0 where no colony is. null: no photo, or it was called off
+//   await SCHREBERANLAGE.karten({ ort, grenze }, { wo, bild, netz, abbruch }) → { laube, innen, n, z, x0, y0, quelle } | null        how much each of n × n cells of z metres looks like the roof of a hut and
+//       like garden, from the north west corner x0, y0 on; 120 m far on every side, 0 where no colony is. null: no photo, or it was called off
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUNDGEO } from '../grund_geo.js';
 import { BUNDKACHEL } from './bundkachel.js';
@@ -60,10 +60,7 @@ export const SCHREBERANLAGE = (() => {
     return { ...paket, bestand, ...(haeuser && { umgebung: { ...U, haeuser } }) };
   }
 
-  async function dachkarte(
-    { ort, grenze },
-    { wo: drin, bild = LUFTBILD.bild, netz = SCHREBERNETZ.frag, abbruch } = {}
-  ) {
+  async function karten({ ort, grenze }, { wo: drin, bild = LUFTBILD.bild, netz = SCHREBERNETZ.frag, abbruch } = {}) {
     // prettier-ignore
     const [mx, my] = GBFORM.mitte(grenze),
       [x0, y0] = [mx - HALB, my + HALB],
@@ -89,6 +86,7 @@ export const SCHREBERANLAGE = (() => {
     let n = 0,
       z = 0,
       L,
+      I,
       G;
     for (const [u, v] of S.sort((p, q) => hypot(p[0] - HALB, p[1] - HALB) - hypot(q[0] - HALB, q[1] - HALB))) {
       const r = await netz(
@@ -97,18 +95,19 @@ export const SCHREBERANLAGE = (() => {
       );
       if (weg()) return null;
       if (!r.laube) return null;
-      if (!L) ((z = (2 * WEITE) / r.n), (n = round((2 * HALB) / z)), (L = new Float32Array(n * n)), (G = new Float32Array(n * n))); // prettier-ignore
+      if (!L) ((z = (2 * WEITE) / r.n), (n = round((2 * HALB) / z)), ([L, I, G] = [0, 0, 0].map(() => new Float32Array(n * n)))); // prettier-ignore
       const [a, b] = [u, v].map(w => round((w - WEITE) / z));
       for (let j = 0; j < r.n; j++)
         for (let i = 0; i < r.n; i++) {
           const q = (b + j) * n + a + i,
             w = min(i, j, r.n - 1 - i, r.n - 1 - j) + 1; // (at the rim of a piece it knows less)
           L[q] += w * r.laube[j * r.n + i];
+          I[q] += w * r.innen[j * r.n + i];
           G[q] += w;
         }
     }
-    for (let q = 0; q < L.length; q++) if (G[q]) L[q] /= G[q];
-    return { laube: L, n, z, x0, y0, quelle: F.quelle };
+    for (let q = 0; q < L.length; q++) if (G[q]) ((L[q] /= G[q]), (I[q] /= G[q]));
+    return { laube: L, innen: I, n, z, x0, y0, quelle: F.quelle };
   }
-  return { wo, huetten, dachkarte };
+  return { wo, huetten, karten };
 })();

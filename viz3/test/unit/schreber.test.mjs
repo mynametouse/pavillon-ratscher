@@ -413,7 +413,7 @@ test('two huts a metre apart are two, a crumb is none', () => {
 // a garden of 12 × 24 m, 40 m east of the place: its hut, a shed, and the hut of a neighbour
 const GARTEN = { ort: { lon: 11.045, lat: 50.975 }, grenze: [[34, -12], [46, -12], [46, 12], [34, 12]] }, // prettier-ignore
   // (a net that has always seen the same roofs; every second look at a place is a mirrored one)
-  sieht = (...K) => { const D = dachkarte(...K), S = D.map((_, i) => D[i - 2 * (i % 144) + 143]); let nr = 0; return async (d, n) => (assert.deepEqual([d.length, n], [4 * 288 * 288, 288]), { n: 144, mein: new Float32Array(144 * 144), laube: nr++ % 2 ? S : D }); }, // prettier-ignore
+  sieht = (...K) => { const D = dachkarte(...K), S = D.map((_, i) => D[i - 2 * (i % 144) + 143]); let nr = 0; return async (d, n) => (assert.deepEqual([d.length, n], [4 * 288 * 288, 288]), { n: 144, mein: new Float32Array(144 * 144), innen: new Float32Array(144 * 144).fill(1), laube: nr++ % 2 ? S : D }); }, // prettier-ignore
   netz = sieht(kiste(74, 60, 11, 9, 5), kiste(82, 90, 5, 4.6, 5), kiste(104, 62, 10, 8, 5)),
   // (the federal map knows no colony there: tests ask nobody)
   leer = async () => new Response('', { status: 404 }),
@@ -504,7 +504,7 @@ const karte =
       return new Response(MVT.schreib({ Siedlungsflaeche: { umfang: 4096, dinge: dinge.filter(d => GBFORM.inhalt(d.geo[0].aussen) > 0) } })); // prettier-ignore
     },
   rechteck = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], // prettier-ignore
-  // a photo with the roofs of huts painted red on a green ground, and a net that knows a roof by its red: as large as the piece it is shown, like the true one
+  // a photo with the roofs of huts painted red on a green ground (a street in blue), and a net that knows a roof by its red and garden by what is not blue: as large as the piece it is shown, like the true one
   gemalt =
     (...D) =>
     async ({ kasten: [x0, y0, x1, y1], mProPx: m }) => {
@@ -514,7 +514,8 @@ const karte =
         const [u0, u1, v0, v1] = GBFORM.kasten(P);
         for (let j = Math.max(0, Math.floor((y1 - v1) / m)); j < Math.min(h, (y1 - v0) / m); j++)
           for (let i = Math.max(0, Math.floor((u0 - x0) / m)); i < Math.min(b, (u1 - x0) / m); i++)
-            if (GBFORM.drin(P, x0 + (i + 0.5) * m, y1 - (j + 0.5) * m)) data[4 * (j * b + i)] = 245;
+            if (GBFORM.drin(P, x0 + (i + 0.5) * m, y1 - (j + 0.5) * m))
+              data[4 * (j * b + i) + (P.strasse ? 2 : 0)] = P.rot || 245;
       }
       return { data: { data, width: b, height: h }, x0, y0: y1, mProPx: m, quelle: { was: 'Luftbild', von: 'Land' } };
     },
@@ -522,11 +523,16 @@ const karte =
     (blicke = []) =>
     async (d, n) => {
       const m = n / 2,
-        laube = new Float32Array(m * m);
+        laube = new Float32Array(m * m),
+        innen = new Float32Array(m * m).fill(1);
       for (let j = 0; j < n; j++)
-        for (let i = 0; i < n; i++) laube[(j >> 1) * m + (i >> 1)] += d[4 * (j * n + i)] / 1020;
+        for (let i = 0; i < n; i++) {
+          const k = (j >> 1) * m + (i >> 1);
+          laube[k] += d[4 * (j * n + i)] / 1020;
+          innen[k] -= d[4 * (j * n + i) + 2] / 1020;
+        }
       blicke.push(n);
-      return { n: m, mein: new Float32Array(m * m), laube };
+      return { n: m, mein: new Float32Array(m * m), innen, laube };
     },
   dach = (x, y, b = 5, t = 4, grad = 0) => gedreht(rechteck(-b / 2, -t / 2, b / 2, t / 2), grad, x, y),
   mitten = L => L.map(h => mitte(h.grundriss).map(Math.round).join(' ')).sort();
@@ -556,6 +562,21 @@ test('the whole colony stands round the garden: its huts are read from a larger 
   const schraeg = r.andere.find(h => Math.round(mitte(h.grundriss)[0]) === -20);
   assert.ok(Math.min(Math.abs(schraeg.az - 70), Math.abs(schraeg.az - 250)) < 4, `turned: ${schraeg.az}`);
   for (const h of r.andere) assert.deepEqual([h.funktion, h.quelle], ['laube', 'luftbild']);
+});
+
+test('a dark patch on the street before the colony is no hut, nor are the crumbs in the gardens beyond the hedge', async () => {
+  const strasse = Object.assign(rechteck(-60, -60, 170, -45), { strasse: true }),
+    H = [strasse, dach(40, 6), dach(40, -2, 2.6, 2.4), dach(58, 4), dach(57, -6, 2.6, 2.4), dach(50, -52, 6, 4), dach(-20, 30), dach(-20, 20, 2.6, 2.4), dach(-20, -52, 6, 4), dach(0, -39)], // prettier-ignore
+    r = await SCHREBERLAUBE.hole(GARTEN, { bild: gemalt(...H), netz: rotnetz(), holen: karte(rechteck(-60, -90, 170, 70)) }); // prettier-ignore
+  await r.fern;
+  // (the colony reaches over the street on the federal map. The garden’s own small things are shown: whoever stands there says yes or no)
+  assert.deepEqual(
+    [mitten(r.eigene), mitten(r.andere)],
+    [
+      ['40 -2', '40 6'],
+      ['-20 30', '0 -39', '58 4'],
+    ]
+  );
 });
 
 test('the far huts wait for nobody: whoever goes on sooner has the near ones, whoever saves data keeps to them', async () => {
@@ -620,6 +641,9 @@ test('a hut that was measured keeps its height and its roof, unless nobody could
     g.flaechen[0].map(p => p[2]),
     [2.05, 2.05, 2.85, 2.85]
   );
+  // (the large ones of the east, with a porch and a room for guests, have a good 90 m²; what is larger belongs to all)
+  const gross = b => SCHREBERHAUS.huette({ ...h({ traufe: 2.4, first: 3.3, dach: 'sattel' }), funktion: 'gartenhaus', grundriss: rechteck(0, 0, b, 9) }).funktion; // prettier-ignore
+  assert.deepEqual([gross(11), gross(11.3)], ['laube', 'gartenhaus']);
 });
 
 test('the net is asked by several at once: each gets its own answer', async () => {

@@ -1,13 +1,13 @@
 // ===================== planer, map: a small house in a colony of allotments is a hut (SCHREBERHAUS, pure) =====================
 // The maps call it a house, a dwelling or a building for trade, and most of them say nothing of its height. Once it is known to stand in a colony (schreber_anlage.js), it is called what it is and is as
 // high as one builds them: eaves one can stand at, a low roof. The true roofs that come when the garden opens (daten/frisch.js) go through the same door.
-//   SCHREBERHAUS.huette(house) → the same house as a hut, `funktion` 'laube' or, where it is tiny, 'schuppen'; what is larger than 70 m² comes back as it is
+//   SCHREBERHAUS.huette(house) → the same house as a hut, `funktion` 'laube' or, where it is tiny, 'schuppen'; what is larger than 100 m² comes back as it is
 //   SCHREBERHAUS.hoehe(outline) → { traufe, first } of a hut with a gable nobody has measured
 import { GBFORM } from '../../gbau/gb_form.js';
 import { PASSEND } from '../daten/passend.js';
 export const SCHREBERHAUS = (() => {
   const { min, max, round } = Math,
-    GROSS = 70, // m²: what is larger is the club’s house, or somebody lives there
+    GROSS = 100, // m²: what is larger is the club’s house, or somebody lives there
     LAUBE = 8, // m²: what is smaller is a shed for tools
     STEHT = 2.05, // m: a wall one can stand at
     FLACH = 2.5, // m: as high as most huts with a flat roof are

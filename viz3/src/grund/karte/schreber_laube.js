@@ -15,11 +15,12 @@ import { SCHREBERBILD } from './schreber_bild.js';
 import { SCHREBERHAUS } from './schreber_haus.js';
 import { SCHREBERUMRISS } from './schreber_umriss.js';
 export const SCHREBERLAUBE = (() => {
-  const { min, max, abs, hypot, cos, sin, sqrt, round, atan2, PI } = Math,
+  const { min, max, abs, floor, hypot, cos, sin, sqrt, round, atan2, PI } = Math,
     { WEITE, FOTO, MPX } = SCHREBERBILD,
     KLEIN = 12, // cells (3 m²): smaller than that is a box or a mistake
     GROSS = 90, // m²: the colony’s own house, not a hut
     TRAUF = 0.25, // m: so far the roof one sees from above stands out over the wall
+    GARTEN = 0.7, // so much of what lies round a hut is garden at the least
     r2 = v => round(v * 100) / 100;
 
   // a rectangle b × t, turned by w, about its middle
@@ -98,7 +99,27 @@ export const SCHREBERLAUBE = (() => {
       wert: w,
     };
   }
-  const daecher = (L, n, { ab = 0.5, halb = 0.6, richtungen = null } = {}) => stuecke(L, n, ab).map(S => richtungen && richtungen.length ? richtungen.map(r => rechteck(S, halb, [r])).reduce((a, b) => (b.wert > a.wert ? b : a)) : rechteck(S, halb)); // prettier-ignore
+  const dach = (S, halb, richtungen) => richtungen && richtungen.length ? richtungen.map(r => rechteck(S, halb, [r])).reduce((a, b) => (b.wert > a.wert ? b : a)) : rechteck(S, halb), // prettier-ignore
+    daecher = (L, n, { ab = 0.5, halb = 0.6, richtungen = null } = {}) => stuecke(L, n, ab).map(S => dach(S, halb, richtungen)); // prettier-ignore
+
+  // how much garden lies round a roof, 0 to 1: the mean of the net’s other map in a band of two metres about it
+  function ringsum(I, n, P) {
+    const m = GBFORM.mitte(P),
+      E = [0, 1].map(i => {
+        const [u, v] = [P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]],
+          l = hypot(u, v);
+        return [u / l, v / l, l / 2];
+      }),
+      r = hypot(E[0][2], E[1][2]) + 6;
+    let s = 0,
+      z = 0;
+    for (let j = max(0, floor(m[1] - r)); j < min(n, m[1] + r); j++)
+      for (let i = max(0, floor(m[0] - r)); i < min(n, m[0] + r); i++) {
+        const d = max(...E.map(([u, v, h]) => abs((i + 0.5 - m[0]) * u + (j + 0.5 - m[1]) * v) - h));
+        if (d > 1.5 && d < 6) ((s += I[j * n + i]), z++);
+      }
+    return z ? s / z : 0;
+  }
 
   // a roof seen from above, in metres (x east, y north) → a house of the packet
   function haus(P, sicher) {
@@ -132,9 +153,19 @@ export const SCHREBERLAUBE = (() => {
   // the same house: the middle of one lies in the other
   const gleich = (h, d) => GBFORM.drin(d.grundriss, ...GBFORM.mitte(h.grundriss)) || GBFORM.drin(h.grundriss, ...GBFORM.mitte(d.grundriss)), // prettier-ignore
     inhalt = h => GBFORM.inhalt(h.grundriss),
-    // a map of the net (its corner in the north west, metres a cell) → the houses it is sure enough of, the largest first
-    haeuser = (L, n, [x, y], z, richtungen) => daecher(L, n, { richtungen }).map(({ P, sicher }) => haus(P.map(([u, v]) => [x + u * z, y - v * z]), sicher)).filter(h => h.sicher >= 0.5 && inhalt(h) <= GROSS).sort((p, q) => inhalt(q) - inhalt(p)), // prettier-ignore
     geizt = () => !!(typeof navigator === 'object' && navigator.connection && navigator.connection.saveData);
+  // the net’s maps (x0, y0 their corner in the north west, z metres a cell) → the houses it is sure enough of, the largest first. In small bites: a hundred roofs would hold the page up for a moment
+  async function haeuser({ laube, innen, n, z, x0, y0 }, richtungen) {
+    const H = [];
+    let an = performance.now();
+    for (const S of stuecke(laube, n, 0.5)) {
+      const { P, sicher } = dach(S, 0.6, richtungen);
+      // (a shadow on a street is no hut: of a dozen roofs with so little garden round them not one was right)
+      if (ringsum(innen, n, P) > GARTEN) H.push(haus(P.map(([u, v]) => [x0 + u * z, y0 - v * z]), sicher)); // prettier-ignore
+      if (performance.now() - an > 15) (await new Promise(ok => setTimeout(ok)), (an = performance.now()));
+    }
+    return H.filter(h => h.sicher >= 0.5 && inhalt(h) <= GROSS).sort((p, q) => inhalt(q) - inhalt(p));
+  }
 
   async function hole(
     { ort, grenze },
@@ -152,27 +183,29 @@ export const SCHREBERLAUBE = (() => {
       if (!a.laube) return null;
       // huts stand parallel to a side of their garden, its longest ones say how (nine of ten that people have drawn do so within two degrees)
       const seiten = grenze.map((p, i) => [grenze[(i + 1) % grenze.length][0] - p[0], grenze[(i + 1) % grenze.length][1] - p[1]]).filter(s => hypot(...s) > 6).sort((p, q) => hypot(...q) - hypot(...p)), // prettier-ignore
-        H = haeuser(a.laube, a.n, [x - WEITE, y + WEITE], (2 * WEITE) / a.n, seiten.slice(0, 5).map(([u, v]) => atan2(-v, u))), // prettier-ignore
+        H = await haeuser({ ...a, z: (2 * WEITE) / a.n, x0: x - WEITE, y0: y + WEITE }, seiten.slice(0, 5).map(([u, v]) => atan2(-v, u))), // prettier-ignore
         wo = await gebiet,
         hier = h => GBFORM.drin(grenze, ...GBFORM.mitte(h.grundriss)),
         r = {
           eigene: H.filter(hier),
-          andere: H.filter(h => !hier(h) && (!wo || wo(...GBFORM.mitte(h.grundriss)))),
+          andere: H.filter(h => !hier(h) && steht(h, wo)),
           quelle: { ...F.quelle, was: 'Lauben, abgelesen vom Luftbild' },
           wo,
         };
-      r.fern = wo && !sparsam ? ringsum({ ort, grenze }, r, { bild, netz, abbruch }) : Promise.resolve();
+      r.fern = wo && !sparsam ? weiter({ ort, grenze }, r, { bild, netz, abbruch }) : Promise.resolve();
       return r;
     } catch (e) {
       return null; // (a garden opens without them as well)
     }
   }
-  async function ringsum(paket, r, o) {
+  // a neighbour’s: in the colony, and no crumb (of those two in three are a bed or a shadow, and nobody is asked about them)
+  const steht = (h, wo) => h.funktion === 'laube' && (!wo || wo(...GBFORM.mitte(h.grundriss)));
+  async function weiter(paket, r, o) {
     try {
-      const K = await SCHREBERANLAGE.dachkarte(paket, { ...o, wo: r.wo });
+      const K = await SCHREBERANLAGE.karten(paket, { ...o, wo: r.wo });
       if (!K) return;
       const da = [...r.eigene, ...r.andere];
-      r.andere.push(...haeuser(K.laube, K.n, [K.x0, K.y0], K.z).filter(h => r.wo(...GBFORM.mitte(h.grundriss)) && !da.some(d => gleich(h, d)))); // prettier-ignore
+      r.andere.push(...(await haeuser(K)).filter(h => steht(h, r.wo) && !da.some(d => gleich(h, d))));
     } catch (e) {} // (the near ones stand there)
   }
 
