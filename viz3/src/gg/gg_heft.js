@@ -145,6 +145,7 @@ export const GGHEFT = (() => {
     const L = GB3D.LIVE.get(id),
       W = L && planVon(L.B);
     if (!W) return null;
+    await window.BILDER?.ruhig(); // (planer: every surface has its photo)
     const t0 = performance.now(),
       w = o.fenster || null,
       k = GBAU.state.entw.cur,

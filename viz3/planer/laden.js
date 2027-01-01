@@ -183,7 +183,7 @@ const id = Q.get('g');
     window.GP_UMLAND = DACHFARBE.hole(r.paket);
     SCHAU.foto(window.GP_UMLAND);
     return Promise.all([
-      FRISCH.hole(r.paket),
+      FRISCH.hole(r.paket, { foto: window.GP_UMLAND }), // (the photo is a witness too: is there a slope at all?)
       Promise.race([window.GP_UMLAND, new Promise(ja => setTimeout(ja, 5000, null))]),
     ]).then(([p, foto]) => DACHFARBE.lege(p, foto));
   })

@@ -24,11 +24,19 @@ import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 import { GBSZDATEN } from '../../src/gbau/gb_szenen_daten.js';
 import { GBSZENEN } from '../../src/gbau/gb_szenen.js';
 import { GGDATEN } from '../../src/gg/gg_dinge_daten.js';
+import '../../src/gg/gg_alltag_dinge.js'; // (bins, bicycles, letterbox: both pages have them)
 import { GPMODEL } from '../../src/gplan/gplan_model.js';
+import { ARTENNEU } from '../../src/grund/klima/arten_neu.js';
 
 const PF = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../extra/pflanzen/dist/gartenplaner/'),
   J = f => JSON.parse(fs.readFileSync(path.join(PF, f), 'utf8')),
-  DB = GPMODEL.index({ pflanzen: J('pflanzen.json'), regeln: J('regeln.json'), gilden: J('gilden.json') }),
+  // (the plants as the page has them: with those of grund/klima/arten_neu.js, gplan/gplan.js)
+  PFL = J('pflanzen.json'),
+  DB = GPMODEL.index({
+    pflanzen: { ...PFL, arten: [...PFL.arten, ...ARTENNEU.arten] },
+    regeln: J('regeln.json'),
+    gilden: J('gilden.json'),
+  }),
   K = id => ENTKONZEPT.KONZEPTE.find(k => k.id === id),
   alle = f => ENTKONZEPT.KONZEPTE.map(f),
   weit = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),

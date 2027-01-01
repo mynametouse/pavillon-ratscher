@@ -319,18 +319,30 @@ export const ENTWHANG = (() => {
     const plaetze = U.filter(u => u && u.flach).sort(
       (a, b) => (b.it.st === 'terrasse') - (a.it.st === 'terrasse') || Math.abs(F.inhalt(b.P)) - Math.abs(F.inhalt(a.P))
     );
+    // (a corner that lies on a step of its own in the slope: the step is its level place, with the paving that lies on it for the most part. What stands at its rim stands on the bank)
+    for (const f of stufen) {
+      if (!f.ecke) continue;
+      const st = 'ent-ecke-' + f.ecke,
+        [auf, neben] = [true, false].map(ja =>
+          plaetze.filter(u => u.it.st === st && GBREGELN.inP(F.mitte(u.P), f.P) === ja)
+        ),
+        P = auf.length ? huelle([...f.P, ...auf.flatMap(u => wenig(u.P))]) : f.P;
+      plaetze.splice(0, 1e9, ...plaetze.filter(u => !auf.includes(u) && !neben.includes(u)), { it: { st }, stufe: f, P, auf }, ...neben); // prettier-ignore
+    }
     for (const u of plaetze) {
       const dran = U.filter(
-          v => v && !v.flach && v.gross < 2.3 && v.it.st === u.it.st && nah(v.P, u.P) && !innen(v.P, u.P)
+          v => v && !v.flach && v.gross < 2.3 && v.it.st === u.it.st && !innen(v.P, u.P) && (u.stufe ? F.abstand(u.P, ...F.mitte(v.P)) > -0.65 : nah(v.P, u.P)) // prettier-ignore
         ),
         P = dran.length ? huelle([...wenig(u.P), ...dran.flatMap(v => v.P)]) : wenig(u.P);
       const T = u.it.st === 'terrasse' ? tuer(u.P) : null;
       const drauf = U.filter(v => v && !v.flach && (dran.includes(v) || innen(v.P, u.P))).map(v => v.P);
-      drauf.push(u.P);
-      dazu(P, 0.35, T ? hoehe(T.ax, T.ay) : undefined, drauf);
+      drauf.push(...(u.stufe ? u.auf.map(v => v.P) : [u.P]));
+      if (u.stufe) dazu(P, 0.3, undefined, drauf, u.stufe.eben === 'boeschung');
+      else dazu(P, 0.35, T ? hoehe(T.ax, T.ay) : undefined, drauf);
     }
     // lawns that lie on steps along the slope
     for (const f of stufen) {
+      if (f.ecke) continue;
       const Q = wenig(F.kurve(f.P, true, 0.3));
       dazu(Q, 0.2, undefined, [Q], f.eben === 'boeschung');
     }

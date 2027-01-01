@@ -4,7 +4,7 @@
 //   RINGSUM.seiten(G) → [{ linie, laenge }]         the sides of the ring G as one sees them: corners that hardly bend belong to one side
 //   RINGSUM.steht(linie, dinge) → { art, anteil }   what stands along it: 'hecke' | 'zaun' | 'mauer' | 'haus' (its wall is the border) | 'gruen' (shrubs) | '', and how much of it is taken
 //   RINGSUM.offen(G, dinge) → [index …]             the sides nothing is known of
-//   RINGSUM.fragen(G, dinge) → true                 enough of them to ask
+//   RINGSUM.fragen(G, dinge, S, O) → true           enough of them to ask (O: those that are still to be asked about, else all open ones)
 //   RINGSUM.ding(art, seiten, i, ring) → a thing    for grund_schema.js: a hedge stands on one's own ground, a fence and a wall on the line. ring: its neighbours get the same, the corner closes
 //   RINGSUM.bei(G, [x, y], tol) → index | null      the side near a place
 //   RINGSUM.auf(linie, line) → true                 this line runs along that side, all of it or nearly
@@ -100,9 +100,7 @@ export const RINGSUM = (() => {
     return Q.filter(p => (z => z.d < NAH && laengs(p[2], z.w))(zu(p, linie))).length > 0.7 * Q.length;
   };
   const offen = (G, dinge, S = seiten(G)) => S.flatMap((s, i) => (s.laenge >= 2 && steht(s.linie, dinge).anteil < LEER ? [i] : [])); // prettier-ignore
-  function fragen(G, dinge) {
-    const S = seiten(G),
-      O = offen(G, dinge, S);
+  function fragen(G, dinge, S = seiten(G), O = offen(G, dinge, S)) {
     return O.reduce((s, i) => s + S[i].laenge, 0) >= 0.25 * S.reduce((s, q) => s + q.laenge, 0);
   }
   // the line of a side, moved b metres onto one's own ground: every point along the middle between the two pieces that meet there, at the ends as the ring goes on

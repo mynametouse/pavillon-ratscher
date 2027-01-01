@@ -59,19 +59,21 @@
     const A = [15.2, -1.2], B = [10.4, 4.6], ort = k => { const u = P.sanft((k - 0.26) / 0.5); return [A[0] + (B[0] - A[0]) * u + 0.8 * Math.sin(u * Math.PI), A[1] + (B[1] - A[1]) * u]; }; let war = '';
     return { proben: 2, blende: 0.002, kam: k => WIESE(k * 0.45), je: (n, k) => { const q = ort(k), s = q.map(v => v.toFixed(2)).join(); if (s !== war) { GPLAN.moveTo(P.baum, ...q); P.schatten(); } war = s; }, punkt: k => P.schirm(...ort(k), 1.2) };
   });
+  // (the way: from the steps in a bow to the tree just moved, which is still there when this scene is drawn by itself)
   P.szene('g2', 3.4, async () => {
-    await steht('rosengarten', 610); if (P.baum) GPLAN.moveTo(P.baum, 10.4, 4.6); const Q = [[7.6, -1.2], [9.4, -0.9], [11.4, 0.1], [12.6, 1.9], [13.2, 4.2], [14.8, 6.1], [17.2, 7.0]], L = 80; let id = 0, war = -1;
+    await steht('rosengarten', 610); if (!P.baum) { GPLAN.add('apfel-rebella', 15.2, -1.2); P.baum = GPLAN.state.items.length - 1; P.step(20, 0.05); } GPLAN.moveTo(P.baum, 10.4, 4.6); P.schatten(); const Q = [[18.1, -2.7], [16.9, -1.0], [16.3, 0.9], [15.1, 2.4], [13.4, 2.9], [12.1, 3.1], [11.3, 3.8]], L = 80; let id = 0, war = -1;
     const F = Array.from({ length: L + 1 }, (_, i) => P.bahn(Q, i / L));
     const zieh = n => { if (n === war) return; war = n; if (id) GBAU.remove(id); id = 0; if (n < 4) return; const T = F.slice(0, n + 1).filter((_, i) => i % 6 === 0 || i === n), xs = T.map(p => p[0]), ys = T.map(p => p[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys), x = (a + b) / 2, y = (c + d) / 2;
-      id = GBAU.add('weg-frei', x, y, { az: 0, genau: true, o: { belag: 'kies', rand: 'weich', b: 1.15, w: b - a + 1.2, d: d - c + 1.2, f: { p: T.map(p => [+(p[0] - x).toFixed(2), +(p[1] - y).toFixed(2)]) } } }); P.step(3, 0.02); };
+      id = GBAU.add('weg-frei', x, y, { az: 90, genau: true, o: { belag: 'kies', rand: 'weich', b: 1.15, w: b - a + 1.2, d: d - c + 1.2, f: { p: T.map(p => [+(p[0] - x).toFixed(2), +(p[1] - y).toFixed(2)]) } } }); P.step(3, 0.02); };
     const bis = k => Math.round(L * P.sanft((k - 0.14) / 0.72)); return { proben: 2, blende: 0.002, kam: k => WIESE(0.45 + k * 0.55), je: (n, k) => zieh(bis(k)), punkt: k => P.schirm(...F[bis(k)], 0.05) };
   });
   // ---- building: a summer house from its first stone, then other houses in the same place ----
   const BAUPLATZ = [12.5, 1.5], BAU = u => { const a = welt([21.6, -3.9, 2.1, 12.5, 1.5, 1.25, 47, 9.6]), b = welt([20.4, -5.0, 2.0, 12.5, 1.5, 1.3, 46, 9.6]); return a.map((v, i) => v + (b[i] - v) * u); };
   P.szene('h1', 3.6, async () => {
     await steht('rosengarten', 600); const id = await P.ding('laube', ...BAUPLATZ, 235); GGSCHAU.starte(id, { art: 'zuschauen', schritt: 0 }); await P.warte(() => GGSCHAU.an && GGSCHAU.B && GGSCHAU.B.LEUTE, 40); const B = GGSCHAU.B; await P.warte(() => B.LEUTE.every(q => q.fig && q.fig.da()), 40); B.folge(false); let war = -1;
-    const leer = () => { for (const q of B.LEUTE) if (q.fig && /Karl/.test(q.fig.name)) q.fig.g.visible = false; }; // (his trousers are missing under the boots)
-    return { proben: 2, blende: 0.002, dt: 0.001, kam: k => BAU(k * 0.5), je: (n, k) => { const f = Math.min(B.N - 0.01, k * 1.06 * B.N), i = Math.floor(f); if (i !== war) { B.zu(i); if (B.spiel) B.spiel(true); war = i; const D = B.D.dauer; for (let j = 0; j < 90 && B.i === i && B.tf < 0.9; j++) GAME.step(D / 60); } leer(); } };
+    return { proben: 2, blende: 0.002, dt: 0.001, kam: k => BAU(k * 0.5), je: (n, k) => { const f = Math.min(B.N - 0.01, k * 1.06 * B.N), i = Math.floor(f); if (i !== war) { B.zu(i); if (B.spiel) B.spiel(true); war = i; const D = B.D.dauer; for (let j = 0; j < 90 && B.i === i && B.tf < 0.9; j++) GAME.step(D / 60); }
+      // (the wreath looks at who was there when it was hung up: on every machine the same one)
+      const kr = GAME.scene.getObjectByName('gg-richtkranz'), q = BAU(0.25); if (kr) kr.rotation.y = Math.atan2(q[0] - kr.position.x, -q[1] - kr.position.z); } };
   });
   // (sauna and greenhouse stand on level ground, as one would lay it first)
   for (const [n, typ, az, w, d] of [['h2', 'sauna', 200, 5.2, 4.6], ['h3', 'gewaechshaus', 150, 5.6, 4.8], ['h4', 'baumhaus', 100]])

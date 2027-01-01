@@ -7,7 +7,7 @@ import lib, tempo
 port = int(sys.argv[1]); nur = sys.argv[2:] or ['hang', 'dorf']; DIST = os.path.join(HIER, '..', 'dist')
 # the page waits for so many MB, makes so many shader programs before the first picture; on the card so many MB of pictures; a picture that moves takes so many calls and million triangles
 # (programs: 51 to 54 with the landscape round about – on a slow computer some of the photos that come later are there already when the first picture is drawn, and a surface with its relief is a program of its own)
-GRENZE = {'hang': dict(warten=13, programme=57, karte=570, aufrufe=140, dreiecke=0.9), 'dorf': dict(warten=13, programme=57, karte=610, aufrufe=140, dreiecke=1.2)}
+GRENZE = {'hang': dict(warten=9.5, programme=57, karte=570, aufrufe=140, dreiecke=0.9), 'dorf': dict(warten=9.5, programme=57, karte=610, aufrufe=140, dreiecke=1.2)}
 ck = lib.Checks('planer_tempo'); errs = []
 with lib.browser() as b:
     for name in nur:

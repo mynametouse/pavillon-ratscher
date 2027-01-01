@@ -223,8 +223,8 @@ async function hin(t, knopf, getippt = '') {
   await karte.zeige(...ort, zoom, { reise: true });
   if (lauf !== hinLauf || S.schritt > 2) return;
   zeig(karte.ort().zoom >= NAH ? 2 : 1);
-  // another place, another property: an address would not be taken and no line begun with the old border there
-  if (grenze.abstand(ort) > (zoom >= NAH ? 300 : 5000)) grenze.woanders();
+  // another place, another property: an address would not be taken and no line begun with the old border there. A house that is known by its number need not be far: two streets on is enough
+  if (grenze.abstand(ort) > (nr && (amt || t.haus) ? 40 : zoom >= NAH ? 300 : 5000)) grenze.woanders();
   if (!nr) return;
   if (t.haus) amt = await bis(4000);
   if (lauf !== hinLauf || S.schritt !== 2 || grenze.art() !== 'klick' || !unberuehrt() || grenze.stand().wartet) return;

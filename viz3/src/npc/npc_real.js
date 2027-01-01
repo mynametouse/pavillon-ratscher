@@ -78,16 +78,20 @@ export function prepModel(model, h, o = {}) {
   model.scale.multiplyScalar(s);
   model.position.y -= box.min.y * s;
   model.updateMatrixWorld(true);
-  const fein = []; // v26-fluss: teeth, lashes, the whites of the eyes: a call each – from farther than one can see them they are left out
+  // v26-fluss: teeth, lashes, the whites of the eyes, ears: a call each – from farther than one can see them they are left out. By their size, not by their triangles alone:
+  // a trouser leg may have fewer than a row of teeth (Ronald stood there without trousers from 26 m on; the product film showed it, 1.1.2027)
+  const fein = [];
   model.traverse(x => {
     if (x.isSkinnedMesh) {
       x.computeBoundingSphere();
+      const g = x.geometry,
+        r = x.boundingSphere.radius * x.matrixWorld.getMaxScaleOnAxis();
       x.boundingSphere.radius *= 1.6;
-      const g = x.geometry;
-      if ((g.index ? g.index.count : g.attributes.position.count) < 400) fein.push(x);
+      if ((g.index ? g.index.count : g.attributes.position.count) < 400 && r < 0.13)
+        fein.push({ x, ab: r < 0.06 ? 26 : 60, an: true });
     }
   });
-  if (fein.length) FEIN.push({ model, fein, an: true });
+  if (fein.length) FEIN.push({ model, fein });
   // its programs right after the builder's own changes to the materials (a microtask, before any frame) – hair and lashes too – not
   // in the first frame that shows the person (render/render.js warmUp)
   queueMicrotask(() => warmUp(model, true));
@@ -96,10 +100,12 @@ export function prepModel(model, h, o = {}) {
 const FEIN = [];
 KERN.tick(() => {
   for (const f of FEIN) {
-    const an = camNear(f.model, 26);
-    if (an === f.an) continue;
-    f.an = an;
-    for (const x of f.fein) x.layers.mask = an ? 1 : 1 << 29; // (CULL's layer, core/assets.js: whoever shows or hides them goes on with visible)
+    f.model.getWorldPosition(_rv);
+    const d = _rv.distanceTo(cam.position);
+    for (const q of f.fein) {
+      const an = d < q.ab;
+      if (an !== q.an) q.x.layers.mask = (q.an = an) ? 1 : 1 << 29; // (CULL's layer, core/assets.js: whoever shows or hides them goes on with visible)
+    }
   }
 }, 'npc/npc_real');
 const camNear = (g, d) => {

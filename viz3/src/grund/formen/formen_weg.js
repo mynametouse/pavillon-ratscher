@@ -247,8 +247,10 @@ export const FORMENWEG = (() => {
       if (j <= i || fest.slice(i, j + 1).some(Boolean) || abs(L0.W[j] - L0.W[i]) < 0.03) continue;
       // (it ends on open land: there it has to come down to it)
       if ((i * ds < 0.6 && !fest[0]) || ((H.length - 1 - j) * ds < 0.6 && !fest[H.length - 1])) continue;
-      const z = L0.W[round((i + j) / 2)],
-        H1 = H.map((h, k) => (k >= i && k <= j ? z : h)),
+      const z = L0.W[round((i + j) / 2)];
+      // (right beside a level place that lies higher or lower there is no way left for the steps between them)
+      if ([i - 1, j + 1].some(k => fest[k] && abs(H[k] - z) > 0.03)) continue;
+      const H1 = H.map((h, k) => (k >= i && k <= j ? z : h)),
         fest1 = fest.map((f, k) => f || (k >= i && k <= j)),
         L1 = linie(H1, fest1, ds);
       if (!L1.eng || L0.eng) [H, fest, L0] = [H1, fest1, L1];
