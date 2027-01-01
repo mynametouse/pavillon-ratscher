@@ -886,7 +886,9 @@ export const ENTPFLANZ = (() => {
       kuecheN = raum.kueche;
     // a view stays open from the terrace outwards, and what is to stay free stays free
     const tm0 = [(D.tb.u0 + D.tb.u1) / 2, D.tb.v1 - 0.5],
-      offenerBlick = (m, r) => !(L.blick || []).some(b => ENTFORM.segD(m[0], m[1], tm0, [b[0] + (b[0] - tm0[0]) * 0.3, b[1] + (b[1] - tm0[1]) * 0.3]) < r * 0.8 + 0.6); // prettier-ignore
+      // (… and so does the one to the pond that has always been there)
+      blicke = [...(L.blick || []), ...(raum.wasser && raum.wasser.see ? [raum.wasser.m] : [])],
+      offenerBlick = (m, r) => !blicke.some(b => ENTFORM.segD(m[0], m[1], tm0, [b[0] + (b[0] - tm0[0]) * 0.3, b[1] + (b[1] - tm0[1]) * 0.3]) < r * 0.8 + 0.6); // prettier-ignore
     // no trunk within reach of a way or of what stands in a yard, no leaves over the pond
     const zumWeg = R.weite(
         maske(k => art[k] && ['weg', 'bach', 'bestand', 'terrasse', 'platz', 'hof', 'stell', 'spiel'].includes(flaechen[art[k] - 1].art)) // prettier-ignore
@@ -2076,17 +2078,26 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
       return n ? [u / n, v / n] : [0, 5];
     }
     // (a ready-made corner brings its own seats, its own fire, its own sand)
-    if (ziel && !ziel.ecke && !ziel.fertig) {
+    for (const z of [ziel, raum.ufersitz]) if (z && !z.ecke && !z.fertig) bankHin(z);
+    function bankHin(z) {
       // (where the way comes in behind the bench, that turns aside: a little on a round place, to the next side on one with corners)
-      const g0 = blick(ziel.m, ziel.schau || (L.blick || [])[0] || mitteM || [0, 0]),
-        r = Math.min(ziel.w, ziel.d) / 2,
-        lang = ziel.bank ? 1.4 : Math.min(1.7, r * 1.3),
-        hin = g => [ziel.m[0] - Math.sin(g * RAD) * (r - 0.45), ziel.m[1] - Math.cos(g * RAD) * (r - 0.45)],
+      // (richt: a deck lies as its shore does, and the bench with it)
+      const g0 = z.richt ?? blick(z.m, z.schau || (L.blick || [])[0] || mitteM || [0, 0]),
+        r = Math.min(z.w, z.d) / 2,
+        lang = z.bank ? 1.4 : Math.min(1.7, r * 1.3),
+        hin = g => [z.m[0] - Math.sin(g * RAD) * (r - 0.45), z.m[1] - Math.cos(g * RAD) * (r - 0.45)],
         g = [0, ...(['gerade', 'achse', 'diagonal'].includes(D.form) ? [90, -90, 180] : [15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90, 120, -120])].map(v => g0 + v).reduce((b, v) => (Math.max(0.03, imWeg(hin(v), lang, 0.5, v)) < Math.max(0.03, imWeg(hin(b), lang, 0.5, b)) - 1e-6 ? v : b)), // prettier-ignore
         f = [Math.sin(g * RAD), Math.cos(g * RAD)];
+      // (at a pool one lies: two loungers, their feet to the water)
+      if (z.liegen) {
+        const a = g0 * RAD;
+        for (const e of [-0.75, 0.75])
+          ding('liege', [z.m[0] + e * Math.cos(a), z.m[1] - e * Math.sin(a)], 0.7, 1.9, g0, '#e9e2d2');
+        return;
+      }
       ding('bank', hin(g), lang, 0.5, g, '#8a6240');
-      if (ziel.feuerschale) rundes('feuerschale', [ziel.m[0] + f[0] * 0.45, ziel.m[1] + f[1] * 0.45], 0.36, '#d9662f');
-      else if (!ziel.bank) rundes('tischrund', [ziel.m[0] + f[0] * 0.25, ziel.m[1] + f[1] * 0.25], 0.42, '#a97c50');
+      if (z.feuerschale) rundes('feuerschale', [z.m[0] + f[0] * 0.45, z.m[1] + f[1] * 0.45], 0.36, '#d9662f');
+      else if (!z.bank) rundes('tischrund', [z.m[0] + f[0] * 0.25, z.m[1] + f[1] * 0.25], 0.42, '#a97c50');
     }
     // the sun goes down behind house and trees: where neither the terrace nor that seat has any of the evening, a bench at the edge of the lawn that has it
     if (!klar) abendbank();

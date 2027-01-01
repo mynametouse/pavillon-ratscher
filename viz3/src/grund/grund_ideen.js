@@ -116,9 +116,11 @@ export function ideenOrt(p, S = ortVon(p)) {
     reserve: teiche.map((w, i) => ({
       key: 'teich' + (i || ''),
       name: 'Teich',
+      art: w.art, // ('becken': a pool, entwurf/entwurf_teich.js)
       g: 'm',
       h: 0.05,
-      foot: w.umriss.map(paar),
+      // (a pond with few corners is laid out softly between them: bau/bau_boden.js)
+      foot: (w.art === 'becken' || w.umriss.length > 24 ? w.umriss : GBFORM.kurve(w.umriss.map(paar), true, 0.7)).map(paar), // prettier-ignore
     })),
     paths: S.wege.map(L => L.map(paar)),
     pathW: 0.6,

@@ -76,30 +76,37 @@ test('a brook is near where a brook runs; a pond is none', () => {
   const fluss = { id: 'w8', typ: 'wasser', art: 'fluss', umriss: [[-30, 30], [30, 30], [30, 40], [-30, 40]] }; // prettier-ignore
   assert.equal(ENTWLAGE.bach({ ...p, bestand: [fluss] })(0, 22), 8);
 });
-test('level ground under a place on a slope: larger all round, square where the place is square, whichever way it is drawn', () => {
-  const site = ideenOrt(grundstueck('steil')),
-    a = 0.35,
-    // 5 by 3.4 metres, askew, where the garden is widest
-    weit = p =>
-      Math.min(GBFORM.abstand(site.boundary, ...p), ...site.buildings.map(b => -GBFORM.abstand(b.foot, ...p))),
-    K = GBFORM.kasten(site.boundary);
-  let m = [0, 0];
-  for (let x = K[0]; x < K[1]; x++) for (let y = K[2]; y < K[3]; y++) if (weit([x, y]) > weit(m)) m = [x, y];
-  assert.ok(weit(m) > 4.2);
-  const P = [[-2.5, -1.7], [2.5, -1.7], [2.5, 1.7], [-2.5, 1.7]].map(([x, y]) => [m[0] + x * Math.cos(a) - y * Math.sin(a), m[1] + x * Math.sin(a) + y * Math.cos(a)]); // prettier-ignore
-  for (const Q of [P, [...P].reverse()]) {
-    const e = GBFORM.legen(Q.map(p => [...p, 1]), { zu: true, az: 90 }), // prettier-ignore
-      E = ENTWHANG.ebenen([{ typ: 'platz-frei', x: e.x, y: e.y, az: e.az, o: e.o, st: 'sitz' }], site, GBIDEEN.bau);
-    assert.equal(E.length, 1);
-    const U = GBFORM.welt(E[0], GBFORM.umriss(E[0].o.f));
-    for (const p of P)
-      assert.ok(GBFORM.abstand(U, ...p) > 0.2, 'the corner lies on level ground: ' + GBFORM.abstand(U, ...p));
-    assert.ok(
-      Math.abs(GBFORM.inhalt(U) - 5.7 * 4.1) < 0.6,
-      `${GBFORM.inhalt(U).toFixed(1)} m² of level ground instead of ${(5.7 * 4.1).toFixed(1)}`
-    );
-  }
-});
+// (a wall that holds it stands right at the paving, a bank of grass begins a foot away from it: the same plot, as steep as it is and a third of that)
+for (const [flach, rand, mehr] of [
+  [1, 'mauer', 0.04],
+  [3, 'boeschung', 0.35],
+])
+  test(`level ground under a place on a slope, held by ${rand}: square where the place is square, whichever way it is drawn`, () => {
+    const steil = ideenOrt(grundstueck('steil')),
+      site = { ...steil, boden: { ...steil.boden, z: Array.from(steil.boden.z, v => v / flach) } },
+      a = 0.35,
+      // 5 by 3.4 metres, askew, where the garden is widest
+      weit = p =>
+        Math.min(GBFORM.abstand(site.boundary, ...p), ...site.buildings.map(b => -GBFORM.abstand(b.foot, ...p))),
+      K = GBFORM.kasten(site.boundary);
+    let m = [0, 0];
+    for (let x = K[0]; x < K[1]; x++) for (let y = K[2]; y < K[3]; y++) if (weit([x, y]) > weit(m)) m = [x, y];
+    assert.ok(weit(m) > 4.2);
+    const P = [[-2.5, -1.7], [2.5, -1.7], [2.5, 1.7], [-2.5, 1.7]].map(([x, y]) => [m[0] + x * Math.cos(a) - y * Math.sin(a), m[1] + x * Math.sin(a) + y * Math.cos(a)]); // prettier-ignore
+    for (const Q of [P, [...P].reverse()]) {
+      const e = GBFORM.legen(Q.map(p => [...p, 1]), { zu: true, az: 90 }), // prettier-ignore
+        E = ENTWHANG.ebenen([{ typ: 'platz-frei', x: e.x, y: e.y, az: e.az, o: e.o, st: 'sitz' }], site, GBIDEEN.bau);
+      assert.equal(E.length, 1);
+      assert.equal(E[0].o.rand, rand);
+      const U = GBFORM.welt(E[0], GBFORM.umriss(E[0].o.f));
+      for (const p of P)
+        assert.ok(GBFORM.abstand(U, ...p) > 0.6 * mehr, 'the corner lies on level ground: ' + GBFORM.abstand(U, ...p));
+      assert.ok(
+        Math.abs(GBFORM.inhalt(U) - (5 + 2 * mehr) * (3.4 + 2 * mehr)) < 0.6,
+        `${GBFORM.inhalt(U).toFixed(1)} m² of level ground instead of ${((5 + 2 * mehr) * (3.4 + 2 * mehr)).toFixed(1)}`
+      );
+    }
+  });
 test('a terrace on a slope ends on the height of the door it lies before; a door on another side says nothing', () => {
   const site0 = ideenOrt(grundstueck('steil')),
     hoehe = ENTWLAGE.hoehe(site0),

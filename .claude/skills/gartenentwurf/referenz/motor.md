@@ -63,6 +63,7 @@ for (const a of ENTWURF.liste(L, antworten)) { const D = ENTWURF.zeichne(L, a.K,
 | `entwurf_lage.js` | ENTLAGE | Grundstück lesen: Richtung, Sonne, Einblick, Gefälle, Typ, Befunde |
 | `entwurf_form.js` | ENTFORM | bestes Rechteck, bester Kreis, weiche Fläche, bester Weg |
 | `entwurf_plan.js` | ENTPLAN | ein Entwurf: offene Flächen, Räume, Füllung, Wege, Vorgarten |
+| `entwurf_teich.js` | ENTTEICH | der Teich oder Pool, der schon da ist (`site.reserve`, `art: 'becken'` ist ein Pool): welcher zählt, Uferbeete, Zaun für kleine Kinder |
 | `entwurf_vorn.js` | ENTVORN | Vorgärten bis 80 m²: Weg, Vorplatz, Tonnen, ein Raum je Vorlage. `ENTVORN.nur(L)`: Das ganze Grundstück ist einer, das Haus steht oft hinter der Grenze (`site.nachbartueren`) |
 | `entwurf_klein.js` | ENTKLEIN | Gärten unter 135 m² (Reihenhaus, Hof, kleine Ecke): Räume suchen, Teile hintereinander legen, Weg, Baum, der Platz unter dem alten Baum |
 | `entwurf_klein_teile.js` | ENTTEILE | woraus sie bestehen: `TEIL` (Rasen, Becken, Beete, Kies, Sitzplatz, Arbeitsplatz …) und `THEMEN` (welche Vorlage welche Teile hat, was im Schatten an ihre Stelle tritt) |
