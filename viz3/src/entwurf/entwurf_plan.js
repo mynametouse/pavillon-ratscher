@@ -11,6 +11,7 @@ import { ENTBEREICH } from './entwurf_bereiche.js';
 import { ENTECKEN } from './entwurf_ecken.js';
 import { ENTFORM } from './entwurf_form.js';
 import { ENTHANG } from './entwurf_hang.js';
+import { ENTKLEIN } from './entwurf_klein.js';
 import { ENTVORN } from './entwurf_vorn.js';
 import { ENTWORTE } from './entwurf_worte.js';
 import { ENTZEICHNER } from './entwurf_zeichner.js';
@@ -91,11 +92,13 @@ export const ENTPLAN = (() => {
         return m;
       };
 
-    // a few metres before a front door are drawn like a room, to the centimetre (entwurf_vorn.js): what lies there is an area like all others, what stands there is in klein
+    // a few metres before a front door, or a hundred square metres behind a terraced house, are drawn like a room, to the centimetre (entwurf_vorn.js, entwurf_klein.js): what lies there is an
+    // area like all others, what stands there is in klein
     const raum = {},
       klein = ENTZEICHNER.leer(),
       Z0 = { L, K, W, o, R, G, frei, art, flaechen, wege, raum, nimm, inWelt, maske, klein },
-      nurVorn = ENTVORN.nur(L);
+      nurVorn = ENTVORN.nur(L),
+      gezeichnet = !nurVorn && ENTKLEIN.gilt(L, K, W, o);
 
     // ---------------- 1 what is there and stays: hard ground, the terrace ----------------
     const ter = terrasse();
@@ -110,7 +113,8 @@ export const ENTPLAN = (() => {
         const P = L.terrasse.P.map(p => [p[0], p[1], 1]);
         return nimm({ id: 'terrasse', art: 'terrasse', name: 'Terrasse', bestand: true, grund: T('Die Terrasse von heute bleibt.') }, R.maske(P), P); // prettier-ignore
       }
-      const platz = t.breite < 7.5 ? [t.breite, 3.4] : W.personen > 7 && t.garten > 260 ? [7.6, 4.6] : W.personen > 5 ? [6.6, 4.2] : t.garten < 150 ? [5, 3.4] : t.garten > 900 ? [7.6, 4.6] : [6, 4], // prettier-ignore
+      const eng = gezeichnet && ENTKLEIN.terrasse(Z0),
+        platz = t.breite < 7.5 ? [t.breite, 3.4] : W.personen > 7 && t.garten > 260 ? [7.6, 4.6] : W.personen > 5 ? [6.6, 4.2] : t.garten < 150 ? [5, 3.4] : t.garten > 900 ? [7.6, 4.6] : [6, 4], // prettier-ignore
         m = L.modul,
         // (cut into a steep slope it is less deep and a little wider: its wall stays below the shoulder)
         faellt = L.relief ? Math.abs(mittel(L.relief.gv, { w: 5, d: 3, m: [0, 2.2] })) : 0,
@@ -126,8 +130,8 @@ export const ENTPLAN = (() => {
         else if (re < w * 0.75) u0 = L.h.u1 - w;
         else u0 = L.h.u0 + Math.round((-w / 2 - L.h.u0) / m) * m;
       }
-      let best = null;
-      for (const dd of [d, d - 0.5, d - 1, 2.4])
+      let best = eng && { P: [[eng.u0, 0], [eng.u1, 0], [eng.u1, eng.d], [eng.u0, eng.d]], w: eng.u1 - eng.u0, d: eng.d }; // prettier-ignore
+      for (const dd of eng ? [] : [d, d - 0.5, d - 1, 2.4])
         for (const s of [0, m, -m, 2 * m, -2 * m]) {
           const P = [[u0 + s, 0], [u0 + s + w, 0], [u0 + s + w, dd], [u0 + s, dd]], // prettier-ignore
             M = R.maske(inWelt(P));
@@ -140,8 +144,9 @@ export const ENTPLAN = (() => {
       const p = best.P,
         ab = Math.min(best.d * 0.5, 1.8),
         s = spiegel > 0;
-      const Q =
-        form === 'diagonal'
+      const Q = gezeichnet
+        ? p.map(q => [...q, 1])
+        : form === 'diagonal'
           ? s
             ? [[...p[0], 1], [...p[1], 1], [p[2][0], p[2][1] - ab, 1], [p[2][0] - ab, p[2][1], 1], [...p[3], 1]] // prettier-ignore
             : [[...p[0], 1], [...p[1], 1], [...p[2], 1], [p[3][0] + ab, p[3][1], 1], [p[3][0], p[3][1] - ab, 1]] // prettier-ignore
@@ -342,7 +347,7 @@ export const ENTPLAN = (() => {
         kulissen.push({ v, von, bis, seite });
       }
     }
-    if (K.kulissen && !nurVorn) quer();
+    if (K.kulissen && !gezeichnet && !nurVorn) quer();
 
     // what somebody wants to keep free (a drain, a cable, room for a tent): low grass, and nothing comes near
     (L.frei0 || []).forEach((m, i) => {
@@ -2145,12 +2150,15 @@ export const ENTPLAN = (() => {
       return aus;
     }
 
-    // ---------------- a front garden is drawn, not looked for ----------------
-    if (nurVorn && klein.vorn) {
+    let steilHier = false; // (does a middle have to be dug out of a slope here? Asked once the house is on its ground)
+    // ---------------- a small garden is drawn, not looked for ----------------
+    if (nurVorn ? klein.vorn : gezeichnet && ENTKLEIN.lege(Object.assign(Z0, { tb, ter }))) {
       yield;
+      if (!nurVorn && !W.nurGarten) vorgarten();
       for (const d of L.tueren) fuehre({ m: d.m }, d.haupt ? 'haupt' : 'neben', d.b || 1, `Weg: ${d.name}`);
       yield;
       for (const f of flaechen) if (f.art === 'weg' && f.linie && !f.eigen) for (const hinten of [false, true]) einmuenden(f, hinten); // prettier-ignore
+      if (!nurVorn) for (const f of flaechen) if (f.art === 'weg' && !f.eigen && !f.bestand) f.belag = ENTKLEIN.belag(K);
       hinein();
       return fertig(null, {});
     }
@@ -2177,8 +2185,8 @@ export const ENTPLAN = (() => {
     }
     const haupt = ecken.find(e => e.haupt);
     // (W.fest: what somebody asked for; W.muss: what the template cannot do without)
-    const F = { ...W.muss, ...W.fest },
-      steilHier = !!L.relief && ENTHANG.steil(L, maske(k => G[k] && L.frei[k] && !art[k]), dT, clamp(m2G * 0.3, 12, 200)) > 0.5; // prettier-ignore
+    const F = { ...W.muss, ...W.fest };
+    steilHier = !!L.relief && ENTHANG.steil(L, maske(k => G[k] && L.frei[k] && !art[k]), dT, clamp(m2G * 0.3, 12, 200)) > 0.5; // prettier-ignore
     if (
       form === 'achse' &&
       !(
@@ -2445,7 +2453,7 @@ export const ENTPLAN = (() => {
     // the rest is planted
     function fertig(ausbau, statt) {
       const rest = maske(k => L.innen[k] && !L.bau[k] && !L.wasser[k] && !art[k] && !(teilung && teilung.land[k]));
-      return { K, L, W, o, art, flaechen, wege, kulissen, durch: durchgaenge(), bauten, raum, rest, rand, garten: G, gartenM2: m2G, dT, sicht, tief, tb, bereiche: teilung, ausbau, statt, terrasse: ter, umriss, inWelt, eckig, form: klein.linie || form, mod, klein, nurVorn: nurVorn && !!klein.vorn, gezeichnet: !!klein.feld }; // prettier-ignore
+      return { K, L, W, o, art, flaechen, wege, kulissen, durch: durchgaenge(), bauten, raum, rest, rand, garten: G, gartenM2: m2G, dT, sicht, tief, tb, bereiche: teilung, ausbau, statt, terrasse: ter, umriss, inWelt, eckig, form: klein.linie || form, mod, klein, nurVorn: nurVorn && !!klein.vorn, gezeichnet: !!klein.gelegt }; // prettier-ignore
     }
   }
   const entwirf = (L, K, W, o) => ENTFORM.ende(schritte(L, K, W, o));

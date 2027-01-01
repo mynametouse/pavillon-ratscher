@@ -251,6 +251,43 @@ export const ENTZEICHNER = (() => {
       }
       return b;
     };
+    // the outline of something w × d at (x, y) that looks to (dx, dy), in the world, and points all round it
+    const umrissVon = (x, y, w, d, dx = 0, dy = -1) => {
+        const l = Math.hypot(dx, dy) || 1,
+          f = [dx / l, dy / l],
+          e = [f[1], -f[0]];
+        return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => welt(x + (a * w * e[0] + b * d * f[0]) / 2, y + (a * w * e[1] + b * d * f[1]) / 2)); // prettier-ignore
+      },
+      rundum = P => {
+        const Q = [GBFORM.mitte(P)];
+        P.forEach((a, i) => {
+          const c = P[(i + 1) % P.length],
+            n = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / 0.3));
+          for (let j = 0; j < n; j++) Q.push([a[0] + ((c[0] - a[0]) * j) / n, a[1] + ((c[1] - a[1]) * j) / n]);
+        });
+        return Q;
+      };
+    // is there room for it? auf: the place it is to stand on (an outline in the world), luft: metres to all that stands there already
+    function platzFuer(x, y, w, d, dx, dy, { auf, luft = 0.03 } = {}) {
+      const P = umrissVon(x, y, w, d, dx, dy),
+        Q = rundum(P);
+      if (auf && Q.some(q => GBFORM.abstand(auf, q[0], q[1]) < 0.01)) return false;
+      return !klein.sachen.some(t => !t.ueber && (Q.some(q => GBFORM.abstand(t.P, q[0], q[1]) > -luft) || rundum(t.P).some(q => GBFORM.abstand(P, q[0], q[1]) > -luft))); // prettier-ignore
+    }
+    // moved in from the border until all of it lies m metres inside (a roof reaches over its walls) → [x, y]
+    function innen(x, y, w, d, m) {
+      for (let r = 0; r < 8; r++) {
+        const E = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [x + (a * w) / 2, y + (b * d) / 2]), // prettier-ignore
+          A = E.map(e => vomRand(e[0], e[1])),
+          i = A.indexOf(Math.min(...A));
+        if (A[i] >= m) break;
+        const n = [vomRand(E[i][0] + 0.05, E[i][1]) - A[i], vomRand(E[i][0], E[i][1] + 0.05) - A[i]],
+          l = Math.hypot(...n) || 1;
+        x += (n[0] / l) * (m - A[i] + 0.01);
+        y += (n[1] / l) * (m - A[i] + 0.01);
+      }
+      return [x, y];
+    }
     const ding = (id, name, x, y, dx, dy, q = {}) => {
         const [w, d, h, farbe, bild] = DINGE[id];
         return sache('ding', name, x, y, w, d, dx, dy, { ding: id, h, farbe, bild, ...q });
@@ -263,7 +300,7 @@ export const ENTZEICHNER = (() => {
       hecke = (P, q) => klein.hecken.push({ art: 'schnitt', b: 0.55, h: 1.6, ...q, L: P.map(e => [...welt(e[0], e[1]), 1]) }), // prettier-ignore
       baum = (x, y, q) => klein.baeume.push({ m: p(x, y), ...q }),
       strauch = (x, y, was, q) => klein.straeucher.push({ m: p(x, y), was, ...q });
-    return { F, w: F.w, d: F.d, p, rein, welt, kopf, feld, sonne, abend, schau, eckig, rechteck, oval, weich, umriss, flaeche, weg, sache, ding, frei, vomRand, belag, himmel, linie, hecke, baum, strauch, clamp }; // prettier-ignore
+    return { F, w: F.w, d: F.d, p, rein, welt, kopf, feld, sonne, abend, schau, eckig, rechteck, oval, weich, umriss, flaeche, weg, sache, ding, frei, platzFuer, innen, umrissVon, dichtP, vomRand, belag, himmel, linie, hecke, baum, strauch, clamp }; // prettier-ignore
   }
   // ---------------- from above: a few strokes for each, so that one knows a bench from a table (SVG, in the metres of the world; entwurf_bild.js) ----------------
   const RAND = ' stroke="#5d4a36" stroke-width=".04" stroke-linejoin="round"';
