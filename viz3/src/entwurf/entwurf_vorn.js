@@ -159,7 +159,7 @@ export const ENTVORN = (() => {
   }
   // ---------------- what lies where ----------------
   function lege(Z, o = {}) {
-    const { L, R, K, W } = Z,
+    const { L, R, K, W, art, flaechen } = Z,
       r = rahmen(Z, o);
     if (!r) return null;
     const z = ENTZEICHNER.an(Z, r.F),
@@ -474,7 +474,13 @@ export const ENTVORN = (() => {
             geht = { wand: te - ta > 2.15, mitte: te - tu > 3.4, schwung: leer ? te > 3.7 : te - tu > 3.6 && te - ta > 3.2 && !radG, nah: (leer && te > 3.3) || (te - tu > 3.6 && !radG) }, // prettier-ignore
             lage = d >= 3.6 && geht[Q.lage] ? Q.lage : 'ende',
             platz = (P, q) => z.flaeche({ id: 'sitz-vorn', art: 'platz', belag: Q.belag, name: Q.name, kurz: Q.ding === 'haengesessel' ? 'Hängesessel' : 'Bank', vorn: true, P, grund: T(Q.grund), ...q }), // prettier-ignore
-            pfad = (P, grund, weich) => z.weg(P, b1, 'Weg zur Bank', { belag: Q.weg, ...(Q.weg === V.belag && { ton: V.ton, verband: V.verband }), wart: Q.weg === 'tritt' ? 'tritt' : 'neben', vorn: true, weich, grund }), // prettier-ignore
+            // (the way round the house may run there already: then the bench stands at that one)
+            schon = P => {
+              const Q = GBFORM.kurve(P, false, 0.3).filter((q, i, A) => i < A.length - 2),
+                da = ([x, y]) => [0, 0.5, -0.5, 0.9, -0.9].some(v => { const k = R.zelle(...z.p(x, y + v)); return k >= 0 && art[k] && flaechen[art[k] - 1].name === 'Weg ums Haus'; }); // prettier-ignore
+              return Q.length > 3 && Q.filter(da).length > 0.5 * Q.length;
+            },
+            pfad = (P, grund, weich) => !schon(P) && z.weg(P, b1, 'Weg zur Bank', { belag: Q.weg, ...(Q.weg === V.belag && { ton: V.ton, verband: V.verband }), wart: Q.weg === 'tritt' ? 'tritt' : 'neben', vorn: true, weich, grund }), // prettier-ignore
             sitz = (t, y, dx, dy) => z.ding(Q.ding, Q.ding === 'haengesessel' ? 'Hängesessel' : 'Bank', X(t), y, dx, dy, { eigen: true }), // prettier-ignore
             wand = T(
               'An der Hauswand entlang, hinter den Blumen: Zur Straße hin steht alles dazwischen, was hier wächst.'

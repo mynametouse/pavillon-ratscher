@@ -4,7 +4,7 @@
 // Run: node --test viz3/test/unit/planer_kleine_gaerten.test.mjs       the plots: extra/entwurf/klein.mjs, the pictures: extra/entwurf/testfeld.mjs --klein --orte reihe,hof,ecke
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DB, ENTWLAGE, GBFORM, GBIDEEN, motor } from './planer_entwuerfe_hilfe.mjs';
+import { DB, ENTWLAGE, GBFORM, GBIDEEN, grundstueck, ideenOrt, motor } from './planer_entwuerfe_hilfe.mjs';
 import { KLEIN } from '../../extra/entwurf/klein.mjs';
 import { messe, urteile, muster, anders } from '../../extra/entwurf/messen.mjs';
 const { ENTWURF, ENTVORLAGEN, ENTWMOTOR } = await motor();
@@ -16,9 +16,12 @@ const REIHE = ['reihe-sued', 'reihe-west', 'reihe-lang-sued', 'reihe-schmal', 'r
 function alle(ort, antworten = {}) {
   const wer = ort + JSON.stringify(antworten);
   if (GEMALT[wer]) return GEMALT[wer];
-  const site = { ...KLEIN[ort](), land: 'BY', formen: true };
-  site.ort = { ...site.ort, bundesland: 'BY', boden: { art: 'lehm' } };
-  globalThis.GRUNDSTUECK = { id: 'pruef-' + ort, ort: { land: 'DE', bundesland: 'BY' }, grenze: site.boundary };
+  // (a sample of the planner itself, just as its page hands it over)
+  const site = ort.startsWith('beispiel:') ? ideenOrt((globalThis.GRUNDSTUECK = grundstueck(ort.slice(9)))) : { ...KLEIN[ort](), land: 'BY', formen: true }; // prettier-ignore
+  if (KLEIN[ort]) {
+    site.ort = { ...site.ort, bundesland: 'BY', boden: { art: 'lehm' } };
+    globalThis.GRUNDSTUECK = { id: 'pruef-' + ort, ort: { land: 'DE', bundesland: 'BY' }, grenze: site.boundary };
+  }
   const L = ENTWURF.lies(site, antworten);
   return (GEMALT[wer] = ENTVORLAGEN.fuer(L, antworten).map(({ K }) => {
     const D = ENTWURF.zeichne(L, K, antworten, { ...ENTWMOTOR.haken(site, DB), versuche: 1 });
@@ -146,4 +149,37 @@ test('a long garden of gravel is a garden: planting reaches into it from both si
 test('the seat of a tiny yard: three themes, three places for it', () => {
   const X = ['abendgarten', 'rosengarten', 'landhaus'].map(id => einer('hof-winzig', id).D.raum.ziel.m[0]);
   for (const [i, a] of X.entries()) for (const b of X.slice(i + 1)) assert.ok(Math.abs(a - b) > 0.6, X.map(v => v.toFixed(1)).join(' ')); // prettier-ignore
+});
+
+test('one way, never two side by side; where a shed stands today it leads on to its door', () => {
+  // how many metres of one way run beside another, closer than one would walk between them (where one goes on from the other's end, they are one way)
+  const neben = (a, b) => {
+    const [A, B] = [a, b].map(f =>
+      GBFORM.kurve(
+        f.linie.map(p => p.slice()),
+        false,
+        0.2
+      )
+    );
+    return (
+      0.2 *
+      A.filter(p => {
+        const W = B.map(q => Math.hypot(q[0] - p[0], q[1] - p[1])),
+          i = W.indexOf(Math.min(...W));
+        return i > 1 && i < B.length - 2 && W[i] < (a.b + b.b) / 2 + 1;
+      }).length
+    );
+  };
+  for (const ort of ['beispiel:reihe', 'reihe-lang-nord', ...ALLE])
+    for (const { id, wo, D } of alle(ort)) {
+      const { R, tueren } = D.L,
+        W = D.flaechen.filter(f => f.art === 'weg' && f.linie && !/Tonnen|Beet/.test(f.name));
+      for (const [i, a] of W.entries()) for (const b of W.slice(i + 1)) assert.ok(Math.min(neben(a, b), neben(b, a)) < 1.2, `${wo}: ${a.name} and ${b.name} side by side`); // prettier-ignore
+      for (const t of tueren) {
+        let n = 9;
+        for (let k = 0; k < R.n; k++) if (D.art[k] && /^(weg|platz|terrasse)$/.test(D.flaechen[D.art[k] - 1].art)) n = Math.min(n, Math.hypot(R.ort(k)[0] - t.an[0], R.ort(k)[1] - t.an[1])); // prettier-ignore
+        assert.ok(n < 0.7, `${wo}: ${n.toFixed(1)} m of planting before the door of the ${t.name}`);
+      }
+      if (ort === 'beispiel:reihe' && id !== 'bauerngarten') assert.ok(W.some(f => /Schuppen/.test(f.name) && f.belag === W.find(q => q.name === 'Gartenweg').belag), `${wo}: paved alike all the way`); // prettier-ignore
+    }
 });

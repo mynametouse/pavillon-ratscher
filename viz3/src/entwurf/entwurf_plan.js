@@ -2155,11 +2155,22 @@ export const ENTPLAN = (() => {
     if (nurVorn ? klein.vorn : gezeichnet && ENTKLEIN.lege(Object.assign(Z0, { tb, ter }))) {
       yield;
       if (!nurVorn && !W.nurGarten) vorgarten();
-      for (const d of L.tueren) fuehre({ m: d.m }, d.haupt ? 'haupt' : 'neben', d.b || 1, `Weg: ${d.name}`);
+      // (the garden's own way leads on to the shed that stands at its end today, and is paved alike all the way)
+      const ende = !nurVorn && klein.ende;
+      for (const d of L.tueren) {
+        const weiter = ende && ende.tor === d,
+          // (up to the door, not only to where one stands before it)
+          m = d.an ? [0, 1].map(i => d.an[i] + (weiter ? 0.3 : 0.38) * (d.m[i] - d.an[i])) : d.m,
+          von = weiter ? ende.p : nurVorn || d.haupt ? null : ENTKLEIN.abzweig(Z0, m),
+          f = von && !weiter ? legWeg('neben', [von, m], 0.9, `Weg: ${d.name}`, { eigen: [art[R.zelle(...von)], 0] }) : fuehre({ m }, d.haupt ? 'haupt' : 'neben', weiter ? 0.9 : d.b || 1, `Weg: ${d.name}`, von ? { von } : {}); // prettier-ignore
+        if (weiter && f && f.nr) f.belag = ende.belag;
+      }
       yield;
       for (const f of flaechen) if (f.art === 'weg' && f.linie && !f.eigen) for (const hinten of [false, true]) einmuenden(f, hinten); // prettier-ignore
       if (!nurVorn)
-        for (const f of flaechen) if (f.art === 'weg' && !f.eigen && !f.bestand) f.belag = ENTKLEIN.belag(K);
+        for (const f of flaechen)
+          if (f.art === 'weg' && !f.eigen && !f.bestand)
+            f.belag = ende && ende.tor && f.name === `Weg: ${ende.tor.name}` ? ende.belag : ENTKLEIN.belag(K);
       hinein();
       return fertig(null, {});
     }

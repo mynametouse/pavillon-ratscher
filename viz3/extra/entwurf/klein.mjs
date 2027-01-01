@@ -23,7 +23,7 @@ function reihe(b, g, o = {}) {
     strasse: [[-40, 3], [40, 3]],
     nachbarn: [[-b, -v - h / 2, b, h], ...(hb === b ? [[b, -v - h / 2, b, h]] : [[b + 3, -v - h / 2, b, h]]), ...(o.hinten ? [[0, -t - o.hinten - 5, 3 * b, 10]] : [])],
     terrasse: o.terrasse ? [-b / 2 + 0.1, -v - h - o.terrasse, -b / 2 + hb - 0.1, -v - h] : null,
-    mehr: o.schuppen ? [{ name: 'Schuppen', x: b / 2 - 1.3, y: -t + 1.2, b: 2.2, t: 2, h: 2.3 }] : [],
+    mehr: o.schuppen ? [{ name: 'Schuppen', x: b / 2 - 1.3, y: -t + 1.2, b: 2.2, t: 2, h: 2.3, tuer: [b / 2 - 1.3, -t + 2.2] }] : [],
     baeume: o.baeume,
     dreh: o.dreh,
   });
@@ -90,7 +90,8 @@ export const KLEIN = {
   // yards
   'hof-winzig': () => hof(6.5, 6, { tuer: -0.6 }),
   'hof-stadt': () => hof(12, 7, { dreh: 180, tuer: 2.5 }),
-  'hof-tief': () => hof(9, 13, { dreh: 100, mehr: [{ name: 'Remise', x: -2.4, y: -21.7, b: 4, t: 4.4, h: 3.4 }] }),
+  'hof-tief': () =>
+    hof(9, 13, { dreh: 100, mehr: [{ name: 'Remise', x: -2.4, y: -21.7, b: 4, t: 4.4, h: 3.4, tuer: [-2.4, -19.5] }] }),
   'hof-baum': () => hof(12, 11, { dreh: 15, baeume: [[2.6, -17.5, 3, 9]] }),
   'hof-allein': () => ({ ...ENTMUSTER.baue({ P: R4(9, 9), tor: [2.5, 0], strasse: [], nachbarn: [[0, 5, 21, 10], [-9.5, -4.5, 10, 9], [9.5, -4.5, 10, 9], [0, -14, 21, 10]] }), lane: null }), // prettier-ignore
 };

@@ -413,8 +413,8 @@ export const ENTLAGE = (() => {
         })
       ),
     ];
-    // the doors of the other houses on the plot
-    L.tueren = T.filter(d => (!haus || d.key !== haus.key) && d.art !== 'tor').map(d => ({ key: d.key, m: R.lok(d.ax, d.ay), name: (B.find(b => b.key === d.key) || {}).name || d.name || 'Tür' })).filter((d, i, A) => A.findIndex(e => e.key === d.key) === i); // prettier-ignore
+    // the doors of the other houses on the plot (m: where one stands before it, an: the door itself)
+    L.tueren = T.filter(d => (!haus || d.key !== haus.key) && d.art !== 'tor').map(d => ({ key: d.key, m: R.lok(d.ax, d.ay), an: R.lok(d.x, d.y), name: (B.find(b => b.key === d.key) || {}).name || d.name || 'Tür' })).filter((d, i, A) => A.findIndex(e => e.key === d.key) === i); // prettier-ignore
     // … and the garden door of the house itself, where it is on another side than the garden
     const seit = T.find(d => haus && d.key === haus.key && (d.art === 'terrasse' || d === T[0]) && d.art !== 'tor' && weit([d.ax, d.ay], [tuer.ax, tuer.ay]) > 2.5 && !(eingang && weit([d.x, d.y], [eingang.x, eingang.y]) < 0.5)); // prettier-ignore
     if (seit && tuer.ohne) L.tueren.unshift({ m: R.lok(seit.ax, seit.ay), name: 'Terrassentür', haupt: true, b: 1.4, himmel: himmel(kompass([seit.ax - seit.x, seit.ay - seit.y])) }); // prettier-ignore

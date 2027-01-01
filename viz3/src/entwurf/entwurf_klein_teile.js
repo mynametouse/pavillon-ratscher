@@ -158,7 +158,9 @@ export const ENTTEILE = (() => {
             z.ding('wasserschale', 'Wasserschale', xm - 0.3, ym, 0, -1);
             f.grund = E.alt ? T('Ein Belag von der Tür bis zur Wand, darauf ein Hängesessel und eine Schale mit Wasser. Den Schatten gibt der alte Baum.') : T('Ein Belag von der Tür bis zur Wand, darauf ein Hängesessel und eine Schale mit Wasser. Für einen Baum wären die Wände zu nah.'); // prettier-ignore
           };
-        if (E.alt) ohneBaum();
+        // (an old tree whose crown ends well before it does not mind a second one)
+        const m = z.welt(xm, ym);
+        if ((E.L.site.trees || []).some(q => Math.hypot(q[0] - m[0], q[1] - m[1]) < q[2] + 2.4)) ohneBaum();
         else z.baum(xm, ym, { arten: K.pflanz.haus, wozu: 'hof', hof: f.nr, grund: 'Im Sommer ein Dach aus Laub, im Winter lässt er die Sonne in den Hof.', sonst: ohneBaum }); // prettier-ignore
         E.hof = true;
       }, { hof: true, ...q }), // prettier-ignore
@@ -267,7 +269,7 @@ export const ENTTEILE = (() => {
       st = w < 5.3 || E.d < 9 ? 1.05 : 1.3,
       sb = clamp(y1 - y0 - 0.5, 1.5, E.d < 9 ? 1.7 : 2.2),
       // (beside the way that goes on to the yard, otherwise where the way ends)
-      x0 = E.werk && E.mitWeg ? E.xg + 0.02 : E.weg.wo === 'mitte' ? E.rb : E.rb,
+      x0 = E.durch && E.mitWeg ? E.xg + 0.02 : E.rb,
       xr0 = w - E.rf + 0.25,
       x1 = haus ? w - 0.3 - st - 0.15 : xr0,
       breit = Math.min(x1 - x0, q.breit || 4.2),
@@ -288,7 +290,7 @@ export const ENTTEILE = (() => {
           ? xs1 - r
           : lage
             ? x0 + r + (x1 - x0 - 2 * r) * lage
-            : clamp(E.werk ? xs0 + r : E.xw + 0.25, xs0 + r, xs1 - r)
+            : clamp(E.durch ? xs0 + r : E.xw + 0.25, xs0 + r, xs1 - r)
         : xm,
       ym = y0 + tief / 2,
       h = Math.round(z.abend(rund ? xr : xm, ym));

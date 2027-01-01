@@ -4,6 +4,7 @@
 // is about IS the garden. The water lies at the terrace, the fire at its end, the vegetables where the lawn would be, and everything else stands back.
 //   ENTKLEIN.gilt(L, K, W, o)      is this garden drawn here? (no allotment, nothing somebody has put somewhere himself)
 //   ENTKLEIN.terrasse(Z)           → { u0, u1, d } its terrace: from wall to wall in a narrow garden, else at the end the door is nearer to, so that the rest is one room
+//   ENTKLEIN.abzweig(Z, m)         → where the way to another door (a shed of today) branches off the garden's own
 //   ENTKLEIN.lege(Z)               → true, or false where no room is large enough (then ENTPLAN goes on as it does everywhere)
 //     Z: the tools of ENTZEICHNER.an and { G, frei, tb, ter, o }
 // How a garden is made: first its rooms (felder), the largest rectangles before and beside the terrace, as in a flat. Each is a frame: x from the side the door is at, y away from the terrace. It is
@@ -192,12 +193,18 @@ export const ENTKLEIN = (() => {
       // (the way runs on the side the door is at; where the door is in the middle, either side will do; beside the terrace it runs along the house)
       const xd = b.vor ? -b.x0 : 0,
         mitte = b.vor && Math.abs(xd - b.w / 2) < 0.2 * b.w,
+        // (… unless a shed of today stands at the end: then it runs on the side its door is at, and on to it. One way instead of two)
+        tor = b.vor && L.tueren.find(e => !e.haupt && e.m[1] > tb.v1 + 3 && e.m[0] > b.x0 - 1.5 && e.m[0] < b.x1 + 1.5),
         // (past an old tree on the side where there is more room)
-        um = b.stamm ? b.stamm[0] - b.x0 < b.w / 2 : !!b.vor && (!mitte && xd > b.w / 2) !== (!!o.spiegel && !i),
+        um = b.stamm
+          ? b.stamm[0] - b.x0 < b.w / 2
+          : tor
+            ? tor.m[0] - b.x0 > b.w / 2
+            : !!b.vor && (!mitte && xd > b.w / 2) !== (!!o.spiegel && !i),
         s = um ? b.x1 : b.x0;
       const T0 = b.vor ? [tb.u0, tb.u1] : [tb.v0, tb.v1],
         am = um ? [b.x1 - T0[1], b.x1 - T0[0]] : [T0[0] - b.x0, T0[1] - b.x0]; // (the edge of the terrace, in the frame)
-      return { am, F: { o: [b.p0[0] + b.q[0] * s, b.p0[1] + b.q[1] * s], q: um ? [-b.q[0], -b.q[1]] : b.q, a: b.a, w: b.w, d: Math.min(b.d, 19) }, xd: um ? b.w - xd : xd, vor: !!b.vor, stamm: b.stamm && { x: um ? b.x1 - b.stamm[0] : b.stamm[0] - b.x0, y: b.stamm[1] }, haus: b.haus && b.x0 < hw.v - hw.b / 2 + 0.08 ? { x: hw.v - b.x0, y: hw.y, b: hw.b } : null }; // prettier-ignore
+      return { am, F: { o: [b.p0[0] + b.q[0] * s, b.p0[1] + b.q[1] * s], q: um ? [-b.q[0], -b.q[1]] : b.q, a: b.a, w: b.w, d: Math.min(b.d, 19) }, xd: um ? b.w - xd : xd, vor: !!b.vor, stamm: b.stamm && { x: um ? b.x1 - b.stamm[0] : b.stamm[0] - b.x0, y: b.stamm[1] }, weiter: tor && { tor, y: (tor.an[1] > tor.m[1] + 1 ? tor.an[1] : tor.m[1]) - b.p0[1] }, haus: b.haus && b.x0 < hw.v - hw.b / 2 + 0.08 ? { x: hw.v - b.x0, y: hw.y, b: hw.b } : null }; // prettier-ignore
     });
   }
   // one of them, ready to be furnished: how wide the planting is on each side, where the way runs, where the open figure lies
@@ -224,7 +231,7 @@ export const ENTKLEIN = (() => {
       b = hw ? hw.b : W.stufenlos ? 1.3 : weg.b || 0.9,
       x0 = weg.wo === 'mitte' ? w / 2 : rb + b / 2,
       xw = hw ? hw.x : f.am && f.am[1] - f.am[0] > b ? clamp(x0, f.am[0] + b / 2, Math.max(f.am[0], f.am[1] - 0.06) - b / 2) : x0; // prettier-ignore
-    return { Z, z, L, K, W, w, d, rb, rf, hb, b, xw, xg: xw + b / 2, xi: rb, xe: w - rf, xd: f.xd, weg, haus: hw, gurt: [], baum: [], schuppen, werk: false, mitWeg: false, flanke: !!f.flanke, vor: !!f.vor, stamm: f.stamm, dunkel: z.sonne(w / 2, d / 2) < DUNKEL }; // prettier-ignore
+    return { Z, z, L, K, W, w, d, rb, rf, hb, b, xw, xg: xw + b / 2, xi: rb, xe: w - rf, xd: f.xd, weg, haus: hw, gurt: [], baum: [], schuppen, werk: false, mitWeg: false, flanke: !!f.flanke, vor: !!f.vor, stamm: f.stamm, weiter: weg.wo !== 'mitte' && !f.stamm && f.weiter, dunkel: z.sonne(w / 2, d / 2) < DUNKEL }; // prettier-ignore
   }
   // the parts one behind the other, as many as there is depth for → what found no place
   function stapel(E, teile) {
@@ -294,10 +301,11 @@ export const ENTKLEIN = (() => {
     if (!A.length) return teile;
     const fehlt = teile.filter(q => !A.includes(q));
     E.werk = A.some(q => q.werk);
+    E.durch = E.werk || !!E.weiter; // (the way goes on past the seat: to the yard behind it, or to the shed that stands there today)
     // a way only where it leads to something: to a seat farther on, to the yard, between the beds in its middle
     const zuletzt = A.length - 1,
       zumSitz = A.findIndex(q => q.sitz);
-    E.mitWeg = !E.flanke && (!!E.haus || (weg.wo === 'mitte' && !E.dazu) || E.werk || (zumSitz >= 0 && ORT[zumSitz][0] > 0.5)); // prettier-ignore
+    E.mitWeg = !E.flanke && (!!E.haus || (weg.wo === 'mitte' && !E.dazu) || E.durch || (zumSitz >= 0 && ORT[zumSitz][0] > 0.5)); // prettier-ignore
     if (E.mitWeg && (weg.wo === 'seite' || E.haus)) E.xi = E.xg;
     E.ohneRasen = !A.some(q => q.gras); // (then the children's sand has a piece of lawn beside it)
     A.forEach((q, i) => q.lege(E, ORT[i][0], ORT[i][1]));
@@ -307,10 +315,16 @@ export const ENTKLEIN = (() => {
       kies = A.findIndex(q => q.dicht),
       los = E.haus ? E.haus.y - 0.02 : weg.wo === 'ohne' && kies >= 0 ? ORT[kies][1] - 0.4 : 0, // (through the gravel one walks anyway)
       // (the seat may begin some metres beside the way: then the last piece leads over to it)
-      ab = S && !E.werk ? (S.rund ? S.x - S.r : S.x0) - E.xw - E.b / 2 : 0,
+      ab = S && !E.durch ? (S.rund ? S.x - S.r : S.x0) - E.xw - E.b / 2 : 0,
       seitab = ab > 0.08,
       vorS = S && (S.rund ? S.y - Math.sqrt(Math.max(0, S.r ** 2 - Math.min(S.r - 0.05, Math.abs(S.x - E.xw)) ** 2)) + 0.06 : S.y0 + 0.03), // prettier-ignore
-      ende = E.werk ? ORT[zuletzt][0] + 0.55 : S ? vorS : ORT[zuletzt][1] - 0.2;
+      ende = E.werk
+        ? ORT[zuletzt][0] + 0.55
+        : E.weiter
+          ? Math.min(d - 0.1, Math.max(E.weiter.y, los + 0.5))
+          : S
+            ? vorS
+            : ORT[zuletzt][1] - 0.2;
     if (E.mitWeg && seitab && !(weg.wo === 'ohne') && S.y0 + E.b > los) {
       const x = E.xw,
         y = S.rund ? S.y : S.y0 + Math.min(E.b / 2 + 0.02, S.t / 2),
@@ -318,14 +332,15 @@ export const ENTKLEIN = (() => {
         l = y - los,
         P = weg.weich && l > 2.4 ? [[x, los - 0.03], [x - 0.1, los + l * 0.35], [x + 0.08, y - Math.min(1.2, l * 0.35)], [x + (ex - x) * 0.45, y - 0.2], [ex, y]] : [[x, los - 0.03], [x, y], [ex, y]]; // prettier-ignore
       z.weg(P, E.b, 'Gartenweg', { belag: weg.belag, weich: weg.weich && l > 2.4, wart: 'haupt', grund: weg.belag === 'tritt' ? T('Trittsteine im Abstand eines Schritts, dazwischen wächst Thymian.') : T('An der Seite entlang, damit die Mitte frei bleibt.') }); // prettier-ignore
-    } else if (E.mitWeg && !(weg.wo === 'ohne' && !E.werk) && (S || E.werk || !E.haus) && ende - los > 0.35) {
+    } else if (E.mitWeg && !(weg.wo === 'ohne' && !E.durch) && (S || E.durch || !E.haus) && ende - los > 0.35) {
       const l = ende - los,
         x = E.xw,
         // (a soft way swings out a little: towards the open figure and back)
         s = Math.min(0.28, 0.03 * l + 0.08),
-        ziel = S && S.rund && !E.werk ? clamp(S.x, x - 0.6, x + 0.6) : x,
+        ziel = S && S.rund && !E.durch ? clamp(S.x, x - 0.6, x + 0.6) : x,
         P = weg.weich && l > 2.4 ? [[x, los - 0.03], [x - s * 0.4, los + l * 0.3], [x + s * 0.5, los + l * 0.66], [ziel, ende - 0.35], [ziel, ende]] : [[x, los - 0.03], [x, ende]]; // prettier-ignore
       z.weg(P, E.b, 'Gartenweg', { belag: weg.belag, weich: weg.weich, wart: 'haupt', grund: weg.wo === 'mitte' ? T('Gerade durch die Mitte, von der Terrasse bis zur Bank.') : weg.belag === 'tritt' ? T('Trittsteine im Abstand eines Schritts, dazwischen wächst Thymian.') : T('An der Seite entlang, damit die Mitte frei bleibt.') }); // prettier-ignore
+      if (E.weiter) E.Z.klein.ende = { p: z.p(x, ende - 0.1), tor: E.weiter.tor, belag: weg.belag };
     }
     E.ort = ORT;
     return fehlt.filter(q => q !== dazu);
@@ -556,6 +571,43 @@ export const ENTKLEIN = (() => {
       if (V.tonne) stell('regentonne', ecken(0.49, 0.49), 'Regentonne');
     }
   }
+  // the way to another door in this garden (m, where one stands before it) branches off what one walks on already: the garden's way, its gravel, its court, straight across to the door. Only where
+  // something lies between, or the terrace is much nearer, is a way looked for as in a large garden → the spot where it branches off, or null
+  function abzweig(Z, m) {
+    const { L, R, art, flaechen } = Z,
+      g = L.gebiet[Math.max(0, R.zelle(...m))],
+      geht = k => k >= 0 && art[k] && ((f = flaechen[art[k] - 1]) => /^(weg|platz)$/.test(f.art) && !f.vorn && !f.still && !f.insel && f.id !== 'baumplatz')(); // prettier-ignore
+    if (!g || g === L.vorn) return null;
+    let ter = 99;
+    const O = [];
+    for (let k = 0; k < R.n; k++) {
+      const p = R.ort(k),
+        l = weit(p, m);
+      if (art[k] && flaechen[art[k] - 1].art === 'terrasse') ter = Math.min(ter, l);
+      // (at right angles rather than across a corner: everything in a small garden lies square to the house)
+      if (geht(k)) O.push({ p, l, x: l + Math.min(Math.abs(p[0] - m[0]), Math.abs(p[1] - m[1])) });
+    }
+    // (as wide as the way will be, nothing in between)
+    const frei = ({ p, l }) => {
+      const n = [(m[1] - p[1]) / l, -(m[0] - p[0]) / l];
+      for (let s = 0; s <= l; s += 0.15)
+        for (const e of [-0.36, 0, 0.36]) {
+          const k = R.zelle(p[0] + ((m[0] - p[0]) * s) / l + n[0] * e, p[1] + ((m[1] - p[1]) * s) / l + n[1] * e);
+          if (
+            k < 0 ||
+            !L.innen[k] ||
+            L.bau[k] ||
+            L.wasser[k] ||
+            L.stamm[k] ||
+            (art[k] && !geht(k) && flaechen[art[k] - 1].art !== 'terrasse')
+          )
+            return false;
+        }
+      return true;
+    };
+    const q = O.sort((a, b) => a.x - b.x).find(q => q.l < 1.4 * ter && q.l > 0.3 && frei(q));
+    return q ? q.p : null;
+  }
   const TOPF = { 'laternen-gruppe': 'Laternen', kraeuterkisten: 'Kräuter in Kisten', 'al-graeserkuebel': 'Gräser im Kübel', fasshortensie: 'Hortensie im Fass', 'terrakotta-gruppe': 'Töpfe', lorbeer: 'Lorbeer im Topf' }; // prettier-ignore
-  return { gilt, terrasse, felder, lege, belag, GRENZE };
+  return { gilt, terrasse, felder, lege, belag, abzweig, GRENZE };
 })();
