@@ -2158,7 +2158,8 @@ export const ENTPLAN = (() => {
       for (const d of L.tueren) fuehre({ m: d.m }, d.haupt ? 'haupt' : 'neben', d.b || 1, `Weg: ${d.name}`);
       yield;
       for (const f of flaechen) if (f.art === 'weg' && f.linie && !f.eigen) for (const hinten of [false, true]) einmuenden(f, hinten); // prettier-ignore
-      if (!nurVorn) for (const f of flaechen) if (f.art === 'weg' && !f.eigen && !f.bestand) f.belag = ENTKLEIN.belag(K);
+      if (!nurVorn)
+        for (const f of flaechen) if (f.art === 'weg' && !f.eigen && !f.bestand) f.belag = ENTKLEIN.belag(K);
       hinein();
       return fertig(null, {});
     }

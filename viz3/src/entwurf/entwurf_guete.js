@@ -114,21 +114,26 @@ export const ENTGUETE = (() => {
       dM = raum.mitte ? R.weite(maske(k => !mitM.has(art[k]))) : null,
       rM = dM ? dM.reduce((a, b) => Math.max(a, b), 0) : 0,
       klar = raum.mitte ? clamp((Math.PI * rM * rM) / mM / 0.55, 0, 1) : 0,
-      klein = garten < 110;
-    if (!nurVorn) teil('mitte', 'Offene Mitte', 13, raum.mitte ? 0.55 * glocke(anteil, klein ? 0.12 : 0.17, 0.5, 0.12) + 0.45 * klar : klein ? 0.6 : 0.1, raum.mitte ? 'Eine offene Fläche von {m2} m², {p} Prozent des Gartens.' : 'Keine offene Mitte, nur Wege und Beete.', { m2: raum.mitte ? Math.round(raum.mitte.m2) : 0, p: pz(anteil) }); // prettier-ignore
-    if (!raum.mitte && !klein && !nurVorn) M.push(T('Eine offene Mitte fehlt.'));
+      klein = garten < 110,
+      // (a small garden drawn like a flat: what its theme is about lies in the middle, water, vegetables or a place under a tree; entwurf_klein.js)
+      kern = D.gezeichnet ? Object.entries(raum).filter(([k, f]) => f && f.m2 && /^(mitte|kueche|wasser|mulde|parterre|spiel|beet|baumplatz|ziel)/.test(k)).map(([, f]) => f).sort((a, b) => b.m2 - a.m2)[0] : null; // prettier-ignore
+    if (kern && !nurVorn) teil('mitte', 'Mittelpunkt', 13, 0.5 + 0.5 * clamp(kern.m2 / garten / 0.1, 0, 1), '„{name}“ ist der Mittelpunkt, {m2} m² groß.', { name: T(kern.name), m2: Math.round(kern.m2) }); // prettier-ignore
+    else if (!nurVorn) teil('mitte', 'Offene Mitte', 13, raum.mitte ? 0.55 * glocke(anteil, klein ? 0.12 : 0.17, 0.5, 0.12) + 0.45 * klar : klein ? 0.6 : 0.1, raum.mitte ? 'Eine offene Fläche von {m2} m², {p} Prozent des Gartens.' : 'Keine offene Mitte, nur Wege und Beete.', { m2: raum.mitte ? Math.round(raum.mitte.m2) : 0, p: pz(anteil) }); // prettier-ignore
+    if (!raum.mitte && !klein && !nurVorn && !kern) M.push(T('Eine offene Mitte fehlt.'));
     // 3 mass and void: planting between a quarter and a half
     let rest = 0;
     for (let k = 0; k < R.n; k++) if (D.rest[k] && D.garten[k]) rest++;
     const gruen = ((rest * q2) + (nah.beet || 0)) / garten; // prettier-ignore
-    teil('masse', 'Pflanzung und Freiraum', 10, nurVorn ? glocke(gruen, 0.36, 0.8, 0.14) : glocke(gruen, 0.22, W.pflege > 2 ? 0.5 : 0.44, 0.14), '{p} Prozent sind bepflanzt, der Rest ist zum Gehen, Sitzen und Schauen.', { p: pz(gruen) }); // prettier-ignore
-    if (gruen > (nurVorn ? 0.85 : 0.62)) M.push(T('{p} Prozent Bepflanzung sind viel Arbeit.', { p: pz(gruen) }));
+    teil('masse', 'Pflanzung und Freiraum', 10, nurVorn ? glocke(gruen, 0.36, 0.8, 0.14) : glocke(gruen, 0.22, W.pflege > 2 || D.gezeichnet ? 0.5 : 0.44, 0.14), '{p} Prozent sind bepflanzt, der Rest ist zum Gehen, Sitzen und Schauen.', { p: pz(gruen) }); // prettier-ignore
+    // (thirty square metres are an hour a week, however large their share)
+    if (gruen > (nurVorn ? 0.85 : 0.62) && !(D.gezeichnet && gruen * garten < 32))
+      M.push(T('{p} Prozent Bepflanzung sind viel Arbeit.', { p: pz(gruen) }));
     // 4 the terrace is big enough, 5 a second place in the evening sun
     const te = D.terrasse,
       tief = Math.min(D.tb.v1 - D.tb.v0, D.tb.u1 - D.tb.u0);
     if (!nurVorn) teil('terrasse', 'Terrasse', 8, 0.6 * clamp(te.m2 / Math.min(18, garten * 0.2), 0, 1) + 0.4 * clamp((tief - 2) / 1.2, 0, 1), L.haus ? '{m2} m² an der Tür.' : '{m2} m² am sonnigsten Platz.', { m2: Math.round(te.m2) }); // prettier-ignore
     if (tief < 2.4 && !nurVorn) M.push(T('Die Terrasse ist zu schmal, um hinter einem Stuhl vorbeizugehen.'));
-    const z = raum.ziel || raum.haeuschen || raum.feuer || raum.hofbaum,
+    const z = raum.ziel || raum.haeuschen || raum.feuer || raum.hofbaum || raum.baumplatz,
       abend = z ? feldM(L.abend, z.m) : 0,
       fern = z ? feldM(D.dT, z.m) / D.tief : 0;
     function feldM(F, m) {

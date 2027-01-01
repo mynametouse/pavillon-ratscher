@@ -64,6 +64,8 @@ export const KLEIN = {
   'reihe-lang-nord': () => reihe(6, 20, { dreh: 180, schuppen: true }),
   'reihe-lang-ost': () => reihe(6, 20, { dreh: 270, terrasse: 3.2, baeume: [[-1.4, -29.5, 2.2, 6]] }),
   'reihe-schmal': () => reihe(4.8, 14, { dreh: 200 }),
+  // (an old apple tree right in the middle: it stays)
+  'reihe-baum': () => reihe(6, 18, { dreh: 10, baeume: [[0.4, -21.5, 2.6, 6.5]] }),
   'reihe-ende': () => reihe(9, 14, { hb: 6, dreh: 20 }),
   'reihe-hang': () => mitBoden(reihe(6, 20), (x, y) => -0.12 * Math.max(0, -y - 13)),
   // front gardens, 8 × 4 m: alone, or before a house that has nothing behind it

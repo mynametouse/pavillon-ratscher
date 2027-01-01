@@ -1586,8 +1586,11 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
         mk = [(kasten[0] + kasten[1]) / 2, (kasten[2] + kasten[3]) / 2],
         lang = laengs ? kasten[3] - kasten[2] : kasten[1] - kasten[0],
         quer = laengs ? kasten[1] - kasten[0] : kasten[3] - kasten[2],
-        n = Math.max(1, Math.floor((quer + 0.45) / 1.6)),
+        n = Math.max(1, Math.floor(D.gezeichnet ? (quer + 0.5) / 1.45 : (quer + 0.45) / 1.6)),
         b = Math.min(1.25, (quer - (n - 1) * 0.45) / n),
+        // (in a small garden they fill their frame: the first and the last at its edge, one alone in its middle)
+        takt = D.gezeichnet ? (n > 1 ? (quer - b) / (n - 1) : 0) : b + 0.45,
+        q0 = D.gezeichnet && n < 2 ? 0 : b / 2 - quer / 2,
         teil = Math.max(1, Math.ceil((lang + 0.6) / 4.6)), // (four metres are the longest one walks round)
         FARBEN = ['#7fb04a', '#5f9a4e', '#a6bf5c', '#c9705a', '#8fae6a', '#6d8f3f'],
         // (a young tree, an old fire pit in the way of a bed: the longer piece beside it is the bed)
@@ -1606,7 +1609,7 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
         };
       for (let i = 0; i < n; i++)
         for (let j = 0; j < teil; j++) {
-          const q = -quer / 2 + b / 2 + i * (b + 0.45),
+          const q = q0 + i * takt,
             l0 = (lang - (teil - 1) * 0.6) / teil,
             s = -lang / 2 + l0 / 2 + j * (l0 + 0.6),
             m0 = laengs ? [mk[0] + q, mk[1] + s] : [mk[0] + s, mk[1] + q],
