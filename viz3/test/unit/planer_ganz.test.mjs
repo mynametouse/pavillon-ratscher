@@ -79,6 +79,29 @@ test('the box of an outline leaves out a few specks far away', () => {
   PAVILLON.forEach((v, i) => assert.ok(Math.abs(k[i] - v) < 0.011, `${k}`));
   assert.equal(IDGANZ.kasten({ ...u, p: new Float32Array(B * T) }, W, H), null);
 });
+test('the sharp second look keeps what the chosen outline is sure of: the cushions of a bench, and not the post beside it', () => {
+  // chosen: a field of 20 × 10 in 40 × 30. Sharp, eight times as fine: its edge a little further out, a hole in the middle, a post far to the right, a gap the chosen one is not sure of
+  const [b, h] = [40, 30],
+    p = new Float32Array(b * h);
+  for (let y = 10; y < 20; y++) for (let x = 10; x < 30; x++) p[y * b + x] = x > 23 && x < 28 ? 0.6 : 0.97;
+  const [B, H] = [320, 240],
+    m = new Uint8Array(B * H),
+    setz = (x0, y0, x1, y1, v) => {
+      for (let y = y0; y < y1; y++) m.fill(v, y * B + x0, y * B + x1);
+    };
+  setz(76, 76, 244, 164, 255);
+  setz(104, 104, 160, 136, 20);
+  setz(200, 104, 216, 136, 20);
+  setz(280, 40, 300, 200, 255);
+  const M = IDGANZ.halte({ b: B, h: H, m }, { p, b, h }),
+    wo = (x, y) => M[y * B + x];
+  assert.equal(wo(130, 120), 255, 'the cushion is back');
+  assert.equal(wo(208, 120), 20, 'where the chosen one is not sure the sharp one is asked');
+  assert.equal(wo(290, 120), 0, 'the post beside it is gone');
+  assert.deepEqual([wo(77, 120), wo(75, 120), wo(120, 77), wo(120, 75)], [255, 0, 255, 0], 'the edge is the sharp one');
+  assert.equal(m[120 * B + 130], 20, 'what was given stays as it was');
+});
+
 test('a piece alone on plain ground: in the middle, as large as it goes, nothing of what was round it', () => {
   const N = 64,
     Q = IDGANZ.platz(PAVILLON, W, H, N),
