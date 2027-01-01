@@ -157,6 +157,8 @@ function ort(G) {
       bach: G.bach ? { line: L(G.bach.linie || G.bach), w: G.bach.breite || 1.5 } : null,
       ort: lage,
       ...(G.boden ? { erde: typeof G.boden === 'string' ? { art: G.boden } : G.boden } : null),
+      // (the hedge along the border runs through, and what the plan lays keeps off its line)
+      ring: true,
       // a garden in a colony of allotments: true, or the colony's name
       ...(G.schrebergarten ? { kleingarten: { name: typeof G.schrebergarten === 'string' ? G.schrebergarten : '' } } : null),
     }; // prettier-ignore
