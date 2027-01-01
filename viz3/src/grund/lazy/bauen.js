@@ -3,11 +3,15 @@
 //   { nr, op: 'baue', plan: a text with the plan in it, or the plan, ziel, foto } → { nr, plan, text, hinweise, L, B, mass, farbe, dreiecke, stuecke, geraten, passt, ms } or { nr, fehler }
 //     foto: { breit, hoch, M, px }, the picture it stands in, and what was cut out of it: then it is laid over that (bau_passt.js), and takes its colours from there. passt: how it lies
 //     L: its bodies, B: its drawn surfaces (bau_stoff.js netze takes both); in metres, in the middle and on the ground, its front to −z as every thing of the garden has it
+//   { nr, op: 'waehle', buch: the address of our own patterns (bau_muster.js), nah: { id: how near the picture is to it }, wort: { concept: how much of it is there }, ziel, foto }
+//     → the same, and muster: which one it is, deckt, kanten, z, p
+//     or { nr, keins: true }: none of them (bau_wahl.js)
 //     text: the plan as short as it goes, to be kept      farbe: the colour of it all together      geraten: how much of it no picture showed (0 … 1)
 import { BAUBILD } from '../ideen/bau_bild.js';
 import { BAUFORM } from '../ideen/bau_form.js';
 import { BAUPASST } from '../ideen/bau_passt.js';
 import { BAUPLAN } from '../ideen/bau_plan.js';
+import { BAUWAHL } from '../ideen/bau_wahl.js';
 
 // into the middle, onto the ground, its front where the garden has it
 function stelle({ L, box }) {
@@ -47,7 +51,7 @@ function passe(plan, foto) {
   if (!E.dreiecke) return null;
   const q = BAUPASST.passe(E, foto.M, plan.view, foto);
   // (another thing than the one in the picture, or a cut that took half of it: then the plan is right as it is)
-  if (q.deckt < 0.45) return null;
+  if (!BAUPASST.gilt(q, plan.view)) return null;
   for (const [k, f] of Object.entries(BAUPASST.farben(E, q, foto.M, plan.mats, foto))) plan.mats[k].color = f;
   plan.fit = [q.sx, 1, q.sz].map((v, e) => v * (plan.fit ? plan.fit[e] : 1));
   plan.view = { turn: q.turn, tilt: q.tilt };
@@ -57,20 +61,39 @@ function baue({ plan: roh, ziel, foto }) {
   const t = performance.now(),
     { plan, hinweise, fehler } = BAUPLAN.lies(roh);
   if (!plan) return { fehler };
-  const passt = foto ? passe(plan, foto) : null;
+  return { hinweise, ...fertig(plan, ziel, foto ? passe(plan, foto) : null), ms: Math.round(performance.now() - t) };
+}
+// its bodies and its surfaces
+function fertig(plan, ziel, passt) {
   const E = BAUFORM.baue(plan, ziel ? { ziel } : {});
   if (!E.dreiecke) return { fehler: 'keine Teile' };
   const B = {};
   for (const { mat, idx } of E.L) {
-    const b = idx.length && plan.mats[mat] && BAUBILD.male(plan.mats[mat]);
+    const m = mat === '·k' ? BAUBILD.LAUB : plan.mats[mat],
+      b = idx.length && m && BAUBILD.male(m);
     if (b) B[mat] = b;
   }
-  return { plan, text: BAUPLAN.kurz(plan), hinweise, L: E.L, B, mass: stelle(E), farbe: farbe(E.L, plan.mats), dreiecke: E.dreiecke, stuecke: E.stuecke, geraten: E.geraten, passt, ms: Math.round(performance.now() - t) }; // prettier-ignore
+  return { plan, text: BAUPLAN.kurz(plan), L: E.L, B, mass: stelle(E), farbe: farbe(E.L, plan.mats), dreiecke: E.dreiecke, stuecke: E.stuecke, geraten: E.geraten, passt }; // prettier-ignore
 }
-self.onmessage = ({ data: { nr, op, ...q } }) => {
+// nobody has written a plan: which of our own is it?
+let BUCH = null;
+async function waehle({ buch, nah, wort, ziel, foto }) {
+  const t = performance.now();
+  BUCH =
+    BUCH ||
+    fetch(buch, { cache: 'no-cache' })
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error('muster.json: ' + r.status))))
+      .catch(e => ((BUCH = null), Promise.reject(e)));
+  const W = BAUWAHL.waehle(await BUCH, nah, foto, { wort });
+  if (!W) return { keins: true };
+  const plan = BAUWAHL.fertig(W, foto),
+    { m, q, deckt, erklaert, kanten, z, p, liste } = W;
+  return { muster: m.id, kinds: m.kinds, deckt, kanten, z, p, liste, ...fertig(plan, ziel, { ...q, sx: 1, sz: 1, deckt, erklaert }), ms: Math.round(performance.now() - t) }; // prettier-ignore
+}
+self.onmessage = async ({ data: { nr, op, ...q } }) => {
   let aus;
   try {
-    aus = { baue }[op](q);
+    aus = await { baue, waehle }[op](q);
   } catch (e) {
     aus = { fehler: String((e && e.message) || e) };
   }

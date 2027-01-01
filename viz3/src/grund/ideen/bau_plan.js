@@ -270,6 +270,7 @@ export const BAUPLAN = (() => {
       if (!q.at) return fehlt('at');
       q.color = farbe(p.color, { succulent: '7f9a82', herb: '5f8347', grass: '7d9450', shrub: '4f7040', vine: '4c7040', flower: '5f8347' }[q.kind]); // prettier-ignore
       if (p.bloom) q.bloom = farbe(p.bloom, 'd9a0b4');
+      if (p.leaf) q.leaf = grenze(abs(zahl(p.leaf)), 0.008, 1);
     } else {
       q.use = String(p.use || p.group || '');
       if (!gruppen || !(q.use in gruppen)) return fehlt(q.use || 'use');
@@ -311,6 +312,8 @@ export const BAUPLAN = (() => {
     if (!parts.length) return { fehler: 'keine Teile' };
     const view = roh.view && typeof roh.view === 'object' ? roh.view : {},
       // (so much broader, higher, deeper than its parts say: bau_passt.js has laid it over the photograph)
+      // (and what is at this height comes to that one, all of it as high as before: the seat, the eaves)
+      bend = Array.isArray(roh.bend) && roh.bend.length === 2 && roh.bend.map(v => grenze(zahl(v), 0, ENDE.weite)),
       fit = Array.isArray(roh.fit) && roh.fit.length === 3 && roh.fit.map(v => grenze(zahl(v, 1), 0.5, 2)),
       plan = {
         v: 1,
@@ -323,6 +326,7 @@ export const BAUPLAN = (() => {
         groups,
         parts,
         ...(fit && fit.some(v => abs(v - 1) > 1e-3) ? { fit } : {}),
+        ...(bend && bend[0] > 0.01 && bend[1] > 0.01 && abs(bend[0] - bend[1]) > 1e-3 ? { bend } : {}),
       };
     return { plan, hinweise: [...H] };
   }

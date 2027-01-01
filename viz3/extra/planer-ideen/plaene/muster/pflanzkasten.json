@@ -1,0 +1,31 @@
+{
+ "v": 1,
+ "name": "Pflanzkasten aus Holz",
+ "kind": "blumenkasten",
+ "auch": ["kuebel", "hochbeet"],
+ "size": [1.02, 0.86, 0.44],
+ "view": {"turn": -28, "tilt": 16},
+ "guess": "Der Kasten ist rundum gleich gebaut und steht auf seinen vier Eckpfosten.",
+ "mats": {
+  "kasten": {"kind": "wood", "color": "#a98157"},
+  "pfosten": {"kind": "wood", "color": "#a07850"},
+  "rand": {"kind": "wood", "color": "#b08a5f"},
+  "erde": {"kind": "soil", "color": "#43352a"}
+ },
+ "parts": [
+  {"is": "box", "at": [0, 0.134, 0.178], "size": [0.99, 0.114, 0.022], "mat": "kasten", "repeat": {"n": 3, "step": [0, 0.118, 0]}, "mirror": "z", "round": 0.003},
+  {"is": "box", "at": [0.484, 0.134, 0], "size": [0.022, 0.114, 0.33], "mat": "kasten", "repeat": {"n": 3, "step": [0, 0.118, 0]}, "mirror": "x", "round": 0.003},
+  {"is": "box", "at": [0.47, 0.214, 0.16], "size": [0.06, 0.428, 0.06], "mat": "pfosten", "mirror": "xz", "round": 0.004},
+  {"is": "box", "at": [0, 0.437, 0.16], "size": [1.02, 0.022, 0.07], "mat": "rand", "mirror": "z", "round": 0.004},
+  {"is": "box", "at": [0.47, 0.437, 0], "size": [0.07, 0.022, 0.26], "mat": "rand", "mirror": "x", "round": 0.004},
+  {"is": "box", "at": [0, 0.085, 0], "size": [0.94, 0.02, 0.33], "mat": "kasten", "seen": false},
+  {"is": "box", "at": [0, 0.25, 0], "size": [0.95, 0.3, 0.33], "mat": "erde"},
+  {"is": "plant", "kind": "flower", "at": [-0.34, 0.395, 0.03], "size": [0.3, 0.3, 0.28], "color": "#55803c", "bloom": "#c8434f"},
+  {"is": "plant", "kind": "flower", "at": [0.0, 0.395, 0.05], "size": [0.3, 0.27, 0.28], "color": "#55803c", "bloom": "#e7e2e6"},
+  {"is": "plant", "kind": "flower", "at": [0.34, 0.395, 0.03], "size": [0.3, 0.31, 0.28], "color": "#55803c", "bloom": "#c8434f"},
+  {"is": "plant", "kind": "grass", "at": [-0.17, 0.395, -0.07], "size": [0.38, 0.4, 0.32], "color": "#7d9a55"},
+  {"is": "plant", "kind": "grass", "at": [0.18, 0.395, -0.07], "size": [0.38, 0.43, 0.32], "color": "#7d9a55"},
+  {"is": "plant", "kind": "vine", "at": [-0.25, 0.25, 0.2], "size": [0.34, 0.22, 0.08], "color": "#6b9449"},
+  {"is": "plant", "kind": "vine", "at": [0.24, 0.28, 0.2], "size": [0.36, 0.19, 0.08], "color": "#6b9449"}
+ ]
+}

@@ -5,6 +5,8 @@
 //   await IDBAU.baue(text or plan, { c, M })   → K: { plan, text, hinweise, L, B, mass, farbe, geraten … } or { fehler }          worked out beside the page (grund/lazy/bauen.js)
 //                                        c, M: the picture (canvas) and what was cut out of it. Then it is laid over that, K.passt says how it lies there, K.foto is that piece of the picture,
 //                                        to be laid over the stage
+//   await IDBAU.muster({ c, M })         → K without anybody who understands pictures, or null: that one of our own patterns (bau_muster.js: benches, pergolas, sheds …) that looks like it and
+//                                        covers it, in the measures and colours of the picture; K.muster: which one, K.sicher: 2 it is such a thing, 1 it may be one; K.luftig: how much of it one sees through (0 … 1). Two or three seconds
 //   await IDBAU.buehne(K, view)          → a canvas on which it turns (bau_buehne.js)      view: { turn, tilt }, from where the picture shows it
 //   await IDBAU.stueck(K, { was, name, hoehe, url, view })   → what IDEIGEN.dazu keeps of it: the plan, and a small picture
 //   IDBAU.seite(K)                       the side the picture shows, in degrees from its front, as the garden counts them
@@ -16,10 +18,12 @@ import { BAUBUEHNE } from './bau_buehne.js';
 import { BAUMIT } from './bau_mit.js';
 import { BAUPASST } from './bau_passt.js';
 import { BAUSTOFF } from './bau_stoff.js';
+import { IDAUGE } from './id_auge.js';
 import { IDBILD } from './id_bild.js';
 import { IDEIGEN } from './id_eigen.js';
+import { IDORT } from './id_ort.js';
 export const IDBAU = (() => {
-  const S = { w: null, nr: 0, offen: new Map(), fehler: '', ms: 0, gebaut: 0, wer: null };
+  const S = { w: null, nr: 0, offen: new Map(), fehler: '', ms: 0, gebaut: 0, wer: null, nah: null };
   function arbeite(q) {
     if (!S.w) {
       S.w = new Worker(new URL('lazy/bauen.js', new URL(BASE, document.baseURI)).href, { type: 'module' });
@@ -43,16 +47,72 @@ export const IDBAU = (() => {
   }
   // (a chat may put a fence of words round it, and curly quotes)
   const kennt = t => typeof t === 'string' && t.length > 60 && /["“”„]parts["“”„]\s*:\s*\[/.test(t) && /["“”„]is["“”„]\s*:/.test(t); // prettier-ignore
-  async function baue(plan, da = null) {
-    const foto = da && ausschnitt(da),
-      K = await arbeite({ op: 'baue', plan, foto });
-    if (K.fehler) return K;
+  const baue = (plan, da = null) => frag({ op: 'baue', plan }, da);
+  async function frag(q, da) {
+    const K = await arbeite({ ...q, foto: da && ausschnitt(da) });
+    if (K.fehler || K.keins) return K;
     ((S.ms = K.ms), S.gebaut++);
     if (K.passt) {
       K.passt.R = rahmen(da, BAUPASST.umfang(K.mass, K.passt));
       K.foto = gegenbild(da, K.passt.R);
     }
     return K;
+  }
+
+  // ---------------- out of our own pattern book ----------------
+  // (how near it is to a pattern is said by the eye: once with a little around it, once by itself on plain ground. Both are needed: a bench before a hedge is called a hedge otherwise)
+  async function naehe({ c, M }) {
+    const [x0, y0, b, h] = [M.x0 * c.width, M.y0 * c.height, (M.x1 - M.x0) * c.width, (M.y1 - M.y0) * c.height],
+      l = Math.max(b, h),
+      r = 0.08 * l,
+      [u, o] = [Math.max(0, x0 - r), Math.max(0, y0 - r)],
+      mit = IDBILD.flaeche(Math.min(c.width, x0 + b + r) - u, Math.min(c.height, y0 + h + r) - o),
+      frei = IDBILD.flaeche(l + 2 * r, l + 2 * r),
+      g = frei.getContext('2d'),
+      k = IDBILD.flaeche(b, h),
+      q = k.getContext('2d'),
+      m = IDBILD.flaeche(M.b, M.h),
+      d = new ImageData(M.b, M.h);
+    mit.getContext('2d').drawImage(c, -u, -o);
+    for (let i = 0; i < M.a.length; i++) d.data[i * 4 + 3] = M.a[i];
+    m.getContext('2d').putImageData(d, 0, 0);
+    q.drawImage(m, 0, 0, k.width, k.height);
+    q.globalCompositeOperation = 'source-in';
+    q.drawImage(c, -x0, -y0);
+    g.fillStyle = 'rgb(236,236,232)';
+    g.fillRect(0, 0, frei.width, frei.height);
+    g.drawImage(k, (frei.width - k.width) / 2, (frei.height - k.height) / 2);
+    const [A, B] = await Promise.all([mit, frei].map(e => IDAUGE.schau(e, { eng: true })));
+    if (!A || !B || !A.nah || !B.nah) return null;
+    return { nah: Object.fromEntries(Object.entries(A.nah).map(([id, z]) => [id, (z + 0.5 * B.nah[id]) / 1.5])), wort: A.w }; // prettier-ignore
+  }
+  // (the sentences for it, the concepts and the outline have to agree. Measured on cut-outs of 32 photographs: viz3/extra/planer-ideen/werkstatt/muster/)
+  const sicher = ({ z, p, deckt }) => (deckt > 0.6 && z + 3 * p > -2.6 ? 2 : deckt > 0.55 && z + 3 * p > -4 ? 1 : 0);
+  async function muster(da) {
+    const N = (S.nah = await naehe(da));
+    if (!N) return null;
+    const K = await frag({ op: 'waehle', buch: IDORT.zu('blick/muster.json'), ...N }, da);
+    if (K.fehler) console.warn('ideen/id_bau', K.fehler);
+    if (K.fehler || K.keins) return null;
+    K.sicher = sicher(K);
+    K.luftig = luftig(da.M);
+    return K;
+  }
+  // (between its posts, under its seat: what has something of it above, to the left and to the right)
+  function luftig({ b, h, a }) {
+    const oben = new Uint8Array(b);
+    let [n, z] = [0, 0];
+    for (let j = 0; j < h; j++) {
+      let l = 0,
+        r = b - 1;
+      while (l < b && a[j * b + l] < 128) l++;
+      while (r > l && a[j * b + r] < 128) r--;
+      for (let i = 0; i < b; i++) {
+        if (a[j * b + i] >= 128) (n++, (oben[i] = 1));
+        else if (oben[i] && i > l && i < r) z++;
+      }
+    }
+    return z / Math.max(1, n + z);
   }
   // what is cut out of the picture, as the program beside the page wants it
   function ausschnitt({ c, M }) {
@@ -123,5 +183,5 @@ export const IDBAU = (() => {
   const plan = SAVE.keys().find(k => /-gbau-v1$/.test(k.key)),
     stehen = plan && SAVE.get(plan.key);
   if (stehen && Object.keys(SAVE.get(BAUMIT.K)).length) BAUMIT.raeum(JSON.stringify(stehen));
-  return { S, kennt, baue, buehne, bild, seite, stueck };
+  return { S, kennt, baue, muster, buehne, bild, seite, stueck };
 })();

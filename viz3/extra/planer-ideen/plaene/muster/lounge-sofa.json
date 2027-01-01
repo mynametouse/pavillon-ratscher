@@ -1,0 +1,35 @@
+{
+ "v": 1,
+ "name": "Loungesofa",
+ "kind": "lounge",
+ "size": [1.48, 0.775, 0.76],
+ "view": {"turn": -30, "tilt": 14},
+ "guess": "Hinten ist der geflochtene Korpus geschlossen und reicht bis kurz über den Boden, darunter stehen vier kurze Füße.",
+ "mats": {
+  "geflecht": {"kind": "wicker", "color": "#6b5f54"},
+  "polster": {"kind": "cloth", "color": "#ddd6c9"},
+  "kissen": {"kind": "cloth", "color": "#ddd6c9"},
+  "fuss": {"kind": "metal", "color": "#8b8c8c", "gloss": 0.3}
+ },
+ "groups": {
+  "sitzpolster": [
+   {"is": "box", "at": [0, 0.075, 0], "size": [0.6, 0.15, 0.625], "mat": "polster", "round": 0.05},
+   {"is": "tube", "path": [[-0.278, 0.1225, -0.28], [-0.278, 0.1285, 0], [-0.278, 0.1225, 0.28], [-0.258, 0.1225, 0.297], [0, 0.1285, 0.299], [0.258, 0.1225, 0.297], [0.278, 0.1225, 0.28], [0.278, 0.1285, 0], [0.278, 0.1225, -0.28], [0.258, 0.1225, -0.297], [0, 0.1285, -0.299], [-0.258, 0.1225, -0.297]], "thick": 0.008, "mat": "polster", "closed": true}
+  ],
+  "rueckenpolster": [
+   {"is": "box", "at": [0, 0.19, 0], "size": [0.588, 0.38, 0.17], "mat": "kissen", "round": 0.07}
+  ]
+ },
+ "parts": [
+  {"is": "box", "at": [0.675, 0.3, 0], "size": [0.13, 0.5, 0.76], "mat": "geflecht", "round": 0.022, "mirror": "x"},
+  {"is": "box", "at": [0, 0.345, -0.322], "size": [1.25, 0.59, 0.115], "mat": "geflecht", "round": 0.022},
+  {"is": "box", "at": [0, 0.158, 0.345], "size": [1.25, 0.206, 0.05], "mat": "geflecht", "round": 0.012},
+  {"is": "box", "at": [0, 0.247, 0.02], "size": [1.25, 0.026, 0.66], "mat": "geflecht"},
+  {"is": "box", "at": [0, 0.063, -0.02], "size": [1.25, 0.014, 0.66], "mat": "geflecht", "seen": false},
+  {"is": "box", "at": [0.69, 0.027, 0.33], "size": [0.05, 0.054, 0.05], "mat": "fuss", "mirror": "xz"},
+  {"is": "group", "use": "sitzpolster", "at": [-0.303, 0.262, 0.048]},
+  {"is": "group", "use": "rueckenpolster", "at": [-0.303, 0.402, -0.196], "rot": [-13, 0, 0]},
+  {"is": "group", "use": "sitzpolster", "at": [0.303, 0.262, 0.048]},
+  {"is": "group", "use": "rueckenpolster", "at": [0.303, 0.402, -0.196], "rot": [-13, 0, 0]}
+ ]
+}

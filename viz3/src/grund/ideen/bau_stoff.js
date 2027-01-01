@@ -102,6 +102,67 @@ export const BAUSTOFF = (() => {
       );
     return S.bilder.get('lack:' + k);
   }
+  // the photograph shows timber that has stood outside for years: spots, patches, light lying on it. What is newer shows its grain and little else: whatever is broader than that is taken back
+  function gehobelt(worn) {
+    const k = worn < 0.12 ? 0.95 : worn < 0.36 ? 0.8 : 0.45;
+    if (!S.bilder.has('holz:' + k))
+      S.bilder.set(
+        'holz:' + k,
+        Promise.all([foto('holz', true), foto('holz_n', false)]).then(T => {
+          if (!T[0]) return T;
+          const c = document.createElement('canvas'),
+            g = c.getContext('2d', { willReadFrequently: true }),
+            [b, h] = [(c.width = T[0].image.width), (c.height = T[0].image.height)],
+            N = b * h;
+          g.drawImage(T[0].image, 0, 0, b, h);
+          const D = g.getImageData(0, 0, b, h),
+            hell = new Float32Array(N),
+            zaehlt = new Float32Array(N),
+            zwei = new Float32Array(N),
+            r = Math.max(2, Math.round(b * 0.009));
+          let summe = 0,
+            viele = 0;
+          for (let i = 0; i < N; i++) {
+            const l = (D.data[i * 4] * 0.3 + D.data[i * 4 + 1] * 0.59 + D.data[i * 4 + 2] * 0.11) / 255;
+            // (the joints between the boards do not count)
+            if (l < 0.34) continue;
+            zaehlt[i] = 1;
+            hell[i] = l;
+            summe += l;
+            viele++;
+          }
+          // the mean of its surroundings, three times over, across the edges of the picture
+          for (const F of [hell, zaehlt])
+            for (let mal = 0; mal < 6; mal++) {
+              const [von, nach, lang, quer, s, z] = mal % 2 ? [zwei, F, h, b, b, 1] : [F, zwei, b, h, 1, b]; // prettier-ignore
+              for (let q = 0; q < quer; q++) {
+                let u = 0;
+                const ort = i => q * z + ((i + lang) % lang) * s;
+                for (let i = -r; i <= r; i++) u += von[ort(i)];
+                for (let i = 0; i < lang; i++) {
+                  nach[ort(i)] = u / (2 * r + 1);
+                  u += von[ort(i + r + 1)] - von[ort(i - r)];
+                }
+              }
+            }
+          const mitte = summe / viele,
+            ton = [0, 0, 0];
+          for (let i = 0; i < N; i++) {
+            const f = zaehlt[i] > 0.02 ? Math.min(1.9, Math.max(0.6, mitte / (hell[i] / zaehlt[i]))) ** k : 1;
+            for (let e = 0; e < 3; e++) ton[e] += ((D.data[i * 4 + e] = D.data[i * 4 + e] * f) / 255) ** 2.2;
+          }
+          g.putImageData(D, 0, 0);
+          const t = T[0].clone();
+          t.image = c;
+          t.source = new THREE.Source(c);
+          t.needsUpdate = true;
+          const aus = [t, T[1]];
+          aus.mittel = new THREE.Color().setRGB(...ton.map(v => v / N));
+          return aus;
+        })
+      );
+    return S.bilder.get('holz:' + k);
+  }
   function gemalt(B, feld, farbig) {
     // (the garden and the stage show the same picture)
     const da = (B.fertig = B.fertig || {});
@@ -148,7 +209,9 @@ export const BAUSTOFF = (() => {
       const F = FOTO[q.kind],
         T = await (q.kind === 'paint' && (q.worn ?? 0.3) < 0.6
           ? gepflegt(q.worn ?? 0.3)
-          : Promise.all([foto(F.n, true), foto(F.n + '_n', false)])),
+          : q.kind === 'wood' && (q.worn ?? 0.3) < 0.55
+            ? gehobelt(q.worn ?? 0.3)
+            : Promise.all([foto(F.n, true), foto(F.n + '_n', false)])),
         [map, normalMap] = T.map(t => {
           if (!t) return null;
           const c = t.clone();
