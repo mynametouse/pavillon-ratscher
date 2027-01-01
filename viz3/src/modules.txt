@@ -861,6 +861,7 @@ grund/ideen/id_auge.js      # planer the page's side of the small model that loo
 grund/ideen/id_altglas_bau.js # planer the greenhouse of old windows: surfaces and body (IDALTGLASBAU; drawn by grund/lazy/altglas.js)
 grund/ideen/id_bau.js       # planer a thing of a picture built after a plan: boards, pots, glass (IDBAU; worked out by grund/lazy/bauen.js)
 grund/ideen/ideen.js        # planer pictures from Pinterest, Instagram or a photo become corners, single things in 3D, whole gardens (IDEEN, docs/planer/ideen.md)
+grund/ideen/id_regal.js     # planer what was built after pictures stands in the library for everybody (IDREGAL; the service: planer/erprobung/dienst/dinge.js)
 gg/gg_tagebuch_punkte.js    # natur-tagebuch the camera points in the garden: plan, Vogelblick, on foot (GGTBPUNKTE)
 # echt-bauen assistent: the program asks, looks round and proposes what really fits (after the frame, the fitting, the prices it reads)
 gbau/gb_assistent.js        # echt-bauen assistent the questions, the walls as cards (sun, free depth, height), 27 thoughts, three proposals that fit, the wish in words – pure (GBASSI)

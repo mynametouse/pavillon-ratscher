@@ -4,7 +4,7 @@
                               models and sounds the planner asks for, out of viz3/dist, without anything of Falko's own garden
     <folder>/functions, wrangler.toml     the little services with their databases: the answers of the test, and the accounts, which both sites share
 Needs viz3/dist (the website as a store of pictures) with viz3/dist/planer built. Name and address of who runs the test, the password and whether it is open stand in the database: Falko
-sets them in the evaluation (…/auswertung). From the environment: ADRESSE https://….pages.dev · DB_ID, KONTEN_ID of the databases · FASSUNG which version this is
+sets them in the evaluation (…/auswertung). From the environment: ADRESSE https://….pages.dev · DB_ID, DINGE_ID, KONTEN_ID of the databases · FASSUNG which version this is
     SEITE=offen   the public site: without the test, its evaluation and its questions. The pages in seiten/ say for which site a passage is: <!--TEST--> … <!--/TEST-->, <!--OFFEN--> …
     VORSCHAU=ja   <folder>/seite is the folder gartenprobe/ of the present website instead: it borrows the pictures one floor up, keeps nothing and shows invented people (vorschau.js)
 """
@@ -184,7 +184,7 @@ def main():
     dienste(projekt)
     datenbank = lambda b, n, i: f'\n[[d1_databases]]\nbinding = "{b}"\ndatabase_name = "{n}"\ndatabase_id = "{U(i, "ortlich")}"\n'
     schreib(os.path.join(projekt, 'wrangler.toml'), f'name = "{NAME}"\npages_build_output_dir = "seite"\ncompatibility_date = "2026-12-01"\n\n[vars]\nSEITE = "{"offen" if OFFEN else "test"}"\nFASSUNG = "{U("FASSUNG")}"\n'
-            + ('' if OFFEN else datenbank('DB', 'gartenprobe', 'DB_ID')) + datenbank('KONTEN', 'gartenkonten', 'KONTEN_ID'))
+            + ('' if OFFEN else datenbank('DB', 'gartenprobe', 'DB_ID') + ('' if U('DINGE_ID') == 'ohne' else datenbank('DINGE', 'gartendinge', 'DINGE_ID'))) + datenbank('KONTEN', 'gartenkonten', 'KONTEN_ID'))
     G = [(os.path.getsize(p), p) for r, _, F in os.walk(ziel) for f in F for p in [os.path.join(r, f)]]
     gross = [p for s, p in G if s > 25 * 1024 * 1024]
     if gross or len(G) > 19500: ende(f'too big for Cloudflare Pages: {len(G)} files, {gross}')
