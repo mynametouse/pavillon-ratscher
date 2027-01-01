@@ -45,6 +45,7 @@ for (const a of ENTWURF.liste(L, antworten)) { const D = ENTWURF.zeichne(L, a.K,
 | Option | Wofür |
 |---|---|
 | `antworten` | `{ wer: ['kinder'], wofuer: ['gemuese'], haus: 'sauna', pflege: 'wenig', schutz, bestand, schuppen }` |
+| `antworten.bestand` | was heute liegt: `bleibt`, `wege` (Terrasse und Wege dürfen weg) oder `hof` (ein zu großer Hof wird kleiner). `hof` gibt es nur, wo `L.hof.zuviel` stimmt, und dort ist es der Vorschlag des Grundstücks. Der Motor rechnet dann auf `ENTLAGE.ohneHof(L)`; was wegkommt, steht in `rueckbau`. Ein Urteil (`ENTWPRUEF.pruefe`) muss auf `D.L.site` laufen, nicht auf dem Grundstück von heute |
 | `info` | was jemand im Plan gezeigt hat: `kueche eingang blick einblick nass laut frei`, je `[[x, y]]` |
 | `abstand(hoehe, art, id, breit)` | Meter zur Grenze ab der Mitte der Pflanze, nach dem Recht des Landes: `RECHT.abstand(land, DB.byId.get(id).nachbarrecht, { hoehe }).m`, für `art === 'hecke'` `RECHT.hecke(land, hoehe)` (ohne `id`, dafür mit `breit`). `id` fehlt auch bei der ersten Suche, dann `ENTPFLANZ.abstandAllgemein(hoehe)` |
 | `darf(id)` | passt die Pflanze zu Klima und Boden? Was nicht passt, wird übergangen |

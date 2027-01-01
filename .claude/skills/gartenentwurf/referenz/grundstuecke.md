@@ -15,6 +15,7 @@ Das Werkzeug erkennt die Art selbst (`garten.mjs lesen`) und nennt Ideen, die da
 | Freizeitgarten ohne Wohnhaus | nur Laube, Garage oder nichts | kein Anfang | der Hauptplatz kommt dorthin, wo Sonne und Ruhe am besten sind, der Weg vom Tor führt hin | Klare Linien, Ernte |
 | Schrebergarten | gepachtet, mitten in einer Anlage, meist 200 bis 400 m² | geplant wie am Wohnhaus: viel Rasen, eine zweite Hütte, Waldbäume, hohe Hecke | unten, „Schrebergarten“ | Selbstversorger, Ernte, Klare Linien |
 | Hof | Scheune, Stall, große befestigte Fläche | der Hof trennt Haus und Garten | der Hof bleibt Arbeitsfläche, der Garten beginnt an seiner Kante | Waldrand, Naturnah |
+| Fast alles gepflastert | ein Hof hinter dem Haus nimmt mehr als 35 Prozent des Gartens ein und mehr als 25 m², dahinter steht keine Garage | jeder Vorschlag bleibt ein grauer Hof mit einem Beet am Ende, wie er auch heißt | der Hof wird kleiner: Vor der Tür bleibt davon eine Terrasse, bis 7 m breit und 3,8 m tief, der Rest wird Garten. Wer ihn behalten will, sagt es mit einem Klick | alle |
 | Alte Bäume | mehrere Kronen über 7 m | Rasen, der nicht wächst | Waldboden statt Rasen, die Lichtung zur offenen Mitte machen | Waldrand, Kreise |
 | Am Bach | Wasserlauf am Rand | Teich und Obst im nassen Streifen | Abstand halten, dort nur Pflanzen, die nasse Füße vertragen | Naturnah |
 | Mit nasser Senke | die Starkregenkarte zeigt 30 cm Wasser und mehr | Sitzplatz, Hütte oder Gemüse in der Senke | Teich, Mulde oder Regengarten genau dort, alles andere daneben | Naturnah |

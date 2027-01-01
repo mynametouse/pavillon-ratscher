@@ -10,9 +10,12 @@
 //     L.relief how high and how steep every cell lies (entwurf_relief.js), null on level ground
 //     L.erde { art: 'sand' | 'lehm' | 'schluff' | 'ton' | 'moor', ph, nass, stein, kalk } the soil, {} where nobody knows it     L.schutz the protected areas the plot lies in [{ art, name, anteil }]
 //     L.typ { form, schmal, winkel, hang, ... }   L.modul the grid of the house (metres)   L.befund [{ id, satz, folge }]
+//     L.hof { m2, zuviel } how much of the garden proper is yard today (site.belag, art 'hof')
+//   ENTLAGE.ohneWege(L), ohneHof(L)   the same plot when terrace and ways of today may go, when its yard may get smaller; N.rueckbau { terrasse, wege, hof, von }: what goes
 import { GBFORM } from '../gbau/gb_form.js';
 import { ENTRASTER } from './entwurf_raster.js';
 import { ENTRELIEF } from './entwurf_relief.js';
+import { ENTSCHNITT } from './entwurf_schnitt.js';
 import { ENTWORTE } from './entwurf_worte.js';
 export const ENTLAGE = (() => {
   const RAD = Math.PI / 180,
@@ -346,8 +349,9 @@ export const ENTLAGE = (() => {
     // the grid of the house: a module near one metre that goes into its width without a rest (John Brookes drew his gardens on the grid of the house)
     const modul = haus && hausbreite > 2 ? hausbreite / Math.max(2, Math.round(hausbreite)) : 1,
       terrasse = (site.belag || []).find(b => b.art === 'terrasse' && Math.min(...b.P.map((p, i) => ENTRASTER.segD(tuer.ax, tuer.ay, p, b.P[(i + 1) % b.P.length]))) < 1.6 || GBFORM.drin(b.P, tuer.ax, tuer.ay)) || null, // prettier-ignore
-      eingang = eingangTuer(T, tuer, gate, haus, info);
-    const L = { site, info, R, q, innen, bau, hart, wasser, stamm, linie, krone, frei, dG, dH, ...S, schau, gebiet, m2, vorn, gate, tuer, haus, h, typ, modul, terrasse, eingang, lat, himmel, O, V, nass: null, laut: punkte(info.laut, 11), blick: (info.blick || []).map(p => R.lok(p[0], p[1])), kueche: info.kueche ? R.lok(...(Array.isArray(info.kueche[0]) ? info.kueche[0] : info.kueche)) : null, freiHalten: punkte(info.frei, 3), frei0: (info.frei || []).map(p => R.lok(p[0], p[1])) }; // prettier-ignore
+      eingang = eingangTuer(T, tuer, gate, haus, info),
+      hof = hofVon(site, R, gebiet, haus, m2[1]);
+    const L = { site, info, R, q, innen, bau, hart, wasser, stamm, linie, krone, frei, dG, dH, ...S, schau, gebiet, m2, vorn, gate, tuer, haus, h, typ, modul, terrasse, hof, eingang, lat, himmel, O, V, nass: null, laut: punkte(info.laut, 11), blick: (info.blick || []).map(p => R.lok(p[0], p[1])), kueche: info.kueche ? R.lok(...(Array.isArray(info.kueche[0]) ? info.kueche[0] : info.kueche)) : null, freiHalten: punkte(info.frei, 3), frei0: (info.frei || []).map(p => R.lok(p[0], p[1])) }; // prettier-ignore
     // the land itself: how it lies, what it is made of, what protects it
     L.relief = ENTRELIEF.lies(site, R, innen, lat);
     L.erde = site.erde || (site.ort && site.ort.boden) || {};
@@ -606,6 +610,13 @@ export const ENTLAGE = (() => {
       );
     const w = [3, 4].filter(g => g !== L.vorn && L.m2[g] > 3);
     if (w.length) sag('seite', w.length > 1 ? 'Neben dem Haus sind Streifen von {a} und {b} m.' : 'Neben dem Haus ist ein Streifen von {a} m.', 'Durchgang mit festem Weg, dazu Holz, Regentonne oder Schattenpflanzen.', { a: k(t.seiten[w[0] - 3]), b: w[1] ? k(t.seiten[w[1] - 3]) : 0 }); // prettier-ignore
+    if (L.hof && L.hof.zuviel)
+      sag(
+        'hof',
+        'Vom Garten sind rund {m2} m² gepflastert.',
+        'Vor der Tür bleibt eine Terrasse, der Rest darf wieder Garten werden.',
+        { m2: z(L.hof.m2) }
+      );
     const n = (L.site.trees || []).length;
     if (n === 1)
       sag(
@@ -616,15 +627,61 @@ export const ENTLAGE = (() => {
     if (n > 1) sag('baeume', '{n} Bäume stehen schon da.', 'Sie bleiben und geben dem Garten vom ersten Tag an Höhe. Unter der Krone nicht graben.', { n }); // prettier-ignore
     return A;
   }
-  // the same plot when terrace and ways may go (what cars stand on stays, a farmyard too)
+  // A yard the aerial photo shows (grund/baeume/boden_fund.js), or somebody has drawn: how much of the garden proper it is. More than a third of it, and every proposal is a grey yard with a bed at
+  // its end, whatever it is called; then the plot itself suggests that it gets smaller (entwurf_fragen.js). Where a garage or a carport stands behind the house the cars need it
+  function hofVon(site, R, gebiet, haus, garten) {
+    const H = (site.belag || []).filter(b => b.art === 'hof');
+    if (!H.length || !haus) return null;
+    const P = H.map(b => R.maske(b.P)),
+      M = gebiet.map((g, k) => (g === 1 && P.some(m => m[k]) ? 1 : 0)),
+      m2 = M.reduce((s, v) => s + v, 0) * R.q * R.q,
+      autos = (site.buildings || []).some(b => b !== haus && /garage|carport/i.test(`${b.name || ''} ${b.funktion || ''}`) && R.lok(...GBFORM.mitte(b.foot))[1] > 0); // prettier-ignore
+    return m2 < 1 ? null : { m2: Math.round(m2), zuviel: !autos && m2 > 25 && m2 > 0.35 * garten, M };
+  }
+  // … and how much of it is none any more on the plot N
+  const hofWeg = (L, N) => ({ hof: Math.round(L.hof.M.reduce((s, v, k) => s + (v && !N.hart[k] ? 1 : 0), 0) * L.q * L.q), von: L.hof.m2 }); // prettier-ignore
+  // the same plot when terrace and ways may go (what cars stand on stays, a farmyard too, unless it is too much of one)
   function ohneWege(L) {
     if (L.ohneWege) return L.ohneWege;
-    const B = L.site.belag || [];
-    if (!L.terrasse && !(L.site.wege || []).length) return (L.ohneWege = L);
-    const N = lies({ ...L.site, belag: B.filter(b => b.art !== 'terrasse'), wege: [] }, L.info);
-    N.rueckbau = { terrasse: B.filter(b => b.art === 'terrasse').length, wege: (L.site.wege || []).length };
+    const B = L.site.belag || [],
+      zuviel = L.hof && L.hof.zuviel;
+    if (!L.terrasse && !(L.site.wege || []).length && !zuviel) return (L.ohneWege = L);
+    const bleibt = B.filter(b => b.art !== 'terrasse'),
+      N = lies({ ...L.site, belag: zuviel ? vorn(L, bleibt) : bleibt, wege: [] }, L.info);
+    N.rueckbau = { terrasse: B.filter(b => b.art === 'terrasse').length, wege: (L.site.wege || []).length, ...(zuviel ? hofWeg(L, N) : null) }; // prettier-ignore
     N.ohneWege = N;
     return (L.ohneWege = N);
   }
-  return { lies, ohneWege, sonnenstand, himmel, kompass, naechsteZelle };
+  // of a yard only what lies before the house and beside it
+  function vorn(L, B) {
+    const { R } = L,
+      u1 = R.u0 + R.nu * R.q + 9,
+      P = [[R.u0 - 9, R.v0 - 9], [u1, R.v0 - 9], [u1, 0], [R.u0 - 9, 0]].map(p => R.welt(...p)); // prettier-ignore
+    return B.flatMap(b => b.art !== 'hof' ? [b] : ENTSCHNITT.innen(b.P, P).filter(Q => Math.abs(GBFORM.inhalt(Q)) > 1).map((Q, i) => ({ ...b, id: b.id + (i ? '-' + i : ''), P: Q }))); // prettier-ignore
+  }
+  // the same plot when its yard behind the house gets smaller: before the door a terrace of it stays, as large as one needs it for a table. The rest is garden
+  function ohneHof(L) {
+    if (L.ohneHof) return L.ohneHof;
+    if (!L.hof || !L.hof.zuviel) return (L.ohneHof = L);
+    const { h, R, typ } = L,
+      B = L.site.belag,
+      b = Math.min(h.u1 - h.u0, 7),
+      u = clamp(-b / 2, h.u0, h.u1 - b),
+      v = Math.min(3.8, 0.4 * typ.laenge),
+      P = [[u, 0], [u + b, 0], [u + b, v], [u, v]].map(p => R.welt(...p)), // prettier-ignore
+      // (a yard that reaches the door counts as the terrace: L.terrasse)
+      T =
+        L.terrasse && L.terrasse.art === 'terrasse'
+          ? []
+          : B.filter(q => q.art === 'hof')
+              .flatMap(q => ENTSCHNITT.innen(q.P, P))
+              .filter(Q => Math.abs(GBFORM.inhalt(Q)) > 7)
+              .slice(0, 1)
+              .map(Q => ({ id: 'hof-terrasse', art: 'terrasse', P: Q })),
+      N = lies({ ...L.site, belag: [...vorn(L, B), ...T] }, L.info);
+    N.rueckbau = hofWeg(L, N);
+    N.ohneHof = N;
+    return (L.ohneHof = N);
+  }
+  return { lies, ohneWege, ohneHof, sonnenstand, himmel, kompass, naechsteZelle };
 })();
