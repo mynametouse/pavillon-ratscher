@@ -6,7 +6,7 @@
 //   BLENDE.los(ms)              lets it dissolve
 //   BLENDE.bald(o)              … by itself, as soon as the light under it is ready; o as below
 //   BLENDE.ueber(fn, o)         both: fn() changes something under it; o: { ms: how long it dissolves, min: at least held (s), max: at most (s) }
-//   BLENDE.an                   is one shown?    BLENDE.haelt    … and not dissolving yet?
+//   BLENDE.an                   is one shown?    BLENDE.haelt    … and not dissolving yet?    BLENDE.kommt    it waits for what lies under it, or dissolves already
 // One small canvas, made at first use; nothing runs while none is shown.
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
@@ -129,6 +129,9 @@ export const BLENDE = (() => {
     },
     get haelt() {
       return haelt();
+    },
+    get kommt() {
+      return S.an && (S.geht || !!S.wartet);
     },
   };
 })();

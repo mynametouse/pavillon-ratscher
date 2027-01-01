@@ -87,10 +87,12 @@ export const IDBAU = (() => {
   const netze = K => (K.netze = K.netze || BAUSTOFF.netze(K, BAUBUEHNE.stoff)),
     blick = (K, view) => view || K.passt || K.view || K.plan.view;
   const buehne = async (K, view) => BAUBUEHNE.zeige(await netze(K), K.mass, blick(K, view));
+  // (a picture of it from any side: { turn, tilt }, without one from where the photograph was taken)
+  const bild = async (K, n, view) => BAUBUEHNE.bild(await netze(K), K.mass, blick(K, view), n);
   // (the garden counts the other way round: gg/gg_szenen.js dorthin)
   const seite = K => Math.round(-blick(K).turn);
   async function stueck(K, { was = '', name = '', hoehe = 0, url = '' } = {}) {
-    const b = BAUBUEHNE.bild(await netze(K), K.mass, blick(K), 256);
+    const b = await bild(K, 256);
     return {
       art: 'bau',
       plan: K.text,
@@ -121,5 +123,5 @@ export const IDBAU = (() => {
   const plan = SAVE.keys().find(k => /-gbau-v1$/.test(k.key)),
     stehen = plan && SAVE.get(plan.key);
   if (stehen && Object.keys(SAVE.get(BAUMIT.K)).length) BAUMIT.raeum(JSON.stringify(stehen));
-  return { S, kennt, baue, buehne, seite, stueck };
+  return { S, kennt, baue, buehne, bild, seite, stueck };
 })();

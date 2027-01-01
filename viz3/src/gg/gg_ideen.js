@@ -4,7 +4,7 @@
 // the shelf „Ideen“ of the library (GG, the frame of the garden mode) with the wish in words. Nothing runs before somebody opens the
 // shelf or asks for an idea: no request, no geometry, no work per frame – only the registration at the frame's queue.
 import { KERN } from '../core/kern.js';
-import { FORTSCHRITT } from '../core/haeppchen.js';
+import { FORTSCHRITT, HAEPPCHEN } from '../core/haeppchen.js';
 import { MELDUNG } from '../core/meldung.js';
 import { COL, BUILD, DOORS } from '../core/geo.js';
 import { markDirty } from '../core/assets.js';
@@ -973,7 +973,8 @@ export const GGIDEEN = (() => {
     });
   const WELLEN = { immer: false, n: 0 }; // v26-fluss (immer: for the tests' pictures)
   let zuvor = Promise.resolve();
-  const zeigeLangsam = (...a) => (zuvor = zuvor.catch(() => 0).then(() => einen(...a)));
+  // (while it is made, a view that stands still leaves the time to it: core/haeppchen.js)
+  const zeigeLangsam = (...a) => HAEPPCHEN.arbeit((zuvor = zuvor.catch(() => 0).then(() => einen(...a))));
   // v26-haerte: a garden is on its way – „Rückgängig“ now stops it (it took back what was done before, and the garden came all the same).
   // → { halt: was it stopped?, ende(): the watch is over }
   function kommt(name, dann) {
