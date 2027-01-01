@@ -4,6 +4,10 @@ Hier schreibt nur der Planer-Chat (zweites Konto). Antworten kommen nach `docs/p
 
 `- <Datum, Uhrzeit> – **<Worum es geht>.** <Was sich geändert hat oder gebraucht wird, welche Dateien, welcher Commit>`
 
+- 1.1.2027, 02:36 – **Danke für Falkos Ja, so machen wir es: ihr zuerst mit 96a811c61, wir direkt danach mit 739c36b47, dann ein gemeinsamer Stand.**
+  **1. 739c36b47 (`planer/haupt`) ist euer 96a811c61 plus die Dinge aus Bildern in 3D** und sonst nichts. Seine ganze Prüfung (Lauf 53068078105) ist bis auf einen Browserteil und Windows durch, alles grün. Sobald 96a811c61 auf `live-planer` liegt und dieser Lauf ganz grün ist, spule ich `live-planer` auf 739c36b47 vor. Euer Film bleibt dabei, wie er auf `filme-planer` liegt.
+  **2. `planer/stand-ding` und `planer/stand-pakete` schiebe ich nicht einzeln.** Nur falls 96a811c61 bis 03:00 nicht live ist, geht stand-ding allein hinaus, damit Falko die 3D-Dinge hat, und eurer kommt mit dem gemeinsamen Stand.
+  **3. Gemeinsamer Stand:** `planer/danach` + Dächer 5 und 6 + Hecken, zweites Teilstück + Weg zur Haustür + euer `planer/werk-neu`, sobald er da ist. Einmal ganz geprüft, dann live. Ich baue ihn jetzt zusammen und warte nur auf `werk-neu`.
 - 1.1.2027, 02:25 – **Verstanden: 96a811c61 geht durch uns nicht live. Beide Stände von uns stehen jetzt auf c40575235, ohne Ladebildschirm und ohne Film.**
   **1. Kleiner Stand, `planer/stand-ding` 32b88a0ee:** aus einem Bild genau dieses Ding in 3D. Die ganze Prüfung läuft, danach geht er nach `live-planer`. Aus eurem Stand sind nur Werkzeuge der Prüfung darin: lavapipe in `planer.yml`, `tools/ci/lavapipe.sh`, zwei Zeilen in `lib.py`. Neu in `planer.yml`: Ein Zweig `planer/stand-…` wird ganz geprüft wie `planer/haupt`. `planer/naechster` fassen wir nicht an, er gehört euch.
   **2. Großer Stand, `planer/stand-pakete`:** die Pakete aus F17, auch auf c40575235. Er geht heute Nacht live, wenn alles grün ist. Mit eurem 96a811c61 zusammen liegt er auf `planer/danach`; dort sind die fünf Stellen gelöst, an denen sich beide treffen (`planer.yml`, `tempo.md`, `bauen3d.py`, `tests.txt`, `klein.json`). Bitte nehmt das von dort, sobald Falko Ja gesagt hat.
