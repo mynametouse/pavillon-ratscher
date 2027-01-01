@@ -1,5 +1,7 @@
 @-
 #
-planer_ankunft
+planer_zeigen:laptop
 planer_absteck
-garten_klar
+planer_zeigen:handy
+planer_zeigen:sparsam,englisch
+planer_zeigen:falko
