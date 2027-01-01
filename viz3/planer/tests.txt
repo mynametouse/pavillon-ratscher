@@ -80,6 +80,9 @@ planer_leicht:frisch,live,alt
 planer_programme_vor
 planer_haenger
 planer_ideen:sammlung
+planer_ideen_quellen:pinnwand
+planer_ideen_quellen:fenster,suche
+planer_ideen_quellen:ohne,handy
 planer_ideen:muster
 planer_ideen_ki:laptop
 planer_ideen_ki:nein,handy
