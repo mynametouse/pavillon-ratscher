@@ -6,11 +6,13 @@
 // How it was taught and how good it is: docs/planer/hecken.md.
 //   await HECKENNETZ.karte(bild, { holen, geduld }) → { P: 0 … 1 per cell, first row north, b, h, m: 0.5, x0, y0, W, L, G } | null       bild as for BAEUME.finde. null: no weights, or it took
 //                                                     too long. W: how much it looks like something woody, L: how light, G: how green, both against the rest of the photo (hecken_spur.js judges by them)
-//   await HECKENNETZ.finde(bild, o) → BAEUME.finde(bild, { ...o, hecken: that map }); without the map as before. o.holen, o.geduld as above; the rest as for BAEUME.finde
+//   await HECKENNETZ.finde(bild, o) → BAEUME.finde(bild, { ...o, hecken: that map }); without the map as before. o.holen, o.geduld as above; the rest as for BAEUME.finde, but o.baum may be
+//                                                     a promise (auge.js reads the trees at the same time, in another worker): it is waited for two seconds more than the hedges, not longer
 import { NETZBILD } from '../karte/netz_bild.js';
 import { BAEUME } from './baeume_finde.js';
 export const HECKENNETZ = (() => {
   const GEDULD = 15, // s
+    NACH = 2, // s
     ORDNER = 'netz/hecken';
   async function lies(bild, holen) {
     const { aus, R, G, B, ...K } = await NETZBILD.lies(bild, { ordner: ORDNER, holen });
@@ -32,9 +34,10 @@ export const HECKENNETZ = (() => {
       clearTimeout(uhr);
     }
   }
-  async function finde(bild, { holen, geduld, ...o } = {}) {
-    const hecken = await karte(bild, { ...(holen && { holen }), ...(geduld && { geduld }) });
-    return BAEUME.nebenbei(bild, hecken ? { ...o, hecken } : o);
+  async function finde(bild, { holen, geduld, baum, ...o } = {}) {
+    const hecken = await karte(bild, { ...(holen && { holen }), ...(geduld && { geduld }) }),
+      B = baum && (await Promise.race([baum, new Promise(ok => setTimeout(ok, NACH * 1000, null))]));
+    return BAEUME.nebenbei(bild, { ...o, ...(hecken && { hecken }), ...(B && { baum: B }) });
   }
   return { karte, finde };
 })();

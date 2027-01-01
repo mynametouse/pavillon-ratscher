@@ -9,6 +9,9 @@
 //                                     trees and hedges are found (a photo is looked at by one net after the other), with the houses of the page, those of the answer and the sheds on the list
 //   await AUGE.karte(bild, { grenze, haeuser, infrarot, hoch, holen, geduld }) → { aus: [paved, roof, lawn, tree, soil, water] 0 … 1, R, G, B, b, h, m: 0.5, x0, y0, rot, hoch } | null      first row north;
 //                                     rot, hoch: infrared, heights were known for most of it
+//   await AUGE.baeume(bild, { grenze, infrarot, holen, geduld }) → what the finder of trees (baeume_finde.js, o.baum) wants to know of a photo: { P: tree, dach: roof, rasen: lawn, 0 … 1 per cell,
+//                                     gruen: how green its trees are in the sun (null: next to no trees), b, h, m, x0, y0 } | null. Worked out once for every photo, and it needs
+//                                     nothing but that: weiter.js asks for it while the offices still look for the houses
 //   AUGE.sinne(grid, { haeuser: [{ grundriss }], infrarot: ImageData | null, mProPx, hoch: { H, b, h, m, x0, y1 } | null }) → [walls, green, known, height, known]   in the cells of the grid
 //                                     (NETZBILD.gitter). infrarot: of the same place as the photo, near infrared as red, red as green; hoch: metres above the ground (karte/oberflaeche.js)
 import { GBFORM } from '../../gbau/gb_form.js';
@@ -143,6 +146,35 @@ export const AUGE = (() => {
       clearTimeout(uhr);
     }
   }
+  // How green are its trees? Bare ones are not. What the air adds to the colours is taken off (the darkest four per thousand are nearly black), and only the sunny part of the crowns counts
+  const quantil = (A, t) => Float32Array.from(A).sort()[min(A.length - 1, floor(A.length * t))];
+  function gruen({ aus, R, G, B }) {
+    const [r0, g0, b0] = [R, G, B].map(F => min(75, quantil(F, 0.004))),
+      L = [];
+    for (let q = 0; q < R.length; q++) {
+      if (aus[3][q] <= 0.6) continue;
+      const [r, g, b] = [max(0, R[q] - r0), max(0, G[q] - g0), max(0, B[q] - b0)],
+        s = r + g + b + 6;
+      L.push([s, (2 * g - r - b) / s]);
+    }
+    if (L.length < 150) return null;
+    const hell = quantil(L.map(q => q[0]), 0.4); // prettier-ignore
+    return quantil(L.filter(q => q[0] > hell).map(q => q[1]), 0.5); // prettier-ignore
+  }
+  const GEHOELZ = new WeakMap(); // photo → the promise of its trees
+  function baeume(bild, o = {}) {
+    const wo = bild.data;
+    if (!GEHOELZ.has(wo))
+      GEHOELZ.set(
+        wo,
+        karte(bild, o).then(K => {
+          if (!K) return (GEHOELZ.delete(wo), null);
+          const { aus, b, h, m, x0, y0 } = K;
+          return { P: aus[3], dach: aus[1], rasen: aus[2], gruen: gruen(K), b, h, m, x0, y0 };
+        })
+      );
+    return GEHOELZ.get(wo);
+  }
   async function boden(bild, o) {
     const K = bild && (await karte(bild, o));
     try {
@@ -161,5 +193,5 @@ export const AUGE = (() => {
       })().catch(e => (console.warn('planer: the ground on the photo:', e), []));
     return L;
   };
-  return { sinne, karte, boden, samt };
+  return { sinne, karte, baeume, boden, samt };
 })();

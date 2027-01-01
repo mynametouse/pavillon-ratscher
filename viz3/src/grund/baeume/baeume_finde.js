@@ -1,12 +1,14 @@
 // ===================== planer: trees, shrubs and hedges in an aerial photo (BAEUME, pure) =====================
-// No learned model and no foreign code: a dozen fields computed from the photo (how green, how grainy, how dark, on which side the dark lies), a list of weights that says how much
-// each of them speaks for leaves, for a crown, for a hedge, and arithmetic. How well it does, and how the weights were fitted: docs/planer/baeume.md.
+// No foreign code: a dozen fields computed from the photo (how green, how grainy, how dark, on which side the dark lies), a list of weights that says how much each of them speaks for
+// leaves, for a crown, for a hedge, and arithmetic. Where the net that knows the ground has looked at the photo first (o.baum), it says where trees are, bare ones too: they have no leaves,
+// and by its looks alone a photo of March has next to none. How well it does, and how the weights were fitted: docs/planer/baeume.md.
 //   BAEUME.finde(bild, o) → [{ typ: 'baum' | 'strauch', x, y, krone, hoehe, sicher, quelle: 'luftbild' } | { typ: 'hecke', linie, breite, hoehe, sicher, quelle }]
 //      bild: { data: ImageData, x0, y0, mProPx } as karte.bild() gives it (x0, y0: the north-west corner in metres of the property, first row north)
 //      o: { infrarot: ImageData of the same size (red channel: near infrared, green: red) | null, haeuser: [{ grundriss }], grenze, schatten: degrees the shadows fall to, if known,
-//           monat: 1 … 12, when it was flown, if known, hecken: where the net sees hedges on it (hecken_netz.js), if somebody asked it }
+//           monat: 1 … 12, when it was flown, if known, hecken: where the net sees hedges on it (hecken_netz.js), if somebody asked it,
+//           baum: where the ground's net sees trees, roofs, lawn (auge.js baeume), if somebody asked it }
 //      sicher 0 … 1: about how often such a find is right; under 0.5 the page draws it dashed. hoehe is a guess from the crown.
-//      The list has the property kahl: true if the trees are bare on that photo: then only evergreens can be sure.
+//      The list has the property kahl: true if the trees are bare on that photo: then without o.baum only evergreens can be sure.
 //   await BAEUME.nebenbei(bild, o) → the same, a step at a time: the page has its turn between them
 //   BAEUME.krone(bild, x, y, { typ }) → { x, y, krone, hoehe } | null     the crown under a click, a few milliseconds (after finde() on the same photo at once)
 import { GBFORM } from '../../gbau/gb_form.js';
@@ -120,7 +122,8 @@ export const BAEUME = (() => {
     }
     // near infrared, where a state has it: what is dark in it is no plant (green roofs, painted benches, water), what is bright in it is one, red leaves too. Lawn and leaves look
     // the same in it, so it does not take the place of the green
-    let tot = null;
+    let tot = null,
+      echt = null;
     if (o.infrarot && o.infrarot.width === w && o.infrarot.height === h) {
       const C = o.infrarot.data;
       for (let i = 0; i < n; i++) {
@@ -129,6 +132,7 @@ export const BAEUME = (() => {
       }
       const N = weich(r, w, h, 0.3 / m),
         E = weich(g, w, h, 0.3 / m);
+      echt = weich(gruen, w, h, 1.2 / m); // (the green of the photo itself round about: how bare the trees are, infrared does not tell)
       tot = new Float32Array(n);
       for (let i = 0; i < n; i++) {
         const v = (N[i] - E[i]) / (N[i] + E[i] + 16),
@@ -153,7 +157,7 @@ export const BAEUME = (() => {
     }
     const F = { w, h, m, x0: bild.x0, y0: bild.y0, L, hell, gruen, blau, rauh, dunkel, T, ref, farbe: A };
     F.dach = daecher(F, o.haeuser || []);
-    if (tot) F.tot = tot;
+    if (tot) ((F.tot = tot), (F.echt = echt));
     return F;
   }
   // the roofs of the known houses, 1 inside, 0 a good half metre outside (eaves)
@@ -257,6 +261,65 @@ export const BAEUME = (() => {
     laub(F, az, M);
     return M;
   }
+  // What the net that knows the ground calls a tree (auge.js baeume: P, in cells of half a metre), and what the marks above say of a pixel, both together, each so much. Trees in leaf: half and
+  // half. Bare ones have none of the marks, the net knows them all the same: it alone. Which of the two it is, is decided at every place by its green (GRUEN): most states fly in spring, and
+  // an oak without leaves stands beside a spruce and a birch in its first green. Beyond the net's map the marks count.
+  // g: how much everything a round thing looks like there (RUND, then NETZRUND) speaks for a crown. Learnt on 168 trees counted by hand, most of them in leaf, on 2260 in Saxony that the
+  // laser saw and the photo mostly shows bare, and on 2514 of Berlin's register of trees in parks and schoolyards, all bare (docs/planer/baeume.md)
+  const MITNETZ = {
+      laub: { marken: 0.7, netz: 0.7, g: [-0.689, -8.47, 3.493, -0.038, -0.5, 2.015, -2.151, -0.298, 1.6, -0.055, 12.001, 0.705, 0.299, -0.137, 0.15, 9.314, -0.426, 3.461, 1.263, -5.414] }, // prettier-ignore
+      kahl: { marken: 0, netz: 1, g: [0.033, -1.869, -4.015, 0.144, 2.065, 2.5, -3.2, -1.916, 1.293, 1.879, 2.253, -0.293, 0.46, 0.147, -1.507, 3.788, 0.449, -2.618, 0.355, -3.452] }, // prettier-ignore
+    },
+    KAHL = 0.067, // the net's trees in the sun of the photo less green than this, in the middle (auge.js): most are bare. Told apart in forty public places in nine states
+    NENNE = 0.15, // what is less likely is no find, not even an uncertain one: it waits for a click (krone)
+    NETZRUND = ['Baum innen', 'Baum innen gegen außen', 'Umriss Baum', 'Dach innen', 'Rasen innen'];
+  let GRUEN = [0.04, 0.08]; // how green it is round about: below the first the trees there are bare, above the second in leaf
+  const kahlBei = g => clamp((GRUEN[1] - g) / (GRUEN[1] - GRUEN[0]), 0, 1), // 0 … 1
+    ringsum = F => F.echt || F.gw;
+  function* mitBaumStueck(F, T, B) {
+    const Q = ringsum(F),
+      ln = v => Math.log((v + 0.01) / (1.01 - v)),
+      { b, h, m, x0, y0, P } = B,
+      { laub: A, kahl: W } = MITNETZ;
+    for (let j = 0, i = 0; j < F.h; j++) {
+      if (j % 250 === 249) yield;
+      const v = (y0 - F.y0 + (j + 0.5) * F.m) / m - 0.5;
+      for (let l = 0; l < F.w; l++, i++) {
+        const u = (F.x0 + (l + 0.5) * F.m - x0) / m - 0.5;
+        if (u < 0 || v < 0 || u > b - 1 || v > h - 1) continue;
+        const k = kahlBei(Q[i]),
+          marken = A.marken + k * (W.marken - A.marken),
+          netz = A.netz + k * (W.netz - A.netz);
+        T[i] = (1 - 0.85 * F.dach[i]) / (1 + Math.exp(-marken * ln(T[i]) - netz * ln(wert(P, b, h, u, v))));
+      }
+    }
+  }
+  // … where a candidate c stands (metres from the photo's corner)
+  function kahlDa(F, c) {
+    const Q = ringsum(F);
+    let s = 0;
+    for (const t of INNEN) for (let k = 0; k < 24; k += 2) s += kahlBei(wert(Q, F.w, F.h, (c.x + STRAHL[k][0] * c.r * t) / F.m - 0.5, (c.y + STRAHL[k][1] * c.r * t) / F.m - 0.5)); // prettier-ignore
+    return s / 36;
+  }
+  // … and what the net's map shows there
+  function netzrund(F, B, c) {
+    const u = (F.x0 + c.x - B.x0) / B.m - 0.5,
+      v = (B.y0 - F.y0 + c.y) / B.m - 0.5,
+      r = c.r / B.m,
+      an = (Q, k, t) => wert(Q, B.b, B.h, u + STRAHL[k][0] * r * t, v + STRAHL[k][1] * r * t),
+      scheibe = (Q, W) => {
+        let s = 0,
+          n = 0;
+        for (const t of W) for (let k = 0; k < 24; k += 2) ((s += an(Q, k, t) * (t + 0.05)), (n += t + 0.05));
+        return s / n;
+      },
+      innen = scheibe(B.P, INNEN);
+    let rand = 0;
+    for (let k = 0; k < 24; k += 2) if (an(B.P, k, 0.7) - an(B.P, k, 1.3) > 0.2) rand++;
+    return [innen, innen - scheibe(B.P, AUSSEN), rand / 12, scheibe(B.dach, INNEN), scheibe(B.rasen, INNEN)];
+  }
+  const INNEN = [0, 0.4, 0.8],
+    AUSSEN = [1.15, 1.32, 1.5];
 
   // ---------------- where the shadows fall ----------------
   // the direction (radians, 0 north, clockwise), told by the crowns: on which side of each it is dark (close by and a little further), and whether it is brighter on the other, all
@@ -408,19 +471,26 @@ export const BAEUME = (() => {
     return aus;
   }
   let RUNDGEWICHT = [3.474, 1.921, -0.286, 1.157, 0.786, 0.651, -1.672, -2.719, 3.618, 2.259, 2.399, 1.885, -0.085, 1.554, -10.763]; // prettier-ignore
-  function* rundeStueck(F, T, az, ab) {
+  // B, g: the net's map and the weights that go with it
+  function* rundeStueck(F, T, az, ab, B) {
     const aus = yield* kandidatenStueck(F, T, az, ab),
-      n = RUND.length;
+      summe = (G, f) => f.reduce((z, v, q) => z + G[q] * v, G[f.length]);
+    let wann = 0;
     for (const c of aus) {
-      let z = RUNDGEWICHT[n];
-      for (let q = 0; q < n; q++) z += RUNDGEWICHT[q] * c.f[q];
+      let z;
+      if (B) {
+        const f = [...c.f, ...netzrund(F, B, c)],
+          k = kahlDa(F, c);
+        z = (1 - k) * summe(MITNETZ.laub.g, f) + k * summe(MITNETZ.kahl.g, f);
+        if (!(++wann % 300)) yield;
+      } else z = summe(RUNDGEWICHT, c.f);
       c.s = 1 / (1 + Math.exp(-z));
     }
     // the best first, whatever it covers goes
     aus.sort((a, b) => b.s - a.s);
     const da = [];
     for (const c of aus) {
-      if (c.s < 0.08) break;
+      if (c.s < (B ? 0.03 : 0.08)) break; // (what is hardly there is kept for a click: krone)
       let gut = true;
       for (const q of da) {
         const d = Math.hypot(q.x - c.x, q.y - c.y);
@@ -582,7 +652,10 @@ export const BAEUME = (() => {
     yield;
     const T = laub(F, az);
     yield;
-    let K = (yield* rundeStueck(F, T, az)).map(c => anpassen(F, T, c));
+    const B = o.baum,
+      winter = B && B.gruen !== null ? B.gruen < KAHL : kahl(F, o.monat).kahl;
+    if (B) (yield* mitBaumStueck(F, T, B), yield);
+    let K = (yield* rundeStueck(F, T, az, 0, B)).map(c => anpassen(F, T, c));
     yield;
     const Z = o.hecken ? yield* ausNetz(o.hecken, bild, o) : ausBild(F, T, az, K, o.grenze);
     yield;
@@ -591,8 +664,7 @@ export const BAEUME = (() => {
     // what is not sure and lies in a crown is that crown's edge
     const imBaum = h => h.s < 0.5 && h.p.length === 2 && [0.1, 0.3, 0.5, 0.7, 0.9].filter(t => K.some(c => c.s >= 0.5 && c.r > 1.5 && Math.hypot(h.p[0][0] + (h.p[1][0] - h.p[0][0]) * t - c.x, h.p[0][1] + (h.p[1][1] - h.p[0][1]) * t - c.y) < c.r)).length > 3; // prettier-ignore
     if (o.hecken) for (let i = Z.length; i--;) if (imBaum(Z[i])) Z.splice(i, 1); // prettier-ignore
-    const winter = kahl(F, o.monat).kahl;
-    if (winter) {
+    if (winter && !B) {
       // sure is only what is green there now
       for (const c of K) if (!immergruen(F, c.x, c.y, c.r)) c.s = Math.min(c.s, 0.4);
       for (const h of o.hecken ? [] : Z) {
@@ -601,10 +673,11 @@ export const BAEUME = (() => {
         if (n < 4) h.s = Math.min(h.s, 0.4);
       }
     }
-    MERK.set(bild.data, { F, T, K });
+    MERK.set(bild.data, { F, T, K, netz: !!B });
     const aus = [];
     if (winter) aus.kahl = true;
     for (const c of K) {
+      if (B && c.s < NENNE) continue;
       const x = bild.x0 + c.x,
         y = bild.y0 - c.y;
       aus.push({
@@ -645,6 +718,7 @@ export const BAEUME = (() => {
     schatten = (...a) => amStueck(schattenStueck(...a)),
     kandidaten = (...a) => amStueck(kandidatenStueck(...a)),
     runde = (...a) => amStueck(rundeStueck(...a)),
+    mitBaum = (...a) => amStueck(mitBaumStueck(...a)),
     finde = (bild, o) => amStueck(findeStueck(bild, o));
   async function nebenbei(bild, o) {
     const g = findeStueck(bild, o);
@@ -654,8 +728,10 @@ export const BAEUME = (() => {
     }
   }
   // ---------------- the crown under a click ----------------
+  // o.typ: 'baum' | 'strauch', without it whichever stands there. o.gesehen: only what the search has come across, named or not (under a moving pointer)
   function krone(bild, x, y, o = {}) {
     let q = MERK.get(bild.data);
+    if (o.gesehen && !(q && q.K)) return null;
     if (!q) MERK.set(bild.data, (q = { teile: [] }));
     let { F, T } = q;
     const m = bild.mProPx;
@@ -682,12 +758,19 @@ export const BAEUME = (() => {
     const u = x - F.x0,
       v = F.y0 - y,
       strauch = o.typ === 'strauch',
-      passt = r => (strauch ? r < 1.6 : r > 0.9),
-      aus = c => ({ x: r2(F.x0 + c.x), y: r2(F.y0 - c.y), krone: r2(2 * c.r), hoehe: strauch ? r2(1 + 0.6 * c.r) : hoehe(c.r) }); // prettier-ignore
+      passt = r => (strauch ? r < 1.6 : r > 0.9 || !o.typ),
+      klein = r => strauch || (!o.typ && r < 1.2),
+      aus = (c, s) => ({ typ: klein(c.r) ? 'strauch' : 'baum', x: r2(F.x0 + c.x), y: r2(F.y0 - c.y), krone: r2(2 * c.r), hoehe: klein(c.r) ? r2(1 + 0.6 * c.r) : hoehe(c.r), s: r2(s) }); // prettier-ignore
     if (u < 0 || v < 0 || u > F.w * m || v > F.h * m) return null;
-    // one that was found there already
-    const da = (q.K || []).filter(c => c.s > 0.15 && passt(c.r) && Math.hypot(c.x - u, c.y - v) < 0.7 * c.r).sort((a, b) => b.s - a.s)[0]; // prettier-ignore
-    if (da) return aus(da);
+    // one that was found there already, also where it was too little to be named
+    let da = null,
+      wert_ = 0;
+    for (const c of q.K || []) {
+      const d = Math.hypot(c.x - u, c.y - v) / c.r,
+        w = c.s * (1 - 0.5 * d * d);
+      if (d < 0.8 && passt(c.r) && c.s > (q.netz ? 0 : 0.15) && w > wert_) ((da = c), (wert_ = w));
+    }
+    if (da || o.gesehen) return da && aus(da, da.s);
     // no leaves here at all
     let hier = 0;
     for (const [c, d] of STRAHL) hier += wert(T, F.w, F.h, (u + c * 0.5) / m - 0.5, (v + d * 0.5) / m - 0.5) / 24;
@@ -721,7 +804,7 @@ export const BAEUME = (() => {
     }
     if (!best) return null;
     best = anpassen(F, T, best);
-    return Math.hypot(best.x - u, best.y - v) < 1.1 * best.r ? aus(best) : null;
+    return Math.hypot(best.x - u, best.y - v) < 1.1 * best.r ? aus(best, best.p) : null;
   }
   // (the weights from outside, for fitting them)
   const setze = o => {
@@ -729,6 +812,8 @@ export const BAEUME = (() => {
     if (o.rund) RUNDGEWICHT = o.rund;
     if (o.rand) RAND = { ...RAND, ...o.rand };
     if (o.farbe) FARBE = { ...FARBE, ...o.farbe };
+    for (const k in o.netz || {}) Object.assign(MITNETZ[k], o.netz[k]);
+    if (o.gruen) GRUEN = o.gruen;
   };
   return {
     finde,
@@ -744,6 +829,11 @@ export const BAEUME = (() => {
     schatten,
     kandidaten,
     RUND,
+    NETZRUND,
+    GRUEN,
+    kahlDa,
+    mitBaum,
+    netzrund,
     runde,
     anpassen,
     setze,
