@@ -10,6 +10,20 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
 
+## F23 · 1.1.2027, 20:56 · Dinge aus Bildern benutzen, Gebäude aus Bildern begehen, beim Aufbau zusehen
+
+> „finde auch einen weg aus bildern erstellte objekte interaktionsfähig und gebäude begehbar zu machen. auch eine möglichkeit beim aufbau zuzuschauen soweit möglich – möglichst effizient, wie das bei bestehenden gebäuden der fall ist. es müssen hier ggf. keine personen sein, die bauen, aber trotzdem eine möglichkeit, um zu sehen, wie es stück um stück sinnvoll entsteht und warum. Außer natürlich es sind dinge, die man so im ganzen kauft bzw. geliefert bekommt.“ (Tippfehler berichtigt)
+
+**Umsetzung (Straßen-Chat, zwei Helfer, Ziel Samstag, 2. Januar, 15 Uhr):** Der Bauplan (`docs/planer/ideen.md`, „Die Bauanleitung“) bekommt freiwillige Felder. Wer nachbaut, füllt sie aus; fehlen sie (ältere Pläne, Musterbuch, der eigene Chat), schließt der Planer sie aus den Teilen.
+
+| Feld | Was es sagt |
+|---|---|
+| `"made"` | `built` (an Ort und Stelle aus Teilen), `kit` (Bausatz), `bought` (kommt fertig) |
+| `"steps": [{"name","why"}]`, je Teil `"step": n` (ab 1) | 3 bis 9 Schritte in der Reihenfolge, in der man es wirklich baut, und je ein Satz, warum jetzt |
+| `"use": [...]` | `{"do":"sit"/"lie","at":[x,y,z],"turn":Grad,"wide":m}`, `{"do":"light","mat":"Name"}`, `{"do":"fire","at":[x,y,z]}`, `{"do":"door","group":"Name","hinge":[x,z],"open":Grad}` oder `"slide":[dx,dz]`, `{"do":"room","from":[x,z],"to":[x,z],"floor":y,"high":h}` |
+
+**Regeln:** Was man fertig kauft, wird geliefert, nicht gebaut. Beim Aufbau erscheint nichts aus dem Nichts: Jedes Teil kommt von irgendwoher an seinen Platz. Jeder Schritt sagt in einem einfachen Satz, warum er jetzt kommt.
+
 ## F22 · 1.1.2027, 19:20 bis 19:34 · Steuerung am Trackpad, keine Leiste mit Dingen, nichts arbeitet von selbst, Bibliothek aus Nachgebautem
 
 Falko hat um 18:17 selbst den ganzen Test gemacht (Windows-Laptop, Trackpad) und danach im Chat gesagt, was ihn stört:
