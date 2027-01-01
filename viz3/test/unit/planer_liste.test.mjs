@@ -170,4 +170,9 @@ test('one address for everybody: once the site has been seen under its own name,
   assert.deepEqual([await zeigt(), await geh('https://offen.example/hilfe')], ['https://garten.example', '→ https://garten.example/hilfe'], 'a new version does not forget it');
   // no name of our own, or another one: as before
   assert.deepEqual([await geh('https://offen.example/', { eigen: '' }), await geh('https://offen.example/', { eigen: 'https://anders.example' })], ['> /mittesten', '> /mittesten']);
+  // moving from one name of ours to another (.com first, .de a day later): the old one goes on until the new one has been seen, then it leads there as well
+  const de = { eigen: 'https://garten-de.example' };
+  assert.equal(await geh('https://garten.example/', de), '> /mittesten', 'the new one does not lead here yet');
+  assert.equal(await geh('https://garten-de.example/', de), '> /mittesten');
+  assert.deepEqual([await geh('https://garten.example/hilfe', de), await geh('https://www.garten-de.example/', de)], ['→ https://garten-de.example/hilfe', '→ https://garten-de.example/']);
 });

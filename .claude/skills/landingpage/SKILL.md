@@ -49,6 +49,7 @@ Prüfen, in dieser Reihenfolge und **bevor** jemand den Namen zu sehen bekommt:
 2. Websuche nach dem Wort und nach fünf bis zehn ähnlichen Schreibweisen (ein Buchstabe anders, einer mehr), mit „Marke“, „app“, „trademark“. Firmen: offene Schnittstelle der GLEIF. Trademarkia zeigt nur die USA; für die EU und Deutschland antwortet es immer mit null. Zu jeder Suche eine Gegenprobe mit einem Namen, den es sicher gibt.
 3. Adressen bei den Registern selbst (`.de`, `.com`; wie, steht in `docs/planer/landingpage.md`, „Der Name“, mit allem, was schon verworfen ist).
 4. Die Markenregister (Klassen 9, 42, 44) sieht ein Mensch an, Programme dürfen dort nicht lesen: einen Link zu TMview mitschicken, der das Suchwort schon enthält (`https://www.tmdn.org/tmview/#/tmview/results?page=1&pageSize=30&criteria=C&basicSearch=…`, ein Stück aus der Mitte des Namens findet auch Ähnliches), und um ein Bild der Treffer bitten. Erst danach die Domain kaufen.
+5. Die Domain kauft immer der Mensch. Was Cloudflare selbst verkauft (`.com` und viele andere), steht nach Minuten; `.de` verkauft es nicht, das sind vier Schritte und bis zu zwei Tage. Beide Wege: `docs/planer/landingpage.md`, „Die Domain registrieren und anschließen“. Ob sie schon antwortet, zeigt `https://dns.google/resolve?name=…&type=A`.
 
 Was nur eine Websuche war, heißt auch so; vor dem Anmelden einer Marke sieht jemand vom Fach darauf.
 
