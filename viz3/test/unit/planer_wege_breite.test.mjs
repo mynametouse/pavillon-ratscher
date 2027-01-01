@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FELD, BODEN } from '../../extra/entwurf/gelaende.mjs';
 import { motor, DB, GBFORM } from './planer_entwuerfe_hilfe.mjs';
+import { GBBAU } from '../../src/gbau/gb_bau.js';
+import { GBREGELN } from '../../src/gbau/gb_regeln.js';
 const { ENTWURF, ENTVORLAGEN, ENTWMOTOR } = await motor();
 function garten(ort, id) {
   const s = FELD[ort](),
@@ -48,4 +50,14 @@ test('no way runs through a house, not even where it is led between the house an
       }
     }
   }
+});
+
+test('a way leads through a rose arch: the adviser only speaks when one of its two ladders stands on the way', () => {
+  const o = { w: 1.7, d: 0.6, h: 2.4 },
+    site = { boundary: [[-9, -9], [9, -9], [9, 9], [-9, 9]], buildings: [], paths: [[[0, -8], [0, 8]]], pathW: 1.2, trees: [] }, // prettier-ignore
+    steht = (x, az) => GBREGELN.check([{ id: 1, typ: 'rosenbogen', x, y: 0, az, o, B: GBBAU.build('rosenbogen', o) }], site, {}).some(e => e.k === 'weg'); // prettier-ignore
+  assert.ok(!steht(0, 90), 'the way passes between the ladders');
+  assert.ok(!steht(0.2, 270), 'from the other side, a hand off the middle');
+  assert.ok(steht(0.6, 90), 'a ladder in the middle of the way');
+  assert.ok(steht(0, 0), 'turned across: the way runs against both ladders');
 });

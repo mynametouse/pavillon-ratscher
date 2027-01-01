@@ -876,6 +876,8 @@ export const GBREGELN = (() => {
           );
       }
       // ---- the path ---- (garten-anbau, V20x: a canopy or veranda may stand over the path to the door; V20y: a room may not)
+      // (an arch of roses is there to be walked through: only its two ladders can stand in the way)
+      const leitern = typeOf(it) === 'rosenbogen' && [0, 1].map(i => foot[i].map((v, k) => (v + foot[3 - i][k]) / 2));
       for (const p of f.anbau && f.anbau.art !== 'raum' ? [] : (site && site.paths) || []) {
         const pts = p.pts || p;
         if (!Array.isArray(pts) || pts.length < 2 || !Array.isArray(pts[0])) continue;
@@ -889,7 +891,8 @@ export const GBREGELN = (() => {
           continue;
         let hit = false;
         for (let i = 0; i + 1 < pts.length && !hit; i++)
-          for (let j = 0; j < 4 && !hit; j++) if (segX(pts[i], pts[i + 1], foot[j], foot[(j + 1) % 4])) hit = true;
+          if (leitern) hit = leitern.some(q => segDist(q, pts[i], pts[i + 1]) < (site.pathW || 0.6) / 2);
+          else for (let j = 0; j < 4 && !hit; j++) if (segX(pts[i], pts[i + 1], foot[j], foot[(j + 1) % 4])) hit = true;
         if (hit) {
           add(
             it.id,
