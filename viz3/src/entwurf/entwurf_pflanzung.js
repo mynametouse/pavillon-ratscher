@@ -1293,12 +1293,13 @@ export const ENTPFLANZ = (() => {
       return R.umriss(X, { tol: 0.8 * R.q, ecke: 32 });
     }
     // (an outline comes from cells of half a metre: where it lies over a new way it steps back to the edge of that, or the flowers stand where one walks)
-    function vomWeg(P) {
-      const C = GBFORM.kurve(P, true, 0.25);
+    function vomWeg(P, mal = 3) {
+      const C = GBFORM.kurve(P, true, 0.25),
+        ging = []; // which way a point of it went: back behind the end of that one, or to its side
       let n = 0;
       for (const f of WEGNEU) {
         if (f.wart === 'tritt') continue;
-        for (const p of C)
+        for (const [j, p] of C.entries())
           for (let i = 1; i < f.dicht.length; i++) {
             const [a, b] = [f.dicht[i - 1], f.dicht[i]],
               l = weit(a, b) || 1e-6,
@@ -1316,10 +1317,24 @@ export const ENTPFLANZ = (() => {
             if (ende < seitlich || d < 0.01) {
               const v = vorn && t === ende ? -ende - 0.03 : ende < 9 ? ende + 0.03 : 0;
               [p[0], p[1]] = [p[0] + ux * v, p[1] + uy * v];
-            } else [p[0], p[1]] = [p[0] + (x / d) * seitlich, p[1] + (y / d) * seitlich];
+              ging[j] = { f, e: v < 0 ? [a[0] - 0.03 * ux, a[1] - 0.03 * uy] : [b[0] + 0.03 * ux, b[1] + 0.03 * uy] };
+            } else {
+              [p[0], p[1]] = [p[0] + (x / d) * seitlich, p[1] + (y / d) * seitlich];
+              ging[j] = { f, s: [(x / d) * (f.b / 2 + 0.03), (y / d) * (f.b / 2 + 0.03)] };
+            }
           }
       }
-      return n ? glatt([...C, C[0]], 0.03).slice(0, -1) : P;
+      if (!n) return P;
+      // (one went behind its end and the next one to its side: the line between them goes round the corner)
+      const Q = C.flatMap((p, j) => {
+        const [A, B] = [ging[j], ging[(j + 1) % C.length]];
+        if (!A || !B || A.f !== B.f || !!A.e === !!B.e) return [p];
+        const [e, q] = [A.e || B.e, A.s || B.s];
+        return [p, [e[0] + q[0], e[1] + q[1], 1]];
+      });
+      // (two points that went to different sides leave a line right across it: that one is moved in the next round)
+      const neu = glatt([...Q, Q[0]], 0.03).slice(0, -1);
+      return mal > 1 ? vomWeg(neu, mal - 1) : neu;
     }
     // farthest points first, then every cell to the nearest: pieces of a size one can plant on a Saturday, cut straight across
     function seeds(M, T, abst) {

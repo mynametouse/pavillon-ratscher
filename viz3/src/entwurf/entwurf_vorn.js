@@ -281,7 +281,7 @@ export const ENTVORN = (() => {
         mx = an ? an.p[0] : gz[0],
         bis = mx + gs * ([0.5, 0.35, 0.2].map(q => q * bw).find(e => [yw - bw, yw].every(y => z.vomRand(mx + gs * e, y) > 0.05)) || 0), // prettier-ignore
         q = { wart: 'neben', vorn: true, ...(an && { belag: an.f.belag, ton: an.f.ton, verband: an.f.verband }), grund: T('Vom Tor in den Garten, ohne durchs Haus zu müssen. Einen Meter breit für die Schubkarre.') }; // prettier-ignore
-      gang = z.weg([[von, yw - bw / 2], [bis, yw - bw / 2]], bw, steg ? 'Holzsteg am Haus' : 'Weg ums Haus', steg ? { ...q, belag: 'holz', grund: T('Ein Steg aus Holz am Haus entlang wie eine Engawa: Man geht auf ihm in den Garten und sitzt auf seiner Kante. Davor liegen Kies, ein Stein und der Ahorn.') } : q); // prettier-ignore
+      gang = z.weg([[von, yw - bw / 2], [bis, yw - bw / 2]], bw, steg ? 'Holzsteg am Haus' : 'Weg ums Haus', steg ? { ...q, belag: 'holz', grund: T('Ein Steg aus Holz am Haus entlang wie eine Engawa: Man geht auf ihm in den Garten und sitzt auf seiner Kante.') + ' ' + T('Davor liegen Kies, ein Stein und der Ahorn.') } : q); // prettier-ignore
       platz.gehbar = true;
     }
     // ---- 3 bins and bicycles: at the gate, their side to the way

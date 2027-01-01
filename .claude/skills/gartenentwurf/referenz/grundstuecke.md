@@ -31,7 +31,7 @@ Was dort einen guten Garten ausmacht, der Reihe nach:
 
 1. Das Gemüse wählt seinen Platz zuerst: die beste Sonne, rund ein Fünftel des Gartens, Beete 1,20 m breit, dazwischen Wege, auf denen die Schubkarre fährt.
 2. Der Sitzplatz liegt an der Laube, ein zweiter dort, wo abends die Sonne ist. Die offene Mitte bleibt klein, 15 % genügen.
-3. Beeren stehen am Rand, wo sonst eine Hecke stünde: Johannisbeeren, Himbeeren, Stachelbeeren. Hohe Hecken sind meist verboten, und man schaut gern hinüber.
+3. Beeren stehen am Rand, wo sonst eine Hecke stünde: Johannisbeeren, Himbeeren, Stachelbeeren. Hohe Hecken sind meist verboten, und man schaut gern hinüber. Davor läuft ringsum ein Zaun von höchstens einem Meter mit einem Tor am Weg. Üblich sind 80 cm ([Frankfurt][Q5]) bis 1,25 m ([Berlin][Q6]), es gilt die eigene Gartenordnung.
 4. Die Bäume sind Obstbäume, die klein bleiben, einer oder zwei. Kein Walnussbaum, keine Konifere, keine Birke.
 5. Regentonnen an der Laube, der Kompost nah am Gemüse, das Tor breit genug für die Schubkarre.
 
@@ -41,3 +41,5 @@ Für das Werkzeug steht in der Datei `"schrebergarten": true`, oder der Name der
 [Q2]: https://www.selbst.de/gartenideen
 [Q3]: https://lexetius.com/2004,1250
 [Q4]: https://www.gesetze-im-internet.de/bkleingg/__3.html
+[Q5]: https://frankfurt.de/-/media/frankfurtde/service-und-rathaus/verwaltung/aemter-und-institutionen/gruenflaechenamt/pdf/kleingartenordnung.pdf
+[Q6]: https://www.berlin.de/sen/uvk/_assets/natur-gruen/service/rechtsvorschriften/stadtgruen/vwv_dauerkleingaerten_landeseigene.pdf
