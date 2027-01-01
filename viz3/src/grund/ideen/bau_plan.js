@@ -315,6 +315,8 @@ export const BAUPLAN = (() => {
       // (and what is at this height comes to that one, all of it as high as before: the seat, the eaves)
       bend = Array.isArray(roh.bend) && roh.bend.length === 2 && roh.bend.map(v => grenze(zahl(v), 0, ENDE.weite)),
       fit = Array.isArray(roh.fit) && roh.fit.length === 3 && roh.fit.map(v => grenze(zahl(v, 1), 0.5, 2)),
+      // (and what is turned is so many times as broad at this height: its belly, its rim, out of the photograph)
+      form = Array.isArray(roh.form) && roh.form.length > 1 && roh.form.length <= 64 && roh.form.every(p => Array.isArray(p) && p.length === 2 && p.every(v => typeof v === 'number' && v === v)) && roh.form.map(([y, f]) => [grenze(y, -1, ENDE.weite), grenze(f, 0.3, 3)]).sort((a, b) => a[0] - b[0]), // prettier-ignore
       plan = {
         v: 1,
         name: String(roh.name || '').slice(0, 60),
@@ -329,6 +331,7 @@ export const BAUPLAN = (() => {
         parts,
         ...(fit && fit.some(v => abs(v - 1) > 1e-3) ? { fit } : {}),
         ...(bend && bend[0] > 0.01 && bend[1] > 0.01 && abs(bend[0] - bend[1]) > 1e-3 ? { bend } : {}),
+        ...(form ? { form } : {}),
       };
     return { plan, hinweise: [...H] };
   }

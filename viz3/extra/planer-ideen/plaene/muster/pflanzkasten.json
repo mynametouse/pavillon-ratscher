@@ -16,8 +16,8 @@
   "erde": {"kind": "soil", "color": "#43352a"}
  },
  "parts": [
-  {"is": "box", "at": [0, 0.134, 0.178], "size": [0.99, 0.114, 0.022], "mat": "kasten", "repeat": {"n": 3, "step": [0, 0.118, 0]}, "mirror": "z", "round": 0.003},
-  {"is": "box", "at": [0.484, 0.134, 0], "size": [0.022, 0.114, 0.33], "mat": "kasten", "repeat": {"n": 3, "step": [0, 0.118, 0]}, "mirror": "x", "round": 0.003},
+  {"is": "box", "at": [0, 0.134, 0.178], "size": [0.99, 0.114, 0.022], "mat": "kasten", "n": "boards", "repeat": {"n": 3, "step": [0, 0.118, 0]}, "mirror": "z", "round": 0.003},
+  {"is": "box", "at": [0.484, 0.134, 0], "size": [0.022, 0.114, 0.33], "mat": "kasten", "n": "boards", "repeat": {"n": 3, "step": [0, 0.118, 0]}, "mirror": "x", "round": 0.003},
   {"is": "box", "at": [0.47, 0.214, 0.16], "size": [0.06, 0.428, 0.06], "mat": "pfosten", "mirror": "xz", "round": 0.004},
   {"is": "box", "at": [0, 0.437, 0.16], "size": [1.02, 0.022, 0.07], "mat": "rand", "mirror": "z", "round": 0.004},
   {"is": "box", "at": [0.47, 0.437, 0], "size": [0.07, 0.022, 0.26], "mat": "rand", "mirror": "x", "round": 0.004},

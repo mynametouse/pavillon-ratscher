@@ -4,6 +4,12 @@
 //   await IDAUGE.schau(canvas, { eng })   → { w: { concept: 0 … 1 } } or null: no eyes in this browser       eng: one look instead of six – the many pictures of a board
 //   await IDAUGE.wo(canvas, [concepts])   → { orte: { concept: [x, y] (0 … 1) }, karten: { concept: 28 × 28 bytes } }: where they are; takes a few seconds more, done beside the rest
 //   await IDAUGE.tipp(canvas, x, y)       → { b, h, m: bytes 0 … 255 }: the thing under this point (0 … 1), cut out
+//   await IDAUGE.umrisse(canvas, name, { punkte: [[x, y], …], nicht, kasten: [x0, y0, x1, y1], um })   → [{ b, h, m, gut }, …] or null: the better scissors. Three outlines at these points from small
+//                                         to large (a part of the thing, the thing, the whole it belongs to), each a mask of the whole picture, gut: how good the network thinks it is. nicht: points
+//                                         that do not belong to it; kasten: the thing in this box; um: look at this part of the picture by itself, for thin and for small things. The first
+//                                         question about a picture (or a part of it) takes its look, the next ones a few hundredths of a second; without points and box it only looks, ahead of a tap
+//   await IDAUGE.ganz(canvas, name, [x, y])   → { b, h, m, gut, ganz, kasten } or null: the whole thing under this point, whatever part of it was tapped (id_ganz.js); ganz: how complete it seems,
+//                                         kasten: its box. About thirty cuts and fifteen looks, so a few seconds
 //   await IDAUGE.raum(canvas, name, points, scissors)   → { b, h, m }: its whole outline, found by how far away everything is, legs and posts too; m null: none there. Without points the
 //                                         picture is only got ready. name: what this picture is called here                    20 MB come with the first of them, so it is asked for on purpose
 //                                         a fifth argument true: without the closer look, to compare several points of one picture
@@ -80,6 +86,20 @@ export const IDAUGE = (() => {
     const px = IDBILD.px(c);
     return frage({ op: 'tipp', px: px.buffer, b: c.width, h: c.height, x, y }, [px.buffer]);
   }
+  // (the program keeps what it saw of the last pictures; the pixels travel only when it does not know this one)
+  async function umrisse(c, bild, { punkte = [], nicht = [], kasten = null, um = null } = {}) {
+    const q = { op: 'umrisse', bild, b: c.width, h: c.height, punkte, nicht, kasten, um },
+      A = S.w && (await frage(q)),
+      R = A && !A.leer ? A : await (() => { const px = IDBILD.px(c); return frage({ ...q, px: px.buffer }, [px.buffer]); })(); // prettier-ignore
+    if (R) S.msUmriss = [R.ms, R.msHand];
+    return R && !R.leer ? R.U : null;
+  }
+  async function ganz(c, bild, punkt) {
+    const px = IDBILD.px(c),
+      R = await frage({ op: 'ganz', bild, px: px.buffer, b: c.width, h: c.height, punkt }, [px.buffer]);
+    if (R) S.msGanz = R.ms;
+    return R && R.m ? R : null;
+  }
   // (what the last question about depth was: when the program rested meanwhile it is asked once more)
   function raum(c, bild, punkte = [], schere = null, grob = false) {
     const px = IDBILD.px(c);
@@ -112,6 +132,8 @@ export const IDAUGE = (() => {
     schau,
     wo,
     tipp,
+    umrisse,
+    ganz,
     raum,
     koerper,
     ansicht,
