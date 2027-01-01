@@ -59,17 +59,20 @@ test('a door that is only set, not built yet, leaves the guess in place; one tha
 test('water: a brook is a line with its width, a pond is kept free, without water nothing is wet', () => {
   assert.ok(ideenOrt(B('hang')).bach.line.length >= 2);
   assert.deepEqual(ideenOrt(B('eben')).bach.line, []);
-  const p = B('eben');
-  p.bestand.push({ id: 'wasser1', typ: 'wasser', art: 'teich', umriss: [[0, -10], [4, -10], [4, -7], [0, -7]] }); // prettier-ignore
-  // (drawn with four corners it is laid out softly between them, as it is seen in 3D; a pool keeps its corners)
-  const [teich] = ideenOrt(p).reserve;
-  assert.equal(teich.name, 'Teich');
-  assert.ok(teich.foot.length > 12 && teich.foot.every(([x, y]) => x > -1 && x < 5 && y > -11 && y < -6));
+  const p = B('eben'),
+    ecken = [[0, -10], [4, -10], [4, -7], [0, -7]]; // prettier-ignore
+  p.bestand.push({ id: 'wasser1', typ: 'wasser', art: 'teich', umriss: ecken });
+  const [teich, ...mehr] = ideenOrt(p).reserve;
+  assert.deepEqual([teich.name, teich.art, mehr.length], ['Teich', 'teich', 0]);
+  // as it lies in the garden (bau/bau_boden.js): through each of its corners, soft in between
+  assert.ok(teich.foot.length > ecken.length, 'soft between its corners');
+  for (const e of ecken)
+    assert.ok(
+      teich.foot.some(q => Math.hypot(q[0] - e[0], q[1] - e[1]) < 0.01),
+      `through ${e}`
+    );
   p.bestand.at(-1).art = 'becken';
-  assert.deepEqual(
-    ideenOrt(p).reserve.map(r => r.foot.length),
-    [4]
-  );
+  assert.deepEqual(ideenOrt(p).reserve[0].foot, ecken, 'a pool keeps its corners');
 });
 test('it can be sent to the worker: nothing in it is a function', () => {
   assert.deepEqual(structuredClone(ideenOrt(B('hang'))), ideenOrt(B('hang')));
