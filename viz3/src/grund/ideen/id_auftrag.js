@@ -68,6 +68,7 @@ More about this:
 - What shines in the photo is "glow". Walls lit by a lamp keep their own material and colour.
 - Shapes as they are: what has corners is a box, not a lathe.
 - Nothing lies in the same place twice: a cladding stands a little before its wall, a joint a little before the cladding. Joints, boards and cladding end where their wall ends, none sticks out at a corner.
+- Before you answer, walk round it in your mind: on every side, the hidden ones too, the cladding reaches from corner to corner and from the ground to the roof.
 - After "guess" add "price":[from,to]: what just such a thing costs new in Germany today, in euros, ready to use as in the photo. An honest span, no wish: a designer's garden house is not a tool shed.`;
   const BESSER = {
       de: 'Links das Foto, rechts, was nach deiner Bauanleitung gebaut wurde, von derselben Seite. Vergleiche genau: Umriss und Verhältnisse, Anzahl der Teile, Farben, was fehlt, was zu viel ist. Dann schick die verbesserte Anleitung, wieder vollständig und nur als JSON in einem Codeblock.',

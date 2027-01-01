@@ -143,6 +143,9 @@ test('whoever wrote the plan may say what such a thing costs: that counts, and g
   assert.deepEqual(BAUPLAN.lies(JSON.stringify(plan)).plan.price, [14000, 26000]);
   assert.deepEqual(IDPREIS.von('sauna', [2.5, 2.5, 2.5], plan), [14000, 26000]);
   assert.equal(IDPREIS.satz('', [2.5, 2.5, 2.5], plan), 'Kostet geschätzt 14.000 bis 26.000 €.');
+  // (in the garden it is the text that was kept)
+  assert.deepEqual(IDPREIS.von('', [2.5, 2.5, 2.5], BAUPLAN.kurz(plan)), [14000, 26000]);
+  assert.equal(IDPREIS.von('', [2.5, 2.5, 2.5], '{"price": kaputt'), null);
   assert.ok(IDPREIS.mitte('sauna', [2, 2, 2], plan) < 20000 && IDPREIS.mitte('sauna', [3, 3, 3], plan) > 20000);
   // what is no span is none
   for (const p of [undefined, 9000, [9000], [0, 10], [500, 100], [1, 9000], ['viel', 'mehr'], [1e6, 2e6]]) assert.equal(lies(p).price, undefined, String(p)); // prettier-ignore

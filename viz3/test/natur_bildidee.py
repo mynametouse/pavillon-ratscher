@@ -87,5 +87,5 @@ with lib.browser() as b:
         for _ in range(3):
             k = pg.locator('#gpideen [data-id=dhin]')
             if k.count() and E('GBAU.state.items.length') == n: k.first.click(); bis(f'GBAU.state.items.length > {n}', 6)
-        ck('and it stands in his garden', E('GBAU.state.items.length') > n); steps(8); pg.wait_for_timeout(900); steps(3); bild('11-steht'); ck('nobody else was asked', all(u.startswith('https://gartenprobe.pages.dev/api/nachbau?id=') for u in fremd()), fremd()[:3])
+        ck('and it stands in his garden', E('GBAU.state.items.length') > n); steps(8); pg.wait_for_timeout(900); steps(3); bild('11-steht'); W = [u for u in fremd() if not re.match(r'https://(gartenprobe\.pages\.dev/api/nachbau\?id=|fonts\.(googleapis|gstatic)\.com/)', u)]; ck('nobody else was asked', not W, W[:3]) # (the page's letters come from Google as ever)
     ck.errors([e for e in errs if 'Failed to load resource' not in e]); ck.done()

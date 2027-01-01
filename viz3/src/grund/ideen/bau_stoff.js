@@ -210,7 +210,7 @@ export const BAUSTOFF = (() => {
       m.color.setScalar(LICHT);
     } else if (FOTO[q.kind]) {
       const F = FOTO[q.kind],
-        // (paint of which nothing is said is whole: a garden house in dark grey boards had brown spots all over, 1.1.2027)
+        // (as bau_bild.js lack: paint of which nothing is said is whole)
         ab = q.worn ?? (q.kind === 'paint' ? 0 : 0.3),
         T = await (q.kind === 'paint' && ab < 0.6
           ? gepflegt(ab)
