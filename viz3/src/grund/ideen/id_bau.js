@@ -14,6 +14,7 @@ import { BASE } from '../../core/head.js';
 import { SAVE } from '../../core/save.js';
 import { BAUBUEHNE } from './bau_buehne.js';
 import { BAUMIT } from './bau_mit.js';
+import { BAUPASST } from './bau_passt.js';
 import { BAUSTOFF } from './bau_stoff.js';
 import { IDBILD } from './id_bild.js';
 import { IDEIGEN } from './id_eigen.js';
@@ -48,7 +49,7 @@ export const IDBAU = (() => {
     if (K.fehler) return K;
     ((S.ms = K.ms), S.gebaut++);
     if (K.passt) {
-      K.passt.R = rahmen(da);
+      K.passt.R = rahmen(da, BAUPASST.umfang(K.mass, K.passt));
       K.foto = gegenbild(da, K.passt.R);
     }
     return K;
@@ -60,13 +61,18 @@ export const IDBAU = (() => {
     const { b, h, a, x0, y0, x1, y1 } = M;
     return { breit: c.width, hoch: c.height, M: { b, h, a, x0, y0, x1, y1 }, px: IDBILD.px(k) };
   }
-  // the piece of the picture that fills the stage: the thing with a little around it (the long side of the picture is 1, its middle 0)
-  function rahmen({ c, M }) {
+  // the piece of the picture that fills the stage: the thing with a little around it (the long side of the picture is 1, its middle 0), and all that was built (U), even where the cut missed
+  // its foot or its frame
+  function rahmen({ c, M }, U) {
     const l = Math.max(c.width, c.height),
       [w, h] = [c.width / l, c.height / l],
-      [b, g] = [(M.x1 - M.x0) * w, (M.y1 - M.y0) * h],
-      weit = 1.14 * Math.max(b, g * BAUBUEHNE.VERH);
-    return { x: ((M.x0 + M.x1 - 1) * w - weit) / 2, y: ((M.y0 + M.y1 - 1) * h - weit / BAUBUEHNE.VERH) / 2, b: weit, h: weit / BAUBUEHNE.VERH }; // prettier-ignore
+      [x0, y0, x1, y1] = [(M.x0 - 0.5) * w, (M.y0 - 0.5) * h, (M.x1 - 0.5) * w, (M.y1 - 0.5) * h],
+      // (no further than half its size beyond)
+      r = 0.5 * Math.max(x1 - x0, y1 - y0),
+      A = [Math.max(x0 - r, Math.min(x0, U[0])), Math.max(y0 - r, Math.min(y0, U[1])), Math.min(x1 + r, Math.max(x1, U[2])), Math.min(y1 + r, Math.max(y1, U[3]))], // prettier-ignore
+      V = BAUBUEHNE.VERH,
+      weit = 1.1 * Math.max(A[2] - A[0], (A[3] - A[1]) * V);
+    return { x: (A[0] + A[2] - weit) / 2, y: (A[1] + A[3] - weit / V) / 2, b: weit, h: weit / V };
   }
   function gegenbild({ c }, R) {
     const k = IDBILD.flaeche(BAUBUEHNE.B * 2, (BAUBUEHNE.B * 2) / BAUBUEHNE.VERH),
@@ -81,10 +87,12 @@ export const IDBAU = (() => {
   const netze = K => (K.netze = K.netze || BAUSTOFF.netze(K, BAUBUEHNE.stoff)),
     blick = (K, view) => view || K.passt || K.view || K.plan.view;
   const buehne = async (K, view) => BAUBUEHNE.zeige(await netze(K), K.mass, blick(K, view));
+  // (a picture of it from any side: { turn, tilt }, without one from where the photograph was taken)
+  const bild = async (K, n, view) => BAUBUEHNE.bild(await netze(K), K.mass, blick(K, view), n);
   // (the garden counts the other way round: gg/gg_szenen.js dorthin)
   const seite = K => Math.round(-blick(K).turn);
   async function stueck(K, { was = '', name = '', hoehe = 0, url = '' } = {}) {
-    const b = BAUBUEHNE.bild(await netze(K), K.mass, blick(K), 256);
+    const b = await bild(K, 256);
     return {
       art: 'bau',
       plan: K.text,
@@ -115,5 +123,5 @@ export const IDBAU = (() => {
   const plan = SAVE.keys().find(k => /-gbau-v1$/.test(k.key)),
     stehen = plan && SAVE.get(plan.key);
   if (stehen && Object.keys(SAVE.get(BAUMIT.K)).length) BAUMIT.raeum(JSON.stringify(stehen));
-  return { S, kennt, baue, buehne, seite, stueck };
+  return { S, kennt, baue, buehne, bild, seite, stueck };
 })();

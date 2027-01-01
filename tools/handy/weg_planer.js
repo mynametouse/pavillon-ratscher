@@ -106,7 +106,8 @@
     ['a picture', 'garten', () => 1, 1, async () => (document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), IDEEN.nimm({ dateien: [new File([await (await fetch(BILD)).blob()], 'bild.webp', { type: 'image/webp' })] })), 8], // prettier-ignore
     ['what is in it', 'garten', () => $('#gpideen .gp-id-bild canvas.b') && !IDEEN.U.laeuft, 120, () => 0, 8],
     ['a thing of it', 'garten', () => IDEEN.U.I, 20, () => void IDEEN.ding.tippe(IDEEN.U.I, 0.5, 0.6), 8],
-    ['… in 3D', 'garten', () => !IDEEN.ding.S.laeuft, 240, () => 0, 12],
+    // (what the small model could not do is an error of the walk, too: the window says it kindly and goes on without it)
+    ['… in 3D', 'garten', () => !IDEEN.ding.S.laeuft, 240, () => [IDEEN.auge.S, IDEEN.auge.S.raum].forEach((P, k) => P.fehler && F.push(`picture model ${k}: ${P.fehler}`)), 12], // prettier-ignore
     ['leaves the ideas', 'garten', () => 1, 1, () => IDEEN.zeige(false), 4],
     [
       'back to the first page',

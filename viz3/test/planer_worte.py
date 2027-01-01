@@ -17,6 +17,7 @@ VERB = 'habt|seid|könnt|wollt|macht|schafft|braucht|kommt|geht|wisst|steht|scha
 IHR = r'\b(?:[Ee]uch|[Ee]uer|[Ee]ure[mnrs]?)\b|\b(?:' + VERB + r') ihr\b|\b[Ii]hr (?:' + VERB + r')\b'
 WORT = f'(?:{NAMEN})|{IHR}'
 # what may stand there: (what the place looks like, why)
+# (T(…) has a name of one or two signs in the finished program, and a dollar is one of them)
 ERLAUBT = [
     (r'mynametouse(\.github\.io)?/pavillon-ratscher', 'the address of the page and of its repository'),
     (r'\|Bernd\|Christoph\|Kasper\|', 'names of the voices a computer can speak with'),
@@ -25,8 +26,8 @@ ERLAUBT = [
     (r'atelier:\{name:"Atelier"|^\s*Atelier\s*$', 'a way to furnish a room: with an easel'),
     (r'Bekommt ihr Futter', 'the cat'),
     (r'Zurück zu Falkos Garten', 'the way back for whoever came out of that garden (von-falko.md F1); that nobody else sees it: planer_zurueck'),
-    (r'name:"Ratscher",text:\w+\("Falkos Garten"\),bild:', 'its card in „Meine Gärten“ for whoever came from there (F4); that nobody else sees it: planer_zurueck'),
-    (r'id:"ratscher",name:\w+\("Falkos Garten „Ratscher“"\)', 'the same garden on the page „Was alles geht“; that nobody else sees it: planer_alles'),
+    (r'name:"Ratscher",text:[\w$]+\("Falkos Garten"\),bild:', 'its card in „Meine Gärten“ for whoever came from there (F4); that nobody else sees it: planer_zurueck'),
+    (r'id:"ratscher",name:[\w$]+\("Falkos Garten „Ratscher“"\)', 'the same garden on the page „Was alles geht“; that nobody else sees it: planer_alles'),
     (r'\|Ballast\|Budget\|Bungalow\|Carport\|', 'words that are written the same in English and in German (grund/sprache/uebersetzer.js)'),
     (r'Laube:"an der Laube",Bungalow:"am Bungalow"', 'how the staking plan says beside which house: the grammar of the names people give their houses (gg/gg_papier_absteck_liste.js)'),
     (r'\.titel\|\|"Garten bei Ratscher"|\.bauamt\|\|"das Bauamt des Landkreises Hildburghausen"', 'a value of the garden and what it is where the garden has none (gbau/gb_blatt.js): the planner gives both to every garden, grund/grund_ort.js'),

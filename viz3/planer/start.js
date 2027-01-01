@@ -27,6 +27,7 @@ import { SCHREBER } from '../src/grund/karte/schreber.js';
 import { NAMEN } from '../src/grund/karte/namen.js';
 import { VORHOLEN } from './vorholen.js';
 import { WEITER } from './weiter.js';
+import { PROGRAMMEVOR } from './programme_vor.js';
 
 document.title = T('Gartenplaner für dein Grundstück');
 const $ = id => document.getElementById(id);
@@ -733,6 +734,8 @@ function vonVorn() {
   suche();
 }
 vonVorn();
+// (what was not finished on the first page: what the garden has to be drawn with)
+PROGRAMMEVOR.bald();
 // for tests and for looking into it
 window.PLANER = {
   S,

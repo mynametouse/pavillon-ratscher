@@ -122,6 +122,11 @@ jobs:
           bash viz3/planer/bauen.sh viz3/dist/planer
           # the product film of the first page (viz3/planer/film.js) lies on a branch of its own
           if git ls-remote --exit-code --heads origin filme-planer > /dev/null; then git fetch -q --depth 1 origin filme-planer && git archive FETCH_HEAD film | tar -xf - -C viz3/dist/planer; fi
+      # what every garden is drawn with: the first page hands it to the graphics driver while somebody reads (as planer-live.yml does; without the list the garden does it itself)
+      - name: Zeichenprogramme aufschreiben
+        continue-on-error: true
+        timeout-minutes: 3
+        run: pip install -q playwright && python tools/planer/programme.py viz3/dist/planer
       # the preview: a folder of the present website that borrows its pictures (viz3/deploy_site.py leaves it alone)
       - name: Vorschau unter der jetzigen Website
         run: |
@@ -170,5 +175,10 @@ jobs:
           bash viz3/planer/bauen.sh viz3/dist/planer
           # the product film of the first page (viz3/planer/film.js) lies on a branch of its own
           if git ls-remote --exit-code --heads origin filme-planer > /dev/null; then git fetch -q --depth 1 origin filme-planer && git archive FETCH_HEAD film | tar -xf - -C viz3/dist/planer; fi
+      # what every garden is drawn with: the first page hands it to the graphics driver while somebody reads (as planer-live.yml does; without the list the garden does it itself)
+      - name: Zeichenprogramme aufschreiben
+        continue-on-error: true
+        timeout-minutes: 3
+        run: pip install -q playwright && python tools/planer/programme.py viz3/dist/planer
       - name: Cloudflare
         run: FASSUNG="$(TZ=Europe/Berlin date '+%-d.%-m.%Y, %H:%M')" bash tools/erprobung/cloudflare.sh "$RUNNER_TEMP/projekt" offen

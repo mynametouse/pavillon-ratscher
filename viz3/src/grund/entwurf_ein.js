@@ -20,7 +20,7 @@ import { BASE } from '../core/head.js';
 import { LADEVORRAT } from '../boot/laden_vorrat.js'; // natur-start
 import { KERN } from '../core/kern.js';
 import { SAVE } from '../core/save.js';
-import { FORTSCHRITT } from '../core/haeppchen.js';
+import { FORTSCHRITT, HAEPPCHEN } from '../core/haeppchen.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GBENTWURF } from '../gbau/gb_entwurf.js';
 import { GBAU } from '../gbau/gb_modus.js';
@@ -477,7 +477,7 @@ export const ENTEIN = (() => {
     S.fehler = '';
     S.halt = kommt(id);
     neu();
-    einzeln(id);
+    HAEPPCHEN.arbeit(einzeln(id));
     return { ok: false, spaeter: true };
   }
 

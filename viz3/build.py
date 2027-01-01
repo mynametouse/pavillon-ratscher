@@ -209,7 +209,7 @@ for _ow in ('ort-wasm-simd-threaded.wasm', 'ort-wasm-simd-threaded.mjs'):
     _ow = os.path.join(H, 'node_modules', 'onnxruntime-web', 'dist', _ow)
     if os.path.exists(_ow): os.makedirs(os.path.join(D, 'piper'), exist_ok=True); _sh.copy2(_ow, os.path.join(D, 'piper', os.path.basename(_ow)))
 # (it asks for a shared memory that may grow to four gigabytes. Safari on a phone sets all of that aside at once and has not got it: nothing in a picture was known there. Who starts
-# it there names a smaller one, globalThis.ORT_SEITEN in pages of 64 kB – grund/lazy/ideen.js, measured with tools/handy/probe_netz.py)
+# it there names a smaller one, globalThis.ORT_SEITEN in pages of 64 kB – grund/ideen/id_auge.js, measured with tools/handy/probe_netz.py)
 _om = os.path.join(D, 'piper', 'ort-wasm-simd-threaded.mjs')
 if os.path.exists(_om):
     _ot = open(_om, encoding='utf-8').read(); _oa = 'new WebAssembly.Memory({initial:256,maximum:65536,shared:!0})'

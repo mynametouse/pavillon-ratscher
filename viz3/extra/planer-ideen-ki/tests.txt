@@ -1,0 +1,7 @@
+# „Mit meiner KI nachbauen“ (docs/planer/ideen-eigene-ki.md): on planer/ideen-ki only these run. „#website“ fetches the pictures and models of the website first.
+#website
+planer_ideen_ki:laptop
+planer_ideen_ki:nein
+planer_ideen_ki:handy
+planer_ideen:bau
+planer_ideen:raum

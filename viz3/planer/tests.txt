@@ -74,7 +74,10 @@ planer_ideen_start
 planer_ideen:bau
 planer_leicht:laptop,handy
 planer_leicht:frisch,live,alt
+planer_programme_vor
 planer_ideen:sammlung
+planer_ideen_ki:laptop
+planer_ideen_ki:nein,handy
 planer_absteck
 planer_schau:laptop
 planer_schau:handy,ohne
