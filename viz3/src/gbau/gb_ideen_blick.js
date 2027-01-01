@@ -278,6 +278,21 @@ export const GBIDBLICK = (() => {
       }
     return O;
   }
+  // does p look back at the wall of this house, and is it near enough to fill the picture?
+  const zurueck = (P, p) => {
+      let t = 20,
+        zu = null;
+      for (let a = 0; a < 360; a += 5) {
+        const d = trifft(P, [p.x, p.y], a);
+        if (d < t) [t, zu] = [d, a];
+      }
+      return zu !== null && neben360(zu, p.yaw) < 52;
+    },
+    // the house one comes out of: the one the terrace lies along (of a yard it may stand on the neighbour's side of the border)
+    hausAn = (U, site) =>
+      [...site.buildings.map(b => b.foot), ...(site.neigh || [])]
+        .map(P => [U.filter(q => Math.abs(F.abstand(P, q[0], q[1])) < 1.2).length, P])
+        .reduce((a, b) => (b[0] > a[0] ? b : a), [0, null])[1];
   // The same place by day and in the evening (`abend` is not asked any more): one picture at two hours tells more than two pictures.
   // (liste: an array that takes every place that was weighed – to look at the choice)
   function platz(g, { site, db, zeig, ausser = null, sicht = '', liste = null, boden = null, von = '' }) {
@@ -351,6 +366,8 @@ export const GBIDBLICK = (() => {
     // (the pond of a part of a large plot is as wide as a house)
     const see = !!grenze && H.length === 1 && frei.some(e => e.it === H[0] && e.it.typ === 'teich-frei' && F.inhalt(e.U) > 40); // prettier-ignore
     // (round it in rings, or everywhere on the terrace)
+    const T1 = grenze && !von ? terrasse(g, site, 'terrasse') : null,
+      heim = T1 && hausAn(T1, site);
     const ringe = WEIT.has(zeig) || see ? [7, 8, 9.5, ...(zeig === 'rueckzug' ? [] : [11])] : [4.6, 5.4, 6.3, 7.4, 8.6],
       orte = von
         ? [[0, stehen(T0, m)]]
@@ -424,6 +441,8 @@ export const GBIDBLICK = (() => {
           w -= 4.5 * hof(site, p, yaw);
           const aus = hinaus(grenze, A, B, hecken, site.neigh || [], p, yaw);
           w -= 14 * aus + schief;
+          // (whoever comes out of the house does not want to see it: the same piece from its other side)
+          if (heim && zurueck(heim, { x: p[0], y: p[1], yaw })) w -= 6;
           // a long table is looked at along its length, the lights on both sides
           if (tafel && Math.min(neben360(yaw, tafel.az), neben360(yaw, tafel.az + 180)) < 25) w += 2.2;
           // arches are for walking through: they stand one behind the other
@@ -456,22 +475,7 @@ export const GBIDBLICK = (() => {
   // into the new garden showed that wall and the neighbours' lawn. A piece that can be looked at stays the first (GUT); else one arrives where this garden is at its best (mehr: its other pieces;
   // none in Falko's garden, there the photos of the cards are taken from these places)
   const GUT = 6,
-    HEIM = 15,
-    // does p look back at the wall of this house, and is it near enough to fill the picture?
-    zurueck = (P, p) => {
-      let t = 12,
-        zu = null;
-      for (let a = 0; a < 360; a += 5) {
-        const d = trifft(P, [p.x, p.y], a);
-        if (d < t) [t, zu] = [d, a];
-      }
-      return zu !== null && neben360(zu, p.yaw) < 52;
-    },
-    // the house one comes out of: the one the terrace lies along (of a yard it may stand on the neighbour's side of the border)
-    hausAn = (U, site) =>
-      [...site.buildings.map(b => b.foot), ...(site.neigh || [])]
-        .map(P => [U.filter(q => Math.abs(F.abstand(P, q[0], q[1])) < 1.2).length, P])
-        .reduce((a, b) => (b[0] > a[0] ? b : a), [0, null])[1];
+    HEIM = 15;
   function wahl(g, { site, db, zeig, mehr = null, sicht = null, boden = null }) {
     const wo = (st, von = '') =>
         platz(g, { site, db, zeig: st, sicht: (!von && sicht && sicht[st]) || '', boden, von }),
@@ -483,10 +487,13 @@ export const GBIDBLICK = (() => {
       heim = p => !!P && zurueck(P, p);
     // (on a large plot the template's own piece stays the first, the house behind it is far off)
     if (L[0] && L[0].w >= GUT && !(g.klein && heim(L[0]))) return L;
-    const T = [...new Set([...zeig, ...mehr])].filter(st => st !== 'terrasse').map(st => wo(st, 'terrasse')), // prettier-ignore
-      R = [...L, ...mehr.map(st => wo(st))],
+    const alle = [...new Set([...zeig, ...mehr])],
+      T = alle.filter(st => st !== 'terrasse').map(st => wo(st, 'terrasse')),
+      R = alle.map((st, i) => L[zeig.indexOf(st)] || (i < zeig.length ? null : wo(st))),
       da = [...R, ...T].some(Boolean) ? [...R, ...T] : [wo('ent-beet', 'terrasse')], // (the tiniest yard: into its green)
-      wert = new Map(da.filter(Boolean).map(p => [p, p.w + (p.mild ? -4 : T.includes(p) ? 2 : heim(p) ? -HEIM : 0)])),
+      // (the terrace itself is what one knows already: only where nothing else can be shown)
+      sitz = R[alle.indexOf('terrasse')],
+      wert = new Map(da.filter(Boolean).map(p => [p, p.w + (p.mild ? -4 : T.includes(p) ? 2 : (heim(p) ? -HEIM : 0) - (p === sitz ? 5 : 0))])), // prettier-ignore
       M = [...wert.keys()].sort((a, b) => wert.get(b) - wert.get(a));
     return M.length ? [M[0], M.find(q => weit([q.x, q.y], [M[0].x, M[0].y]) > 3) || M[0]] : L;
   }

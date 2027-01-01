@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { BAULINIE as L } from '../../src/grund/bau/bau_linie.js';
+import { BAULINIETOR } from '../../src/grund/bau/bau_linie_tor.js';
 
 const eben = () => 0,
   G = [[-10, -8], [10, -8], [10, 8], [-10, 8]], // prettier-ignore
@@ -303,4 +304,29 @@ test("a fence's own gate has posts and a leaf, wherever the fence runs", () => {
     [g] = L.tore(d, H([d]));
   assert.ok(g && g.licht >= 0.85 && g.fluegel.length === 1);
   assert.ok(Math.abs((g.p[0] + g.q[0]) / 2 + 1) < 0.02);
+});
+
+test('on a plan it is what every garden plan draws: the leaf from its hinge, and the arc it swings along until it is shut', () => {
+  const weit = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]),
+    W = { id: 'w', typ: 'weg', linie: [[6, -12], [6, 0]], breite: 3, art: 'zufahrt' }; // prettier-ignore
+  for (const [d, h, blaetter] of [
+    [zaun('latten'), H([zaun('latten')], { oeffnungen: [TOR] }), 1],
+    [hecke('hainbuche'), H([hecke('hainbuche')], { oeffnungen: [TOR] }), 1],
+    [zaun('stabmatte'), H([zaun('stabmatte'), W]), 2],
+  ]) {
+    const [g] = L.tore(d, h),
+      Z = BAULINIETOR.plan(g);
+    assert.equal(Z.length, blaetter, d.art);
+    Z.forEach(([von, bis, ...bogen], i) => {
+      const f = g.fluegel[i];
+      assert.deepEqual([von, bis], [f.von, f.bis]);
+      assert.ok(bogen.length >= 5 && bogen.every(q => Math.abs(weit(q, von) - f.w) < 1e-6));
+      // it starts where the leaf stands, and shut it lies between the posts
+      const zu = bogen.at(-1),
+        quer = (zu[0] - g.p[0]) * g.n[0] + (zu[1] - g.p[1]) * g.n[1],
+        laengs = ((zu[0] - g.p[0]) * g.t[0] + (zu[1] - g.p[1]) * g.t[1]) / weit(g.p, g.q);
+      assert.ok(Math.abs(quer) < 1e-6 && laengs > 0 && laengs < 1, JSON.stringify([quer, laengs]));
+      assert.ok(weit(bogen[0], bis) < 0.35 * f.w);
+    });
+  }
 });

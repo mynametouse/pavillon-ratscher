@@ -6,12 +6,13 @@
 //                                hoch: its leaf, fluegel: [{ von: its hinge, bis, w, u: where it points, seite, z }], a?, b?, m?: the gap, metres along the line }]
 //        L: the lines of the property [{ d, P: BAULINIE.zug, Z: BAULINIE.sorte, k: BAULINIE.saat }], H: as BAULINIE.netz gets it (H.beete: beds of the draft, outlines)
 //   BAULINIETOR.baue(N, g, Z, k, hoehe, alter)   its posts and leaves into the bag N (bau_netz.js)
+//   BAULINIETOR.plan(g) → [[hinge, end, points of the arc it swings along …] …] a leaf each, for a plan from above
 import { GBLINIE } from '../../gbau/gb_linie.js';
 import { BAULUECKE } from './bau_luecke.js';
 import { BAUNETZ } from './bau_netz.js';
 export const BAULINIETOR = (() => {
   const { farbe, mal } = BAUNETZ,
-    { max, min, hypot, abs, cos, sin, round, PI } = Math,
+    { max, min, hypot, abs, cos, sin, atan2, round, PI } = Math,
     GRUEN = farbe('#2b4429'),
     LACK = ['#33383b', '#24432f', '#33383b', '#4a4f52'].map(farbe); // (as the mesh panels: anthracite, moss green)
   // what stands beside it → its post and its leaf; a hedge and a wall have a plain one, of wood or of steel
@@ -397,5 +398,20 @@ export const BAULINIETOR = (() => {
     }
     return N;
   }
-  return { finde, baue, art, MACHART };
+  // as a garden plan draws it: for each leaf its hinge, its end, and the arc that end swings along until it is shut
+  const plan = g =>
+    g.fluegel.map(f => {
+      const zu = g.t.map(v => v * f.seite),
+        weit = atan2(f.u[0] * zu[1] - f.u[1] * zu[0], f.u[0] * zu[0] + f.u[1] * zu[1]);
+      return [
+        f.von,
+        f.bis,
+        ...[1, 2, 3, 4, 5, 6].map(i => {
+          const [c, s] = [cos((weit * i) / 6), sin((weit * i) / 6)];
+          return plus(f.von, [f.u[0] * c - f.u[1] * s, f.u[0] * s + f.u[1] * c], f.w);
+        }),
+      ];
+    });
+
+  return { finde, baue, plan, art, MACHART };
 })();

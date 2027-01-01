@@ -5,12 +5,13 @@
 //     E: what bau_form.js built (a coarse one will do)      M: the outline { b, h, a (0 … 255), x0, y0, x1, y1: where it lies in the picture, 0 … 1 }      breit, hoch: the picture in pixels
 //     turn, tilt: from where the picture shows it, degrees       f: how far the picture is stretched (its long side is 1)     s: how tall the thing stands in it     u, v: its middle from the
 //     middle of the picture      sx, sz: so much broader and deeper than the plan says (1: as it says)     deckt: how well both cover each other (0 … 1), vorher: with the plan's own measures
+//   BAUPASST.gilt(q, { turn, tilt }) → whether that is to be believed: the plan's own view, and how far from it the camera had to go
 //   BAUPASST.farben(E, q, M, mats, { breit, hoch, px }) → { name of a material: its colour as the photograph has it }      px: the piece M cuts out, RGBA, M.b × M.h
 //   BAUPASST.kamera(q) → { ort, vor, rechts, auf }      rahmen(mass, q, relation) → how much of the picture it fills when it turns
 //   BAUPASST.umfang(mass, q) → [x0, y0, x1, y1], the piece of the picture it takes, from its middle
 //   BAUPASST.bild(E, q, { breit, hoch }, n) → { nr: which material stands at each point (-1: none), tief, b, h }      seen with the camera q that passe found
 export const BAUPASST = (() => {
-  const { abs, max, min, sqrt, sin, cos, asin, atan, atan2, exp, log, PI } = Math,
+  const { abs, max, min, sqrt, sin, cos, asin, atan, atan2, exp, log, PI, cbrt, hypot } = Math,
     RAD = PI / 180;
   // all of it in one heap, its middle at 0, its height 1
   function haufen({ L, box }) {
@@ -40,7 +41,34 @@ export const BAUPASST = (() => {
         e = abs(q[0]) > abs(q[1]) ? (abs(q[0]) > abs(q[2]) ? 0 : 2) : abs(q[1]) > abs(q[2]) ? 1 : 2;
       R[t / 3] = T[t / 3] * 6 + e * 2 + (q[e] > 0 ? 1 : 0);
     }
-    return { P, I, T, R, teile: L.length, Q: new Float32Array(n) };
+    return { P, I, T, R, teile: L.length, Q: new Float32Array(n), h, y0: box[1], aussen: aussen(P) };
+  }
+  // its outermost points, to all sides: they say how much room it takes in the picture
+  const RICHTUNG = Array.from({ length: 64 }, (_, i) => {
+    const y = 1 - (2 * i + 1) / 64,
+      r = sqrt(1 - y * y),
+      w = i * PI * (3 - sqrt(5));
+    return [r * cos(w), y, r * sin(w)];
+  });
+  function aussen(P) {
+    const X = new Set();
+    for (const [a, b, c] of RICHTUNG) {
+      let [w, k] = [-Infinity, 0];
+      for (let i = 0; i < P.length; i += 3) {
+        const d = a * P[i] + b * P[i + 1] + c * P[i + 2];
+        if (d > w) ((w = d), (k = i));
+      }
+      X.add(k);
+    }
+    const A = Float32Array.from([...X].flatMap(k => [P[k], P[k + 1], P[k + 2]]));
+    return { P: A, Q: new Float32Array(A.length) };
+  }
+  // [left, top, right, bottom] of it in the picture
+  function raum(H, q) {
+    const Q = wirf(H.aussen, q);
+    let [x0, y0, x1, y1] = [1e9, 1e9, -1e9, -1e9];
+    for (let i = 0; i < Q.length; i += 3) ((x0 = min(x0, Q[i])), (x1 = max(x1, Q[i])), (y0 = min(y0, Q[i + 1])), (y1 = max(y1, Q[i + 1]))); // prettier-ignore
+    return [x0, y0, x1, y1];
   }
   // a camera that stands upright, looks anywhere, and has the thing's middle at u, v of its picture      (from the middle of the thing, its height 1)
   function kamera({ turn, tilt, f, s, u, v }) {
@@ -59,11 +87,13 @@ export const BAUPASST = (() => {
   }
   // where every point of it lies in the picture (its long side 1, its middle 0, downwards), and how far away
   function wirf({ P, Q }, q) {
-    const { f, sx = 1, sz = 1 } = q,
-      { ort: C, vor: F, rechts: R, auf: U } = kamera(q);
+    const { f, sx = 1, sz = 1, k0 = 0, k1 = 0 } = q,
+      { ort: C, vor: F, rechts: R, auf: U } = kamera(q),
+      biegt = k0 > 0 && k1 > 0 && k0 !== k1;
     for (let i = 0; i < P.length; i += 3) {
-      const x = P[i] * sx - C[0],
-        y = P[i + 1] - C[1],
+      const t0 = P[i + 1] + 0.5,
+        x = P[i] * sx - C[0],
+        y = (biegt ? (t0 < k0 ? (t0 * k1) / k0 : 1 - ((1 - t0) * (1 - k1)) / (1 - k0)) - 0.5 : P[i + 1]) - C[1],
         z = P[i + 2] * sz - C[2],
         t = max(1e-3, x * F[0] + y * F[1] + z * F[2]);
       Q[i] = (f * (x * R[0] + z * R[2])) / t;
@@ -258,14 +288,7 @@ export const BAUPASST = (() => {
       R = [M.x0 * w - w / 2, M.y0 * h - h / 2, M.x1 * w - w / 2, M.y1 * h - h / 2];
     let p = { ...q, u: (R[0] + R[2]) / 2, v: (R[1] + R[3]) / 2, s: R[3] - R[1] };
     for (let z = 0; z < 4; z++) {
-      const Q = wirf(H, p);
-      let [x0, y0, x1, y1] = [1e9, 1e9, -1e9, -1e9];
-      for (let i = 0; i < Q.length; i += 3) {
-        x0 = min(x0, Q[i]);
-        x1 = max(x1, Q[i]);
-        y0 = min(y0, Q[i + 1]);
-        y1 = max(y1, Q[i + 1]);
-      }
+      const [x0, y0, x1, y1] = raum(H, p);
       const g = sqrt(((R[2] - R[0]) * (R[3] - R[1])) / max(1e-9, (x1 - x0) * (y1 - y0)));
       p = {
         ...p,
@@ -329,11 +352,200 @@ export const BAUPASST = (() => {
       { w, ...aus } = q.deckt + farbe * q.erklaert > fest.deckt + farbe * fest.erklaert + 0.012 ? q : fest;
     return { ...aus, vorher: fest.deckt };
   }
-  // the colours as the photograph has them. How light a thing is in itself nobody can read off a picture, whoever wrote the plan has judged it; what the picture knows is which colour it is, and
-  // what is lighter than what. All of it together may be too blue or too dark: that is the light of that day, and it stays out
+
+  // is it to be believed? Whoever wrote the plan has seen all of the picture, the outline may be a part of the thing only, such as the bench of a swing without its frame: the whole swing
+  // covers that, too, but only from somewhere else, from far above for instance. So the further the camera had to go, the better both have to cover each other
+  function gilt({ turn, tilt, deckt }, view) {
+    const w = Math.hypot(min(abs(turn - view.turn), abs(turn + view.turn)) / 16, (tilt - view.tilt) / 9);
+    return deckt > 0.45 + 0.4 * max(0, w - 1);
+  }
+
+  // ---------------- a thing nobody has written a plan for: our own patterns, one after the other ----------------
+  // where the picture changes its colour, across and downwards: the strongest fifth of it, inside the outline only (the outline itself is counted already)
+  function kanten(F) {
+    const { b, h, A, C } = F,
+      n = b * h,
+      G = [new Float32Array(n), new Float32Array(n)],
+      drin = new Uint8Array(n),
+      alle = [];
+    for (let j = 1; j < h - 1; j++)
+      for (let i = 1; i < b - 1; i++) {
+        const k = j * b + i;
+        if (min(A[k], A[k - 1], A[k + 1], A[k - b], A[k + b]) < 0.6) continue;
+        drin[k] = 1;
+        for (const [z, o] of [[0, 1], [1, b]]) {
+          let g = 0;
+          for (let e = 0; e < 3; e++) g += (sqrt(C[(k + o) * 3 + e]) - sqrt(C[(k - o) * 3 + e])) ** 2;
+          G[z][k] = sqrt(g);
+          alle.push(G[z][k]);
+        }
+      } // prettier-ignore
+    const ab = alle.length ? max(0.03, alle.sort((p, q) => p - q)[Math.floor(alle.length * 0.8)]) : 1;
+    return { drin, n: alle.length / 2, E: G.map(g => duenn(g, ab, b, h, g === G[0] ? 1 : b)) };
+  }
+  // the crest of every edge (one point broad), and the same a point broader to both sides
+  function duenn(g, ab, b, h, o) {
+    const n = b * h,
+      kamm = new Uint8Array(n);
+    for (let k = o; k < n - o; k++) kamm[k] = g[k] >= ab && g[k] >= g[k - o] && g[k] > g[k + o] ? 1 : 0;
+    return { kamm, breit: breiter(kamm, n, o) };
+  }
+  function breiter(K, n, o) {
+    const B = new Uint8Array(n);
+    for (let k = o; k < n - o; k++) B[k] = K[k] | K[k - o] | K[k + o];
+    return B;
+  }
+  // do the edges of the built thing lie where the picture has some, and the picture's where the thing has some? 0: no better than by chance, 1: all of them
+  // (the field holds what erklaert has just drawn: F.nr, F.tief)
+  function kantig(F) {
+    const { b, h, nr, tief, K } = F,
+      n = b * h;
+    if (!K || K.n < 60) return 0;
+    let s = 0;
+    for (const z of [0, 1]) {
+      const o = z ? b : 1,
+        R = new Uint8Array(n),
+        { kamm, breit } = K.E[z];
+      let [r, rt, f, ft, d, db] = [0, 0, 0, 0, 0, 0];
+      for (let k = 0; k < n - o; k++) if (K.drin[k] && (nr[k] !== nr[k + o] || (nr[k] >= 0 && abs(tief[k] - tief[k + o]) > 0.035 * tief[k]))) R[k] = 1; // prettier-ignore
+      const RB = breiter(R, n, o);
+      for (let k = 0; k < n; k++) {
+        if (!K.drin[k]) continue;
+        ((d += breit[k]), (db += RB[k]));
+        if (R[k]) (r++, (rt += breit[k]));
+        if (kamm[k]) (f++, (ft += RB[k]));
+      }
+      const p = r > 3 ? max(0, (rt / r - d / K.n) / (1 - d / K.n + 1e-6)) : 0,
+        q = f > 3 ? max(0, (ft / f - db / K.n) / (1 - db / K.n + 1e-6)) : 0;
+      s += p + q > 0 ? (2 * p * q) / (p + q) : 0;
+    }
+    return s / 2;
+  }
+  // the outline made ready for that, from rough to exact
+  function platz(M, { breit, hoch, px }) {
+    const F = [feld(M, breit, hoch, 40, 2), feld(M, breit, hoch, 54, 2, px), feld(M, breit, hoch, 84, 1, px), feld(M, breit, hoch, 120, 0, px)]; // prettier-ignore
+    for (const f of F.slice(1)) f.K = kanten(f);
+    return { M, breit, hoch, F, gross: max(M.x1 - M.x0, M.y1 - M.y0) };
+  }
+  // how well it covers the outline, when it is a thing one can look through: between its posts and its slats the cut is closed now and then, and open at other times. That hardly counts
+  function offen(H, q, F) {
+    wirf(H, q);
+    const { A, W, b, h, weit } = F,
+      n = b * h,
+      S = male(H, F, F.S),
+      Z = (F.zu = F.zu || new Uint8Array(n)),
+      oben = new Uint8Array(b);
+    for (let j = 0; j < h; j++) {
+      let l = 0,
+        r = b - 1;
+      while (l < b && !S[j * b + l]) l++;
+      while (r > l && !S[j * b + r]) r--;
+      for (let i = 0; i < b; i++) {
+        const k = j * b + i;
+        if (S[k]) oben[i] = 1;
+        Z[k] = !S[k] && oben[i] && i > l && i < r ? 1 : 0;
+      }
+    }
+    weich(S, b, h, weit, F.zwei);
+    let u = 0,
+      v = 1e-9;
+    for (let k = 0; k < n; k++) {
+      if (!W[k]) continue;
+      const g = Z[k] ? 0.15 : 1;
+      u += g * min(S[k], A[k]);
+      v += g * max(S[k], A[k]);
+    }
+    return u / v;
+  }
+  // how good it lies there: { deckt, erklaert, kanten, gut: all three together }
+  function guete(H, q, F) {
+    const deckt = offen(H, q, F),
+      e = F.C ? erklaert(H, F) : 0,
+      k = F.K ? kantig(F) : 0;
+    return { deckt, erklaert: e, kanten: k, gut: deckt + 0.4 * e + 0.45 * k };
+  }
+  // (what is round or square stays so, as broad as it may be: looking at it once nobody sees its depth)
+  const gleich = H => (H.um <= 20 ? 0 : H.um <= 90 ? 0.07 : null);
+  // so much broader, or deeper, or both, that it is as broad for its height as the outline is
+  function gestreckt(H, q, M, breit, hoch) {
+    const soll = log(((M.x1 - M.x0) * breit) / ((M.y1 - M.y0) * hoch)),
+      wie = p => {
+        const [x0, y0, x1, y1] = raum(H, p);
+        return log((x1 - x0) / (y1 - y0)) - soll;
+      },
+      L = [];
+    for (const [a, b] of gleich(H) === null ? [[1, 1], [1, 0], [0, 1]] : [[1, 1]]) {
+      const mit = e => ({ ...q, sx: q.sx * exp(a * e), sz: q.sz * exp(b * e) });
+      let [u, o] = [-0.6, 0.6];
+      if (wie(mit(u)) > 0) o = u;
+      else if (wie(mit(o)) < 0) u = o;
+      else for (let z = 0; z < 7; z++) wie(mit((u + o) / 2)) > 0 ? (o = (u + o) / 2) : (u = (u + o) / 2);
+      L.push(mit((u + o) / 2));
+    } // prettier-ignore
+    // (seen from the front its depth hardly matters: the same twice)
+    return L.filter((p, i) => L.slice(0, i).every(o => abs(log(o.sx / p.sx)) + abs(log(o.sz / p.sz)) > 0.12));
+  }
+  // (give: how much broader and deeper such things come, a shed more than a chair)
+  // (people stand before it, their eyes 1.6 m high: they look at a shed straight on, and down on a pot)
+  const blick = h => [atan2(1.6 - h / 2, 1 + 2.2 * max(h, 1.2)) / RAD, 9 + 5 * max(0, min(1, (2.4 - h) / 1.6))];
+  const lastet = (q, { give: [b, t] = SPIEL, um, h }, knoten) => 0.006 * (2 * (q.turn / 45) ** 2 + (max(0, abs(q.turn) - 50) / 20) ** 2 + ((q.tilt - blick(h)[0]) / blick(h)[1]) ** 2 + (log(q.f / 1.15) / 0.45) ** 2 + (log(abs(q.sx)) / b) ** 2 + (um <= 20 ? 0 : um <= 90 ? (log(q.sz / abs(q.sx)) / 0.07) ** 2 : (log(q.sz) / t) ** 2) + (knoten ? (log(q.k1 / knoten[0]) / 0.15) ** 2 : 0)); // prettier-ignore
+  const SPIEL = [0.3, 0.25],
+    hoechstens = g => min(1.9, exp(2.2 * g));
+  // from where it could have been photographed: all round, as far as it is not the same from there (um: after how many degrees it looks alike again), and stretched as the outline asks for.
+  // Most people stand before a thing, upright, and not far to its side. The best of them are looked at closer: do its colours and its edges fit as well?
+  function grob(H, P, { um = H.um || 360, f = 1.15, tilts = [3, 13, 26, 40], dann = 30 } = {}) {
+    const L = [],
+      halb = min(90, um / 2),
+      [M, breit, hoch] = [P.M, P.breit, P.hoch];
+    for (let w = -Math.floor(halb / 10) * 10; w <= halb; w += 10) {
+      if (um < 20 && w) continue;
+      for (const tilt of tilts)
+        for (const p of gestreckt(H, lege(H, { turn: w, tilt, f, sx: 1, sz: 1 }, M, breit, hoch), M, breit, hoch)) {
+          const q = lege(H, p, M, breit, hoch);
+          L.push({ q, w: offen(H, q, P.F[0]) - lastet(q, H) });
+        }
+    }
+    L.sort((a, b) => b.w - a.w);
+    return L.slice(0, dann).map(({ q }) => ({ q, w: guete(H, q, P.F[1]).gut - lastet(q, H) })).sort((a, b) => b.w - a.w); // prettier-ignore
+  }
+  // downhill from there, as far as the steps go      m: how many of NAMEN may change, k: does its height in between give way (H.knoten: [where, lowest, highest], 0 … 1)
+  function fein(H, P, q0, { stufe = 1, m = 6, weit = 1, zuege = 90, knoten = null } = {}) {
+    const F = P.F[stufe],
+      [gb, gt] = (H.give || SPIEL).map(hoechstens),
+      g = gleich(H),
+      N = [...NAMEN.slice(0, m), ...(knoten ? ['k1'] : [])],
+      schritt = [9, 4, 0.25, 0.06, 0.04 * P.gross, 0.04 * P.gross, 0.12, 0.15],
+      lies = p => {
+        const q = { ...q0 };
+        p.forEach((v, i) => (q[N[i]] = GERADE.has(N[i]) ? v : exp(v)));
+        q.tilt = max(-10, min(80, q.tilt));
+        q.sx = (q0.sx < 0 ? -1 : 1) * max(1 / gb, min(gb, abs(q.sx)));
+        q.sz =
+          g === null ? max(1 / gt, min(gt, q.sz)) : abs(q.sx) * exp(max(-2 * g, min(2 * g, log(q.sz / abs(q.sx)))));
+        if (knoten) ((q.k0 = knoten[0]), (q.k1 = max(knoten[1], min(knoten[2], q.k1))));
+        return q;
+      },
+      start = N.map(k => (k === 'k1' ? log(q0.k1 || knoten[0]) : GERADE.has(k) ? q0[k] : log(abs(q0[k])))),
+      b = bergab(p => { const q = lies(p); return lastet(q, H, knoten) - guete(H, q, F).gut; }, start, [...schritt.slice(0, m), ...(knoten ? [0.07] : [])].map(v => v * weit), zuege), // prettier-ignore
+      q = lies(b.p);
+    return { q, w: -b.w, ...guete(H, q, F) };
+  }
+  // the colours as the photograph has them. Whoever wrote the plan saw this very picture: how light a thing is in itself they have judged, and nobody can read that off a picture; which colour it
+  // is, the picture knows better. All of it together may be too blue or too dark: that is the light of that day, and it stays out.
+  // A part lies only roughly where it belongs – half a cushion on the wicker, gold lines on the red they are painted on. So a point counts only where it looks more like its own material than
+  // like any other of the plan, and where hardly any does, the plan knows better (measured at 30 places of nine photographs: docs/planer/ideen-eigene-ki.md)
   const kanal = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
     zurueck = v => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055),
-    mitte = L => L.sort((a, b) => a - b)[L.length >> 1];
+    mitte = L => L.sort((a, b) => a - b)[L.length >> 1],
+    linear = f => [0, 2, 4].map(i => kanal(parseInt(f.slice(i, i + 2), 16) / 255)),
+    // as far apart as two colours look (Oklab); lighter and darker count little, there are sun and shade
+    sicht = ([r, g, b]) => {
+      const l = cbrt(0.4122 * r + 0.5363 * g + 0.0514 * b),
+        m = cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b),
+        s = cbrt(0.0883 * r + 0.2817 * g + 0.63 * b);
+      return [0.32 * (0.2105 * l + 0.7936 * m - 0.0041 * s), 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]; // prettier-ignore
+    },
+    fern = (p, q) => hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
   function farben(E, q, M, mats, { breit, hoch, px }, n = 200) {
     const H = haufen(E),
       F = feld(M, breit, hoch, n, 0, px),
@@ -357,35 +569,235 @@ export const BAUPASST = (() => {
           licht = e === 3 ? 1 : e === 2 ? 0.4 : 0.72;
         for (let c = 0; c < 3; c++) G.get(m)[c].push(log(max(0.002, kanal(F.C[k * 3 + c])) / licht));
       }
-    const L = [];
+    // from the colour of the plan to what the picture has there: how much lighter, and which way
+    const weg = (W, a) => {
+        const d = W.map((w, c) => mitte([...w]) - a[c]),
+          hell = d[0] * 0.3 + d[1] * 0.59 + d[2] * 0.11;
+        return { hell, bunt: d.map(v => v - hell) };
+      },
+      L = [];
     for (const [m, W] of G) {
-      const name = E.L[m].mat,
-        mat = mats[name];
+      const mat = mats[E.L[m].mat];
       if (!mat || /glass|water|glow/.test(mat.kind) || mat.bands || W[0].length < max(24, 0.004 * alle)) continue;
-      const a = [0, 2, 4].map(i => log(max(0.002, kanal(parseInt(mat.color.slice(i, i + 2), 16) / 255)))),
-        d = W.map((w, c) => mitte(w) - a[c]),
-        hell = (d[0] * 0.3 + d[1] * 0.59 + d[2] * 0.11) / 1;
+      const a = linear(mat.color).map(v => log(max(0.002, v)));
       // (bricks and stones are of many colours, with joints, moss and lichen between: there the plan knows better which one is meant)
-      L.push({ name, a, hell, bunt: d.map(v => v - hell), g: W[0].length, ...(/brick|stone|gravel/.test(mat.kind) ? { viel: 0.3, weit: 0.28 } : { viel: 0.65, weit: 0.45 }) }); // prettier-ignore
+      L.push({ m, W, a, ...weg(W, a), ...(/brick|stone|gravel/.test(mat.kind) ? { viel: 0.3, weit: 0.28 } : { viel: 0.65, weit: 0.45 }) }); // prettier-ignore
     }
     if (!L.length) return aus;
     // (the light of the day: what all of them have in common)
     const gemein = k => {
-        const Z = L.map(o => [k(o), sqrt(o.g)]).sort((a, b) => a[0] - b[0]),
+        const Z = L.map(o => [k(o), sqrt(o.W[0].length)]).sort((a, b) => a[0] - b[0]),
           s = Z.reduce((v, z) => v + z[1], 0) / 2;
         let v = 0;
         return Z.find(z => (v += z[1]) >= s)[0];
       },
       hell = gemein(o => o.hell),
-      bunt = [0, 1, 2].map(c => (L.length > 2 ? 0.6 * gemein(o => o.bunt[c]) : 0));
-    for (const o of L) {
-      const h = max(-0.3, min(0.3, 0.45 * (o.hell - hell))),
-        f = o.a.map((v, c) =>
-          zurueck(min(0.9, exp(v + h + max(-o.weit, min(o.weit, o.viel * (o.bunt[c] - bunt[c]))))))
-        );
-      aus[o.name] = f.map(v => Math.round(255 * min(1, v)).toString(16).padStart(2, '0')).join(''); // prettier-ignore
+      bunt = [0, 1, 2].map(c => (L.length > 2 ? 0.6 * gemein(o => o.bunt[c]) : 0)),
+      P = E.L.map(({ mat }) => mats[mat] && sicht(linear(mats[mat].color)));
+    for (const { m, W, a, viel, weit } of L) {
+      const eigen = W[0].map((_, i) => {
+          const p = sicht(W.map((w, c) => exp(w[i] - hell - bunt[c]))),
+            d = fern(p, P[m]) - 0.01;
+          return P.every((f, k) => !f || k === m || fern(p, f) >= d);
+        }),
+        Q = W.map(w => w.filter((_, i) => eigen[i]));
+      if (Q[0].length < max(16, 0.12 * W[0].length)) continue;
+      const d = weg(Q, a).bunt.map((v, c) => max(-weit, min(weit, viel * (v - bunt[c]))));
+      aus[E.L[m].mat] = a.map((v, c) => Math.round(255 * zurueck(min(0.9, exp(v + d[c])))).toString(16).padStart(2, '0')).join(''); // prettier-ignore
     }
     return aus;
+  }
+  // a bush before it is in the outline too, and no colour of its wall: yellowish green, and restless from point to point, as no paint is      → how restless, −1: not the green of leaves
+  const punkt = (F, k) => 0.3 * F.C[k * 3] + 0.59 * F.C[k * 3 + 1] + 0.11 * F.C[k * 3 + 2],
+    gruen = (F, k) => {
+      const [v, s, ton] = hsv([F.C[k * 3], F.C[k * 3 + 1], F.C[k * 3 + 2]]);
+      return ton < 58 || ton > 125 || s < 0.22 || v < 0.1 ? -1 : abs(punkt(F, k) - punkt(F, k + 1)) + abs(punkt(F, k) - punkt(F, k + F.b)); // prettier-ignore
+    };
+  // (where nothing else is left of a part it is painted green, or grown over: then it goes with the others like it, or stays as the pattern has it)
+  function ohneLaub(W) {
+    const L = W.filter(w => w[2] >= 0);
+    if (L.length < 0.08 * W.length || mitte(L.map(w => w[2])) < UNRUHE) return W;
+    const R = W.filter(w => w[2] < 0);
+    return R.length >= 0.2 * W.length
+      ? R
+      : L.length > 0.5 * W.length && mitte(L.map(w => w[2])) > 1.5 * UNRUHE
+        ? []
+        : W;
+  }
+  const UNRUHE = 0.06;
+  // (in full sun the picture is burnt out: paint looks white there, and has its colour beside it. What is white everywhere is white)
+  function ohneGlanz(W) {
+    const R = W.filter(w => w[3][0] < 0.96),
+      satt = L => mitte(L.map(w => w[3][1]));
+    return R.length < W.length && R.length >= max(18, 0.15 * W.length) && satt(R) > max(0.22, 1.25 * satt(W.filter(w => w[3][0] >= 0.96))) ? R : W; // prettier-ignore
+  }
+  // the same paint in another light: the same tone, more or less of it, or both without any      (colours as light, 0 … 1)
+  function einFarbton(p, q) {
+    const [a, b] = [sicht(p), sicht(q)],
+      [u, v] = [a, b].map(f => hypot(f[1], f[2]));
+    if (u < 0.022 && v < 0.022) return abs(log(a[0] / b[0])) < 0.16;
+    return min(u, v) > 0.3 * max(u, v) && min(u, v) > 0.018 && (a[1] * b[1] + a[2] * b[2]) / (u * v) > 0.92 && abs(log(a[0] / b[0])) < 0.3; // prettier-ignore
+  }
+  // the same where nobody has judged anything (our own patterns): then the picture alone says what colour it is. What is not to be seen in it goes with what it was the same as before
+  //   → { name: { color, kind? } }      kind: timber that is white, green, blue is painted
+  function toene(E, q, M, mats, { breit, hoch, px }, n = 200) {
+    const H = haufen(E),
+      F = feld(M, breit, hoch, n, 0, px),
+      G = new Map(),
+      aus = {},
+      LICHT = [0.8, 0.8, 0.55, 1.06, 0.84, 0.84]; // how much light a side gets, looking along x, y, z and against them
+    wirf(H, q);
+    const S = male(H, F, new Int16Array(F.b * F.h), F.tief, H.R);
+    let alle = 0;
+    for (let j = 1; j < F.h - 1; j++)
+      for (let i = 1; i < F.b - 1; i++) {
+        const k = j * F.b + i,
+          r = S[k];
+        if (r < 0 || F.A[k] < 0.95) continue;
+        alle++;
+        const m = (r / 6) | 0;
+        if (!G.has(m)) G.set(m, [[], []]);
+        const rand = [k - 1, k + 1, k - F.b, k + F.b].some(o => S[o] < 0 || ((S[o] / 6) | 0) !== m),
+          f = [0, 1, 2].map(c => kanal(F.C[k * 3 + c]) / LICHT[r % 6]);
+        G.get(m)[rand ? 1 : 0].push([0.3 * f[0] + 0.59 * f[1] + 0.11 * f[2], f, gruen(F, k), hsv([0, 1, 2].map(c => F.C[k * 3 + c]))]); // prettier-ignore
+      }
+    // (a picture taken in the shade is darker than the things in it: what is lightest in it is nearly white)
+    const hell = [];
+    for (let i = 0; i < F.C.length; i += 3) if (F.A[i / 3] > 0.5) hell.push(kanal(max(F.C[i], F.C[i + 1], F.C[i + 2])));
+    const weiss = hell.sort((a, b) => a - b)[Math.floor(hell.length * 0.97)] || 0.8,
+      heben = max(0.9, min(1.5, 0.62 / max(0.05, weiss))),
+      gleich = {},
+      anzahl = {};
+    for (const [m, [innen, rand]] of G) {
+      const name = E.L[m].mat,
+        mat = mats[name];
+      if (!mat || /glass|water|glow/.test(mat.kind) || mat.bands) continue;
+      // (from its inside, where it has one: along its edges the picture shows something else already)
+      const W = ohneGlanz(ohneLaub(innen.length >= 24 ? innen : [...innen, ...rand])).sort((a, b) => a[0] - b[0]);
+      if (W.length < max(18, 0.002 * alle)) continue;
+      // what lies in the light of it, neither its shadows nor its gleam
+      const T = W.slice(Math.floor(W.length * 0.45), max(Math.floor(W.length * 0.45) + 1, Math.ceil(W.length * 0.85))),
+        hoch = [0, 1, 2].map(c => (heben * T.reduce((v, w) => v + w[1][c], 0)) / T.length),
+        // (as bright as the sun makes it nothing is by itself: darker as a whole, or the turquoise of a chair turns white)
+        f = hoch.map(v => max(0.012, v * min(1, 0.84 / max(...hoch))));
+      const g = (gleich[mat.kind + mat.color] = gleich[mat.kind + mat.color] || [0, 0, 0, 0]);
+      for (let c = 0; c < 3; c++) g[c] += f[c] * W.length;
+      g[3] += W.length;
+      aus[name] = f;
+      anzahl[name] = W.length;
+    }
+    // (boards the pattern has in nearly one colour are of one colour in the picture too, unless it clearly shows two: the seat in the sun and the legs in the shade are one chair)
+    const fertig = Object.keys(aus).sort((a, b) => anzahl[b] - anzahl[a]),
+      eins = [];
+    for (const k of fertig) {
+      const g = eins.find(g => mats[g[0]].kind === mats[k].kind && fern(sicht(linear(mats[g[0]].color)), sicht(linear(mats[k].color))) < 0.03 && einFarbton(aus[g[0]], aus[k])); // prettier-ignore
+      g ? g.push(k) : eins.push([k]);
+    }
+    for (const g of eins) {
+      if (g.length < 2) continue;
+      const n = g.reduce((v, k) => v + anzahl[k], 0),
+        f = [0, 1, 2].map(c => g.reduce((v, k) => v + aus[k][c] * anzahl[k], 0) / n);
+      for (const k of g) aus[k] = f;
+    }
+    for (const [name, mat] of Object.entries(mats)) {
+      const g = gleich[mat.kind + mat.color];
+      if (!aus[name] && g) aus[name] = g.slice(0, 3).map(v => v / g[3]);
+    }
+    for (const [name, f] of Object.entries(aus)) {
+      const c = f.map(v => min(1, zurueck(v))),
+        color = c.map(v => Math.round(255 * v).toString(16).padStart(2, '0')).join(''); // prettier-ignore
+      aus[name] = { color, ...(mats[name].kind === 'wood' && lackiert(c) ? { kind: 'paint', worn: 0.1 } : {}) };
+    }
+    return aus;
+  }
+  // do some parts of it (wahl: which ones) have another colour in the picture than what lies beside them? A cushion is there only where one sees it      → how far from the nearest of the others, −1: not to be said
+  function anders(H, wahl, q, F) {
+    wirf(H, q);
+    const S = male(H, F, F.nr, F.tief, H.R),
+      G = [new Map(), new Map()];
+    for (let j = 1; j < F.h - 1; j++)
+      for (let i = 1; i < F.b - 1; i++) {
+        const k = j * F.b + i,
+          m = S[k] < 0 ? -1 : (S[k] / 6) | 0;
+        if (m < 0 || F.A[k] < 0.9 || [k - 1, k + 1, k - F.b, k + F.b].some(o => S[o] < 0 || ((S[o] / 6) | 0) !== m)) continue; // prettier-ignore
+        const g = G[wahl[m] ? 1 : 0],
+          w = wahl[m] ? 0 : m;
+        if (!g.has(w)) g.set(w, [[], [], []]);
+        for (let c = 0; c < 3; c++) g.get(w)[c].push(kanal(F.C[k * 3 + c]));
+      }
+    const [A, B] = G.map(g => [...g.values()].filter(W => W[0].length > 14).map(W => sicht(W.map(mitte))));
+    return !A.length || !B.length ? -1 : min(...A.map(a => fern(a, B[0])));
+  }
+  const sprung = (F, k, o) => 0.3 * abs(F.C[k * 3] - F.C[o * 3]) + 0.59 * abs(F.C[k * 3 + 1] - F.C[o * 3 + 1]) + 0.11 * abs(F.C[k * 3 + 2] - F.C[o * 3 + 2]); // prettier-ignore
+  // how restless the picture is where these parts lie, for how light it is there: a cushion is one plane, between boards one looks through      → 0 … , −1: too little of it to be said
+  function unruhig(H, wahl, q, F) {
+    wirf(H, q);
+    const S = male(H, F, F.nr, F.tief, H.R),
+      da = k => S[k] >= 0 && F.A[k] >= 0.9 && wahl[(S[k] / 6) | 0];
+    let [n, d, h] = [0, 0, 0];
+    for (let j = 1; j < F.h - 1; j++)
+      for (let i = 1; i < F.b - 1; i++) {
+        const k = j * F.b + i;
+        if (!da(k) || !da(k + 1) || !da(k + F.b)) continue;
+        (n++, (h += punkt(F, k)), (d += max(sprung(F, k, k + 1), sprung(F, k, k + F.b))));
+      }
+    return n < 60 ? -1 : d / max(0.08 * n, h);
+  }
+  // what grows in it, as the photograph has it      gruen: which of its materials are plants      → { blatt, bluete: colours, '' when there are none, anteil: how much of it is in bloom, 0 … 1 }
+  // (leaves are green, yellowish or nearly black; blossoms are what is none of that, white ones light and without colour)
+  function laub(H, gruen, q, F) {
+    wirf(H, q);
+    const S = male(H, F, F.nr, F.tief, H.R),
+      B = [],
+      Z = Array.from({ length: 13 }, () => []);
+    const farbe = k => [F.C[k * 3], F.C[k * 3 + 1], F.C[k * 3 + 2]],
+      T = new Map();
+    // (the colour of the pot is no blossom, where a plant of ours covers a little of it)
+    for (let k = 0; k < S.length; k++) {
+      const m = S[k] < 0 ? -1 : (S[k] / 6) | 0;
+      if (m >= 0 && F.A[k] > 0.9 && !gruen[m]) T.set(m, [...(T.get(m) || []), hsv(farbe(k))]);
+    }
+    const fremd = [...T.values()].filter(L => L.length > 12).map(L => L.sort((a, b) => a[0] - b[0])[L.length >> 1]),
+      topf = (v, s, ton) => fremd.some(([w, a, t]) => (s < 0.16 ? w > 0.7 && a < 0.18 : abs(s - a) < 0.3 && abs(((ton - t + 540) % 360) - 180) < 17)); // prettier-ignore
+    for (let k = 0; k < S.length; k++) {
+      if (S[k] < 0 || F.A[k] < 0.9 || !gruen[(S[k] / 6) | 0]) continue;
+      const f = farbe(k),
+        [v, s, ton] = hsv(f);
+      if (topf(v, s, ton)) continue;
+      if (v > 0.78 && s < 0.16) Z[12].push([v, f]);
+      else if (s > 0.34 && v > 0.36 && (ton < 42 || ton > 185 || (ton < 62 && v > 0.66 && s > 0.5)))
+        Z[Math.floor(ton / 30)].push([v, f]); // prettier-ignore
+      else if (ton > 42 && ton < 185) B.push([v, f]);
+    }
+    const n = B.length + Z.reduce((a, L) => a + L.length, 0);
+    if (n < 24) return { blatt: '', bluete: '', anteil: 0 };
+    // (one kind of blossom: the most frequent, with the tones beside it. White may be a leaf that gleams: half as much)
+    const mit = i => (i === 12 ? Z[12] : [...Z[i], ...Z[(i + 1) % 12]]),
+      viel = i => mit(i).length * (i === 12 ? 0.5 : 1),
+      i = Z.reduce((b, _, j) => (viel(j) > viel(b) ? j : b), 0),
+      ton = (L, a, b) => {
+        const T = L.sort((p, q) => p[0] - q[0]).slice(Math.floor(L.length * a), Math.max(Math.floor(L.length * a) + 1, Math.ceil(L.length * b))); // prettier-ignore
+        return [0, 1, 2].map(c => T.reduce((v, w) => v + w[1][c], 0) / T.length);
+      },
+      hex = f => f.map(v => Math.round(255 * max(0, min(1, v))).toString(16).padStart(2, '0')).join(''), // prettier-ignore
+      heller = (f, u, o) => { const v = max(...f, 0.01), z = max(u, min(o, v * 1.12)) / v; return f.map(w => w * z); }; // prettier-ignore
+    return { blatt: B.length > 20 ? hex(heller(ton(B, 0.5, 0.92), 0.34, 0.66)) : '', bluete: mit(i).length > 8 ? hex(heller(ton(mit(i), 0.4, 0.95), 0.6, 0.97)) : '', anteil: viel(i) / n }; // prettier-ignore
+  }
+  function hsv([r, g, b]) {
+    const v = max(r, g, b),
+      d = v - min(r, g, b);
+    return [v, v ? d / v : 0, d ? (v === r ? ((g - b) / d + 6) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 : 0]; // prettier-ignore
+  }
+  // is this the colour of paint? Timber is brown, or grey where the weather had it
+  function lackiert(f) {
+    const [v, s, ton] = hsv(f);
+    return v > 0.76 && s < 0.2
+      ? true
+      : v < 0.17
+        ? true
+        : s > 0.16 && (ton < 12 || ton > 56)
+          ? true
+          : s > 0.8 && v > 0.6;
   }
   function bild(E, q, { breit, hoch }, n) {
     const H = haufen(E),
@@ -419,5 +831,24 @@ export const BAUPASST = (() => {
       e = k => Array.from({ length: 8 }, (_, i) => Q[i * 3 + k]);
     return [min(...e(0)), min(...e(1)), max(...e(0)), max(...e(1))];
   }
-  return { passe, farben, bild, kamera, wirf, haufen, rahmen, umfang };
+  return {
+    passe,
+    gilt,
+    farben,
+    toene,
+    laub,
+    anders,
+    unruhig,
+    bild,
+    kamera,
+    wirf,
+    haufen,
+    rahmen,
+    umfang,
+    platz,
+    lege,
+    grob,
+    fein,
+    guete,
+  };
 })();

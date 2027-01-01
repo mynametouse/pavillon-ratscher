@@ -1,0 +1,74 @@
+{
+ "v": 1,
+ "name": "Insektenhotel",
+ "kind": "insektenhotel",
+ "kinds": {"insektenhotel": 1, "vogelhaus": 0.2},
+ "vary": {"stand": ["posts", "none"]},
+ "size": [0.68, 1.82, 0.28],
+ "view": {"turn": -25, "tilt": 6},
+ "guess": "Hinten ist es mit Brettern geschlossen, daran sitzen die beiden Pfosten.",
+ "mats": {
+  "kasten": {"kind": "wood", "color": "#a67a4c"},
+  "rueckwand": {"kind": "wood", "color": "#a67a4c"},
+  "giebel": {"kind": "wood", "color": "#a67a4c"},
+  "dach": {"kind": "wood", "color": "#8f6a45"},
+  "schindel": {"kind": "wood", "color": "#8f7356", "pattern": "shingles", "joint": [0.07, 0.1]},
+  "pfosten": {"kind": "wood", "color": "#8a6a48"},
+  "halm": {"kind": "plastic", "color": "#ecc273"},
+  "klotz": {"kind": "wood", "color": "#c29a63"},
+  "loch": {"kind": "plastic", "color": "#2b2019"},
+  "zapfen": {"kind": "plastic", "color": "#7a5636"},
+  "stamm": {"kind": "wood", "color": "#b58d5c"},
+  "rinde": {"kind": "wood", "color": "#7c5a3c"}
+ },
+ "groups": {
+  "halm": [
+   {"is": "lathe", "at": [0, 0, 0], "profile": [[0.008, 0.0495], [0.0084, 0.0575], [0.0128, 0.0575], [0.0128, 0.0275]], "mat": "halm", "rot": [90, 0, 0], "sides": 6},
+   {"is": "lathe", "at": [0, 0, 0], "profile": [[0.0095, 0.05], [0, 0.05]], "mat": "loch", "rot": [90, 0, 0], "sides": 6}
+  ],
+  "zapfen": [
+   {"is": "lathe", "at": [0, 0, 0], "profile": [[0, -0.036], [0.021, -0.024], [0.026, -0.012], [0.018, -0.008], [0.029, 0.004], [0.02, 0.009], [0.022, 0.022], [0, 0.04]], "mat": "zapfen", "rot": [82, 0, 0], "sides": 7}
+  ],
+  "scheibe": [
+   {"is": "lathe", "at": [0, 0, 0], "profile": [[0, -0.0375], [0.055, -0.0375], [0.055, 0.0535], [0.051, 0.0575], [0, 0.0575]], "mat": "stamm", "rot": [90, 0, 0]},
+   {"is": "lathe", "at": [0.018, 0.022, 0.0581], "profile": [[0.005, 0], [0, 0.0001]], "mat": "loch", "rot": [90, 0, 0], "sides": 8},
+   {"is": "lathe", "at": [-0.02, 0.016, 0.0581], "profile": [[0.006, 0], [0, 0.0001]], "mat": "loch", "rot": [90, 0, 0], "sides": 8},
+   {"is": "lathe", "at": [0, -0.022, 0.0581], "profile": [[0.005, 0], [0, 0.0001]], "mat": "loch", "rot": [90, 0, 0], "sides": 8},
+   {"is": "lathe", "at": [-0.03, -0.012, 0.0581], "profile": [[0.004, 0], [0, 0.0001]], "mat": "loch", "rot": [90, 0, 0], "sides": 8},
+   {"is": "lathe", "at": [0.03, -0.008, 0.0581], "profile": [[0.006, 0], [0, 0.0001]], "mat": "loch", "rot": [90, 0, 0], "sides": 8}
+  ],
+  "haus": [
+   {"is": "box", "at": [0.299, 0.4, 0], "size": [0.022, 0.8, 0.16], "mat": "kasten", "mirror": "x"},
+   {"is": "box", "at": [0, 0.011, 0], "size": [0.576, 0.022, 0.16], "mat": "kasten"},
+   {"is": "box", "at": [0, 0.27, 0], "size": [0.576, 0.018, 0.148], "mat": "kasten"},
+   {"is": "box", "at": [0, 0.53, 0], "size": [0.576, 0.018, 0.148], "mat": "kasten"},
+   {"is": "box", "at": [0, 0.79, 0], "size": [0.576, 0.018, 0.148], "mat": "kasten"},
+   {"is": "plate", "plane": "front", "at": -0.072, "thick": 0.016, "outline": [[-0.308, 0.002], [0.308, 0.002], [0.308, 0.806], [0, 1.048], [-0.308, 0.806]], "mat": "rueckwand", "seen": false},
+   {"is": "plate", "plane": "front", "at": 0.05, "thick": 0.016, "outline": [[-0.306, 0.796], [0.306, 0.796], [0.306, 0.806], [0, 1.048], [-0.306, 0.806]], "mat": "giebel"},
+   {"is": "ball", "at": [0, 0.91, 0.058], "size": [0.085, 0.085, 0.02], "mat": "loch"},
+   {"is": "box", "at": [0.1542, 0.9426, 0.008], "size": [0.42, 0.018, 0.26], "mat": "dach", "rot": [0, 0, -37.74680538727467], "mirror": "x"},
+   {"is": "box", "at": [0.1582, 0.9606, 0.008], "size": [0.43, 0.012, 0.28], "mat": "schindel", "rot": [0, 0, -37.74680538727467], "mirror": "x"},
+   {"is": "box", "at": [0.02, 0.1415, 0], "size": [0.016, 0.239, 0.14], "mat": "kasten"},
+   {"is": "group", "use": "scheibe", "at": [-0.222, 0.078, 0], "rot": [0, 0, -199.8]},
+   {"is": "group", "use": "scheibe", "at": [-0.108, 0.078, 0], "rot": [0, 0, -97.2]},
+   {"is": "group", "use": "scheibe", "at": [-0.165, 0.175, 0], "rot": [0, 0, -148.5]},
+   {"is": "group", "use": "scheibe", "at": [-0.05, 0.175, 0], "rot": [0, 0, -45.0]},
+   {"is": "group", "use": "halm", "at": [0.045, 0.036, 0], "repeat": [{"n": 9, "step": [0.0262, 0, 0]}, {"n": 5, "step": [0, 0.0455, 0]}]},
+   {"is": "group", "use": "halm", "at": [0.058, 0.0587, 0], "repeat": [{"n": 8, "step": [0.0262, 0, 0]}, {"n": 5, "step": [0, 0.0455, 0]}]},
+   {"is": "box", "at": [0, 0.4, 0], "size": [0.016, 0.242, 0.14], "mat": "kasten"},
+   {"is": "group", "use": "zapfen", "at": [-0.25, 0.309, 0.022], "rot": [0, 0, 20], "repeat": [{"n": 5, "step": [0.055, 0, 0]}, {"n": 4, "step": [0, 0.058, 0]}]},
+   {"is": "box", "at": [0.148, 0.397, 0], "size": [0.27, 0.234, 0.115], "mat": "klotz"},
+   {"is": "lathe", "at": [0.045, 0.314, 0.0581], "profile": [[0.0056, 0], [0, 0.0001]], "mat": "loch", "rot": [90, 0, 0], "sides": 8, "repeat": [{"n": 6, "step": [0.041, 0, 0]}, {"n": 5, "step": [0, 0.041, 0]}]},
+   {"is": "box", "at": [-0.045, 0.66, 0], "size": [0.016, 0.242, 0.14], "mat": "kasten"},
+   {"is": "group", "use": "halm", "at": [-0.274, 0.553, 0], "repeat": [{"n": 8, "step": [0.0285, 0, 0]}, {"n": 5, "step": [0, 0.0455, 0]}]},
+   {"is": "group", "use": "halm", "at": [-0.26, 0.5757, 0], "repeat": [{"n": 7, "step": [0.0285, 0, 0]}, {"n": 5, "step": [0, 0.0455, 0]}]},
+   {"is": "box", "at": [0.126, 0.552, 0], "size": [0.318, 0.022, 0.115], "mat": "rinde", "repeat": {"n": 8, "step": [0, 0.0285, 0]}, "rot": [0, 0, 1.2]}
+  ]
+ },
+ "parts": [
+  {"is": "group", "use": "haus", "at": [0, 0.74, 0], "if": "stand=posts"},
+  {"is": "box", "at": [0.2, 0.66, -0.107], "size": [0.06, 1.32, 0.055], "mat": "pfosten", "mirror": "x", "if": "stand=posts"},
+  {"is": "box", "at": [0, 0.695, -0.062], "size": [0.52, 0.05, 0.035], "mat": "pfosten", "seen": false, "if": "stand=posts"},
+  {"is": "group", "use": "haus", "at": [0, 0, 0], "if": "stand=none"}
+ ]
+}

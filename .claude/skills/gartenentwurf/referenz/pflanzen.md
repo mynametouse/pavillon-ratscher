@@ -3,6 +3,9 @@
 ## Erst Gerüst, dann Farbe
 
 1. **Hecken** sind die Wände: 0,8 m breit geschnitten, 1,7 m als Blütenhecke, 1,3 m als Beerenreihe. Zur Straße 0,9 m hoch und einen Meter von der Grenze, damit der Vorgarten offen bleibt und vor dem Fenster Platz für Stauden ist, sonst 1,6 bis 1,8. Lücken am Tor, vor Bauten an der Grenze und dort, wo der Blick offen bleiben soll.
+   **Sonst läuft die Hecke zum Nachbarn durch.** Plätze, Beete und Wege bleiben innen vor ihrer Linie: vom Rand aus 0,5 m, die Breite der Hecke und 0,3 m dazu. Reicht der Platz dafür nicht, steht neben Terrasse, Sitzplatz und Gemüse statt der Hecke ein Sichtschutz in der Art des Gartens (Flechtzaun, Holz, Kletterrosen), am Feuer Efeu an einem Drahtzaun (immergrün, eine Hand breit, brennt schlecht; eine Steinmauer direkt an der Grenze geht nur mit dem Ja des Nachbarn), neben einem Weg eine schmalere Hecke. Eine Lücke bleibt nie: Wer am Feuer sitzt, sieht sonst genau dort den Nachbarn.
+   **Unter 18 m Breite zählt jeder halbe Meter.** Zwei Blütenhecken mit ihrem Streifen sind drei von zwölf Metern. Fehlt danach die offene Mitte oder ein Wunsch, wird die Hecke auf 55 cm geschnitten, und wenn auch das nicht reicht, ersetzt sie der Sichtschutz. **Am Bach** steht auf den ersten fünf Metern weder Zaun noch Mauer: Hochwasser staut sich daran, und der Blick aufs Wasser ist das Beste am Platz.
+   **Fünf Zentimeter mehr, als das Gesetz verlangt,** hält jedes Gehölz: Niemand pflanzt auf den Zentimeter.
 2. **Bäume** sind das Dach. Der wichtigste ist der Hausbaum: klein, vier bis neun Meter von der Terrasse, dort, wo nachmittags die Sonne steht, und neben dem Blick, nicht darin. Danach etwa ein Baum auf 150 m², die hohen an den Rand.
 3. **Sträucher** füllen die Tiefe am Rand, jeder mit so viel Platz, wie er ausgewachsen braucht.
 4. **Stauden** liegen an allem, wo man geht und sitzt: ein Streifen von 0,55 m (wenig Zeit), 1,3 m oder 2 m (viel Zeit). In Stücken, die man an einem Tag bepflanzen kann.

@@ -45,6 +45,18 @@ test('a wall along a line is as thick as it is wide, has an end and comes in pie
   assert.ok(W[0][4] <= 0, 'its foot below the lower end');
   assert.equal(HAUSREIN.mauer([[0, 0], [3, 0]], 0.5, () => 0, 1).length, 1); // prettier-ignore
 });
+test('an open gate stops a walker at its leaves, and between them one goes through', () => {
+  const T = [{ hoch: 1, fluegel: [{ von: [0.1, 0], bis: [0.1, 1] }, { von: [2.9, 0], bis: [2.9, 1] }] }], // prettier-ignore
+    K = HAUSREIN.fluegel(T, q => q[0]);
+  assert.equal(K.length, 2);
+  for (const y of [0, 0.5, 1]) assert.ok(drin(K[0], 0.1, y) && drin(K[1], 2.9, y));
+  assert.ok(!K.some(c => drin(c, 1.5, 0.5) || drin(c, 0.2, 0.5) || drin(c, 2.8, 0.5)));
+  assert.ok(Math.abs(K[1][5] - 3.9) < 1e-9 && K[1][4] < 2.9 && K[1][6] === 'fence'); // (as high as the leaf, on its ground)
+  assert.deepEqual(
+    HAUSREIN.fluegel([], () => 0),
+    []
+  );
+});
 test('built again, a line gives its places in the list back: nothing invisible stays, and the list does not grow while a way is dragged about', () => {
   const COL = [[0, 1, 0, 1, 0, 1, 'haus']],
     wand = (...L) => L.flatMap(P => HAUSREIN.mauer(P, 0.4, () => 0, 1)),

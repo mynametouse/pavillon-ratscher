@@ -10,6 +10,8 @@
 // one is built on the page), then { nr, ende: true }. In: { nr, halt } the number of such a list: nobody waits for the rest of it. In: { nr, bilder: true }, out: { nr, blatt, wiese } the painted leaves and meadow flowers (gb_gruen.js atlas,
 // gb_wiesenbild.js bild). In: { nr, preise: [{ typ, o, solide }] } what the cards of the library say (gg/gg_bibliothek.js); out, one after the other: { nr, mehr: true,
 // i, r: [eur, length, width, area] } (r null: built on the page), then { nr, ende: true }.
+// In: { nr, vorschlaege: { antworten, info, klima, boden, … } } the gardens of the library (below); with lager: true in it they are put away at the end, and { nr, vorrat: the same question } gives
+// { nr, karten, reihe, preise } at the next visit, { nr } when it has not been drawn yet (grund/entwuerfe/entw_lager.js).
 import { GPMODEL } from '../gplan/gplan_model.js';
 import { GBIDEEN } from '../gbau/gb_ideen.js';
 import { GBIDBLICK } from '../gbau/gb_ideen_blick.js';
@@ -23,11 +25,13 @@ import { GBBUDGET } from '../gbau/gb_budget.js';
 import { GBWIESENBILD } from '../gbau/gb_wiesenbild.js';
 import { GGDATEN } from '../gg/gg_dinge_daten.js';
 import '../gbau/gb_innen.js';
+import { ENTWLAGER } from '../grund/entwuerfe/entw_lager.js';
 import { ENTWMOTOR } from '../grund/entwuerfe/entw_motor.js';
 GBIDEEN.dinge = GGDATEN;
 Object.assign(GBGRUEN.ARTEN, GBWEGGRUEN.ARTEN); // the plants of the ways, as gbau/gb_weg3d.js enters them on the page
 let db = null,
-  site = null;
+  site = null,
+  pflanzen = null; // their mark, as they came (ENTWLAGER.marke)
 const LAUF = new Map(), // nr → rank: 3 a click waits for it, 2 drawn ahead (the pointer is on its card), 1 … a picture for the shelf
   luft = ms => new Promise(r => setTimeout(r, ms));
 // it looks up for what else is asked every sixteen ms (a timer that sets the next one waits four ms each time: with one at every step half the time was waiting)
@@ -108,16 +112,28 @@ async function preise(o, sende) {
   }
   return { nr: o.nr, ende: true };
 }
-let gefragt = 0, // (a newer question ends the one before)
+let gefragt = 0, // (a newer question ends the one before; the parts of one shelf, lauf, belong together)
   einzeln = 0; // … and so with one garden alone (nur): somebody has clicked it, it goes before all the others and does not end them
+const WAHL = new Map(); // nr → this part of a shelf is drawn and waits for who stays of all. In: { nr, noten: of all parts, zu: its nr }
+function neu(lauf) {
+  if (gefragt !== lauf) for (const f of WAHL.values()) f(null);
+  gefragt = lauf;
+}
+// what a shelf depends on: the plants, this program (its name carries its mark), the plot, the question. Taken before anything is drawn
+const PROGRAMM = ((globalThis.location && location.pathname) || '').split('/').pop(),
+  marke = ({ antworten, info, klima, boden }) =>
+    Promise.all([pflanzen, ENTWLAGER.marke(PROGRAMM, site, antworten, info, klima, boden)]).then(M => M.join(''));
 async function vorschlaege(o, sende) {
-  const { klima, boden, ...q } = o.vorschlaege,
+  const { klima, boden, lager, lauf = o.nr, ...q } = o.vorschlaege,
+    // (what is put away in the end, and where)
+    DA = { karten: new Map(), reihe: null, preise: {} },
+    platz = lager && !q.nur ? marke(o.vorschlaege) : null,
     // (somebody waits for the one alone: it says after every step that it goes on. What they cost comes after everything else that is drawn or built)
     allein = !!q.nur;
   let rang = allein ? 3 : 1.5,
     schritt = 0;
   if (allein) einzeln = o.nr;
-  else gefragt = o.nr;
+  else neu(lauf);
   globalThis.GRUNDSTUECK = { ort: site.ort, klima, boden };
   LAUF.set(o.nr, rang);
   try {
@@ -126,16 +142,33 @@ async function vorschlaege(o, sende) {
       { ...q, db },
       z => {
         if (z.reihe) LAUF.set(o.nr, (rang = allein ? 1.4 : 1.1));
+        for (const k of z.karten || []) DA.karten.set(k.id, k);
+        DA.reihe = z.reihe || DA.reihe;
+        Object.assign(DA.preise, z.preise);
         sende({ nr: o.nr, mehr: true, ...z });
       },
       async () => {
         if (rang === 3) sende({ nr: o.nr, mehr: true, schritt: ++schritt });
         await schau();
         while (Math.max(...LAUF.values()) > rang) await luft(15);
-        return (allein ? einzeln : gefragt) === o.nr;
+        return allein ? einzeln === o.nr : gefragt === lauf;
+      },
+      // (whatever else is asked here goes on while the others are waited for)
+      async () => {
+        LAUF.delete(o.nr);
+        const N = await new Promise(f => WAHL.set(o.nr, f));
+        WAHL.delete(o.nr);
+        LAUF.set(o.nr, (rang = 1.1));
+        return N && ENTWMOTOR.bleiben(N);
       }
     );
-    return alle ? { nr: o.nr, ende: true } : { nr: o.nr, weg: true };
+    if (!alle) return { nr: o.nr, weg: true };
+    LAUF.delete(o.nr); // (all is drawn: nobody waits while it is put away)
+    if (platz) {
+      const karten = DA.reihe.map(id => DA.karten.get(id)).filter(Boolean);
+      await ENTWLAGER.leg(await platz, q.teil || [0, 1], { ...DA, karten });
+    }
+    return { nr: o.nr, ende: true };
   } finally {
     LAUF.delete(o.nr);
   }
@@ -147,8 +180,13 @@ export async function mach(o, sende) {
   if (o.bauten) return bauten(o, sende);
   if (o.preise) return preise(o, sende);
   if (o.vorschlaege) return vorschlaege(o, sende);
+  if (o.vorrat) return (neu(o.nr), { nr: o.nr, ...(await ENTWLAGER.hole(await marke(o.vorrat))) });
+  if (o.noten) return (WAHL.has(o.zu) && WAHL.get(o.zu)(o.noten), { nr: o.nr, ende: true });
   if (o.bilder) return { nr: o.nr, blatt: GBGRUEN.atlas(), wiese: GBWIESENBILD.bild() };
-  if (o.daten) db = GPMODEL.index(o.daten);
+  if (o.daten) {
+    pflanzen = globalThis.caches ? ENTWLAGER.marke(o.daten) : null;
+    db = GPMODEL.index(o.daten);
+  }
   if (o.site) site = o.site;
   if (!o.opt) return { nr: o.nr, ms: performance.now() - t };
   LAUF.set(o.nr, o.vorab ? 2 : !o.nebenbei ? 3 : o.zeig ? 1.2 : 1);

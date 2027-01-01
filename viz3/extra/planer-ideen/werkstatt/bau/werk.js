@@ -52,7 +52,7 @@ window.baue = async (text, o = {}) => {
   const E = BAUFORM.baue(plan, o),
     t1 = performance.now(),
     B = {};
-  for (const [k, m] of Object.entries(plan.mats)) {
+  for (const [k, m] of Object.entries({ ...plan.mats, '·k': BAUBILD.LAUB })) {
     if (!E.L.some(t => t.mat === k)) continue;
     const b = BAUBILD.male(m);
     if (b) B[k] = b;

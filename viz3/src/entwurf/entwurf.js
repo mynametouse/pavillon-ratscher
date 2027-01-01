@@ -63,7 +63,12 @@ export const ENTWURF = (() => {
       V = o.variante ? [o.variante] : VARIANTEN,
       // (a large plot has room for everything in its first drawing already, and each takes ten times as long)
       weit = L.typ.garten > 2500,
-      n = Math.max(1, Math.min(V.length, o.versuche || 6, weit ? 3 : 8));
+      n = Math.max(1, Math.min(V.length, o.versuche || 6, weit ? 3 : 8)),
+      // (what the hedge along the border needs: on the plots of the general planner and of the skill. Falko's own garden keeps the drawings it has, its borders are fields and a brook)
+      saum = o.hecken === false || !(L.site.formen || L.site.ring) ? 0 : ENTPFLANZ.randhecke(L, K, W, o).innen,
+      // what it costs a narrow garden: a wide hedge with its strip on both sides is three metres of twelve. Where the open middle or a wish finds no room beside it, it is clipped as thin as it
+      // goes, and where even that takes too much, the places stand at the border and a screen closes the gap behind them. (wand: gaps are closed at all)
+      HECKEN = [{ hecke: saum }, { hecke: Math.min(saum, ENTPFLANZ.randhecke(L, K, W, o, { duenn: true }).innen), duenn: true }, { hecke: 0, duenn: true }]; // prettier-ignore
     if (W.neu) L = ENTLAGE.ohneWege(L);
     // the corners the template brings, as many as the garden has room for – or those somebody has chosen
     const eigen = o.ecken || ENTECKEN.vonVorlage(K, L, W);
@@ -82,11 +87,13 @@ export const ENTWURF = (() => {
     const haupt = eigen.find(e => e.haupt),
       // (… and an allotment that does not feed anybody better than one that does: a third is what the law asks for)
       soll = W.schreber && Math.abs(GBFORM.inhalt(L.site.boundary)) / 3,
-      rang = D => D.guete.punkte - (haupt && !D.raum['ecke-' + haupt.id] ? 4 : 0) - (soll ? 24 * Math.max(0, 1 - ENTPFLANZ.ertrag(D) / soll) : 0); // prettier-ignore
+      // (… and between two drawings as good as each other the one with the whole hedge)
+      rang = D => D.guete.punkte - (haupt && !D.raum['ecke-' + haupt.id] && !(haupt.id === 'teich' && (D.raum.wasser || {}).weiher) ? 4 : 0) - (soll ? 24 * Math.max(0, 1 - ENTPFLANZ.ertrag(D) / soll) : 0) - (saum && D.o.duenn ? (D.o.hecke ? 1 : 3) : 0); // prettier-ignore
+    let H = HECKEN[0];
     const probiere = function* (v, i) {
       let D;
       try {
-        D = yield* ruhig(ENTPLAN.schritte(L, K, W, v), i);
+        D = yield* ruhig(ENTPLAN.schritte(L, K, W, { ...H, wand: saum > 0, ...v }), i);
         if (!D) return;
         D.guete = ENTGUETE.miss(D);
       } catch (e) {
@@ -102,6 +109,19 @@ export const ENTWURF = (() => {
       // (a small garden is drawn once and right, not chosen from many)
       if (best && (best.nurVorn || best.gezeichnet)) break;
     }
+    const offen = () => best && best.guete.teile.some(t => t.id === 'wunsch' && t.wert < 1);
+    const schmal = saum && L.typ.breite < 18 && best && !best.nurVorn && !best.gezeichnet;
+    if (!o.variante && schmal) {
+      const { spiegel, rand, mitte } = best.o;
+      for (const h of HECKEN.slice(1)) {
+        if (best.guete.punkte > 87 && !offen()) break;
+        if (h.hecke > saum - 0.1) continue;
+        H = h;
+        yield* probiere({ spiegel, rand, mitte }, n);
+        yield n;
+      }
+      H = { hecke: best.o.hecke, duenn: best.o.duenn };
+    }
     // no second seat, or only a bench: a slightly smaller middle often makes room for one (the better drawing stays)
     const ohnePlatz = () => best && !best.gezeichnet && best.L.typ.garten > 130 && !(best.raum.ziel && !best.raum.ziel.bank) && !best.raum.haeuschen && !best.raum.feuer; // prettier-ignore
     if (!o.variante)
@@ -110,21 +130,21 @@ export const ENTWURF = (() => {
         yield* probiere(v, n);
         yield n;
       }
-    // a wish that found no room: the open middle gives way, step by step, until it does
-    const offen = () => best && best.guete.teile.some(t => t.id === 'wunsch' && t.wert < 1);
+    // a wish that found no room: the open middle gives way, step by step, until it does – and at last the hedge of a narrow garden
+    const weicht = [
+      { mitte: 0.66 },
+      { mitte: 0.66, spiegel: true },
+      { mitte: 0.48, rand: 0.8 },
+      { mitte: 0.34, rand: 0.7, spiegel: true },
+      { mitte: 0.2, rand: 0.6 },
+    ];
     if (!o.variante)
-      for (const v of [
-        { mitte: 0.66 },
-        { mitte: 0.66, spiegel: true },
-        { mitte: 0.48, rand: 0.8 },
-        { mitte: 0.34, rand: 0.7, spiegel: true },
-        { mitte: 0.2, rand: 0.6 },
-      ]) {
-        // prettier-ignore
-        if (!offen()) break;
-        yield* probiere(v, n);
-        yield n;
-      }
+      for (const h of [H, ...(H.hecke && schmal ? [HECKEN[2]] : [])])
+        for (const v of h === H ? weicht : weicht.slice(2)) {
+          if (!offen()) break;
+          yield* probiere({ ...h, ...v }, n);
+          yield n;
+        }
     if (!best) {
       // (these lines have no room here: the others that suit the theme)
       if (!o.variante && !o.festeForm)
@@ -147,16 +167,20 @@ export const ENTWURF = (() => {
     best.wunsch = { antworten, o: { ...o, ecken: eigen.filter(e => best.raum['ecke-' + e.id]) } };
     return best;
   }
+  // o.nur: this one alone      o.teil [i, n]: every n-th from the i-th on – several workers share them (gbau/gb_entwurf.js). It says first how many there are, and gives back all it has
+  // drawn: who stays is chosen from all parts together (grund/entwuerfe/entw_motor.js bleiben)
   function* alle(L, antworten = {}, o = {}) {
-    const A = liste(L, antworten).filter(a => !o.nur || a.K.id === o.nur),
+    const ganz = liste(L, antworten).map((a, platz) => Object.assign(a, { platz })),
+      A = ganz.filter(a => (!o.nur || a.K.id === o.nur) && (!o.teil || a.platz % o.teil[1] === o.teil[0])),
       S = [];
     let rest = A.length;
+    if (o.teil) yield { rest, von: ganz.length };
     function* male(a, versuche, sagt) {
       const g = schritte(L, a.K, antworten, { ...o, versuche });
       for (;;) {
         yield { sagt };
         const s = g.next();
-        if (s.done) return s.value && Object.assign(s.value, { eignung: a.wert, eignungSatz: a.warum, eignungEigen: a.eigen }); // prettier-ignore
+        if (s.done) return s.value && Object.assign(s.value, { eignung: a.wert, eignungSatz: a.warum, eignungEigen: a.eigen, eignungPlatz: a.platz }); // prettier-ignore
       }
     }
     // first every idea once: all of them are there in a moment …
@@ -180,6 +204,7 @@ export const ENTWURF = (() => {
       S[i] = D;
       yield { sagt, D: S.slice(), rest };
     }
+    if (o.teil) return S;
     // (what stays keeps its place – what suits the plot best came first, and somebody may be pointing at one already)
     const gut = auswahl(S);
     return S.filter(D => gut.includes(D));
