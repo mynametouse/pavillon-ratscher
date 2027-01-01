@@ -137,6 +137,11 @@ const TEXT = `
 .gp-id-stueck.wird canvas{opacity:.55}
 .gp-id-stueck.wird .gg-btn{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);white-space:nowrap}
 .gp-id-stueck .leer{color:var(--muted)}
+.gp-id-frage{display:grid;grid-template-columns:104px minmax(0,1fr);gap:3px 14px;align-items:center;padding:8px 12px 8px 8px;border:1.5px solid var(--line);border-radius:12px;background:var(--gg-feld)}
+.gp-id-frage canvas{grid-row:1/4;box-sizing:border-box;width:104px;height:92px;padding:4px;object-fit:contain;border-radius:8px;background:var(--plate)}
+.gp-id-frage b{align-self:end;font:600 14px/1.3 var(--f-body)}
+.gp-id-frage span{color:var(--muted);font:400 12.5px/1.4 var(--f-body)}
+.gp-id-frage .gg-btn{justify-self:start;margin-top:3px}
 .gp-id-form>span{flex:none;font-size:13px}
 #gpideen .gp-id-mehr,.gp-id-echter button{align-self:flex-start;margin:-4px 0 0;padding:0;border:0;background:none;color:var(--muted);font:400 12.5px/1.45 var(--f-body);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;cursor:pointer}
 #gpideen .gp-id-mehr:hover,.gp-id-echter button:hover{color:var(--ink)}

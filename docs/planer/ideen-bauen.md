@@ -17,8 +17,10 @@ Alle drei liefern dasselbe: eine **Bauanleitung** (JSON). Was dann geschieht, is
 1. Antippen, das Ding wird ausgeschnitten (`id_ding.js`).
 2. `IDBAU.muster({ c, M })` fragt das Auge, welchem Satz im Musterbuch der Ausschnitt am nächsten ist (`nah`), und gibt Umriss, Farben und die nächsten neun Muster an das Programm neben der Seite
    (`lazy/bauen.js`, `op: 'waehle'`). Das legt jedes über den Umriss, dreht, kippt, streckt es, probiert die Einzelheiten der besten drei und gibt das beste gebaut zurück, in den Farben des Bildes.
-3. `K.sicher` ist 2 (sicher), 1 (vielleicht) oder 0. Bei 2 steht das gebaute Ding sofort da. Bei 1 nur, wenn man durch das Ding hindurchsieht (`K.luftig > 0.25`), denn dann wäre der
-   Körper aus dem Foto zerfranst. Sonst bleibt „Räumlich“, und „Gebaut“ steht als Form daneben. Bei 0 gibt es kein „Gebaut“.
+3. **Wie sicher es ist,** sagt eine Zahl (`bau_sicher.js`, `K.einig`, 0 bis 1): Auge und Umriss müssen sich einig sein, und nichts, wovon es kein Muster gibt, darf so nah sein. Daraus wird `K.sicher`:
+   2 (`einig` über 0,8, `deckt` über 0,6) steht sofort da. 1 (beide über 0,5) steht nur da, wenn man durch das Ding hindurchsieht (`K.luftig > 0.25`), denn dann wäre der Körper aus dem Foto zerfranst.
+   **Sonst ist es eine Frage:** Ab `einig` 0,35 (`K.fraglich`) steht unter dem Ding „So eine Gartenbank?“ mit Bild, „Ähnlich nachgebaut, sofort und ohne KI.“ und „Ja, nehmen“ (`frage`, `ja` in `id_ding.js`), daneben der Weg zur KI. Wo Claude mit einem Klick gefragt werden kann (`IDDIREKT.bietet`), steht dessen Knopf zuerst, und alles aus dem Buch ist nur eine Frage, auch das Sichere.
+   Gemessen an 117 Umrissen aus freien Fotos: 38 stehen sofort da, alle richtig; von den übrigen 78 werden 38 gefragt, rund 25 davon richtig. Der Name allein (auch ein sicherer) brächte nur drei bis fünf Fragen mehr, darum bleibt es bei dieser Zahl.
 4. Wer eine Form wählt, behält sie. Das Gewächshaus aus alten Fenstern zeichnet der Planer selbst und hat Vorrang.
 5. Ein paar Sekunden später kommt aus der Tiefe ein besserer Ausschnitt, und es wird noch einmal gesucht. **Was schon dasteht, bleibt dieses Ding** und wird nur in Maßen und Farben genauer. Etwas anderes
    tritt nur an seine Stelle, wenn es von derselben Art ist und denselben Umriss deutlich besser deckt (`BAUWAHL.waehle`, `vorher`). Was jemand in der Hand hat oder hingestellt hat (`S.genommen`),

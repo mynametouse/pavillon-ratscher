@@ -46,6 +46,8 @@ Zeigt der Ausschnitt mit seiner Umgebung weniger als 60 % des Fotos, steht links
 eine KI, die nur die Regale sieht, baut nur Regale. Ob die Farbe das ganze Ding oder nur einen Teil zeigt, sagt die KI in der Anleitung mit `"cut":"part"`. Dann legt `lazy/bauen.js` den
 Nachbau nicht über den Ausschnitt (er würde sonst hineingepresst und bekäme Maße und Farben von falschen Stellen), sondern baut ihn, wie die Anleitung ihn beschreibt.
 
+**Ließ sich nichts ausschneiden** (`S.M.frei`, `ideen.md`), geht das Foto, wie es ist, mit einem dünnen Ring an der getippten Stelle. Der Auftrag sagt dann statt „In full colour …“, wo der Ring ist (`IDAUFTRAG.text({ wo, kurz: true })`): derselbe Satz wie an Claudes Tür, ohne das lange „More about this“, damit es unter 5.000 Zeichen bleibt.
+
 ## Die Probe (1.1.2027)
 
 Fünf eigene Dinge des Planers, im Beispielgarten fotografiert, durch das echte Fenster geschickt, **eine** Antwort von Claude Sonnet ohne Werkzeuge, zurück ins Fenster, gebaut:
