@@ -82,6 +82,10 @@ Radius reicht bis zur Ecke. Eine Gruppe, die eine andere benutzt, steht hinter i
 Pfosten („so breit sieht es aus, so tief geht es“); dann stand es hochkant und stach als dünne Linie heraus (4 von 19 Anleitungen nach echten Fotos, dazu sieben unserer eigenen Muster). `breitseite` in
 `bau_plan.js` dreht es beim Lesen: ein schräges Brett in einer senkrechten Ebene zeigt seine breite Seite, außer wenn seinesgleichen dicht daneben liegt (Dach, Lehne) oder es so breit ist wie eine Rampe.
 
+**Pflanzen:** Ein `herb`, das violett oder blau blüht, ist Lavendel, Salbei oder Katzenminze: schmale Blätter, die aufrecht stehen, darüber schlanke Ähren an dünnen Stielen (`lavendel`, `aehre`). Ein `herb` in
+Weiß oder Gelb und jede `flower` tragen viele kleine Sterne aus fünf Blütenblättern (`stern`), nach oben und nach außen gewandt, damit man sie von allen Seiten sieht. Ohne `leaf` sind die Blätter einer `flower`
+höchstens 4,5 cm lang. Salat und Kohl (`herb` ohne `bloom`) behalten ihre breiten Blätter.
+
 ## Das Musterbuch
 
 74 Muster (1.1.2027): Bänke, Stühle, Liegen, Tische, Gartenhäuser, Pavillons, Pergolen, Bögen, Tore, Zäune, Schaukeln, Strandkorb, Schäferwagen, Töpfe, Brunnen, Sonnenschirme, Grill, Kamin, Hängematte,

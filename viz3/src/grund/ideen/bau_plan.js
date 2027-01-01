@@ -264,12 +264,12 @@ export const BAUPLAN = (() => {
       if (q.rings.length < 2) return fehlt('rings');
     } else if (is === 'plant') {
       const k = String(p.kind || '').toLowerCase();
-      q.kind = PFLANZEN.find(s => k.includes(s)) || { fern: 'herb', bush: 'shrub', hedge: 'shrub', tree: 'shrub', ivy: 'vine', climber: 'vine', rose: 'flower', cactus: 'succulent', lavender: 'flower', moss: 'herb' }[k] || 'herb'; // prettier-ignore
+      q.kind = PFLANZEN.find(s => k.includes(s)) || { fern: 'herb', bush: 'shrub', hedge: 'shrub', tree: 'shrub', ivy: 'vine', climber: 'vine', rose: 'flower', cactus: 'succulent', lavender: 'herb', moss: 'herb' }[k] || 'herb'; // prettier-ignore
       q.at = punkt(p.at ?? p.position);
       q.size = masse(p.size ?? 0.3);
       if (!q.at) return fehlt('at');
       q.color = farbe(p.color, { succulent: '7f9a82', herb: '5f8347', grass: '7d9450', shrub: '4f7040', vine: '4c7040', flower: '5f8347' }[q.kind]); // prettier-ignore
-      if (p.bloom) q.bloom = farbe(p.bloom, 'd9a0b4');
+      if (p.bloom || k === 'lavender') q.bloom = farbe(p.bloom, k === 'lavender' ? '6a55a8' : 'd9a0b4');
       if (p.leaf) q.leaf = grenze(abs(zahl(p.leaf)), 0.008, 1);
     } else {
       q.use = String(p.use || p.group || '');
