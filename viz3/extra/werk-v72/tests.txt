@@ -9,4 +9,4 @@ v25_stimmig:kurz,bauerngarten,japanisch,modern,mediterran
 natur_entwurf:regal garten_ideen
 natur_szenen natur_fluss
 natur_handy:vorlage,garten
-gartenbau garten_listen garten_bach
+gartenbau garten_listen natur_bach
