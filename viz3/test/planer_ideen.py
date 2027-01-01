@@ -6,12 +6,13 @@
 #   haus    the greenhouse of old windows: from words to the house itself in the garden, on another device too
 #   raum    one thing of a picture in three dimensions: it turns in the window, stands in the garden, is still there after a reload
 #   handy   the same window for a finger; what has to be loaded for three dimensions is asked about first
+#   sammlung  a screenshot with several pictures: a thing out of each of them without a single tap, one click puts all of them into the garden, one step back takes them; several photos at once
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_ideen:bild          (needs the website's pictures and models: extra/planer-ideen/tests.txt)
 import sys, os, re, json, math, struct, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]; HIER = os.path.dirname(os.path.abspath(__file__)); BILDER = os.path.join(HIER, '..', 'planer', 'beispiele', 'bilder')
-TEILE = lib.parts(['bild', 'brett', 'insta', 'haus', 'raum', 'handy']); OUT = lib.out('planer_ideen'); ck = lib.Checks('planer_ideen'); errs = []; NETZ = []
+TEILE = lib.parts(['bild', 'brett', 'insta', 'haus', 'raum', 'handy', 'sammlung']); OUT = lib.out('planer_ideen'); ck = lib.Checks('planer_ideen'); errs = []; NETZ = []
 foto = lambda n: open(os.path.join(BILDER, n + '.webp'), 'rb').read()
 PIN, INSTA = 'https://de.pinterest.com/test/terrasse/', 'https://www.instagram.com/p/DAbc_12-x/'
 BRETT = [('ecke-haengematte-tag', ''), ('ecke-abendbank-tag', ' '), ('v-rosengarten-tag', 'Rosengarten mit Kletterrosen'), ('ecke-rosenbogen-tag', 'Rosenbogen mit Bank'), ('ecke-grillabend-tag', ''), ('ecke-teich-tag', 'Ideen')] # (more than half of the pins of a usual board say nothing)
@@ -73,6 +74,7 @@ wo = lambda pg, s: pg.evaluate("s => { const r = document.querySelector(s).getBo
 an = lambda pg: pg.evaluate("[...document.querySelectorAll('#gpideen .gp-id-marken .gg-chip.on')].map(e => e.innerText.trim())")
 dinge = lambda pg: pg.evaluate("GBAU.state.items.flatMap(i => (i.o && i.o.moebel) || []).map(m => m.d)")
 fremd = lambda: [u for _, u, _ in NETZ if not re.match(r'(https?://localhost|data:|blob:)', u)]
+SPART = lambda pg: pg.evaluate("Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true })")
 HAND = "GGSZENEN.faengt()"
 BANK = (.5, .6) # (where the bench is in ecke-abendbank-tag, as the window crops it)
 def stell(pg, knopf):
@@ -148,8 +150,8 @@ with lib.browser() as b:
         pg.click('#gpideen [data-id=pin][data-w="0"]'); AUF(pg, 'idee'); q = pg.inner_text('#gpideen'); ck('one of them alone: shown large, its hammock not recognised without words, and what helps', 'Hängematte' not in q and 'Bild kopieren' in q and pg.locator('.gp-id-bild img').count() == 1, q)
         pg.locator('.gp-id-bild img').click(button='right'); bringe(pg, 'paste', [('image.png', 'image/webp', foto(BRETT[0][0]))]); pg.wait_for_selector('.gp-id-bild canvas.b'); da = HAT(pg, 'Hängematte'); q = pg.evaluate("[IDEEN.U.L.length, document.querySelector('.gp-id-name a')?.href]")
         ck('„Bild kopieren“, Strg+V: now the hammock is found, and it is still that pin', da and q == [1, f'https://www.pinterest.com/pin/{10 ** 12}/'], [an(pg), q])
-        pg.click('#gpideen [data-id=liste]'); AUF(pg, 'brett'); tasten(pg, schirm(pg, [n for n, _ in BRETT])); pg.wait_for_function('IDEEN.U.brett.eigen'); FERTIG(pg); bild(pg, '8-ausschnitt'); t, q = an(pg), pg.inner_text('#gpideen .gp-id-name')
-        B = pg.evaluate("IDEEN.U.brett.pins.map(p => IDEEN.U.brett && Object.entries(p.b).filter(([, w]) => w >= .5).map(([c]) => c))"); ck('a screenshot of the whole board is cut into its pictures, and each is looked at', len(B) == len(BRETT) and all(B) and 'bank' in B[1] and 'rose' in B[2] and pg.locator('.gp-id-brett canvas').count() == len(BRETT) and 'Terrasse und Rosen' in q, [B, q])
+        pg.click('#gpideen [data-id=liste]'); AUF(pg, 'brett'); SPART(pg); tasten(pg, schirm(pg, [n for n, _ in BRETT])); pg.wait_for_function('IDEEN.U.brett.eigen'); FERTIG(pg); bild(pg, '8-ausschnitt'); t, q = an(pg), pg.inner_text('#gpideen .gp-id-name')
+        B = pg.evaluate("IDEEN.U.brett.pins.map(p => IDEEN.U.brett && Object.entries(p.b).filter(([, w]) => w >= .5).map(([c]) => c))"); ck('a screenshot of the whole board is cut into its pictures, and each is looked at', len(B) == len(BRETT) and all(B) and 'bank' in B[1] and 'rose' in B[2] and pg.locator('.gp-id-samm canvas.f').count() == len(BRETT) and 'Terrasse und Rosen' in q, [B, q]); ck('with „save data“ on, nothing large is fetched before somebody asks for it', '20 MB' in pg.inner_text('#gpideen [data-id=sdarf]') and not [u for _, u, _ in NETZ if '/blick/tiefe-' in u])
         bringe(pg, 'paste', [('image.png', 'image/png', schirm(pg, ['ecke-feuerplatz-tag', 'ecke-abendbank-tag', 'ecke-picknick-tag', 'v-modern-tag']))]); pg.wait_for_function(f'IDEEN.U.brett.pins.length > {len(BRETT)}'); FERTIG(pg); n = pg.evaluate('IDEEN.U.brett.pins.length'); ck('the next screenshot of a long board joins it', len(BRETT) + 3 <= n <= len(BRETT) + 4, n)
         pg.click('#gpideen [data-id=ausbrett]'); AUF(pg, 'idee'); t = an(pg); ck('„Ecke daraus bauen“ makes one idea of the board', len(t) >= 2, t); stell(pg, 'garten'); d = pg.evaluate('GBAU.state.items.length'); ck('… and it stands in the garden after two clicks', d >= 2, d)
         # ---- the link of one pin ----
@@ -206,4 +208,22 @@ with lib.browser() as b:
         pg.locator('#gpideen [data-id=dwahl]').first.tap(); pg.tap('#gpideen [data-id=dart][data-w=raum]'); pg.wait_for_selector('#gpideen [data-id=dladen]'); ck('three dimensions: on a telephone the 20 MB are asked about first', '20 MB' in pg.inner_text('#gpideen [data-id=dladen]') and not [u for _, u, _ in NETZ if '/blick/tiefe-' in u]); bild(pg, '17-handy-fragt'); pg.tap('#gpideen [data-id=dart][data-w=flach]')
         pg.tap('#gpideen [data-id=dhin]'); pg.wait_for_function(HAND); pg.wait_for_function("document.querySelector('#gpideen').hasAttribute('data-hand')"); q = pg.evaluate(passt % '#gpideen'); bild(pg, '13-handy-hand')
         ck('in the hand: the garden stays in sight above the window', q[0] and q[1][1] > 330, q); pg.tap('#gpideen [data-id=dhin]'); pg.wait_for_function('!' + HAND); ck('… and a tap sets it down', len(dinge(pg)) == 1, dinge(pg)); pg.context.close()
+    if 'sammlung' in TEILE:
+        KACHEL = "[...document.querySelectorAll('#gpideen .gp-id-samm li')].map(e => ({ k: e.className, t: e.querySelector('b').innerText, knopf: (e.querySelector('[data-id=shin]:not([hidden])') || {}).innerText || '', dreht: !!e.querySelector('canvas.d') }))"
+        PINS = "IDEEN.U.brett.pins.map(p => ({ s: p.d.stand, was: p.d.was || '', schief: !!p.d.schief, hoch: p.d.R ? p.d.R.mass[1] : 0 }))"
+        # ---- a screenshot of a board with three pictures: nobody taps anything ----
+        NETZ.clear(); pg = seite(b); ruhe(pg); bringe(pg, 'paste', [('image.png', 'image/png', schirm(pg, ['ecke-abendbank-tag', 'ecke-werkbank-tag', 'ecke-schaeferwagen-tag']))]); AUF(pg, 'brett'); pg.wait_for_selector('#gpideen .gp-id-samm li'); bild(pg, '20-sammlung')
+        ck('a screenshot of a board: a tile for every picture, and the planner begins by itself', len(pg.evaluate(KACHEL)) == 3 and pg.locator('#gpideen [data-id=sdarf]:visible').count() == 0, pg.evaluate(KACHEL))
+        pg.wait_for_function("IDEEN.U.brett.pins.every(p => ['da', 'nichts'].includes(p.d.stand))", timeout=240000); pg.wait_for_timeout(300); P, Q = pg.evaluate(PINS), pg.evaluate(KACHEL); gut = [p for p in P if p['s'] == 'da' and not p['schief']]; bild(pg, '21-fertig')
+        ck('without a single tap the thing of the picture is there as a body, at least of two of the three', len(gut) >= 2 and pg.evaluate('!IDEEN.ding.S.I'), P); ck('… the evening bench among them, as tall as benches are', P[0]['was'] in ('bank', 'stammbank', 'liege') and .6 < P[0]['hoch'] < 1.3, P[0])
+        ck('its tile has its name, turns, and offers it to the garden', all(q['dreht'] and q['t'] and q['knopf'] for q, p in zip(Q, P) if p['s'] == 'da') and f'{len(gut)} von 3' in pg.inner_text('#gpideen [role=status]') or len(gut) == 3, Q)
+        pg.locator('#gpideen .gp-id-samm li').first.locator('[data-id=shin]').click(); pg.wait_for_function('GBAU.state.items.length === 1'); ck('one click, and it stands in the garden', len(dinge(pg)) == 1 and 'Steht' in pg.evaluate(KACHEL)[0]['knopf'], [dinge(pg), pg.evaluate(KACHEL)[0]])
+        pg.keyboard.press('Control+z'); pg.wait_for_function('GBAU.state.items.length === 0'); pg.wait_for_function("!/Steht/.test(document.querySelector('#gpideen .gp-id-samm li [data-id=shin]').innerText)"); pg.click('#gpideen [data-id=salle]'); pg.wait_for_function(f'GBAU.state.items.length === {len(gut)}')
+        I = pg.evaluate("GBAU.state.items.map(i => [i.x, i.y, i.o.w, i.o.d])"); nah = min((math.hypot(p[0] - q[0], p[1] - q[1]) - (min(p[2:]) + min(q[2:])) / 2 for k, p in enumerate(I) for q in I[:k]), default=9); ck('„Alle in den Garten“: all of them, side by side with room between them', len(dinge(pg)) == len(gut) and nah > .5, [round(nah, 2), I]); bild(pg, '22-alle')
+        pg.keyboard.press('Control+z'); pg.wait_for_function('GBAU.state.items.length === 0'); ck('one step back takes all of them', True)
+        # ---- a picture opened for a tap, and back: what is finished stays finished ----
+        pg.locator('#gpideen .gp-id-samm [data-id=pin]').first.click(); AUF(pg, 'idee'); pg.wait_for_selector('#gpideen .gp-id-bild canvas.b'); pg.click('#gpideen [data-id=liste]'); AUF(pg, 'brett'); ck('a click on the tile opens its picture; back, everything is still there', [p['s'] for p in pg.evaluate(PINS)] == [p['s'] for p in P] and pg.locator('#gpideen .gp-id-samm canvas.d').count() == len([p for p in P if p['s'] == 'da']))
+        # ---- several photos at once: one of them is there already ----
+        bringe(pg, 'drop', [(n + '.webp', 'image/webp', foto(n)) for n in ('ecke-abendbank-tag', 'ecke-grillabend-tag')]); pg.wait_for_function('IDEEN.U.brett.pins.length > 3'); ck('several photos dropped at once join them on the same page, none of them twice', pg.evaluate('IDEEN.U.brett.pins.length') == 4 and pg.locator('#gpideen .gp-id-samm li').count() == 4)
+        ck('nothing went anywhere', not fremd() and all(m == 'GET' for m, _, _ in NETZ), fremd()[:3]); S = speicher(pg); ck('nothing of all that lies among the plans', not S['wache'] and not S['namen'] and not S['db'] and not S['bilder'], json.dumps(S)); pg.context.close()
     ck.errors(errs); ck.done()

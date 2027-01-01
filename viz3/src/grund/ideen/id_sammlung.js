@@ -6,13 +6,13 @@
 // opens as every picture does (id_ding.js). What nobody would recognise from its side is shown, and said so, but „Alle in den Garten“ leaves it out.
 //   IDSAMMLUNG.geht(B)               is this board one whose pictures can be read? (B of ideen.js: { pins: [{ bild, b, text … }], laeuft })
 //   IDSAMMLUNG.los(B)                begins, or goes on when more came
-//   IDSAMMLUNG.feld(B, { el, knopf, zahl })   its part of the window: elements that stay the same ones and follow by themselves (a click must not fall between two drawings)
+//   IDSAMMLUNG.feld(B, { el, knopf, male })   its part of the window: elements that stay the same ones and follow by themselves (a click must not fall between two drawings)
+//   IDSAMMLUNG.S.klein               on a telephone: what was just put there is to be seen, so the window is one line (feld().klein) until somebody wants the pictures again
 //   IDSAMMLUNG.frisch()              what stands in the garden may have changed
 //   IDSAMMLUNG.klick(what, tile)     → true when the click was one of its own
 //   IDSAMMLUNG.uebernimm(B, I)       somebody made another thing of this picture by hand: the tile shows that one
-//   IDSAMMLUNG.reihen(L)             (pure) [{ w, h, d }] → [{ x, y }]: side by side, the tall ones behind, seen from y → ∞; x to the right, metres
 //   a pin's d: { stand: 'wartet' | 'sucht' | 'gefunden' | 'rechnet' | 'da' | 'nichts', L (the pieces of IDFINDEN), was, name, hoehe, M (as IDFORM.schneide), R (the record of
-//              id_eigen.js), film, haelt: 0 … 1 how well one sees from its sides what it is, schief: too badly to be put there with the others }
+//              id_eigen.js), film, haelt: 0 … 1 how well one sees from its sides what it is, schief: in doubt, so it is not put there with the others }
 // The program beside the page knows one picture at a time (id_auge.js): while somebody has a thing of their own open, everything here waits, and goes on afterwards.
 import { GBAU } from '../../gbau/gb_modus.js';
 import { GBSZENEN } from '../../gbau/gb_szenen.js';
@@ -29,9 +29,23 @@ import { IDEIGEN } from './id_eigen.js';
 import { IDRAUM } from './id_raum.js';
 import { IDDING } from './id_ding.js';
 import { IDFINDEN } from './id_finden.js';
+import { IDREIHEN } from './id_reihen.js';
 export const IDSAMMLUNG = (() => {
-  const S = { B: null, sucht: false, baut: false, fragt: false, darf: false, zu: false, teil: 0, ms: [], nr: 0 },
-    HAELT = 0.13, // less recognised than that from its sides and it is a crooked one
+  const S = {
+      B: null,
+      sucht: false,
+      baut: false,
+      fragt: false,
+      darf: false,
+      zu: false,
+      klein: false,
+      teil: 0,
+      ms: [],
+      nr: 0,
+    },
+    KEINS = new Error('nothing'),
+    // two bodies at once: a computer with eight threads and 8 GB has room for that, a telephone has not
+    ZWEI = () => navigator.hardwareConcurrency >= 8 && (navigator.deviceMemory || 8) >= 8 && !matchMedia('(pointer:coarse)').matches, // prettier-ignore
     // the angles a tile knows, from its left side to its right one; it rests at the third part, as its picture in the list shows it
     WINKEL = Array.from({ length: 16 }, (_, i) => -1.2 + i * 0.15),
     RUHT = 5;
@@ -64,49 +78,73 @@ export const IDSAMMLUNG = (() => {
         const L = await IDFINDEN.finde(p.bild.c, p.b || {}, IDAUGE).catch(e => (console.warn('ideen/sammlung', e), []));
         if (L.length) Object.assign(p.d, { L, M: L[0].M });
         stand(p, L.length ? 'gefunden' : 'nichts');
-        baue(B);
       }
     } finally {
       S.sucht = false;
     }
     if (S.B && S.B !== B) los(S.B);
   }
-  async function baue(B) {
-    if (S.baut) return;
-    S.baut = true;
+  // (wer: 's' or 'z', whose pictures have a program of their own each, id_auge.js)
+  async function baue(B, wer) {
+    if (S.baut.has(wer)) return;
+    S.baut.add(wer);
     try {
-      for (let p; (await dran(B, true)) && (p = B.pins.find(q => q.d.stand === 'gefunden'));) await koerper(p);
+      // (the 20 MB come once, with the first)
+      while (wer === 'z' && S.B === B && !IDRAUM.S.hier) await pause(200);
+      while (await dran(B, true)) {
+        const p = B.pins.find(q => q.d.stand === 'gefunden' && (!q.d.bild || q.d.bild[0] === wer));
+        if (p) await koerper(p, wer);
+        else {
+          // (nothing to build yet: how far away everything is in the picture that is just being searched will be needed anyway)
+          const q = B.pins.find(q => q.d.stand === 'sucht' && !q.d.bild);
+          if (q) await IDAUGE.raum(q.bild.c, (q.d.bild = wer + ++S.nr));
+          else if (B.laeuft || B.pins.some(q => ['wartet', 'sucht'].includes(q.d.stand))) await pause(60);
+          else break;
+        }
+      }
     } finally {
-      S.baut = false;
+      S.baut.delete(wer);
     }
     if (S.B && S.B !== B) los(S.B);
     frisch();
   }
-  async function koerper(p) {
+  async function koerper(p, wer) {
     const d = p.d,
       c = p.bild.c,
       t = performance.now(),
       v = IDDING.S.v,
-      bild = 's' + ++S.nr,
+      bild = (d.bild = d.bild || wer + ++S.nr),
       // (its picture was taken away by somebody's own tap: once more, later)
       nichts = () => stand(p, IDDING.S.v !== v || !!IDDING.S.I ? 'gefunden' : 'nichts'),
       geht = was => e => (console.warn('ideen/sammlung', was, e), null);
     stand(p, 'rechnet');
-    const D = await IDFINDEN.genau(c, p.b || {}, d.L, IDAUGE, k => IDAUGE.raum(c, bild, k.punkte, k.maske)).catch(geht('genau')); // prettier-ignore
-    if (!D) return nichts();
-    const e = IDWORTE.von(D.was);
-    Object.assign(d, { was: D.was, name: e ? T(e.name) : '', hoehe: IDFORM.hoehe(D.was), M: D.M });
-    stand(p, 'rechnet');
-    const K = await IDRAUM.mache({ c, bild, punkte: D.punkte, maske: D.maske, was: d.was, hoehe: d.hoehe }).catch(geht('mache')), // prettier-ignore
-      Q = K && (await IDRAUM.stueck(K, { was: d.was, name: d.name, hoehe: d.hoehe, farbe: farbe(c, K.M), url: p.url || S.B.url || '' })), // prettier-ignore
+    const L = (await IDFINDEN.reihe(c, p.b || {}, d.L, IDAUGE, k => IDAUGE.raum(c, bild, k.punkte, k.maske, true)).catch(geht('reihe'))) || []; // prettier-ignore
+    let D = null,
+      K = null;
+    for (const k of L.slice(0, 2)) {
+      // (its final outline comes before the body: what that is not any more needs no body, then it is the next one's turn)
+      K = await IDRAUM.mache(
+        { c, bild, punkte: k.punkte, maske: k.maske, was: k.was, hoehe: IDFORM.hoehe(k.was) },
+        async M => {
+          D = await IDFINDEN.wie(c, p.b || {}, M, k, IDAUGE);
+          if (!D) throw KEINS;
+          const e = IDWORTE.von(D.was);
+          Object.assign(d, { was: D.was, name: e ? T(e.name) : '', hoehe: D.hoehe, M });
+          stand(p, 'rechnet');
+          return { was: d.was, hoehe: d.hoehe };
+        }
+      ).catch(e => (e === KEINS ? null : geht('mache')(e)));
+      if (K) break;
+    }
+    const Q = K && (await IDRAUM.stueck(K, { was: d.was, name: d.name, hoehe: d.hoehe, farbe: farbe(c, K.M), url: p.url || S.B.url || '' })), // prettier-ignore
       film = Q && Q.bild && (await drehe(bild)),
       seiten = film && [await IDAUGE.ansicht(bild, -0.5, 260), await IDAUGE.ansicht(bild, 0.6, 260)];
     if (!film || !seiten[0] || !seiten[1]) return nichts();
     d.haelt = await IDFINDEN.haelt(D, seiten.map(flaeche), IDAUGE);
-    d.schief = d.haelt < HAELT;
-    d.M = K.M;
-    d.film = film;
-    d.R = await IDEIGEN.dazu(Q);
+    const guete = IDREIHEN.guete(D.sicher, d.haelt);
+    if (!guete) return nichts();
+    d.schief = guete < 2;
+    Object.assign(d, { M: K.M, film, seite: IDRAUM.seite(K), R: await IDEIGEN.dazu(Q) });
     S.ms.push(performance.now() - t);
     stand(p, 'da');
   }
@@ -152,6 +190,7 @@ export const IDSAMMLUNG = (() => {
   }
   function los(B) {
     if (S.B !== B) S.teil = 0;
+    S.klein = false;
     S.B = B;
     for (const p of B.pins) p.d = p.d || { stand: 'wartet' };
     if (!S.sucht)
@@ -160,73 +199,52 @@ export const IDSAMMLUNG = (() => {
         S.fragt = !ja && !S.darf;
         frisch();
         suche(B);
-        baue(B);
+        baue(B, 's');
+        if (ZWEI()) baue(B, 'z');
       });
     frisch();
   }
   IDAUGE.hoer((t, was) => {
-    if (was !== 'tiefe' || !S.baut) return;
+    if (was !== 'tiefe' || !S.baut.size) return;
     S.teil = t;
     frisch();
   });
 
   // ---------------- into the garden ----------------
-  // side by side like a small show: the tall ones stand behind, in front what one would not see there; between two of them one can walk
-  function reihen(L) {
-    const LUFT = 0.75,
-      I = L.map((e, i) => i).sort((p, q) => L[q].h * L[q].w - L[p].h * L[p].w || p - q),
-      flaeche = L.reduce((s, e) => s + (e.w + LUFT) * (Math.max(e.d, 0.5) + LUFT), 0),
-      breit = Math.max(Math.sqrt(flaeche * 2.1), ...L.map(e => e.w + LUFT)),
-      R = [];
-    for (const i of I) {
-      let r = R[R.length - 1];
-      if (!r || r.w + L[i].w + LUFT > breit * 1.12) R.push((r = { w: 0, d: 0, L: [] }));
-      r.L.push(i);
-      r.w += L[i].w + LUFT;
-      r.d = Math.max(r.d, L[i].d);
-    }
-    const P = [];
-    let y = 0;
-    for (const r of R) {
-      // (the largest of a row in its middle, the others to both sides)
-      const M = [];
-      r.L.forEach((i, n) => (n % 2 ? M.push(i) : M.unshift(i)));
-      let x = -(r.w - LUFT) / 2;
-      for (const i of M) {
-        P[i] = { x: x + L[i].w / 2, y: y + r.d / 2 };
-        x += L[i].w + LUFT;
-      }
-      y += r.d + LUFT + 0.25;
-    }
-    const mitte = (y - LUFT - 0.25) / 2;
-    return P.map(p => ({ x: Math.round(p.x * 100) / 100, y: Math.round((p.y - mitte) * 100) / 100 }));
-  }
   const name = R => R.name || T('Ding aus einem Bild');
   const steht = d => !!d.R && IDEIGEN.steht(d.R.nr);
-  const rezept = L =>
+  // (one alone is looked at first from where its picture shows it; seite: id_raum.js)
+  const rezept = (L, seite) =>
     L.length === 1
-      ? IDECKE.einzeln({ id: `idee-ding-${L[0].nr}-${++S.nr}`, name: name(L[0]), ding: IDEIGEN.id(L[0]) })
+      ? IDECKE.einzeln({ id: `idee-ding-${L[0].nr}-${++S.nr}`, name: name(L[0]), ding: IDEIGEN.id(L[0]), seite })
       : {
           ...IDECKE.einzeln({ id: `idee-sammlung-${++S.nr}`, name: T('Deine Sammlung') }),
           allein: false,
           baue(K) {
-            const P = reihen(L.map(R => ({ w: R.mass[0], h: R.mass[1], d: R.mass[2] })));
+            const P = IDREIHEN.reihen(L.map(R => ({ w: R.mass[0], h: R.mass[1], d: R.mass[2] })));
             L.forEach((R, i) => K.stell([IDEIGEN.id(R)], P[i].x, P[i].y));
           },
         };
   // into the hand, to its best place and down, in one; false: no place for it
-  function stelle(L) {
+  function stelle(L, seite) {
     if (GGSZENEN.faengt()) GGSZENEN.ende();
-    GGSZENEN.waehle(GBSZENEN.dazu(rezept(L)).id);
+    GGSZENEN.waehle(GBSZENEN.dazu(rezept(L, seite)).id);
     GGSZENEN.dorthin();
     const E = GGSZENEN.S.ziel && GGSZENEN.S.erg;
     return !!E && E.lv < 2 && GGSZENEN.setze() > 0;
   }
   function einer(p) {
     if (!p.d.R || steht(p.d)) return;
-    if (!stelle([p.d.R]))
-      toast(T('Dafür ist gerade kein Platz frei. Klick im Garten auf die Stelle, wo es hin soll.'), 4600);
+    if (stelle([p.d.R], p.d.seite)) platz(true);
+    else toast(T('Dafür ist gerade kein Platz frei. Klick im Garten auf die Stelle, wo es hin soll.'), 4600);
     frisch();
+  }
+  // (where there is no room for both the garden comes first)
+  function platz(ja) {
+    const k = ja && matchMedia('(max-width:900px)').matches;
+    if (k === S.klein) return;
+    S.klein = k;
+    if (H) H.male();
   }
   // all that are finished and not there yet: together where there is room for that, else in smaller groups; one step back takes all of them
   function alle(B) {
@@ -249,6 +267,7 @@ export const IDSAMMLUNG = (() => {
     if (G && G.verlauf && G.verlauf.gruppe) G.verlauf.gruppe(T('Deine Sammlung'), () => tue(L));
     else tue(L);
     toast(da < L.length ? T('{n} von {m} stehen, für mehr ist kein Platz frei. „Rückgängig“ nimmt alle zurück.', { n: da, m: L.length }) : T('Alle {n} stehen im Garten. Ziehen verschiebt, „Rückgängig“ nimmt alle zurück.', { n: da }), 5600); // prettier-ignore
+    if (da) platz(true);
     frisch();
   }
   const offen = B => B.pins.filter(p => p.d && p.d.stand === 'da' && !p.d.schief && !steht(p.d));
@@ -257,6 +276,7 @@ export const IDSAMMLUNG = (() => {
       G = window.GG;
     if (!it || !G || !G.schau) return;
     G.schau(it.x, it.y, (KERN.ground ? KERN.ground(it.x, it.y) : 0) + 0.5, 3.4 + 2 * Math.max(...R.mass), 20, (GBSZENEN.blickVon(it.az) + 334) % 360); // prettier-ignore
+    platz(true);
   }
   // somebody took something else out of this picture, or made it taller: that is the tile's thing now
   async function uebernimm(B, I) {
@@ -272,7 +292,7 @@ export const IDSAMMLUNG = (() => {
         q.R = await IDEIGEN.dazu(await IDRAUM.stueck(K, { ...q, farbe: farbe(c, q.M), url: p.url || B.url || '' }));
       const film = K.bild && (await drehe(K.bild));
       if (q.R && film) {
-        Object.assign(p.d, q, { film, schief: false });
+        Object.assign(p.d, q, { film, seite: IDRAUM.seite(K), schief: false });
         stand(p, 'da');
       }
     } finally {
@@ -281,7 +301,7 @@ export const IDSAMMLUNG = (() => {
   }
 
   // ---------------- its part of the window ----------------
-  let H = null; // { el, knopf } of ideen.js
+  let H = null; // { el, knopf, male } of ideen.js
   const KACHELN = new WeakMap();
   // (as object-fit: cover shows it; with M only the thing, at the same place)
   function foto(c, M) {
@@ -311,7 +331,7 @@ export const IDSAMMLUNG = (() => {
     E.dazu = el(
       'small',
       { hidden: '' },
-      T('Noch nicht gut getroffen. Ein Klick aufs Bild, und du zeigst selbst, was du meinst.')
+      T('Hier ist sich der Planer unsicher. Tippe aufs Bild und zeig selbst, was du meinst.')
     );
     E.hin = knopf('shin', { class: 'gg-btn', 'data-w': String(i) });
     E.li = el('li', {}, E.bild, E.text, E.dazu, E.hin);
@@ -390,7 +410,8 @@ export const IDSAMMLUNG = (() => {
       E.bild.append(E.d);
       schwinge(E);
     }
-    if (E.li.className !== (hier ? 'da steht' : d.stand)) E.li.className = hier ? 'da steht' : d.stand;
+    if (E.stand !== d.stand) E.li.className = E.stand = d.stand;
+    E.li.classList.toggle('steht', hier);
     const text = da ? was : d.stand === 'nichts' ? T('Hier hebt sich nichts gut ab, tippe selbst.') : T(SAGT[d.stand]);
     if (E.text.textContent !== text) E.text.textContent = text;
     E.dazu.hidden = !da || !d.schief;
@@ -428,6 +449,7 @@ export const IDSAMMLUNG = (() => {
       F.darf = knopf('sdarf', { class: 'gg-btn pri' }, T('Alle in 3D machen, lädt einmal 20 MB'));
       F.ul = el('ul', { class: 'gp-id-samm' });
       F.alle = knopf('salle', { class: 'gg-btn pri' });
+      F.klein = el('div', { class: 'gp-id-steht' }, (F.stehen = el('b')), knopf('sbilder', { class: 'gg-btn' }, T('Zurück zu den Bildern'))); // prettier-ignore
       F.fuss = el('div', { class: 'gp-id-tu' }, F.alle);
     }
     frisch(B);
@@ -445,12 +467,16 @@ export const IDSAMMLUNG = (() => {
         ? T('Lernt einmal räumlich sehen … {p} %', { p: Math.round(S.teil * 100) })
         : fertig
           ? gut < n
-            ? T('{a} von {n} sind in 3D gut geworden. Bei den anderen hilft ein Klick aufs Bild.', { a: gut, n })
+            ? T('{a} von {n} sind in 3D gut geworden. Bei den anderen hilft ein Tippen aufs Bild.', { a: gut, n })
             : T('Alle {n} sind in 3D fertig', { n })
           : T('{a} von {n} sind in 3D fertig …', { a: da, n });
     F.balken.firstChild.style.width = `${(100 * (da + leer)) / (n || 1)}%`;
     F.balken.hidden = fertig || fragt;
     F.darf.hidden = !fragt;
+    const stehen = B.pins.filter(p => p.d && steht(p.d)).length;
+    // (all of it taken back: the pictures again)
+    if (S.klein && !stehen) return platz(false);
+    F.stehen.textContent = stehen === 1 ? T('Steht im Garten') : T('{n} Dinge stehen im Garten', { n: stehen });
     const LI = B.pins.map(zeige);
     if (LI.length !== F.ul.children.length || LI.some((e, i) => F.ul.children[i] !== e)) F.ul.replaceChildren(...LI);
     F.fuss.hidden = fragt;
@@ -463,9 +489,10 @@ export const IDSAMMLUNG = (() => {
       p = B && v !== undefined && B.pins[+v];
     if (w === 'shin') p && (steht(p.d) ? hingehen(p.d.R) : einer(p));
     else if (w === 'salle') B && alle(B);
+    else if (w === 'sbilder') platz(false);
     else if (w === 'sdarf') ((S.darf = true), (S.fragt = false), frisch());
     else return false;
     return true;
   }
-  return { S, geht, los, feld, frisch, klick, uebernimm, reihen };
+  return { S, geht, los, feld, frisch, klick, uebernimm };
 })();

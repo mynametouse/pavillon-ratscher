@@ -200,7 +200,11 @@ const TEXT = `
 #p-3d:has(>#gpideengross)>#gpideen{z-index:41;top:calc(48% + 8px)!important;bottom:8px!important;max-height:none!important}
 /* (what is in the hand is to be seen: only what one does with it, at the foot) */
 #p-3d>#gpideen[data-hand]{top:auto!important;bottom:140px!important;max-height:40%!important}
-#gpideen[data-hand] :is(.gp-id-bild,.gp-id-wahl,.gp-id-stueck,.gp-id-marken,.gp-id-farben,.gp-id-ganze,.leise){display:none}}
+#gpideen[data-hand] :is(.gp-id-bild,.gp-id-wahl,.gp-id-stueck,.gp-id-marken,.gp-id-farben,.gp-id-ganze,.leise){display:none}
+/* (what was just put there as well: one line at the foot until somebody wants the pictures again) */
+#p-3d>#gpideen[data-klein]{top:auto!important;bottom:72px!important;max-height:none!important}
+#gpideen[data-klein] .gg-kopf{display:none}}
+.gp-id-steht{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
 `;
 export const IDSTIL = document.createElement('style');
 IDSTIL.id = 'gp-id-stil';

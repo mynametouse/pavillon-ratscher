@@ -712,8 +712,9 @@ export const IDEEN = (() => {
   };
   // pictures that can be read: out of each its thing, in three dimensions (id_sammlung.js); what they have in common comes below that
   function gesammelt(B, V) {
-    const F = IDSAMMLUNG.feld(B, { el, knopf }),
+    const F = IDSAMMLUNG.feld(B, { el, knopf, male }),
       fertig = !B.laeuft;
+    if (IDSAMMLUNG.S.klein) return [F.klein];
     return [
       el('div', { class: 'gp-id-name' }, el('h3', {}, B.name), F.sagt),
       F.balken,
@@ -889,6 +890,7 @@ export const IDEEN = (() => {
         zur = U.seite === 'liste' ? '' : `<button type="button" class="gg-btn sm" data-id="${ding ? 'ganz' : 'liste'}">${ding ? T('Ganze Idee') : vomBrett() ? T('Alle Bilder') : T('Alle Ideen')}</button>`; // prettier-ignore
       U.el.dataset.seite = U.seite;
       U.el.toggleAttribute('data-hand', GGSZENEN.faengt());
+      U.el.toggleAttribute('data-klein', U.seite === 'brett' && IDSAMMLUNG.S.klein);
       U.el.replaceChildren(
         html(GGORD.kopf('ideen', 'data-id="zu"', zur)),
         el('div', { class: 'gg-inhalt' }, ...SEITEN[U.seite]())
