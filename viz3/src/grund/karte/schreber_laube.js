@@ -23,6 +23,9 @@ export const SCHREBERLAUBE = (() => {
     GROSS = 90, // m²: the colony’s own house, not a hut
     TRAUF = 0.25, // m: so far the roof one sees from above stands out over the wall
     GARTEN = 0.7, // so much of what lies round a hut is garden at the least
+    LICHT = 1.05, // the ground on the shadow’s side is lighter than the roof itself by that much: it throws no shadow …
+    OHNE = 0.84, // … and then the map has to be that sure of it
+    EINIG = 0.2, // so much the huts of a photo agree where their shadows fall; under clouds they do not
     r2 = v => round(v * 100) / 100;
 
   // a rectangle b × t, turned by w, about its middle
@@ -176,6 +179,40 @@ export const SCHREBERLAUBE = (() => {
     return gut.T && gut.T.every(t => GBFORM.inhalt(t) > KLEIN / 2) ? gut.T : [P];
   }
 
+  // how light a roof is on the photo (F: of LUFTBILD, P: in metres), and the ground beside each of its sides, half a metre to one and a half off it → { dach, rand: [[light, outwards east, north] …] }
+  function licht({ data: { data, width, height }, x0, y0, mProPx: m }, P) {
+    const hell = (a, b, c, d, nu, nv) => {
+        const Z = [];
+        for (let j = 0; j < nv; j++)
+          for (let i = 0; i < nu; i++) {
+            const [u, v] = [(i + 0.5) / nu, (j + 0.5) / nv],
+              [x, y] = [0, 1].map(k => (a[k] * (1 - u) + b[k] * u) * (1 - v) + (d[k] * (1 - u) + c[k] * u) * v),
+              q = 4 * (min(height - 1, max(0, floor((y0 - y) / m))) * width + min(width - 1, max(0, floor((x - x0) / m)))); // prettier-ignore
+            Z.push(data[q] + data[q + 1] + data[q + 2]);
+          }
+        return Z.sort((p, q) => p - q)[Z.length >> 1];
+      },
+      [mx, my] = GBFORM.mitte(P);
+    return {
+      dach: hell(...P, 8, 8) || 1,
+      rand: P.map((a, i) => {
+        const [u, v] = [P[(i + 1) % 4][0] - a[0], P[(i + 1) % 4][1] - a[1]],
+          l = (hypot(u, v) || 1) * ((a[0] + u / 2 - mx) * v - (a[1] + v / 2 - my) * u < 0 ? -1 : 1),
+          an = (t, r) => [a[0] + u * t + (r * v) / l, a[1] + v * t - (r * u) / l];
+        return [hell(an(0.08, 0.5), an(0.92, 0.5), an(0.92, 1.5), an(0.08, 1.5), 10, 4), v / l, -u / l];
+      }),
+    };
+  }
+  // What is as brown and as square as a roof but lies flat on the ground throws no shadow: a bed, a terrace, dark water. The huts the map is sure of say where the shadows fall, what has none there has to
+  // be as sure as they are. R: [{ sicher, licht } …] of one photo
+  function mitSchatten(R) {
+    const S = R.filter(r => r.sicher >= OHNE),
+      [x, y] = [1, 2].map(k => S.reduce((s, { licht: { rand } }) => { const h = max(...rand.map(q => q[0])) || 1; return s + rand.reduce((s, q) => s + (1 - q[0] / h) * q[k], 0); }, 0)); // prettier-ignore
+    if (!S.length || hypot(x, y) < EINIG * S.length) return R;
+    const dort = ({ dach, rand }) => rand.reduce((p, q) => ((q[1] - p[1]) * x + (q[2] - p[2]) * y > 0 ? q : p))[0] / dach; // prettier-ignore
+    return R.filter(r => r.sicher >= OHNE || dort(r.licht) < LICHT);
+  }
+
   // a roof seen from above, in metres (x east, y north) → a house of the packet
   function haus(P, sicher) {
     const l = [0, 1].map(i => hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1])),
@@ -209,20 +246,24 @@ export const SCHREBERLAUBE = (() => {
   const gleich = (h, d) => GBFORM.drin(d.grundriss, ...GBFORM.mitte(h.grundriss)) || GBFORM.drin(h.grundriss, ...GBFORM.mitte(d.grundriss)), // prettier-ignore
     inhalt = h => GBFORM.inhalt(h.grundriss),
     geizt = () => !!(typeof navigator === 'object' && navigator.connection && navigator.connection.saveData);
-  // the net’s maps (x0, y0 their corner in the north west, z metres a cell) → the houses it is sure enough of, the largest first. In small bites: a hundred roofs would hold the page up for a moment
-  async function haeuser({ laube, innen, n, z, x0, y0 }, richtungen, grenze) {
-    const H = [];
+  // the net’s maps (x0, y0 their corner in the north west, z metres a cell) and the photo they were made from → the houses it is sure enough of, the largest first. In small bites: a hundred roofs would
+  // hold the page up for a moment
+  async function haeuser({ laube, innen, n, z, x0, y0, foto }, richtungen, grenze) {
+    const R = [];
     let an = performance.now();
     for (const S of stuecke(laube, n, 0.5)) {
-      const { P, sicher } = dach(S, 0.6, richtungen);
-      // (a shadow on a street is no hut: of a dozen roofs with so little garden round them not one was right)
-      if (ringsum(innen, n, P) > GARTEN) {
+      for (const { P, sicher } of einzeln(S, 0.6, richtungen)) {
+        // (a shadow on a street is no hut: of a dozen roofs with so little garden round them not one was right)
+        if (ringsum(innen, n, P) <= GARTEN) continue;
         const D = P.map(([u, v]) => [x0 + u * z, y0 - v * z]);
-        for (const T of grenze ? teile(D, grenze) : [D]) H.push(haus(T, sicher));
+        R.push({ D, sicher, licht: licht(foto, D) });
       }
       if (performance.now() - an > 15) (await new Promise(ok => setTimeout(ok)), (an = performance.now()));
     }
-    return H.filter(h => h.sicher >= 0.5 && inhalt(h) <= GROSS).sort((p, q) => inhalt(q) - inhalt(p));
+    return mitSchatten(R)
+      .flatMap(({ D, sicher }) => (grenze ? teile(D, grenze) : [D]).map(T => haus(T, sicher)))
+      .filter(h => h.sicher >= 0.5 && inhalt(h) <= GROSS)
+      .sort((p, q) => inhalt(q) - inhalt(p));
   }
 
   async function hole(
@@ -241,7 +282,7 @@ export const SCHREBERLAUBE = (() => {
       if (!a.laube) return null;
       // huts stand parallel to a side of their garden, its longest ones say how (nine of ten that people have drawn do so within two degrees)
       const seiten = grenze.map((p, i) => [grenze[(i + 1) % grenze.length][0] - p[0], grenze[(i + 1) % grenze.length][1] - p[1]]).filter(s => hypot(...s) > 6).sort((p, q) => hypot(...q) - hypot(...p)), // prettier-ignore
-        K = { ...a, z: (2 * WEITE) / a.n, x0: x - WEITE, y0: y + WEITE },
+        K = { ...a, z: (2 * WEITE) / a.n, x0: x - WEITE, y0: y + WEITE, foto: F },
         H = await haeuser(K, seiten.slice(0, 5).map(([u, v]) => atan2(-v, u)), grenze), // prettier-ignore
         wo = await gebiet,
         hier = h => GBFORM.drin(grenze, ...GBFORM.mitte(h.grundriss)),
@@ -294,5 +335,5 @@ export const SCHREBERLAUBE = (() => {
       };
     return SCHREBERTOR.trageEin(paket, r.rand);
   }
-  return { hole, samt, trageEin, daecher };
+  return { hole, samt, trageEin, daecher, licht, mitSchatten };
 })();

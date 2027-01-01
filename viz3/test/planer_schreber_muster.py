@@ -20,7 +20,8 @@ for r in range(-5, 5):
         o = 3 if r % 2 else TI - 8; hx = x0 + 1.4 + z(4) * 5
         kasten(hx + .8, y0 + o - .9, 4.6, 5.2, (44, 56, 40)); kasten(hx, y0 + o, 4.4, 5, [(154, 84, 62), (132, 132, 130), (96, 82, 74)][int(z(5) * 3)]); LAUBEN[i, r], dach = FARBEN[-1]
         if z(8) < .5: GIEBEL.add((i, r)); [kasten(hx + s * 2.2, y0 + o, 2.2, 5, tuple(int(c * (.78, 1.28)[s]) for c in dach)) for s in (0, 1)]
-        for b in range(2 + int(z(6) * 3)): kasten(x0 + 1.5 + b * 2.1, y0 + (12 if r % 2 else 4), 1.3, 5.5, (124, 102, 76))    # beds
+        # beds: dark soil, a tenth or more darker than the lawn, as on real photos, and with lawn between them (three flat brown stripes side by side look like a roof to the net, hedged by no plant as they are here)
+        for b in range(2 + int(z(6) * 3)): kasten(x0 + 1.5 + b * 2.8, y0 + (12 if r % 2 else 4), 1.2, 5.5, (104, 86, 66))
         tx, ty = x0 + 3 + z(7) * 7, y0 + (18.5 if r % 2 else 12.5); FARBEN.append(([dreh(tx + 1.9 * math.cos(a), ty + 1.9 * math.sin(a)) for a in [k * math.pi / 5 for k in range(10)]], (70, 98, 52)))
 # … and one garden with five corners: a way cuts one off, a hedge runs along it
 x0, y0 = SCHRAEG[0] * BR, SCHRAEG[1] * TI; A, B = (x0 + 5.5, y0), (x0 + BR, y0 + 8); GAERTEN[SCHRAEG] = [dreh(*p) for p in ((x0, y0), A, B, (x0 + BR, y0 + TI), (x0, y0 + TI))]

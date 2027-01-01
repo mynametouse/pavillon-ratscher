@@ -475,6 +475,9 @@ test('a garden that lies askew: its hut is turned with it', async () => {
 });
 
 test('two huts back to back on the border are one roof on the photo: each garden gets its own', async () => {
+  // (two that touch at a corner within one garden: two finds as well)
+  const zwei = await SCHREBERLAUBE.hole({ ...GARTEN, grenze: [[30, -12], [50, -12], [50, 12], [30, 12]] }, { holen: leer, bild: foto.bild, netz: sieht(kiste(66, 67, 12, 9, 0), kiste(77, 76, 11, 12, 0)) }); // prettier-ignore
+  assert.equal(zwei.eigene.length, 2);
   // (42 to 51 m east, the border at 46)
   const r = await SCHREBERLAUBE.hole(GARTEN, { holen: leer, bild: foto.bild, netz: sieht(kiste(85, 60, 18, 8, 0)) }),
     wo = L => L.map(h => mitte(h.grundriss).map(Math.round).join(' '));
@@ -498,6 +501,29 @@ test('how sure a hut is: a clear roof is there, a faint one is left out and draw
   // (of those the map is 0.65 sure of every second one is a hut, of those it is 0.85 sure of nineteen in twenty)
   assert.ok(a.eigene[0].sicher > 0.8 && a.eigene[0].sicher < 1, String(a.eigene[0].sicher));
   assert.deepEqual([b.eigene, b.andere], [[], []]);
+});
+
+test('a bed of dark soil throws no shadow: where the other huts of the photo throw theirs it is no hut, unless the net is very sure', async () => {
+  // a hut of 5.5 × 4.5 m and a bed as large, both seen equally well by the net; next door a hut it is sure of
+  const [huette, beet, nachbar] = [[41, 6], [39, -6], [57, 5]], // prettier-ignore
+    wiese = schatten => async o => {
+      const F = await foto.bild(o),
+        mal = ([x, y], v, b = 5.5, t = 4.5) => { for (let j = 0; j < 384; j++) for (let i = 0; i < 384; i++) if (Math.abs(F.x0 + (i + 0.5) / 4 - x) < b / 2 && Math.abs(F.y0 - (j + 0.5) / 4 - y) < t / 2) F.data.data.fill(v, 4 * (j * 384 + i), 4 * (j * 384 + i) + 3); }; // prettier-ignore
+      if (schatten) for (const [x, y] of [huette, nachbar]) mal([x, y + 1.5], 40);
+      for (const q of [huette, nachbar]) mal(q, 135);
+      // (a dark hedge runs along the bed, but not where the huts throw their shadow)
+      mal(beet, 80);
+      mal([beet[0] - 3.75, beet[1]], 30, 2, 6);
+      return F;
+    },
+    dach3 = sieht(kiste(74, 60, 11, 9, 0), kiste(70, 84, 11, 9, 0), kiste(106, 62, 11, 9, 0)),
+    // (so sure of the hut next door, and so sure of what stands in the garden)
+    sieht3 = (dort, hier) => async (d, n) => { const r = await dach3(d, n); return { ...r, laube: r.laube.map((v, i) => Math.min(1, v * (i % 144 > 46 && i % 144 < 98 ? hier : dort))) }; }, // prettier-ignore
+    orte = async (bild, netz) => (await SCHREBERLAUBE.hole(GARTEN, { holen: leer, bild, netz })).eigene.map(h => masse(h.grundriss).mitte.map(Math.round)).sort(); // prettier-ignore
+  assert.deepEqual(await orte(wiese(true), sieht3(1.15, 0.95)), [huette]);
+  assert.deepEqual(await orte(wiese(true), sieht3(1.15, 1.15)), [beet, huette]);
+  // (under clouds nothing throws one: then nobody is asked for it)
+  assert.deepEqual(await orte(wiese(false), sieht3(1.15, 0.95)), [beet, huette]);
 });
 
 test('no photo, no net: no huts, and nobody is disturbed by it', async () => {
