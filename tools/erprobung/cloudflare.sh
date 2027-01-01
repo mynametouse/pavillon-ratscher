@@ -39,10 +39,13 @@ ADRESSE="https://$A" DB_ID="$DB_ID" KONTEN_ID="$KONTEN_ID" python3 viz3/planer/e
 if [ "$SEITE" = test ] && [ -n "${ANTHROPIC_API_KEY:-}" ]; then
   printf '%s' "$ANTHROPIC_API_KEY" | tr -d '[:space:]' | $W pages secret put ANTHROPIC_API_KEY --project-name "$N" > /dev/null && echo "::notice title=Nachbau::Der Schlüssel für Claude liegt bei der Testseite." || echo "::warning title=Nachbau::Der Schlüssel für Claude ließ sich nicht ablegen."
 elif [ "$SEITE" = test ]; then echo "::warning title=Nachbau::Das Secret ANTHROPIC_API_KEY fehlt, „Genau nachbauen“ bleibt zu."; fi
-# the key for Pixabay's pictures (erprobung/dienst/bildsuche.js), the same way; without it the search asks the free collections only
-if [ "$SEITE" = test ] && [ -n "${PIXABAY_API_KEY:-}" ]; then
-  printf '%s' "$PIXABAY_API_KEY" | tr -d '[:space:]' | $W pages secret put PIXABAY_API_KEY --project-name "$N" > /dev/null && echo "::notice title=Bildsuche::Der Schlüssel für Pixabay liegt bei der Testseite." || echo "::warning title=Bildsuche::Der Schlüssel für Pixabay ließ sich nicht ablegen."
-fi
+# the keys for the pictures of Pixabay and Pexels (erprobung/dienst/bildsuche.js), the same way; the search asks whom it has a key for, and without any the free collections only
+for H in Pixabay Pexels; do
+  K="${H^^}_API_KEY"
+  if [ "$SEITE" = test ] && [ -n "${!K:-}" ]; then
+    printf '%s' "${!K}" | tr -d '[:space:]' | $W pages secret put "$K" --project-name "$N" > /dev/null && echo "::notice title=Bildsuche::Der Schlüssel für $H liegt bei der Testseite." || echo "::warning title=Bildsuche::Der Schlüssel für $H ließ sich nicht ablegen."
+  fi
+done
 (cd "$P" && $W pages deploy --project-name "$N" --branch main --commit-dirty=true | tail -3)
 # does it answer, with its databases?
 for i in $(seq 1 24); do
