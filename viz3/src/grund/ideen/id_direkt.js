@@ -62,11 +62,12 @@ export const IDDIREKT = (() => {
     }
   }
   // (opened in another window, planer/frei.html: this one sees it at once)
+  const AUF = [];
   addEventListener('storage', e => {
     if (e.key !== HAUS || !e.newValue) return;
     Object.assign(N, { offen: null, wann: 0, geht: false });
     toast(T('Freigeschaltet: „Genau nachbauen“ gibt es jetzt auch auf diesem Gerät.'), 7000, true);
-    frag();
+    frag().then(() => AUF.forEach(fn => fn()));
   });
   // (behind the same door another website's picture is fetched: id_bild.js netz)
   IDBILD.TUER.von = () => tuerAdr().replace('/api/nachbau?', '/api/holebild?');
@@ -282,12 +283,14 @@ export const IDDIREKT = (() => {
   };
   // no door yet, or one that does not know this number any more
   const zu = () => (!tuerAdr() ? ohneTuer() : N.offen === false && N.grund === 'wer' && ohneTuer() === 'frei' ? 'frei' : ''); // prettier-ignore
+  // the key that leads to it (name: what it is for, there)
+  const frei = ({ el, knopf }, name) => knopf('difrei', { class: 'gp-id-kiauf' }, el('b', {}, name), el('span', {}, N.geht ? T('Melde dich im neuen Fenster an. Danach geht es hier weiter, dein Bild bleibt stehen.') : T('Auf diesem Gerät noch nicht freigeschaltet. Ein Klick führt dich zur Anmeldung, das ist nur einmal nötig.'))); // prettier-ignore
   function feld({ el, knopf, nach }) {
     if (zu() === 'frei' && !nach && !(darf() && lager().k) && !laeuft())
       return el(
         'div',
         { class: 'gp-id-direkt' },
-        knopf('difrei', { class: 'gp-id-kiauf' }, el('b', {}, T('Genau nachbauen')), el('span', {}, N.geht ? T('Melde dich im neuen Fenster an. Danach geht es hier weiter, dein Bild bleibt stehen.') : T('Auf diesem Gerät noch nicht freigeschaltet. Ein Klick führt dich zur Anmeldung, das ist nur einmal nötig.'))), // prettier-ignore
+        frei({ el, knopf }, T('Genau nachbauen')),
         el('p', { class: 'neben' }, knopf('kiauf', {}, T('Mit meiner KI nachbauen')))
       );
     if (!darf()) return null;
@@ -464,6 +467,9 @@ export const IDDIREKT = (() => {
     laeuft,
     frag,
     bietet,
+    // the same key where a picture can only be shown (ideen.js): behind the door it is fetched; null where there is nothing to open      beiTuer(fn): fn once it is open
+    frei: (q, name) => (zu() === 'frei' ? frei(q, name) : null),
+    beiTuer: fn => void AUF.push(fn),
     vonSelbst,
     los,
   };

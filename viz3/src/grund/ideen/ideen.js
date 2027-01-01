@@ -225,6 +225,16 @@ export const IDEEN = (() => {
     if (R.wo) R.wo.then(da => da && (merke(I), U.I === I && male()));
     return I;
   }
+  // let in from another window: the picture that could only be shown is fetched now, and looked at
+  IDDIREKT.beiTuer(async () => {
+    const I = U.I,
+      R = I && IDWERK.lauf(I);
+    if (U.seite !== 'idee' || !I || !blind(I) || !R.bild) return;
+    const b = await IDBILD.netz(I.adr || R.bild.url);
+    if (!b || !b.lesbar || U.I !== I) return;
+    R.bild = b;
+    await eine(I, null, R.text || '');
+  });
   async function modell(datei) {
     oeffne(null);
     U.warte = T('Das Modell kommt …');
@@ -866,14 +876,18 @@ export const IDEEN = (() => {
   // became one with a wheelbarrow): so what stands here first is how the planner gets to see it, in two movements; the words alone only when somebody asks for them
   const blind = I => !!I.blind && !I.brett && !I.nurWorte;
   function ohneBlick(I, R, M) {
+    // (Falko, 1.1.2027, 17:54: he stood here with a picture of Pinterest, in a browser that was not let in. Let in, the planner fetches it by itself)
+    const auf = IDDIREKT.frei({ el, knopf }, T('Bild selbst holen lassen'));
     return [
       bildfeld(I, R, []),
       el(
         'div',
         { class: 'gp-id-name' },
-        el('h3', {}, finger() ? T('Zeig dem Planer das Bild') : T('Noch zwei Handgriffe')),
+        el('h3', {}, auf ? T('Dieses Bild darf der Planer nur zeigen') : finger() ? T('Zeig dem Planer das Bild') : T('Noch zwei Handgriffe')), // prettier-ignore
         I.url && el('span', { class: 'leise' }, el('a', { href: I.url, target: '_blank', rel: 'noopener noreferrer' }, quelle(I) + ' ↗')) // prettier-ignore
       ),
+      auf,
+      auf && el('p', { class: 'leise' }, finger() ? T('Oder zeig es ihm selbst:') : T('Oder in zwei Handgriffen:')),
       finger()
         ? el('p', {}, T('Mach ein Bildschirmfoto davon und wähle es hier aus.'))
         : el(

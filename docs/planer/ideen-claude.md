@@ -35,6 +35,7 @@ traf in neun von neun Fällen (`ideen-verstehen.md`). Also fragt jetzt der Plane
   | Wo | Was steht da |
   |---|---|
   | GitHub, Browser noch nicht freigeschaltet, oder die Nummer gilt nicht mehr | der Knopf „Genau nachbauen“ mit „Auf diesem Gerät noch nicht freigeschaltet“. Er öffnet `auswertung#nachbau` in einem zweiten Fenster: anmelden, „Hier freischalten“, und die leichte Seite `planer/frei.html` auf GitHub legt die Nummer ab und schließt sich. Der Garten hört davon über das `storage`-Ereignis und macht weiter, das Bild bleibt stehen |
+  | dort auch bei einem Bild, das der Planer nur zeigen darf (Pinterest) | „Bild selbst holen lassen“, derselbe Weg; danach holt er es von selbst und sieht es sich an (`IDDIREKT.frei`, `beiTuer`) |
   | Testseite, ohne mitzumachen | wer darf, und „Mitmachen“ |
   | Dienst antwortet nicht oder ist angehalten | „geht gerade nicht“ und „Noch einmal versuchen“ |
   | Menge aufgebraucht | wie bisher |
