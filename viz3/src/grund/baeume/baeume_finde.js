@@ -472,8 +472,7 @@ export const BAEUME = (() => {
     return aus;
   }
   let RUNDGEWICHT = [3.474, 1.921, -0.286, 1.157, 0.786, 0.651, -1.672, -2.719, 3.618, 2.259, 2.399, 1.885, -0.085, 1.554, -10.763]; // prettier-ignore
-  // B, g: the net's map and the weights that go with it
-  // (alle: gets every candidate, the likeliest first, also those that better ones cover)
+  // B: the net's map. alle: gets every candidate, the likeliest first, also those that better ones cover
   function* rundeStueck(F, T, az, ab, B, alle) {
     const aus = yield* kandidatenStueck(F, T, az, ab),
       summe = (G, f) => f.reduce((z, v, q) => z + G[q] * v, G[f.length]);
