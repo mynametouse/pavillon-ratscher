@@ -1,6 +1,6 @@
 # Paket H: flüssig auf einem Büro-Laptop
 
-Ordner `viz3/src/grund/tempo/`, seit dem 28.12.2026 ohne Naht: Es steht im gemeinsamen Programm hinter dem Wert `SITE.tempo`. Tests: `viz3/test/planer_tempo.py` (Grenzen je Garten: `hang` und das erfundene Dorf `dorf`), `viz3/test/unit/planer_tempo_*.test.mjs`, dazu `tempo_aus` (ohne den Wert bleibt alles, wie es war) und `tempo_gleich` (mit ihm steht alles, wo es stand).
+Ordner `viz3/src/grund/tempo/`, seit dem 28.12.2026 ohne Naht: Es steht im gemeinsamen Programm hinter dem Wert `SITE.tempo`. Tests: `viz3/test/planer_tempo.py` (Grenzen je Garten: `hang` und das erfundene Dorf `dorf`), `planer_leicht.py`, `planer_programme_vor.py`, `viz3/test/unit/planer_tempo_*.test.mjs`, dazu `tempo_aus` (ohne den Wert bleibt alles, wie es war) und `tempo_gleich` (mit ihm steht alles, wo es stand).
 
 ## Der Schalter `SITE.tempo`
 
@@ -153,6 +153,25 @@ Gemessen in Chrome 159 auf GitHubs Windows-Rechner (ohne Grafikkarte), jedes Pro
 - **Vor dem ersten Bild** wartet die Seite auf 12 bis 13 große (vorher 15 bis 16).
 - **Was ein gewöhnliches teuer macht** (weggelassen, in Prozent): Regen und Schnee 19, kleine Lampen 8, sechs Lampen 5, Schatten der Hügel 4. Gleiche Teile als echte Schleife zu schreiben bringt zusammen nur 12.
 - **Nächster Besuch:** Solange der Browser offen ist, 20 statt 400 ms. Nach dem Schließen macht Chrome dort alle neu, auch wenn es nur eines ist.
+
+### Schon auf der Startseite gemacht (1.1.2027)
+
+Chrome und Edge behalten ein übersetztes Programm, solange sie offen sind, für jede ihrer Seiten. Die großen Programme vor dem ersten Bild sind in allen Gärten Buchstabe für Buchstabe dieselben, bei jedem Fenster, jeder Karte, jeder Stunde. Darum macht sie ein Helfer schon, während jemand die Startseite liest oder auf der Karte zeichnet (`viz3/planer/programme_vor.js`, `PROGRAMMEVOR.bald()`).
+
+| Windows, 4 Kerne, Garten „hang“ | erster Besuch | nächster |
+|---|---|---|
+| ohne | 5,7 s | 4,0 s |
+| mit | 3,2 s | 2,9 s |
+| mit, aber nach 4 Sekunden weitergeklickt | 3,9 s | 2,9 s |
+
+Zeit bis zum ersten Bild, je zwei Läufe in Chrome auf GitHubs Windows-Rechner, hintereinander auf derselben Maschine (sie sind verschieden schnell: auf einer anderen 9,7 ohne und 4,9 mit). Nach 6,6 Sekunden sind alle fertig. Die Startseite bleibt dabei flüssig: das längste Bild stand 50 ms.
+
+- **Die Liste** `programme.json` (68 Programme, 77 kB über die Leitung) schreibt `python3 tools/planer/programme.py <gebauter Ordner>` nach jedem Bau: Es öffnet drei Gärten als Bürolaptop und schreibt mit, was sie verlangen, das Teuerste zuerst. Beim Veröffentlichen ist das ein eigener Schritt nach „Bauen“ (47 Sekunden). Fehlt die Liste, macht jeder Garten seine Programme selbst, wie vorher.
+- **Wiedergefunden wird nur, was gleich ist:** beide Texte, die Plätze der Attribute und die Erweiterungen, die der Kontext vorher angefordert hat (`WEBGL_clip_cull_distance`, `OVR_multiview2`, `WEBGL_multi_draw` zählen). Und jemand muss nach dem Übersetzen nach `LINK_STATUS` gefragt haben, sonst hebt Chrome es nicht auf.
+- **Darum nie eine Zahl des Gartens in einen Shadertext** (Größe, Anzahl, Stunde), immer als Uniform. `planer_programme_vor:weg` prüft es an drei Gärten, einer davon nicht in der Liste, einer bei Nacht.
+- **Wie viele zugleich:** zwei bei 4 Kernen, sonst drei. Alles, worauf das erste Bild wartet, ist auf 4 Kernen nach 3,4 Sekunden fertig, eines nach dem anderen nach 5,6.
+- **Nicht** am Handy, in Firefox und Safari (dort nicht gemessen), ohne Grafikkarte, im Datensparmodus, unter 4 Kernen und in der einfachen Ansicht (andere Texte). `?ohneprogramme` schaltet es ab, `?programme=an` erzwingt es.
+- **Bringt nichts:** die Programme erst am Anfang der Gartenseite anzustoßen (8,5 bis 9,6 statt 9,7 Sekunden). Sie nehmen der Seite die Kerne weg.
 
 ## Stand 27.12.2026 (Hang)
 

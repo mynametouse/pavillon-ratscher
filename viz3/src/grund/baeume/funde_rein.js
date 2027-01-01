@@ -210,10 +210,23 @@ export const FUNDEREIN = (() => {
 
   // ---------------- the same thing twice? ----------------
   const gleicherBaum = (a, b) => abst([a.x, a.y], [b.x, b.y]) < 0.35 * ((a.krone + b.krone) / 2) + 0.5;
+  // (most of a runs along b, beside it. What goes on from its end, leaves it at a corner or only crosses it is another one)
   function gleicheHecke(a, b) {
     const m = ((a.breite || 1) + (b.breite || 1)) / 2 + 0.6,
-      Q = proben(a.linie);
-    return Q.filter(q => zurLinie(b.linie, q) < m).length >= 0.6 * Q.length;
+      Q = proben(a.linie),
+      L = b.linie,
+      neben = (q, k) => {
+        const [p, r] = [Q[Math.max(0, k - 1)], Q[Math.min(Q.length - 1, k + 1)]];
+        return L.slice(1).some((e, i) => {
+          const c = L[i],
+            { d, t } = GGECKEN.fuss(q, c, e),
+            ende = (!i && !t) || (i === L.length - 2 && t === 1),
+            gleichauf =
+              Math.abs((r[0] - p[0]) * (e[0] - c[0]) + (r[1] - p[1]) * (e[1] - c[1])) > 0.82 * abst(p, r) * abst(c, e); // (within 35 degrees)
+          return d < (ende ? 0.6 : m) && gleichauf;
+        });
+      };
+    return Q.filter(neben).length >= 0.6 * Q.length;
   }
 
   // ---------------- one thing → another ----------------

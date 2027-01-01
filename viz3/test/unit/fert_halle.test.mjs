@@ -173,7 +173,7 @@ test("Falko's own mix and sixty others", () => {
   // laid by nobody's hand somebody may graze an edge here and there, no more
   assert.ok(gestreift < fahrten * 0.03, `${gestreift} of ${fahrten} trips`);
   T.sort((a, b) => a - b);
-  assert.ok(T[30] < 400, `${T[30]} ms`); // (once, when the film starts; the machine may have other things to do)
+  assert.ok(T[30] < 900, `${T[30]} ms`); // (once, when the film starts: 200 ms. GitHub's machines work on four long tests at a time and need twice as long)
 });
 test('the empty carts have a corner of their own: in nobody’s way, before no camera', () => {
   for (const [name, wege] of STUFEN) {

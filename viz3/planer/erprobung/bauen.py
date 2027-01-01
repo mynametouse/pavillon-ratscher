@@ -68,7 +68,8 @@ def main():
     shutil.rmtree(os.path.join(ziel, 'planer', 'film'), ignore_errors=True); kino = False
     if re.search(r'^  da: true', lies(os.path.join(PLANER, 'film.js')), re.M) and not VORSCHAU:
         F = {os.path.basename(f): f for f in glob.glob(os.path.join(U('FILM', os.path.join(DIST, 'planer', 'film')), 'planer*')) if os.path.getsize(f) < 25 * 2 ** 20}
-        if 'planer-klein.mp4' in F: F.setdefault('planer.mp4', F['planer-klein.mp4'])
+        for a, b in (('planer.mp4', 'planer-klein.mp4'), ('planer-klein.mp4', 'planer.mp4')):
+            if b in F: F.setdefault(a, F[b])
         kino = 'planer.mp4' in F
         if kino: os.makedirs(os.path.join(ziel, 'planer', 'film')); [shutil.copy2(f, os.path.join(ziel, 'planer', 'film', n)) for n, f in F.items()]
         else: print('erprobung/bauen.py: no film here')
@@ -128,7 +129,7 @@ def main():
         schreib(p, vorschau(t.replace('</body>', dazu + '</body>'), '../', V))
 
     # ---- imprint, privacy, sources ----
-    W = {'V': V, 'ADRESSE': ADRESSE, 'LOESCHEN': LOESCHEN, 'STAND': time.strftime('%d.%m.%Y')}
+    W = {'V': V, 'FILM': 'ja' if kino else '', 'ADRESSE': ADRESSE, 'LOESCHEN': LOESCHEN, 'STAND': time.strftime('%d.%m.%Y')}
     for p in glob.glob(HIER + '/seiten/*'):
         n0 = os.path.basename(p)
         if n0 in (('index.html', 'auswertung.html', 'auswertung.css') if OFFEN else ('bald.html',)): continue

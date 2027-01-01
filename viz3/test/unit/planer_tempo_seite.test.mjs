@@ -14,15 +14,6 @@ const rund = (n, r, x = 0, y = 0) =>
     }),
   haus = (x, y) => [[x, y], [x + 11, y], [x + 11, y + 8], [x, y + 8]], // prettier-ignore
   land = (x, y) => 0.02 * x + 0.3 * Math.sin(x / 9) + 0.2 * Math.cos(y / 7);
-// the processor's time in ms (not the clock's: other tests run beside this one), the best of nine: the first ones are the engine's warm-up
-const zeit = f =>
-  Math.min(
-    ...Array.from({ length: 9 }, () => {
-      const t = process.cpuUsage();
-      f();
-      return process.cpuUsage(t).user / 1000;
-    })
-  );
 
 test('the signed distance of many places from one outline is that of the plain function', () => {
   const P = rund(180, 14),
@@ -52,14 +43,24 @@ test('the cells of an outline are those whose middle lies inside, and no corner 
 });
 
 test('the houses of a whole village cost nothing when the earth of one level area is counted', () => {
-  const E = { art: 'eben', P: rund(80, 6), z: undefined, n: 2 },
+  // (counted, not timed: how often the box round a house is looked at; a time fails on a machine that has other things to do)
+  let n = 0;
+  const kasten = GBFORM.kasten,
+    E = { art: 'eben', P: rund(80, 6), z: undefined, n: 2 },
     dorf = Array.from({ length: 90 }, (_, i) => haus(60 + (i % 10) * 16, 40 + Math.floor(i / 10) * 14)),
     nah = [haus(7, -4)], // (one the bank runs up to)
-    allein = FORMENREIN.kette([E], land, { bleibt: nah }),
+    mal = f => ((n = 0), f(), n);
+  let allein, imDorf;
+  GBFORM.kasten = P => new Proxy(kasten(P), { get: (t, k) => (n++, t[k]) });
+  try {
+    allein = FORMENREIN.kette([E], land, { bleibt: nah });
     imDorf = FORMENREIN.kette([E], land, { bleibt: [...dorf, ...nah] });
+  } finally {
+    GBFORM.kasten = kasten;
+  }
   assert.deepEqual(imDorf.bilanz(0), allein.bilanz(0));
   assert.ok(allein.bilanz(0).ab > 0.5, JSON.stringify(allein.bilanz(0)));
-  const a = zeit(() => allein.bilanz(0)),
-    b = zeit(() => imDorf.bilanz(0));
-  assert.ok(b < 2 * a + 2, `${b} ms among ninety houses, ${a} beside one`);
+  const a = mal(() => allein.bilanz(0)),
+    b = mal(() => imDorf.bilanz(0));
+  assert.ok(a > 1000 && b <= a + 4 * dorf.length, `${b} looks among ninety houses, ${a} beside one`);
 });

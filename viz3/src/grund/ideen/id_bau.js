@@ -2,7 +2,9 @@
 // Somebody who understands pictures – a service, a program, the chat a visitor has anyway – says in a plan what a thing is made of, its back too (bau_plan.js; docs/planer/ideen.md, „Die
 // Bauanleitung“). Here the planner builds it: boards, posts, turned pots, cushions, with surfaces of its own. Nothing of the photograph is in it, so it may go along in links and files.
 //   IDBAU.kennt(text)                    does such a plan stick in this text?
-//   await IDBAU.baue(text or plan)       → K: { plan, text, hinweise, L, B, mass, farbe, geraten … } or { fehler }          worked out beside the page (grund/lazy/bauen.js)
+//   await IDBAU.baue(text or plan, { c, M })   → K: { plan, text, hinweise, L, B, mass, farbe, geraten … } or { fehler }          worked out beside the page (grund/lazy/bauen.js)
+//                                        c, M: the picture (canvas) and what was cut out of it. Then it is laid over that, K.passt says how it lies there, K.foto is that piece of the picture,
+//                                        to be laid over the stage
 //   await IDBAU.buehne(K, view)          → a canvas on which it turns (bau_buehne.js)      view: { turn, tilt }, from where the picture shows it
 //   await IDBAU.stueck(K, { was, name, hoehe, url, view })   → what IDEIGEN.dazu keeps of it: the plan, and a small picture
 //   IDBAU.seite(K)                       the side the picture shows, in degrees from its front, as the garden counts them
@@ -12,6 +14,7 @@ import { BASE } from '../../core/head.js';
 import { SAVE } from '../../core/save.js';
 import { BAUBUEHNE } from './bau_buehne.js';
 import { BAUMIT } from './bau_mit.js';
+import { BAUPASST } from './bau_passt.js';
 import { BAUSTOFF } from './bau_stoff.js';
 import { IDBILD } from './id_bild.js';
 import { IDEIGEN } from './id_eigen.js';
@@ -40,13 +43,49 @@ export const IDBAU = (() => {
   }
   // (a chat may put a fence of words round it, and curly quotes)
   const kennt = t => typeof t === 'string' && t.length > 60 && /["“”„]parts["“”„]\s*:\s*\[/.test(t) && /["“”„]is["“”„]\s*:/.test(t); // prettier-ignore
-  async function baue(plan) {
-    const K = await arbeite({ op: 'baue', plan });
-    if (!K.fehler) ((S.ms = K.ms), S.gebaut++);
+  async function baue(plan, da = null) {
+    const foto = da && ausschnitt(da),
+      K = await arbeite({ op: 'baue', plan, foto });
+    if (K.fehler) return K;
+    ((S.ms = K.ms), S.gebaut++);
+    if (K.passt) {
+      K.passt.R = rahmen(da, BAUPASST.umfang(K.mass, K.passt));
+      K.foto = gegenbild(da, K.passt.R);
+    }
     return K;
   }
+  // what is cut out of the picture, as the program beside the page wants it
+  function ausschnitt({ c, M }) {
+    const k = IDBILD.flaeche(M.b, M.h);
+    k.getContext('2d', { willReadFrequently: true }).drawImage(c, M.x0 * c.width, M.y0 * c.height, (M.x1 - M.x0) * c.width, (M.y1 - M.y0) * c.height, 0, 0, M.b, M.h); // prettier-ignore
+    const { b, h, a, x0, y0, x1, y1 } = M;
+    return { breit: c.width, hoch: c.height, M: { b, h, a, x0, y0, x1, y1 }, px: IDBILD.px(k) };
+  }
+  // the piece of the picture that fills the stage: the thing with a little around it (the long side of the picture is 1, its middle 0), and all that was built (U), even where the cut missed
+  // its foot or its frame
+  function rahmen({ c, M }, U) {
+    const l = Math.max(c.width, c.height),
+      [w, h] = [c.width / l, c.height / l],
+      [x0, y0, x1, y1] = [(M.x0 - 0.5) * w, (M.y0 - 0.5) * h, (M.x1 - 0.5) * w, (M.y1 - 0.5) * h],
+      // (no further than half its size beyond)
+      r = 0.5 * Math.max(x1 - x0, y1 - y0),
+      A = [Math.max(x0 - r, Math.min(x0, U[0])), Math.max(y0 - r, Math.min(y0, U[1])), Math.min(x1 + r, Math.max(x1, U[2])), Math.min(y1 + r, Math.max(y1, U[3]))], // prettier-ignore
+      V = BAUBUEHNE.VERH,
+      weit = 1.1 * Math.max(A[2] - A[0], (A[3] - A[1]) * V);
+    return { x: (A[0] + A[2] - weit) / 2, y: (A[1] + A[3] - weit / V) / 2, b: weit, h: weit / V };
+  }
+  function gegenbild({ c }, R) {
+    const k = IDBILD.flaeche(BAUBUEHNE.B * 2, (BAUBUEHNE.B * 2) / BAUBUEHNE.VERH),
+      g = k.getContext('2d'),
+      l = Math.max(c.width, c.height),
+      f = k.width / R.b;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(c, (-c.width / l / 2 - R.x) * f, (-c.height / l / 2 - R.y) * f, (c.width / l) * f, (c.height / l) * f);
+    k.className = 'foto';
+    return k;
+  }
   const netze = K => (K.netze = K.netze || BAUSTOFF.netze(K, BAUBUEHNE.stoff)),
-    blick = (K, view) => view || K.view || K.plan.view;
+    blick = (K, view) => view || K.passt || K.view || K.plan.view;
   const buehne = async (K, view) => BAUBUEHNE.zeige(await netze(K), K.mass, blick(K, view));
   // (the garden counts the other way round: gg/gg_szenen.js dorthin)
   const seite = K => Math.round(-blick(K).turn);
@@ -61,7 +100,7 @@ export const IDBAU = (() => {
       name: name || K.plan.name,
       url,
       farbe: K.farbe,
-      view: blick(K),
+      view: { turn: blick(K).turn, tilt: blick(K).tilt },
       bild: b && (await IDBILD.blob(b, 'image/png')),
     };
   }
