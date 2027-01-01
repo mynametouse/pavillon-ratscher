@@ -1,4 +1,4 @@
-# werk-v70: the state of the general planner of 1.1.2027, 8:05 (3c4aba0cd) in Falko's garden, and four faults on phones (docs/features/auf-dem-handy.md, 13 to 15)
+# werk-v70b: the state of the general planner of 1.1.2027, 8:05 (3c4aba0cd) in Falko's garden, and four faults on phones (docs/features/auf-dem-handy.md, 13 to 15)
 # the window „Ideen“, whole gardens, and what the engine that draws them has learnt (gates, slopes, large plots), on his plot
 natur_bildidee
 natur_vorlagen:naturgarten,familiengarten,wassergarten
