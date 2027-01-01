@@ -209,7 +209,8 @@ export const GGAR = (() => {
   //   fokus   the thing to look at or null: { x, y, z: ground, gr: its largest side, h, front: where its front looks or null, klein,
   //           flach, r, el0: distance and height of its Vogelblick when not by its size, vor: { x, y } the spot before its door,
   //           fest: { tgt, r, az, el } a fixed Vogelblick (the pavilion) }
-  //   ort     { x, y, yaw, r, frei } an explicit place („hier stehen“, a click in the small plan; r: the Vogelblick's distance, frei: from the side it is seen from) or null
+  //   ort     { x, y, yaw, r, frei } an explicit place („hier stehen“, a click in the small plan; r: the Vogelblick's distance; frei: from the side it is seen from,
+  //           true or [[x, y] …] what of it is to be seen) or null
   //   garten  rahmen(boundary);  W, H, rand  the picture and what covers it;  weit: W by the free width (a chosen thing from farther);
   //   orbmax, topmax  the limits of the game's cameras
   //   boden(x, y) → height of the ground;  eigen: { az, el } the side the user turned the Vogelblick to, or null
@@ -272,7 +273,7 @@ export const GGAR = (() => {
       };
     }
     // (planer, seite: where a house or a crown stands in the way, from another side – freieSeite)
-    const frei = Z => (seite ? Object.assign(Z, seite(Z)) : Z);
+    const frei = Z => (seite ? Object.assign(Z, seite(Z, c.ort && c.ort.frei)) : Z);
     if (c.ort)
       return (c.ort.frei ? frei : Z => Z)({
         mode: 'orbit',
@@ -470,12 +471,19 @@ export const GGAR = (() => {
   // (planer, 28.12.2026) The Vogelblick Z { tgt: [x, y, z], r, az, el } of a place, from where one sees that place: whoever had walked beside the neighbour's
   // house saw its roof and nothing else. Counted are the lines to the ground round the middle that pass no crown and no house of H (as above). The side asked for
   // stays when two thirds of them are free; else the best of the sides beside it, each also from higher up (a courtyard). → { az, el }
+  // o.punkte [[x, y, z] …]: what is to be seen there (a table, a grill, whoever sits round them) – then those lines count, four of five have to be free, and
+  // it may also be from lower down: under the crown of the tree they sit under
   function freieSeite(Z, H, o = {}) {
     const [x, y, z] = Z.tgt,
       k = o.kreis ?? clamp(Z.r * 0.3, 3, 9),
-      pts = [[x, y, z]];
-    for (let i = 0; i < 8; i++)
-      pts.push([x + Math.sin((i * Math.PI) / 4) * k * (i % 2 ? 1 : 0.55), y + Math.cos((i * Math.PI) / 4) * k * (i % 2 ? 1 : 0.55), z - 0.8]); // prettier-ignore
+      was = o.punkte && o.punkte.length ? o.punkte : null,
+      pts = was || [[x, y, z]];
+    if (!was)
+      for (let i = 0; i < 8; i++)
+        pts.push([x + Math.sin((i * Math.PI) / 4) * k * (i % 2 ? 1 : 0.55), y + Math.cos((i * Math.PI) / 4) * k * (i % 2 ? 1 : 0.55), z - 0.8]); // prettier-ignore
+    // (a forest far away is in nobody's way)
+    const weit = Math.max(Z.r, ...pts.map(p => Math.hypot(p[0] - x, p[1] - y))),
+      kronen = H.kronen.filter(q => Math.hypot(q.x - x, q.y - y) < weit + q.rh);
     const frei = (az, el) => {
       const c = [
         x + Math.sin(az * RAD) * Math.cos(el * RAD) * Z.r,
@@ -484,15 +492,15 @@ export const GGAR = (() => {
       ];
       let n = 0;
       for (const p of pts)
-        if (!H.koerper.some(b => durchKoerper(c, p, b)) && !H.kronen.some(q => durchKrone(c, p, q))) n++;
+        if (!H.koerper.some(b => durchKoerper(c, p, b)) && !kronen.some(q => durchKrone(c, p, q))) n++;
       return n / pts.length;
     };
-    if (frei(Z.az, Z.el) >= (o.genug ?? 0.66)) return { az: Z.az, el: Z.el };
+    if (frei(Z.az, Z.el) >= (o.genug ?? (was ? 0.8 : 0.66))) return { az: Z.az, el: Z.el };
     let best = null;
-    for (const el of [Z.el, Z.el + 9, Z.el + 20, Z.el + 34])
+    for (const el of [Z.el, Z.el + 9, Z.el + 20, Z.el + 34, ...(was ? [Z.el - 9] : [])])
       for (const d of [0, 25, -25, 50, -50, 75, -75, 105, -105, 140, -140, 180]) {
         // (a quarter turn is worth two of the nine lines, twenty degrees higher one)
-        const wert = frei(Z.az + d, el) - Math.abs(d) / 400 - (el - Z.el) / 180;
+        const wert = frei(Z.az + d, el) - Math.abs(d) / 400 - Math.abs(el - Z.el) / 180;
         if (!best || wert > best.wert + 1e-9) best = { az: norm(Z.az + d), el, wert };
       }
     return { az: best.az, el: best.el };

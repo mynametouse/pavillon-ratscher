@@ -8,7 +8,7 @@
 //   await SCHUTZ.fuer({ ort, grenze }, { holen, pixel, zuerst }) → such a field | null (abroad, or no answer)      zuerst(field): what is known already, while others are still asked
 //   SCHUTZ.trageEin(paket, schutz) → the packet with it and its sources      SCHUTZ.lies(schutz) → its areas as they may be used: a file or a link brings anything      SCHUTZ.drin(gebiet, x, y)
 //   SCHUTZ.fehlt('HE', schutz) → ['lsg'], what it could not know      SCHUTZ.WASSER.has(art): the water board's, not the nature board's
-//   SCHUTZ.saetze(schutz, 'BE') → [{ satz, rat, wort, link, wasser, offen, quellen }] for the page: one for nature, one for water      SCHUTZ.ist(gebiet) „Nationalpark“ .kurz „im Nationalpark“ .im „im Nationalpark „Harz““
+//   SCHUTZ.saetze(schutz, 'BE') → [{ satz, rat, wort, link, wasser, offen, quellen }] for the page: one for nature, one for water (3rd: { teil: (percent, area) → where a part of it lies, for paper })      SCHUTZ.ist(gebiet) „Nationalpark“ .kurz „im Nationalpark“ .im „im Nationalpark „Harz““
 // How exact it is, and what it leaves out: docs/planer/karte.md, „Schutzgebiete“.
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUNDGEO } from '../grund_geo.js';
@@ -193,7 +193,8 @@ export const SCHUTZ = (() => {
   // „Auch im FFH-Gebiet …“: the others that lie there
   const auch = L =>
     L.map(g => (g.anteil < 1 ? T('Zum Teil auch {im}.', { im: im(g) }) : T('Auch {im}.', { im: im(g) })));
-  function saetze(schutz, land) {
+  const GEZEIGT = p => T('Etwa {p} % deines Grundstücks gehören dazu, auf dem Bild schraffiert.', { p });
+  function saetze(schutz, land, { teil = GEZEIGT } = {}) {
     const G = lies(schutz),
       nass = g => WASSER.has(g.art),
       grob = g => g.art === 'lsg' && !kennt('lsg', land);
@@ -202,7 +203,7 @@ export const SCHUTZ = (() => {
       .map(([g, ...mehr]) => ({
         satz: g.anteil < 1 ? T('Zum Teil {im}', { im: im(g) }) : T('Liegt {im}', { im: im(g) }),
         rat: [
-          g.anteil < 1 && T('Etwa {p} % deines Grundstücks gehören dazu, auf dem Bild schraffiert.', { p: round(g.anteil * 100) }), // prettier-ignore
+          g.anteil < 1 && teil(round(g.anteil * 100), g),
           g.anteil < 1 && grob(g) && T('Die Grenze kann einige Meter anders liegen, diese Karte ist nicht so genau.'),
           rat(g),
           ...auch(mehr),

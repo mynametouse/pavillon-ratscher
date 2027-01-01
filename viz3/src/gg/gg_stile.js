@@ -192,12 +192,18 @@ export const GGSTILE = (() => {
       r,
     };
   }
-  // the picture of variant v: built, swapped in for the thing, the scene drawn, read back, everything of it freed
-  function bild(it, v, K) {
+  // the picture of variant v: built, swapped in for the thing, the scene drawn, read back, everything of it freed. null (planer): the photos of what it is made of are on their
+  // way, dann() when they are there
+  function bild(it, v, K, dann = null) {
     const t0 = performance.now(),
       X = rig(),
       bau = baue(it, v.vals);
     if (!bau) return '';
+    if (dann && window.BILDER?.fehlt(bau.g)) {
+      window.BILDER?.fuer(bau.g).then(dann);
+      for (const q of bau.geos) q.dispose();
+      return null;
+    }
     const tb = performance.now() - t0,
       L = GB3D.LIVE.get(it.id),
       hid = [];
@@ -274,7 +280,8 @@ export const GGSTILE = (() => {
     if (i < 0) return;
     if (i === 0 || !VAR.K) VAR.K = kamera(it, L);
     const k = keyOf(it, L[i]),
-      url = bild(it, L[i], VAR.K);
+      url = bild(it, L[i], VAR.K, plane);
+    if (url === null) return;
     VAR.bilder.set(k, url);
     const el = document.querySelector(`#ggeig [data-vk="${nrOf(k)}"]`);
     if (el && url) {

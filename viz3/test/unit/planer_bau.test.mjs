@@ -1,0 +1,460 @@
+// A thing built after its plan (src/grund/ideen/bau_*.js): what a model says is read kindly, every piece stands where the plan says, every body is closed and looks outwards, the surfaces
+// go on without a seam.      node --test viz3/test/unit/planer_bau.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { BAUPLAN } from '../../src/grund/ideen/bau_plan.js';
+import { BAUFORM } from '../../src/grund/ideen/bau_form.js';
+import { BAUBILD } from '../../src/grund/ideen/bau_bild.js';
+import { BAUMIT } from '../../src/grund/ideen/bau_mit.js';
+import { BAUPASST } from '../../src/grund/ideen/bau_passt.js';
+import { IDFORM } from '../../src/grund/ideen/id_form.js';
+import { ABLAGE } from '../../src/grund/ablage/ablage.js';
+import { TEILEN } from '../../src/grund/ablage/teilen.js';
+
+const { abs, floor, max, min, hypot, PI } = Math,
+  plan = (parts, mehr = {}) => BAUPLAN.lies({ parts, mats: { m: { kind: 'paint', color: '#fff' } }, ...mehr }).plan,
+  baue = (parts, mehr, o) => BAUFORM.baue(plan(parts, mehr), o);
+// volume, and edges that only one triangle has (points that lie together count as one)
+function koerper(E) {
+  const nr = new Map(),
+    kante = new Map();
+  let v = 0,
+    innen = 0,
+    f = 0;
+  for (const t of E.L) {
+    const P = i => [t.pos[i * 3], t.pos[i * 3 + 1], t.pos[i * 3 + 2]],
+      id = i => {
+        const k = P(i)
+          .map(q => Math.round(q * 2e4))
+          .join();
+        if (!nr.has(k)) nr.set(k, nr.size);
+        return nr.get(k);
+      };
+    for (let i = 0; i < t.idx.length; i += 3) {
+      const I = [t.idx[i], t.idx[i + 1], t.idx[i + 2]],
+        [a, b, c] = I.map(P),
+        u = b.map((q, k) => q - a[k]),
+        w = c.map((q, k) => q - a[k]),
+        n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+      v += (a[0] * n[0] + a[1] * n[1] + a[2] * n[2]) / 6;
+      f += hypot(...n) / 2;
+      // the normals of its corners look the same way
+      const m = [0, 1, 2].map(k => I.reduce((s, j) => s + t.nor[j * 3 + k], 0));
+      if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < -1e-12) innen++;
+      const q = I.map(id);
+      if (new Set(q).size < 3) continue;
+      for (let k = 0; k < 3; k++) {
+        const [x, y] = [q[k], q[(k + 1) % 3]];
+        kante.set(x + '>' + y, (kante.get(x + '>' + y) || 0) + 1);
+      }
+    }
+  }
+  let offen = 0;
+  for (const [k, n] of kante) {
+    const [x, y] = k.split('>');
+    if ((kante.get(y + '>' + x) || 0) !== n) offen++;
+  }
+  return { v, f, offen, innen };
+}
+const nah = (a, b, e, was) => assert.ok(abs(a - b) <= e, `${was}: ${a.toFixed(4)} statt ${b.toFixed(4)}`);
+
+// ---------------- reading ----------------
+test('the plan is found in what a model says, with everything that comes round it', () => {
+  const { plan: P } = BAUPLAN.lies('Sure! Here is the plan:\n```json\n{ "name": "Bank", // a bench\n "size": ["1,2 m", "85 cm", 0.6],\n "mats": { "w": { "kind": "painted wood", "color": "White", }, "b": "bricks" },\n "parts": [ { "is": "cube", "at": [0, +.5, 0], "size": 0.2, "mat": "w" }, { "is": "post", "from": {"x":0,"y":0,"z":0}, "to": [0,1,0], "thick": "5 cm", "mat": "B" }, ], }\n```\nHope that helps!'); // prettier-ignore
+  assert.equal(P.name, 'Bank');
+  assert.deepEqual(P.size, [1.2, 0.85, 0.6]);
+  assert.deepEqual(P.mats.w, { kind: 'paint', color: 'f2f1ec' });
+  assert.equal(P.mats.b.kind, 'brick');
+  assert.deepEqual(P.parts.map(p => [p.is, p.mat]), [['box', 'w'], ['bar', 'b']]); // prettier-ignore
+  assert.deepEqual(P.parts[0].size, [0.2, 0.2, 0.2]);
+  assert.deepEqual(P.parts[1].thick, [0.05, 0.05]);
+});
+test('an answer that broke off is taken as far as it went', () => {
+  const { plan: P } = BAUPLAN.lies('{"mats":{"w":{"kind":"wood"}},"parts":[{"is":"box","at":[0,0.1,0],"size":[1,0.2,1],"mat":"w"},{"is":"box","at":[0,0.5,0],"size":[1,0.2,1],"mat":"w"},{"is":"box","at":[0,0.'); // prettier-ignore
+  assert.equal(P.parts.length, 2);
+});
+test('what is no plan says so, and nothing grows beyond its bounds', () => {
+  assert.ok(BAUPLAN.lies('I cannot see a picture.').fehler);
+  assert.ok(BAUPLAN.lies('{"parts":[]}').fehler);
+  const viele = BAUPLAN.lies({
+    parts: Array.from({ length: 900 }, () => ({
+      is: 'box',
+      at: [0, 1e9, 0],
+      size: [1, 1, 1],
+      repeat: { n: 1e6, step: [1, 0, 0] },
+    })),
+  }).plan;
+  assert.equal(viele.parts.length, BAUPLAN.ENDE.teile);
+  assert.equal(viele.parts[0].at[1], BAUPLAN.ENDE.weite);
+  assert.equal(BAUPLAN.stuecke(viele).length, BAUPLAN.ENDE.stuecke);
+});
+test('a part that is no part is left out and named', () => {
+  const r = BAUPLAN.lies({
+    parts: [
+      { is: 'box', at: [0, 0, 0], size: 1 },
+      { is: 'blob' },
+      { is: 'bar', from: [0, 0, 0] },
+      { is: 'group', use: 'nix' },
+    ],
+  });
+  assert.equal(r.plan.parts.length, 1);
+  assert.equal(r.hinweise.length, 3);
+});
+
+// ---------------- where the pieces stand ----------------
+test('rows, rings, mirrors and groups put every piece in its place', () => {
+  const orte = (parts, groups) =>
+    BAUPLAN.stuecke(plan(parts, { groups })).map(s => s.M.slice(9).map(v => Math.round(v * 1000) / 1000 + 0));
+  assert.deepEqual(orte([{ is: 'box', at: [1, 0, 0], size: 0.1, repeat: { n: 3, step: [0, 0.5, 0] } }]), [[1, 0, 0], [1, 0.5, 0], [1, 1, 0]]); // prettier-ignore
+  assert.deepEqual(orte([{ is: 'box', at: [1, 0, 0.5], size: 0.1, mirror: 'xz' }]), [[1, 0, 0.5], [-1, 0, 0.5], [1, 0, -0.5], [-1, 0, -0.5]]); // prettier-ignore
+  assert.deepEqual(orte([{ is: 'box', at: [1, 0, 0], size: 0.1, repeat: { n: 4, around: [0, 0, 0] } }]), [[1, 0, 0], [0, 0, -1], [-1, 0, 0], [0, 0, 1]]); // prettier-ignore
+  // (part of a turn: from its first to its last)
+  assert.deepEqual(orte([{ is: 'box', at: [1, 0, 0], size: 0.1, repeat: { n: 3, around: [0, 0, 0], angle: 180 } }]), [[1, 0, 0], [0, 0, -1], [-1, 0, 0]]); // prettier-ignore
+  assert.deepEqual(orte([{ is: 'group', use: 'g', at: [2, 0, 0], rot: [0, 90, 0] }], { g: [{ is: 'box', at: [1, 1, 0], size: 0.1 }] }), [[2, 1, -1]]); // prettier-ignore
+});
+test('a turn of ninety degrees is ninety degrees', () => {
+  const E = baue([{ is: 'box', at: [0, 1, 0], size: [2, 0.2, 0.4], rot: [0, 0, 90] }]);
+  nah(E.box[3] - E.box[0], 0.2, 1e-3, 'breit');
+  nah(E.box[4] - E.box[1], 2, 1e-3, 'hoch');
+});
+
+// ---------------- the bodies ----------------
+const FORM = {
+  kasten: [{ is: 'box', at: [0, 0.5, 0], size: [1, 0.6, 0.4] }, 0.24, 0.01],
+  'kasten mit runden Kanten': [{ is: 'box', at: [0, 0.5, 0], size: [1, 0.6, 0.4], round: 0.1 }, 0.2242, 0.01],
+  balken: [{ is: 'bar', from: [0, 0, 0], to: [1, 1, 0.5], thick: [0.1, 0.2] }, 0.03, 0.02],
+  rundholz: [{ is: 'bar', from: [0, 0, 0], to: [0, 2, 0], thick: 0.2, round: true }, 2 * PI * 0.01, 0.02],
+  kegel: [{ is: 'bar', from: [0, 0, 0], to: [0, 3, 0], thick: 0.4, end: 0.002, round: true }, PI * 0.04, 0.03],
+  rohr: [{ is: 'tube', path: [[0, 0, 0], [0, 1, 0], [0, 2, 0]], thick: 0.1 }, 2 * PI * 0.0025, 0.02], // prettier-ignore
+  reif: [{ is: 'tube', closed: true, thick: 0.1, path: Array.from({ length: 12 }, (_, i) => [Math.cos((i * PI) / 6), 0.5, Math.sin((i * PI) / 6)]) }, 2 * PI * PI * 0.0025, 0.03], // prettier-ignore
+  saeule: [{ is: 'lathe', at: [0, 0], profile: [[0, 0], [0.5, 0], [0.5, 1], [0, 1]] }, PI * 0.25, 0.02], // prettier-ignore
+  topf: [{ is: 'lathe', at: [0, 0], profile: [[0, 0], [0.5, 0], [0.5, 1], [0.4, 1], [0.4, 0.1], [0, 0.1]] }, PI * (0.25 - 0.16 * 0.9), 0.02], // prettier-ignore
+  sechseck: [{ is: 'lathe', at: [0, 0], sides: 6, profile: [[0, 0], [1, 0], [1, 1], [0, 1]] }, 2.598, 0.01], // prettier-ignore
+  brett: [{ is: 'plate', plane: 'front', at: 0.3, thick: 0.1, outline: [[0, 0], [2, 0], [2, 1], [1, 2], [0, 1]] }, 0.3, 0.02], // prettier-ignore
+  'brett mit Loch': [{ is: 'plate', plane: 'side', at: 0, thick: 0.1, outline: [[0, 0], [2, 0], [2, 2], [0, 2]], holes: [[[0.5, 0.5], [1.5, 0.5], [1.5, 1.5], [0.5, 1.5]]] }, 0.3, 0.02], // prettier-ignore
+  'wand mit Tür bis zum Boden': [{ is: 'plate', plane: 'front', at: 0, thick: 0.1, outline: [[0, 0], [3, 0], [3, 2.5], [0, 2.5]], holes: [[[1, 0], [1.8, 0], [1.8, 2], [1, 2]]] }, 0.59, 0.01], // prettier-ignore
+  tischplatte: [{ is: 'plate', plane: 'top', at: 0.7, thick: 0.05, smooth: true, outline: Array.from({ length: 12 }, (_, i) => [Math.cos((i * PI) / 6), Math.sin((i * PI) / 6)]) }, PI * 0.05, 0.03], // prettier-ignore
+  dachseite: [{ is: 'panel', corners: [[0, 1, 1], [2, 1, 1], [2, 2, 0], [0, 2, 0]], thick: 0.02 }, 2 * Math.SQRT2 * 0.02, 0.02], // prettier-ignore
+  sonnensegel: [{ is: 'panel', corners: [[0, 2, 0], [3, 2, 0], [1.5, 2.5, 3]], thick: 0.01, sag: 0.2 }, null, 0], // prettier-ignore
+  findling: [{ is: 'loft', rings: [[0, 0, 0, 1, 0.8], [0, 0.3, 0, 1.2, 1], [0, 0.6, 0, 0.6, 0.5]] }, null, 0], // prettier-ignore
+  figur: [{ is: 'loft', axis: 'x', rings: [[0, 0.5, 0, 0.2, 0.2], [0.5, 0.5, 0, 0.4, 0.5, 1], [1, 0.6, 0, 0.2, 0.2]] }, null, 0], // prettier-ignore
+  kugel: [{ is: 'ball', at: [0, 0.5, 0], size: 1 }, PI / 6, 0.03],
+  kette: [{ is: 'chain', path: [[0, 0, 0], [0, 0.4, 0]], thick: 0.01, link: 0.06 }, null, 0], // prettier-ignore
+};
+for (const [n, [p, soll, e]] of Object.entries(FORM))
+  test(`${n}: closed, its outside outwards, as large as the plan says`, () => {
+    for (const mehr of [{}, { rot: [20, 30, 10] }, { mirror: 'x', rot: [0, 30, 0] }]) {
+      const K = koerper(baue([{ ...p, ...mehr }]));
+      assert.equal(K.offen, 0, 'Kanten offen');
+      assert.equal(K.innen, 0, 'Flächen nach innen');
+      assert.ok(K.v > 0, 'Rauminhalt');
+      if (soll) nah(K.v / (mehr.mirror ? 2 : 1), soll, soll * max(e, 0.005), 'Rauminhalt');
+    }
+  });
+test('a strip of iron that bends is as wide across its bend as the plan says', () => {
+  const E = baue([
+    {
+      is: 'tube',
+      round: false,
+      thick: [0.04, 0.004],
+      path: [
+        [0, 0, 0],
+        [0.1, 0.3, 0],
+        [0.4, 0.4, 0],
+        [0.5, 0.1, 0],
+      ],
+    },
+  ]);
+  nah(E.box[5] - E.box[2], 0.04, 0.002, 'breit');
+});
+test('plants stay within their size and have their colours', () => {
+  for (const kind of BAUPLAN.PFLANZEN) {
+    const E = baue([{ is: 'plant', kind, at: [0, 0, 0], size: [0.5, 0.4, 0.5], bloom: '#d04060' }]);
+    assert.ok(E.dreiecke > 60 && E.dreiecke < 9000, kind + ': ' + E.dreiecke);
+    assert.ok(
+      E.box[3] - E.box[0] < 0.75 && E.box[4] < 0.62 && E.box[4] > 0.25,
+      kind + ': ' + E.box.map(v => v.toFixed(2))
+    );
+  }
+});
+test('many pieces cost fewer triangles each, and the inside of a corner is darker', () => {
+  const E = baue([{ is: 'lathe', at: [0, 0], profile: [[0, 0], [0.1, 0], [0.13, 0.2], [0.1, 0.4], [0, 0.4]], repeat: [{ n: 12, step: [0.3, 0, 0] }, { n: 8, step: [0, 0, 0.3] }] }]); // prettier-ignore
+  assert.equal(E.stuecke, 96);
+  assert.ok(E.dreiecke <= 42000, E.dreiecke + '');
+  const W = baue([{ is: 'box', at: [0, 0.05, 0], size: [2, 0.1, 2] }, { is: 'box', at: [0, 1, -0.95], size: [2, 2, 0.1] }, { is: 'box', at: [0, 1.95, 0], size: [2, 0.1, 2] }]), // prettier-ignore
+    t = W.L[0];
+  let innen = 1,
+    aussen = 0;
+  for (let i = 0; i < t.pos.length; i += 3) {
+    if (abs(t.pos[i + 1] - 0.1) < 0.01 && t.nor[i + 1] > 0.9 && t.pos[i + 2] < -0.85) innen = min(innen, t.far[i]);
+    if (abs(t.pos[i + 1] - 2) < 0.01 && t.nor[i + 1] > 0.9) aussen = max(aussen, t.far[i]);
+  }
+  assert.ok(innen < aussen * 0.9, `${innen} ${aussen}`);
+});
+
+// ---------------- whole things ----------------
+for (const n of ['bank', 'brunnen', 'gartenhaus'])
+  test(`the ${n} out of its plan`, () => {
+    const t = fs.readFileSync(new URL(`../../extra/planer-ideen/plaene/${n}.json`, import.meta.url), 'utf8'),
+      { plan: P, hinweise } = BAUPLAN.lies(t),
+      a = performance.now(),
+      E = BAUFORM.baue(P),
+      ms = performance.now() - a;
+    assert.deepEqual(hinweise, []);
+    assert.ok(E.dreiecke < 42000 && E.stuecke > 30, E.dreiecke + ' ' + E.stuecke);
+    nah(E.box[4], P.size[1], 0.06, 'hoch');
+    nah(E.box[1], 0, 0.02, 'steht');
+    assert.ok(E.geraten > 0.01 && E.geraten < 0.5);
+    assert.ok(ms < 4000, ms + ' ms');
+    // kept and read again it is the same
+    assert.deepEqual(BAUPLAN.stuecke(BAUPLAN.lies(BAUPLAN.kurz(P)).plan).length, E.stuecke);
+  });
+
+// ---------------- the surfaces ----------------
+test('every drawn surface goes on without a seam and has the colour of the plan', () => {
+  const M = { ziegel: { kind: 'brick' }, platten: { kind: 'stone', pattern: 'tiles', joint: [0.4, 0.4] }, bretter: { kind: 'paint', pattern: 'boards' }, leisten: { kind: 'wood', pattern: 'planks', joint: [0.09] }, lack: { kind: 'paint', worn: 0.1 }, well: { kind: 'metal', pattern: 'corrugated' }, korb: { kind: 'wicker' }, tuch: { kind: 'cloth', pattern: 'checks' }, rost: { kind: 'rust' }, stein: { kind: 'stone' }, blech: { kind: 'metal' }, stroh: { kind: 'straw' }, erde: { kind: 'soil' }, schindeln: { kind: 'wood', pattern: 'shingles' }, pfannen: { kind: 'clay', pattern: 'shingles' }, pappe: { kind: 'felt', color: '#7a7670' }, baender: { kind: 'cloth', bands: [['#a04030', 0.2], ['#efe9dc', 0.05], ['#a04030', 0.11]] } }; // prettier-ignore
+  for (const [n, m] of Object.entries(M)) {
+    const q = BAUPLAN.lies({
+        parts: [{ is: 'box', at: [0, 0, 0], size: 1, mat: 'm' }],
+        mats: { m: { color: '#80786a', ...m } },
+      }).plan.mats.m,
+      B = BAUBILD.male(q, 256),
+      an = (i, j, k) => B.farbe[(j * B.b + i) * 4 + k],
+      // from one point to the next, within the picture and over its edge
+      sprung = (x0, x1, quer) => {
+        let s = 0;
+        const z = quer ? B.b : B.h;
+        for (let j = 0; j < z; j++) s += quer ? abs(an(j, x0, 1) - an(j, x1, 1)) : abs(an(x0, j, 1) - an(x1, j, 1));
+        return s / z;
+      };
+    let sx = 0,
+      sy = 0,
+      mitte = 0;
+    for (let i = 1; i < B.b; i++) sx = max(sx, sprung(i - 1, i));
+    for (let j = 1; j < B.h; j++) sy = max(sy, sprung(j - 1, j, true));
+    for (let i = 1; i < B.b * B.h * 4; i += 4) mitte += B.farbe[i] / (B.b * B.h);
+    assert.ok(sprung(B.b - 1, 0) <= sx * 1.05 + 1, n + ' waagrecht');
+    assert.ok(sprung(B.h - 1, 0, true) <= sy * 1.05 + 1, n + ' senkrecht');
+    assert.ok(mitte > 60 && mitte < 175, n + ': ' + mitte);
+    assert.ok(Math.log2(B.b) % 1 === 0 && Math.log2(B.h) % 1 === 0);
+  }
+  assert.equal(BAUBILD.male({ kind: 'wood', color: '80786a' }), null);
+});
+
+test('uneven stripes are as broad as the plan says, from the bottom up; light has no shade on it', () => {
+  const { plan: P } = BAUPLAN.lies({
+      parts: [{ is: 'box', at: [0, 0.3, 0], size: [0.5, 0.6, 0.1], mat: 'k' }, { is: 'ball', at: [0, 0.8, 0], size: 0.1, mat: 'l' }], // prettier-ignore
+      mats: { k: { kind: 'fabric', bands: [['#204080', 0.3], ['white', '10 cm'], ['#d8a036', 0.2], ['nichts', 0.1], ['#fff', 0]] }, l: { kind: 'flame' } }, // prettier-ignore
+    }),
+    B = BAUBILD.male(P.mats.k, 256);
+  assert.deepEqual(P.mats.k.bands, [['204080', 0.3], ['f2f1ec', 0.1], ['d8a036', 0.2]]); // prettier-ignore
+  assert.equal(P.mats.k.pattern, 'bands');
+  nah(B.tile[1], 0.6, 1e-9, 'all of them');
+  const blau = v => {
+    const o = floor(v * B.h) * B.b * 4;
+    return B.farbe[o + 2] - B.farbe[o];
+  };
+  assert.ok(blau(0.25) > 40 && abs(blau(0.58)) < 25 && blau(0.85) < -60, [0.25, 0.58, 0.85].map(blau).join());
+  // (the cushion has them where they belong: v is its height)
+  const t = BAUFORM.baue(P).L.find(q => q.mat === 'k');
+  for (let i = 0; i < t.pos.length / 3; i++) if (abs(t.nor[i * 3 + 2]) > 0.99) nah(t.uv[i * 2 + 1], t.pos[i * 3 + 1], 1e-3, 'height'); // prettier-ignore
+  assert.equal(P.mats.l.kind, 'glow');
+  const l = BAUFORM.baue(P).L.find(q => q.mat === 'l');
+  assert.ok(l.far.every(v => v === 1));
+});
+
+// ---------------- into the garden, and along with it ----------------
+const lies = n => fs.readFileSync(new URL(`../../extra/planer-ideen/plaene/${n}.json`, import.meta.url), 'utf8');
+// (the program beside the page, asked as the page asks it)
+const arbeiter = {};
+globalThis.self = arbeiter;
+await import('../../src/grund/lazy/bauen.js');
+const frage = q =>
+  new Promise(gut => {
+    arbeiter.postMessage = gut;
+    arbeiter.onmessage({ data: { nr: 1, op: 'baue', ...q } });
+  });
+
+test('beside the page: a thing stands in the middle, on the ground, its front as the garden has it', async () => {
+  const K = await frage({ plan: 'So geht es: ' + lies('bank') }),
+    alle = [0, 1, 2].map(e => K.L.flatMap(t => [...t.pos].filter((_, i) => i % 3 === e)));
+  assert.equal(K.fehler, undefined);
+  for (const e of [0, 2]) assert.ok(abs(min(...alle[e]) + max(...alle[e])) < 1e-3, 'in the middle');
+  assert.ok(abs(min(...alle[1])) < 1e-4, 'on the ground');
+  alle.forEach((L, e) => assert.ok(abs(max(...L) - min(...L) - K.mass[e]) < 1e-3));
+  // the back of the bench is high, and it is behind: +z in the garden
+  const oben = K.L.flatMap(t => Array.from({ length: t.pos.length / 3 }, (_, i) => [...t.pos.slice(i * 3, i * 3 + 3)])).filter(p => p[1] > 0.8 * K.mass[1]); // prettier-ignore
+  assert.ok(min(...oben.map(p => p[2])) > 0, 'its back is behind');
+  assert.match(K.farbe, /^[0-9a-f]{6}$/);
+  assert.ok(K.geraten > 0 && K.geraten < 0.6, 'so much of it nobody saw: ' + K.geraten);
+  const nichts = await frage({ plan: 'Dazu kann ich leider nichts sagen.' });
+  assert.ok(nichts.fehler && !nichts.L);
+});
+test('its name in the garden says its size and its colour, and the number of its plan', () => {
+  const id = IDFORM.kurz({ art: 'bau', mass: [1.23, 0.89, 0.57], farbe: 'ece9ea', nr: 'ab12c' }),
+    q = IDFORM.lies(id);
+  assert.match(id, /^eigen-b/);
+  assert.equal(q.art, 'bau');
+  assert.equal(q.nr, 'ab12c');
+  assert.equal(q.farbe, 'ece9ea');
+  q.mass.forEach((v, e) => assert.ok(abs(v - [1.23, 0.89, 0.57][e]) < 0.02));
+});
+test('the plan told short is the same plan, and told again it is the same text', () => {
+  for (const n of ['bank', 'brunnen', 'gartenhaus']) {
+    const a = BAUPLAN.lies(lies(n)).plan,
+      t = BAUPLAN.kurz(a),
+      b = BAUPLAN.lies(t).plan;
+    assert.equal(BAUPLAN.kurz(b), t, n);
+    const [A, B] = [a, b].map(p => BAUFORM.baue(p));
+    assert.equal(A.dreiecke, B.dreiecke, n);
+    A.box.forEach((v, i) => assert.ok(abs(v - B.box[i]) < 2e-3, n));
+  }
+});
+test('a garden takes the plans of its things along: kept with it, in the file, in the link', () => {
+  const view = { turn: -30, tilt: 12 };
+  assert.ok(ABLAGE.WICHTIG.includes('ideen-bau-v1'), 'what belongs to the garden');
+  assert.equal(BAUMIT.leg('ab12c', { plan: lies('bank'), name: 'Meine Bank', view }), true);
+  assert.equal(
+    BAUMIT.leg('ab12c', { plan: lies('bank'), name: 'Meine Bank', view }),
+    false,
+    'the same once more changes nothing'
+  );
+  assert.equal(BAUMIT.leg('x', { plan: lies('bank') }), false, 'no number of a thing');
+  assert.equal(BAUMIT.leg('zz99z', { plan: 'nichts' }), false, 'no plan');
+  BAUMIT.leg('br55n', { plan: lies('brunnen'), name: 'Brunnen', view });
+  const q = BAUMIT.von('ab12c');
+  assert.equal(q.name, 'Meine Bank');
+  assert.deepEqual(q.view, view);
+  assert.ok(BAUPLAN.lies(q.plan).plan);
+  assert.equal(BAUMIT.von('gibts'), null);
+  // what is cleaned on the way in (ablage/teilen.js) is still the same plan
+  const roh = JSON.parse(JSON.stringify(BAUMIT.L)),
+    an = BAUMIT.rein(TEILEN.sauber(roh));
+  assert.deepEqual(an, roh);
+  // only what stands in one of the drafts stays
+  assert.deepEqual(BAUMIT.raeum('{"items":[{"d":"eigen-b3f2h1lece9ea-ab12c"}]}'), ['br55n']);
+  assert.ok(BAUMIT.von('ab12c') && !BAUMIT.von('br55n'));
+});
+test('a plan from a stranger is bounded: nothing but parts, no more than so many, no text that does something', () => {
+  const S = BAUMIT.rein({ ab12c: { plan: { parts: [{ is: 'box', size: [1e9, 1, 1], at: [0, 0, 0], böse: '<script>' }], mats: {}, name: 7 }, name: { toString: 1 }, view: { turn: 1e9, tilt: 'x' } }, '../x': {}, __proto__: { b: 1 } }); // prettier-ignore
+  for (const q of Object.values(S)) {
+    assert.ok(!/script/.test(JSON.stringify(q)));
+    assert.ok(abs(q.view.turn) <= 180 && q.view.tilt === 0);
+  }
+  assert.ok(Object.keys(BAUMIT.rein(Object.fromEntries(Array.from({ length: 500 }, (_, i) => [String(10000 + i), { plan: lies('bank') }])))).length <= 60); // prettier-ignore
+  for (const v of [null, 5, 'x', [], [1]]) assert.deepEqual(BAUMIT.rein(v), {});
+});
+
+// ---------------- laid over its photograph ----------------
+// (a table with a dark top on light legs, two thirds as deep as broad: seen from any side one knows which way it stands)
+const tisch = (b, t, mehr = {}) => ({ name: 'Tisch', size: [b, 0.8, t], mats: { platte: { kind: 'paint', color: '#4a5a66' }, bein: { kind: 'paint', color: '#d8d2c4' } }, parts: [{ is: 'box', at: [0, 0.76, 0], size: [b, 0.08, t], mat: 'platte' }, ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => ({ is: 'box', at: [x * (b / 2 - 0.06), 0.36, z * (t / 2 - 0.06)], size: [0.1, 0.72, 0.1], mat: 'bein' })), { is: 'box', at: [0, 0.6, t / 2 - 0.05], size: [b, 0.22, 0.04], mat: 'platte' }], ...mehr }), // prettier-ignore
+  BILD = { breit: 900, hoch: 700 },
+  LAGE = { turn: 24, tilt: 14, f: 1.2, s: 0.34, u: 0.06, v: -0.03 };
+// a photograph of it: what it covers, and in which colours
+function foto(P, lage, toene) {
+  const E = BAUFORM.baue(P, { schatten: false }),
+    B = BAUPASST.bild(E, lage, BILD, 450);
+  let [x0, y0, x1, y1] = [B.b, B.h, 0, 0];
+  B.nr.forEach((v, i) => {
+    if (v < 0) return;
+    const [x, y] = [i % B.b, (i / B.b) | 0];
+    ((x0 = min(x0, x)), (x1 = max(x1, x + 1)), (y0 = min(y0, y)), (y1 = max(y1, y + 1)));
+  });
+  const M = { b: x1 - x0, h: y1 - y0, a: new Uint8Array((x1 - x0) * (y1 - y0)), x0: x0 / B.b, y0: y0 / B.h, x1: x1 / B.b, y1: y1 / B.h }, // prettier-ignore
+    px = new Uint8ClampedArray(M.b * M.h * 4);
+  for (let j = 0; j < M.h; j++)
+    for (let i = 0; i < M.b; i++) {
+      const v = B.nr[(j + y0) * B.b + i + x0],
+        o = j * M.b + i;
+      M.a[o] = v < 0 ? 0 : 255;
+      px.set(v < 0 ? [70, 110, 50, 255] : [...toene[E.L[v].mat], 255], o * 4);
+    }
+  return { ...BILD, M, px };
+}
+const TON = { platte: [88, 96, 116], bein: [206, 190, 158] };
+test('a camera puts the thing where the picture has it, as tall as there', () => {
+  const H = BAUPASST.haufen(BAUFORM.baue(plan(tisch(1.5, 1).parts, { mats: tisch(1.5, 1).mats }), { schatten: false }));
+  for (const q of [LAGE, { ...LAGE, turn: -70, tilt: 0, u: -0.3, v: 0.2 }, { ...LAGE, turn: 160, tilt: 40 }]) {
+    const [x, y] = BAUPASST.wirf({ P: new Float32Array(3), Q: new Float32Array(3) }, q);
+    nah(x, q.u, 1e-5, 'u');
+    nah(y, q.v, 1e-5, 'v');
+    // (upright: nothing leans to the side)
+    const K = BAUPASST.kamera(q);
+    nah(K.rechts[1], 0, 1e-9, 'level');
+    nah(
+      K.vor.reduce((s, v, i) => s + v * K.rechts[i], 0),
+      0,
+      1e-9,
+      'at right angles'
+    );
+  }
+  const Q = BAUPASST.wirf(H, { ...LAGE, turn: 0, tilt: 0, u: 0, v: 0 });
+  let [o, u] = [9, -9];
+  for (let i = 1; i < Q.length; i += 3) ((o = min(o, Q[i])), (u = max(u, Q[i])));
+  nah(u - o, LAGE.s, 0.08, 'its height');
+});
+test('laid over its photograph a thing gets the measures it has there, whatever the plan says', () => {
+  const wahr = BAUPLAN.lies(tisch(1.5, 1)).plan,
+    F = foto(wahr, LAGE, TON);
+  for (const [b, t, turn, tilt] of [
+    [1.5, 1, 24, 14],
+    [1.15, 1, 12, 20],
+    [1.9, 1.3, 38, 8],
+  ]) {
+    const P = BAUPLAN.lies(tisch(b, t)).plan,
+      t0 = performance.now(),
+      q = BAUPASST.passe(BAUFORM.baue(P, { ziel: 4000, schatten: false }), F.M, { turn, tilt }, F),
+      wie = `${b} × ${t}: ${JSON.stringify(q)}`;
+    assert.ok(q.deckt > 0.9, 'covers it, ' + wie);
+    nah((b * q.sx) / 0.8, 1.5 / 0.8, 0.16, 'broad, ' + wie);
+    nah((t * q.sz) / 0.8, 1 / 0.8, 0.22, 'deep, ' + wie);
+    nah(q.turn, LAGE.turn, 7, 'from where, ' + wie);
+    assert.ok(performance.now() - t0 < 6000);
+  }
+});
+test('measures taken from the photograph stay with the plan', () => {
+  const P = BAUPLAN.lies(tisch(1.5, 1, { fit: [1.2, 1, 0.8] })).plan;
+  assert.deepEqual(P.fit, [1.2, 1, 0.8]);
+  assert.deepEqual(BAUPLAN.lies(BAUPLAN.kurz(P)).plan.fit, [1.2, 1, 0.8]);
+  const [A, B] = [BAUFORM.baue(BAUPLAN.lies(tisch(1.5, 1)).plan), BAUFORM.baue(P)];
+  [1.2, 1, 0.8].forEach((f, e) => nah(B.box[e + 3] - B.box[e], (A.box[e + 3] - A.box[e]) * f, 2e-3, 'axis ' + e));
+  // (normals stay normals, and bodies stay closed)
+  for (const t of B.L) for (let i = 0; i < t.nor.length; i += 3) nah(hypot(t.nor[i], t.nor[i + 1], t.nor[i + 2]), 1, 1e-3, 'normal'); // prettier-ignore
+  assert.equal(koerper(B).offen, 0);
+  assert.equal(BAUPLAN.lies(tisch(1.5, 1, { fit: [1, 1, 1] })).plan.fit, undefined);
+  assert.deepEqual(BAUPLAN.lies(tisch(1.5, 1, { fit: [9, 'x', 0.01] })).plan.fit, [2, 1, 0.5]);
+});
+test('which colour it is the photograph knows, how light the day was it does not', () => {
+  const E = BAUFORM.baue(BAUPLAN.lies(tisch(1.5, 1)).plan, { schatten: false }),
+    mats = BAUPLAN.lies(tisch(1.5, 1)).plan.mats,
+    rgb = f => [0, 2, 4].map(i => parseInt(f.slice(i, i + 2), 16)),
+    nehme = toene => {
+      const F = foto(BAUPLAN.lies(tisch(1.5, 1)).plan, LAGE, toene);
+      return BAUPASST.farben(E, LAGE, F.M, mats, F);
+    },
+    // the top is a red one, the plan took it for grey
+    rot = rgb(nehme({ ...TON, platte: [120, 62, 58] }).platte);
+  assert.ok(rot[0] > rot[1] + 12 && rot[0] > rot[2] + 8, 'redder: ' + rot);
+  // the same picture on a dark day: the same colours
+  const hell = nehme(TON),
+    dunkel = nehme(Object.fromEntries(Object.entries(TON).map(([k, f]) => [k, f.map(v => v * 0.6)])));
+  for (const k of ['platte', 'bein']) rgb(hell[k]).forEach((v, i) => nah(v, rgb(dunkel[k])[i], 9, k));
+});
+test('asked with a picture, the program beside the page lays the thing over it and says so', async () => {
+  const F = foto(BAUPLAN.lies(tisch(1.5, 1)).plan, LAGE, TON),
+    P = JSON.stringify({ ...tisch(1.15, 1), view: { turn: 12, tilt: 20 } }),
+    K = await frage({ plan: P, foto: F }),
+    ohne = await frage({ plan: P });
+  assert.ok(K.passt.deckt > 0.9, JSON.stringify(K.passt));
+  nah(K.mass[0] / K.mass[1], 1.5 / 0.8, 0.16, 'broad');
+  nah(ohne.mass[0] / ohne.mass[1], 1.15 / 0.8, 0.02, 'without a picture as the plan says');
+  nah(K.plan.view.turn, LAGE.turn, 7, 'seen from there');
+  // (the text that is kept says the same)
+  BAUPLAN.lies(K.text).plan.fit.forEach((v, e) => nah(v, K.plan.fit[e], 1e-4, 'kept'));
+  // what was cut out is something else altogether: nothing of it is taken over
+  const stab = { ...F, M: { ...F.M, a: F.M.a.map((_, i) => (i % F.M.b < 4 ? 255 : 0)) } },
+    anders = await frage({ plan: P, foto: stab });
+  assert.equal(anders.passt, null);
+  nah(anders.mass[0] / anders.mass[1], 1.15 / 0.8, 0.02, 'as the plan says');
+});

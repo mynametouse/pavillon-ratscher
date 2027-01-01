@@ -1,3 +1,7 @@
-# What is still to be shown after the full run 52412982587 (every other test is green there) and the short run 52415328625 on c0cf9538e (unit tests, the ideas, planer_alles): the page is the same since then, only this test waits longer
+# The first merges after the pause: the guests' additions and the fact sheet of a plot on V67 – what the two of them touch
 #website
-planer_papier:hang,reihe
+planer_gaeste:hang,handy
+planer_karte_bplan
+planer_karte_hoehen
+planer_englisch_3d:weg
+planer_alles

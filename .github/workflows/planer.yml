@@ -39,12 +39,13 @@ jobs:
     name: Seite im Browser
     if: github.ref != 'refs/heads/planer/browser'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    # the main branch and planer/naechster (what comes next, put together and checked before it becomes the main branch) share the tests among six machines, a helper's branch takes one
+    timeout-minutes: 60
+    # the main branch, planer/naechster (what comes next, put together and checked before it becomes the main branch) and planer/stand-… (a second state beside it) share the tests among six
+    # machines, a helper's branch takes one
     strategy:
       fail-fast: false
       matrix:
-        teil: ${{ contains(fromJSON('["refs/heads/planer/haupt", "refs/heads/planer/naechster"]'), github.ref) && fromJSON('[1, 2, 3, 4, 5, 6]') || fromJSON('[1]') }}
+        teil: ${{ (contains(fromJSON('["refs/heads/planer/haupt", "refs/heads/planer/naechster"]'), github.ref) || startsWith(github.ref, 'refs/heads/planer/stand-')) && fromJSON('[1, 2, 3, 4, 5, 6]') || fromJSON('[1]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -72,8 +73,10 @@ jobs:
         run: |
           mkdir -p viz3/dist
           npm ci --prefix viz3 --no-audit --no-fund
-          pip install playwright
+          pip install playwright pillow
           timeout 300 python -m playwright install chromium
+          # Mesas lavapipe zeichnet statt SwiftShader, zwei- bis viermal so schnell (docs/planer/ausprobieren.md)
+          source tools/ci/lavapipe.sh
       - name: Bauen
         run: bash viz3/planer/bauen.sh viz3/dist/planer
       - name: Browser-Tests
@@ -142,7 +145,7 @@ jobs:
       - name: Werkzeuge
         run: |
           npm ci --prefix viz3 --no-audit --no-fund
-          pip install playwright
+          pip install playwright pillow
           timeout --kill-after=30 900 python -m playwright install --with-deps ${{ matrix.welcher }} || echo "Systempakete nicht vollständig"
           python -m playwright install ${{ matrix.welcher }}
       - name: Bauen
@@ -170,7 +173,7 @@ jobs:
   # (docs/planer/grafik.md). So every program the gardens make is collected here and made once on a Windows machine
   programme:
     name: Zeichenprogramme sammeln
-    if: contains(fromJSON('["refs/heads/planer/haupt", "refs/heads/planer/naechster"]'), github.ref)
+    if: contains(fromJSON('["refs/heads/planer/haupt", "refs/heads/planer/naechster"]'), github.ref) || startsWith(github.ref, 'refs/heads/planer/stand-')
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -192,7 +195,7 @@ jobs:
       - name: Werkzeuge
         run: |
           npm ci --prefix viz3 --no-audit --no-fund
-          pip install playwright
+          pip install playwright pillow
           timeout 300 python -m playwright install chromium
       - name: Bauen
         run: bash viz3/planer/bauen.sh viz3/dist/planer

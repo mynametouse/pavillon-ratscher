@@ -60,3 +60,32 @@ test('a copy made after the photo is an ordinary one; other textures are none of
   assert.equal(fremd.image, foto);
   assert.equal(FEIN.wartet(fremd), false);
 });
+
+// 31.12.2026: photos nobody needs are not fetched; whoever is about to be drawn asks (three reads this property just before it binds a picture)
+test('a colour says that it is wanted when the card is to draw with it, in any copy, and shows its mean colour until the photo is there', () => {
+  const gefragt = [],
+    punkte = [];
+  FEIN.gefragt = t => !!gefragt.push(t);
+  FEIN.tupfer = (t, ton) => punkte.push(ton);
+  const t = FEIN.farbe(new THREE.Texture(), 0x9a7853),
+    k = t.clone();
+  assert.deepEqual([gefragt.length, ...punkte], [0, 0x9a7853, 0x9a7853]);
+  assert.equal(FEIN.ton(k), 0x9a7853);
+  assert.equal(k.isRenderTargetTexture, true); // (nothing to send up: three takes what lies on the card, without a complaint)
+  assert.equal(k.isRenderTargetTexture, true);
+  assert.deepEqual(gefragt, [k], 'it says so once');
+  t.source.data = foto;
+  assert.equal(k.isRenderTargetTexture, false);
+  assert.ok('value' in Object.getOwnPropertyDescriptor(k, 'isRenderTargetTexture'), 'from now on an ordinary picture');
+});
+test('a relief asks, too, but not before its time; its pixel goes up like any picture', () => {
+  let zeit = false,
+    n = 0;
+  FEIN.gefragt = () => (n++, zeit);
+  const t = FEIN.leer('n');
+  assert.equal(t.isRenderTargetTexture, false);
+  zeit = true;
+  assert.equal(t.isRenderTargetTexture, false);
+  assert.equal(t.isRenderTargetTexture, false);
+  assert.equal(n, 2);
+});

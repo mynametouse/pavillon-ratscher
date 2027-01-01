@@ -3,6 +3,9 @@
 //     traufe, first, dach, az and funktion as they are usual for its size (quer: the ridge runs the short way). What was guessed says so (hoeheGeschaetzt, dachGeschaetzt,
 //     funktionGeschaetzt)
 //   PASSEND.huetten([haus …]) → the same houses; those that are towers only because a tree stands over them get the height of a hut or of one storey
+//   PASSEND.nebenbei(funktion, area) → does it stand beside a house?     PASSEND.kasten(outline) → { breite: the short side of the smallest box around it, az: where its long side points }
+//   PASSEND.strecke(outline, x, y, [a, b]) → how far the outline reaches from a point along a direction (length 1): [back (below 0), on], the piece it lies in or the nearest one; null: none
+//   PASSEND.offen({ umriss, loecher }) → outlines without courts that together are the same     PASSEND.wandAnWand(outline, outline) → do the two stand wall to wall?
 //   PASSEND.aufBoden(haus, hoehe) → the same house, its heights counted from the ground in its middle instead of the lowest ground along its walls
 //   PASSEND.amHang(mauer, hoehe) → a wall that holds a slope, no higher than the ground it holds; any other wall as it was
 //   PASSEND.amWasser(mauer, waters) → a wall around a basin, as high as its rim is; any other as it was
@@ -14,7 +17,8 @@ import { HAEUSER } from './haeuser.js';
 import { MISCH } from './misch.js';
 export const PASSEND = (() => {
   const { inhalt, r2 } = GRUND,
-    NEBEN = /garage|carport|schuppen|huette|stall|gartenhaus|ueberdachung|technik/,
+    // what stands beside a house (some states know no garages, only small buildings for trade)
+    nebenbei = (funktion, a) => /garage|carport|schuppen|huette|laube|stall|gartenhaus|ueberdachung|technik/.test(funktion || '') || (funktion === 'gewerbe' && a < 40), // prettier-ignore
     // how steep a roof is that nobody measured (degrees); a pent roof rises over its whole width
     NEIGUNG = { sattel: 40, walm: 34, krueppelwalm: 45, zelt: 28, mansard: 48, rund: 32, unbekannt: 38 },
     steil = g => Math.tan((g * Math.PI) / 180),
@@ -37,6 +41,30 @@ export const PASSEND = (() => {
     return { breite: best[1], az: (Math.round((best[2] * 1800) / Math.PI + 3600) % 1800) / 10 };
   }
 
+  const wandAnWand = (P, Q) =>
+    [[P, Q], [Q, P]].some(([A, B]) => A.some(p => Math.abs(GBFORM.abstand(B, p[0], p[1])) < 0.5)); // prettier-ignore
+
+  function strecke(P, x, y, [a, b]) {
+    const T = [];
+    P.forEach((p, i) => {
+      const q = P[(i + 1) % P.length],
+        s = (p[0] - x) * b - (p[1] - y) * a, // (how far beside the line)
+        t = (q[0] - x) * b - (q[1] - y) * a;
+      if (s > 0 !== t > 0) {
+        const g = s / (s - t);
+        T.push((p[0] + g * (q[0] - p[0]) - x) * a + (p[1] + g * (q[1] - p[1]) - y) * b);
+      }
+    });
+    T.sort((p, q) => p - q);
+    let da = null,
+      weit = 1e9;
+    for (let k = 0; k + 1 < T.length; k += 2) {
+      const w = Math.max(T[k], -T[k + 1], 0);
+      if (w < weit) ((weit = w), (da = [T[k], T[k + 1]]));
+    }
+    return da;
+  }
+
   // an outline with courts → outlines without: cut through the middle of each court, now along, now across
   function offen({ umriss, loecher = [] }, hoch = true) {
     if (!loecher.length) return [umriss];
@@ -53,13 +81,13 @@ export const PASSEND = (() => {
       n = h.geschosse > 0 ? h.geschosse : 0,
       top = hoehe > 1.5 ? hoehe : 0,
       funktion = h.funktion || HAEUSER.nachGroesse(a, top || n * 3 || (a < 60 ? 2.8 : 7)),
-      neben = NEBEN.test(funktion),
+      neben = nebenbei(funktion, a),
       dach = h.dach || (neben ? (a < 14 ? 'pult' : 'flach') : a > 600 || h.loecher ? 'flach' : 'unbekannt'),
       o = { ...h, dach, funktion };
     if (!h.funktion) o.funktionGeschaetzt = true;
     if (!h.dach) o.dachGeschaetzt = true;
     if (!top) o.hoeheGeschaetzt = true;
-    const wand = n ? 0.4 + 2.8 * n : neben ? (/ueberdachung|carport/.test(funktion) ? 2.6 : 2.3) : a < 150 ? 4.4 : 6;
+    const wand = n ? 0.4 + 2.8 * n : neben ? (/ueberdachung|carport/.test(funktion) && dach !== 'flach' ? 2.6 : 2.3) : a < 150 ? 4.4 : 6; // prettier-ignore
     if (dach === 'flach') {
       const z = r2(top || wand + 0.3);
       if (h.loecher)
@@ -83,10 +111,9 @@ export const PASSEND = (() => {
     };
   }
 
-  // The sources count a house's heights from the lowest ground along its walls, the packet from the ground in its middle (where whoever draws it puts it down).
-  function aufBoden(h, hoehe) {
-    const G = h.grundriss,
-      [x, y] = schwerpunkt(G);
+  // The sources count a house's heights from the lowest ground along its walls, the packet from the ground in its middle (where whoever draws it puts it down): so much lower the former is
+  function hang(G, hoehe) {
+    const [x, y] = schwerpunkt(G);
     let tief = hoehe(x, y);
     G.forEach((a, i) => {
       const b = G[(i + 1) % G.length],
@@ -94,7 +121,10 @@ export const PASSEND = (() => {
       for (let k = 0; k < n; k++)
         tief = Math.min(tief, hoehe(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n));
     });
-    const d = hoehe(x, y) - tief;
+    return hoehe(x, y) - tief;
+  }
+  function aufBoden(h, hoehe) {
+    const d = hang(h.grundriss, hoehe);
     if (d < 0.02) return h;
     const o = { ...h };
     for (const k of ['traufe', 'first']) if (o[k] !== undefined) o[k] = r2(Math.max(0.6, o[k] - d));
@@ -174,38 +204,68 @@ export const PASSEND = (() => {
     return wand > 0.8 * rand ? { ...d, art: 'becken' } : d;
   }
 
-  // The roofs are measured from the air. Over a hut under a tree that is the top of the tree, and the model has a tower of 15 m there. What stands on less than 60 m², is much higher than
-  // wide and is called nothing that may be a tower gets the height of a hut (from 30 m² on: of one storey). Wall to wall is one building: a stair or a bay beside its house is as high as that
-  // allows, and a tower may look over its house, though not by 5 m.
+  // The roofs are measured from the air. Over a hut under a tree that is the top of the tree, and the model has a tower of 15 m there, or a spike on a garage. Two signs, both only on less
+  // than 60 m² and never on what may be a tower: walls much higher than wide, and a roof steeper than any roof on something so small (or one that begins at the knee). Such a thing gets the
+  // height of a hut (from 30 m² on: of one storey). Wall to wall is one building: a stair or a bay beside its house is as high as that allows, and a tower may look over its house, though not
+  // by 5 m.
+  // Flat, because most of them are (11,629 official buildings below 60 m² in 28 towns, 31.12.2026): garages 75 to 88 of 100, canopies 71 to 94, sheds and summer houses 43 to 77
   const TURM = /turm|kirche|kapelle|burg|schloss|technik|silo|schornstein|mast|denkmal|tor$/;
   function huetten(L) {
     const K = L.map(h => GBFORM.kasten(h.grundriss)),
       A = L.map(h => Math.abs(inhalt(h.grundriss))),
+      N = L.map((h, i) => nebenbei(h.funktion, A[i])),
       nah = (a, b) => a[0] < b[1] + 0.6 && b[0] < a[1] + 0.6 && a[2] < b[3] + 0.6 && b[2] < a[3] + 0.6,
-      schlank = (h, a) => h.traufe > Math.max(5.5, 1.8 * Math.sqrt(a));
+      schlank = (i, a = A[i]) => L[i].traufe > Math.max(5.5, 1.8 * Math.sqrt(a)),
+      hoch = i => A[i] < 60 && (schlank(i) || (N[i] && L[i].funktion !== 'gewerbe' && L[i].traufe > 5.5)),
+      // (a holiday house whose roof reaches the ground is one; dwellings from 40 m² on have steep roofs: dachprobe.js)
+      steil = i => {
+        const h = L[i];
+        return (
+          A[i] < (N[i] ? 60 : 40) &&
+          h.neigung !== undefined &&
+          h.dach !== 'flach' &&
+          (h.neigung >= (h.dach === 'pult' ? 35 : 57) || h.traufe < 1.3) &&
+          !(h.dach === 'sattel' && h.traufe < 1 && A[i] > 20 && !N[i])
+        );
+      },
+      gut = i => !hoch(i) && !steil(i);
     return L.map((h, i) => {
-      const a = A[i];
-      if (a >= 60 || !schlank(h, a) || TURM.test(h.funktion || '')) return h;
+      const a = A[i],
+        auf = hoch(i);
+      if ((!auf && !steil(i)) || TURM.test(h.funktion || '')) return h;
       const bei = [i];
       for (const k of bei) K.forEach((q, j) => !bei.includes(j) && nah(q, K[k]) && bei.push(j));
+      // a part of the house beside it: its storeys go on over the garage, or its roof is drawn down over it
+      const am = z => bei.some(j => A[j] >= 60 && gut(j) && L[j].first > z),
+        schlepp = h.dach === 'pult' && h.neigung < 52 && h.traufe > 1.9;
+      if (auf ? N[i] && !steil(i) && am(h.traufe - 0.5) : (!N[i] || schlepp) && am(h.first - 1)) return h;
       if (
+        auf &&
+        !(N[i] && steil(i)) &&
         !schlank(
-          h,
+          i,
           bei.reduce((s, j) => s + A[j], 0)
         )
       ) {
-        const haeuser = bei.filter(j => j !== i && !schlank(L[j], A[j])).map(j => L[j].first);
+        const haeuser = bei.filter(j => j !== i && !schlank(j)).map(j => (gut(j) ? L[j].first : L[j].traufe));
         if (a >= 30 || !haeuser.length || h.traufe < Math.max(...haeuser) + 5) return h;
       }
-      const { flaechen, neigung, traufe, first, az, geschosse, ...o } = h; // eslint-disable-line no-unused-vars
-      if (a >= 30) return { ...haus({ ...o, geschosse: 1, dach: 'sattel' }), hoeheGeschaetzt: true, dachGeschaetzt: true }; // prettier-ignore
+      const { flaechen, neigung, traufe, first, az, geschosse, ...o } = h, // eslint-disable-line no-unused-vars
+        reihe = bei.filter(j => j !== i && A[j] < 60 && L[j].dach === 'flach' && gut(j)).map(j => L[j].first).sort((x, y) => x - y), // prettier-ignore
+        // its walls as they were measured, if a hut has such walls; else as high as what it stands in a row with
+        wand = traufe > 1.9 && traufe < 3.7 ? traufe : reihe[reihe.length >> 1],
+        laube = a < 30 && !N[i];
+      if (wand) o.hoehe = wand;
+      else if (a >= 30 && !N[i]) o.geschosse = 1;
+      if (laube) o.funktion = 'schuppen';
       return {
-        ...haus({ ...o, funktion: 'schuppen', dach: a < 8 ? 'pult' : 'sattel' }),
-        funktionGeschaetzt: true,
+        ...haus({ ...o, dach: 'flach' }),
+        ...(laube ? { funktionGeschaetzt: true } : {}),
         dachGeschaetzt: true,
+        hoeheGeschaetzt: true,
       };
     });
   }
 
-  return { haus, huetten, aufBoden, amHang, amWasser, gefasst };
+  return { haus, huetten, nebenbei, kasten, strecke, offen, wandAnWand, hang, aufBoden, amHang, amWasser, gefasst };
 })();

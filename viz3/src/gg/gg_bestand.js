@@ -1067,8 +1067,9 @@ export const GGBEST = (() => {
     label() {
       if (!zuFuss()) return null;
       if (S.traegt) return S.traegt.name + ' hier absetzen';
-      // (V65: a tree close by is taken with a click, gg/gg_zufuss.js – this is the way for the ones farther off)
-      if (window.GGZUFUSS && (window.GGZUFUSS.traegt || window.GGZUFUSS.da)) return null;
+      // (V65: with the mouse caught a click takes the tree close by, gg/gg_zufuss.js. This is the way for the chosen one: with the free mouse a click only chooses it, and the
+      // line above says „E nimmt ihn mit“ – wherever the pointer rests)
+      if (window.GGZUFUSS && window.GGZUFUSS.traegt) return null;
       const s = GGr.sel,
         b = s && s.art === 'baum' && !GGr.armiert ? GBBEST.baum(s.id) : null;
       return b && !b.weg && !b.fehlt && !GBBEST.fest('b:' + s.id) ? b.name + ' umsetzen' : null;

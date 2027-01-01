@@ -24,10 +24,34 @@ export const ALLES = (() => {
         {
           id: 'finden',
           name: T('Grundstück finden'),
-          satz: T('Adresse eingeben: Grenze, Häuser, Gelände und Bäume kommen von selbst.'),
+          satz: T('Adresse eingeben: Grenze, Häuser, Gelände, Bäume und Hecken kommen von selbst.'),
           weg: T('Startseite, „Neuer Garten“'),
-          fehlt: T('Im Luftbild bleiben Hecken oft unentdeckt.'),
+          fehlt: T('Niedrige Hecken bleiben im Luftbild manchmal unentdeckt.'),
           seite: 'neu.html',
+        },
+        {
+          id: 'neubau',
+          name: T('Dein Haus steht in keiner Karte?'),
+          satz: T('Neubau oder erst geplant: Zieh es selbst auf, mit Länge, Tiefe, Etagen und Dach.'),
+          weg: T('Startseite, „Neuer Garten“, dritter Schritt, „Haus“'),
+          fehlt: T('Nur rechteckige Häuser. Ein Haus über Eck setzt du aus zweien zusammen.'),
+          seite: 'neu.html',
+        },
+        {
+          id: 'kleingarten',
+          name: T('Schrebergarten in einer Anlage'),
+          satz: T('Der Planer liest deine Grenze vom Luftbild ab und kennt Regeln wie 24 m² für die Laube.'),
+          weg: T('Startseite, „Neuer Garten“, mitten in deinen Garten klicken'),
+          fehlt: T('Die Gartenordnung deines Vereins kennt er nicht.'),
+          seite: 'neu.html',
+        },
+        {
+          id: 'aendern',
+          name: T('Grundstück später ändern'),
+          satz: T('Grenze falsch, Baum gefällt, Haus fertig? Auf der Karte berichtigen. Dein Entwurf bleibt.'),
+          weg: T('Startseite, die drei Punkte auf deinem Garten, oder im Garten das Menü oben links'),
+          fehlt: T('Nur auf echten Grundstücken, die Beispiele hier sind erfunden.'),
+          seite: './',
         },
         {
           id: 'karten',
@@ -116,12 +140,12 @@ export const ALLES = (() => {
         {
           id: 'ideen',
           name: T('Ideen aus Pinterest & Instagram'),
-          satz: T('Ein Bild oder die ganze Pinnwand: Das Passende entsteht in 3D für deinen Garten.'),
+          satz: T('Genau das Ding aus dem Bild steht in 3D im Garten, auch aus vielen Fotos auf einmal.'),
           tu: T(
             'Rahm bei Pinterest oder Instagram mit Win+Umschalt+S ein Bild oder die ganze Pinnwand ein und drück hier Strg+V. Klick im Bild auf ein Ding, dann „In meinen Garten“.'
           ),
           finger: T(
-            'Mach ein Bildschirmfoto und wähl es hier aus. Tipp im Bild auf ein Ding, dann „In meinen Garten“.'
+            'Mach Bildschirmfotos und wähl sie hier aus, auch mehrere auf einmal. Tipp im Bild auf ein Ding, dann „In meinen Garten“.'
           ),
           weg: T('links oben „Idee aus Pinterest, Instagram, Foto“'),
           fehlt: T('Beim Link einer Pinnwand zählen nur die Worte: Pinterest gibt die Bilder nicht zum Erkennen frei.'),
@@ -396,6 +420,21 @@ export const ALLES = (() => {
             'Tipp auf „Gartenplan drucken“. Er geht in einem eigenen Fenster auf, dort siehst du ihn vor dem Drucken.'
           ),
           weg: T('oben „Plan & Listen“, „Gartenplan drucken“'),
+          auf: ['fenster', 'listen'],
+          da: '#ggpop [data-akt="gartenplan"]',
+          braucht: 'garten',
+        },
+        {
+          id: 'abstecken',
+          name: T('Den Garten abstecken'),
+          satz: T('Wo kommt was hin? Zu jedem Beet, Weg und Baum zwei Maße von zwei Hausecken.'),
+          tu: T(
+            'Klick rechts auf „Gartenplan drucken“ und blättere zum Blatt „Abstecken“. Mit zwei Maßbändern findest du jeden Punkt.'
+          ),
+          finger: T(
+            'Tipp auf „Gartenplan drucken“ und blättere zum Blatt „Abstecken“. Mit zwei Maßbändern findest du jeden Punkt.'
+          ),
+          weg: T('oben „Plan & Listen“, „Gartenplan drucken“, Blatt „Abstecken“'),
           auf: ['fenster', 'listen'],
           da: '#ggpop [data-akt="gartenplan"]',
           braucht: 'garten',

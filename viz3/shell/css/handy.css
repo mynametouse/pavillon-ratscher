@@ -95,6 +95,10 @@ body[data-ggsfinger] #actrow,body[data-ggsfinger] #gggwink{display:none!importan
 .gsb-karte{left:12px;right:12px;top:auto;bottom:max(12px,env(safe-area-inset-bottom,0px));width:auto;box-sizing:border-box;transform:none}
 .gsb-karte footer .gg-btn{min-height:42px}
 }
+/* what is small to look at is large enough to hit: a line that folds, a counter */
+:root[data-hand="finger"] #ggbib .gg-liste:not(.kacheln) h5.gg-gr{min-height:30px}
+:root[data-hand="finger"] .gg-aus-n{position:relative}
+:root[data-hand="finger"] .gg-aus-n::before{content:"";position:absolute;inset:-7px -4px}
 /* there are no keys on a phone: their little signs go (the hands' third line is words, not a key) */
 :root[data-hand="finger"] body :is(kbd,.gg-key):not(.gsb-hilfe kbd){display:none}
 .gle-probe button.gle-taste{position:static;display:block;width:100%;min-height:52px;margin:8px 0 4px;padding:0;border:0;border-radius:12px;background:#fffaf0;color:#23251e;font:600 16px/1 var(--f-body);opacity:1;touch-action:none;user-select:none;-webkit-user-select:none}

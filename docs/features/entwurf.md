@@ -48,6 +48,9 @@ Falko, 28.12.2026, 15:52: „Ich will nur nicht, dass es 10 oder 20 verschiedene
 | `kulissen` | Hecken quer durch den Garten, 60 % der Breite, 1,60 m hoch; kein Heckenring außen herum | `entwurf_plan.js` `quer()` |
 | `mulde` | 12 % der Dachfläche bei Sand, 17 % bei Lehm, 20 % bei Ton, 25 cm tief, 3 m von Haus und Nachbar (2 m, wenn es eng ist); `rinne()` legt das Kiesbett vom Fallrohr, unter Belag ein Rohr | `entwurf_plan.js` |
 | `ranken` | Kletterpflanzen an den Hauswänden, nach Sonne und Nachbarrecht | `entwurf_pflanzung.js` |
+| `hang` | so viele ebene Rasenstufen am steilen Hang; ohne das Feld bleibt er Wiese | `entwurf_plan.js` `hangRasen()` |
+| `baender` | Pflanzbänder quer zum Hang, ab 14 % Gefälle: jedes auf einer Höhe, höchstens vier, an einem Ende bleibt Platz zum Durchgehen. Die Liste nennt die Bepflanzung der Reihe nach, `'wolke'` ist eine geschnittene grüne Welle | `entwurf_plan.js` `baender()` |
+| `mauer` | woraus am Hang Mauern und Treppen sind: `'beton'`, `'gabionen'`, `'palisaden'`; ohne das Feld Naturstein, trocken gesetzt | `entw_motor.js` `idee()` |
 
 Zwei Grundstücke zum Ausprobieren: `ENTWMUSTER.KLEIN` (`innenhof`, `handtuch`), auch für die Fotos (`tools/planer/bilder.py`). Tests: `natur_vorlagen_klein.test.mjs`. Seit V65 gibt es sie auch mit „Bestand darf sich ändern“.
 
@@ -67,7 +70,7 @@ Regal „Gärten“, Gruppe „Vorlagen“. Bungalow, Waschhaus, Holzhaus, Garag
 | `gg/gg_ideen.js` „Bestand darf sich ändern“ | seit V65 dieselben Vorlagen vom selben Motor, auf dem Grundstück, wie es mit versetzter Garage aussieht (unten) |
 | `grund/entwurf_ein.js` ENTEIN | Regal und Fenster, für beide Seiten |
 | `gg/gg_fertig.js` GGFERTIG | der Garten, der liegt: zwei Plätze zum Hinschauen, Abendlicht, „Ausruhen“ |
-| `gbau/gb_ideen_blick.js` | von wo man eine Vorlage zuerst sieht: ihr eigenes Stück (`blick`), nichts von heute davor |
+| `gbau/gb_ideen_blick.js` | von wo man eine Vorlage zuerst sieht: ihr eigenes Stück (`blick`, der Reihe nach in `ENTVORLAGEN.blicke()`), nichts von heute davor. Am Hang kennt es den Boden (`boden`): nicht von hinter einer Böschung, nicht über eine Mauerkante mit Geländer, nicht von weit unten |
 | `grund/klima/standort.js` `hier()` | Klima und Boden für eine Seite ohne Paket |
 
 - **Karten:** Foto bei Tag und am Abend (`viz3/extra/natur-v56/dist/gaerten/v-<id>-tag.jpg`, `-abend.jpg`), Preis, Stunden Pflege je Woche (Falko, 28.12. 18:04: „die Kacheln … sollten schon schöne Bilder auch haben, anstatt diese 2D-Zeichnungen“). Gezeichnet wird erst, wenn die Maus auf einer Karte ruht oder klickt (rund 3 s). Mit Wünschen, mit Umbau und auf anderen Grundstücken liegt der gezeichnete Plan klein in der Ecke des Fotos und groß darüber, solange die Maus auf der Karte ruht.
@@ -129,6 +132,32 @@ Regal „Gärten“, Gruppe „Vorlagen“. Bungalow, Waschhaus, Holzhaus, Garag
 - `W.nurGarten`: Vorne und die schmalen Streifen neben dem Haus werden eine Fläche `bleibt` (`art: 'bleibt'`, `bestand: true`, Umrisse in `teile`), `vorgarten()` entfällt. Weil die Fläche vergeben ist, kommen dort weder Beete noch Hecken noch Bäume hin. Im Plan ist sie blass und heißt „Bleibt, wie es ist“.
 - Gezeichnet und angesehen: elf erfundene Grundstücke und Falkos Garten (dort bleiben 174 m² Hof), im Mittel gleich viele Punkte wie vorher.
 - Tests: `unit/entwurf_nur.test.mjs`, im Browser `planer_vorschlaege:nur`.
+
+## F17, Paket 4 (31.12.2026): Vorgärten von wenigen Metern
+
+> Falko, F17: „Reihenhaus 6 × 20 m, Vorgarten 8 × 4 m, Schrebergarten 300 m² nach den Regeln für Kleingärten, Eckgrundstück, Hof. Jede Vorlage auf jedes legen, ansehen, nachbessern“ · „Was nicht überzeugt, wird besser gemacht, nicht herausgenommen.“
+
+**Ein Vorgarten von 32 m² wird gezeichnet wie ein Zimmer**, auf den Zentimeter (`entwurf_vorn.js` mit `entwurf_zeichner.js`): Weg vom Tor, Platz vor der Haustür, Tonnen und Räder, ein kleiner Baum, und auf der breiteren Seite **ein Raum, den nur diese Vorlage hat** (Tabelle `ART`, Feld `raum`; gebaut in `RAUM`). Vorher suchten die Räume großer Gärten dort ihren Platz und fanden keinen.
+
+- **`ENTVORN.nur(L)`**: Das ganze Grundstück ist ein Vorgarten. Bis 80 m², Tor an der einen, Haus an der anderen Seite. `ENTVORN.lege` zeichnet auch den Vorgarten eines Hauses auf dem Grundstück, solange er höchstens 80 m² hat und das Tor davor liegt; ein Tor neben dem Haus (Einfahrt) bleibt beim allgemeinen Weg.
+- **Die Haustür steht im Modell.** Wer nur den Vorgarten plant, hat das Haus unter den Nachbarn. `HAEUSER.mitTueren()` gibt darum auch die Türen der Häuser ringsum, `ideenOrt` legt die als `nachbartueren` ab, die auf das Grundstück aufgehen. Ohne eine wird die Tür in der Mitte der Wand angenommen (`geraten`).
+- **Maße:** Raum ab 3,4 m Breite, Bank ab 2,95 m Tiefe, die anderen ab 3,4 m. Baum nur, wo er 2 m von jeder Grenze steht (Bayern), sonst Obst am Spalier. Welche Bäume in Frage kommen, sagt vorher der Pflanzen-Berater (`nachsehen`), sonst stünde die Rundbank um nichts.
+- **`D.klein`**: was auf den Zentimeter steht. `sachen` (Dinge, bei `baum` hängen sie am Stamm und gehen mit ihm), `baeume`, `straeucher`, `hecken`, `linien`, `belag`; `vorn` hat Rahmen und Türachse.
+- **Prüfen:** `node viz3/extra/entwurf/testfeld.mjs --klein --orte vorgarten` legt jede Vorlage auf sieben Vorgärten und druckt auch, **wie verschieden die Pläne eines Grundstücks sind** (`muster` und `anders` in `messen.mjs`: Anteil der Fläche, auf dem etwas anderes liegt). Heute im Mittel 29 Prozent. `node viz3/extra/entwurf/ortpaket.mjs vorgarten-nord` macht aus einem Grundstück des Felds ein Paket für die 3D-Seite.
+- **Tests:** `unit/planer_vorgaerten.test.mjs` (Weg, Tonnen, Baum, ein Drittel grün, achtzehn Themen sind achtzehn Pläne, nichts vor der Tür), im Browser `planer_klein`.
+
+### Reihenhaus, Hof und kleines Eckgrundstück (1.1.2027)
+
+**Unter 135 m² Garten wird er eingerichtet wie eine Wohnung** (`entwurf_klein.js` mit den Teilen und Themen in `entwurf_klein_teile.js`). Vorher suchten die Räume großer Gärten dort Platz, und aus neunzehn Vorlagen wurden drei Pläne: schiefer Rasen, Bank, Schuppen. Jetzt ist das, worum es der Vorlage geht, der Garten selbst: Das Wasser liegt an der Terrasse, das Feuer am Ende, das Gemüse dort, wo sonst der Rasen wäre.
+
+- **Ablauf in `ENTKLEIN.lege`:** Terrasse von Wand zu Wand → Weg um die Hausecke → `felder`: die größten Rechtecke vor und neben der Terrasse, jedes ein Rahmen (x von der Türseite aus, y von der Terrasse weg) → `stapel`: die Teile der Vorlage hintereinander, jedes mit kleinster und größter Tiefe. Wofür die Tiefe nicht reicht, das fällt weg, das Thema (`kern`) zuletzt → `daneben`: Passt noch etwas neben den Sitzplatz? → ein Baum. Was kein Teil nimmt, wird bepflanzt.
+- **Eine Vorlage ändern:** in `ENTTEILE.THEMEN` eine Zeile: `teile` von der Terrasse bis ans Ende, `dazu` der zweite Raum, `flanke` der Streifen neben dem Haus, `weg`, `baum`, `busch`. Neue Teile kommen in `TEIL`.
+- **Regeln, die für alle gelten** (jede ein Test): freier Blick von der Terrasse, der Baum steht mindestens 3,40 m weiter hinten, wo die Länge reicht · je 8 m² Pflanzung ein Strauch, in den Ecken · unter 3,4 Stunden Sonne kein Rasen, keine Rosen, kein Lavendel, unter 4,8 kein Gemüse; jede Vorlage hat dafür eine eigene Antwort mit eigenem Satz · ganz dunkle Höfe bekommen geschnittene Eiben, wo Kinder spielen Straußenfarn · Feuer nur 3,6 m vom eigenen und 3 m von jedem anderen Haus · ein alter Baum behält seinen Platz und bekommt die Bank, 1,5 m um ihn wird nichts verlegt · Sandkasten und Rasen sind eine Fläche · langer Kiesgarten: Beete greifen von beiden Seiten hinein.
+- **Was heute schon dasteht** (Schuppen, Gartenhaus mit Tür, `L.tueren`): Liegt es hinter dem Sitzplatz, geht der eine Weg auf dieser Seite daran vorbei bis zur Tür (`E.weiter`), sonst zweigt er rechtwinklig dorthin ab (`ENTKLEIN.abzweig`). Nie zwei Wege nebeneinander, auch im Vorgarten nicht (`schon` in `entwurf_vorn.js`).
+- **Der erste Blick** („Hineingehen“, `gbau/gb_ideen_blick.js` `wahl`): In kleinen Gärten (`idee.klein`) steht man auf der Terrasse und schaut in den Garten, nie zurück auf die Hauswand. Findet sich dort kein Platz nach allen Regeln, gilt die milde Fassung (`mild`). In großen Gärten und in Falkos Garten bleibt es beim Stück der Vorlage. Test: `unit/planer_hinein.test.mjs`.
+- **Zahlen** (`testfeld.mjs --klein --orte reihe,hof,ecke`, 328 Pläne auf achtzehn Grundstücken): schwere Fehler 30 → 0. Zwischen zwei Vorlagen liegt im Mittel auf 41 Prozent der Fläche etwas anderes.
+- **Das Prüffeld kennt jetzt alle Pflanzen der Seite** (`arten_neu.js`). Vorher galten ihm unbekannte als Schattenpflanzen, und es zeichnete Bäume, die der Planer nicht setzt.
+- **Tests:** `unit/planer_kleine_gaerten.test.mjs`. Größere Eckgrundstücke und Schrebergärten legt weiter `entwurf_plan.js`.
 
 ## Geprüft am 28.12.2026
 

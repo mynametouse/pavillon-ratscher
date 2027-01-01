@@ -815,12 +815,8 @@ export function envLoad(mode) {
   if (envCache[mode]) return envCache[mode];
   if (envBusy[mode]) return null;
   envBusy[mode] = true;
-  new THREE.FileLoader(LM).setResponseType('json').load(
-    BASE + 'hdri/' + h.file,
-    j => {
-      const u8 = b64bytes(j.b64); // laden (core/assets.js)
-      const rl = new RGBELoader().setDataType(THREE.FloatType);
-      const img = rl.parse(u8.buffer);
+  const url = BASE + 'hdri/' + h.file,
+    nimm = img => {
       if (!img) {
         delete envBusy[mode];
         return;
@@ -852,11 +848,26 @@ export function envLoad(mode) {
       if (window.DN && LATE.DN.active) LATE.DN.update(true);
       else envUse(mode, rt);
     },
-    undefined,
-    () => {
-      delete envBusy[mode];
-    }
-  );
+    hole = () =>
+      new THREE.FileLoader(LM).setResponseType('json').load(
+        url,
+        j => {
+          const u8 = b64bytes(j.b64); // laden (core/assets.js)
+          const rl = new RGBELoader().setDataType(THREE.FloatType);
+          nimm(rl.parse(u8.buffer));
+        },
+        undefined,
+        () => {
+          delete envBusy[mode];
+        }
+      ),
+    // planer: the same light as a picture of a fifteenth of the weight (planer/leicht.js); where it cannot be read, the file itself
+    leicht = window.LEICHT && window.LEICHT.licht(url);
+  if (!leicht) hole();
+  else {
+    LM.itemStart(url);
+    leicht.then(nimm, hole).finally(() => LM.itemEnd(url));
+  }
   return null;
 }
 function envUse(mode, rt) {

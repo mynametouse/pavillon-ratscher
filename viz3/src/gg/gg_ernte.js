@@ -451,7 +451,9 @@ export const GGERNTE = (() => {
     const t0 = performance.now(),
       fuss = P.mode === 'walk',
       weg = U.lauf ? U.lauf.o.key : '',
-      D = L.map(o => [o, fuss ? hypot(o.x - P.x, o.y - P.y) - o.w / 2 : 99]).sort((a, b) => a[1] - b[1]),
+      // (from above it counts how far the eye is from it: the person stands somewhere else)
+      [ax, ay, az] = fuss ? [P.x, P.y, 0] : [cam.position.x, -cam.position.z, cam.position.y],
+      D = L.map(o => [o, hypot(o.x - ax, o.y - ay, fuss ? 0 : (o.z || 0) - az) - o.w / 2]).sort((a, b) => a[1] - b[1]),
       nah = [],
       fern = [];
     let tris = 0;

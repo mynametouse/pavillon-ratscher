@@ -6,7 +6,7 @@
 #   konten   from the message to the improvement: a Claude account reads with its signature, Falko clicks „Verbessern“ in the evaluation, the tester hears of it
 #   echt     a plot of one's own on the real map (public garden of a museum, needs the network: GitHub only)
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_erprobung:seiten
-import json, os, subprocess, sys
+import json, os, shutil, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_seite_hilfe as SEITE
 from planer_seite_hilfe import WORT, IMP, baue
@@ -14,7 +14,11 @@ from planer_seite_hilfe import WORT, IMP, baue
 TEILE = lib.parts(['seiten', 'laptop', 'handy', 'konten'] + (['echt'] if any('echt' in a for a in sys.argv[2:]) else []))
 OUT = lib.out('planer_erprobung'); ck = lib.Checks('planer_erprobung'); errs = []; haus = SEITE.Haus(OUT, int(sys.argv[1]) + 20); W = haus.W; db = haus.sql; ZUGANG = haus.ZUGANG; HAUS = haus.HAUS
 projekt = os.path.join(OUT, 'projekt')
-if not ck('the website is built', baue(projekt)): ck.done()
+# (the product film lies on a branch of its own: the short one of the loading screen stands in for it)
+FILM = os.path.join(OUT, 'film'); os.makedirs(FILM, exist_ok=True); SCHAU = os.path.join(lib.ROOT, 'viz3/planer/schau')
+for a, n in (('schau.mp4', 'planer-klein.mp4'), ('licht.webp', 'planer.webp')): shutil.copy2(os.path.join(SCHAU, a), os.path.join(FILM, n))
+for s in ('de', 'en'): open(os.path.join(FILM, f'planer.{s}.vtt'), 'w', encoding='utf-8').write('WEBVTT\n\n00:00.000 --> 00:02.000\nProbe\n')
+if not ck('the website is built', baue(projekt, FILM=FILM)): ck.done()
 haus.auf(projekt); oeffne_test = haus.oeffne_test
 Mensch = lambda b, teil, handy=False, **kw: SEITE.Mensch(b, teil, ck, errs, OUT, W, handy, **kw)
 def art(a): return [json.loads(z[0]) for z in db('SELECT daten FROM post WHERE art = ? ORDER BY rowid', a)]
@@ -41,6 +45,11 @@ try:
                     if not handy:
                         L = M.E("[...document.querySelectorAll('a[href]')].map(a => a.href).filter(h => h.startsWith(location.origin))"); tot = [l for l in sorted(set(L)) if pg.request.get(l).status != 200]
                         ck(f'{s}: no link of ours leads nowhere', not tot, str(tot[:4]))
+                # the film, before anybody decides: fetched on the click, whole on the screen, gone when it is closed
+                pg.goto(W + 'freunde', wait_until='load'); M.ruhe(300); geholt = []; pg.on('request', lambda r: '.mp4' in r.url and geholt.append(r.url)); v = list(geholt); M.tipp('#film')
+                auf = M.bis("(document.querySelector('dialog.film[open] video') || document.body).getAttribute('src')", 40); M.ruhe(900); M.bild('film'); M.E("(document.querySelector('dialog.film p').textContent = 'Der Film wird geholt: 40 %', 0)"); r = M.E("(() => { const d = document.querySelector('dialog.film').getBoundingClientRect(), k = document.querySelector('dialog.film button').getBoundingClientRect(); return [d.left, d.top, innerWidth - d.right, innerHeight - d.bottom, innerHeight - k.bottom].map(Math.round); })()")
+                ck(f'{M.teil}: the film is fetched on the click only and opens whole on the screen', auf and not v and geholt and min(r) >= 0, str([r, geholt])); M.tipp('dialog.film button'); M.ruhe(300)
+                ck(f'{M.teil}: closed, nothing of it is left', M.E("!document.querySelector('dialog.film[open]') && !document.querySelector('dialog.film video[src]') && document.activeElement.id === 'film'"))
                 ck('looking at the pages sends nothing and keeps nothing', not M.gesendet and M.E('localStorage.length') <= 3, str(M.gesendet) + M.E('Object.keys(localStorage).join()')); M.ctx.close()
             M = Mensch(b, 'dunkel', color_scheme='dark'); M.pg.goto(W + 'offen', wait_until='load'); M.ruhe(300); M.bild('willkommen', voll=True); M.ctx.close()
             M = Mensch(b, 'recht'); M.pg.goto(W + 'planer/neu', wait_until='load'); M.pg.wait_for_selector('#tafel h1, #tafel h2'); M.ruhe(600); M.bild('karte')

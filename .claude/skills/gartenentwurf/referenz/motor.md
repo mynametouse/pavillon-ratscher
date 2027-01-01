@@ -63,7 +63,11 @@ for (const a of ENTWURF.liste(L, antworten)) { const D = ENTWURF.zeichne(L, a.K,
 | `entwurf_lage.js` | ENTLAGE | Grundstück lesen: Richtung, Sonne, Einblick, Gefälle, Typ, Befunde |
 | `entwurf_form.js` | ENTFORM | bestes Rechteck, bester Kreis, weiche Fläche, bester Weg |
 | `entwurf_plan.js` | ENTPLAN | ein Entwurf: offene Flächen, Räume, Füllung, Wege, Vorgarten |
-| `entwurf_vorlagen.js` | ENTVORLAGEN | **die Vorlagenbibliothek:** fünfzehn Gärten, jedes Thema einmal, und welcher auf ein Grundstück am besten passt |
+| `entwurf_vorn.js` | ENTVORN | Vorgärten bis 80 m²: Weg, Vorplatz, Tonnen, ein Raum je Vorlage. `ENTVORN.nur(L)`: Das ganze Grundstück ist einer, das Haus steht oft hinter der Grenze (`site.nachbartueren`) |
+| `entwurf_klein.js` | ENTKLEIN | Gärten unter 135 m² (Reihenhaus, Hof, kleine Ecke): Räume suchen, Teile hintereinander legen, Weg, Baum, der Platz unter dem alten Baum |
+| `entwurf_klein_teile.js` | ENTTEILE | woraus sie bestehen: `TEIL` (Rasen, Becken, Beete, Kies, Sitzplatz, Arbeitsplatz …) und `THEMEN` (welche Vorlage welche Teile hat, was im Schatten an ihre Stelle tritt) |
+| `entwurf_zeichner.js` | ENTZEICHNER | Lineal und Stift für kleine Gärten: Flächen, Dinge, Bäume auf den Zentimeter in einem Rahmen (`D.klein`), Maße der losen Dinge |
+| `entwurf_vorlagen.js` | ENTVORLAGEN | **die Vorlagenbibliothek:** neunzehn Gärten, jedes Thema einmal, und welcher auf ein Grundstück am besten passt |
 | `entwurf_konzept.js` | ENTKONZEPT | die sieben Arten, wie die Linien eines Gartens laufen, und wie gut jede zum Grundstück passt |
 | `entwurf_pflanzung.js` | ENTPFLANZ | Hecken, Bäume, Sträucher, Beete, Möbel, Bauten |
 | `entwurf_guete.js` | ENTGUETE | zwölf Punkte, Mängel, Pflegestunden |

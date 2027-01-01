@@ -937,12 +937,13 @@ export const GBSZENEN = (() => {
       return t.h >= BUSCH && v > (t.wild ? R : 0) && v < R + 4 && abs(dx * c - dy * s) < t.r * 0.8 + 0.5;
     });
   }
-  // the widest view: how far one sees in 24 directions before a house or a dense crown stands there; a fan of 45° counts
-  function weiterBlick(x, y, U) {
+  // how far one sees in 24 directions before a house or a dense crown stands there (rand: no further than the plot's own border)
+  function sichten(x, y, U, rand) {
     const S = [];
     for (let i = 0; i < 24; i++) {
       const a = rad(i * 15);
       let d = 40;
+      if (rand && U.grenze) U.grenze.forEach((p, j) => (d = min(d, strahl(x, y, a, p, U.grenze[(j + 1) % U.grenze.length])))); // prettier-ignore
       for (const b of U.bauten || [])
         for (let j = 0; j < b.P.length; j++) d = min(d, strahl(x, y, a, b.P[j], b.P[(j + 1) % b.P.length]));
       for (const t of U.baeume || []) {
@@ -960,6 +961,11 @@ export const GBSZENEN = (() => {
       }
       S.push(d);
     }
+    return S;
+  }
+  // the widest view: a fan of 45° counts
+  function weiterBlick(x, y, U) {
+    const S = sichten(x, y, U);
     let best = 0,
       bv = -1;
     for (let i = 0; i < 24; i++) {
@@ -970,6 +976,39 @@ export const GBSZENEN = (() => {
       }
     }
     return { a: best * 15, frei: bv / 4.4 };
+  }
+  // where the front of a thing looks that is there to be looked at, a fountain, a shed, a figure: to the house, from where one sees it, as long as there is garden before it. So it has
+  // its back to the border, not to the garden. halb: from its middle to its front (m). Close to the house: its back to the wall. No house on the plot: to the plot's middle
+  function zumHaus(x, y, U, halb) {
+    const G = U.grenze,
+      mitte = P => P.reduce((s, p) => [s[0] + p[0] / P.length, s[1] + p[1] / P.length], [0, 0]),
+      gross = P => abs(P.reduce((s, p, i) => s + p[0] * P[(i + 1) % P.length][1] - p[1] * P[(i + 1) % P.length][0], 0)),
+      haus = (U.bauten || []).filter(b => !G || inP(mitte(b.P), G)).sort((a, b) => gross(b.P) - gross(a.P))[0];
+    let z = haus || !G ? null : mitte(G);
+    if (haus)
+      haus.P.forEach((p, i) => {
+        const q = haus.P[(i + 1) % haus.P.length],
+          ux = q[0] - p[0],
+          uy = q[1] - p[1],
+          t = max(0, min(1, ((x - p[0]) * ux + (y - p[1]) * uy) / (ux * ux + uy * uy || 1))),
+          f = [p[0] + ux * t, p[1] + uy * t];
+        if (!z || hypot(f[0] - x, f[1] - y) < hypot(z[0] - x, z[1] - y)) z = f;
+      });
+    if (!z) return weiterBlick(x, y, U).a;
+    const hin = n360((atan2(z[0] - x, z[1] - y) * 180) / PI);
+    if (haus && hypot(z[0] - x, z[1] - y) - halb < 1.8) return n360(hin + 180);
+    const S = sichten(x, y, U, true);
+    let best = 0,
+      bv = -9;
+    for (let i = 0; i < 24; i++) {
+      const v = cos(rad(i * 15 - hin)) + 0.12 * min(S[i] - halb, 5);
+      if (v > bv + 1e-9) {
+        bv = v;
+        best = i;
+      }
+    }
+    // (straight to it where that is nearly the same: then it stands parallel to the house)
+    return abs(n360(best * 15 - hin + 180) - 180) <= 15 ? hin : best * 15;
   }
   function strahl(x, y, a, p, q) {
     const dx = sin(a),
@@ -989,6 +1028,7 @@ export const GBSZENEN = (() => {
     blick: 'schaut dorthin, wo der Blick am weitesten ist',
     bach: 'schaut zum Bach',
     wand: 'mit dem Rücken zur Hauswand',
+    haus: 'mit der Vorderseite zum Haus',
     baum: 'unter dem Baum, mit Blick in den Garten',
     norden: 'schaut nach Süden in den Sternenhimmel',
   };
@@ -1007,6 +1047,7 @@ export const GBSZENEN = (() => {
       const w = wandBei(x, y, U, 6, Z.dock);
       if (w) return { az: azZu(w.aus), wort: WORT.wand };
     }
+    if (s === 'haus') return { az: azZu(round(zumHaus(x, y, U, Z.halb ?? 0.6))), wort: WORT.haus };
     const b = weiterBlick(x, y, U);
     return { az: azZu(b.a), wort: s === 'baum' ? WORT.baum : WORT.blick };
   }

@@ -10,12 +10,18 @@ Womit das Fenster „Ideen“ arbeitet / What the window “Ideas” works with
 2. schere-*.onnx: das Ausschneiden / the scissors
    MediaPipe Interactive Image Segmenter “magic touch” (Google, Apache-2.0, https://ai.google.dev/edge/mediapipe/solutions/vision/interactive_segmenter).
    Changed: rewritten as ONNX, stored in 8 bits.
-3. ONNX Runtime Web 1.22.0: rechnet beide Modelle / runs both models
+3. ONNX Runtime Web 1.22.0: rechnet die Modelle / runs the models
    Copyright (c) Microsoft Corporation, MIT (https://github.com/microsoft/onnxruntime)
 4. three.js r169 and its GLTFLoader: 3D-Dateien lesen und zeichnen / reads and draws 3D files
    Copyright (c) 2010-2024 three.js authors, MIT (https://github.com/mrdoob/three.js)
 5. meshoptimizer 1.3.0: 3D-Dateien leichter machen / makes 3D files lighter
    Copyright (c) 2016-2026 Arseny Kapoulkine, MIT (https://github.com/zeux/meshoptimizer)
+6. stoff/*.webp: Oberflächen des Gewächshauses aus alten Fenstern / surfaces of the greenhouse of old windows
+   Drawn for this planner by a program; the timber is made from the planner's own picture of boards (tex/deck_*, CC0). Nothing of anybody's photograph is in them.
+7. tiefe-*.bin: wie weit alles im Bild weg ist / how far away everything in a picture is
+   Depth Anything V2 Small by Lihe Yang, Bingyi Kang, Zilong Huang, Zhen Zhao, Xiaogang Xu, Jiashi Feng and Hengshuang Zhao (Apache-2.0,
+   https://github.com/DepthAnything/Depth-Anything-V2; the small model only, the larger ones are not free for every use), as ONNX by fabio-sim
+   (Apache-2.0, https://github.com/fabio-sim/Depth-Anything-ONNX). Changed: a fixed size of 518 × 518 points, stored in 8 bits with fewer steps, renamed, packed with gzip.
 
 Pinterest and Instagram are trademarks of their owners. Pictures from there belong to whoever made them; they stay in the browser of the person who brought them.
 

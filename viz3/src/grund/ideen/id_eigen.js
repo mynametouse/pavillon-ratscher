@@ -4,7 +4,7 @@
 // The garden itself keeps nothing but the thing's name, and that name says its form, its size, its outline and one colour. The picture stays in this browser (id_lager.js, 'formen'):
 // a garden that is shared shows in its place a plain body of the same outline and colour – nobody else's photograph ever travels in a link or a file.
 //   await IDEIGEN.neu({ c, M, was, name, url })    a piece cut out of a picture (canvas) → its record, kept      IDEIGEN.id(R, art, hoehe) → 'eigen-…', a thing's id like any other
-//   await IDEIGEN.dazu({ art: 'modell', glb … })   a model out of a file (id_modell.js)
+//   await IDEIGEN.dazu({ art: 'modell', glb … })   a model out of a file (id_modell.js)      … ({ art: 'bau', plan … })   one built after a plan (id_bau.js)
 //   await IDEIGEN.lade() → the records, the newest first       IDEIGEN.L the same, as far as they are read       IDEIGEN.von(nr)
 //   IDEIGEN.merke(R): written down again (another name, form, height)      await IDEIGEN.weg(nr)      await IDEIGEN.bild(R, n) → a small canvas of it      IDEIGEN.steht(nr)
 import * as THREE from 'three';
@@ -17,7 +17,7 @@ import { IDFORM } from './id_form.js';
 import { IDLAGER } from './id_lager.js';
 import { IDWORTE } from './id_worte.js';
 export const IDEIGEN = (() => {
-  const S = { L: [], da: null, gebaut: 0, ersatz: 0, ms: 0, modell: null },
+  const S = { L: [], da: null, gebaut: 0, ersatz: 0, ms: 0, modell: null, bau: null, mit: () => null, haus: {} },
     DINGE = new Map(), // id → the thing as the catalogue would describe it
     // a photograph shows colours in the light, a material is given them without it (as gbau/gb_ton.js)
     LICHT = 0.74;
@@ -32,14 +32,16 @@ export const IDEIGEN = (() => {
     if (DINGE.has(id)) return DINGE.get(id);
     lade(); // (its name comes with the list)
     const q = IDFORM.lies(id),
+      // (a house the planner draws itself: id_altglas_bau.js)
+      H = q && q.art === 'haus' && S.haus[q.nr],
       d = q && {
         id,
         eigen: q.nr,
         get name() {
-          return (von(q.nr) || {}).name || T('Ding aus einem Bild');
+          return H ? T(H.name) : (von(q.nr) || S.mit(q.nr) || {}).name || T('Ding aus einem Bild');
         },
         get text() {
-          return von(q.nr) ? T('Aus deinem Bild gemacht.') : T('Aus einem Bild gemacht, das bei seinem Besitzer geblieben ist. Hier steht es schlicht in Form und Farbe.'); // prettier-ignore
+          return H ? T(H.text) : q.art === 'bau' ? T('Nach einem Bild Teil für Teil nachgebaut.') : von(q.nr) ? T('Aus deinem Bild gemacht.') : T('Aus einem Bild gemacht, das bei seinem Besitzer geblieben ist. Hier steht es schlicht in Form und Farbe.'); // prettier-ignore
         },
         kat: 'deko',
         mass: q.mass,
@@ -59,6 +61,7 @@ export const IDEIGEN = (() => {
       if (STOFFE.size > 7) STOFFE.delete(STOFFE.keys().next().value);
       const P = IDLAGER.form(nr)
         .catch(() => null)
+        .then(R => R || S.mit(nr))
         .then(R => (R ? { R, farbe: {}, modell: null } : (STOFFE.delete(nr), null)));
       STOFFE.set(nr, P);
     }
@@ -77,13 +80,16 @@ export const IDEIGEN = (() => {
     return m;
   }
   async function baue(q) {
+    if (q.art === 'haus') return (S.haus[q.nr] && (await S.haus[q.nr].baue(q).catch(() => null))) || schlicht(q);
     const t = performance.now(),
       E = await stoffe(q.nr);
     if (!E) return schlicht(q);
     const R = E.R;
     S.gebaut++;
-    if (q.art === 'modell') {
+    if (q.art === 'modell' || q.art === 'bau') {
       if (!E.modell && R.glb && S.modell) E.modell = S.modell(R);
+      // (built after its plan: id_bau.js)
+      if (!E.modell && R.plan && S.bau) E.modell = S.bau(R);
       const G0 = await E.modell;
       if (!G0) return schlicht(q);
       const A = new THREE.Group(),
@@ -196,7 +202,7 @@ export const IDEIGEN = (() => {
     return VERH.get(k);
   }
   function id(R, art = R.art, hoehe = R.hoehe) {
-    const V = R.glb ? { mass: R.mass.map(v => v / R.mass[1]), radien: null } : verhaeltnis(R, art);
+    const V = R.glb || R.plan ? { mass: R.mass.map(v => v / R.mass[1]), radien: null } : verhaeltnis(R, art);
     return IDFORM.kurz({ art, mass: V.mass.map(v => v * hoehe), radien: V.radien, farbe: R.farbe, nr: R.nr });
   }
   // ---------------- those that are kept ----------------
@@ -218,7 +224,7 @@ export const IDEIGEN = (() => {
   // the front of it, cut out
   async function bild(R, n = 160) {
     if (!R.bild) return null;
-    if (R.glb) {
+    if (R.glb || R.plan) {
       const b = await createImageBitmap(R.bild),
         f = Math.min(1, n / Math.max(b.width, b.height)),
         c = IDBILD.flaeche(b.width * f, b.height * f);
