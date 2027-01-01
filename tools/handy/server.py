@@ -4,11 +4,13 @@ Serves the folder; into index.html it puts one script that says every three seco
 through its areas – so that a browser nobody can steer from outside (Safari in the simulator) shows all of them. Pictures are taken from outside, tools/handy/simulator.sh.
 Three rounds: the first visit, the second one, and – V62 – a third without a network: as soon as the garden lies on the phone (gg/gg_ohne_netz.js) the page asks for silence (/__aus) and opens
 itself once more; from then on every connection but its reports is cut, until it has walked through everything again (/__an). Before: bash tools/site/wie_live.sh <folder>
-V63: files may be kept for ten minutes, as GitHub says; and the sound is switched on, as the first tap of a visitor does (nobody taps in the simulator)."""
+V63: files may be kept for ten minutes, as GitHub says; and the sound is switched on, as the first tap of a visitor does (nobody taps in the simulator).
+    python tools/handy/server.py <port> <folder> <out> planer
+… the general planner instead (1.1.2027): every page of <folder>/planer/ gets the visitor of weg_planer.js; the server remembers how far he is, and writes <out>/fertig when he is through."""
 import hashlib, http.server, json, os, sys, time, functools
-port, folder, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]
-os.makedirs(out, exist_ok=True); t0 = time.time(); LOG = open(os.path.join(out, 'melde.jsonl'), 'a'); STILL = [0]
-GANG = """
+port, folder, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]; PLANER = 'planer' in sys.argv[4:]
+os.makedirs(out, exist_ok=True); t0 = time.time(); LOG = open(os.path.join(out, 'melde.jsonl'), 'a'); STILL = [0]; WEG = [{'i': 0, 'fort': 1}]
+SIMULATOR = """
 // (Safari in the simulator reads past the end of a compressed picture it is handed – its graphics process fell over that at the first picture of the garden, 30.12.2026: ANGLE,
 // UploadTextureContents < compressedTexSubImage2D; every texture goes through a staging buffer there and only there. From a buffer with room behind the picture it does not matter.)
 (() => {
@@ -21,6 +23,8 @@ GANG = """
     c.call(this, t, l, x, y, w, h, f, d.byteLength, 0); this.bindBuffer(this.PIXEL_UNPACK_BUFFER, b0); this.deleteBuffer(b);
   };
 })();
+"""
+GANG = SIMULATOR + """
 (() => {
   const F = [], t0 = performance.now(); let n = 0, bilder = 0, i = -1, seit = 0;
   addEventListener('error', e => F.length < 20 && F.push(String(e.message).slice(0, 300) + ' @' + String(e.filename).split('/').pop() + ':' + e.lineno));
@@ -66,6 +70,7 @@ GANG = """
   }, 3000);
 })();
 """
+BESUCH = SIMULATOR + open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'weg_planer.js'), encoding='utf8').read() if PLANER else ''
 class H(http.server.SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
@@ -74,7 +79,9 @@ class H(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
         b = self.rfile.read(int(self.headers.get('Content-Length') or 0))
         if self.path == '/__melde':
-            LOG.write(json.dumps({'uhr': round(time.time() - t0), 'ua': self.headers.get('User-Agent', '')[:140] if not LOG.tell() else '', **json.loads(b)}, ensure_ascii=False) + '\n'); LOG.flush()
+            LOG.write(json.dumps({'uhr': round(time.time() - t0), 'zeit': round(time.time()), 'ua': self.headers.get('User-Agent', '')[:140] if not LOG.tell() else '', **json.loads(b)}, ensure_ascii=False) + '\n'); LOG.flush()
+        elif self.path == '/__gang': WEG[0] = json.loads(b)
+        elif self.path == '/__fertig': open(os.path.join(out, 'fertig'), 'w').close()
         elif self.path == '/__aus': STILL[0] = time.time() + 900; print('still', round(time.time() - t0), flush=True)
         elif self.path == '/__an': STILL[0] = 0; print('wieder da', round(time.time() - t0), flush=True)
         self.send_response(204); self.send_header('Content-Length', '0'); self.end_headers()
@@ -83,6 +90,12 @@ class H(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if time.time() < STILL[0]: self.close_connection = True; return # (no answer at all, as without a network)
         p = self.path.split('?')[0]
+        if PLANER:
+            q = p + 'index.html' if p.endswith('/') else p; f = os.path.join(folder, q.lstrip('/'))
+            if p == '/__gang': return self.text('application/json', json.dumps(WEG[0]).encode())
+            # (as the very first script, before the page's own: the guard of the stores looks after everything that comes behind it)
+            if q.startswith('/planer/') and q.count('/') == 2 and q.endswith('.html') and os.path.exists(f): return self.text('text/html', open(f, encoding='utf8').read().replace('</head>', '<script>' + BESUCH.replace('</script', '<\\/script') + '</script></head>', 1).encode())
+            return super().do_GET()
         seite = lambda: open(os.path.join(folder, 'index.html'), encoding='utf8').read().replace('</head>', '<script>' + GANG + '</script></head>', 1).encode()
         if p in ('/', '/index.html'): self.text('text/html', seite())
         elif p == '/dateien.txt' and os.path.exists(os.path.join(folder, 'dateien.txt')):

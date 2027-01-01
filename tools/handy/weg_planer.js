@@ -1,0 +1,231 @@
+// A visitor of the general garden planner on an iPhone that nobody can steer from outside (tools/handy/server.py <port> <folder> <out> planer; .github/workflows/handy.yml, branches
+// handy/planer…): the first page, the example on the slope, five gardens from the shelf one after the other, walking in, the evening, an idea out of a picture and a thing of it in 3D; then a
+// plot of one's own, from the search box (a museum with a garden, a public place) into its garden. The server knows how far he is (/__gang), so he goes on from page to page – and it shows
+// when Safari has thrown a page away by itself and opened it again.
+(() => {
+  const ORT = 'Münter-Haus, Murnau am Staffelsee',
+    BILD = 'beispiele/bilder/ecke-haengematte-tag.webp',
+    $ = s => document.querySelector(s),
+    alle = s => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length),
+    knopf = t => alle('button, a').find(e => e.innerText.trim().startsWith(t)),
+    F = [],
+    U = []; // (what lies over a button that is tapped)
+  addEventListener(
+    'error',
+    e =>
+      F.length < 20 &&
+      F.push(String(e.message).slice(0, 300) + ' @' + String(e.filename).split('/').pop() + ':' + e.lineno)
+  );
+  addEventListener(
+    'unhandledrejection',
+    e =>
+      F.length < 20 &&
+      F.push('P ' + String((e.reason && (e.reason.stack || e.reason.message)) || e.reason).slice(0, 300))
+  );
+  const zeiger = (e, t, x, y) =>
+    e.dispatchEvent(
+      new PointerEvent(t, {
+        pointerId: 7,
+        pointerType: 'touch',
+        isPrimary: true,
+        clientX: x,
+        clientY: y,
+        button: 0,
+        buttons: t === 'pointerup' ? 0 : 1,
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+  function tipp(was, n = 0) {
+    const e = typeof was === 'string' ? alle(was)[n] : was;
+    if (!e) return (U.push('not there: ' + was), false);
+    e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const r = e.getBoundingClientRect(),
+      x = r.x + r.width / 2,
+      y = r.y + r.height / 2,
+      o = document.elementFromPoint(x, y);
+    if (!o || !(e.contains(o) || o.contains(e)))
+      U.push(
+        `over ${typeof was === 'string' ? was : e.innerText.slice(0, 30)} lies ${o ? o.id || o.className || o.tagName : 'nothing, it is outside the picture'} (${Math.round(x)}, ${Math.round(y)})`
+      );
+    zeiger(e, 'pointerdown', x, y);
+    zeiger(e, 'pointerup', x, y);
+    e.click();
+    return true;
+  }
+  const regal = () => window.ENTEIN && ENTEIN.stand.fertig && !ENTEIN.stand.laeuft,
+    liegt = () =>
+      !GGIDEEN.laeuft &&
+      !ENTEIN.stand.wird &&
+      ENTEIN.stand.gezeigt &&
+      GBAU.state.items.length > 8 &&
+      !(window.GB3D && GB3D.steigt()),
+    da = () => window.PAV_LOADED && window.GG && GG.on,
+    karte = n => () => (GG.bibliothek.zeige('ideen'), setTimeout(() => tipp('#ggbib .gg-card', n), 1500)),
+    abend = () => ((CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 20.6 * 60), window.DN && DN.update(true));
+  // name, page, what there has to be, how long it is waited for at most (s), what he does, how long he looks (s); 'fort': it leads to another page
+  const W = [
+    ['first page', 'index', () => alle('.gp-beispiel .gp-auf').length, 30, () => 0, 5],
+    ['first page, below', 'index', () => 1, 1, () => scrollTo(0, 1e6), 3],
+    ['opens the example', 'index', () => 1, 1, () => tipp('.gp-beispiel[data-b=hang] .gp-auf'), 0, 'fort'],
+    ['the garden', 'garten', da, 300, () => 0, 14],
+    [
+      'plans by himself',
+      'garten',
+      () => $('#gpankunft [data-an=selbst]'),
+      30,
+      () => tipp('#gpankunft [data-an=selbst]'),
+      4,
+    ],
+    ['the shelf', 'garten', () => 1, 1, () => GG.bibliothek.zeige('ideen'), 4],
+    ['garden 1', 'garten', regal, 240, karte(0), 5],
+    ['garden 1 stands', 'garten', liegt, 200, () => 0, 7],
+    ['garden 2', 'garten', regal, 60, karte(1), 5],
+    ['garden 2 stands', 'garten', liegt, 200, () => 0, 5],
+    ['garden 3', 'garten', regal, 60, karte(2), 5],
+    ['garden 3 stands', 'garten', liegt, 200, () => 0, 5],
+    ['garden 4', 'garten', regal, 60, karte(3), 5],
+    ['garden 4 stands', 'garten', liegt, 200, () => 0, 5],
+    ['garden 5', 'garten', regal, 60, karte(4), 5],
+    ['garden 5 stands', 'garten', liegt, 200, () => 0, 5],
+    [
+      'walks in',
+      'garten',
+      () => alle('#ggbib [data-bib=hinein]').length,
+      20,
+      () => tipp('#ggbib [data-bib=hinein]'),
+      14,
+    ],
+    ['on foot', 'garten', () => 1, 1, () => { const e = document.elementFromPoint(190, 300) || document.body; zeiger(e, 'pointerdown', 190, 300); zeiger(e, 'pointerup', 190, 300); }, 6], // prettier-ignore
+    ['enjoys it', 'garten', () => 1, 1, () => $('#ggtop [data-bereich=geniessen]')?.click(), 9],
+    ['in the evening', 'garten', () => 1, 1, abend, 14],
+    ['plans on', 'garten', () => 1, 1, () => $('#ggtop [data-bereich=garten], #gggzurueck')?.click(), 6],
+    ['the plan', 'garten', () => 1, 1, () => GG.ansicht('plan'), 6],
+    ['from above', 'garten', () => 1, 1, () => GG.ansicht('vogel'), 6],
+    ['plan and lists', 'garten', () => 1, 1, () => tipp('#ggtop [data-gg=listen]'), 5],
+    ['a picture', 'garten', () => 1, 1, async () => (document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), IDEEN.nimm({ dateien: [new File([await (await fetch(BILD)).blob()], 'bild.webp', { type: 'image/webp' })] })), 8], // prettier-ignore
+    ['what is in it', 'garten', () => $('#gpideen .gp-id-bild canvas.b') && !IDEEN.U.laeuft, 120, () => 0, 8],
+    ['a thing of it', 'garten', () => IDEEN.U.I, 20, () => void IDEEN.ding.tippe(IDEEN.U.I, 0.5, 0.6), 8],
+    ['… in 3D', 'garten', () => !IDEEN.ding.S.laeuft, 240, () => 0, 12],
+    ['leaves the ideas', 'garten', () => 1, 1, () => IDEEN.zeige(false), 4],
+    [
+      'back to the first page',
+      'garten',
+      () => window.PLANER_GESICHERT,
+      60,
+      () => (location.href = 'index.html'),
+      0,
+      'fort',
+    ],
+    ['his garden on the shelf', 'index', () => alle('.gp-blatt').length, 30, () => 0, 5],
+    ['looks for his own', 'index', () => alle('input[type=search], input[type=text]').length, 10, () => { const e = alle('input[type=search], input[type=text]')[0]; e.focus(); e.value = ORT; e.dispatchEvent(new Event('input', { bubbles: true })); for (const t of ['keydown', 'keyup']) e.dispatchEvent(new KeyboardEvent(t, { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true, cancelable: true })); e.form && e.form.requestSubmit && setTimeout(() => /neu\.html/.test(location.pathname) || e.form.requestSubmit(), 1500); }, 0, 'fort'], // prettier-ignore
+    ['the map', 'neu', () => window.PLANER && PLANER.karte.fertig() && !PLANER.sammler.laedt(), 90, () => 0, 5],
+    ['the border', 'neu', () => PLANER.grenze.stand().zu, 60, () => 0, 4],
+    [
+      'that is mine',
+      'neu',
+      () => knopf('Das ist mein Grundstück'),
+      30,
+      () => tipp(knopf('Das ist mein Grundstück')),
+      3,
+    ],
+    [
+      'what was found',
+      'neu',
+      () => PLANER.S.schritt === 3 && PLANER.teil && PLANER.teil.funde && !PLANER.teil.funde.zustand().sucht,
+      200,
+      () => 0,
+      6,
+    ],
+    [
+      'into 3D',
+      'neu',
+      () => knopf('Passt so, in 3D öffnen'),
+      20,
+      () => tipp(knopf('Passt so, in 3D öffnen')),
+      0,
+      'fort',
+    ],
+    ['his own garden', 'garten', da, 300, () => 0, 14],
+    [
+      'plans by himself',
+      'garten',
+      () => $('#gpankunft [data-an=selbst]'),
+      30,
+      () => tipp('#gpankunft [data-an=selbst]'),
+      4,
+    ],
+    ['a garden for it', 'garten', () => (GG.bibliothek.zeige('ideen'), regal()), 240, karte(0), 5],
+    ['it stands', 'garten', liegt, 200, () => 0, 8],
+    [
+      'walks in',
+      'garten',
+      () => alle('#ggbib [data-bib=hinein]').length,
+      20,
+      () => tipp('#ggbib [data-bib=hinein]'),
+      14,
+    ],
+    ['in the evening', 'garten', () => 1, 1, abend, 14],
+    ['the end', 'garten', () => 1, 1, () => 0, 1e9],
+  ];
+  const seite = (location.pathname.split('/').pop() || 'index.html').replace('.html', ''),
+    post = (w, d) => fetch(w, { method: 'POST', body: JSON.stringify(d), keepalive: true }).catch(() => {});
+  let G = { i: 0, fort: 1 };
+  try {
+    const x = new XMLHttpRequest();
+    x.open('GET', '/__gang', false);
+    x.send();
+    G = JSON.parse(x.responseText);
+  } catch (e) {}
+  const t0 = performance.now(),
+    neu = !G.fort; // nobody meant to leave the page before
+  let i = G.i,
+    seit = t0,
+    getan = 0,
+    bilder = 0,
+    spaet = [];
+  post('/__gang', { i, fort: 0 });
+  const mal = () => (bilder++, requestAnimationFrame(mal));
+  requestAnimationFrame(mal);
+  const sicher = f => {
+    try {
+      return f();
+    } catch (e) {
+      return void (F.length < 20 && !F.includes(W[i][0] + ': ' + e.message) && F.push(W[i][0] + ': ' + e.message));
+    }
+  };
+  function zustand() {
+    const R = window.GAME && GAME.R,
+      b = bilder;
+    bilder = 0;
+    const raus = [...document.querySelectorAll('body *')].filter(e => e instanceof HTMLElement && !/^(CANVAS|IMG|SCRIPT|STYLE)$/.test(e.tagName) && e.getClientRects().length && e.getBoundingClientRect().left > innerWidth + 1 === false && e.getBoundingClientRect().right > innerWidth + 1 && getComputedStyle(e).position === 'fixed').slice(0, 3).map(e => e.id || e.className); // prettier-ignore
+    return { i, name: W[i][0], seite, neu, t: Math.round((performance.now() - t0) / 1000), wartet: getan ? 0 : Math.round((performance.now() - seit) / 1000), geo: R && R.info.memory.geometries, tex: R && R.info.memory.textures, prog: R && R.info.programs && R.info.programs.length, bps: Math.round(b / 3), breit: [innerWidth, innerHeight, document.documentElement.scrollWidth], raus, laedt: (alle('.ladebild, #loading')[0] || {}).innerText?.slice(0, 60), spaet, U, F }; // prettier-ignore
+  }
+  setInterval(() => post('/__melde', sicher(zustand) || { i, name: W[i][0], F }), 3000);
+  setInterval(() => {
+    const [name, wo, bereit, warten, tu, bleib, fort] = W[i],
+      jetzt = performance.now();
+    if (wo !== seite) {
+      // (a page thrown away while it led elsewhere: the next step that belongs to this page)
+      if (jetzt - t0 > 20000)
+        for (let k = i + 1; k < W.length; k++)
+          if (W[k][1] === seite) return ((i = k), (seit = jetzt), (getan = 0), void post('/__gang', { i, fort: 0 }));
+      return;
+    }
+    if (!getan) {
+      const zuSpaet = jetzt - seit > warten * 1000;
+      if (!sicher(bereit) && !zuSpaet) return;
+      if (zuSpaet && warten > 1) spaet.push(name);
+      getan = jetzt;
+      post('/__gang', { i: fort ? i + 1 : i, fort: fort ? 1 : 0 });
+      if (i === W.length - 1) post('/__fertig', {});
+      // (a page that leaves waits until the server knows)
+      return void setTimeout(() => sicher(tu), fort ? 700 : 0);
+    }
+    if (jetzt - getan < bleib * 1000 || fort) return;
+    i++;
+    seit = jetzt;
+    getan = 0;
+    post('/__gang', { i, fort: 0 });
+  }, 400);
+})();

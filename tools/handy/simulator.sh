@@ -14,8 +14,9 @@ echo "System: $RT, Gerät: $TYP"
 ID=$(xcrun simctl create Falko "$TYP" "$RT") || { xcrun simctl list devicetypes | grep iPhone; exit 1; }
 xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b | tail -1
 xcrun simctl openurl "$ID" "$URL"
-T0=$(date +%s); N=0
-while [ $(($(date +%s) - T0)) -lt "$SEK" ]; do
+# (the visitor of weg_planer.js says when he is through: <out>/fertig)
+T0=$(date +%s); N=0; echo "# $T0" >> "$OUT/speicher.txt"
+while [ $(($(date +%s) - T0)) -lt "$SEK" ] && [ ! -e "$OUT/fertig" ]; do
   sleep 6; N=$(($(date +%s) - T0))
   xcrun simctl io "$ID" screenshot --type=jpeg "$OUT/$(printf %04d $N).jpg" > /dev/null 2>&1
   for P in $(pgrep -f 'com.apple.WebKit.(WebContent|GPU)'); do
