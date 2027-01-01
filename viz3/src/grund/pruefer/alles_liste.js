@@ -217,6 +217,16 @@ export const ALLES = (() => {
           braucht: 'platz',
         },
         {
+          id: 'hangbach',
+          name: T('Bach den Hang hinab'),
+          satz: T('Einmal von oben nach unten ziehen: Becken, kleine Wasserfälle, Pumpe und Stromkosten.'),
+          tu: T('Klick links auf „Bachlauf am Hang“ und zieh ihn mit gedrückter Maus den Hang hinab.'),
+          finger: T('Tipp auf „Bachlauf am Hang“ und zieh ihn mit dem Finger den Hang hinab.'),
+          weg: T('links „Wege“, „Teich und Bach“'),
+          auf: ['regal', 'wege', 'Teich und Bach'],
+          braucht: 'platz',
+        },
+        {
           id: 'bauten',
           name: T('Lauben, Sauna, Gewächshaus'),
           satz: T('Mit Maßen, Preis und Bauplan. Was erlaubt ist, steht dabei.'),

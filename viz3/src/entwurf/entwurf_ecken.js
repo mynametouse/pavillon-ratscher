@@ -8,6 +8,7 @@
 //   ENTECKEN.fuer(id, m)      what ENTPLAN wants to hear: an entry of W.ecken
 //   ENTECKEN.vonVorlage(K, L, W)   the corners a template brings to this plot: [{ id, haupt }]
 import { ENTWORTE } from './entwurf_worte.js';
+import { ENTECKBILD } from './entwurf_eckbild.js';
 export const ENTECKEN = (() => {
   const L0 = (id, name, kurz, gruppe, r, sucht, nah, q = {}) => ({
     id,
@@ -144,5 +145,24 @@ export const ENTECKEN = (() => {
   };
   // what a corner brings along needs no room of its own beside it
   const BRINGT = { feuerplatz: 'feuer', grillabend: 'feuer', teich: 'wasser', kinderecke: 'spiel' };
-  return { EBEN, RAND, LISTE, BRINGT, finde: id => BY.get(id) || null, passend, fuer, vonVorlage, wert, WORT };
+  // a ready-made corner whose front is known (f.ort, f.az): the outline of its water on the site, and what stands in it (entwurf_eckbild.js, drawn from the things themselves)
+  function bild(f) {
+    const E = ENTECKBILD[f.ecke] && ENTECKBILD[f.ecke][f.g || 0];
+    if (!E || f.az === undefined) return null;
+    const a = (f.az * Math.PI) / 180,
+      [c, s] = [Math.sin(a), Math.cos(a)],
+      welt = (x, y) => [f.ort[0] + x * c - y * s, f.ort[1] + x * s + y * c],
+      w = E.teile.find(t => t[0] === '#7db7d8'),
+      wasser = w ? w.slice(1).flatMap((v, i, P) => (i % 2 ? [] : [welt(v, P[i + 1])])) : null;
+    return {
+      wasser,
+      fest: E.teile
+        .filter(t => t.length === 6)
+        .map(t => {
+          const q = (t[5] * Math.PI) / 180;
+          return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [(i * t[3]) / 2, (j * t[4]) / 2]).map(([x, y]) => welt(t[1] + x * Math.cos(q) + y * Math.sin(q), t[2] - x * Math.sin(q) + y * Math.cos(q))); // prettier-ignore
+        }),
+    };
+  }
+  return { EBEN, RAND, LISTE, BRINGT, bild, finde: id => BY.get(id) || null, passend, fuer, vonVorlage, wert, WORT };
 })();

@@ -337,6 +337,7 @@ gbau/gb_spass.js           # natur-spass what is fun to build and to use, from t
 gbau/gb_mehr_aussen.js     # natur more things for outside – pure
 gbau/gb_bachufer_bild.js   # natur-bach what grows at the bank as one picture, painted here; the gravel – pure (GBUFERBILD)
 gbau/gb_bachufer.js        # natur-bach stones, herbs, water plants as triangles; where a thing takes its place at the brook – pure (GBUFER)
+gbau/gb_hangbach.js        # a brook of one's own on a slope: level basins between stones along a drawn line – pure (GBHANGBACH)
 gbau/gb_bachrand.js        # natur-bach the brook's own edge along the garden: stones, grass, moss, the trees' roots, never evenly – pure (GBBACHRAND)
 gbau/gb_bachspiel.js       # natur-bach a small step with its splashing, a water wheel, roots and driftwood, a bird bath with a basket – pure (BACHSPIEL)
 gbau/gb_bachdinge.js       # natur-bach wild herbs, stepping stones, a plank bridge, a bench, lights at the brook – pure (BACHDINGE)
