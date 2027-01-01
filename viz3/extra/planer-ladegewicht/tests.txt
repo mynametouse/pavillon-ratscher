@@ -1,5 +1,6 @@
-# planer/ladegewicht (F17, Paket 7: weniger zu laden): leichte Bilder, und was erst kommt, wenn jemand es braucht: Fotos, Figur, Geräusche (docs/planer/tempo.md)
+# planer/ladegewicht (F17, Paket 7: weniger zu laden): leichte Bilder, und was erst kommt, wenn jemand es braucht: Fotos, Figur, Geräusche; die Zeichenprogramme des Gartens schon auf der Startseite (docs/planer/tempo.md)
 # (planer_weg:eigen, das Vorausholen auf der Karte, gehört zur großen Liste: GitHubs Safari zeichnet ohne Grafikkarte und braucht für den Weg zu lang, auch mit den alten Bildern)
 #website
 #browser chromium firefox webkit
 planer_leicht
+planer_programme_vor
