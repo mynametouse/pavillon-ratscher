@@ -118,6 +118,10 @@ jobs:
         run: UNIT=0 bash tools/check.sh
       - name: Bauen wie veröffentlicht
         run: python viz3/build.py --fast --min
+      # (a test of the general planner finds the planner of this very state, not the published one)
+      - name: Den allgemeinen Planer dazu bauen
+        if: contains(matrix.test, 'planer_')
+        run: bash viz3/planer/bauen.sh viz3/dist/planer
       - name: Test ${{ matrix.test }}
         # (a browser that says nothing for twelve minutes is ended and gets one more go: on 1.1.2027 one held V71 up for half an hour)
         env:

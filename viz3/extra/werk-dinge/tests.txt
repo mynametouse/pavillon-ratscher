@@ -1,0 +1,11 @@
+# werk-dinge (Falko, 1.1.2027, 19:22): Nachgebautes steht für alle in der Bibliothek, mit eigener Datenbank (docs/planer/ideen-regal.md); zusammen mit V78 und werk-bilder
+planer_ideen_regal:regal
+planer_ideen_regal:hinauf
+planer_ideen_regal:stumm
+planer_ideen_regal:handy
+planer_ideen_claude:tuer
+planer_ideen_ki:laptop
+planer_ideen:bau
+natur_bildidee
+natur_ordnung
+v27_menue

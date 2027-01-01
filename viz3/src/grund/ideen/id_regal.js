@@ -9,7 +9,6 @@
 //   IDREGAL.L                  the things, the newest first: { nr, id ('eigen-…', as in a garden), name, kat, was, mass, farbe, view, preis, sprache, kenn }
 //   await IDREGAL.hole(true)   the list, asked for anew          IDREGAL.plan(nr) → Promise<{ plan, view } | null>
 //   await IDREGAL.hinauf({ plan, name, was, mass, farbe, view }, statt?) → what it is there, or null       IDREGAL.nachholen()   what was built here before
-//   IDREGAL.gleiche(was) → cards of this kind (art 'moebel'), for whoever offers something instead of building it once more
 // The shelf itself has no name of its own: its cards go to „Bauten“, „Wege“, „Dinge“ and „Technik“ (gg/gg_ordnung.js SPEIST.nachgebaut, e.stelle).
 import { whenLoaded } from '../../core/assets.js';
 import { GGDATEN } from '../../gg/gg_dinge_daten.js';
@@ -368,7 +367,6 @@ export const IDREGAL = (() => {
     plan,
     hinauf,
     nachholen,
-    gleiche: was => S.L.filter(e => was && e.was === was).map(karte),
   };
 })();
 window.IDREGAL = IDREGAL;
