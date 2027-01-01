@@ -429,6 +429,17 @@ export const IDDING = (() => {
       return K;
     })());
   }
+  // (a chat of one's own sees the piece as it was cut out. The depth of the picture cuts it better, a bench with its back: done once somebody takes that way, and nothing is built for it)
+  async function ganzer() {
+    const { v, I, M, punkte, maske } = S,
+      { c } = IDWERK.lauf(I).bild;
+    if (!S.gleich || S.dort || S.genommen || frei() || !maske || maske.ganz) return;
+    const N = await IDRAUM.umriss({ c, bild: I.id, punkte, maske }).catch(() => null);
+    if (!N || S.v !== v || S.M !== M || gleicht(N, M)) return;
+    setze({ M: N, toene: farben(c, N) });
+    male();
+    neu();
+  }
   IDAUGE.hoer((t, was) => {
     if (S.laeuft) wache();
     if (was === 'tiefe' ? S.raum !== 'rechnet' : !S.laeuft) return;
@@ -1038,7 +1049,7 @@ export const IDDING = (() => {
       ),
     ];
   }
-  IDKI.haenge({ S, neu: () => neu(), gezeigt, plan, denke, behalte, nimm });
+  IDKI.haenge({ S, neu: () => neu(), gezeigt, plan, denke, behalte, nimm, ganzer });
   function klick(w, b) {
     const v = b.dataset.w;
     if (IDKI.klick(w)) return true;
