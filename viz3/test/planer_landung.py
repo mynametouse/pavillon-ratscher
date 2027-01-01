@@ -5,13 +5,16 @@
 #   handy    the button goes along while no field is to be seen, and leads to it; the sign-up at the foot of the page
 #   falko    the tab „Anmeldungen“: who waits, a mail for all of them with the link in it, the day is remembered, taken back, deleted
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_landung
-import glob, json, os, re, sys, urllib.parse
+import glob, json, os, re, shutil, sys, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_seite_hilfe as SEITE
 from planer_seite_hilfe import RAUS, WORT, baue
 OUT = lib.out('planer_landung'); ck = lib.Checks('planer_landung'); errs = []; haus = SEITE.Haus(OUT, int(sys.argv[1]) + 44); W = haus.W; O = f'http://localhost:{haus.port + 1}/'
 L = lambda was='mail': [r[0] if len(r) == 1 else r for r in haus.sql(f'SELECT {was} FROM liste ORDER BY seit, rowid', wo='KONTEN')]
-if not ck('both websites are built', baue(os.path.join(OUT, 'test')) and baue(os.path.join(OUT, 'offen'), SEITE='offen')): ck.done()
+# (the product film lies on a branch of its own: another one plays it here)
+START = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../planer/erprobung/startseite'); FILM = os.path.join(OUT, 'film'); shutil.rmtree(FILM, ignore_errors=True); os.makedirs(FILM); shutil.copy2(START + '/film/minute-klein.mp4', FILM + '/planer-klein.mp4'); shutil.copy2(START + '/bilder/heute.webp', FILM + '/planer.webp')
+for s in ('de', 'en'): open(f'{FILM}/planer.{s}.vtt', 'w', encoding='utf8').write('WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nStell dir vor.\n')
+if not ck('both websites are built', baue(os.path.join(OUT, 'test')) and baue(os.path.join(OUT, 'offen'), SEITE='offen', FILM=FILM)): ck.done()
 NAME, EIGEN = (json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../planer/erprobung/startseite/marke.json'), encoding='utf8'))[k] for k in ('name', 'adresse'))
 K = {os.path.relpath(f, OUT): set(re.findall(r'class="marke"[^>]*>([^<]*)<', open(f, encoding='utf8').read())) for f in glob.glob(OUT + '/*/**/*.html', recursive=True)}
 ck('every page of both websites carries the name', sum(NAME in k for k in K.values()) > 10 and not (q := {f: k for f, k in K.items() if k - {NAME, 'Auswertung'}}), str(q or len(K))[:300])
@@ -30,6 +33,11 @@ try:
         F.tipp('.leiste button:has-text("Nur die Landingpage")'); F.ruhe(200); F.tipp('.leiste button:has-text("Wirklich? Dann")'); ck('Falko opens the landing page alone, with two clicks', F.bis("document.getElementById('seite').innerText.includes('Nur die Landingpage ist offen')", 20)); F.bild('geoeffnet', voll=True)
         pg.goto(O + '?von=verein', wait_until='load'); ck('there it stands', pg.inner_text('h1') == 'Geh heute durch deinen Garten von morgen.'); ck('every picture is there', not (q := bilder(A)), str(q)); A.bild('ganz', voll=True)
         X = A.ctx.new_page(); X.goto(O + 'planer/neu', wait_until='load'); ck('the planner behind it is closed', 'bald los' in X.inner_text('main')); X.goto(O + 'datenschutz#testen', wait_until='load'); ck('the privacy page says what happens with the address', 'Wenn du dich zum Testen einträgst' in (t := X.inner_text('main')) and '31. März 2027' in t); X.close()
+        # …/video: the product film alone, for a link in a message (Falko, 2.1.2027, 0:29)
+        X = A.ctx.new_page(); X.goto(O + 'video', wait_until='load'); X.wait_for_function("document.querySelector('video').readyState > 0"); q = X.evaluate("(v => [v.duration > 30, v.controls, v.playsInline, v.textTracks.length, document.querySelector('.danach .taste').href, document.querySelector('meta[property=\"og:image\"]').content])(document.querySelector('video'))")
+        ck('the film has a page of its own: it plays at a click, with subtitles, and leads to the sign-up', q[:5] == [True, True, True, 2, O] and q[5].endswith('/start/bilder/vorschau.jpg'), q); r = []
+        for w, h in ((1280, 631), (1920, 1000), (390, 760), (760, 390)): X.set_viewport_size({'width': w, 'height': h}); X.wait_for_timeout(200); r.append(X.evaluate("(v => [document.documentElement.scrollWidth <= innerWidth, Math.round(v.width), Math.round(v.bottom) <= innerHeight + 2])(document.querySelector('video').getBoundingClientRect())")); X.screenshot(path=os.path.join(OUT, f'film_{w}.png'))
+        ck('… it fits every screen', all(x[0] and x[1] >= 330 for x in r) and r[0][2] and r[1][2], r); X.close()
         for w, h in ((1024, 700), (1180, 660), (1536, 730), (1920, 1000), (800, 1000)):
             pg.set_viewport_size({'width': w, 'height': h}); A.ruhe(150); r = A.E(RAUS); ck(f'{w} wide: nothing sticks out at the side', not r and A.E('document.documentElement.scrollWidth <= innerWidth'), str(r)[:300])
         pg.set_viewport_size({'width': 1280, 'height': 720}); pg.emulate_media(color_scheme='dark', reduced_motion='reduce'); A.ruhe(200); A.bild('dunkel', voll=True); pg.emulate_media(color_scheme='light', reduced_motion='reduce')

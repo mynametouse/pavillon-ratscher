@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- …/video: the product film alone, for somebody who is sent its link (Falko, 2.1.2027, 0:29: an invitation „mit Link zur webpage und Video-link“). setzen.py, docs/planer/landingpage.md -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>{{NAME}}: der Film</title>
+<meta name="description" content="Vom Luftbild durch den geplanten Garten bis zum Plan in der Hand, in gut zwei Minuten. Jedes Bild kommt aus dem Planer.">
+<link rel="canonical" href="{{ADRESSE}}/video">
+<meta property="og:url" content="{{ADRESSE}}/video">
+<meta property="og:title" content="Der Film: in zwei Minuten durch den Garten von morgen">
+<meta property="og:description" content="Adresse eingeben, hindurchgehen, umplanen, drucken. So geht es mit {{NAME}}.">
+<meta property="og:type" content="video.other">
+<meta property="og:locale" content="de_DE">
+<meta property="og:site_name" content="{{NAME}}">
+<meta property="og:image" content="{{ADRESSE}}/start/bilder/vorschau.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="planer/schrift/schrift.css">
+<link rel="stylesheet" href="start/start.css?v={{V}}">
+<style>
+  :root { color-scheme: dark; --paper: #17202e; --blatt: #223042; --ink: #f3f4ee; --muted: #aeb6bd; --rand: #66717d; --line: #33404e; --larch: #e0aa70; }
+  body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+  .kopf { padding-inline: var(--seite); }
+  main { flex: 1; display: grid; align-content: center; gap: 20px; width: min(1180px, 100% - 2 * var(--seite), max(460px, (100svh - 270px) * 16 / 9)); margin-inline: auto; padding-block: 8px 36px; }
+  h1 { font-size: clamp(26px, 3.2vw, 40px); line-height: 1.14; }
+  video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 14px; background: #0c121b; }
+  .danach { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
+  .danach p { flex: 1 1 320px; color: var(--muted); font-size: 15px; }
+  .danach .taste { border: 0; background: #ffd25e; color: #23241f; }
+  @media (max-width: 560px) { .danach .taste { width: 100%; justify-content: center; } }
+</style>
+</head>
+<body>
+<header class="kopf"><a class="marke" href="./">{{NAME}}</a><a class="meine" href="./#test">So läuft der Test</a></header>
+<main>
+  <h1>In zwei Minuten durch den Garten von morgen</h1>
+  <video controls playsinline preload="metadata" poster="planer/film/planer.webp" width="960" height="540">
+    <source src="planer/film/planer-klein.mp4" type="video/mp4">
+    <track kind="subtitles" srclang="de" label="Deutsch" src="planer/film/planer.de.vtt">
+    <track kind="subtitles" srclang="en" label="English" src="planer/film/planer.en.vtt">
+  </video>
+  <div class="danach"><p>Jedes Bild kommt aus dem Planer. {{DAUER}} Minuten, mit Ton. Stimme: elevenlabs.io. Musik: „Felicity“ von <a href="https://www.scottbuckley.com.au">Scott Buckley</a>, CC BY 4.0.</p><a class="taste" href="./">Mittesten, es kostet nichts</a></div>
+</main>
+{{TEIL unten}}
+</body>
+</html>

@@ -10,7 +10,7 @@ import hashlib, json, os, re, shutil, subprocess, sys
 HIER = os.path.dirname(os.path.abspath(__file__)); VIZ = os.path.abspath(os.path.join(HIER, '../../..'))
 EINGANG = os.path.join(VIZ, 'src/grund/ideen/id_eingang.js')  # (the entrance for ideas; as long as it is not there, the button leads to the example garden)
 MARKE = json.load(open(os.path.join(HIER, 'marke.json'), encoding='utf8'))
-SEITEN = {'index.html': 'index.html', 'mittesten.html': 'landung.html'}
+SEITEN = {'index.html': 'index.html', 'mittesten.html': 'landung.html', 'video.html': 'video.html'}  # (…/video: the product film alone, where there is one; …/film/ is a folder of pictures)
 TEILE = ('start.css', 'start.js', 'minute.js', 'landung.css')
 lies = lambda *o: open(os.path.join(HIER, *o), encoding='utf8').read()
 
@@ -38,13 +38,13 @@ def loeschen():
 
 def setze(ziel, adresse=''):
     start = os.path.join(ziel, 'start'); shutil.rmtree(start, ignore_errors=True); os.makedirs(start)
-    adresse = (MARKE['adresse'] or adresse).rstrip('/'); T = {z: seite(f) for z, f in SEITEN.items()}; dazu = ['dabei.js', 'landung.js']; film = os.path.exists(os.path.join(ziel, 'planer', 'film', 'planer.mp4'))
+    adresse = (MARKE['adresse'] or adresse).rstrip('/'); film = os.path.exists(os.path.join(ziel, 'planer', 'film', 'planer.mp4')); T = {z: seite(f) for z, f in SEITEN.items() if film or z != 'video.html'}; dazu = ['dabei.js', 'landung.js']
     if os.path.exists(EINGANG): dazu.append('ideen.js'); T['index.html'] = T['index.html'].replace(' id="idee"', ' id="idee" data-eingang')
     if film: dazu.append('film.js')
     for f in dazu: packe(f, start)
     s = int(re.search(r'dauer: (\d+)', open(os.path.join(VIZ, 'planer', 'film.js'), encoding='utf8').read())[1])
     # (the version changes with every byte of the pages: old pieces never meet new ones in a visitor's store)
-    V = hashlib.sha1(b''.join(open(p, 'rb').read() for p in [os.path.join(HIER, f) for f in ('index.html', 'landung.html', 'marke.json', *dateien())] + [f'{start}/{f}' for f in dazu])).hexdigest()[:8]
+    V = hashlib.sha1(b''.join(open(p, 'rb').read() for p in [os.path.join(HIER, f) for f in ('index.html', 'landung.html', 'video.html', 'marke.json', *dateien())] + [f'{start}/{f}' for f in dazu])).hexdigest()[:8]
     for f in dateien():
         os.makedirs(os.path.dirname(os.path.join(start, f)), exist_ok=True)
         if f.endswith('.js'): open(os.path.join(start, f), 'w', encoding='utf8').write(re.sub(r"'\./(minute|ideen|film)\.js'", rf"'./\1.js?v={V}'", lies(f)))
