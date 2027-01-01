@@ -130,7 +130,7 @@ export const ENTPARTEILE = (() => {
     if (!f || !f.P) return f;
     const Q = E.z.dichtP(f.P).map(p => [p[0], p[1]]),
       m = GBFORM.mitte(Q);
-    for (const g of E.Z.flaechen) if (g !== f && g.P && (/^(wiese|rasen|beet)$/.test(g.art) || g === E.Z.raum.mitte || (g.art === 'kueche' && g.m2 > f.m2))) { const P = E.z.dichtP(g.P); if ([m, ...Q].some(p => GBFORM.abstand(P, p[0], p[1]) > 0.02)) (g.loecher = g.loecher || []).push(Q); } // prettier-ignore
+    for (const g of E.Z.flaechen) if (g !== f && g.P && (/^(wiese|rasen|beet)$/.test(g.art) || g === E.Z.raum.mitte || (g.art === 'kueche' && g.m2 > f.m2))) { const P = E.z.dichtP(g.P); if ([m, ...Q].some(p => GBFORM.abstand(P, p[0], p[1]) > 0.02)) ((g.loecher = g.loecher || []).push(Q), g.belag === 'kies' && (g.fest = g.fest || []).push(Q)); } // prettier-ignore
     return f;
   }
   const rasen = (E, P, q = {}) => E.z.flaeche({ id: 'mitte', art: q.art || 'rasen', name: q.name || 'Rasen', ...(q.kurz && { kurz: q.kurz }), ...(q.still && { still: true }), ...(q.frei && { frei: true }), raum: als(E, 'mitte'), P, grund: q.grund || '' }); // prettier-ignore
