@@ -81,7 +81,9 @@ Ein halb so schweres Programm brächte auf dem langsamen Handy 2,2 Sekunden bei 
 
 **Figur und Geräusche auf Abruf:** Die Spielfigur (1,3 MB) kommt, wenn jemand hineingeht; auf dem Weg nach unten ist Zeit dafür. Bis dahin ist `AVATAR.fig` leer. Geräusche holt die Seite erst, wenn wirklich jemand tippt oder klickt, und dann nur Schritte, Türen, Wind und Vögel; jede andere Aufnahme, wenn sie zum ersten Mal zu hören sein soll (`audio/ton_lager.js`, am Handy schon seit V63).
 
-**Zeichner auf Abruf:** Die Vorlagen im Regal zeichnet ein Programm neben der Seite (`lazy/entwurf`). Am Handy ist das Regal zugeklappt; er kommt, wenn es jemand öffnet (`ENTEIN.vor(true)`, nur mit `SITE.tempo`).
+**Zeichner auf Abruf:** Die Vorlagen im Regal zeichnet ein Programm neben der Seite (`lazy/entwurf`). Am Handy ist das Regal zugeklappt; er kommt, wenn es jemand öffnet, und bis dahin rechnet auch niemand die Liste aus (`ENTEIN.vor(true)`, `karten(true)`, nur mit `SITE.tempo`).
+
+**Der Vorrat** (`boot/laden_vorrat.js`, im Planer unter dem eigenen Namen `gp-vorrat`): Was der erste Besuch ausrechnet, liegt beim nächsten bereit, Zahl für Zahl gleich: neun Baumarten, am Laptop dazu die kleinen Pläne der Vorlagen, 8 MB. Er gilt weiter, solange die Dateien gleich bleiben, die es ausrechnen (`bauen3d.py` `marken`); `?ohnevorrat` rechnet alles neu. Langsames Handy, zweiter Besuch: 7,7 statt 8,4 Sekunden; der erste wird nicht langsamer. Bis zum 31.12.2026 las der Planer hier den Vorrat von Falkos Garten mit, 30 MB für nichts.
 
 `vorrat.txt` nennt, was schon auf der Karte geholt wird: die Originale, daraus wird die Fassung für dieses Gerät. Ein zweites Wort (`laptop`, `handy`) gilt nur dort.
 
