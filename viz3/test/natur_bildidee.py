@@ -75,15 +75,18 @@ with lib.browser() as b:
 
     if 'haus' in TEILE:
         PLAN = open(os.path.join(lib.ROOT, 'viz3', 'extra', 'planer-ideen', 'plaene', 'gartenhaus.json'), encoding='utf8').read()
-        nr = E("""async t => { const K = await IDEEN.bau.baue(t); if (K.fehler) throw new Error(K.fehler); const R = await IDEEN.eigen.dazu(await IDEEN.bau.stueck(K, {})), M = R.mass, r = v => Math.max(.3, +v.toFixed(1));
-          return GBAU.add('ding', 2, -26, { az: 90, genau: true, o: { w: r(M[0]), d: r(M[2]), h: r(M[1]), moebel: [{ d: IDEEN.eigen.id(R), x: 0, y: 0, az: 90 }] } }); }""", PLAN)
+        # (where there is the most room, inside the fence)
+        nr = E("""async t => { const f = GGSCHAU.frei(null), B = GPLAN.site().boundary, X = B.map(p => p[0]), Y = B.map(p => p[1]); let o = null;
+          for (let x = Math.min(...X); x < Math.max(...X); x++) for (let y = Math.min(...Y); y < Math.max(...Y); y++) { let m = 0; for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) m += f(x + i, y + j); if (!o || m > o[2]) o = [x, y, m]; }
+          const K = await IDEEN.bau.baue(t); if (K.fehler) throw new Error(K.fehler); const R = await IDEEN.eigen.dazu(await IDEEN.bau.stueck(K, {})), M = R.mass, r = v => Math.max(.3, +v.toFixed(1));
+          return GBAU.add('ding', o[0], o[1], { az: 90, genau: true, o: { w: r(M[0]), d: r(M[2]), h: r(M[1]), moebel: [{ d: IDEEN.eigen.id(R), x: 0, y: 0, az: 90 }] } }); }""", PLAN)
         E("""nr => { window.HAUS = { D: () => Object.values(DOORS).filter(d => d.gbau === nr), n: D => [-D.a[1] * D.sign, D.a[0] * D.sign],
           vor(l) { const D = HAUS.D()[0], n = HAUS.n(D), P = GAME.P; P.mode = 'walk'; P.x = D.pos[0] + n[0] * l; P.y = D.pos[1] + n[1] * l; P.feet = KERN.ground(P.x, P.y) || 0; P.vz = 0; P.air = false; P.yaw = P.body = (Math.atan2(-n[0], -n[1]) * 180 / Math.PI + 360) % 360; P.pitch = -6; GAME.step(.1); return 0; },
           wo() { const D = HAUS.D()[0], n = HAUS.n(D); return +((GAME.P.x - D.pos[0]) * n[0] + (GAME.P.y - D.pos[1]) * n[1]).toFixed(2); } }; }""", nr)
         ck('a garden house out of a picture: its leaves hang on their hinges', bis('HAUS.D().length >= 6', 90), E('HAUS.D().length')); steps(6)
         E("IDEEN.zeige(false); GG.waehle(null); GG.ansicht('fuss'); 0"); bis('!GGANSICHT.fliegt && GG.ansichtNow() === "fuss" && !!window.PLAY', 40); E('HAUS.vor(1.5)'); ck('before its door: E opens it', bis("PLAY.best && PLAY.best.label() === 'Tür öffnen'", 10), E("PLAY.best ? PLAY.best.label() : ''")); bild('10-haus')
         pg.keyboard.press('e'); ck('it opens', bis('HAUS.D()[0].t === 1', 20), E('HAUS.D()[0].t')); E('HAUS.vor(1.5)'); E('GAME.step(1.8, 1); 0'); ck('one walks in', E('HAUS.wo()') < -.5, E('HAUS.wo()')); bild('11-drinnen')
-        E("GG.ansicht('vogel'); 0"); bis('!GGANSICHT.fliegt && GG.ansichtNow() === "vogel"', 40); E(f'GG.waehle({json.dumps(nr)}); 0'); ck('chosen, it has „Zuschauen“', bis("!!document.querySelector('#ggeig [data-schau=zu]')", 30)); pg.click('#ggeig [data-schau=zu]'); ck('the film of it begins with what carries everything', bis("(k => k && k.innerText.includes('Fundament'))(document.querySelector('#ggschau .gg-schau-karte'))", 40), E("(k => k && k.innerText)(document.querySelector('#ggschau .gg-schau-karte'))"))
+        E("GG.ansicht('vogel'); 0"); bis('!GGANSICHT.fliegt && GG.ansichtNow() === "vogel"', 40); E(f"GG.falt.setze('eig', true); GG.waehle('bau', {json.dumps(nr)}); 0"); ck('chosen, it has „Zuschauen“', bis("!!document.querySelector('#ggeig [data-schau=zu]')", 30)); pg.click('#ggeig [data-schau=zu]'); ck('the film of it begins with what carries everything', bis("(k => k && k.innerText.includes('Fundament'))(document.querySelector('#ggschau .gg-schau-karte'))", 40), E("(k => k && k.innerText)(document.querySelector('#ggschau .gg-schau-karte'))"))
         q = J("(B => ({ N: B.N, da: B.F.da, alle: B.F.teile.length }))(GGSCHAU.B)"); E('GGSCHAU.B.spiel(false); GGSCHAU.B.zu(4); GGSCHAU.B.springe(); 0'); steps(2); z = E('GGSCHAU.B.F.da'); ck('piece by piece, in steps', q['N'] >= 5 and q['alle'] > 50 and q['da'] < z < q['alle'], [q, z]); bild('12-aufbau'); pg.keyboard.press('Escape'); ck('Esc ends it, and it stands there whole', bis("!GGSCHAU.an && !document.querySelector('#ggschau')", 20)); E(f'GBAU.remove({json.dumps(nr)}); GG.waehle(null); 0'); steps(4)
 
     if 'foto' in TEILE:
