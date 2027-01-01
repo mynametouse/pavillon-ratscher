@@ -68,12 +68,13 @@ export const IDEIGEN = (() => {
   // ---------------- its body ----------------
   // (read once and kept for the last few things: another height, a copy of it is there at once and shares the pictures)
   const STOFFE = new Map();
-  function stoffe(nr) {
+  // (art: only what was built after a plan can stand on the shelf for everybody)
+  function stoffe(nr, art) {
     if (!STOFFE.has(nr)) {
       if (STOFFE.size > 7) STOFFE.delete(STOFFE.keys().next().value);
       const P = IDLAGER.form(nr)
         .catch(() => null)
-        .then(R => R || S.mit(nr) || S.holt(nr))
+        .then(R => R || S.mit(nr) || (art === 'bau' ? S.holt(nr) : null))
         .then(R => (R ? { R, farbe: {}, modell: null } : (STOFFE.delete(nr), null)));
       STOFFE.set(nr, P);
     }
@@ -110,7 +111,7 @@ export const IDEIGEN = (() => {
       return G ? gedehnt(G, q, M, q.mass[1] / M[1]) : schlicht(q);
     }
     const t = performance.now(),
-      E = await stoffe(q.nr);
+      E = await stoffe(q.nr, q.art);
     if (!E) return schlicht(q);
     const R = E.R;
     S.gebaut++;

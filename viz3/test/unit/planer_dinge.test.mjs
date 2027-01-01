@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { d1 } from '../../../tools/erprobung/d1.mjs';
 import { weiche } from '../../planer/konto/dienst/weiche.js';
+import { dingbild } from '../../planer/erprobung/dingbild.js';
 import { DINGE } from '../../planer/erprobung/dienst/dinge.js';
 import { BAUPLAN } from '../../src/grund/ideen/bau_plan.js';
 import { REGALREIN } from '../../src/grund/ideen/regal_rein.js';
@@ -72,7 +73,9 @@ test('the same plan once, the same thing once more takes its place, another thin
     2,
     ding({ plan: plan({ size: [1.54, 0.9, 0.6] }), mass: [1.54, 0.91, 0.6], farbe: 'a5754d' })
   );
-  assert.deepEqual([c.neu, c.nr, (await liste(env))[0].mass], [false, a.nr, [1.54, 0.91, 0.6]]);
+  // (one number, one plan: the old one has gone with its plan)
+  assert.deepEqual([c.neu, c.statt, c.nr === a.nr, (await liste(env)).map(e => [e.nr, e.mass])], [false, a.nr, false, [[c.nr, [1.54, 0.91, 0.6]]]]); // prettier-ignore
+  assert.deepEqual(Object.keys((await (await ruf(env, `dinge?nr=${a.nr},${c.nr}`)).json()).P), [c.nr]);
   const d = await leg(env, 1, ding({ plan: plan({ mats: { h: { kind: 'wood', color: '#2f6b34' } } }), farbe: '2f6b34', name: 'Grüne Bank' })); // prettier-ignore
   assert.ok(d.neu);
   assert.deepEqual((await liste(env)).map(e => e.name), ['Grüne Bank', 'Gartenbank']); // prettier-ignore
@@ -87,8 +90,24 @@ test('who has built it can put a better one in its place, nobody else', async ()
   const fremd = await leg(env, 2, { ...besser, statt: [a.nr, 'f'.repeat(32)] });
   assert.ok(fremd.neu && fremd.nr !== a.nr);
   const s = await leg(env, 1, { ...besser, plan: plan({ size: [2.1, 1, 0.8] }), mass: [2.6, 1, 0.8], statt: [a.nr, a.key] }); // prettier-ignore
-  assert.deepEqual([s.neu, s.nr], [false, a.nr]);
-  assert.deepEqual((await liste(env)).find(e => e.nr === a.nr).mass, [2.6, 1, 0.8]);
+  assert.deepEqual([s.neu, s.statt], [false, a.nr]);
+  assert.deepEqual((await liste(env)).find(e => e.nr === s.nr).mass, [2.6, 1, 0.8]);
+  // … and once more, with the same key
+  const t = await leg(env, 1, { ...besser, plan: plan({ size: [3, 1, 0.8] }), mass: [3.4, 1.2, 0.8], statt: [s.nr, a.key] }); // prettier-ignore
+  assert.deepEqual([t.neu, t.statt, (await liste(env)).length], [false, s.nr, 2]);
+});
+
+test('what was built before anybody was told goes up only if it is Falko’s: by his own number, or from a browser that is let into the evaluation', async () => {
+  const env = neu();
+  await tester(env, 1);
+  const { marke } = await (await ruf(env, 'passwort', { kopf: { origin: W }, art: 'POST', d: { neu: 'Amsel Regen Spaten' } })).json(), // prettier-ignore
+    er = { authorization: 'Bearer ' + marke, origin: W };
+  assert.deepEqual(await leg(env, 1, ding({ frueher: true })), { ok: false, grund: 'frueher' });
+  assert.deepEqual(await leg(env, 1, ding({ frueher: true }), { kopf: { ...er, authorization: 'Bearer ' + 'f'.repeat(48) } }), { ok: false, grund: 'frueher' }); // prettier-ignore
+  assert.ok((await leg(env, 1, ding({ frueher: true }), { kopf: er })).neu);
+  const { id } = await (await ruf(env, 'tuer', { kopf: er, art: 'POST', d: { neu: false } })).json(),
+    r = await ruf(env, 'ding?id=' + id, { kopf: { origin: HAUS }, art: 'POST', d: ding({ frueher: true, plan: plan({ size: [3, 1, 1] }), mass: [3, 1, 1] }) }); // prettier-ignore
+  assert.ok((await r.json()).neu);
 });
 
 test('enough for one day', async () => {
@@ -118,15 +137,22 @@ test('Falko names, places, hides and deletes; what he has said himself stays whe
   assert.equal(await tu({ nr: a.nr, name: 'Bosch' }), 400);
   assert.equal(await tu({ nr: a.nr, kat: 'sonst/wo' }), 400);
   assert.equal(await tu({ nr: 'zzzzz', stand: 'weg' }), 404);
-  await leg(env, 1, ding({ plan: plan({ size: [1.52, 0.9, 0.6] }), name: 'Holzbank' }));
-  assert.deepEqual((await liste(env)).map(e => [e.nr, e.name, e.kat]), [[a.nr, 'Bank am Haus', 'dinge/deko']]); // prettier-ignore
-  assert.equal(await tu({ nr: a.nr, stand: 'weg' }), 200);
-  assert.deepEqual([await liste(env), (await (await ruf(env, 'dinge?nr=' + a.nr)).json()).P], [[], {}]);
+  const { nr } = await leg(env, 1, ding({ plan: plan({ size: [1.52, 0.9, 0.6] }), name: 'Holzbank' }));
+  assert.deepEqual(
+    (await liste(env)).map(e => [e.nr, e.name, e.kat]),
+    [[nr, 'Bank am Haus', 'dinge/deko']]
+  );
+  assert.equal(await tu({ nr, stand: 'weg' }), 200);
+  assert.deepEqual([await liste(env), (await (await ruf(env, 'dinge?nr=' + nr)).json()).P], [[], {}]);
+  // (he still sees what it looks like)
+  assert.equal((await ruf(env, 'dinge?alle=1&nr=' + nr)).status, 401);
+  const P = (await (await ruf(env, 'dinge?alle=1&nr=' + nr, { kopf })).json()).P;
+  assert.ok(dingbild(P[nr].plan, P[nr].view, 60, 45).px.some(v => v > 0));
   const { L } = await (await ruf(env, 'dinge?alle=1', { kopf })).json();
   assert.deepEqual([L.length, L[0].stand, L[0].tag, Object.keys(L[0]).includes('plan')], [1, 'weg', T0 - (T0 % 864e5), false]); // prettier-ignore
   // (hidden stays hidden when the same plan comes once more)
-  assert.deepEqual(await leg(env, 1, ding({ plan: plan({ size: [1.52, 0.9, 0.6] }), name: 'Holzbank' })), { ok: true, neu: false, nr: a.nr }); // prettier-ignore
-  assert.equal(await tu({ nr: a.nr, loeschen: true }), 200);
+  assert.deepEqual(await leg(env, 1, ding({ plan: plan({ size: [1.52, 0.9, 0.6] }), name: 'Holzbank' })), { ok: true, neu: false, nr }); // prettier-ignore
+  assert.equal(await tu({ nr, loeschen: true }), 200);
   assert.equal((await (await ruf(env, 'dinge?alle=1', { kopf })).json()).L.length, 0);
 });
 

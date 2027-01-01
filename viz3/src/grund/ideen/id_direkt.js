@@ -13,6 +13,7 @@
 // behind it: erprobung/dienst/nachbau.js). Who has agreed once that the picture goes to Claude only taps a thing from then on:
 //   IDDIREKT.bietet()  one may ask for it here, without a key       IDDIREKT.vonSelbst(was)  … and has agreed: id_ding.js begins at the tap       IDDIREKT.frag()  is the door open?
 //   IDDIREKT.fertig = async (K, alt) → the name of the shelf it stands on now, for everybody, or ''      who takes care of that (id_regal.js)      alt: the one it is better than
+//   IDDIREKT.teilt()   what is said of that to whoever builds with an AI of his own (id_ki.js), or ''
 import { toast } from '../../audio/audio.js';
 import { FUNKTIONEN } from '../funktionen.js';
 import { T } from '../grund_text.js';
@@ -459,10 +460,12 @@ export const IDDIREKT = (() => {
 @media (max-width:900px){.gp-id-direkt .ein input,#gpideen .gp-id-ki.gp-id-direkt li .gg-btn{height:42px}}
 @media (prefers-reduced-motion:reduce){.gp-id-direkt .gp-id-balken i{transition:none}}`;
   document.head.append(stil);
+  const teilt = () => (tuerAdr() ? T('Stellst du das Ding in den Garten, steht es danach für alle in der Bibliothek, ohne dein Bild und ohne deinen Namen.') : ''); // prettier-ignore
   const M = {
     S: H,
     N,
     fertig: null,
+    teilt,
     haenge: d => void (D = d),
     feld,
     sagt,

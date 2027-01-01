@@ -80,3 +80,10 @@
 .themen header .aus { margin-left: auto; }
 .zettel header .aus .taste { min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: var(--muted); font-size: 14px; font-weight: 400; }
 .ausw h3 + .leiste, .ausw p + .leiste { margin-top: 12px; }
+.dinge article { display: grid; grid-template-columns: 188px minmax(0, 1fr) minmax(0, 1fr); gap: 0 18px; align-items: start; }
+.dinge article > * { grid-column: 2 / -1; }
+.dinge article > canvas { grid-area: 1 / 1 / span 4; width: 188px; height: 141px; border-radius: 10px; background: linear-gradient(#e3e9e7, #d6dfcd 52%, #b8c69b 56%, #9db183); }
+.dinge article > input { grid-column: 2; }
+.dinge article > select { grid-column: 3; width: 100%; min-height: 42px; margin-top: 8px; padding: 0 12px; border: 1px solid var(--rand); border-radius: 10px; background: var(--feld); color: inherit; font: inherit; font-size: 16px; }
+.dinge .weg canvas { opacity: .5; }
+@media (max-width: 760px) { .dinge article { grid-template-columns: 104px minmax(0, 1fr); gap: 0 14px; } .dinge article > canvas { width: 104px; height: 78px; } .dinge article > :is(input, select) { grid-column: 2; } }

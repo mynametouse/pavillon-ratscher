@@ -4,12 +4,13 @@
 // the hour, only the day. What the browser does with it: src/grund/ideen/id_regal.js; what both agree on: regal_rein.js.
 //   GET  /api/dinge                     → { ok, L: [[nr, name, kat, was, w, h, d, farbe, turn, tilt, from, to, sprache, kenn] …] }      everything that is to be seen, the newest first; for anybody
 //   GET  /api/dinge?nr=ab1cd,ef2gh      → { ok, P: { nr: { plan, view } } }      up to twelve plans at once
-//   POST /api/ding?id=<random number>   { plan, name, kat, was, mass, farbe, view, sprache, statt?: [nr, key] }      → { ok, nr, z: its line, key?, neu }
+//   POST /api/ding?id=<random number>   { plan, name, kat, was, mass, farbe, view, sprache, statt?: [nr, key] }      → { ok, nr, z: its line, neu, key? | statt?: whose place it took }
 //        for testers and, with the number for his own garden, Falko (dienst/nachbau.js). What is there already is not laid down twice: the same plan, or the same thing built once more
-//        (regal_rein.js gleich), then the newer one takes its place and keeps the number. statt: a better one of a thing of one's own, with the key that was given for it
-//        grund: 'zu' no such database here · 'wer' not a tester · 'plan' nothing one can build · 'heute', 'alle' enough for today
+//        (regal_rein.js gleich), then the newer one takes its place, under a number of its own. statt: a better one of a thing of one's own, with the key that was given for it
+//        frueher: true: built before its maker was told that it would stand here. Then only Falko's own is taken: by the number of his own garden, or from a browser that is let into the evaluation
+//        grund: 'zu' no such database here · 'wer' not a tester · 'frueher' · 'plan' nothing one can build · 'heute', 'alle' enough for today
 // For Falko in the evaluation (Bearer, dienst.js darf):
-//   GET  /api/dinge?alle=1              → { ok, L: [{ nr, name, kat, mass, farbe, preis, tag, stand }] }      with what he has hidden
+//   GET  /api/dinge?alle=1              → { ok, L: [{ nr, name, kat, mass, farbe, preis, tag, stand }] }      with what he has hidden      &nr=…: plans, those of the hidden ones, too
 //   POST /api/dinge                     { nr, name?, kat?, stand?: 'da' | 'weg', loeschen?: true }      what he has named or placed himself stays so, whatever is built later
 import { REGALREIN } from '../../../src/grund/ideen/regal_rein.js';
 import { TAG, antwort, lies, nein, sha, zufall } from '../../konto/dienst/kleines.js';
@@ -61,8 +62,9 @@ async function legHin(req, env, jetzt) {
   if (woher && woher !== url.origin && woher !== HAUS) return nein(403, 'fremd');
   const er = /^[a-z0-9]{16,32}$/.test(id) && (await env.DB.prepare('SELECT von FROM leute WHERE id = ?1').bind(id).first());
   if (!er) return nein(403, 'wer');
-  const q = await lies(req, REGALREIN.ENDE.text + 4000),
-    D = sauber(q);
+  const q = await lies(req, REGALREIN.ENDE.text + 4000);
+  if (q.frueher && er.von !== 'falko' && (await darf(req, env, jetzt, '')).wer !== 'falko') return nein(403, 'frueher');
+  const D = sauber(q);
   if (!D) return nein(400, 'plan');
   const tag = Math.floor(jetzt / TAG);
   // (the same plan once more: nothing to do, and it does not count)
@@ -84,28 +86,26 @@ async function legHin(req, env, jetzt) {
     alt = L.find(r => REGALREIN.gleich(D, alsDing(r))) || null;
   }
   const { name, kat } = alt && alt.hand ? alt : D,
-    werte = [D.was, ...D.mass, D.farbe, D.view.turn, D.view.tilt, ...D.preis, D.sprache, D.form, D.kenn, D.plan, tag];
-  if (alt) {
-    await db
-      .prepare('UPDATE ding SET was = ?1, w = ?2, h = ?3, d = ?4, farbe = ?5, turn = ?6, tilt = ?7, von = ?8, bis = ?9, sprache = ?10, form = ?11, kenn = ?12, plan = ?13, tag = ?14, name = ?15, kat = ?16 WHERE nr = ?17')
-      .bind(...werte, name, kat, alt.nr)
-      .run();
-    return antwort({ ok: true, neu: false, nr: alt.nr, z: zeile(await db.prepare(`SELECT ${SPALTEN} FROM ding WHERE nr = ?1`).bind(alt.nr).first()) });
+    werte = [D.was, ...D.mass, D.farbe, D.view.turn, D.view.tilt, ...D.preis, D.sprache, D.form, D.kenn, D.plan, tag, name, kat],
+    key = alt ? '' : zufall(16);
+  for (let i = 0; i < 5; i++) {
+    // (one number, one plan: what stands in somebody's garden under the old one stays what it is)
+    const nr = nummer(),
+      r = alt
+        ? await db
+            .prepare('UPDATE OR IGNORE ding SET was = ?1, w = ?2, h = ?3, d = ?4, farbe = ?5, turn = ?6, tilt = ?7, von = ?8, bis = ?9, sprache = ?10, form = ?11, kenn = ?12, plan = ?13, tag = ?14, name = ?15, kat = ?16, nr = ?17 WHERE nr = ?18')
+            .bind(...werte, nr, alt.nr)
+            .run()
+        : await db
+            .prepare('INSERT OR IGNORE INTO ding (was, w, h, d, farbe, turn, tilt, von, bis, sprache, form, kenn, plan, tag, name, kat, nr, schluessel, lage) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, coalesce(max(lage), 0) + 1 FROM ding')
+            .bind(...werte, nr, await sha(key))
+            .run();
+    if (r.meta.changes) return antwort({ ok: true, neu: !alt, nr, ...(alt ? { statt: alt.nr } : { key }), z: [nr, name, kat, D.was, ...D.mass, D.farbe, D.view.turn, D.view.tilt, ...D.preis, D.sprache, D.kenn] });
   }
-  const key = zufall(16);
-  let nr = '';
-  for (let i = 0; i < 5 && !nr; i++) {
-    const n = nummer(),
-      r = await db
-        .prepare('INSERT OR IGNORE INTO ding (was, w, h, d, farbe, turn, tilt, von, bis, sprache, form, kenn, plan, tag, name, kat, nr, schluessel, lage) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, coalesce(max(lage), 0) + 1 FROM ding')
-        .bind(...werte, name, kat, n, await sha(key))
-        .run();
-    if (r.meta.changes) nr = n;
-  }
-  return nr ? antwort({ ok: true, neu: true, nr, key, z: [nr, name, kat, D.was, ...D.mass, D.farbe, D.view.turn, D.view.tilt, ...D.preis, D.sprache, D.kenn] }) : nein(500, 'weg');
+  return nein(500, 'weg');
 }
 
-async function gibHer(req, env) {
+async function gibHer(req, env, alle = false) {
   const q = new URL(req.url).searchParams,
     db = env.DINGE;
   if (!q.has('nr')) {
@@ -115,9 +115,9 @@ async function gibHer(req, env) {
   const N = [...new Set(q.get('nr').split(','))].filter(n => REGALREIN.NR.test(n)).slice(0, DINGE.plaene);
   if (!N.length) return nein(400, 'nr');
   const frage = (sql, W) => db.prepare(sql.replace('??', W.map((_, i) => '?' + (i + 1)).join(', '))).bind(...W).all(),
-    { results: L } = await frage("SELECT nr, plan, turn, tilt FROM ding WHERE stand = 'da' AND nr IN (??)", N),
+    { results: L } = await frage(`SELECT nr, plan, turn, tilt FROM ding WHERE ${alle ? '' : "stand = 'da' AND "}nr IN (??)`, N),
     P = Object.fromEntries(L.map(r => [r.nr, { plan: r.plan, view: { turn: r.turn, tilt: r.tilt } }]));
-  return antwort({ ok: true, P }, 200, { 'cache-control': 'public, max-age=300' });
+  return antwort({ ok: true, P }, 200, alle ? {} : { 'cache-control': 'public, max-age=300' });
 }
 
 // ---------------- Falko's hand ----------------
@@ -125,7 +125,9 @@ async function verwalte(req, env, jetzt) {
   const text = req.method === 'POST' ? await req.clone().text() : '',
     wer = await darf(req, env, jetzt, text);
   if (wer instanceof Response) return wer;
+  if (req.method === 'POST' && wer.wer !== 'falko') return nein(403, 'Das darf nur Falko.');
   const db = env.DINGE;
+  if (req.method === 'GET' && new URL(req.url).searchParams.has('nr')) return gibHer(req, env, true);
   if (req.method === 'GET') {
     const { results: L } = await db.prepare('SELECT nr, name, kat, w, h, d, farbe, von, bis, tag, stand FROM ding ORDER BY lage DESC LIMIT ?1').bind(DINGE.liste).all();
     return antwort({ ok: true, L: L.map(r => ({ nr: r.nr, name: r.name, kat: r.kat, mass: [r.w, r.h, r.d], farbe: r.farbe, preis: r.von ? [r.von, r.bis] : null, tag: r.tag * TAG, stand: r.stand })) });

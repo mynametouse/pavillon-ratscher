@@ -329,6 +329,7 @@ export const IDKI = (() => {
       ),
       U.fehler && el('div', { class: 'f', role: 'status' }, T(SAGT[U.fehler]), satz && el('q', {}, satz), satz && knopf('kisatz', {}, T('Satz kopieren'))), // prettier-ignore
       el('p', { class: 'leise' }, nach ? '' : T('Das Bild sieht nur der Chat, in den du es einfügst.') + ' ' + T('Hast du schon ein 3D-Modell davon (GLB)? Zieh es hier herein.')), // prettier-ignore
+      !nach && IDDIREKT.teilt() && el('p', { class: 'leise' }, IDDIREKT.teilt()),
       !nach && IDDIREKT.tuer({ el, knopf })
     );
   }

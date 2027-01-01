@@ -184,7 +184,7 @@ def main():
     dienste(projekt)
     datenbank = lambda b, n, i: f'\n[[d1_databases]]\nbinding = "{b}"\ndatabase_name = "{n}"\ndatabase_id = "{U(i, "ortlich")}"\n'
     schreib(os.path.join(projekt, 'wrangler.toml'), f'name = "{NAME}"\npages_build_output_dir = "seite"\ncompatibility_date = "2026-12-01"\n\n[vars]\nSEITE = "{"offen" if OFFEN else "test"}"\nFASSUNG = "{U("FASSUNG")}"\n'
-            + ('' if OFFEN else datenbank('DB', 'gartenprobe', 'DB_ID') + datenbank('DINGE', 'gartendinge', 'DINGE_ID')) + datenbank('KONTEN', 'gartenkonten', 'KONTEN_ID'))
+            + ('' if OFFEN else datenbank('DB', 'gartenprobe', 'DB_ID') + ('' if U('DINGE_ID') == 'ohne' else datenbank('DINGE', 'gartendinge', 'DINGE_ID'))) + datenbank('KONTEN', 'gartenkonten', 'KONTEN_ID'))
     G = [(os.path.getsize(p), p) for r, _, F in os.walk(ziel) for f in F for p in [os.path.join(r, f)]]
     gross = [p for s, p in G if s > 25 * 1024 * 1024]
     if gross or len(G) > 19500: ende(f'too big for Cloudflare Pages: {len(G)} files, {gross}')

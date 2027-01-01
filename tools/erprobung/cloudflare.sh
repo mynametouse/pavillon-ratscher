@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # cloudflare.sh <folder> [test|offen]: builds one of the planner's two websites into <folder> and puts it online at Cloudflare: the one of the product test (docs/planer/erprobung.md) or the
 # public one (docs/planer/konten.md). On the first time it makes the project and the databases, kept inside the EU: gartenprobe with the answers of the test, gartenkonten with the accounts,
-# which both sites share, gartendinge with the things that were built after pictures (test only: dienst/dinge.js). The tables are made by the services themselves. Needs in the environment: CLOUDFLARE_API_TOKEN (Pages and D1, both „Edit“); FASSUNG which version this is
+# which both sites share, gartendinge with the things that were built after pictures (test only: dienst/dinge.js). The tables are made by the services themselves. Needs in the environment:
+# CLOUDFLARE_API_TOKEN (Pages and D1, both „Edit“); FASSUNG which version this is
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 P="${1:?folder}" SEITE="${2:-test}"
@@ -29,7 +30,8 @@ t = sys.stdin.read(); w = ' '.join(sorted(set(k + '=' + str(v) for k, v in re.fi
 sys.exit(0 if 'jurisdiction=eu' in w else 1)" || { echo "::error title=Cloudflare::Die Datenbank $1 liegt nicht nachweislich in der EU" >&2; return 1; }
   echo "$i"
 }
-DB_ID='' DINGE_ID=''; if [ "$SEITE" = test ]; then DB_ID=$(datenbank gartenprobe); DINGE_ID=$(datenbank gartendinge); fi
+# (without the library of rebuilt things the site is what it was before: then it stays closed, and nothing waits for it)
+DB_ID='' DINGE_ID=ohne; if [ "$SEITE" = test ]; then DB_ID=$(datenbank gartenprobe); DINGE_ID=$(datenbank gartendinge) || { DINGE_ID=ohne; echo "::warning title=Bibliothek::Ohne die Datenbank gartendinge bleibt die Bibliothek der nachgebauten Dinge zu."; }; fi
 KONTEN_ID=$(datenbank gartenkonten)
 A=$(adresse)
 if [ -z "$A" ]; then $W pages project create "$N" --production-branch main --compatibility-date 2026-12-01 > /dev/null; A=$(adresse); fi

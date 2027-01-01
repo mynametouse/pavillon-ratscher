@@ -3,6 +3,7 @@
 import { werte, csv, mittel, probe } from './rechnen.js';
 import { EINLADUNGEN, MELDUNG, GAERTEN, AUFGABEN, SCHLUSS } from './aufgaben.js';
 import { VERWALTUNG } from './verwaltung.js';
+import { BIBLIOTHEK } from './bibliothek.js';
 const $ = id => document.getElementById(id);
 const E = (was, o = {}, ...K) => {
   const e = document.createElement(was);
@@ -40,13 +41,18 @@ async function hole() {
   roh = alles;
 }
 const V = VERWALTUNG({ E, frage, probe: id => probe(werte(roh), id), neu: () => zeige(), zweimal: (text, sicher, tu) => zweimal(text, sicher, tu, true), dazu: id => id === 'claude' && nachbau() });
-// three things in one page: the answers, the functions, the accounts (#funktionen, #konten); the last two only where there is a database for them
-const REITER = [['', 'Rückmeldungen'], ['funktionen', 'Funktionen'], ['konten', 'Konten']];
+const B = BIBLIOTHEK({ E, frage, neu: () => zeige(), zweimal: (text, sicher, tu) => zweimal(text, sicher, tu, true) });
+// four things in one page: the answers, the functions, the accounts, the library of rebuilt things (#funktionen, #konten, #bibliothek); the last three only where there is a database for them
+const REITER = [['', 'Rückmeldungen'], ['funktionen', 'Funktionen'], ['konten', 'Konten'], ['bibliothek', 'Bibliothek']];
 const reiter = () => (V.da && REITER.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : '');
-addEventListener('hashchange', () => roh && zeige());
+addEventListener('hashchange', () => {
+  if (!roh) return;
+  zeige();
+  if (reiter() === 'bibliothek') B.hole().then(zeige, () => {}); // (somebody may have built something meanwhile)
+});
 async function oeffne() {
   try {
-    await Promise.all([hole(), V.hole().catch(e => { if (e.status === 401) throw e; })]);
+    await Promise.all([hole(), V.hole().catch(e => { if (e.status === 401) throw e; }), B.hole()]);
   } catch (e) {
     if (e.status === 401) vergiss();
     else $('fehler').textContent = e.message;
@@ -115,7 +121,7 @@ function zeige() {
   $('stand').textContent = neu ? 'Zuletzt etwas gekommen: ' + wann(neu) : '';
   const wo = reiter(),
     oben = V.da && E('nav', { class: 'reiter' }, REITER.map(([k, t]) => E('a', { href: '#' + k, 'aria-current': k === wo ? 'page' : null }, t)));
-  if (wo) return fuell($('seite'), oben, V[wo]());
+  if (wo) return fuell($('seite'), oben, wo === 'bibliothek' ? B.seite() : V[wo]());
   const fertig = w.weg[w.weg.length - 1][1],
     knapp = n < 5 ? 'Bei so wenigen Leuten sagen Mittelwerte noch wenig.' : '';
   const kasten = (gross, was, klein) => E('div', {}, E('b', {}, gross), E('span', {}, was), klein && E('small', {}, klein));
