@@ -175,6 +175,14 @@ test('what a map has answered is not asked for again; a plan and an area that ho
   for (const nass of [{ flaechen: 'x' }, { flaechen: [null, 5, { ab: 0.1 }, { ab: 0.1, umriss: [[0, 0]] }] }, 7]) assert.ok(!/NaN|undefined/.test(blatt(paket({ nass })).html)); // prettier-ignore
 });
 
+test('a pond is proposed for the wet place only where none lies yet', () => {
+  const sagt = p => grund(p).worte.gelaende.zeilen.find(z => z.was === 'Wasser').text,
+    teich = { typ: 'wasser', art: 'teich', umriss: Q(2, -11, 4, 4) };
+  assert.match(sagt(VIEL.alles), /Dorthin passt ein Teich oder eine Mulde\.$/);
+  const da = sagt({ ...VIEL.alles, bestand: [...VIEL.alles.bestand, teich] });
+  assert.ok(/Bei Starkregen stehen/.test(da) && !/passt ein Teich/.test(da), da);
+});
+
 test('in a colony of allotments its own law and the club, not the distances of the state', () => {
   const p = paket({
       kleingarten: { name: 'Morgentau', stand: '2026-12-30' },
@@ -238,6 +246,25 @@ test('the words on the map do not lie on each other, and all of them on the map'
         assert.ok(f < 0.3, `${k}: „${a.t}“ und „${b.t}“ liegen aufeinander (${f.toFixed(2)} mm²)`);
       }
     });
+  }
+});
+
+test('the sign of a door is not covered by the length of the side it stands at', () => {
+  // (a house on the border, its door in the middle of that side, where the length would stand)
+  for (const y of [-2, 0, 2]) {
+    const { html } = blatt(paket({ bestand: [haus(Q(-1, -8, 11, 16), 8, { tueren: [{ x: 10, y, art: 'haus' }] })] })),
+      svg = /<svg[^>]*class="gp-lage"[\s\S]*?<\/svg>/.exec(html)[0],
+      T = [...svg.matchAll(/<path d="M([-\d. L]+)Z" fill="#23241f" stroke="#fff" stroke-width=".25"/g)].map(q => q[1].split('L').map(p => p.trim().split(' ').map(Number))); // prettier-ignore
+    assert.equal(T.length, 1);
+    const [tx, ty] = [0, 1].map(k => T[0].reduce((s, p) => s + p[k], 0) / 3);
+    for (const q of svg.matchAll(
+      /<text x="([-\d.]+)" y="([-\d.]+)" transform="rotate\(([-\d.]+)[^>]*font-size="2.9"[^>]*>([^<]+)</g
+    )) {
+      const [x, y0, w, b] = [+q[1], +q[2], (+q[3] * PI) / 180, (G.breit(q[4], true) * 2.9) / 2],
+        [dx, dy] = [tx - x, ty - y0],
+        [u, v] = [abs(dx * Math.cos(w) + dy * Math.sin(w)), abs(-dx * Math.sin(w) + dy * Math.cos(w))];
+      assert.ok(u > b + 1 || v > 2.2, `„${q[4]}“ steht auf der Tür bei y = ${y}: ${u.toFixed(1)}, ${v.toFixed(1)}`);
+    }
   }
 });
 

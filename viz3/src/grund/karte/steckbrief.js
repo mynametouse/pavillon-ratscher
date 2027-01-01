@@ -6,7 +6,7 @@
 //       art: whose word it is, STECKBRIEF.ART[art] says it: 'amtlich' (an office's map) | 'gemessen' | 'berechnet' | 'geschaetzt' | 'gesetz' | 'fragen' (no map knows)
 //       quelle: the giver, or the paragraph        links: [{ wort, link, wo: 'gesetze-im-internet.de' }]: on paper one reads where
 //   STECKBRIEF.hang(paket) → { p: percent, himmel: „Süden“, where it falls to, hoch: metres between the highest and the lowest point, klar: is it one slope? } | null: no heights known
-//   STECKBRIEF.land(ort) → 'BE' | '' where no German law holds
+//   STECKBRIEF.land(ort) → 'BE' | '' where no German law holds        .gewaesser(paket) → [{ art, d: metres beyond the border, drin: does it lie on the property? } …], the nearest of each kind
 //   What nobody answered stands in the last part alone, „offen“, with the office that knows. Where every sentence comes from: docs/planer/karte.md, „Steckbrief“.
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUND } from '../grund_schema.js';
@@ -514,6 +514,7 @@ export const STECKBRIEF = (() => {
     ART,
     blatt,
     land: landVon,
+    gewaesser: paket => gewaesser({ paket, G: paket.grenze }),
     hang(p) {
       const P = punkte(p.grenze),
         h = p.gelaende && P.length > 3 ? hang(p, P) : null;

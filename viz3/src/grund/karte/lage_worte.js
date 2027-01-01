@@ -108,7 +108,8 @@ export const LAGEWORTE = (() => {
     if (!B.tief) return [T('Bei Starkregen steht nirgends mehr als 10 cm Wasser.')];
     return [
       T('Bei Starkregen stehen {f} m² unter Wasser (blau gestreift), an der tiefsten Stelle {t}.', { f: round(B.nass), t: STARKREGEN.spanne(B.tief) }), // prettier-ignore
-      B.anteil < 0.7 && T('Dorthin passt ein Teich oder eine Mulde.'),
+      // (nobody needs that advice who has one)
+      B.anteil < 0.7 && !STECKBRIEF.gewaesser(paket).some(w => w.drin && /^(teich|see)$/.test(w.art)) && T('Dorthin passt ein Teich oder eine Mulde.'), // prettier-ignore
     ];
   }
   // a low building at the border, in one sentence where the state's law has no more to it than that

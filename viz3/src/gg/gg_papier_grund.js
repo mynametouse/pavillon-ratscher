@@ -224,6 +224,13 @@ export const GGPAPIERGRUND = (() => {
         woerter += `<circle cx="${f(x)}" cy="${f(y)}" r="3.2" fill="#f4c64f" stroke="#fff" stroke-width=".7"/>${p ? text(p.x, p.y, q.was, { gr: 2.2, farbe: LEISE }) : ''}`; // prettier-ignore
       }
     }
+    // doors: a mark before the wall (first of all: it stands where it stands, a word can give way)
+    for (const q of K.tueren || []) {
+      const [x, y] = [X(q.x) + q.n[0] * 0.5, Y(q.y) - q.n[1] * 0.5],
+        [u, v] = [q.n[0], -q.n[1]];
+      woerter += `<path d="M${f(x)} ${f(y)}L${f(x + u * 1.9 - v * 1.1)} ${f(y + v * 1.9 + u * 1.1)}L${f(x + u * 1.9 + v * 1.1)} ${f(y + v * 1.9 - u * 1.1)}Z" fill="${TINTE}" stroke="#fff" stroke-width=".25"/>`; // prettier-ignore
+      Z.dazu([x + u - 1.4, y + v - 1.4, x + u + 1.4, y + v + 1.4]);
+    }
     // the length of every side, outside
     const um = G.reduce((a, p, i) => ((q) => a + p[0] * q[1] - q[0] * p[1])(G[(i + 1) % G.length]), 0) > 0 ? 1 : -1; // prettier-ignore
     G.forEach((a, i) => {
@@ -267,13 +274,6 @@ export const GGPAPIERGRUND = (() => {
         }
       const q = frei(Q, k => quer(k) + imHaus(k));
       if (q) woerter += text(q.x, q.y, t, { gr: 2.5, fett: true, farbe: BAND, weit: 1, dreh: q.dreh });
-    }
-    // doors: a mark before the wall
-    for (const q of K.tueren || []) {
-      const [x, y] = [X(q.x) + q.n[0] * 0.5, Y(q.y) - q.n[1] * 0.5],
-        [u, v] = [q.n[0], -q.n[1]];
-      woerter += `<path d="M${f(x)} ${f(y)}L${f(x + u * 1.9 - v * 1.1)} ${f(y + v * 1.9 + u * 1.1)}L${f(x + u * 1.9 + v * 1.1)} ${f(y + v * 1.9 - u * 1.1)}Z" fill="${TINTE}" stroke="#fff" stroke-width=".25"/>`; // prettier-ignore
-      Z.dazu([x + u - 1.4, y + v - 1.4, x + u + 1.4, y + v + 1.4]);
     }
     for (const q of K.haeuser.filter(q => q.eigen && q.name)) {
       const Q = q.P.map(p => [X(p[0]), Y(p[1])]),
