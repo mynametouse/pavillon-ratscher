@@ -43,7 +43,7 @@ Am Handy bleibt nach dem ersten Bildschirm unten ein schmaler Knopf „Mittesten
 
 1. **Eine E-Mail-Adresse, ein Knopf.** Mehr wird vorher nicht gefragt. Darunter steht: nur für diesen Test, danach gelöscht.
 2. **An derselben Stelle:** „Danke, du stehst auf der Liste.“ Und drei Fragen, freiwillig, mit je einem Tipp: Welcher Garten? Womit planst du? Was hast du vor? Dann ein Knopf zum Weitersagen.
-3. **Die Einladung.** In der Auswertung steht ein dritter Reiter „Anmeldungen“: Adresse, Garten, Gerät, woher, seit wann. Ein Klick auf „Einladen“ öffnet das eigene Mailprogramm mit fertigem Text und Link und merkt sich das Datum. Das kostet nichts und reicht für fünfzig Leute.
+3. **Die Einladung.** In der Auswertung steht der Reiter „Anmeldungen“: Adresse, Garten, Gerät, woher, seit wann. „Die nächsten 10 einladen“ oder „Einladen“ bei einem Einzelnen öffnet das eigene Mailprogramm mit fertigem Text und Link und merkt sich das Datum; bei mehreren stehen die Adressen in der Blindkopie. Das kostet nichts und reicht für fünfzig Leute.
 4. **Der Test** wie gehabt: Begrüßung mit Einwilligung, sieben kleine Aufgaben, acht Fragen am Schluss, rund 30 Minuten.
 5. **Die Rückmeldung** wie gehabt: an jeder Stelle ein Knopf, Claude fasst zusammen, Falko klickt „Verbessern“. Noch nicht gebaut, aber es lohnt sich: dass der Tester erfährt, was daraus wurde, etwa eine Liste „Was sich durch euch geändert hat“ auf der Testseite. Die Landingpage verspricht das darum nicht.
 
@@ -71,31 +71,34 @@ Warum nicht „Gartenplaner“: So heißen alle. In der Suche stehen davor Zeits
 - **Gleichnamige Produkte:** nur eine Websuche. Sie fand zu keinem der fünf ein Gartenprodukt oder eine Firma dieses Namens. Ein erster Blick, kein Beweis.
 - **Marken:** noch nicht. Vor der Registrierung den Namen bei [DPMAregister](https://register.dpma.de/DPMAregister/marke/basis) und bei der [EUIPO](https://www.tmdn.org/tmview/) eingeben (Klassen 9, 42, 44). Bevor Geld in den Namen fließt, sollte jemand vom Fach darauf sehen.
 
-**Wo er eingetragen wird:** `viz3/planer/erprobung/startseite/marke.json`, drei Zeilen: `name`, `adresse` (die eigene Domain, leer heißt: die Adresse, für die gebaut wird) und `phase` (`test`: die Landingpage steht vorn; `offen`: die Startseite steht vorn, die Landingpage liegt daneben als `/mittesten`). Beide Seiten lesen nur dort.
+**Wo er eingetragen wird:** `viz3/planer/erprobung/startseite/marke.json`, zwei Zeilen: `name` und `adresse` (die eigene Domain mit `https://`, leer heißt: die Adresse, für die gebaut wird). Landingpage und Startseite lesen nur dort. In den übrigen Seiten (`seiten/*.html`, `viz3/planer/*.html`) steht „Gartenplaner“ noch als Wort im Text; dort ist es meist die Sache, nicht der Name.
 
 ## Was noch nötig ist, bevor sie hinausgeht
 
-| Was | Wer |
-|---|---|
-| Name und Domain wählen und registrieren | Falko |
-| Domain an die Seite hängen, Impressum und Datenschutz mit der Liste ergänzen (Text unten) | Ratscher-Chat |
-| Tor: Landingpage offen, Planer zu (`konto/dienst/tor.js` kennt bisher nur ganz offen und ganz zu) | Ratscher-Chat, Vorschlag unten |
-| Ein Satz und vielleicht ein Foto von Falko: wer das baut und warum. Nichts schafft mehr Vertrauen | Falko, wenn gewünscht |
+Gebaut und geprüft ist alles auf `planer/startseite`. Es ist zu, bis Falko es öffnet.
+
+| | Was | Wer |
+|---|---|---|
+| 1 | Name und Domain wählen, Marke nachsehen, Domain registrieren | Falko |
+| 2 | Den Zweig `planer/startseite` hereinnehmen; Name und Domain in `marke.json` eintragen; wie jeden Stand erst auf die Testseite, dann nach `live-offen` | Ratscher-Chat |
+| 3 | Die Domain bei Cloudflare an das Projekt `mein-gartenplaner` hängen (eigene Domain eines Pages-Projekts) | Falko mit Ratscher-Chat |
+| 4 | Impressum und den neuen Absatz der Datenschutzseite lesen und gutheißen | Falko |
+| 5 | In der Auswertung, Reiter „Funktionen“: **„Nur die Landingpage öffnen“**. Erst ab da kann sich jemand eintragen | Falko |
+
+Gern dazu, wenn Falko mag: ein Satz und vielleicht ein Foto, wer das baut und warum. Nichts schafft mehr Vertrauen. Und `noindex` bleibt in beiden Seiten, bis er in Suchmaschinen gefunden werden will.
 
 ## Der Dienst hinter dem Feld
 
-Die Seite schickt, was hier steht, und versteht nur diese Antworten (`startseite/dabei.js`). Solange niemand antwortet, sagt sie „Die Anmeldung öffnet in den nächsten Tagen“ und behält nichts.
-
 | Frage | Was mitgeht | Antwort |
 |---|---|---|
-| `POST /api/dabei` | `mail`, `von` (woher, höchstens 20 Zeichen aus a bis z, 0 bis 9 und Strich) | `{ ok: true, token }`, auch für jemanden, der schon auf der Liste steht. Sonst `{ ok: false, grund }` mit `mail` (keine Adresse), `zu` (geschlossen) oder `voll` (heute zu viele) |
-| `POST /api/dabei/mehr` | `token`, `garten` und `geraet` (Namen aus `startseite/fragen.js`), `vor` (bis 200 Zeichen) | `{ ok: true }` |
+| `POST /api/dabei` | `mail`, `von` (woher, höchstens 20 Zeichen aus a bis z, 0 bis 9 und Strich) | `{ ok: true, token }`, auch für jemanden, der schon auf der Liste steht. Sonst `{ ok: false, grund }` mit `mail` (keine Adresse), `zu` (geschlossen) oder `voll` (mehr als 300 neue an einem Tag) |
+| `POST /api/dabei/mehr` | `token` (gilt einmal), `garten` und `geraet` (Namen aus `startseite/fragen.js`), `vor` (bis 200 Zeichen) | `{ ok: true }` |
+| `POST /api/verwaltung` | `tu: 'liste'`, `id` (eine oder mehrere), `was`: `geladen`, `nicht`, `weg` | nur für Falko |
 
-Die Liste liegt in der Datenbank der Konten (`gartenkonten`), in einer Tabelle für sich, mit denselben Regeln: Claude bekommt sie nie zu lesen, von Besuchern wird keine IP-Adresse behalten, am 31. März 2027 (`ENDE` in `erprobung/dienst/schema.js`) ist sie leer. **Sie ist zu, bis Falko sie in der Auswertung öffnet.**
-
-**Das Tor** (`konto/dienst/tor.js`) braucht eine dritte Stellung: `offen` = `liste` lässt `/`, `/hilfe` und `/quellen` durch, der Planer zeigt weiter „bald“. Impressum und Datenschutz gehen heute schon durch.
-
-**Für die Datenschutzseite:** „Wenn du dich zum Testen anmeldest, speichern wir deine E-Mail-Adresse, den Tag, woher du kamst und was du freiwillig dazu angibst. Wir nutzen sie nur, um dir den Link zum Test zu schicken und nachzufragen, wenn etwas unklar ist (Art. 6 Abs. 1 b DSGVO). Sie liegen in einer Datenbank in der EU, getrennt von den Antworten des Tests, und werden spätestens am 31. März 2027 gelöscht. Eine Nachricht an die Adresse im Impressum genügt, und sie sind sofort weg.“
+- **Wo:** `konto/dienst/liste.js`, Tabelle `liste` in der Datenbank der Konten. Falko liest sie in der Auswertung (`erprobung/anmeldungen.js`), Claude bekommt nur die Zahl. Keine IP-Adresse, kein Name des Browsers. Am Tag nach `ENDE` (`erprobung/dienst/schema.js`, 31. März 2027) leert der Dienst sie mit der ersten Frage, die irgendwer stellt.
+- **Das Tor** (`konto/dienst/tor.js`) hat drei Stellungen, ein Schalter in der Auswertung: `nein` zu · `liste` nur die Landingpage, man kann sich eintragen, der Planer zeigt weiter „bald“ · `ja` alles offen, vorn steht die Startseite, und `/mittesten` führt dorthin. Zum Wechsel braucht es keinen neuen Stand: Gebaut werden immer beide Seiten (`index.html`, `mittesten.html`).
+- **Antwortet niemand** oder ist zu, sagt die Seite „Die Anmeldung öffnet in den nächsten Tagen“ und behält nichts.
+- **Prüfen:** `node --test viz3/test/unit/planer_landung.test.mjs viz3/test/unit/planer_liste.test.mjs`, im Browser `planer_landung` (Laptop, Handy, Falkos Reiter; 43 Prüfungen, eine halbe Minute).
 
 ## Weitersagen: drei Texte
 
