@@ -2,11 +2,13 @@
 // Three things know of the paving of today: its net (belag.js), the picture of the near ground with the mask that says „no grass here“ (garden/env.js, boden_bild.js) and the
 // vegetation's map (wuchs.js). All three were made for the day the garden opened; a lawn laid on the yard stayed under its stones. Now a moment after the plan has changed the
 // outlines of its things are read, and where they lie on something of today (belag_weg_rein.js) the net is cut, the ground painted green, and grass grows. Taken away again, hidden
-// („Vorher“) or moved, and the stones are back. A garden whose plan touches nothing of today costs nothing but the look.
+// („Vorher“) or moved, and the stones are back. A garden whose plan touches nothing of today costs nothing but the look. It is worked out between the pictures, a few milliseconds
+// at a time: on a very large plot it is half a second of work.
 //   BELAGWEG.S      { m2: taken up now, n: how often worked out, ms: the last time }        .drin(x, y)   gone at this place?        .jetzt()   at once (tests)
 import * as THREE from 'three';
 import { R } from '../../core/head.js';
 import { KERN } from '../../core/kern.js';
+import { HAEPPCHEN } from '../../core/haeppchen.js';
 import { markDirty } from '../../core/assets.js';
 import { STREAM } from '../../garden/stream_geo.js';
 import { gmask, gmTex, gpaint, gpTex, GSZ, toPxF } from '../../garden/env.js';
@@ -57,8 +59,10 @@ export const BELAGWEG = (() => {
     BLATT = [stueck(gpaint, gpTex, '#829a58'), stueck(gmask, gmTex, 'rgb(0,255,0)')],
     KIES = GMASK.d.slice();
   let W = null,
-    alt = '',
-    uhr = 0;
+    alt = '', // the outlines that are worked in, or are being worked in now
+    uhr = 0,
+    lauf = null, // … in steps
+    fertig = { alt: '', W: null, S: null }; // what was worked out last: „Heute“ and back costs nothing
 
   function plan() {
     const G = window.GB3D;
@@ -131,24 +135,40 @@ export const BELAGWEG = (() => {
       }
     WUCHSWELT.auf(W && ((x, y) => REIN.drin(W, x, y)));
   }
-  function jetzt() {
-    uhr = 0;
-    // (only what comes near something of today, to the centimetre: what is done elsewhere in the garden changes nothing here)
-    const A = plan().filter(Q => Q.some(q => q[0] > K[0]) && Q.some(q => q[0] < K[1]) && Q.some(q => q[1] > K[2]) && Q.some(q => q[1] < K[3])), // prettier-ignore
-      neu = A.length ? JSON.stringify(A.map(Q => Q.map(q => [Math.round(q[0] * 100), Math.round(q[1] * 100)]))) : '';
-    if (neu === alt) return;
-    alt = neu;
+  function* arbeite(A, neu) {
     const t0 = performance.now(),
       war = W;
-    W = A.length ? REIN.rechne({ heute, plan: A, grenze: P.grenze }) : null;
+    if (A.length && neu !== fertig.alt) {
+      const w = yield* REIN.rechneS({ heute, plan: A, grenze: P.grenze });
+      fertig = { alt: neu, W: w, S: w && (yield* BELAG.schnitt(w)) };
+    }
+    W = A.length ? fertig.W : null;
     S.m2 = W ? Math.round(W.m2 * 10) / 10 : 0;
     if (!W && !war) return;
-    BELAG.ohne(W);
+    BELAG.ohne(W, W && fertig.S);
+    yield;
     male();
+    yield;
     waechst();
     S.n++;
     S.ms = Math.round(performance.now() - t0);
     markDirty(true);
+  }
+  // are there other outlines than those that are worked in? (Only what comes near something of today, to the centimetre: what is done elsewhere in the garden changes nothing here)
+  function sieh() {
+    uhr = 0;
+    const A = plan().filter(Q => Q.some(q => q[0] > K[0]) && Q.some(q => q[0] < K[1]) && Q.some(q => q[1] > K[2]) && Q.some(q => q[1] < K[3])), // prettier-ignore
+      neu = A.length ? JSON.stringify(A.map(Q => Q.map(q => [Math.round(q[0] * 100), Math.round(q[1] * 100)]))) : '';
+    if (neu === alt) return;
+    alt = neu;
+    lauf = arbeite(A, neu);
+  }
+  const weiter = bis => {
+    while (lauf && performance.now() < bis) if (lauf.next().done) lauf = null;
+  };
+  function jetzt() {
+    sieh();
+    weiter(Infinity);
   }
   const vor = GRASS.onFoot;
   GRASS.onFoot = () => {
@@ -162,7 +182,8 @@ export const BELAGWEG = (() => {
     if (da !== gezeigt) {
       gezeigt = da;
       jetzt();
-    } else if (uhr > 0 && (uhr -= dt) <= 0) jetzt();
+    } else if (uhr > 0 && (uhr -= dt) <= 0) sieh();
+    if (lauf) weiter(performance.now() + HAEPPCHEN.ms(5));
   }, 'grund/welt/belag_weg');
   return { S, jetzt, drin: (x, y) => !!W && REIN.drin(W, x, y) };
 })();

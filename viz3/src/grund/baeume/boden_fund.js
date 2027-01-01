@@ -9,6 +9,7 @@
 //     haeuser: things with a grundriss        wege: the streets and ways of the map
 import { ENTSCHNITT } from '../../entwurf/entwurf_schnitt.js';
 import { GBFORM } from '../../gbau/gb_form.js';
+import { GRUND } from '../grund_schema.js';
 import { ABTAST } from '../karte/abtasten.js';
 import { SCHREBERLAUBE } from '../karte/schreber_laube.js';
 export const BODENFUND = (() => {
@@ -475,8 +476,10 @@ export const BODENFUND = (() => {
       belag = abs(v[0] - v[2]) < 0.05 && m < 0.78 && gross > 40 ? 'asphalt' : d.art !== 'terrasse' && v[0] - v[2] > 0.085 && v[0] - v[1] < v[1] - v[2] + 0.02 && m > 0.82 ? 'kies' : '', // prettier-ignore
       T = v.map(t => (t / USUS[belag || (d.art === 'terrasse' ? 'platten' : 'pflaster')]) ** 2.2),
       mt = (T[0] + T[1] + T[2]) / 3,
-      k = max(0.55, min(1.35, mt)) / mt;
-    return { ...(belag && { belag }), ton: T.map(t => r2(t * k)) };
+      k = max(0.55, min(1.35, mt)) / mt,
+      ton = T.map(t => r2(t * k));
+    // (in the shade a photo says nothing about the stones)
+    return GRUND.stein(ton) ? { ...(belag && { belag }), ton } : {};
   }
 
   // ---------------- paving ----------------

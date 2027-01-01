@@ -71,7 +71,7 @@ const lade = n => GRUND.lies(fs.readFileSync(new URL(`../../planer/beispiele/${n
   ecken = (N, t) => [0, 1, 2].map(i => { const k = 3 * N.index[3 * t + i]; return [N.position[k], -N.position[k + 2], N.position[k + 1]]; }), // prettier-ignore
   flaeche = ([a, b, c]) => ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2,
   // the stones themselves, without the kerb
-  oben = N => Array.from({ length: N.index.length / 3 }, (_, t) => t).filter(t => N.aBe[4 * N.index[3 * t] + 2] === BELAGREIN.ARTEN.indexOf('pflaster')); // prettier-ignore
+  oben = N => Array.from({ length: N.index.length / 3 }, (_, t) => t).filter(t => Math.floor(N.aBe[4 * N.index[3 * t] + 2]) === BELAGREIN.ARTEN.indexOf('pflaster')); // prettier-ignore
 
 test('the net is cut exactly along the outline: nothing is left inside, nothing is missing outside, all lies where it lay', () => {
   for (const [n, schritt] of [
@@ -105,4 +105,60 @@ test('where nothing is gone the very net stays; where all goes none is left', ()
     N = netz(p, GELAENDEREIN.netz(GRUND.hoehe(p), 240, 1.5));
   assert.equal(W.schneide(N, null), N);
   assert.equal(W.schneide(N, W.rechne({ heute: [hof], plan: [kasten(-7, 7, -9, 9)], grenze: garten })), null);
+});
+
+// a car park of 5400 m² with a road round it, and three hundred beds on and beside it
+const viel = () => {
+  const p = {
+      ...lade('eben'),
+      grenze: kasten(-75, 75, -60, 60),
+      bestand: [
+        { id: 'b1', typ: 'flaeche', art: 'parkplatz', umriss: kasten(-45, 45, -30, 30) },
+        { id: 'b2', typ: 'weg', linie: [[-70, -40], [70, -38], [68, 45], [-60, 50]], breite: 5, belag: 'kies' }, // prettier-ignore
+      ],
+    },
+    N = netz(p, GELAENDEREIN.netz(() => 0, 240, 1.5)),
+    plan = Array.from({ length: 300 }, (_, i) => Array.from({ length: 24 }, (_, k) => [((i % 20) - 9.5) * 7 + 2.6 * Math.cos((k * Math.PI) / 12), (Math.floor(i / 20) - 7) * 7.4 + 2 * Math.sin((k * Math.PI) / 12)])); // prettier-ignore
+  return { N, q: { heute: p.bestand.map(d => d.umriss || GBFORM.band(d.linie.map(z => [z[0], z[1], 1]), d.breite).P), plan, grenze: p.grenze } }; // prettier-ignore
+};
+const lauf = g => {
+  const Z = [];
+  for (;;) {
+    const t = performance.now(),
+      s = g.next();
+    Z.push(performance.now() - t);
+    if (s.done) return { wert: s.value, Z };
+  }
+};
+const gleich = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+test('a very large plot: worked out and cut in many small steps between the pictures, with the same result as in one go', () => {
+  const { N, q } = viel(),
+    a = lauf(W.rechneS(q)),
+    b = lauf(W.schneideS(N, a.wert)),
+    A = W.rechne(q),
+    B = W.schneide(N, A);
+  assert.ok(a.wert.m2 > 1500 && gleich(a.wert.F, A.F) && a.wert.m2 === A.m2);
+  assert.equal(JSON.stringify([a.wert.P, a.wert.R]), JSON.stringify([A.P, A.R]));
+  for (const k of ['position', 'normal', 'aBe', 'aBeT', 'index']) assert.ok(gleich(b.wert[k], B[k]), k);
+  for (const [was, { Z }] of [
+    ['worked out', a],
+    ['cut', b],
+  ]) {
+    const ganz = Z.reduce((s, z) => s + z, 0);
+    assert.ok(Z.length > 40, `${was} in ${Z.length} steps`);
+    assert.ok(
+      Math.max(...Z) < ganz / 4,
+      `${was}: one step takes ${Math.max(...Z).toFixed(0)} of ${ganz.toFixed(0)} ms`
+    );
+  }
+});
+
+test('a triangle asks only the pieces that lie near it: thousands of them in a far corner cost next to nothing', () => {
+  const { N, q } = viel(),
+    R = W.rechne({ ...q, plan: q.plan.slice(145, 150) }),
+    fern = Array.from({ length: 4000 }, (_, i) => [60 + (i % 60) * 0.2, 60.1 + (i % 60) * 0.2, 50 + Math.floor(i / 60) * 0.1, 50.05 + Math.floor(i / 60) * 0.1]), // prettier-ignore
+    zeit = w => Math.min(...[0, 1, 2].map(() => lauf(W.schneideS(N, w)).Z.reduce((s, z) => s + z, 0)));
+  const [ohne, mit] = [zeit(R), zeit({ ...R, R: [...R.R, ...fern] })];
+  assert.ok(mit < 6 * ohne + 20, `${ohne.toFixed(0)} ms, with four thousand more ${mit.toFixed(0)} ms`);
 });

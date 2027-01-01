@@ -41,7 +41,7 @@ with lib.browser() as b:
         linie.append(pg.evaluate("(() => { let da = false; const M = GRENZLINIE.netz, f = M.onBeforeRender; M.onBeforeRender = (...a) => { da = true; f(...a); }; GAME.shot(); M.onBeforeRender = f; return da; })()"))
         pg.evaluate("GAME.go('garten')"); pg.wait_for_timeout(1200); foto(pg, OUT, name + '-fuss'); linie.append(pg.evaluate("GRENZLINIE.netz.visible"))
         ck(f'{name}: the border is a line on the ground in the bird\'s-eye view only', linie == [True, False, False], str(linie))
-        liegt = pg.evaluate("(() => { const { position: p, aBe: a } = BELAG.netz.geometry.attributes, L = []; for (let i = 0; i < p.count; i += 7) if (a.getZ(i) !== 3) L.push(p.getY(i) - KERN.terrain(p.getX(i), -p.getZ(i))); return [BELAG.zahl.dinge, Math.min(...L), Math.max(...L)]; })()")
+        liegt = pg.evaluate("(() => { const { position: p, aBe: a } = BELAG.netz.geometry.attributes, L = []; for (let i = 0; i < p.count; i += 7) if (Math.floor(a.getZ(i)) !== 3) L.push(p.getY(i) - KERN.terrain(p.getX(i), -p.getZ(i))); return [BELAG.zahl.dinge, Math.min(...L), Math.max(...L)]; })()")
         ck(f'{name}: ways, yards and terraces lie on the ground (their kerbs reach into it)', liegt[0] > 0 and liegt[1] > 0 and liegt[2] < 0.08, str(liegt))
         # a lawn laid on them takes their place (grund/welt/belag_weg.js): no stone under it, the mask of the grass opened there, and with „Heute“ or taken back again all stones lie as before
         D = [d for d in paket['bestand'] if d['typ'] in ('flaeche', 'weg') and (d.get('umriss') or d.get('linie')) and d.get('art') not in ('beet', 'sand')]; d = next((q for q in D if q.get('umriss')), D[0])

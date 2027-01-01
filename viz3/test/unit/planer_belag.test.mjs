@@ -12,7 +12,7 @@ const lade = n => GRUND.lies(fs.readFileSync(new URL(`../../planer/beispiele/${n
   boden = (p, schritt = 1.5) => GELAENDEREIN.netz(GRUND.hoehe(p), 240, schritt),
   baue = (p, L = B.dinge(p), N = boden(p)) => B.netz(p, L, { gitter: BAUGITTER.fremd(N), hoehe: N.hoehe, BODEN: BAUBODEN }), // prettier-ignore
   // the triangles of a net: corners as [x east, y north, height], their kind
-  dreiecke = N => Array.from({ length: N.index.length / 3 }, (_, t) => ({ P: [0, 1, 2].map(i => { const k = 3 * N.index[3 * t + i]; return [N.position[k], -N.position[k + 2], N.position[k + 1]]; }), art: N.aBe[4 * N.index[3 * t] + 2] })), // prettier-ignore
+  dreiecke = N => Array.from({ length: N.index.length / 3 }, (_, t) => ({ P: [0, 1, 2].map(i => { const k = 3 * N.index[3 * t + i]; return [N.position[k], -N.position[k + 2], N.position[k + 1]]; }), art: Math.floor(N.aBe[4 * N.index[3 * t] + 2]), rang: N.aBe[4 * N.index[3 * t] + 2] % 1 })), // prettier-ignore
   flaeche = ([a, b, c]) => ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2;
 
 test('what is laid: ways, yards, terraces, beds; of the neighbours only where no aerial photo lies on the land', () => {
@@ -111,6 +111,23 @@ test('a yard is of what it is made of, and has the tone the photo shows', () => 
   // … and so has a way
   const weg = mehr => ton(baue({ ...p, bestand: [{ typ: 'weg', linie: [[0, 0], [8, 0]], breite: 1.4, belag: 'pflaster', ...mehr }], umgebung: {} })); // prettier-ignore
   assert.deepEqual([weg({}), weg({ ton: [0.9, 0.7, 0.6] })], [[1, 1, 1], [0.9, 0.7, 0.6]]); // prettier-ignore
+});
+
+test('of two that lie on one another it is settled which one is seen: a car park over the way that leads onto it, a yard over a way of the same gravel', () => {
+  const p = lade('eben'),
+    platz = [[-6, -4], [6, -4], [6, 4], [-6, 4]], // prettier-ignore
+    weg = { typ: 'weg', linie: [[-12, 0], [12, 0]], breite: 3, belag: 'kies' }, // prettier-ignore
+    rang = d => [...new Set(dreiecke(baue({ ...p, bestand: [d], umgebung: {} })).filter(t => B.ARTEN[t.art] !== 'bord').map(t => +t.rang.toFixed(3)))], // prettier-ignore
+    [w, k, a] = [weg, { typ: 'flaeche', art: 'hof', belag: 'kies', umriss: platz }, { typ: 'flaeche', art: 'parkplatz', umriss: platz }].map(rang); // prettier-ignore
+  assert.deepEqual([w.length, k.length, a.length], [1, 1, 1]);
+  assert.ok(w[0] < k[0] && k[0] < a[0] && a[0] < 0.9, JSON.stringify([w, k, a]));
+  // the order is that of their heights above the ground
+  const H = B.REIHE.filter(n => BAUBODEN.LAGE[n] !== undefined).map(n => BAUBODEN.LAGE[n]);
+  assert.deepEqual(
+    H,
+    H.slice().sort((x, y) => x - y)
+  );
+  assert.deepEqual(B.REIHE.slice().sort(), B.ARTEN.slice().sort());
 });
 
 test('a bed in the middle of a yard: the cut that leads to it has no kerb', () => {

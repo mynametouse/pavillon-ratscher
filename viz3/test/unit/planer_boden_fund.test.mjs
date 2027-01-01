@@ -319,6 +319,17 @@ test('a car’s shadow or that of the house does not make a yard darker', () => 
   assert.ok(d.ton && d.ton.every(v => Math.abs(v - 1) < 0.1), JSON.stringify(d.ton));
 });
 
+test('the sky lights what lies in the shade: its blue is no colour of stones', () => {
+  // (1.1.2027: on a photo of April the yards under the trees were as blue in the garden as ponds)
+  const bei = hof =>
+    finde([['pflaster', rechteck(-30, -30, 60, 11)], ['pflaster', rechteck(-12, -17.8, 24, 11.5)], ['dach', haus]], { grenze, haeuser, wege }, { rot: true, unsicher: 0, grau: { pflaster: 170, dach: 110, rasen: 100, baum: 60, erde: 120, wasser: 90, hof } })[0]; // prettier-ignore
+  const schatten = [[62, 82, 108], [90, 105, 128], [128, 138, 150]].map(bei); // prettier-ignore
+  assert.deepEqual(schatten.map(d => [d.typ, d.belag, d.ton]), [0, 1, 2].map(() => ['flaeche', undefined, undefined])); // prettier-ignore
+  // (slate and basalt are a little blue)
+  const schiefer = bei([140, 144, 148]);
+  assert.ok(schiefer.ton && schiefer.ton[2] > schiefer.ton[0], JSON.stringify(schiefer));
+});
+
 test('a shallow strip along the back of the house is its terrace, a narrow one a way', () => {
   const bei = tiefe => finde([strasse, ['pflaster', rechteck(-5, 3, 7, tiefe)], ['dach', haus]], { grenze, haeuser, wege }).map(d => d.art || d.typ); // prettier-ignore
   assert.deepEqual([bei(2.5), bei(2), bei(1.5)], [['terrasse'], ['terrasse'], ['weg']]); // prettier-ignore

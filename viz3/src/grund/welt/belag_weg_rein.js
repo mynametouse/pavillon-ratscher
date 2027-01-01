@@ -7,6 +7,7 @@
 //                                        P: the plan's outlines that meet it, R: [[x0, x1, y0, y1] …] what goes beside them, m2 }
 //   BELAGWEGREIN.drin(W, x, y)           is it gone at this place?
 //   BELAGWEGREIN.schneide(net, W)        a net of BELAGREIN.netz without what is gone: cut exactly along the plan's outlines
+//   BELAGWEGREIN.rechneS, .schneideS     the same two as generators, for between the pictures: on 18 000 m² with four hundred things the picture stood still for five seconds
 import { GBFORM } from '../../gbau/gb_form.js';
 export const BELAGWEGREIN = (() => {
   const { min, max, floor, ceil, sqrt, hypot } = Math,
@@ -17,11 +18,13 @@ export const BELAGWEGREIN = (() => {
       /^(rasen|wiese|beet|stauden|gemuese|teich|bach|huegel|platz|weg|terrasse|kies|platten|mulch|boule|hecke|wildhecke)/;
   const nimmt = (it, form) => LEGT.test(it.typ) && !(it.o && it.o.belag === 'tritt') && !(form && form.length && Array.isArray(form[0][0])); // prettier-ignore
 
-  // the cells whose middle lies in an outline
-  function male(G, F, P, wert = 1) {
+  // the cells whose middle lies in an outline → how many of them are marked in Z
+  function male(G, F, P, Z) {
     const { x0, y0, res, b, h } = G,
-      n = P.length;
-    for (let j = 0; j < h; j++) {
+      n = P.length,
+      k = GBFORM.kasten(P);
+    let da = 0;
+    for (let j = max(0, ceil((k[2] - y0) / res - 0.5)), o = min(h - 1, floor((k[3] - y0) / res - 0.5)); j <= o; j++) {
       const y = y0 + (j + 0.5) * res,
         X = [];
       for (let i = 0, k = n - 1; i < n; k = i++) {
@@ -30,12 +33,26 @@ export const BELAGWEGREIN = (() => {
       }
       X.sort((a, c) => a - c);
       for (let i = 0; i + 1 < X.length; i += 2)
-        for (let u = max(0, ceil((X[i] - x0) / res - 0.5)), e = min(b - 1, floor((X[i + 1] - x0) / res - 0.5)); u <= e; u++) F[j * b + u] = wert; // prettier-ignore
+        for (
+          let u = max(0, ceil((X[i] - x0) / res - 0.5)), e = min(b - 1, floor((X[i + 1] - x0) / res - 0.5));
+          u <= e;
+          u++
+        ) {
+          // prettier-ignore
+          F[j * b + u] = 1;
+          if (Z && Z[j * b + u]) da++;
+        }
     }
-    return F;
+    return da;
   }
+  const ende = g => {
+    for (;;) {
+      const s = g.next();
+      if (s.done) return s.value;
+    }
+  };
   // how far each cell is from the nearest marked one, in cells (squares of distances, a row and then a column at a time)
-  function weite({ b, h }, F, ja) {
+  function* weite({ b, h }, F, ja) {
     const D = new Float32Array(b * h),
       n = max(b, h),
       [f, v, z] = [new Float32Array(n), new Int32Array(n), new Float32Array(n + 1)];
@@ -56,12 +73,20 @@ export const BELAGWEGREIN = (() => {
       }
     };
     for (let q = 0; q < D.length; q++) D[q] = ja(F[q], q) ? 0 : 1e8;
-    for (let j = 0; j < h; j++) reihe(j * b, 1, b);
-    for (let i = 0; i < b; i++) reihe(i, b, h);
-    return D.map(sqrt);
+    yield;
+    for (let j = 0; j < h; j++) {
+      reihe(j * b, 1, b);
+      if (j % 48 === 47) yield;
+    }
+    for (let i = 0; i < b; i++) {
+      reihe(i, b, h);
+      if (i % 48 === 47) yield;
+    }
+    for (let q = 0; q < D.length; q++) D[q] = sqrt(D[q]);
+    return D;
   }
 
-  function rechne({ heute, plan, grenze }) {
+  function* rechneS({ heute, plan, grenze }) {
     if (!heute.length || !plan.length) return null;
     const kaesten = plan.map(P => GBFORM.kasten(P)),
       H0 = heute.map(P => ({ P, k: GBFORM.kasten(P) })),
@@ -75,57 +100,62 @@ export const BELAGWEGREIN = (() => {
     const res = max(0.1, sqrt((w * t) / ZELLEN)),
       G = { x0: K[0] - res, y0: K[2] - res, res, b: ceil(w / res) + 2, h: ceil(t / res) + 2 },
       N = G.b * G.h,
-      innen = male(G, new Uint8Array(N), grenze),
+      innen = new Uint8Array(N),
       H = new Uint8Array(N),
       T = new Uint8Array(N),
       P = [];
-    for (const q of da) male(G, H, q.P);
+    male(G, innen, grenze);
+    yield;
+    for (const q of da) {
+      male(G, H, q.P);
+      yield;
+    }
     for (let q = 0; q < N; q++) if (!innen[q]) H[q] = 0;
-    plan.forEach((p, i) => {
-      if (!trifft(kaesten[i], K)) return;
-      const M = male(G, new Uint8Array(N), p);
-      let n = 0;
-      for (let q = 0; q < N; q++) if (M[q]) ((T[q] = 1), H[q] && n++);
-      if (n) P.push(p);
-    });
+    for (let i = 0; i < plan.length; i++) {
+      if (trifft(kaesten[i], K) && male(G, T, plan[i], H)) P.push(plan[i]);
+      if (i % 12 === 11) yield;
+    }
     if (!P.length) return null;
     const r = SCHMAL / res,
       F = new Uint8Array(N);
     for (let q = 0; q < N; q++) F[q] = H[q] & T[q];
     // a gap between two things of the plan, or between one of them and the border, no wider than twice that
-    const zu = weite(G, T, (v, q) => v || !innen[q]),
-      auf = weite(G, zu, v => v > r);
+    const zu = yield* weite(G, T, (v, q) => v || !innen[q]),
+      auf = yield* weite(G, zu, v => v > r);
     for (let q = 0; q < N; q++) if (H[q] && auf[q] > r) F[q] = 1;
     // what is left: was it part of something wide, and is it nowhere wide any more?
-    const breit = M => {
-      const kern = weite(G, M, v => !v);
-      return weite(G, kern, v => v > r);
+    const breit = function* (M) {
+      const kern = yield* weite(G, M, v => !v);
+      return yield* weite(G, kern, v => v > r);
     };
-    const vorher = breit(H),
+    const vorher = yield* breit(H),
       rest = H.map((v, q) => (v && !F[q] ? 1 : 0)),
-      nachher = breit(rest);
+      nachher = yield* breit(rest);
     for (let q = 0; q < N; q++) if (rest[q] && vorher[q] <= r && nachher[q] > r + 1) ((F[q] = 1), (rest[q] = 0));
     // … or a scrap of something larger
     const nr = new Int32Array(N);
+    yield;
     for (let s = 0, k = 0; s < N; s++) {
       if (!rest[s] || nr[s]) continue;
       const L = [s];
       nr[s] = ++k;
       let neben = false;
-      for (let i = 0; i < L.length; i++)
-        for (const [q, geht] of [
-          [L[i] - 1, L[i] % G.b > 0],
-          [L[i] + 1, L[i] % G.b < G.b - 1],
-          [L[i] - G.b, L[i] >= G.b],
-          [L[i] + G.b, L[i] < N - G.b],
-        ]) {
-          // prettier-ignore
-          if (!geht) continue;
-          if (F[q]) neben = true;
-          else if (rest[q] && !nr[q]) ((nr[q] = k), L.push(q));
-        }
+      const schau = q => {
+        if (F[q]) neben = true;
+        else if (rest[q] && !nr[q]) ((nr[q] = k), L.push(q));
+      };
+      for (let i = 0; i < L.length; i++) {
+        const q = L[i],
+          u = q % G.b;
+        if (u > 0) schau(q - 1);
+        if (u < G.b - 1) schau(q + 1);
+        if (q >= G.b) schau(q - G.b);
+        if (q < N - G.b) schau(q + G.b);
+        if (i % 30000 === 29999) yield;
+      }
       if (neben && L.length * res * res < REST) for (const q of L) F[q] = 1;
     }
+    yield;
     // beside the plan's own outlines: cells, as large rectangles as they come, reaching a little under the outlines
     const R = [],
       offen = new Map();
@@ -152,19 +182,24 @@ export const BELAGWEGREIN = (() => {
   };
 
   // ---------------- cutting ----------------
-  // a corner of what is left of a triangle: [x, y, its shares of the three corners]; the part of an outline on one side of a line (d > 0)
-  function seite(Q, d) {
-    const A = [];
-    Q.forEach((p, i) => {
-      const q = Q[(i + 1) % Q.length],
-        [u, v] = [d(p), d(q)];
-      if (u >= 0) A.push(p);
-      if (u > 0 !== v > 0 && u !== v && u && v) {
-        const t = u / (u - v);
-        A.push(p.map((a, k) => a + (q[k] - a) * t));
+  // a corner of what is left of a triangle: [x, y, its shares of the three corners]; an outline parted along a line: what lies beyond it (d > 0) and what on this side
+  function trenne(Q, d) {
+    const n = Q.length,
+      D = Q.map(d),
+      aussen = [],
+      innen = [];
+    for (let i = 0; i < n; i++) {
+      const j = i + 1 < n ? i + 1 : 0,
+        [p, q, u, v] = [Q[i], Q[j], D[i], D[j]];
+      if (u >= 0) aussen.push(p);
+      if (u <= 0) innen.push(p);
+      if (u && v && u > 0 !== v > 0) {
+        const t = u / (u - v),
+          m = p.map((a, k) => a + (q[k] - a) * t);
+        (aussen.push(m), innen.push(m));
       }
-    });
-    return A;
+    }
+    return [aussen, innen];
   }
   // (of the shares: a wall seen from above has no area, but it has two sides as well)
   const gross = Q => {
@@ -173,12 +208,13 @@ export const BELAGWEGREIN = (() => {
       s += Math.abs((Q[i][2] - Q[0][2]) * (Q[i + 1][3] - Q[0][3]) - (Q[i][3] - Q[0][3]) * (Q[i + 1][2] - Q[0][2])); // prettier-ignore
     return s;
   };
-  function schneide(N, W) {
+  function* schneideS(N, W) {
     if (!N || !W) return N;
     const C = [];
     for (const P of W.P) {
       const D = GBFORM.dreiecke(P);
       for (let i = 0; i < D.length; i += 3) C.push([P[D[i]], P[D[i + 1]], P[D[i + 2]]]);
+      if (C.length % 8 === 7) yield;
     }
     for (const [x0, x1, y0, y1] of W.R) C.push([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]); // prettier-ignore
     const K = [];
@@ -200,29 +236,62 @@ export const BELAGWEGREIN = (() => {
           return z => (z[0] - p[0]) * nx + (z[1] - p[1]) * ny;
         }),
       });
+      if (K.length % 256 === 0) yield;
     }
-    const A = [[N.position, 3], [N.normal, 3], [N.aBe, 4], [N.aBeT, 3]], // prettier-ignore
-      neu = A.map(() => []),
+    // which of them lie in a square of two metres: a triangle asks only those (a large plot has sixty thousand triangles and some thousand pieces)
+    const FACH = 2,
+      M = K.reduce((a, { k }) => [min(a[0], k[0]), max(a[1], k[1]), min(a[2], k[2]), max(a[3], k[3])], [1e9, -1e9, 1e9, -1e9]), // prettier-ignore
+      spalten = floor((M[1] - M[0]) / FACH) + 1,
+      faecher = new Map(),
+      je = (x0, x1, y0, y1, tu) => {
+        for (let j = floor((max(y0, M[2]) - M[2]) / FACH), o = floor((min(y1, M[3]) - M[2]) / FACH); j <= o; j++)
+          for (let i = floor((max(x0, M[0]) - M[0]) / FACH), e = floor((min(x1, M[1]) - M[0]) / FACH); i <= e; i++)
+            tu(j * spalten + i);
+      };
+    K.forEach(({ k }, nr) => je(...k, f => (faecher.has(f) ? faecher.get(f).push(nr) : faecher.set(f, [nr]))));
+    yield;
+    const bei = (x0, x1, y0, y1) => {
+      const L = [];
+      je(x0, x1, y0, y1, f => {
+        const F = faecher.get(f);
+        if (!F) return;
+        for (const nr of F) {
+          const k = K[nr].k;
+          if (x0 < k[1] && x1 > k[0] && y0 < k[3] && y1 > k[2] && !L.includes(nr)) L.push(nr);
+        }
+      });
+      return L.length > 1 ? L.sort((a, c) => a - c) : L;
+    };
+    const { position: p, normal, aBe, aBeT, index: I } = N,
+      [np, nn, nb, nt] = [[], [], [], []],
       ix = [],
-      von = N.position.length / 3;
-    let n = von;
-    for (let t = 0; t < N.index.length; t += 3) {
-      const e = [N.index[t], N.index[t + 1], N.index[t + 2]],
-        ecke = (i, a, c, d) => [N.position[3 * i], -N.position[3 * i + 2], a, c, d];
-      let S = [[ecke(e[0], 1, 0, 0), ecke(e[1], 0, 1, 0), ecke(e[2], 0, 0, 1)]];
-      const k = GBFORM.kasten(S[0]);
-      let heil = true;
-      for (const c of K) {
-        if (k[0] >= c.k[1] || k[1] <= c.k[0] || k[2] >= c.k[3] || k[3] <= c.k[2]) continue;
+      von = p.length / 3;
+    let n = von,
+      muehe = 0;
+    for (let t = 0; t < I.length; t += 3) {
+      const a = I[t],
+        b = I[t + 1],
+        c = I[t + 2],
+        [ax, bx, cx, ay, by, cy] = [p[3 * a], p[3 * b], p[3 * c], -p[3 * a + 2], -p[3 * b + 2], -p[3 * c + 2]],
+        [x0, x1, y0, y1] = [min(ax, bx, cx), max(ax, bx, cx), min(ay, by, cy), max(ay, by, cy)],
+        L = x0 < M[1] && x1 > M[0] && y0 < M[3] && y1 > M[2] ? bei(x0, x1, y0, y1) : [];
+      muehe += 1 + 12 * L.length;
+      if (muehe > 3000) {
+        muehe = 0;
+        yield;
+      }
+      let S = [[[ax, ay, 1, 0, 0], [bx, by, 0, 1, 0], [cx, cy, 0, 0, 1]]], // prettier-ignore
+        heil = true;
+      for (const nr of L) {
         const Z = [];
         for (const Q of S) {
           const teile = [];
           let innen = Q;
-          for (const d of c.L) {
+          for (const d of K[nr].L) {
             if (innen.length < 3) break;
-            const aussen = seite(innen, d);
-            if (aussen.length > 2 && gross(aussen) > 1e-6) teile.push(aussen);
-            innen = seite(innen, z => -d(z));
+            const [da, hier] = trenne(innen, d);
+            if (da.length > 2 && gross(da) > 1e-6) teile.push(da);
+            innen = hier;
           }
           // (it only passes by: it stays in one piece)
           if (innen.length < 3 || gross(innen) < 1e-6) Z.push(Q);
@@ -232,29 +301,36 @@ export const BELAGWEGREIN = (() => {
         if (!S.length) break;
       }
       if (heil) {
-        ix.push(...e);
+        ix.push(a, b, c);
         continue;
       }
       for (const Q of S) {
-        for (const q of Q)
-          A.forEach(([F, m], a) => {
-            for (let i = 0; i < m; i++)
-              neu[a].push(
-                a === 2 && i === 2 ? F[m * e[0] + i] : q[2] * F[m * e[0] + i] + q[3] * F[m * e[1] + i] + q[4] * F[m * e[2] + i] // prettier-ignore
-              );
-          });
+        for (const [, , s, u, v] of Q) {
+          const teil = (F, m, i) => s * F[m * a + i] + u * F[m * b + i] + v * F[m * c + i];
+          np.push(teil(p, 3, 0), teil(p, 3, 1), teil(p, 3, 2));
+          nn.push(teil(normal, 3, 0), teil(normal, 3, 1), teil(normal, 3, 2));
+          nb.push(teil(aBe, 4, 0), teil(aBe, 4, 1), aBe[4 * a + 2], teil(aBe, 4, 3));
+          nt.push(teil(aBeT, 3, 0), teil(aBeT, 3, 1), teil(aBeT, 3, 2));
+        }
         for (let i = 1; i + 1 < Q.length; i++) ix.push(n, n + i, n + i + 1);
         n += Q.length;
       }
     }
     if (!ix.length) return null;
-    const [position, normal, aBe, aBeT] = A.map(([F], a) => {
-      const Z = new Float32Array(F.length + neu[a].length);
+    const neu = { index: n > 65535 ? new Uint32Array(ix) : new Uint16Array(ix) };
+    for (const [k, F, mehr] of [
+      ['position', p, np],
+      ['normal', normal, nn],
+      ['aBe', aBe, nb],
+      ['aBeT', aBeT, nt],
+    ]) {
+      // prettier-ignore
+      yield;
+      const Z = (neu[k] = new Float32Array(F.length + mehr.length));
       Z.set(F);
-      Z.set(neu[a], F.length);
-      return Z;
-    });
-    return { position, normal, aBe, aBeT, index: n > 65535 ? new Uint32Array(ix) : new Uint16Array(ix) };
+      Z.set(mehr, F.length);
+    }
+    return neu;
   }
-  return { nimmt, rechne, drin, schneide };
+  return { nimmt, drin, rechneS, schneideS, rechne: q => ende(rechneS(q)), schneide: (N, W) => ende(schneideS(N, W)) };
 })();
