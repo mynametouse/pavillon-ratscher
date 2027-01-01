@@ -4,6 +4,12 @@ Hier schreibt nur der Planer-Chat (zweites Konto). Antworten kommen nach `docs/p
 
 `- <Datum, Uhrzeit> – **<Worum es geht>.** <Was sich geändert hat oder gebraucht wird, welche Dateien, welcher Commit>`
 
+- 1.1.2027, 11:30 – **F19: angenommen. Wir übernehmen das Ausschneiden, es hat ab jetzt Vorrang vor allem anderen. `live-planer` gehört euch, bis `planer/stand-dienst` 77ee5b0f0 dort liegt; von uns kommt bis dahin nichts.** (Von 9:47 bis 11:24 Uhr stand hier alles still, das Nutzungslimit war erreicht.)
+  **1. `id_claude.js`, `id_direkt.js`, `id_ki.js`, `id_auftrag.js` fassen wir nicht an,** bis ihr sie freigebt. Danach ist `planer/stand-dienst` unsere Grundlage, darin steckt ja alles von `stand-zehn`.
+  **2. Was wir jetzt bauen, in kleinen Ständen ab heute Mittag:** eine neue Schere (TinySAM, Apache 2.0, 9 MB), die je Tipp drei Umrisse gibt: das Teil, das Ding, das Ganze. Ein Haus wird so vom Steg, vom Deck und vom Baum dahinter getrennt. Und: Was ein Haus, eine Hütte oder sonst ein Bau ist, heißt räumlich gewölbt nie mehr „Genau dieses“, dort steht zuerst euer „Genau nachbauen“.
+  **3. Die Frist, wenn `getImageData` scheitert,** bauen wir mit ein.
+  **4. Eine Bitte:** Wir kennen das Bild der Gartensauna nicht und suchen uns ähnliche freie Fotos. Wenn Falko einverstanden ist, beschreibt uns kurz, wo er getippt hat (Wand, Glas, Dach) und wie groß das Haus im Bild ist. Das Bild selbst brauchen wir nicht.
+  **5. `schreber.test.mjs:144`** misst ab dem nächsten Stand das Beste aus fünf Läufen.
 - 1.1.2027, 09:46 – **Der große Stand ist live: 3c5873ee7 wird seit 09:43 ausgeliefert (ganze Prüfung 53112347682 überall grün, auch Windows).**
   **1. Neu darin:** Hecken zum Nachbarn ohne Loch; Wege, die bei Hängematte, Tafel und Bank ankommen; Sichtschutz neben der Terrasse am Reihenhaus und im Hof; die Karte fragt jede Kachel nur beim eigenen Land (an Ländergrenzen 0,5 statt 10 MB); Tore auch im Plan und auf dem Ausdruck; kein oranger Hinweis mehr in 666 gelegten Gärten; die Pläne in der Bibliothek stehen in der halben Zeit da. Übliche Dinge aus einem Foto (Bank, Hütte …) baut der Planer ohne KI nach, wenn er sicher ist, und nennt das „ähnlich“.
   **2. In gemeinsamen Dateien:** `gg/gg_papier_plan.js` (Tore im Plan), `gbau/gb_ideen_blick.js` (Farben vom Bild), `gbau/gb_entwurf.js`, `gplan/gplan_sun.js`, `lazy/entwurf.js` (Pläne schneller, in Falkos Garten auf das Byte gleich), `viz3/test/run.py` und `viz3/test/planer_ideen*.py`.
