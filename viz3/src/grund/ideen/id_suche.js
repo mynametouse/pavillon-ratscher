@@ -7,12 +7,12 @@
 //                                          it throws where nobody answered
 // Two things make it a search for a garden:
 //   the words    they know English better than German: „Gartenbank aus Holz, weiß“ is asked as „white wooden garden bench“ and „garden bench“, and as „Gartenbank“ (DINGE, WIE)
-//   whom         where this website has a door to Pixabay (erprobung/dienst/bildsuche.js, EIGEN): that one first, its photographs are of today; then Commons, which answers everybody;
-//                Openverse, which gives a stranger a dozen answers a day, only where that is not enough
+//   whom         where this website has a door to Pixabay and Pexels (erprobung/dienst/bildsuche.js, EIGEN): that one first, their photographs are of today; where fewer than twenty of them
+//                show the very thing, Commons as well, which answers everybody; Openverse, which gives a stranger a dozen answers a day, only where that is not enough
 //   the order    a thing whose title or keyword says the word comes first; maps, museums, landscapes, rooms, parties and animals go back (HINTEN), what nobody wants to see in a
 //                garden planner does not come at all (NIE), and of one photographer there are two at most among twenty
-//   IDSUCHE.EIGEN.von()                  → the address of that door with everything but the question behind it, '' where there is none (ideen.js)          IDSUCHE.EIGEN.da  it has answered
-// Pure, for the tests: frage(wort), anfragen(F, seite), lies.openverse(json), lies.commons(json), lies.pixabay(json), wert(e, F), waehle(L, n).
+//   IDSUCHE.EIGEN.von()                  → the address of that door with everything but the question behind it, '' where there is none (ideen.js)          IDSUCHE.EIGEN.haus  whose pictures came
+// Pure, for the tests: frage(wort), anfragen(F, seite), lies.openverse(json), lies.commons(json), lies.tuer(json), wert(e, F), waehle(L, n).
 import { IDTEXT } from './id_text.js';
 export const IDSUCHE = (() => {
   const SEITE = 20,
@@ -22,8 +22,8 @@ export const IDSUCHE = (() => {
     JE = 2,
     // (somebody put it into the drawer of that thing by hand: worth more than a word somewhere in its text, less than its title)
     FACH = 1.5,
-    // (Pixabay's photographs are of today, and it has sorted them itself: what it puts first is mostly right, whatever words stand there)
-    HEUTE = 3;
+    // (photographs of today, sorted already where they come from: those that show the thing stand before everything out of an archive, those that do not among it)
+    HEUTE = 4.5;
 
   // ---------------- the words ----------------
   // what it is called there / what else one may ask for : the words people here use for it. Both services want every word of a question, so each has few of them.
@@ -156,7 +156,7 @@ gabion wall / gabion : Gabione, Gabionenwand, Gabionenmauer
 garden wall / walled garden : Mauer, Gartenmauer, Wand
 picket fence / white picket fence : Staketenzaun, Lattenzaun, Jägerzaun
 garden fence / wooden fence : Zaun, Gartenzaun, Holzzaun, Bretterzaun
-privacy screen / privacy fence : Sichtschutz, Sichtschutzwand, Sichtschutzzaun, Lamellenzaun
+privacy fence / garden privacy screen : Sichtschutz, Sichtschutzwand, Sichtschutzzaun, Lamellenzaun
 wattle fence / woven fence : Flechtzaun, Weidenzaun, Weidengeflecht
 garden hedge / clipped hedge : Hecke
 box hedge / boxwood hedge : Buchsbaumhecke, Buchshecke
@@ -423,6 +423,7 @@ kids : Kinder, Kind`;
         const [en, de] = z.split(' : ');
         // (* stands at the word a phrase is about, where that is not its last)
         const d = en.split(' / ').map(s => ({ en: s.replace('*', ''), kopf: /(\w+)\*/.exec(s)?.[1] || s.replace(/ (garden|pot)$/, '').split(' ').pop() })); // prettier-ignore
+        d.namen = de.split(', ').map(eben);
         for (const w of de.split(', ')) {
           const k = eben(w);
           if (!ziel.has(k)) ziel.set(k, d);
@@ -465,7 +466,7 @@ kids : Kinder, Kind`;
   const mehrzahl = w => (/(s|x|ch|sh)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : w + 's');
   const faecher = L => einmal(L.flatMap(e => [mehrzahl(e), e])).map(s => s[0].toUpperCase() + s.slice(1));
   // what somebody types → what is asked: { wort, en: all of it in English, erst, zweit: the thing alone, de: the thing as it was typed, wie: [which], kopf: [the words it is about],
-  // fach: [the drawers of Commons it may lie in] }
+  // fach: [the drawers of Commons it may lie in], namen: [what else it is called in German] }
   function frage(wort) {
     const B = buch(),
       R = woerter(wort).slice(0, 12),
@@ -509,6 +510,7 @@ kids : Kinder, Kind`;
       wie: einmal(wie),
       kopf: einmal(ganz || !e ? [] : [e.kopf, z && z.kopf]),
       fach: ganz || !e ? [] : faecher([e.en, ...(z ? [z.en] : [])]),
+      namen: ganz || !e ? [] : D[0].ding.namen,
     };
   }
 
@@ -521,12 +523,15 @@ kids : Kinder, Kind`;
     'https://commons.wikimedia.org/w/api.php?' +
     new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', origin: '*', uselang: sprache, generator: 'search', gsrnamespace: '6', gsrlimit: '24', gsroffset: String((seite - 1) * 24), gsrsearch: q + ' filetype:bitmap', prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '330', iiextmetadatafilter: 'LicenseShortName|Artist|ObjectName|Categories|ImageDescription', iiextmetadatalanguage: sprache }); // prettier-ignore
   // (shut: there is no key for it, or this browser is not let in. Then nobody knocks again as long as the page is open)
-  const EIGEN = { von: () => '', da: false, zu: false };
-  const pixabay = (q, seite, sprache) => EIGEN.von() + '&' + new URLSearchParams({ q, sprache, seite: String(seite) }); // prettier-ignore
+  const EIGEN = { von: () => '', haus: new Set(), zu: false };
+  // (en: what Pexels is asked with at once; it has only so many answers an hour for everybody together)
+  const tuer = (q, seite, sprache, en) => EIGEN.von() + '&' + new URLSearchParams({ q, sprache, seite: String(seite), ...(en && sprache === 'de' ? { en } : {}) }); // prettier-ignore
   function anfragen(F, seite = 1) {
-    const frei = F.en || F.de;
+    const frei = F.en || F.de,
+      // (words we do not know are in the language of the screen)
+      hier = !F.en && globalThis.document?.documentElement.lang === 'en' ? 'en' : 'de';
     return [
-      ...(EIGEN.zu || !EIGEN.von() ? [] : [[F.alles, 'de'], [F.en, 'en']]).filter(([q]) => q).map(([q, s]) => ({ bei: 'pixabay', q, adr: pixabay(q, seite, s) })), // prettier-ignore
+      ...(EIGEN.zu || !EIGEN.von() ? [] : [[F.alles, hier], [F.en, 'en']]).filter(([q]) => q).map(([q, s]) => ({ bei: 'tuer', q, adr: tuer(q, seite, s, F.en) })), // prettier-ignore
       ...einmal([frei, frei === F.erst ? F.zweit : F.erst]).map(q => ({ bei: 'openverse', q, adr: openverse(q, seite) })), // prettier-ignore
       ...einmal([F.erst || frei, F.de]).filter((q, i, L) => !i || eben(q) !== eben(L[0])).map((q, i) => ({ bei: 'commons', q, adr: commons(q, seite, i || !F.en ? 'de' : 'en') })), // prettier-ignore
       ...(F.fach.length ? [`incategory:"${F.fach.join('|')}"`] : []).map(q => ({ bei: 'commons', q, fach: true, adr: commons(q, seite, 'en') })), // prettier-ignore
@@ -550,29 +555,33 @@ kids : Kinder, Kind`;
   };
   const LIZENZ = { cc0: 'CC0', pdm: 'Public Domain' };
   const lies = {
-    // (its words are no title: two of them stand below the picture, all of them are keywords. „Kostenlos“ as it is, it wants to be named)
-    pixabay: j =>
-      ((j && j.L) || []).map(r => ({
-        klein: sicher(r.klein, /(^|\.)pixabay\.com$/),
-        winzig: sicher(r.winzig, /(^|\.)pixabay\.com$/),
-        gross: sicher(r.gross, /(^|\.)pixabay\.com$/),
-        b: +r.b || 0,
-        h: +r.h || 0,
-        titel: '',
-        name: kurz(
-          klar(r.worte)
-            .split(/\s*,\s*/)
-            .slice(0, 2)
-            .join(', '),
-          60
-        ),
-        von: kurz(klar(r.von), 60),
-        lizenz: 'Pixabay',
-        url: sicher(r.url, /(^|\.)pixabay\.com$/),
-        nr: 'p' + r.nr,
-        schlag: klar(r.worte).replace(/,/g, ' | '),
-        heute: true,
-      })),
+    // (the door: photographs of today, „kostenlos“ as they are, both houses want to be named. Pixabay has keywords: two of them stand below the picture, all of them count. Pexels has a sentence
+    // about what is to be seen)
+    tuer: j => {
+      const je = { Pixabay: 0, Pexels: 0 };
+      return ((j && j.L) || []).map(r => {
+        const px = r.bei === 'pexels',
+          lizenz = px ? 'Pexels' : 'Pixabay',
+          wo = px ? /(^|\.)pexels\.com$/ : /(^|\.)pixabay\.com$/,
+          worte = klar(r.worte);
+        return {
+          klein: sicher(r.klein, wo),
+          winzig: sicher(r.winzig, wo),
+          gross: sicher(r.gross, wo),
+          b: +r.b || 0,
+          h: +r.h || 0,
+          titel: '',
+          name: kurz(px ? worte : worte.split(/\s*,\s*/).slice(0, 2).join(', '), 60), // prettier-ignore
+          von: kurz(klar(r.von), 60),
+          lizenz,
+          url: sicher(r.url, wo),
+          nr: (px ? 'x' : 'p') + r.nr,
+          schlag: px ? worte.replace(/close-up/gi, 'closeup') : worte.replace(/,/g, ' | '),
+          heute: true,
+          rang: je[lizenz]++,
+        };
+      });
+    },
     openverse: j =>
       ((j && j.results) || []).map(r => {
         // Flickr keeps every picture in several sizes side by side: _n is 320 points long, _b 1024
@@ -628,15 +637,18 @@ kids : Kinder, Kind`;
   // ---------------- what comes first ----------------
   // (every word of them counts only where nobody asked for it: who looks for a birdhouse gets birds)
   const HINTEN = [
+    [3, 'computer laptop smartphone phone tablet cybersecurity hacker software internet app website illustration vector clipart vektorillustration vektor'], // prettier-ignore
     [3, 'map maps atlas drawing sketch engraving etching lithograph painting watercolor watercolour illustration postcard poster stamp diagram blueprint logo manuscript screenshot render rendering minecraft lego miniature dollhouse karte stadtplan lageplan grundriss zeichnung gemaelde kupferstich aquarell postkarte ansichtskarte skizze wappen plakat modellbau'], // prettier-ignore
     [2, 'museum museums gallery exhibition exhibit archive archives auction ausstellung freilichtmuseum galerie archiv train trains railway railroad locomotive engine depot goods tram aircraft airport airplane ship harbour stadium factory warehouse military army navy expo cricket lokomotive bahnhof flughafen hafen kaserne'], // prettier-ignore
     [1.5, 'landscape panorama skyline aerial mountain mountains valley sunset sunrise beach coast cityscape city downtown castle cathedral church cemetery tomb grave landschaft luftbild aussicht gebirge berg tal strand kueste schloss burg kirche dom friedhof grab'], // prettier-ignore
     [1.5, 'interior indoor indoors bedroom bathroom hotel lobby office restaurant shop mall innenraum innenansicht interieur schlafzimmer badezimmer laden'], // prettier-ignore
     [1.5, 'wedding bride groom party portrait selfie people woman women man men girl girls boy boys kid child children baby family crowd concert festival musician singer guitarist actor actress politician author writer journalist speaker musiker saenger schauspieler politiker autor ceremony parade conference meeting president dance dancing music band jazz theatre competition championship athlete gymnastics sports hochzeit feier portraet frau mann maedchen junge kind kinder familie konzert fest umzug'], // prettier-ignore
     [1.5, 'bird birds cat cats dog dogs squirrel butterfly insect insects bee bees spider duck heron frog fox deer robin sparrow vogel voegel katze hund eichhoernchen schmetterling biene spinne ente reiher frosch fuchs'], // prettier-ignore
-    [1, 'macro closeup detail details texture bokeh snow winter abandoned derelict makro nahaufnahme detailansicht schnee verfallen'], // prettier-ignore
+    [1, 'macro closeup detail details texture background pattern abstract wallpaper bokeh snow winter abandoned derelict makro nahaufnahme detailansicht textur hintergrund muster abstrakt tapete schnee verfallen'], // prettier-ignore
     [1, 'blackandwhite monochrome bw sepia schwarzweiss schwarzweissfoto 1850s 1860s 1870s 1880s 1890s 1900s 1910s 1920s 1930s 1940s'], // prettier-ignore
   ].map(([w, s]) => [w, new Set(s.split(' '))]);
+  // (… and what is no thing for a garden when it stands first among the keywords: the flower on the pond, the tomato in the greenhouse, the flame on the fire, the child in the sand)
+  const STATT = new Set('waterlily lily lotus nymphaea flower flowers blossom tulip tomato cucumber lettuce salad seedling sprout pumpkin basil strawberry pepper herb carp koi fish flame flames ember embers glow fireworks toy toys excavator bucket teacup cup hat shoe sneaker book easter seerose seerosen seerosenblatt lotusblume blume blumen bluete blueten tulpe tomate tomaten gurke salat kopfsalat blattsalat setzling saemling kuerbis basilikum erdbeere paprika chili karpfen fisch flamme flammen glut feuerwerk spielzeug bagger eimer teetasse tasse hut schuh sneaker buch ostern'.split(' ')); // prettier-ignore
   // (photographs of before there was colour, and everything that is a picture of a picture)
   const ALT =
     / (black and white|schwarz weiss|historic(al)? (images?|photographs?|photos?)|old photographs?|historische (fotos?|aufnahmen?|ansicht(en)?)|glass plate) /;
@@ -649,12 +661,22 @@ kids : Kinder, Kind`;
     if (F.mass) return F.mass;
     const S = einmal([F.erst, F.en, F.zweit, F.de].map(eben)),
       de = eben(F.de).split(' ').filter(w => !LEER.has(w) && !steht(buch().wie, w) && w !== 'garten' && w !== 'garden'); // prettier-ignore
-    return (F.mass = { S: S.map(s => [s, s.split(' ')]), kopf: einmal([...F.kopf, ...de]), eigen: new Set(S.flatMap(s => s.split(' '))) }); // prettier-ignore
+    return (F.mass = { S: S.map(s => [s, s.split(' ')]), kopf: einmal([...F.kopf, ...de, ...(F.namen || [])]), eigen: new Set(S.flatMap(s => s.split(' '))) }); // prettier-ignore
   }
   // 1 a phrase stands there as it is, less where only its words do, half where it is the one it is about
   function trifft(T, M, eng) {
     const i = M.S.findIndex(([s, W]) => hat(T, s) || (eng && W.length > 1 && eng.includes(W.join(''))));
     return i >= 0 ? 1 - 0.04 * i : M.S.some(([, W]) => W.every(w => hat(T, w))) ? 0.85 : M.kopf.some(w => hat(T, w)) ? 0.55 : 0; // prettier-ignore
+  }
+  // (the photographs of today say what they show in order, the thing itself first, then what else there is: „teacup, saucer, grass, …, garden bench“ is a cup. A sentence does the same: „a wooden
+  // bench near green plants“. Measured on 1 January 2027 at twelve words: docs/planer/ideen.md)
+  function stelle(e, M) {
+    const saetze = e.schlag.includes('|'),
+      W = saetze ? e.schlag.split('|').map(w => ` ${eben(w)} `) : [` ${eben(e.schlag)} `],
+      i = W.findIndex(w => trifft(w, M, w.replace(/ /g, '')) > 0.5);
+    if (i < 0 || saetze) return i;
+    const vor = [...M.S.map(([s]) => s), ...M.kopf].map(w => W[0].indexOf(` ${w}`)).filter(j => j >= 0);
+    return vor.length ? W[0].slice(0, Math.min(...vor)).split(' ').length >> 1 : 3;
   }
   // how well a picture answers: what its title says counts most, then its keywords; rang: its place with the service that found it
   function wert(e, F, rang = 0) {
@@ -671,17 +693,26 @@ kids : Kinder, Kind`;
       (e.heute ? HEUTE : 0) -
       0.04 * rang;
     if (v < 0.5) v -= trifft(d, M) ? 0.6 : 1.6;
+    const i = e.heute ? stelle(e, M) : -1;
+    if (e.heute) v += i < 0 ? -1 : i < 2 ? 1.2 : i < 4 ? 0.6 : i < 7 ? 0 : -0.9;
     for (const w of F.wie) v += hat(t, w) ? 0.8 : hat(s, w) ? 0.5 : 0;
     const T = t.split(' '),
-      S = s.split(' ');
+      S = s.split(' '),
+      // (who or what stands first among its keywords is what the picture is about)
+      vorn = e.heute ? eben(e.schlag.split('|').slice(0, 2).join(' ')).split(' ').slice(0, 5) : [];
+    let quer = false;
     if (T.some(w => GARTEN.has(w))) v += 0.6;
     else if (S.some(w => GARTEN.has(w))) v += 0.4;
     for (const [g, W] of HINTEN) {
       // (the drawers of Commons are in the plural: „Postcards of …“)
       const da = w => (W.has(w) || (w.length > 4 && w.endsWith('s') && W.has(w.slice(0, -1)))) && !M.eigen.has(w) && !M.eigen.has(w.replace(/s$/, '')); // prettier-ignore
-      if (T.some(da)) v -= g;
-      else if (S.some(da)) v -= g / 2;
+      if (vorn.some(da)) quer = true;
+      if (T.some(da) || vorn.some(da)) v -= g;
+      else if (S.some(da)) v -= e.heute && g > 2 ? g : g / 2;
     }
+    if (vorn.some(w => STATT.has(w) && !M.eigen.has(w))) ((v -= 1.3), (quer = true));
+    // (a photograph of today that shows the very thing, and nothing else before it)
+    e.passt = i >= 0 && i < 4 && !quer;
     if (ALT.test(t) || ALT.test(s)) v -= 2;
     // (a year before there was colour in a photograph)
     if (/ (1[5-8]\d\d|19[0-4]\d) /.test(t)) v -= 1;
@@ -740,7 +771,7 @@ kids : Kinder, Kind`;
     return SCHON.get(adr);
   }
   async function holt(adr) {
-    // (our own door asks Pixabay up to three times before it says no)
+    // (our own door asks up to three times before it says no)
     const A = new AbortController(),
       eigen = !!EIGEN.von() && adr.startsWith(EIGEN.von()),
       t = setTimeout(() => A.abort(), eigen ? 2 * FRIST : FRIST);
@@ -752,7 +783,6 @@ kids : Kinder, Kind`;
       }
       if (eigen && [403, 404, 429, 503].includes(r.status)) EIGEN.zu = true;
       if (!r.ok) throw new Error('Bildsuche: ' + r.status);
-      if (eigen) EIGEN.da = true;
       return await r.json();
     } finally {
       clearTimeout(t);
@@ -777,7 +807,8 @@ kids : Kinder, Kind`;
       if (k.da.has(e.nr) || (e.b && k.da.has(doppelt))) return;
       k.da.add(e.nr).add(doppelt);
       neu++;
-      e.wert = wert(e, k.F, i);
+      if (e.heute) EIGEN.haus.add(e.lizenz);
+      e.wert = wert(e, k.F, e.rang ?? i);
       if (e.wert > -9) k.L.push(e);
     });
     pruefe(k.L.find(e => e.flickr));
@@ -790,19 +821,21 @@ kids : Kinder, Kind`;
       neu = 0,
       n = 0;
     const genug = () => gute(k) >= SEITE,
+      treffer = () => k.L.filter(e => e.passt).length,
       eine = q => (
         n++,
         hole(q.adr).then(
           j => void (neu += nimm(k, lies[q.bei](j), q.fach)),
           () => void (ohne++, (stumm += q.bei === 'commons'))
         )
-      );
-    // the door to Pixabay first, where there is one, as it was typed; in English only where that is not enough: two at once it does not like
-    for (const q of Q.filter(e => e.bei === 'pixabay')) if (!genug() && !EIGEN.zu) await eine(q);
-    // Commons, its two questions and the drawer side by side; once there are enough, who is late is not waited for
-    if (!genug())
+      ),
+      [erst, ...dann] = Q.filter(q => q.bei === 'tuer');
+    // the door first, where there is one, as it was typed. (not two questions at once: Pixabay does not like that)
+    if (erst) await eine(erst);
+    // unless there are twenty by then that show the thing: the door in English, Commons, its two questions and the drawer, side by side; once there are enough, who is late is not waited for
+    if (treffer() < SEITE)
       await new Promise(gut => {
-        const C = Q.filter(q => q.bei === 'commons').map(eine);
+        const C = [...(EIGEN.zu ? [] : dann), ...Q.filter(q => q.bei === 'commons')].map(eine);
         let offen = C.length,
           t = 0;
         for (const p of C) p.then(() => (--offen ? !t && genug() && (t = setTimeout(gut, NACHZUG)) : (clearTimeout(t), gut()))); // prettier-ignore

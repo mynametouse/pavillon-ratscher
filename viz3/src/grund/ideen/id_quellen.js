@@ -16,8 +16,9 @@ export const IDQUELLEN = (() => {
     // wer: the name at Pinterest      P: what came of it { von, url, bretter, pins } or { grund }      wort, L, seite, mehr: the search
     S = { wer: '', P: null, fragt: false, wort: '', L: null, seite: 0, mehr: false, sucht: false, fehlt: '', tipp: {} }; // prettier-ignore
   // von(words, { seite }) → [{ klein, gross, titel, von, lizenz, url }]
-  // (pixabay(): its pictures are among them – it wants to be named then)
-  const SUCHE = { von: null, pixabay: () => false };
+  // (haus: Pixabay, Pexels, if pictures came from there – both want to be named then, with a link)
+  const SUCHE = { von: null, haus: new Set() },
+    HAUS = { Pixabay: 'https://pixabay.com/', Pexels: 'https://www.pexels.com/' };
   let D = null;
   try {
     S.wer = localStorage.getItem(NAME) || '';
@@ -145,8 +146,8 @@ export const IDQUELLEN = (() => {
       S.L && S.L.length > 0 && kacheln('suchbild', S.L.map(e => ({ klein: e.klein, sonst: e.winzig, bunt: true, text: [e.titel || e.name, e.von, e.lizenz].filter(Boolean).join(' · ') }))), // prettier-ignore
       S.fehlt && D.el('p', { class: 'gp-id-hin', role: 'status' }, S.fehlt),
       S.L && S.mehr && D.knopf('suchmehr', { class: 'gg-btn', 'aria-busy': String(S.sucht) }, S.sucht ? T('Sucht Bilder …') : T('Mehr zeigen')), // prettier-ignore
-      SUCHE.pixabay()
-        ? D.el('p', { class: 'leise' }, T('Die Bilder kommen von') + ' ', aussen('Pixabay', 'https://pixabay.com/'), ' ' + T('und aus freien Sammlungen (Wikimedia Commons, Openverse).')) // prettier-ignore
+      SUCHE.haus.size
+        ? D.el('p', { class: 'leise' }, T('Die Bilder kommen von') + ' ', ...[...SUCHE.haus].sort().flatMap((n, i) => [i ? ', ' : '', aussen(n, HAUS[n])]), ' ' + T('und aus freien Sammlungen (Wikimedia Commons, Openverse).')) // prettier-ignore
         : D.el('p', { class: 'leise' }, T('Gesucht wird in freien Sammlungen (Openverse, Wikimedia Commons).')),
     ];
   }
