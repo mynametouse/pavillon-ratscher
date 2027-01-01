@@ -84,6 +84,7 @@ test('only where it was measured to help: a desktop browser of the Chromium fami
     [{ finger: true }, 'touch'],
     [{ kerne: 2 }, 'cores'],
     [{ sparen: true }, 'data saver'],
+    [{ einfach: true }, 'the simple view has other programs'],
     [{ suche: '?ohneprogramme' }, 'switched off'],
   ])
     // prettier-ignore

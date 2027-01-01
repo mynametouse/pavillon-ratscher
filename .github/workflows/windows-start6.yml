@@ -20,12 +20,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: |
+      - name: Website holen (nur der Ordner planer), bauen wie planer-live.yml
+        run: |
+          git clone -q --depth 1 --filter=blob:none --no-checkout --branch gh-pages --single-branch "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site" && git sparse-checkout set planer && git checkout -q && cd "$GITHUB_WORKSPACE"
           npm ci --prefix viz3 --no-audit --no-fund
-          bash viz3/planer/bauen.sh viz3/dist/planer
-          pip install -q playwright && python -m playwright install chromium
-          python tools/planer/programme.py viz3/dist/planer
-          mkdir -p seite && cp -r viz3/dist/planer seite/planer
+          bash viz3/planer/bauen.sh "$RUNNER_TEMP/site/planer"
+      - name: Zeichenprogramme aufschreiben
+        run: |
+          pip install -q playwright
+          time python tools/planer/programme.py "$RUNNER_TEMP/site/planer" || { python -m playwright install chromium; time python tools/planer/programme.py "$RUNNER_TEMP/site/planer"; }
+          mkdir -p seite && cp -r "$RUNNER_TEMP/site/planer" seite/planer
       - uses: actions/upload-artifact@v4
         with:
           name: seite
@@ -52,6 +57,17 @@ jobs:
           PYTHONUTF8: '1'
           PYTHONUNBUFFERED: '1'
           WAS: 'ohne,mit'
+  wieviel:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/planer
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q playwright
       - run: python tools/planer/start_windows/wieviel.py tools/planer/start_windows/hang6.json.xz
         env:
           PYTHONUTF8: '1'

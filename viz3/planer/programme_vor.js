@@ -54,10 +54,18 @@ export const PROGRAMMEVOR = (() => {
     }
     return { da, gut };
   }
-  // how many at a time; 0: not here. Measured on Windows with Chrome; other browsers keep nothing for the next page, a phone's garden has other texts, and two cores are busy with the map
-  function darf({ marken, mobil, finger, kerne, sparen, suche }) {
-    if (!marken || mobil || finger || sparen || /[?&]ohneprogramme\b/.test(suche)) return 0;
+  // how many at a time; 0: not here. Measured on Windows with Chrome; other browsers keep nothing for the next page, the garden of a phone and the simple view (boot/ohne_3d.js) have other
+  // texts, and two cores are busy with the map
+  function darf({ marken, mobil, finger, kerne, sparen, einfach, suche }) {
+    if (!marken || mobil || finger || sparen || einfach || /[?&]ohneprogramme\b/.test(suche)) return 0;
     return Math.min(3, Math.floor(kerne / 4));
+  }
+  function gemerkt() {
+    try {
+      return !!localStorage.getItem('gp-einfach-v1');
+    } catch (e) {
+      return false;
+    }
   }
   function lage() {
     const n = navigator,
@@ -69,6 +77,7 @@ export const PROGRAMMEVOR = (() => {
       finger: !matchMedia('(pointer: fine)').matches,
       kerne: n.hardwareConcurrency || 0,
       sparen: !!c.saveData || /2g$/.test(c.effectiveType || ''),
+      einfach: gemerkt(),
       suche: location.search,
     };
   }

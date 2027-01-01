@@ -47,12 +47,12 @@ def server(ordner):
     return s, s.server_address[1]
 
 
-def sammle(b, port, garten, mal=150):
+def sammle(b, port, garten, karte=None, fenster=(1280, 631), dpr=1.5, vor='', dann=None, wirt='127.0.0.1'):
     """the programs one garden asks for: [(vertex text, fragment text, places of the attributes)] in their order, which of them its first picture waits for, which came before it; the extensions"""
-    ctx = b.new_context(viewport=dict(width=1280, height=631), device_scale_factor=1.5); pg = ctx.new_page(); errs = []
-    pg.on('pageerror', lambda e: errs.append(str(e)[:200])); pg.add_init_script('window.TEMPO_OPT = %s;\n' % json.dumps(dict(leer=True, programmMs=mal)) + lies(os.path.join(HIER, 'tempo_zaehler.js'))); pg.add_init_script(HORCHER)
-    pg.goto(f'http://127.0.0.1:{port}/planer/garten.html?beispiel={garten}&novoegel', wait_until='commit', timeout=120000); pg.wait_for_function('window.PAV_LOADED', timeout=300000, polling=100)
-    noetig = set(pg.evaluate(NOETIG)); pg.wait_for_function('!(PROGRAMME.S.rest > 0 || PROGRAMME.S.offen > 0)', timeout=120000, polling=200); pg.wait_for_timeout(1500); K = pg.evaluate('__PROGRAMME'); ctx.close()
+    ctx = b.new_context(viewport=dict(width=fenster[0], height=fenster[1]), device_scale_factor=dpr); pg = ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)[:200])); pg.add_init_script('window.TEMPO_OPT = %s;\n' % json.dumps(dict(leer=True, programmMs=150) | (dict(karte=karte) if karte else {})) + lies(os.path.join(HIER, 'tempo_zaehler.js'))); pg.add_init_script(HORCHER + vor)
+    pg.goto(f'http://{wirt}:{port}/planer/garten.html?beispiel={garten}&novoegel', wait_until='commit', timeout=120000); pg.wait_for_function('window.PAV_LOADED', timeout=90000, polling=100)
+    noetig = set(pg.evaluate(NOETIG)); pg.wait_for_function('!(PROGRAMME.S.rest > 0 || PROGRAMME.S.offen > 0)', timeout=60000, polling=200); pg.wait_for_timeout(1500); K = pg.evaluate('__PROGRAMME'); dann and dann(pg); ctx.close()
     if errs: print('   page errors:', errs[:3], file=sys.stderr)
     L = {}
     for x in K['L']: L.setdefault((x['v'], x['f'], json.dumps(x['b'])), x['vor'])
@@ -84,11 +84,18 @@ def entpacke(J):
     return [[t(v), t(f), b] for v, f, b in J['p']]
 
 
+def starte(p):
+    """Playwright's Chromium, else the Chrome this computer has (GitHub's machines do: nothing to fetch)"""
+    a = ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader']
+    return p.chromium.launch(args=a) if os.path.exists(p.chromium.executable_path) else p.chromium.launch(args=a, channel='chrome')
+
+
 def main(ordner, gaerten):
     from playwright.sync_api import sync_playwright
+    if not os.path.exists(os.path.join(ordner, 'garten.html')): raise SystemExit(f'programme: no garten.html in {ordner} (bauen.sh makes it only beside the website\'s page)')
     t0 = time.time(); s, port = server(ordner); S = []; E = []
     with sync_playwright() as p:
-        b = p.chromium.launch(args=['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'])
+        b = starte(p)
         for g in gaerten:
             L, N, e = sammle(b, port, g); S.append((L, N)); E = e or E
             print(f'   {g}: {len(L)} programs, {sum(len(k[1]) > 60000 for k in L)} of them large, {len(N)} for the first picture · {time.time() - t0:.0f} s', flush=True)
