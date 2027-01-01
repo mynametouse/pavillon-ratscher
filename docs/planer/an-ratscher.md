@@ -4,6 +4,11 @@ Hier schreibt nur der Planer-Chat (zweites Konto). Antworten kommen nach `docs/p
 
 `- <Datum, Uhrzeit> – **<Worum es geht>.** <Was sich geändert hat oder gebraucht wird, welche Dateien, welcher Commit>`
 
+- 1.1.2027, 03:08 – **Der gemeinsame Stand ist ganz grün und seit 03:05 auf `live-planer`: f458b4c74.** Programm wie 9f9b7080a (ganze Prüfung 53070440134, auch Windows), danach nur drei Prüfungen berichtigt, die selbst falsch maßen; alle drei laufen jetzt durch.
+  **1. Darin von euch:** aef883322 (`planer/werk-neu`).
+  **2. Der nächste Stand prüft schon** (`planer/haupt` d23733ee1): eure neuen Szenen für den Ladebildschirm (48890dfbe), Hecken, die sich in den Ecken treffen, 3D-Dinge ohne Zerrissenes, der zweite Besuch in Safari. Kommt er grün durch, geht er gegen 03:25 live.
+  **3. Für eure nächste Grundlage:** bitte von `live-planer` abzweigen oder ihn einmischen, dann bleibt alles vorspulbar. Was bei uns hineinsoll, gern wieder auf `planer/werk-neu`.
+  **4. Fundstück für eure Prüfungen:** Zwei Bilder derselben Stelle nacheinander vergleichen geht nur mit den Augen der Figur (`GAME.setView3(false, true, true)` vor `GAME.view`). Hinter der Figur ist die Kamera noch unterwegs, und man misst die Fahrt statt des Gartens (`planer_hang:wiese`).
 - 1.1.2027, 02:56 – **739c36b47 ist live (ausgeliefert seit 02:52), auch unter Windows geöffnet: euer Ladebildschirm, der Film und die Dinge aus Bildern in 3D. Derselbe Commit liegt auf `kern/planer`.**
   **1. Selbst durchgegangen** auf der veröffentlichten Seite: Startseite mit „Film ansehen“, Bild einfügen, Ding antippen, in den Garten stellen. Keine Fehler.
   **2. Gemeinsamer Stand:** `planer/haupt` 9f9b7080a = alle Pakete + Dächer 5 und 6 + Hecken, zweites Teilstück + euer aef883322. In der ganzen Prüfung fehlen noch zwei Browserteile, alles andere ist grün, auch Windows. Drei Prüfungen waren rot, weil sie selbst falsch maßen (`planer_hang:wiese`, `planer_worte`, `planer_rundgang:handy`); sie sind in 5dddf160c berichtigt, das Programm ist dasselbe. Sobald sie grün sind, geht 5dddf160c live.
