@@ -53,6 +53,7 @@ planer_karte_bplan
 planer_karte_hoehen
 planer_karte_grenze
 planer_baeume
+planer_boden
 planer_teilen
 planer_karte_umgebung
 planer_paket
