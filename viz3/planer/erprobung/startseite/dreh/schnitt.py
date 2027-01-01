@@ -105,7 +105,7 @@ def packe(*nur):
 
 
 # ---- the still pictures of the page: name, second, part of the picture (left, top, right, bottom), size, quality
-BILDER = [('abend.webp', 46, (0, 0, W, H), (1600, 900), 76), ('abend-schmal.webp', 46, (430, 0, 1600, 900), (1040, 800), 76), ('mappe.webp', 57.7, (172, 0, 1428, 900), (1200, 860), 80), ('vorschau.jpg', 46, (0, 30, 1600, 870), (1200, 630), 84)]
+BILDER = [('abend.webp', 46, (0, 0, W, H), (1600, 900), 76), ('abend-schmal.webp', 46, (430, 0, 1600, 900), (1040, 800), 76), ('mappe.webp', 57.7, (172, 0, 1428, 900), (1200, 860), 80)]  # (the picture beside a link: stand.py)
 
 
 def bilder():

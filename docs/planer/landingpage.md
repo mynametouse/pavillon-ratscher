@@ -20,22 +20,29 @@ Nachgesehen am 1.1.2027: Der sichtbarste deutsche Planer im Browser ([Gartenjour
 
 ## Was die Seite zeigt, in dieser Reihenfolge
 
-Eine Geschichte an einem einzigen Garten (der aus dem Film, Museum in Murnau): vom Luftbild bis zum Blatt Papier.
+Falko, 1.1.2027, 23:40: „… hüsche sie auf. mach den betrachtern wirklich lust auf das tool und zieh sie in den bann!“, und 23:48: „ja super wichtig ist auch die landing page am handy!“ Darum seit dem 2. Januar: Der erste Bildschirm **ist** der Garten, man fasst ihn an, bevor man etwas liest. Alles spielt an einem einzigen Garten (der aus dem Film, Museum in Murnau).
 
 | | Abschnitt | Was man sieht und anfassen kann | Welchen Zweifel er nimmt |
 |---|---|---|---|
-| 1 | „Geh heute durch deinen Garten von morgen.“ | Feld für die E-Mail, der Film läuft, darunter der Zollstock für die ganze Minute | Was ist das? |
-| 2 | „Andere Planer beginnen mit einem leeren Blatt. Dieser beginnt mit deinem Garten.“ | Luftbild mit gelber Grenze, daneben derselbe Ort in 3D | Muss ich alles ausmessen? |
-| 3 | „Ein Klick, und ein fertiger Garten liegt auf deinem Grundstück.“ | Umschalter: Heute, Selbstversorger, Modern, Naturgarten, immer aus demselben Blick | Ich habe keine Ideen, ich kann nicht entwerfen |
-| 4 | „Was dir gefällt, bringst du mit.“ | Pinnwand, Erkennen, die Ecke im Garten | Meine Bilder passen nicht zu meinem Garten |
-| 5 | „Bleib bis zum Abend. Oder bis es schneit.“ | Umschalter: Mittag, Abend, Winter am selben Fleck | Wie wird es wirklich? |
-| 6 | „Zum Schluss liegt der Plan auf dem Tisch.“ | die gedruckten Blätter | Und dann? Was kostet es, wie baue ich es? |
-| 7 | „Was er sonst noch kann“ | zwanzig kurze Zeilen in vier Gruppen, kein Bild | Mehr wissen wollen |
+| 1 | „Geh heute durch deinen Garten von morgen.“ | Der Garten füllt den Bildschirm. Er geht einmal von selbst von heute über geplant bis zum Abend, dann zieht man an der Latte weiter, bis in den Winter. Am Laptop steht das Feld im Bild, am Handy gleich darunter | Was ist das? Wie wird es wirklich? |
+| 2 | „Andere Planer beginnen mit einem leeren Blatt. Dieser beginnt mit deinem Garten.“ | ein dunkler Raum mit dem Film der Minute, davor wie ein Abzug das Luftbild mit gelber Grenze. Am Laptop läuft er los, sobald man ihn sieht, am Handy auf einen Tipp | Muss ich alles ausmessen? |
+| 3 | „Ein Klick, und vor deinem Fenster liegt ein anderer Garten“ | der Blick aus dem Haus: Heute, Selbstversorger, Modern, Naturgarten | Ich habe keine Ideen, ich kann nicht entwerfen |
+| 4 | „Was dir gefällt, bringst du mit“ | Pinnwand, Erkennen, die Ecke im Garten; am Handy zum Schieben | Meine Bilder passen nicht zu meinem Garten |
+| 5 | „Lad schon mal Gäste ein“ | ein Bild von Rand zu Rand: Gäste am Feuer, eine Gitarre | Wofür mache ich das alles? |
+| 6 | „Zum Schluss liegt der Plan auf dem Tisch“ | die gedruckten Blätter | Und dann? Was kostet es, wie baue ich es? |
+| 7 | „Was du weißt, bevor du anfängst“ | sechs große Zeilen; die zwanzig kleinen klappen unter „Alles, was er kann“ auf | Mehr wissen wollen |
 | 8 | „Er ist fast fertig. Jetzt fehlt dein Garten.“ | vier Schritte des Tests, was man davon hat, und offen, was er noch nicht kann | Was wollen die von mir? |
-| 9 | Fragen | Kosten, Gerät, Daten, E-Mail, Bauen | Haken? |
-| 10 | Anmelden | dasselbe Feld noch einmal | |
+| 9 | „Gut zu wissen“ | sechs Fragen zum Aufklappen: Kosten, Gerät, E-Mail, Daten, Bauen, kein Garten | Haken? |
+| 10 | „Erst hindurchgehen, dann graben.“ | der Weg zum erleuchteten Haus, dasselbe Feld noch einmal | |
 
-Am Handy bleibt nach dem ersten Bildschirm unten ein schmaler Knopf „Mittesten“ stehen, bis das Feld wieder zu sehen ist.
+Der Knopf „Mittesten“ geht mit, am Handy breit am unteren Rand, am Laptop klein in der Ecke, außer wo ein Feld zu sehen ist. Gelb wie eine Lampe ist nur, was man zum Mitmachen drückt.
+
+**Wie es gemacht ist** (`viz3/planer/erprobung/startseite/`):
+
+- **Der erste Bildschirm:** vier Bilder genau übereinander, in `landung.css` mischt sie eine einzige Zahl, `--w` (0 heute, 1 geplant, 2 Abend, 3 Winter). Der geplante Garten kommt als Welle von der Terrasse her, wie im Planer. `landung.js` bewegt die Zahl: einmal von selbst, bis jemand die Latte anfasst, danach mit Finger, Maus und Pfeiltasten; losgelassen rastet sie ein. Wer weniger Bewegung eingestellt hat, sieht gleich den Abend.
+- **Wenig zu laden:** Am Handy kommen für den ersten Bildschirm 355 KB Bilder, am Laptop 645 KB. Der Film (5 oder 11 MB) und sein Abspieler kommen erst auf dem Weg dorthin. Grenzen dafür stehen in `planer_landung.test.mjs`, auch dass kein Bild herumliegt, das niemand zeigt.
+- **Die Bilder neu aufnehmen** (nach großen Änderungen am Aussehen des Planers): `dreh/stand.py quer` und `dreh/stand.py hoch`, dann `dreh/stand.py packen`. Jede Ansicht gibt es quer für den Laptop und hochkant für das Handy. Vorbereiten wie beim Film (`startseite.md`, „Neu drehen“), ein Bild dauert etwa eine halbe Minute.
+- **Nur hier:** `start.css`, `start.js` und `index.html` gehören der normalen Startseite und sind unverändert, sie behält auch ihre Bilder.
 
 **Bewusst nicht dabei:** erfundene Stimmen, „nur noch 7 Plätze“, ein Newsletter, Preise. Der Planer selbst ist von hier aus nicht offen: Wer ihn will, meldet sich an. So lese ich Falkos Wunsch; es löst seine Antwort von 13:23 ab („ja alles jetzt schon“), bis der Test vorbei ist.
 
@@ -100,14 +107,14 @@ Ob ähnliche Marken da sind, prüft das Amt bei einer Anmeldung [nicht selbst](h
 
 ## Die Domain registrieren und anschließen
 
-**Stand 1.1.2027, 23:35. Beide Domains gehören Falko.**
+**Stand 1.1.2027, 23:53. Beide Domains gehören Falko, und alle vier Adressen sind aktiv** (Falko, mit einem Bild von Cloudflare: „beide active und laden im browser“).
 
 | | Wo gekauft | Stand |
 |---|---|---|
 | `plotanica.com` | Cloudflare, 23:13 | Läuft mit und ohne `www.`: um 23:24 nachgesehen, verschlüsselt, dieselbe Seite wie `mein-gartenplaner.pages.dev`, vorerst noch „bald“ |
-| `plotanica.de` | INWX, gegen 23:30 | Im selben Cloudflare-Konto, Tarif „Free“; die Nameserver (`harlee` und `vern`) gelten seit 23:32. **Es fehlt Schritt 4:** `plotanica.de` und `www.plotanica.de` unter „Custom domains“, sobald Cloudflare die Domain „Active“ nennt |
+| `plotanica.de` | INWX, gegen 23:30 | Im selben Cloudflare-Konto, Tarif „Free“; die Nameserver (`harlee` und `vern`) gelten seit 23:32. `plotanica.de` und `www.plotanica.de` stehen seit 23:53 unter „Custom domains“ und laden |
 
-**Hauptadresse ist `plotanica.de`, `.com` führt dorthin.** Falko, 23:10: „ich denke in de wäre auch eine de adresse gut“. Der Planer beginnt in Deutschland und die Seite ist deutsch; `.com` ist später frei für eine englische. In `marke.json` steht schon `"adresse": "https://plotanica.de"`. Das darf vor Schritt 4 hinausgehen: Umgeleitet wird erst, wenn jemand die Seite einmal unter `plotanica.de` geöffnet hat, bis dahin geht jeder Name für sich. Nur die Vorschau in Messengern holt ihr Bild von dort, also die Seite nicht verschicken, bevor `plotanica.de` antwortet. Umdrehen ist eine Zeile, **aber nur, solange der Planer selbst zu ist** (Stellung `nein` oder `liste`). Danach liegen Gärten ohne Konto in den Browsern unter der alten Adresse, und die führt dann weg.
+**Hauptadresse ist `plotanica.de`, `.com` führt dorthin.** Falko, 23:10: „ich denke in de wäre auch eine de adresse gut“. Der Planer beginnt in Deutschland und die Seite ist deutsch; `.com` ist später frei für eine englische. In `marke.json` steht schon `"adresse": "https://plotanica.de"`. Umgeleitet wird, sobald dieser Stand auf der öffentlichen Seite liegt und jemand sie einmal unter `plotanica.de` geöffnet hat, bis dahin geht jeder Name für sich. Umdrehen ist eine Zeile, **aber nur, solange der Planer selbst zu ist** (Stellung `nein` oder `liste`). Danach liegen Gärten ohne Konto in den Browsern unter der alten Adresse, und die führt dann weg.
 
 **So ging plotanica.de, und so geht jede weitere Domain, die Cloudflare [nicht selbst verkauft](https://www.cloudflare.com/tld-policies)** (kaufen kann nur Falko, es geht auf seinen Namen und kostet Geld):
 
@@ -137,7 +144,7 @@ Gebaut und geprüft ist alles auf `planer/startseite`. Es ist zu, bis Falko es �
 | | Was | Wer |
 |---|---|---|
 | 1 | Ins Markenregister sehen: erledigt, kein Treffer | Falko |
-| 2 | `plotanica.de` und `www.plotanica.de` unter „Custom domains“ eintragen (Schritt 4 darüber); die Bestätigungsmail von INWX anklicken. `plotanica.com` ist fertig | Falko |
+| 2 | Die Domains: beide aktiv. Es fehlt nur noch, die Bestätigungsmail von INWX anzuklicken (binnen 14 Tagen) | Falko |
 | 3 | Den Zweig `planer/startseite` hereinnehmen, Name und Adresse stehen darin schon; wie jeden Stand erst auf die Testseite, dann nach `live-offen` | Ratscher-Chat |
 | 4 | Auf der Datenschutzseite den Absatz „Wenn du dich zum Testen einträgst“ lesen, sobald der Stand dort ist. Das Impressum ist schon ausgefüllt | Falko |
 | 5 | In der Auswertung, Reiter „Funktionen“: **„Nur die Landingpage öffnen“**. Erst ab da kann sich jemand eintragen | Falko |
@@ -155,7 +162,7 @@ Gern dazu, wenn Falko mag: ein Satz und vielleicht ein Foto, wer das baut und wa
 - **Wo:** `konto/dienst/liste.js`, Tabelle `liste` in der Datenbank der Konten. Falko liest sie in der Auswertung (`erprobung/anmeldungen.js`), Claude bekommt nur die Zahl. Keine IP-Adresse, kein Name des Browsers. Am Tag nach `ENDE` (`erprobung/dienst/schema.js`, 31. März 2027) leert der Dienst sie mit der ersten Frage, die irgendwer stellt.
 - **Das Tor** (`konto/dienst/tor.js`) hat drei Stellungen, ein Schalter in der Auswertung: `nein` zu · `liste` nur die Landingpage, man kann sich eintragen, der Planer zeigt weiter „bald“ · `ja` alles offen, vorn steht die Startseite, und `/mittesten` führt dorthin. Zum Wechsel braucht es keinen neuen Stand: Gebaut werden immer beide Seiten (`index.html`, `mittesten.html`).
 - **Antwortet niemand** oder ist zu, sagt die Seite „Die Anmeldung öffnet in den nächsten Tagen“ und behält nichts.
-- **Prüfen:** `node --test viz3/test/unit/planer_landung.test.mjs viz3/test/unit/planer_liste.test.mjs`, im Browser `planer_landung` (Laptop, Handy, Falkos Reiter, die eigene Domain; 46 Prüfungen, eine halbe Minute).
+- **Prüfen:** `node --test viz3/test/unit/planer_landung.test.mjs viz3/test/unit/planer_liste.test.mjs`, im Browser `planer_landung` (Laptop, Handy, Falkos Reiter, die eigene Domain; 52 Prüfungen, eine halbe Minute).
 
 ## Weitersagen: drei Texte
 

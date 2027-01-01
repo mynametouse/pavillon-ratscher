@@ -97,7 +97,7 @@ const mit = $('.unterwegs'),
     for (const e of E) zuSehen[e.isIntersecting ? 'add' : 'delete'](e.target);
     mit.hidden = zuSehen.size > 0;
   });
-for (const f of alle('form.dabei')) augen.observe(f);
+for (const f of alle('form.dabei span')) augen.observe(f); // (the field and its button: the form itself touches the screen's edge before anything of it is to be seen)
 for (const a of alle('a[href="#mail"]'))
   a.addEventListener('click', e => {
     const feld = $('#mail');

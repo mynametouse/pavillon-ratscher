@@ -26,7 +26,7 @@ const TEST = setz('test', 'https://beispiel.example/'),
 test('name and domain stand in one file, and nowhere else on the page', () => {
   assert.deepEqual(Object.keys(MARKE), ['name', 'adresse']);
   assert.ok(MARKE.name && (!MARKE.adresse || /^https:\/\/[^/]+$/.test(MARKE.adresse)));
-  for (const f of ['landung.html', 'landung.css', 'dabei.js', 'fragen.js', 'setzen.py']) assert.doesNotMatch(lies(f), new RegExp(MARKE.name + '\\b'), f);
+  for (const f of ['landung.html', 'landung.css', 'landung.js', 'dabei.js', 'fragen.js', 'setzen.py']) assert.doesNotMatch(lies(f), new RegExp(MARKE.name + '\\b'), f);
   assert.ok(SEITE.includes(`<a class="marke" href="./">${MARKE.name}</a>`));
 });
 
@@ -68,6 +68,32 @@ test('no door leads into the planner, and nothing comes from elsewhere', () => {
     assert.ok(existsSync(join(Z, 'test', m[1])), m[1]);
     if (/\.webp$/.test(m[1])) assert.ok(statSync(join(Z, 'test', m[1])).size < 260000, m[1]);
   }
+});
+
+test('the first view: four pictures of one place, exactly over each other, and little to load on a telephone', () => {
+  const mass = f => {
+      const b = readFileSync(join(Z, 'test/start/bilder', f)),
+        art = b.toString('latin1', 12, 16);
+      assert.ok(art === 'VP8 ' || art === 'VP8X', f + ' ' + art);
+      return art === 'VP8 ' ? [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff, b.length] : [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3), b.length];
+    },
+    BUEHNE = SEITE.slice(SEITE.indexOf('id="buehne"'), SEITE.indexOf('<header')),
+    lade = was => [...BUEHNE.matchAll(was)].map(m => [+m[2], +m[3], ...mass(m[1])]);
+  for (const [was, grenze] of [[/<source [^>]*srcset="start\/bilder\/([^"]+)" width="(\d+)" height="(\d+)"/g, 420000], [/<img src="start\/bilder\/([^"]+)" width="(\d+)" height="(\d+)"/g, 720000]]) {
+    const B = lade(was);
+    assert.equal(B.length, 4);
+    for (const [w, h, ww, hh] of B) assert.deepEqual([w, h, ww, hh], [B[0][0], B[0][1], B[0][0], B[0][1]]);
+    const schwer = B.reduce((s, b) => s + b[4], 0);
+    assert.ok(schwer < grenze, schwer + ' bytes');
+  }
+  // (the film and its player come when somebody is on the way to them: landung.js)
+  assert.doesNotMatch(SEITE, /start\/start\.js|\.mp4|<video/);
+  assert.match(TEST('start/landung.js'), /start\.js/);
+});
+
+test('no picture lies there that nobody shows', () => {
+  const alles = SEITE + TEST('index.html') + TEST('start/start.css') + TEST('start/landung.css');
+  assert.deepEqual(readdirSync(join(ORT, 'bilder')).filter(f => !alles.includes('/' + f)), []); // prettier-ignore
 });
 
 test('it says what is so: the day the addresses go, what does not work yet, and no big words', () => {
