@@ -1,0 +1,67 @@
+// ===================== planer: which of our own patterns it is (BAUWAHL, pure) =====================
+// Nobody here understands the picture. But most of what stands in gardens is a bench, a pergola, a shed – and of those we have plans (bau_muster.js). Every one that comes into question is
+// built, laid over the outline, turned and stretched (bau_passt.js); the one that covers it best, and has its edges where the picture has some, is it. Then its details are tried one after
+// the other – slats across or upright, arms or none –, and the height of its seat or its eaves.
+//   BAUWAHL.waehle(book, { id: how near the picture is to it, as the eye says }, { breit, hoch, M, px }) → { m, wahl, plan, q, deckt, kanten, gut, z, liste: [[id, how good], …] } or null
+//     plan: as bau_plan.js reads it, not stretched yet; q: how it lies there (BAUPASST.fein)
+import { BAUFORM } from './bau_form.js';
+import { BAUMUSTER } from './bau_muster.js';
+import { BAUPASST } from './bau_passt.js';
+import { BAUPLAN } from './bau_plan.js';
+export const BAUWAHL = (() => {
+  const { max, min } = Math,
+    DA = new Map();
+  // built coarsely, once: the same pattern is asked for again with the next picture
+  function koerper(m, wahl) {
+    const k = m.id + '|' + JSON.stringify(wahl);
+    if (!DA.has(k)) {
+      const { plan } = BAUPLAN.lies(BAUMUSTER.plan(m, wahl)),
+        E = plan && BAUFORM.baue(plan, { ziel: 2500, schatten: false });
+      DA.set(k, E && E.dreiecke ? { plan, H: BAUPASST.haufen(E) } : null);
+    }
+    return DA.get(k);
+  }
+  // (a height in between, as a part of the whole height)
+  const knoten = (m, H) => m.knots && m.knots.y && m.knots.y.map(y => max(0.02, min(0.98, (y - H.y0) / H.h)));
+  function waehle(buch, nah, foto, { zuerst = 9, dann = 3 } = {}) {
+    const P = BAUPASST.platz(foto.M, foto);
+    let L = BAUMUSTER.fuer(buch, nah);
+    if (!L.length) return null;
+    // (what such things look like counts as much as how well they fit)
+    const z0 = L[0].z,
+      vor = z => 0.07 * (z - z0);
+    L = L.filter((e, i) => i < zuerst && e.z > z0 - 5).map(({ m, z }) => {
+      const wahl = BAUMUSTER.vorgabe(m),
+        K = koerper(m, wahl);
+      if (!K) return null;
+      const G = BAUPASST.grob(K.H, P, { um: m.turns }),
+        // (two or three ways to stand there, far from each other)
+        drei = G.reduce((L, g) => (L.length < 3 && L.every(o => Math.abs(g.q.turn - o.q.turn) + Math.abs(g.q.tilt - o.q.tilt) > 25) ? [...L, g] : L), []), // prettier-ignore
+        r = drei.map(g => BAUPASST.fein(K.H, P, g.q, { stufe: 1, zuege: 60 })).sort((a, b) => b.w - a.w)[0];
+      return { m, z, wahl, K, r, gut: r.w + vor(z) };
+    }).filter(Boolean).sort((a, b) => b.gut - a.gut); // prettier-ignore
+    if (!L.length) return null;
+    const liste = L.map(e => [e.m.id, +e.gut.toFixed(3), +e.r.deckt.toFixed(3)]);
+    L = L.slice(0, dann).map(e => {
+      // other measures first, then one detail after the other, as it stands there
+      let { wahl, K } = e,
+        r = BAUPASST.fein(K.H, P, e.r.q, { stufe: 2, m: 8, weit: 0.7, zuege: 110, knoten: knoten(e.m, K.H) });
+      for (const k of Object.keys(e.m.vary || {})) {
+        let best = null;
+        for (const a of BAUMUSTER.andere(e.m, wahl, k)) {
+          const Q = koerper(e.m, a);
+          if (!Q) continue;
+          const s = BAUPASST.fein(Q.H, P, { ...r.q }, { stufe: 2, m: 8, weit: 0.3, zuege: 34, knoten: knoten(e.m, Q.H) }); // prettier-ignore
+          if (!best || s.w > best.s.w) best = { s, a, Q };
+        }
+        // (the usual one where it makes no difference)
+        if (best && best.s.w > r.w + 0.02) ((r = best.s), (wahl = best.a), (K = best.Q));
+      }
+      return { ...e, wahl, K, r, gut: r.w + vor(e.z) };
+    }).sort((a, b) => b.gut - a.gut); // prettier-ignore
+    const e = L[0],
+      r = BAUPASST.fein(e.K.H, P, e.r.q, { stufe: 3, m: 8, weit: 0.35, zuege: 160, knoten: knoten(e.m, e.K.H) });
+    return { m: e.m, wahl: e.wahl, plan: e.K.plan, q: r.q, deckt: r.deckt, erklaert: r.erklaert, kanten: r.kanten, gut: r.w, z: e.z, liste }; // prettier-ignore
+  }
+  return { waehle, koerper };
+})();

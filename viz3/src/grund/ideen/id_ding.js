@@ -62,6 +62,8 @@ export const IDDING = (() => {
           hier = K[Math.min(n - 1, (y * n) | 0) * n + Math.min(n - 1, (x * n) | 0)] / 255;
         P[id] = (P[id] || 0) + 0.45 * hier * (blick.w[id] || 0);
       }
+    // (a fire in its dark opening looks like a lit screen: one thing of a picture is hardly ever a cinema)
+    if (P.kino) P.kino *= 0.4;
     const L = Object.entries(P)
       .filter(([id]) => IDWORTE.von(id) && !KEINS.has(IDWORTE.von(id).g))
       .sort((p, s) => s[1] - p[1]);
