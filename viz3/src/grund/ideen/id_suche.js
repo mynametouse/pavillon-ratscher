@@ -554,6 +554,7 @@ kids : Kinder, Kind`;
     pixabay: j =>
       ((j && j.L) || []).map(r => ({
         klein: sicher(r.klein, /(^|\.)pixabay\.com$/),
+        winzig: sicher(r.winzig, /(^|\.)pixabay\.com$/),
         gross: sicher(r.gross, /(^|\.)pixabay\.com$/),
         b: +r.b || 0,
         h: +r.h || 0,
@@ -739,15 +740,16 @@ kids : Kinder, Kind`;
     return SCHON.get(adr);
   }
   async function holt(adr) {
+    // (our own door asks Pixabay up to three times before it says no)
     const A = new AbortController(),
-      t = setTimeout(() => A.abort(), FRIST);
+      eigen = !!EIGEN.von() && adr.startsWith(EIGEN.von()),
+      t = setTimeout(() => A.abort(), eigen ? 2 * FRIST : FRIST);
     try {
       const r = await fetch(adr, { signal: A.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
       if (r.status === 429 && adr.startsWith('https://api.openverse.org/')) {
         const s = /in (\d+) second/.exec((await r.json().catch(() => ({}))).detail || '');
         pause = Date.now() + 1000 * Math.min(86400, s ? +s[1] : 600);
       }
-      const eigen = !!EIGEN.von() && adr.startsWith(EIGEN.von());
       if (eigen && [403, 404, 429, 503].includes(r.status)) EIGEN.zu = true;
       if (!r.ok) throw new Error('Bildsuche: ' + r.status);
       if (eigen) EIGEN.da = true;
@@ -795,8 +797,8 @@ kids : Kinder, Kind`;
           () => void (ohne++, (stumm += q.bei === 'commons'))
         )
       );
-    // the door to Pixabay first, where there is one; what it brings is mostly enough
-    await Promise.all(Q.filter(q => q.bei === 'pixabay').map(eine));
+    // the door to Pixabay first, where there is one, as it was typed; in English only where that is not enough: two at once it does not like
+    for (const q of Q.filter(e => e.bei === 'pixabay')) if (!genug() && !EIGEN.zu) await eine(q);
     // Commons, its two questions and the drawer side by side; once there are enough, who is late is not waited for
     if (!genug())
       await new Promise(gut => {
