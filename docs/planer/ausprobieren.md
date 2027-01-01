@@ -7,6 +7,8 @@ Für Falko (F2, 28.12.2026). Jeder Weg beginnt auf der Startseite https://myname
 | Was | Wo man klickt | Was noch nicht geht |
 |---|---|---|
 | **Neuer Garten** | „Neuer Garten“ → Adresse eingeben, „Suchen“ → aufs Grundstück klicken (oder „Selbst zeichnen“) → „Das ist mein Grundstück“ → Häuser und Bäume ansehen → „Passt so, in 3D öffnen“. Im dritten Schritt stehen auch die Türen deines Hauses auf dem Foto: Zieh sie an ihren Platz, ein Klick auf eine Wand setzt eine neue | Hecken im Luftbild werden oft übersehen |
+| **Haus fehlt in der Karte** | „Neuer Garten“ → im dritten Schritt „Haus einzeichnen“ oder das Werkzeug „Haus“ → ins Grundstück klicken oder in der Größe aufziehen → links Länge, Tiefe, Etagen und Dach einstellen, am Haus schieben und drehen | Nur Rechtecke, ein Haus über Eck setzt man aus zweien zusammen |
+| **Grundstück später ändern** | Startseite: die drei Punkte an deinem eigenen Garten → „Grenze ändern“ oder „Haus, Bäume, Wege ändern“, oder im 3D-Garten: Menü (drei Striche) → „Grundstück ändern …“. Ecken der Grenze ziehen und „Grenze übernehmen“, oder Bäume und Haus im Bild anklicken → „Speichern und in 3D öffnen“. Der Entwurf steht da wie vorher | Nur auf echten Grundstücken. Zurück geht es über die drei Punkte → „Frühere Stände“ |
 | **Beispielgärten** | unten „Zum Ausprobieren“: eben, am Hang, um die Ecke | |
 | **Ganze Gärten für dein Grundstück** | im 3D-Garten links „Gärten“: jede Karte ein Foto, „Bei Tag“ oder „Am Abend“. In der Ecke liegt der Plan deines Grundstücks, er wird groß, solange die Maus auf der Karte ruht. Karte anklicken, der Garten steht da. „Warum so?“ erklärt ihn | Die Fotos zeigen Beispiele, nicht dein Grundstück |
 | **… mit deinen Wünschen** | links „Gärten“ → „Wünsche angeben“ → sechs Fragen, dazu „Zeig es im Plan“: Zeichen wählen („Hier ist es oft nass“, „Schöner Blick“, „Das bleibt frei“ …) und in den Plan klicken → rechts einen Garten wählen → „In den Garten legen“ | |
@@ -35,3 +37,11 @@ Für Falko (F2, 28.12.2026). Jeder Weg beginnt auf der Startseite https://myname
 | **Tempo messen** | im 3D-Garten Menü → „Hilfe“ → „Leistungstest“. Der Text, der dann dasteht, hilft uns sehr | |
 | **Einfache Ansicht** | im 3D-Garten Menü → „Einstellungen“ → „Grafik“ → „Einfache Ansicht“. Für langsame Rechner; stürzt die Grafik beim Laden ab, kommt sie von selbst | |
 | **Zurück zu deinem Garten** | wenn du aus deinem Garten kommst: „Ratscher“ ist die erste Karte unter „Meine Gärten“, dazu „Zurück zu Falkos Garten“ im Menü | |
+
+## Schneller zeichnen auf GitHub (seit dem 1.1.2027)
+
+Chromium zeichnete dort mit SwiftShader. `tools/ci/lavapipe.sh` holt Mesas lavapipe, `viz3/test/lib.py` startet Chromium dann damit (`PAV_LAVAPIPE=1`). Dieselben elf Prüfungen brauchten auf einem Rechner 19 statt 41 Minuten und blieben alle grün, zum Beispiel `planer_formen:hang,plan` 93 statt 451 Sekunden, `planer_englisch_3d:weg` 134 statt 432.
+
+- Eingebaut in `planer.yml` (Seite im Browser) und `film.yml`. Die Aufgabe „Zeichenprogramme sammeln“ bleibt bei SwiftShader, damit die Liste der Programme dieselbe ist wie bisher.
+- Findet das Skript lavapipe nicht, zeichnet SwiftShader wie zuvor, und es steht „note“ im Protokoll.
+- Prüfen, Feature und das Prüfpaket von Falkos Garten sind noch nicht umgestellt.

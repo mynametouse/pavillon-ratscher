@@ -1,6 +1,6 @@
 /* Layout: one-screen app; slim header with three views (3D model, film, pictures); the 3D stage fills the rest with overlay controls */
 :root{
-  --paper:#eceee8; --ink:#23241f; --muted:#666a61; --line:#cfd3c8; --larch:#9b6a3a; --plate:#e2e5dd; --charred:#2b2724;
+  --paper:#eceee8; --ink:#23241f; --muted:#5d6158; --line:#cfd3c8; --larch:#9b6a3a; --plate:#e2e5dd; --charred:#2b2724;
   --ov-bg:rgba(24,23,21,.64); --ov-bg-on:rgba(243,239,230,.94); --ov-ink:#f3f1ec; --ov-ink-on:#23241f;
   --f-display:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans",system-ui,sans-serif;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;

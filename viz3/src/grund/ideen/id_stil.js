@@ -29,6 +29,10 @@ const TEXT = `
 .gp-id-wort .gg-btn{height:36px}
 .gp-id-hin{margin:0;padding:9px 12px 10px;border-radius:10px;background:var(--plate);font-size:13px;line-height:1.6}
 .gp-id-hin a{font-weight:600}
+/* a picture that can only be shown: the two movements that let the planner see it */
+.gp-id-griffe{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none;counter-reset:griff}
+.gp-id-griffe li{counter-increment:griff;display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:12px;background:var(--plate);font:600 14.5px/1.4 var(--f-body)}
+.gp-id-griffe li::before{content:counter(griff);flex:none;display:grid;place-content:center;width:26px;height:26px;border-radius:50%;background:var(--larch);color:#fff;font:700 14px/1 var(--f-body)}
 .gp-id-wege{display:flex;flex-direction:column;gap:11px;margin:2px 0 0;padding:0;list-style:none}
 .gp-id-wege li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 10px;font-size:13px;line-height:1.5}
 .gp-id-wege li>svg{margin-top:1px;color:var(--larch)}

@@ -26,15 +26,15 @@ test('the things: named, priced, with words to find them by, a hint where one is
     assert.ok(d.id.startsWith('al-') && d.passt.includes('draussen'), d.id);
     assert.ok(d.text.length > 30 && d.text.length <= 112 && /\.$/.test(d.text), d.id + ': a sentence');
     assert.ok(d.such.split(' ').length >= 3, d.id + ': search words');
-    // (v65-dinge: the parked car is nothing one buys for the garden, it would be the dearest row of the list)
+    // (v65-dinge: the parked car is nothing one buys for the garden, it would be the dearest row of the list; what belongs to the house is paid with the house)
     if (d.umsonst) assert.ok(d.preis === 0 && /^al-auto/.test(d.id), d.id);
-    else assert.ok(d.preis > 0, d.id + ': a price');
+    else assert.ok(d.haus ? d.preis === 0 : d.preis > 0, d.id + ': a price');
     if (d.kat === 'sitzen') assert.ok(d.nutzen.some(n => n.art === 'sitzen'), d.id + ': one can sit');
     // the free room the adviser asks for stands on the card, too
     if (d.platz) assert.match(d.text, new RegExp(`[Rr]ingsum .*${d.platz} m frei`), d.id);
   }
   // what one has to know before buying stands on the card
-  for (const [id, was] of [['trampolin', /2 m frei/], ['planschbecken', /nie allein/], ['pool', /nie allein/], ['tor', /verankern/], ['kaninchenstall', /6 m²/]])
+  for (const [id, was] of [['trampolin', /2 m frei/], ['planschbecken', /nie allein/], ['pool', /nie allein/], ['tor', /verankern/], ['kaninchenstall', /6 m²/], ['waermepumpe', /vorn 1 m/]])
     assert.match(D.byId.get('al-' + id).text, was, id);
 });
 
@@ -211,4 +211,21 @@ test('free room round a play device: fence, house, tree or bench nearer than two
   // on a lawn, on gravel: what lies flat is no obstacle; other things never ask
   assert.deepEqual(rat([platz('al-trampolin', 10, 7), setz(2, 'kies', 10, 7, { w: 6, d: 6 })], grenze), []);
   assert.deepEqual(rat([platz('al-gasgrill', 0.6, 7)], grenze), []);
+});
+
+test('the heat pump: a wall behind it is right, a wall before it is named, so is the neighbour it would blow at; what propane and the night ask for is said once', () => {
+  const o = ding(D.byId.get('al-waermepumpe')),
+    steht = (x, y, az) => ({ id: 1, typ: 'ding', x, y, az, o: GBKAT.opts('ding', o), B: GBBAU.build('ding', GBKAT.opts('ding', o)) }),
+    grenze = { boundary: [[0, 0], [20, 0], [20, 20], [0, 20]], buildings: [{ name: 'Haus', foot: [[6, 14], [14, 14], [14, 19], [6, 19]] }] },
+    rat = (x, y, az, mehr = []) => GBREGELN.check([steht(x, y, az), ...mehr], grenze, {}),
+    luft = L => L.filter(w => w.k === 'luft').map(w => w.text);
+  // its back 0.3 m from the wall, looking away from the house (az 270: its front to the south, 90: to the north)
+  assert.deepEqual(luft(rat(10, 13.4, 270)), []);
+  assert.equal(rat(10, 13.4, 270).filter(w => w.k === 'waermepumpe' && w.lvl === 'tipp').length, 1);
+  // turned round: it blows at the wall
+  assert.deepEqual(luft(rat(10, 13.2, 90)), ['Wärmepumpe, Außengerät: Davor steht etwas (Haus), vorn sollte 1 m frei sein.']);
+  assert.deepEqual(luft(rat(10, 12.4, 90)), [], 'more than a metre is enough');
+  // half a metre from the border, looking over it
+  assert.deepEqual(luft(rat(10, 0.6, 270)), ['Wärmepumpe, Außengerät: Sie bläst zum Nachbarn hinüber.']);
+  assert.deepEqual(luft(rat(10, 0.6, 90)), []);
 });

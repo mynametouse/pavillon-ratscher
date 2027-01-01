@@ -18,6 +18,7 @@ export const IDECKE = (() => {
   // what leads a corner: the larger and rarer, the sooner (a pergola over a sofa is a lounge, a pergola alone is a place under a pergola)
   const FUEHRT = {
     haus: {
+      altglas: 1.4,
       gewaechshaus: 1.1,
       orangerie: 1.05,
       gartenhaus: 1,
@@ -212,10 +213,10 @@ export const IDECKE = (() => {
     };
     const bau = (ids, x, y, w, o, q) => K.bau(ids, x, y, w, { farbe, ...ton(ids[0], ['th']), ...o }, q);
     const ecke = (x, y, wx, dy) => P2([[x - wx / 2, y - dy / 2, 1], [x + wx / 2, y - dy / 2, 1], [x + wx / 2, y + dy / 2, 1], [x - wx / 2, y + dy / 2, 1]]); // prettier-ignore
-    const boden = (x, y, wx, dy, q) =>
-      eckig && belag !== 'mulch' && K.gibt(['platz-frei'])
-        ? K.form('platz-frei', ecke(x, y, wx, dy), { belag, rand }, 0, true, { boden: true, ...q })
-        : K.platz(x, y, wx, dy, belag, rand, K.r(-6, 6), q);
+    const boden = (x, y, wx, dy, { belag: bel = belag, ...q } = {}) =>
+      eckig && bel !== 'mulch' && K.gibt(['platz-frei'])
+        ? K.form('platz-frei', ecke(x, y, wx, dy), { belag: bel, rand }, 0, true, { boden: true, ...q })
+        : K.platz(x, y, wx, dy, bel, rand, K.r(-6, 6), q);
     const beet = (x, y, wx, dy, art = pflanzung, dreh = 0) =>
       K.beet(eckig ? ecke(x, y, wx, dy) : K.rund(x, y, wx, dy, dreh, 0.16), art, I.b.corten ? 'stahl' : eckig ? (rand === 'weich' ? 'stahl' : rand) : 'weich'); // prettier-ignore
     return { K, I, st, stil, eckig, farbe, belag, rand, offen, sieht, hat, stell, bau, boden, beet, pflanzung };
@@ -394,8 +395,9 @@ export const IDECKE = (() => {
     },
     // a small building at the back, a place before its door
     haus(B) {
+      if (B.sieht('altglas') && B.I.haus) return BAUE.altglas(B);
       const { K } = B,
-        c = B.hat('gewaechshaus', 'orangerie', 'sauna', 'teehaus', 'wagen', 'jurte', 'baumhaus', 'gartenhaus'),
+        c = B.hat('altglas', 'gewaechshaus', 'orangerie', 'sauna', 'teehaus', 'wagen', 'jurte', 'baumhaus', 'gartenhaus'),
         typ = (IDWORTE.von(c).was || {}).bau,
         M = { gewaechshaus: [2, 2.6, 2.6, 3.2, 3.2, 4.4], orangerie: [3.2, 2.4, 4.2, 3, 5.4, 3.6], 'fass-sauna': [2.1, 1.9, 2.2, 2.4, 2.4, 3.2], teehaus: [3, 2.5, 3.6, 2.9, 4.6, 3.5], schaeferwagen: [2.1, 3.6, 2.3, 4.8, 2.4, 6.2], jurte: [4, 4, 5, 5, 6, 6], baumhaus: [2.4, 2.2, 2.7, 2.5, 3.3, 3], laube: [2.4, 2, 3, 2.4, 4, 3] }[typ]; // prettier-ignore
       const w = M[K.g * 2],
@@ -411,7 +413,7 @@ export const IDECKE = (() => {
         y = pd * 0.32;
       if (s === 'bistro' || s === 'esstisch') B.stell(['gartengarnitur', 'tisch-rund'], x, y, K.r(-10, 10), { kern: true, auf: [[['strauss-wiese', 'krug'], 0, 0, 0]] }); // prettier-ignore
       else B.stell(SITZ[s], x, y - 0.1, K.r(-8, 8), { kern: true, auf: ['bank', 'holzsessel'].includes(s) ? [kissen(K, 0)] : [] }); // prettier-ignore
-      if (c === 'gewaechshaus') {
+      if (c === 'gewaechshaus' || c === 'altglas') {
         B.stell(['regentonne'], pw / 2 - 0.1, -0.45, 0);
         B.stell(['kraeuterkisten', 'pflanztisch'], -pw / 2 + 0.35, 0.4, 60);
         B.hat('kraeuter');
@@ -423,6 +425,27 @@ export const IDECKE = (() => {
       if (c === 'wagen') B.stell(B.hat('feuerstelle') ? ['lagerfeuer'] : ['feuerkorb', 'feuerschale'], -pw * 0.22, pd * 0.62, 0); // prettier-ignore
       const y0 = pd / 2 - 0.75;
       return { rx: pw / 2, ry: pd / 2, haus: [w / 2, mitte - d / 2, mitte + d / 2], W: [[-pw * 0.42, y0 + pd * 0.3], [pw * 0.46, y0 - pd * 0.36], [-pw * 0.46, y0 - pd * 0.3], [pw * 0.5, y0 + pd * 0.42], [-pw * 0.62, y0 + pd * 0.02], [pw * 0.62, y0]] }; // prettier-ignore
+    },
+    // the greenhouse of old windows (id_altglas_bau.js) on its gravel: the house is what the picture is about, so nothing stands in front of it that is not in the picture
+    altglas(B) {
+      const { K } = B,
+        hoehe = K.gr(2.1, 2.29, 2.6),
+        w = 2.12 * (hoehe / 2.29),
+        d = 1.85 * (hoehe / 2.29),
+        pw = K.gr(3.6, 4.4, 5.4),
+        pd = d + K.gr(1.3, 1.7, 2.2),
+        mitte = -pd / 2 + d / 2 + 0.25,
+        vorn = mitte + d / 2;
+      B.hat('altglas');
+      B.offen.delete('kies');
+      B.boden(0, 0, pw, pd, {
+        belag: ['holzdeck', 'naturstein', 'klinker', 'beton'].some(q => B.I.b[q]) ? B.belag : 'kies',
+      });
+      B.stell([B.I.haus({ hoehe })], 0, mitte, 0, { kern: true });
+      const s = B.hat('bank', 'holzsessel', 'bistro', 'stammbank', 'liege', 'lounge');
+      if (s) B.stell(s === 'bistro' ? ['beistelltisch', 'tisch-rund'] : SITZ[s], pw * 0.3, vorn + pd * 0.24, K.r(12, 24), { kern: true }); // prettier-ignore
+      // what grows in pots stands beside the open front, as it does there; the rest a little further out
+      return { rx: pw / 2, ry: pd / 2, genau: true, haus: [w / 2, mitte - d / 2, vorn], W: [[-w / 2 - 0.42, vorn - 0.1], [w / 2 + 0.44, vorn - 0.25], [-w / 2 - 0.62, mitte - 0.15], [w / 2 + 0.6, mitte - 0.35], [-pw * 0.4, pd / 2 - 0.35], [pw * 0.42, pd / 2 - 0.3]] }; // prettier-ignore
     },
     // beds one reaches from both sides, a dry way between them
     nutz(B) {
@@ -699,7 +722,8 @@ export const IDECKE = (() => {
       if (t) K.weg(P2(B.eckig ? [[rx * 0.35, y], [rx * 0.35, y + K.gr(1.6, 2.4, 3.4)]] : [[rx * 0.3, y * 0.96], [rx * 0.55, y + 1.2], [rx * 0.2, y + K.gr(1.9, 2.8, 4)]]), t === 'tritt' ? 0.55 : 1, t, B.rand); // prettier-ignore
       if (B.hat('stufen')) K.bau(['schwellenstufen'], rx * 0.3, y + K.gr(1.7, 2.6, 3.6), 180, { w: 1.4 });
     }
-    // 7. light and pots, as the style has them
+    // 7. light and pots, as the style has them (F.genau: only what the picture shows)
+    if (F.genau) return;
     setz(B.hat('laterne') ? ['laternen-gruppe', 'laterne'] : B.stil.licht, K.r(-40, 40));
     if (I.b.abend || I.b.kerze) setz(['glaeser-licht', 'laterne'], 0);
     for (const t of B.stil.toepfe.slice(0, K.gr(1, 2, 3))) setz([t], K.r(-25, 25), undefined, true);

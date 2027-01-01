@@ -12,7 +12,7 @@
 //     entwurf:  { … } }                    what the planner keeps
 //   GRUND.lies(object | text) → { paket | null, fehler: [German], hinweise: [German] }   checked, cleaned, a copy; a bad thing is left out and said, a bad border or place is a fehler
 //   GRUND.leer({ id, name, ort, grenze })  GRUND.hoehe(paket) → (x, y) → metres above the origin
-//   GRUND.inhalt(P) (m², counter-clockwise positive)  .umfang(P)  .ARTEN  .DACH  .neueId(paket, typ)
+//   GRUND.inhalt(P) (m², counter-clockwise positive)  .umfang(P)  .ARTEN  .DACH  .neueId(paket, typ)  .erfunden(paket): one of the examples, no map and no photo knows it
 import { GBFORM } from '../gbau/gb_form.js';
 import { AUSSEHENFORM } from './bau/aussehen_form.js';
 export const GRUND = (() => {
@@ -180,6 +180,8 @@ export const GRUND = (() => {
     quellen: [],
   });
 
+  const erfunden = p => ((p && p.quellen) || []).some(q => /erfunden/i.test(`${q && q.von}`));
+
   // ---------------- the height of the ground ----------------
   function feld(g) {
     return (x, y) => {
@@ -213,5 +215,5 @@ export const GRUND = (() => {
       return fern(x, y) * (1 - w) + nah(x, y) * w;
     };
   }
-  return { V, ARTEN, DACH, lies, leer, ding, neueId, inhalt, umfang, hoehe, r2 };
+  return { V, ARTEN, DACH, lies, leer, ding, neueId, inhalt, umfang, hoehe, r2, erfunden };
 })();

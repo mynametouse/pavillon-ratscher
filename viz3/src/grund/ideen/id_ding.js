@@ -12,6 +12,7 @@ import { GPLAN } from '../../gplan/gplan.js';
 import { GBSZENEN } from '../../gbau/gb_szenen.js';
 import { GGSZENEN } from '../../gg/gg_szenen.js';
 import { T } from '../grund_text.js';
+import { IDALTGLAS } from './id_altglas_bau.js';
 import { IDWORTE } from './id_worte.js';
 import { IDBILD } from './id_bild.js';
 import { IDAUGE } from './id_auge.js';
@@ -63,12 +64,21 @@ export const IDDING = (() => {
       I = window.GBINNEN,
       url = (art, id) => (window.GBBILD && window.GBBILD.url && window.GBBILD.url(art, id)) || '',
       L = [];
+    // (the one of old windows first where that is what is seen; beside every other greenhouse it is offered too)
+    const alt = {
+      art: 'moebel',
+      id: IDALTGLAS.id(S.I ? IDALTGLAS.aus(S.I) : {}),
+      name: IDALTGLAS.NAME,
+      bild: IDALTGLAS.BILD,
+    };
+    if (w.haus) L.push(alt);
     for (const d of w.ding || [])
       if (I && I.ding(d)) L.push({ art: 'moebel', id: d, name: I.ding(d).name, bild: url('moebel', d) });
     for (const b of [w.bau, w.grenze].flat().filter(Boolean)) {
       const t = window.GBKAT && window.GBKAT.typ(b);
       if (t) L.push({ art: 'bau', id: b, name: t.name, bild: url('bau', b) });
     }
+    if (was === 'gewaechshaus') L.push(alt);
     if (db) for (const p of (w.pflanze || []).filter(q => db.byId.get(q)).slice(0, 3)) L.push({ art: 'pflanze', id: p, name: GPLAN.M.fullName(db.byId.get(p)), bild: url('pflanze', p) }); // prettier-ignore
     return L.slice(0, name ? 3 : 0);
   }
