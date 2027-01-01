@@ -9,11 +9,13 @@
 //   RAUMKOERPER.koerper({ L, B, R, px, b, h }, { hoehe, hinten, tief, … }) → { pos, nor, uv, idx, bild: { b, h, px }, mass: [w, h, d], dreh, hinten }
 //     L, B: RAUMLAGE.lage, .boden   R: RAUMUMRISS.finde().R   px, b, h: the picture (RGBA)   hoehe: how tall in metres   tief: depth of a 'kasten' in widths
 //     In metres, standing on y = 0, the side of the picture to −z; three's axes, uv from the top left as in glTF. dreh: by how much it was turned to stand square (radians)
+import { RAUMECKIG } from './raum_eckig.js';
+import { RAUMSTANGE } from './raum_stange.js';
 import { RAUMHAUT } from './raum_haut.js';
+import { RAUMLAGE } from './raum_lage.js';
 export const RAUMKOERPER = (() => {
-  const { abs, max, min, round, hypot, exp, log, sqrt, tan, sin, cos, atan2, PI } = Math,
-    FELD = 52, // the picture's long side as an angle: between a telephone and a portrait lens
-    NAH = 0.35, // what the network's nearness is usually short of
+  const { abs, max, min, round, hypot, exp, log, sqrt, sin, cos, atan2, PI } = Math,
+    NAH = RAUMLAGE.NAH,
     SPRUNG = 0.05, // a step in depth from one pixel to the next that is no surface any more
     vier = W => [1, -1, W, -W],
     acht = W => [1, -1, W, -W, W + 1, W - 1, 1 - W, -W - 1],
@@ -158,11 +160,12 @@ export const RAUMKOERPER = (() => {
 
   // ---------------- the thing upright ----------------
   // What people build and set up has faces that stand upright or lie flat: the shift of the nearness (and without a ground in the picture the tilt of the camera) that makes the most of the
-  // thing's faces do so is the right one; where they do not tell, the usual one.
-  function aufrecht({ W, H }, Z, B, R) {
-    const f = (0.5 * max(W, H)) / tan((FELD * PI) / 360),
-      cx = W / 2 - 0.5,
-      cy = H / 2 - 0.5,
+  // thing's faces do so is the right one; where they do not tell, the usual one. Seen from its corner a house tells more: its walls meet at a right angle.
+  //   → { s, hoch, fuss, eck: how square its upright faces stand to each other where one sees two sides of it (0 … 1; a flat front and round things 0), gerade: how much they have one or
+  //       two directions at all, dreh: by how much they stand askew }
+  function aufrecht(L, Z, B, R) {
+    const { W, H } = L,
+      { f, cx, cy } = RAUMLAGE.kamera(L),
       D = 3;
     let P = [];
     for (let y = D; y < H - D; y += 2)
@@ -171,9 +174,15 @@ export const RAUMKOERPER = (() => {
           N = [i - D, i + D, i - D * W, i + D * W];
         if (R[i] && N.every(j => R[j] && abs(log((Z[j] + NAH) / (Z[i] + NAH))) < 0.05)) P.push(N);
       }
-    if (P.length > 2600) P = Array.from({ length: 2600 }, (_, i) => P[((i * P.length) / 2600) | 0]);
+    if (P.length > 1600) P = Array.from({ length: 1600 }, (_, i) => P[((i * P.length) / 1600) | 0]);
     const guete = (s, hoch) => {
-        let q = 0;
+        const [vorn, quer] = achsen(hoch);
+        let q = 0,
+          c4 = 0,
+          s4 = 0,
+          c1 = 0,
+          s1 = 0,
+          g = 0;
         for (const N of P) {
           const V = N.map(i => {
               const z = 1 / (Z[i] + s);
@@ -184,20 +193,34 @@ export const RAUMKOERPER = (() => {
             m = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
             a = abs(m[0] * hoch[0] + m[1] * hoch[1] + m[2] * hoch[2]) / (hypot(...m) || 1);
           q += exp(-((a / 0.13) ** 2)) + exp(-(((1 - a) / 0.02) ** 2));
+          if (a > 0.3) continue;
+          // (four times the angle: a wall and the one round the corner point the same way)
+          const w = atan2(m[0] * quer[0] + m[1] * quer[1] + m[2] * quer[2], m[0] * vorn[0] + m[1] * vorn[1] + m[2] * vorn[2]); // prettier-ignore
+          c4 += cos(4 * w);
+          s4 += sin(4 * w);
+          c1 += cos(w);
+          s1 += sin(w);
+          g++;
         }
-        return q / (P.length || 1);
+        // (one flat face has one direction, too: what counts is how much more square it is than one such spread would be)
+        const l = P.length || 1,
+          gerade = g > 0.2 * l ? hypot(c4, s4) / g : 0;
+        return { q: q / l, gerade, eck: max(0, gerade - (hypot(c1, s1) / (g || 1)) ** 16), teil: g / l, dreh: atan2(s4, c4) / 4 }; // prettier-ignore
       },
       lot = s => {
         const N = [B.e[0] * f, B.e[1] * f, B.e[0] * cx + B.e[1] * cy + B.e[2] + s],
           l = hypot(...N);
         return { hoch: N.map(v => -v / l), fuss: 1 / l };
       },
+      // (the lawn slopes, the plane found in it is not quite right: the camera may be held a little otherwise than the ground says)
+      lotrecht = (s, g) => {
+        const q = lot(s),
+          [vorn] = achsen(q.hoch),
+          [si, co] = [sin((g * PI) / 180), cos((g * PI) / 180)];
+        return { s, g, hoch: q.hoch.map((v, k) => v * co + vorn[k] * si), fuss: q.fuss, sonst: (s > NAH ? 0.45 : 0.16) * log((s + 0.12) / 0.47) ** 2 + 0.16 * (g / 8) ** 2 }; // prettier-ignore
+      },
       V = B
-        ? [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.7, 0.8, 1].map(s => ({
-            s,
-            ...lot(s),
-            sonst: 0.16 * log((s + 0.12) / 0.47) ** 2,
-          }))
+        ? [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.7, 0.8, 1].flatMap(s => [-12, -8, -4, 0, 4, 8, 12].map(g => lotrecht(s, g))) // prettier-ignore
         : [-6, -4, -2, 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map(g => ({
             s: NAH,
             hoch: [0, -cos((g * PI) / 180), -sin((g * PI) / 180)],
@@ -205,8 +228,22 @@ export const RAUMKOERPER = (() => {
             sonst: 0.3 * ((g - 6) / 8) ** 2,
           }));
     let top = 1e-9;
-    for (const v of V) top = max(top, (v.q = guete(v.s, v.hoch)));
-    return V.reduce((a, b) => (b.q / top - b.sonst > a.q / top - a.sonst ? b : a));
+    for (const v of V) top = max(top, Object.assign(v, guete(v.s, v.hoch)).q);
+    const wert = v => v.q / top - v.sonst + 0.6 * v.eck * min(1, 2 * v.teil),
+      best = V.reduce((a, b) => (wert(b) > wert(a) ? b : a));
+    if (!B) return best;
+    // (once more, finer, round the best)
+    const N = [];
+    for (const d of [-0.06, -0.03, 0, 0.03, 0.06]) for (const g of [-2, 0, 2]) if ((d || g) && best.s + d >= 0) N.push(lotrecht(best.s + d, best.g + g)); // prettier-ignore
+    for (const v of N) Object.assign(v, guete(v.s, v.hoch));
+    return [best, ...N].reduce((a, b) => (wert(b) > wert(a) ? b : a));
+  }
+  // away from the eye and to the right, along the ground
+  function achsen(hoch) {
+    const vorn = [-hoch[2] * hoch[0], -hoch[2] * hoch[1], 1 - hoch[2] * hoch[2]],
+      l = hypot(...vorn);
+    for (let k = 0; k < 3; k++) vorn[k] /= l;
+    return [vorn, [vorn[1] * hoch[2] - vorn[2] * hoch[1], vorn[2] * hoch[0] - vorn[0] * hoch[2], vorn[0] * hoch[1] - vorn[1] * hoch[0]]]; // prettier-ignore
   }
 
   // ---------------- which points hang together ----------------
@@ -346,6 +383,9 @@ export const RAUMKOERPER = (() => {
         nr,
         w,
         z,
+        rauh,
+        leer,
+        innen: quantil(E.map(i => [raum[i * 3 + 2], 1]), 0.6), // prettier-ignore
         x: (x0 + x1) / 2,
         h: u + ((nr + 0.5) / SCHEIBEN) * (o - u),
         bauch,
@@ -358,28 +398,42 @@ export const RAUMKOERPER = (() => {
     const g = Q.reduce((s, q) => s + q.g, 0) || 1,
       med = k => quantil(Q.map(q => [q[k], q.g]), 0.5), // prettier-ignore
       w = max(...Q.map(q => q.w)),
-      R = Q.filter(q => q.rund),
-      rund = R.reduce((p, q) => p + q.g, 0) / g,
+      R = Q.filter(q => q.rund);
+    // (a plant above a pot, posts on a well: no surface that goes round; their middle is where most of them is. The figure on the rim of a bowl is not meant)
+    for (const q of Q) q.blatt = q.leer > 3 || (q.rauh > 0.5 && q.w < 0.55 * w);
+    const rund = R.reduce((p, q) => p + q.g, 0) / g,
       bauch = med('bauch'),
       x = med('x');
     if (rund > 0.4) {
       // slice by slice: its own middle onto the common one, as deep as broad
       const z = quantil(R.map(q => [q.z, q.g]), 0.5), // prettier-ignore
-        naechst = k => R.reduce((a, q) => (abs(q.nr - k) < abs(a.nr - k) ? q : a)),
+        N = Q.filter(q => q.rund || q.blatt),
+        naechst = Array.from({ length: SCHEIBEN }, (_, k) =>
+          N.reduce((a, q) => (abs(q.nr - k) < abs(a.nr - k) ? q : a))
+        ),
         glatt = fn =>
-          Float32Array.from({ length: SCHEIBEN }, (_, k) => {
+          Float32Array.from(naechst, (q0, k) => {
             let s = 0,
               t = 0;
             for (let d = -3; d <= 3; d++) {
-              const j = max(0, min(SCHEIBEN - 1, k + d)),
+              const q = naechst[max(0, min(SCHEIBEN - 1, k + d))],
                 v = exp((-d * d) / 4);
-              s += v * fn(naechst(j));
+              if (q.rund !== q0.rund) continue;
+              s += v * fn(q);
               t += v;
             }
             return s / t;
-          }),
-        M = glatt(q => q.z),
-        F = glatt(q => max(0.8, min(2.4, q.w / 2 / (q.tiefe || 1e-6)))),
+          });
+      // (leaves, posts: all of them together by one step, or the posts would bend)
+      for (let a = 0, b; a < SCHEIBEN; a = b) {
+        for (b = a; b < SCHEIBEN && naechst[b].rund === naechst[a].rund; b++);
+        if (naechst[a].rund) continue;
+        const L = [...new Set(naechst.slice(a, b))],
+          m = quantil(L.map(q => [q.innen, 1]), 0.5); // prettier-ignore
+        for (const q of L) q.innen = m;
+      }
+      const M = glatt(q => (q.rund ? q.z : q.innen)),
+        F = glatt(q => (q.rund ? max(0.8, min(2.4, q.w / 2 / (q.tiefe || 1e-6))) : 1)),
         at = (T, h) => {
           const q = von(h),
             i = min(SCHEIBEN - 2, q | 0);
@@ -497,15 +551,10 @@ export const RAUMKOERPER = (() => {
       A = aufrecht(L, Z0.map(v => v - NAH), B, R), // prettier-ignore
       Z = Z0.map(v => max(1e-3, v - NAH + A.s)),
       lz = Z.map(v => log(v)),
-      f = (0.5 * max(W, H)) / tan((FELD * PI) / 360),
-      cx = W / 2 - 0.5,
-      cy = H / 2 - 0.5,
+      { f, cx, cy } = RAUMLAGE.kamera(L),
       hoch = A.hoch;
     // the three directions: to the right, up, away from the eye
-    const vorn = [-hoch[2] * hoch[0], -hoch[2] * hoch[1], 1 - hoch[2] * hoch[2]],
-      lv = hypot(...vorn);
-    for (let k = 0; k < 3; k++) vorn[k] /= lv;
-    const quer = [vorn[1] * hoch[2] - vorn[2] * hoch[1], vorn[2] * hoch[0] - vorn[0] * hoch[2], vorn[0] * hoch[1] - vorn[1] * hoch[0]], // prettier-ignore
+    const [vorn, quer] = achsen(hoch),
       ort = (x, y, z) => {
         const p = ((x - cx) / f) * z,
           q = ((y - cy) / f) * z;
@@ -544,8 +593,25 @@ export const RAUMKOERPER = (() => {
         s = abs(N[0] * raum[a * 3] + N[1] * raum[a * 3 + 1] + N[2] * raum[a * 3 + 2]);
       return s > (kantig[a] || kantig[q] || kantig[c] ? 0.12 : 0.025) * l;
     });
-    // crumbs go, and pieces that lie far behind (the fern one sees through the back of the bench)
+    // what lies level on the ground before it or beside it is the ground
     ({ von, G, da } = gruppen(F, n));
+    {
+      const h = [];
+      for (let i = 0; i < n; i += 3) if (da[i]) h.push(raum[i * 3 + 1]);
+      h.sort((a, b) => a - b);
+      const u = h[(h.length * 0.01) | 0],
+        o1 = h[(h.length * 0.99) | 0],
+        tiefste = u + 0.07 * (o1 - u);
+      if (o1 - u > 1e-9)
+        F = nurDie(F, t => {
+          const [a, q, c] = [F[t * 3], F[t * 3 + 1], F[t * 3 + 2]];
+          if (max(raum[a * 3 + 1], raum[q * 3 + 1], raum[c * 3 + 1]) > tiefste) return true;
+          const N = lage3(a, q, c);
+          return abs(N[1]) < 0.8 * hypot(...N);
+        });
+      ({ von, G, da } = gruppen(F, n));
+    }
+    // crumbs go, and pieces that lie far behind (the fern one sees through the back of the bench)
     {
       const [lo, hi] = ohneSchwanz(raum, da, n);
       F = nurDie(F, t => [0, 1, 2].every(k => raum[F[t * 3 + k] * 3 + 2] >= lo && raum[F[t * 3 + k] * 3 + 2] <= hi));
@@ -580,19 +646,101 @@ export const RAUMKOERPER = (() => {
       ({ von, G, da } = gruppen(F, n));
     }
 
+    // ---- as deep as broad, when such things are round or square: the network takes a lantern before an empty background apart ----
+    if (o.form === 'rund' || tief >= 0.95) {
+      const T = [],
+        B0 = [];
+      for (let i = 0; i < n; i++) if (da[i]) (T.push(raum[i * 3 + 2]), B0.push(raum[i * 3]));
+      T.sort((a, b) => a - b);
+      B0.sort((a, b) => a - b);
+      const at = (S, t) => S[min(S.length - 1, (S.length * t) | 0)],
+        zu = (at(T, 0.97) - at(T, 0.03)) / (1.25 * (at(B0, 0.99) - at(B0, 0.01)) || 1),
+        m0 = at(T, 0.5);
+      if (zu > 1)
+        for (let i = 0; i < n; i++)
+          if (da[i]) {
+            const r = (m0 + (raum[i * 3 + 2] - m0) / zu) / raum[i * 3 + 2];
+            Z[i] /= r;
+            lz[i] = log(Z[i]);
+            for (let k = 0; k < 3; k++) raum[i * 3 + k] *= r;
+          }
+    }
+
+    const versetze = rho => {
+      for (let i = 0; i < n; i++)
+        if (da[i]) {
+          Z[i] /= rho[i];
+          lz[i] = log(Z[i]);
+          for (let k = 0; k < 3; k++) raum[i * 3 + k] *= rho[i];
+        }
+    };
+    // ---- posts, legs, beams: straight ----
+    if (o.hinten !== 'figur' && o.stangen !== false) {
+      const rho = RAUMSTANGE.richte(L, raum, da, lz, { liegend: o.form !== 'rund' });
+      if (rho) versetze(rho);
+    }
+
+    // ---- walls and boards: flat, at right angles ----
+    let E = null;
+    if (
+      A.eck > (o.form === 'eckig' ? 0.25 : o.form === 'rund' ? 0.7 : 0.45) &&
+      o.hinten !== 'figur' &&
+      (E = RAUMECKIG.richte(L, raum, da, A.dreh))
+    )
+      versetze(E.rho);
+
     // ---- its middle; what is turned round it has to be round, and upright ----
-    const M = mitte(raum, da, n);
+    const M = mitte(raum, da, n),
+      plan = E && RAUMECKIG.plan(E.V, E.U),
+      rund = M.rund > (o.form === 'rund' ? 0.25 : o.form === 'eckig' ? 0.7 : 0.4) && M.bauch >= 0.12;
     // (measured on twenty photos: a shelter 0.5, chairs and an open greenhouse 0.3, a shed, a grill, a pot 0 to 0.15; a bowl one looks into from above has 0.3 too, but it is round)
     const selbst = hinten === 'selbst',
-      tiefer = (selbst || hinten === 'gedreht') && M.rund <= 0.4 ? hohl(raum, da, n, M.w) : 0;
+      tiefer = (selbst || hinten === 'gedreht') && !rund && !plan ? hohl(raum, da, n, M.w) : 0;
     if (selbst) hinten = luftig(R, W, H) ? 'offen' : 'gedreht';
     if (tiefer > (selbst ? 0.25 : 0.42)) hinten = 'offen';
-    if (hinten === 'gedreht' && M.bauch < (M.rund > 0.4 ? 0.12 : 0.17)) hinten = 'kasten';
+    // (round: its other half is the one seen, as in a mirror; two walls and a corner: turned about the middle of the ground plan; a flat front: as deep as such things are)
+    if (hinten === 'gedreht') {
+      if (plan && (!rund || A.eck > 0.6)) hinten = 'eckig';
+      else if (rund) hinten = 'rund';
+      else if (M.bauch < 0.17 || M.rund > 0.4 || A.gerade > 0.5) hinten = 'kasten';
+      else hinten = 'figur';
+    } else if (hinten === 'ofen') hinten = rund || (M.bauch > 0.3 && A.gerade < 0.5) ? 'figur' : 'kasten';
+    // (what stands round a house – a bush, the ground before it – is not the house)
+    if (hinten === 'eckig') {
+      const [si, co] = [sin(A.dreh), cos(A.dreh)],
+        weit = max(plan.u[1] - plan.u[0], plan.v[1] - plan.v[0]),
+        H0 = [];
+      for (let i = 0; i < n; i += 5) if (da[i]) H0.push([raum[i * 3 + 1], 1]);
+      const [hu, ho] = [quantil(H0, 0.01), quantil(H0, 0.99)],
+        drin = i => {
+          const u = raum[i * 3] * co - raum[i * 3 + 2] * si,
+            v = raum[i * 3] * si + raum[i * 3 + 2] * co,
+            r = weit * (raum[i * 3 + 1] > hu + 0.55 * (ho - hu) ? 0.16 : 0.035);
+          return u > plan.u[0] - r && u < plan.u[1] + r && v > plan.v[0] - r && v < plan.v[1] + r;
+        };
+      F = nurDie(F, t => drin(F[t * 3]) && drin(F[t * 3 + 1]) && drin(F[t * 3 + 2]));
+      ({ von, G, da } = gruppen(F, n));
+      const top = G.reduce((p, q) => max(p, q), 0); // (as many as the grid has points: too many to hand over at once)
+      F = nurDie(F, t => G[von(F[t * 3])] > 0.01 * top);
+      ({ von, G, da } = gruppen(F, n));
+    }
     const hoehen = [];
     for (let i = 0; i < n; i++) if (da[i]) hoehen.push(raum[i * 3 + 1]);
     hoehen.sort((a, c) => a - c);
-    const boden = B ? -A.fuss : hoehen[(hoehen.length * 0.003) | 0],
+    // (it stands: on its own lowest points, unless the ground is well below them – then its foot is missing in the picture)
+    const unten = hoehen[(hoehen.length * 0.006) | 0],
       oben = hoehen[(hoehen.length * 0.998) | 0],
+      grund = () => {
+        // (the ground is a plane: how high it is where the thing stands)
+        const [a, c, e] = B.e,
+          N = [a * f, c * f, a * cx + c * cy + e + A.s],
+          [nx, ny, nz] = [quer, hoch, vorn].map(v => v[0] * N[0] + v[1] * N[1] + v[2] * N[2]),
+          U = [];
+        for (let i = 0; i < n; i++) if (da[i] && raum[i * 3 + 1] < unten + 0.1 * (oben - unten)) U.push((1 - nx * raum[i * 3] - nz * raum[i * 3 + 2]) / ny); // prettier-ignore
+        return U.sort((p, q) => p - q)[U.length >> 1];
+      },
+      g0 = B ? grund() : unten,
+      boden = unten - g0 > 0.3 * (oben - unten) && unten - g0 < 2 * (oben - unten) ? g0 : unten,
       m = hoehe / max(1e-6, oben - boden); // metres per unit
 
     // ---- the rim: smooth, a quarter of a pixel further out ----
@@ -662,7 +810,7 @@ export const RAUMKOERPER = (() => {
       },
       am = (i, z, x = X[i], y = Y[i]) => {
         const P = ort(x, y, z);
-        if (hinten === 'gedreht') P[2] = M.hin(P[1], P[2]);
+        if (hinten === 'rund') P[2] = M.hin(P[1], P[2]);
         return P;
       };
     for (let i = 0; i < n; i++) if (da[i]) nr[i] = punkt(am(i, 1 / Z[i]), X[i], Y[i], 0);
@@ -704,8 +852,8 @@ export const RAUMKOERPER = (() => {
       }
       for (let i = 0; i < F.length; i += 3)
         if (!(rand.has(F[i]) && rand.has(F[i + 1]) && rand.has(F[i + 2]))) idx.push(hint[F[i]], hint[F[i + 2]], hint[F[i + 1]]); // prettier-ignore
-    } else if (hinten === 'gedreht') {
-      // where its sides end for the eye they run along the line of sight: they go on to its middle
+    } else if (hinten === 'rund') {
+      // where its sides end for the eye they run along the line of sight: they go on to its middle, and from there back again
       const zM = M.z,
         S = new Map(),
         fest = i => {
@@ -718,22 +866,29 @@ export const RAUMKOERPER = (() => {
           return true;
         },
         aussen = i => acht(W).some(d => neben(i, d, W, n) < 0 || !R[i + d]),
+        geht = new Map(),
         seite = i => {
           if (S.has(i)) return S.get(i);
           const t = zM - pos[nr[i] * 3 + 2];
           let E = null;
-          if (t > 0.02 * M.w && t < 0.7 * M.w && abs(inX[i]) > 0.5 && aussen(i) && fest(i)) {
+          if (t > 0.002 * M.w && t < 0.9 * M.w && geht.get(i) > 0.5) {
             const d = min(0.09 * M.w, t / 2) * f * Z[i],
               P = [0, 1, 2].map(k => pos[nr[i] * 3 + k]);
             E = [
               punkt(P, X[i], Y[i], 0),
               punkt([P[0], P[1], P[2] + t / 2], X[i] + inX[i] * d, Y[i] + inY[i] * d, 0),
-              punkt([P[0], P[1], P[2] + t * 1.02], X[i], Y[i], 0),
+              punkt([P[0], P[1], P[2] + t], X[i], Y[i], 0),
             ];
           }
           S.set(i, E);
           return E;
         };
+      for (const i of rand.keys()) geht.set(i, (abs(inX[i]) > 0.4 || inY[i] < 0) && aussen(i) && fest(i) ? 1 : 0);
+      for (let t = 0; t < 6; t++) {
+        const neu = new Map();
+        for (const [i, N] of rand) neu.set(i, N.reduce((p, j) => p + geht.get(j), 2 * geht.get(i)) / (N.length + 2));
+        for (const [i, v] of neu) geht.set(i, v);
+      }
       for (const [p, q] of K) {
         const a = seite(p),
           c = seite(q);
@@ -741,9 +896,55 @@ export const RAUMKOERPER = (() => {
       }
       const v0 = pos.length / 3,
         i0 = idx.length;
-      for (let i = 0; i < v0; i++)
-        punkt([2 * M.x - pos[i * 3], pos[i * 3 + 1], 2 * zM - pos[i * 3 + 2]], bild[i][0], bild[i][1], bild[i][2]); // prettier-ignore
+      for (let i = 0; i < v0; i++) punkt([pos[i * 3], pos[i * 3 + 1], 2 * zM - pos[i * 3 + 2]], ...bild[i]);
+      for (let i = 0; i < i0; i += 3) idx.push(idx[i] + v0, idx[i + 2] + v0, idx[i + 1] + v0);
+    } else if (hinten === 'eckig') {
+      // turned about the middle of its ground plan, and a plain body under it all that closes what neither half shows
+      const [si, co] = [sin(A.dreh), cos(A.dreh)],
+        mu = (plan.u[0] + plan.u[1]) / 2,
+        mv = (plan.v[0] + plan.v[1]) / 2,
+        mx = mu * co + mv * si,
+        mz = mv * co - mu * si,
+        v0 = pos.length / 3,
+        i0 = idx.length;
+      for (let i = 0; i < v0; i++) punkt([2 * mx - pos[i * 3], pos[i * 3 + 1], 2 * mz - pos[i * 3 + 2]], ...bild[i]);
       for (let i = 0; i < i0; i++) idx.push(idx[i] + v0);
+      const Q = new Float32Array(pos.length);
+      for (let i = 0; i < pos.length; i += 3) {
+        Q[i] = pos[i] * co - pos[i + 2] * si;
+        Q[i + 1] = pos[i + 1];
+        Q[i + 2] = pos[i] * si + pos[i + 2] * co;
+      }
+      const kern = RAUMECKIG.kern(Q, plan, { boden, oben });
+      if (kern) {
+        const o = pos.length / 3,
+          dort = naechste(L, da),
+          neu = [];
+        let vor = 0,
+          alle = 0;
+        for (let i = 0; i < kern.pos.length; i += 3) {
+          const [u, y, v] = kern.pos.slice(i, i + 3),
+            // (a wall one does not see has the colours of the one it is the turned half of)
+            hinter = (v - plan.v[0]) / (plan.v[1] - plan.v[0]) + (plan.rechts ? plan.u[1] - u : u - plan.u[0]) / (plan.u[1] - plan.u[0]) > 1, // prettier-ignore
+            [a, c] = hinter ? [2 * mu - u, 2 * mv - v] : [u, v],
+            P = [a * co + c * si, y, c * co - a * si],
+            p = quer[0] * P[0] + hoch[0] * P[1] + vorn[0] * P[2],
+            q = quer[1] * P[0] + hoch[1] * P[1] + vorn[1] * P[2],
+            z = quer[2] * P[0] + hoch[2] * P[1] + vorn[2] * P[2],
+            i0 = max(0, min(H - 1, round((q / z) * f + cy))) * W + max(0, min(W - 1, round((p / z) * f + cx))),
+            j = dort[i0];
+          neu.push([[u * co + v * si, y, v * co - u * si], j % W, reihe(j), 2]);
+          if (da[i0]) {
+            alle++;
+            if (z * Z[i0] < 0.97) vor++;
+          }
+        }
+        // (a bed with round ends: there the corners of a plain body would stand out)
+        if (vor < 0.12 * alle) {
+          for (const e of neu) punkt(...e);
+          for (const i of kern.idx) idx.push(i + o);
+        }
+      }
     } else if (hinten === 'figur') {
       const q = rueckseite(L, { R, da, Z, inY, w: M.w, h: oben - boden }),
         hint = new Int32Array(n).fill(-1);
@@ -811,7 +1012,8 @@ export const RAUMKOERPER = (() => {
 
     // ---- square, in metres, on the ground ----
     const alle = pos.length / 3,
-      dreh = hinten === 'gedreht' && M.rund > 0.4 ? 0 : winkel(pos, idx, F.length),
+      // (a figure and what is round stand as they were photographed)
+      dreh = hinten === 'rund' || hinten === 'figur' ? 0 : winkel(pos, idx, F.length),
       [ds, dc] = [sin(dreh), cos(dreh)];
     for (let i = 0; i < pos.length; i += 3) [pos[i], pos[i + 2]] = [pos[i] * dc - pos[i + 2] * ds, pos[i] * ds + pos[i + 2] * dc]; // prettier-ignore
     const [x0, x1, z0, z1] = [0, 2].flatMap(k => {
@@ -831,12 +1033,33 @@ export const RAUMKOERPER = (() => {
       dreh,
       hinten,
       hohl: tiefer,
+      eck: A.eck,
+      gerade: A.gerade,
+      teil: A.teil,
+      dreh0: A.dreh,
       s: A.s,
       neigung: (atan2(-hoch[2], -hoch[1]) * 180) / PI,
       bauch: M.bauch,
       rund: M.rund,
       lehnt: M.neigt,
     };
+  }
+  // for every point of the grid the nearest one of the thing
+  function naechste({ W, H }, da) {
+    const n = W * H,
+      N = new Int32Array(n).fill(-1);
+    let Q = [];
+    for (let i = 0; i < n; i++) if (da[i]) ((N[i] = i), Q.push(i));
+    while (Q.length) {
+      const T = [];
+      for (const i of Q)
+        for (const d of vier(W)) {
+          const j = neben(i, d, W, n);
+          if (j >= 0 && N[j] < 0) ((N[j] = N[i]), T.push(j));
+        }
+      Q = T;
+    }
+    return N;
   }
   // blown up from the rim, each part by itself
   function blase({ W, H }, da, rand) {
@@ -1085,5 +1308,5 @@ export const RAUMKOERPER = (() => {
       };
     return abs(best.g) > 27 && breit(um) > 1.25 * breit(g) ? um : g;
   }
-  return { koerper, FELD };
+  return { koerper, FELD: RAUMLAGE.FELD };
 })();
