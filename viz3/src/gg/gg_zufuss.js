@@ -1465,7 +1465,15 @@ export const GGZUFUSS = (() => {
     const Q = LEHRE;
     if (Q.n === null) Q.n = safe(() => +SAVE.get(FUSS) || 0, 9);
     // (not over a window that is open: there one reads something else)
-    const an = !Q.genug && Q.n < 3 && freieMaus() && !S.hand && !S.satz && !GGGRIFF.armiert() && !PLAY.seated() && !(window.GGFENSTER && window.GGFENSTER.offen().length);
+    const an =
+      !Q.genug &&
+      Q.n < 3 &&
+      freieMaus() &&
+      !S.hand &&
+      !S.satz &&
+      !GGGRIFF.armiert() &&
+      !PLAY.seated() &&
+      !(window.GGFENSTER && window.GGFENSTER.offen().length);
     if (an && !Q.an) Object.assign(Q, { x: P.x, y: P.y, yaw: P.yaw });
     if (an !== Q.an) ((Q.an = an), male());
     if (!an) return;
