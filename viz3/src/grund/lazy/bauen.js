@@ -8,12 +8,14 @@
 //     → the same, and muster: which one it is, auswahl: with which details, deckt, kanten, z, p; einig: how sure it is that it is such a thing (0 … 1, bau_sicher.js)
 //     gegen: how likely something of another kind is beside it, hat: the concepts that have patterns of their own
 //     or { nr, keins: true, hat }: none of them (bau_wahl.js)      vorher: { id, wahl, deckt }: what was built of it from a poorer cut; bleibt: true: it is that one still
+//     auf: in which order it is put together, and why (bau_schritte.js film): for whoever wants to watch it (bau_schau.js)
 //     text: the plan as short as it goes, to be kept      farbe: the colour of it all together      geraten: how much of it no picture showed (0 … 1)
 import { BAUBILD } from '../ideen/bau_bild.js';
 import { BAUFORM } from '../ideen/bau_form.js';
 import { BAUPASST } from '../ideen/bau_passt.js';
 import { BAUPLAN } from '../ideen/bau_plan.js';
 import { BAUPROFIL } from '../ideen/bau_profil.js';
+import { BAUSCHRITTE } from '../ideen/bau_schritte.js';
 import { BAUSICHER } from '../ideen/bau_sicher.js';
 import { BAUWAHL } from '../ideen/bau_wahl.js';
 
@@ -73,6 +75,14 @@ function baue({ plan: roh, ziel, foto, halb }) {
     ms: Math.round(performance.now() - t),
   };
 }
+// (a thing that cannot be taken apart stands there all the same)
+function auf(plan) {
+  try {
+    return BAUSCHRITTE.film(plan);
+  } catch (e) {
+    return void console.warn('lazy/bauen', e);
+  }
+}
 // its bodies and its surfaces
 function fertig(plan, ziel, passt, halb) {
   const E = BAUFORM.baue(plan, ziel ? { ziel } : {});
@@ -83,7 +93,7 @@ function fertig(plan, ziel, passt, halb) {
       b = idx.length && m && !(halb && halb.includes(mat)) && BAUBILD.male(m);
     if (b) B[mat] = b;
   }
-  return { plan, text: BAUPLAN.kurz(plan), L: E.L, B, mass: stelle(E, halb && plan.size), farbe: farbe(E.L, plan.mats), dreiecke: E.dreiecke, stuecke: E.stuecke, geraten: E.geraten, passt }; // prettier-ignore
+  return { plan, text: BAUPLAN.kurz(plan), L: E.L, B, mass: stelle(E, halb && plan.size), farbe: farbe(E.L, plan.mats), dreiecke: E.dreiecke, stuecke: E.stuecke, geraten: E.geraten, passt, auf: halb ? null : auf(plan) }; // prettier-ignore
 }
 // nobody has written a plan: which of our own is it?
 let BUCH = null;

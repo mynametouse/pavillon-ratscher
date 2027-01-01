@@ -4,8 +4,10 @@
 // plans, our own patterns and a plan out of somebody's own chat say nothing of it: here it is concluded from the parts, as one really builds: what carries comes before what is carried,
 // nothing hangs in the air, and what is tender comes last.
 //   BAUSCHRITTE.von(plan) → { made, art, steps: [{ id, name, why, stuecke: [numbers in BAUPLAN.stuecke(plan), the first one first] }] }
-//     made: 'built' (out of parts, where it stands) | 'kit' (a box full of parts) | 'bought' (comes whole)      art: 'haus' | 'offen' (posts and a roof) | 'beet' | 'mauer' | 'sitz' | 'tisch' | 'ding'
+//     made: 'built' (out of parts, where it stands) | 'kit' (a box full of parts) | 'bought' (comes whole: its one step is to unpack it and put it down, id 'hin'; then what one fills in)
+//     art: 'haus' | 'offen' (posts and a roof) | 'steg' | 'beet' | 'mauer' | 'sitz' | 'tisch' | 'ding'
 //     name, why: German, as the garden speaks (grund_text.js T), or whatever language the plan is written in (eigen: true)
+//   BAUSCHRITTE.film(plan) → the same and S: [{ art: what it is made of, in, k: koerper }], piece by piece: all that bau_film.js has to know (lazy/bauen.js works it out beside the page)
 //   BAUSCHRITTE.made(plan)            the first of these by itself
 //   BAUSCHRITTE.koerper(s, fit) → { b: [x0, y0, z0, x1, y1, z1], c, l: [its three measures, the longest first], d: along the longest, n: along the thinnest, kern: may it be turned about }   one piece
 // Heights in metres from the ground, x to the right, z to the front, as the plan has it.
@@ -32,7 +34,10 @@ export const BAUSCHRITTE = (() => {
       A = null; // … and these
     const um = (c, h) => [-1, 1].flatMap(i => [-1, 1].flatMap(j => [-1, 1].map(k => [c[0] + i * h[0], c[1] + j * h[1], c[2] + k * h[2]]))); // prettier-ignore
     if (is === 'box' || is === 'ball') {
-      P = um([0, 0, 0], q.size.map(v => v / 2));
+      P = um(
+        [0, 0, 0],
+        q.size.map(v => v / 2)
+      );
       [l, A] = [q.size, ACHSEN];
     } else if (is === 'bar') {
       const d = eins(q.to.map((v, i) => v - q.from[i])),
@@ -40,7 +45,10 @@ export const BAUSCHRITTE = (() => {
         f = kreuz(d, e),
         [a, b] = q.thick;
       for (const p of [q.from, q.to]) for (const i of [-0.5, 0.5]) for (const j of [-0.5, 0.5]) P.push(p.map((v, k) => v + e[k] * i * a + f[k] * j * b)); // prettier-ignore
-      [l, A] = [[hypot(...q.to.map((v, i) => v - q.from[i])), a, b], [d, e, f]];
+      [l, A] = [
+        [hypot(...q.to.map((v, i) => v - q.from[i])), a, b],
+        [d, e, f],
+      ];
     } else if (is === 'tube' || is === 'chain') {
       const r = max(...[q.thick].flat()) / 2;
       P = q.path.flatMap(p => um(p, [r, r, r]));
@@ -66,7 +74,10 @@ export const BAUSCHRITTE = (() => {
         v = (q.corners.length > 3 ? e : c).map((w, i) => w - a[i]),
         n = eins(kreuz(u, v));
       P = q.corners.flatMap(p => [-0.5, 0.5].map(t => p.map((w, i) => w + n[i] * t * q.thick)));
-      [l, A] = [[hypot(...u), hypot(...v), q.thick], [eins(u), eins(kreuz(n, u)), n]];
+      [l, A] = [
+        [hypot(...u), hypot(...v), q.thick],
+        [eins(u), eins(kreuz(n, u)), n],
+      ];
     } else if (is === 'loft') {
       const [e, f] = { x: [2, 1], y: [0, 2], z: [0, 1] }[q.axis];
       P = q.rings.flatMap(r => {
@@ -74,7 +85,11 @@ export const BAUSCHRITTE = (() => {
         ((h[e] = r[3] / 2), (h[f] = r[4] / 2));
         return um(r.slice(0, 3), h);
       });
-    } else P = um([0, q.size[1] / 2, 0], q.size.map(v => v / 2));
+    } else
+      P = um(
+        [0, q.size[1] / 2, 0],
+        q.size.map(v => v / 2)
+      );
     const b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
     for (const p of P) {
       const w = nach(M, p);
@@ -135,14 +150,22 @@ export const BAUSCHRITTE = (() => {
     steil = k => abs(k.d[1]);
   function gestalt(K, A) {
     const fest = K.filter((k, i) => A[i] !== 'plant'),
-      B = fest.reduce((a, k) => a.map((v, i) => (i < 3 ? min(v, k.b[i]) : max(v, k.b[i]))), [99, 99, 99, -99, -99, -99]),
+      B = fest.reduce(
+        (a, k) => a.map((v, i) => (i < 3 ? min(v, k.b[i]) : max(v, k.b[i]))),
+        [99, 99, 99, -99, -99, -99]
+      ),
       [W, H, D] = [0, 1, 2].map(i => B[3 + i] - B[i]),
       N = 14,
       dach = new Uint8Array(N * N),
       wand = new Uint8Array(4 * 16);
     for (const k of fest) {
       const u = k.b.map((v, i) => (v - B[i % 3]) / max(1e-6, [W, H, D][i % 3]));
-      if (((FLACH(k) && abs(k.n[1]) > 0.2) || (!k.kern && k.l[0] > 0.5 * W)) && k.b[4] > max(1.45, 0.58 * H) && k.b[1] > 0.35 * H) // prettier-ignore
+      if (
+        ((FLACH(k) && abs(k.n[1]) > 0.2) || (!k.kern && k.l[0] > 0.5 * W)) &&
+        k.b[4] > max(1.45, 0.58 * H) &&
+        k.b[1] > 0.35 * H
+      )
+        // prettier-ignore
         for (let i = max(0, floor(u[0] * N + 0.3)); i < min(N, u[3] * N - 0.3); i++)
           for (let j = max(0, floor(u[2] * N + 0.3)); j < min(N, u[5] * N - 0.3); j++) dach[j * N + i] = 1;
       // (what stands at one of the four sides and reaches through the middle of its height)
@@ -225,7 +248,8 @@ export const BAUSCHRITTE = (() => {
         if (m > 0.66 * H) return 'dach';
         return rand && brett(k) && LANG(k) ? 'klein' : 'ausbau';
       }
-      if (LANG(k) && steil(k) > 0.9 && !brett(k)) return y1 - y0 > 0.4 * H ? 'pfosten' : rand && art === 'offen' ? 'balken' : 'ausbau';
+      if (LANG(k) && steil(k) > 0.9 && !brett(k))
+        return y1 - y0 > 0.4 * H ? 'pfosten' : rand && art === 'offen' ? 'balken' : 'ausbau';
       if (LANG(k) && steil(k) > 0.12 && steil(k) <= 0.9) return m > 0.5 * H ? 'dachstuhl' : 'balken';
       if (FLACH(k) && steht(k)) {
         if (rand || breit > 0.1 * H * max(W, D)) return brett(k) && LANG(k) && steil(k) < 0.2 && m > 0.8 * H && k.l[1] < 0.2 ? 'klein' : 'wand'; // prettier-ignore
@@ -274,15 +298,24 @@ export const BAUSCHRITTE = (() => {
   // in which order, what each step is called, and why now. {…}: what is said of this kind of thing only
   const FOLGE = ['fundament', 'unten', 'boden', 'beine', 'traeger', 'bohlen', 'pfosten', 'gestell', 'balken', 'wand', 'mitte', 'sitz', 'oben', 'rand', 'abdeckung', 'platte', 'dachstuhl', 'lehne', 'gelaender', 'dach', 'arme', 'fenster', 'ausbau', 'stoff', 'kies', 'erde', 'wasser', 'aufsatz', 'klein', 'dazu', 'holz', 'kissen', 'gruendach', 'pflanze', 'licht'], // prettier-ignore
     WORTE = {
-      fundament: ['Fundament', 'Zuerst kommt, was alles trägt. Liegt es fest und eben, steht später auch der Rest gerade.'],
-      boden: ['Boden', 'Der Boden liegt vor den Wänden, denn auf ihm stehen sie, und auf ihm arbeitet es sich leichter.'],
+      fundament: [
+        'Fundament',
+        'Zuerst kommt, was alles trägt. Liegt es fest und eben, steht später auch der Rest gerade.',
+      ],
+      boden: [
+        'Boden',
+        'Der Boden liegt vor den Wänden, denn auf ihm stehen sie, und auf ihm arbeitet es sich leichter.',
+      ],
       pfosten: ['Pfosten', 'Die Pfosten tragen alles, was danach oben daraufkommt. Sie müssen genau senkrecht stehen.'],
       balken: ['Querhölzer', 'Die Querhölzer verbinden die Pfosten. Ab jetzt kann nichts mehr kippen.'],
       geruest: ['Gerüst', 'Pfosten und Querhölzer zuerst: Das Gerüst trägt später Wände und Dach.'],
       wand: ['Wände', 'Die Wände kommen vor dem Dach. Sie machen das Ganze steif und halten Wind und Regen ab.'],
       dachstuhl: ['Dachbalken', 'Diese Hölzer geben dem Dach seine Form und tragen gleich die Deckung.'],
       dach: ['Dach', 'Jetzt kommt das Dach darauf. Ab hier bleibt es darunter trocken.'],
-      fenster: ['Fenster und Türen', 'Glas und Türen kommen erst, wenn alles andere fest steht. So geht nichts zu Bruch.'],
+      fenster: [
+        'Fenster und Türen',
+        'Glas und Türen kommen erst, wenn alles andere fest steht. So geht nichts zu Bruch.',
+      ],
       ausbau: ['Einrichtung', 'Eingeräumt wird, wenn das Dach dicht ist. Dann wird nichts mehr nass oder staubig.'],
       klein: ['Kleine Teile', 'Leisten, Griffe und Haken zum Schluss, vorher wären sie nur im Weg.'],
       erde: ['Erde', 'Erst wenn die Wände fest sind, kommt die Erde hinein. Nasse Erde drückt kräftig nach außen.'],
@@ -310,14 +343,19 @@ export const BAUSCHRITTE = (() => {
       platte: ['Tischplatte', 'Die Platte kommt auf das fertige Gestell. Vorher kommt man besser an die Schrauben.'],
       kissen: ['Kissen', 'Kissen zuletzt, dann bleiben sie sauber.'],
       dazu: ['Stühle und Bänke', 'Zum Schluss die Sitze. Sie stehen für sich und sind schnell dazugestellt.'],
+      hin: ['Hinstellen', 'Kauft man fertig. Kommt mit der Lieferung und wird nur hingestellt.'],
     },
     // (the same step of another kind of thing)
     ANDERS = {
       haus: { wand: ['Wände', 'Die Wände kommen vor dem Dach, denn es liegt auf ihnen auf.'] },
-      hausgeruest: { wand: ['Wände', 'Die Wände kommen ans Gerüst. Sie machen es steif und halten Wind und Regen ab.'] },
+      hausgeruest: {
+        wand: ['Wände', 'Die Wände kommen ans Gerüst. Sie machen es steif und halten Wind und Regen ab.'],
+      },
       offen: { boden: ['Boden', 'Der Boden zuerst, dann stehen alle sicher und die Pfosten gerade.'], ausbau: ['Was dazugehört', 'Was daran hängt oder darunter steht, kommt zuletzt. Jetzt trägt alles.'], wand: ['Seiten', 'Die Seiten kommen an die Pfosten und machen das Ganze steif.'] }, // prettier-ignore
       beet: { pfosten: ['Eckpfosten', 'Die Pfosten in den Ecken halten gleich die Bretter zusammen.'], wand: ['Seiten', 'Brett für Brett von unten nach oben, dann schließen sie dicht.'] }, // prettier-ignore
       mauer: { unten: ['Unterste Steine', 'Die unterste Reihe entscheidet: Liegt sie gerade, wird auch der Rest gerade.'], mitte: ['Stein auf Stein', 'Reihe für Reihe nach oben, immer über die Fuge darunter. So hält es zusammen.'], oben: ['Oberste Steine', 'Die letzten Reihen kommen, wenn die unteren fest geworden sind.'], licht: ['Feuer', 'Alles steht, nun darf es brennen.'] }, // prettier-ignore
+      // (what came whole)
+      hin: { erde: ['Erde', 'Erst steht das leere Gefäß an seinem Platz, dann kommt die Erde hinein. Gefüllt ist es schwer.'], pflanze: ['Pflanzen', 'Zuletzt die Pflanzen. Danach gut angießen.'] }, // prettier-ignore
     };
 
   // ---------------- who touches whom ----------------
@@ -399,12 +437,13 @@ export const BAUSCHRITTE = (() => {
     return aus;
   }
   const VIELE = 9,
+    FUELLT = new Set(['erde', 'kies', 'wasser', 'pflanze', 'holz', 'licht']),
     // (too little for a step of its own: it goes with this one)
     ZU = { pfosten: 'wand', balken: 'wand', geruest: 'wand', dachstuhl: 'dach', ausbau: 'klein', aufsatz: 'klein', gestell: 'beine', arme: 'lehne', rand: 'wand', abdeckung: 'oben', stoff: 'klein' }; // prettier-ignore
   function von(plan) {
     const S = BAUPLAN.stuecke(plan),
       K = S.map(s => koerper(s, plan.fit)),
-      A = S.map(s => (s.is === 'plant' ? 'plant' : (plan.mats[s.mat] || {}).kind || 'wood')),
+      A = S.map(s => artDes(plan, s)),
       m = made(plan, K, S);
     if (!S.length) return { made: m, art: 'ding', steps: [] };
     const F = gestalt(K, A),
@@ -412,10 +451,12 @@ export const BAUSCHRITTE = (() => {
       N = nachbarn(K),
       tief = F.B[1],
       boden = i => K[i].b[1] - tief < 0.04;
-    if (plan.steps && plan.steps.length && S.some(s => s.step)) return { made: m, art, steps: gesagt(plan, S, K, N, boden) };
+    if (m !== 'bought' && plan.steps && plan.steps.length && S.some(s => s.step)) return { made: m, art, steps: gesagt(plan, S, K, N, boden) }; // prettier-ignore
     const heiss = FEUER.test(plan.name) || HOLZLAGER.test(plan.name) || A.includes('glow'),
       R = S.map((s, i) => rolle(art, K[i], A[i], s, F, heiss)),
       je = new Map();
+    // what comes whole stands there in one go; only what one fills in oneself comes after it
+    if (m === 'bought') R.forEach((r, i) => !FUELLT.has(r) && (R[i] = 'hin'));
     R.forEach((r, i) => je.set(r, [...(je.get(r) || []), i]));
     // posts and what joins them are one step where there are few of them, or too many steps
     const zusammen = (a, b, c) => {
@@ -426,11 +467,25 @@ export const BAUSCHRITTE = (() => {
     if (art === 'haus' || (je.size > VIELE && art === 'offen')) zusammen('pfosten', 'balken', 'geruest');
     // (a crumb is no step of its own: it comes with the one before it)
     const p = FOLGE.indexOf('pfosten') + 1,
-      folge = [...FOLGE.slice(0, p), 'geruest', ...FOLGE.slice(p)];
+      folge = ['hin', ...FOLGE.slice(0, p), 'geruest', ...FOLGE.slice(p)];
     let G = folge.filter(id => je.has(id)).map(id => ({ id, L: je.get(id) }));
     const haut = L => L.reduce((a, i) => a + K[i].l[0] * K[i].l[1], 0),
       ganz = haut(S.map((_, i) => i)),
-      BLEIBT = new Set(['fundament', 'erde', 'kies', 'wasser', 'pflanze', 'licht', 'kissen', 'dach', 'holz', 'fenster', 'gruendach', 'dazu']);
+      BLEIBT = new Set([
+        'hin',
+        'fundament',
+        'erde',
+        'kies',
+        'wasser',
+        'pflanze',
+        'licht',
+        'kissen',
+        'dach',
+        'holz',
+        'fenster',
+        'gruendach',
+        'dazu',
+      ]);
     for (let i = 0; i < G.length && G.length > 2; i++) {
       const g = G[i];
       if (BLEIBT.has(g.id) || haut(g.L) > 0.02 * ganz || g.L.length > 7) continue;
@@ -442,11 +497,12 @@ export const BAUSCHRITTE = (() => {
     while (G.length > VIELE) {
       // (the two smallest neighbours become one)
       let k = 1;
-      for (let i = 2; i < G.length; i++) if (G[i].L.length + G[i - 1].L.length < G[k].L.length + G[k - 1].L.length) k = i;
+      for (let i = 2; i < G.length; i++)
+        if (G[i].L.length + G[i - 1].L.length < G[k].L.length + G[k - 1].L.length) k = i;
       const [a, b] = [G[k - 1], G[k]];
       G.splice(k - 1, 2, { id: haut(a.L) > haut(b.L) ? a.id : b.id, L: [...a.L, ...b.L] });
     }
-    const wie = { ...(ANDERS[art] || {}), ...(art === 'haus' && je.has('geruest') ? ANDERS.hausgeruest : {}) };
+    const wie = { ...(ANDERS[art] || {}), ...(art === 'haus' && je.has('geruest') ? ANDERS.hausgeruest : {}), ...(je.has('hin') ? ANDERS.hin : {}) }; // prettier-ignore
     // (what burns is no lamp, what lies in a sandbox is no earth)
     if (/sand/i.test(plan.name)) wie.erde = ['Sand', 'Erst wenn der Rahmen steht, kommt der Sand hinein. Vorher würde er weglaufen.'];
     else if (heiss && art !== 'beet' && art !== 'haus') wie.erde = ['Sandbett', 'Ein Bett aus Sand schützt den Boden darunter vor der Hitze.']; // prettier-ignore
@@ -483,7 +539,7 @@ export const BAUSCHRITTE = (() => {
         nimm = L => {
           for (const i of L.sort((a, b) => wert(a) - wert(b))) (offen.delete(i), (da[i] = 1), R.push(i));
         };
-      for (let L; offen.size; ) {
+      for (let L; offen.size;) {
         L = [...offen].filter(i => boden(i) || N[i].some(j => da[j]));
         nimm(L.length ? L : [...offen]);
       }
@@ -491,5 +547,7 @@ export const BAUSCHRITTE = (() => {
       return { id: g.id, name, why, eigen: true, stuecke: R };
     });
   }
-  return { von, made: plan => made(plan), koerper, WORTE, ANDERS };
+  const artDes = (plan, s) => (s.is === 'plant' ? 'plant' : (plan.mats[s.mat] || {}).kind || 'wood'),
+    film = plan => ({ ...von(plan), S: BAUPLAN.stuecke(plan).map(s => ({ art: artDes(plan, s), ...(s.in ? { in: s.in } : {}), k: koerper(s, plan.fit) })) }); // prettier-ignore
+  return { von, film, made: plan => made(plan), koerper, WORTE, ANDERS };
 })();

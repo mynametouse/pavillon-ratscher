@@ -118,6 +118,12 @@ export const GGSCHUI = (() => {
     );
   }
   function schlussHtml(W, satz) {
+    // (planer „Ideen“: nobody built, so there are no hours and nothing to build along: grund/ideen/bau_schau.js)
+    if (W.allein)
+      return (
+        `<p class="gg-schau-was">${W.schritte.length === 1 ? 'Ein Schritt' : W.schritte.length + ' Schritte'}, ${W.teile.length} ${W.teile.length === 1 ? 'Teil' : 'Teile'}. So steht es jetzt da.</p>` +
+        '<div class="gg-schau-knoepfe"><button type="button" class="gg-btn" data-s="neu">Noch einmal</button><button type="button" class="gg-btn acc" data-s="ende">Zurück zum Garten</button></div>'
+      );
     const min = W.schritte.reduce((a, s) => a + (s.minuten || 0) * (s.leute || 1), 0),
       tage = W.schritte.reduce((a, s) => a + (s.warten || 0), 0) / 24;
     return (
@@ -213,7 +219,7 @@ export const GGSCHUI = (() => {
     function schritt() {
       const s = W.schritte[B.i];
       q('[data-k="phase"]').textContent =
-        (o.kette ? o.kette.kopf + ' · ' : '') + (s ? s.phase : o.name || W.name || '');
+        (o.kette ? o.kette.kopf + ' · ' : '') + (s ? s.ober || s.phase : o.name || W.name || '');
       q('[data-k="titel"]').textContent = s ? s.titel : 'Fertig';
       inhalt.innerHTML = s ? karteHtml(s, B.i, N, TR && TR.schritt(B.i)) : schlussHtml(W, TR && TR.plan().satz);
       inhalt.scrollTop = 0;
