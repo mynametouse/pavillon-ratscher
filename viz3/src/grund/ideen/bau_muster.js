@@ -2,7 +2,8 @@
 // What stands in gardens most often, as building plans of our own (bau_plan.js; viz3/extra/planer-ideen/werkstatt/muster/ and plaene/muster/, packed into viz3/planer/blick/). Nobody has to
 // understand a picture for these: whichever of them covers the outline best is taken, in the measures and colours of the photograph (bau_wahl.js). A pattern is a plan, and says besides
 //   kinds: { concept: 0 … 1 }        what it can be one of, and how typical it is of that
-//   looks, like                      how somebody would call a picture of it (English sentences; the eye, id_auge.js, compares the picture with them), or the pattern whose sentences do for it
+//   looks, like                      how somebody would call a picture of it (English sentences; the eye, id_auge.js, compares the picture with them), and the pattern whose sentences do for it
+//                                    too, or { some of them: so much further off }: a shed is a shed for the eye, whether its roof is pitched or flat is told by the outline
 //   vary:  { key: [value, …] }       how such things differ, the usual first          a part with "if": "key=value" (or "key=a|b", "key!=a", or a list of these) belongs to that only;
 //                                    a part with "n": "key" comes that often, in the room its row takes
 //   knots: { y: [height, lowest, highest] }      a height that is not the same in all of them – the seat, the eaves: what is below and above it gives way
@@ -36,7 +37,8 @@ export const BAUMUSTER = (() => {
   }
   const andere = (m, wahl, k) => m.vary[k].filter(v => v !== wahl[k]).map(v => ({ ...wahl, [k]: v }));
   function fuer(buch, nah) {
-    const L = buch.map(m => ({ m, z: nah[m.id] ?? nah[m.like] ?? -99 })).filter(e => e.z > -30).sort((a, b) => b.z - a.z), // prettier-ignore
+    const wie = ({ id, like = {} }) => Math.max(nah[id] ?? -99, ...Object.entries(typeof like === 'string' ? { [like]: 0 } : like).map(([k, v]) => (nah[k] ?? -99) - v)), // prettier-ignore
+      L = buch.map(m => ({ m, z: wie(m) })).filter(e => e.z > -30).sort((a, b) => b.z - a.z), // prettier-ignore
       kein = Math.max(-99, ...Object.entries(nah).filter(([k]) => k[0] === '-').map(e => e[1])); // prettier-ignore
     return L.length && L[0].z > kein - KEIN ? L : [];
   }

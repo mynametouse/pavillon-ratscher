@@ -7,12 +7,13 @@ const HIER = path.dirname(fileURLToPath(import.meta.url)),
   ORT = path.join(HIER, '../../plaene/muster');
 // how a picture of each is called in English (the eye compares with these sentences, id_auge.js); for patterns that do not say it themselves
 const LOOKS = {
-  holzsessel: 'an adirondack chair|a wide low wooden armchair with a slanted back|a muskoka chair',
-  'stuhl-holz': 'a wooden garden armchair|a teak chair',
+  holzsessel: 'an adirondack chair|a muskoka chair',
+  'stuhl-holz': 'a wooden garden armchair|a teak chair|a wooden chair with armrests',
   'stuhl-bistro': 'a folding metal bistro chair|a small metal garden chair',
   'lounge-sofa': 'a wicker outdoor sofa with cushions|an outdoor lounge couch',
-  'lounge-sessel': 'a wicker armchair with cushions|a rattan garden armchair',
-  liege: 'a wooden sun lounger|a deck chair for lying in the sun',
+  'lounge-sessel':
+    'a wicker armchair with cushions|a rattan garden armchair|an upholstered armchair|an outdoor lounge chair with thick cushions',
+  liege: 'a wooden sun lounger|a sun lounger with a cushion|a chaise longue by a pool',
   'tisch-holz': 'a rectangular wooden garden table|a wooden dining table',
   'tisch-rund': 'a round garden table|a small round metal table',
   picknicktisch: 'a wooden picnic table with attached benches',
@@ -25,6 +26,8 @@ const LOOKS = {
   'lounge-holz': 'a wooden garden sofa with cushions|an outdoor sofa made of wood',
   'tisch-bistro': 'a folding metal bistro table|a small square metal garden table',
   'schirm-ampel': 'a cantilever parasol with a side post|a hanging patio umbrella',
+  'brunnen-schale': 'a stone fountain with one large bowl and falling water|a garden fountain in a water basin',
+  grill: 'a kettle barbecue grill|a charcoal grill on legs',
 };
 // what it is called in the garden: nothing the picture may not show (English: viz3/src/grund/sprache/en/gg.json)
 const NAMEN = {
@@ -77,6 +80,7 @@ const NAMEN = {
   'topf-vase': 'Steinvase',
   vogelbad: 'Vogeltränke',
   'brunnen-schalen': 'Schalenbrunnen',
+  'brunnen-schale': 'Gartenbrunnen',
   grill: 'Kugelgrill',
   wagen: 'Schäferwagen',
   vogelhaus: 'Vogelhaus',
@@ -87,7 +91,7 @@ const NAMEN = {
   spielhaus: 'Spielhaus',
 };
 // a detail that makes another outline of it is a pattern of its own: { its id: [the pattern, the detail, its value] }
-const EIGEN = { 'schirm-ampel': ['schirm', 'mast', 'side'] };
+const EIGEN = { 'schirm-ampel': ['schirm', 'mast', 'side'], 'brunnen-schale': ['brunnen-schalen', 'tiers', '1'] };
 // what stands in gardens too and has no pattern (yet): who is nearer to one of these is not built as something else. As soon as there is a pattern of that name the sentences are its own
 export const KEINS = {
   figur: 'a stone statue|a garden figurine|a garden gnome|an animal sculpture',
@@ -108,8 +112,9 @@ export const KEINS = {
   folientunnel: 'a polytunnel greenhouse|a plastic hoop house',
   'brunnen-haus': 'a stone wishing well with a little roof|an old well',
   'brunnen-schalen': 'a tiered stone fountain|a classical garden fountain with bowls',
-  vogelbad: 'a stone bird bath on a pedestal|a bird bath',
-  'topf-rund': 'a terracotta flower pot with a plant|a round plant pot',
+  vogelbad: 'a stone bird bath on a pedestal|a bird bath|a shallow bowl of water on a column',
+  'topf-rund':
+    'a terracotta flower pot with a plant|a round plant pot|a succulent in a flower pot|a round stone bowl planted with flowers',
   'topf-vase': 'a large stone urn planter on a pedestal|a tall garden vase',
   'topf-eckig': 'a square planter with a shrub|a tall square plant pot',
   strandkorb: 'a hooded beach chair|a roofed wicker beach chair',
@@ -131,6 +136,30 @@ export const KEINS = {
   trampolin: 'a garden trampoline with a safety net',
   haengematte: 'a hammock on a stand|a hammock',
   steinkugel: 'a stone ball|a round stone sphere',
+  geraet: 'a watering can|a garden hose|a lawn mower|garden tools',
+  oeffnung: 'a window|a house door|a doorway',
+  beet: 'a flower bed|flowers|a hedge',
+  essen: 'food on a table|a plate of food',
+  treppe: 'stairs|a ladder',
+  saeule: 'a stone column|a wooden post|a tree trunk',
+  stoff: 'a blanket|a towel|clothes',
+  kiste: 'a cardboard box|a plastic box',
+  spielzeug: 'a plastic toy|a playground slide',
+  boot: 'a boat',
+  rauchgrill: 'a barrel smoker grill|a gas barbecue with a lid',
+};
+// one family: what its sentences cannot tell apart its outline does (bau_muster.js like: { the other: so much further off })
+const FAMILIE = {
+  'haus-pult': { 'haus-giebel': 0.6 },
+  'pavillon-sechs': { 'pavillon-dach': 0.6, 'pavillon-acht': 0.3 },
+  'pavillon-acht': { 'pavillon-dach': 0.6, 'pavillon-sechs': 0.3 },
+  'brunnen-schale': { 'brunnen-schalen': 0.6, vogelbad: 1.2 },
+  feuerschale: { feuerkorb: 1 },
+  feuerkorb: { feuerschale: 1 },
+  'schirm-ampel': { schirm: 0.8 },
+  'tor-feld': { 'tor-holz': 0.8 },
+  'lounge-holz': { 'lounge-sofa': 1 },
+  'topf-eckig': { 'topf-rund': 1.2 },
 };
 // how much such things differ in breadth and depth (bau_muster.js give); the others: 0.3 and 0.25
 const GIVE = {
@@ -206,6 +235,7 @@ export async function buch() {
   for (const m of L) {
     if (GIVE[m.id] && !m.give) m.give = GIVE[m.id];
     if (!m.name) m.name = NAMEN[m.id] || '';
+    if (!m.like && FAMILIE[m.id]) m.like = FAMILIE[m.id];
   }
   return L;
 }

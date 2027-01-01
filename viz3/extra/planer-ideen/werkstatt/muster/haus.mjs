@@ -71,7 +71,8 @@ const STOFFE = {
 export const hausGiebel = {
   v: 1,
   id: 'haus-giebel',
-  looks: 'a small wooden garden shed with a pitched roof|a wooden cabin|a little garden house',
+  looks:
+    'a small wooden garden shed with a pitched roof|a wooden cabin|a little garden house|a log hut|an outhouse|a small concrete hut',
   kinds: { gartenhaus: 1, spielhaus: 0.5, sauna: 0.5, huehner: 0.5, teehaus: 0.4 },
   vary: { door: ['middle', 'side', 'glass', 'double', 'barn'], windows: ['two', 'none', 'one'], roof: ['shingles', 'sheet'], porch: ['no', 'yes'] }, // prettier-ignore
   knots: { y: [E, 1.5, 2.4] },
