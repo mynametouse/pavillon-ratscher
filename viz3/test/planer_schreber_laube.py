@@ -41,5 +41,8 @@ with lib.browser() as b:
     ck('later on it is still the one hut, among as many neighbours', len([d for d in P['bestand'] if d['typ'] == 'haus']) == 1 and len(P['umgebung']['haeuser']) == len(N) and 'Meine Laube einzeichnen' not in t, [len(P['bestand']), len(P['umgebung']['haeuser']), t[:400]])
     pg.goto(da + '&gg&novoegel'); pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=150000); pg.wait_for_timeout(2500); bild(pg, '3-in-3d')
     A = pg.evaluate('SITE.ankunft'); ck('… in 3D as well, and steps out on it', math.dist(A['tor'], T) < .6 and math.dist(um(A['vor']), weg) < 3 and math.dist(um(A['vor']), mitte(g)) > math.dist(um(A['tor']), mitte(g)), [A['tor'], A['vor'], T])
+    O = pg.evaluate("LINIEN.tore().map(g => ({ typ: GRUNDSTUECK.bestand.find(d => d.id === g.id).typ, m: [(g.p[0] + g.q[0]) / 2, (g.p[1] + g.q[1]) / 2], licht: g.licht, innen: g.fluegel.map(f => GBFORM.drin(GRUNDSTUECK.grenze, ...f.bis)) }))")
+    ck('… through an open gate in the hedge at the way: two posts, one leaf, open into the garden', len(O) == 1 and O[0]['typ'] == 'hecke' and math.dist(O[0]['m'], A['tor']) < .4 and .8 < O[0]['licht'] < 1.4 and O[0]['innen'] == [True], O)
+    v, t = A['vor'], A['tor']; pg.evaluate("([x, y, a]) => { GAME.view(x, y, KERN.ground(x, y) + 1.62, a, -12, 60); GAME.shot(); }", [v[0] + (v[0] - t[0]) * .9 + 1.2, v[1] + (v[1] - t[1]) * .9, math.degrees(math.atan2(t[0] - v[0] - 1.2, t[1] - v[1]))]); bild(pg, '4-tor')
     ck('nothing of the other garden in the store', pg.evaluate('GP_WACHE.verstoesse.length') == 0); ctx.close()
 ck.errors(errs); ck.done()

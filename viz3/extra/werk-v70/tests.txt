@@ -1,0 +1,16 @@
+# werk-v70: the state of the general planner of 1.1.2027, 8:05 (3c4aba0cd) in Falko's garden, and four faults on phones (docs/features/auf-dem-handy.md, 13 to 15)
+# the window „Ideen“, whole gardens, and what the engine that draws them has learnt (gates, slopes, large plots), on his plot
+natur_bildidee
+natur_vorlagen:naturgarten,familiengarten,wassergarten
+v25_stimmig:kurz,bauerngarten,japanisch,modern,mediterran
+natur_entwurf:regal garten_ideen
+natur_szenen
+natur_handy:vorlage,garten,speicher
+# what was red in the night to 1.1.2027 (nacht-garten-1: tests that had not run since V67), on today's state; the two fences of today; the diary; nine tools
+v26_werkzeuge garten_klar
+natur_tagebuch
+garten_huelle:schau natur_erleben:heute,ton,tag natur_flaechen:teich
+natur_fertigung:durch natur_tierchen:garten
+natur_hirnholz
+v25_haerte:heil+speichern+wechsel
+v25_haerte:nachbau=bestand

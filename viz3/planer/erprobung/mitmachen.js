@@ -447,7 +447,13 @@ function los() {
     if (Fehler.get(k) > 1 || Fehler.size > 15) return;
     P.sag('fehler', { text: s, wo: saeubere(wo, 160) || undefined, seite: SEITE });
   }
-  addEventListener('error', e => (e.message ? fehler(e.message, (e.filename || '') + ':' + (e.lineno || '')) : e.target && e.target !== W && fehler('Fehlt: ' + (e.target.src || e.target.href || e.target.tagName))), true);
+  // (what a page was still fetching when somebody went on is no error; Safari tells of every such picture, 1.1.2027. So a missing file counts if the page is still there a moment later)
+  const fehlt = new Set();
+  addEventListener('pagehide', () => (fehlt.forEach(clearTimeout), fehlt.clear()));
+  addEventListener('error', e => {
+    if (e.message) return void fehler(e.message, (e.filename || '') + ':' + (e.lineno || ''));
+    if (e.target && e.target !== W) fehlt.add(setTimeout(was => fehler('Fehlt: ' + was), 1500, (e.target.src || e.target.href || e.target.tagName)));
+  }, true);
   addEventListener('unhandledrejection', e => fehler('Nicht aufgefangen: ' + ((e.reason && (e.reason.message || e.reason)) || '?')));
   if (SEITE !== 'garten') P.sag('seite', { seite: SEITE, ms: Math.round(performance.now()) });
   const seit = Date.now();

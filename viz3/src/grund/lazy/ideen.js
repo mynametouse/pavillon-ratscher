@@ -32,10 +32,10 @@ const einer = o => {
   return o;
 };
 einer(ORT);
-// V70: the runtime of the package asks for a memory that could be shared between threads, and Safari on a phone sets all that such a memory may ever become aside at once, in one piece. Beside a
-// garden of a gigabyte there is no such piece: „Out of memory“, nothing in a picture was known (Apple's simulator, 1.1.2027; less at most, 192 MB, did not help). The last one without threads
-// (1.18.0, blick/ort-still-*) has a memory of its own that grows as it is needed, takes as long and says the same to the last digit. Phones and tablets begin with it, others take it when
-// the first one does not start
+// V70: the runtime of the package asks for a memory that could be shared between threads, and Safari on a phone sets all that such a memory may ever become aside at once, in one piece: four
+// gigabytes. Beside a whole garden they are not to be had (Apple's simulator, 1.1.2027: half a gigabyte is, four are not): „Out of memory“, nothing in a picture was known. The last runtime
+// without threads (1.18.0, blick/ort-still-*) has a memory of its own that grows as it is needed, takes as long and says the same to the last digit. Phones and tablets begin with it, others
+// take it when the first one does not start
 let STILL = null;
 function still() {
   return (STILL ||= (async () => {

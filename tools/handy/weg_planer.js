@@ -110,7 +110,7 @@
     ['on foot', 'garten', () => 1, 1, () => { const e = document.elementFromPoint(190, 300) || document.body; zeiger(e, 'pointerdown', 190, 300); zeiger(e, 'pointerup', 190, 300); }, 6], // prettier-ignore
     ['enjoys it', 'garten', () => 1, 1, () => $('#ggtop [data-bereich=geniessen]')?.click(), 9],
     ['in the evening', 'garten', () => 1, 1, abend, 14],
-    ['plans on', 'garten', () => 1, 1, () => $('#ggtop [data-bereich=garten], #gggzurueck')?.click(), 6],
+    ['plans on', 'garten', () => 1, 1, () => (alle('#gggzurueck')[0] || $('#ggtop [data-bereich=garten]'))?.click(), 6],
     ['the plan', 'garten', () => 1, 1, () => GG.ansicht('plan'), 6],
     ['from above', 'garten', () => 1, 1, () => GG.ansicht('vogel'), 6],
     ['plan and lists', 'garten', () => 1, 1, () => tipp('#ggtop [data-gg=listen]'), 5],
@@ -213,15 +213,16 @@
     von('garden 1'),
     von('garden 1 stands'),
     von('walks in'),
-    ['plans on', 'garten', () => 1, 1, () => $('#ggtop [data-bereich=garten], #gggzurueck')?.click(), 6],
+    ['plans on', 'garten', () => 1, 1, () => (alle('#gggzurueck')[0] || $('#ggtop [data-bereich=garten]'))?.click(), 6],
     ['a picture', 'garten', () => 1, 1, async () => IDEEN.nimm({ dateien: [new File([await (await fetch(BILD)).blob()], 'bild.webp', { type: 'image/webp' })] }), 8], // prettier-ignore
     von('what is in it'),
     von('a thing of it'),
     von('… in 3D'),
     von('what memory there is'),
     von('leaves the ideas'),
-    ['something is stuck', 'garten', () => 1, 1, () => (karteAuf(), setTimeout(mm('[data-mm=klemmt]'), 1500)), 4],
-    ['says what', 'garten', () => $('.mm-karte textarea'), 15, () => (schreib('Ich finde die Hecke nicht.'), setTimeout(mm('[data-mm=aufgeben]'), 1200)), 5], // prettier-ignore
+    // (either a task is open, then it can be given up, or the card already asks how it went)
+    ['something is stuck', 'garten', () => 1, 1, () => (karteAuf(), setTimeout(() => ($('.mm-karte [data-mm=klemmt]') ? mm('[data-mm=klemmt]') : note(5, 'Die Hecke habe ich lange gesucht.'))(), 1500)), 5], // prettier-ignore
+    ['says what', 'garten', () => 1, 1, () => $('.mm-karte [data-mm=aufgeben]') && (schreib('Ich finde die Hecke nicht.'), setTimeout(mm('[data-mm=aufgeben]'), 1200)), 5], // prettier-ignore
     ['all of it has gone out', 'garten', () => MITMACHEN.P.offen() === 0, 40, () => 0, 2],
     von('back to the first page'),
     von('his garden on the shelf'),

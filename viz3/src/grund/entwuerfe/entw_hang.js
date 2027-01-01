@@ -193,15 +193,19 @@ export const ENTWHANG = (() => {
         if (o.stufe === 'aus')
           Object.assign(o, { h: r2(tuer - tiefster(flaechen[nachbar], mit(out.slice(0, nachbar), hoehe))), stufe: 'unten' }); // prettier-ignore
       }
-      // a way of only a step or two leads in from another one: the place lies so near to that one's height that two good steps are enough
+      // a way of only a step or two leads in from another one: the place lies so near to that one's height that the steps it has room for are enough, as long as a low wall holds the slope behind it
       if (tuer === undefined)
         for (const W of wege) {
           const [a, b] = [W[0], W[W.length - 1]],
             [da, db] = [F.abstand(P, a.x, a.y), F.abstand(P, b.x, b.y)];
-          if (W.length > 18 || Math.max(da, db) < -0.3) continue;
+          if (W.length > 18 || Math.max(da, db) < -0.6) continue;
           const aussen = da > db ? b : a,
-            z = hoehe(aussen.x, aussen.y);
-          if (Math.abs(eigen - z) > 0.33 && Math.abs(eigen - z) < 0.7) tuer = z + 0.33 * Math.sign(eigen - z);
+            z = hoehe(aussen.x, aussen.y),
+            // (what of it lies neither on the other way nor already on the place: one step to thirty centimetres)
+            frei = W.filter(q => F.abstand(P, q.x, q.y) < -d && !wege.some(V => V !== W && V.some(v => Math.hypot(v.x - q.x, v.y - q.y) < v.r))).length, // prettier-ignore
+            hub = frei < 6 ? 0.165 : 0.33,
+            neu = z + hub * Math.sign(eigen - z);
+          if (Math.abs(eigen - z) > hub && P.every(p => Math.abs(hoehe(p[0], p[1]) - neu) < 1.1)) tuer = neu;
         }
       const f = spanne(P, hoehe);
       if (f < MERK && (tuer === undefined || (nachbar >= 0 && Math.abs(tuer - eigen) < MERK))) return;

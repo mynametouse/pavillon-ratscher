@@ -41,12 +41,13 @@ Bis V56 standen sie im Regal, jetzt zeichnet sie dort niemand mehr. Die Tests ha
 
 ## Gutachten am Hang und auf großen Grundstücken (F17, Paket 5, seit 31.12.2026)
 
-Jede Vorlage auf steile und große Grundstücke gelegt und beurteilt wie von einem Landschaftsarchitekten (Skill `gartenentwurf`). Dieses Paket ändert nichts in `entwurf/`: Es liefert die Liste, Paket 4 arbeitet sie ein.
+Jede Vorlage auf steile und große Grundstücke gelegt und beurteilt wie von einem Landschaftsarchitekten (Skill `gartenentwurf`). Was nicht überzeugt, wird hier auch besser gemacht und in kleinen Ständen an den Hauptthread gegeben: Vorschlag 1 bis 3 sind seit dem 1.1.2027, 3:10 Uhr, live, Vorschlag 4 (kein oranger Hinweis, keine zu hohe Stufe) folgt.
 
 **So wird geprüft**
 
 - `node --no-warnings tools/planer/gutachten_zahlen.mjs [Grundstück …] [--baeume]`: ohne Browser, 15 s je kleines Grundstück. Je Garten: Ist das Hauptstück da (die erste Ecke der Vorlage, `K.ecken[0]`)? Sieht man es von der Terrasse? Wie viel Boden wird für Rasen eingeebnet, wie viel Wasser gibt es, wird unter alten Bäumen gegraben (`--baeume` stellt drei erfundene in den Garten)? Je Grundstück: wie ähnlich sich die Gärten sind (Anteil des belegten Bodens, der in zwei Gärten dasselbe trägt).
-- `AUS=<Ordner> bash tools/browser_lock.sh python3 tools/planer/gutachten.py <Grundstück>[:Vorlage,…] …`: sechs Bilder je Garten im echten 3D-Garten (schräg von oben, Grundriss, aus der Terrassentür, zurück zum Haus, am Hauptstück, an der höchsten Mauer oder längsten Treppe), 30 bis 40 s je Garten, dazu Punkte, Preis, Erde, Mauern, Stufen. Grundstücke: die gezeichneten der Abnahme und alle des Prüffelds (`node --no-warnings tools/planer/abnahme_orte.mjs` nennt die Namen).
+- `AUS=<Ordner> bash tools/browser_lock.sh python3 tools/planer/gutachten.py <Grundstück>[:Vorlage,…] …`: sechs Bilder je Garten im echten 3D-Garten (schräg von oben, Grundriss, aus der Terrassentür, zurück zum Haus, am Hauptstück, an der höchsten Mauer oder längsten Treppe), 30 bis 40 s je Garten (ohne Grafikkarte vorher `source tools/ci/lavapipe.sh`: Ein Grundstück ist dann nach einer halben Minute da statt nach fünf), dazu Punkte, Preis, Erde, Mauern, Stufen. Grundstücke: die gezeichneten der Abnahme und alle des Prüffelds (`node --no-warnings tools/planer/abnahme_orte.mjs` nennt die Namen).
+- `node --no-warnings tools/planer/gutachten_hinweise.mjs [Ort …] [--ideen a,b] [--zugleich 4] [--liste]`: ohne Browser. Wie viele fertige Gärten kommen mit einem orangen Hinweis an? Gezählt wird, was die Berater des Programms gegen den Plan sagen (`gbau/gb_hinweis_rein.js`), nicht, was nur gut zu wissen ist. Ein Ort aus der Abnahme dauert zwischen fünf Sekunden und drei Minuten, alle 51 zusammen rund zwanzig Minuten.
 
 **Vorher, auf `src` vom 31.12.2026** (Ähnlichkeit und Hauptstück mit `--baeume`; „zu sehen“ ohne)
 
@@ -61,6 +62,33 @@ Jede Vorlage auf steile und große Grundstücke gelegt und beurteilt wie von ein
 | hang5000-ab35 | 35 % ab | 1 von 16 | | 28 % | 80 m² | 12 von 16 |
 | hang800-ab45 | 45 % ab | 0 von 16 | | 38 % | 49 m² | 15 von 16 |
 
+**Nach Vorschlag 1 und 2** (gleiche Messung)
+
+| Grundstück | Hauptstück da | Gärten gleich zu | Rasen eingeebnet | Anteil der Erdarbeit unter alten Bäumen | Preis je m² |
+|---|---|---|---|---|---|
+| eben1800 | 16 von 17, von der Terrasse zu sehen 7 statt 5 | 21 % | – | – | |
+| hang600-quer15 | 11 von 16 | 43 % | – | 22 % | |
+| hang3000-quer20 | 14 von 16 | 18 % | 20 m² | 13 % | |
+| hang800-ab25 | 15 von 16 (vorher 6) | 22 % | 7 m² | 31 % | 48,80 € (vorher 72,30 €) |
+| hang900-auf30 | 15 von 16 (vorher 1) | 33 % | 6 m² | 4 % | 43,10 € (vorher 64,70 €) |
+| hang800-ab45 | 13 von 16 (vorher 0) | 28 % | 0 m² | 38 % | 75,70 € (vorher 105,30 €) |
+
+Auf dem erfundenen Grundstück „steil“ kostet eine Vorlage im Mittel 31.950 € statt 43.130 €. hang600-quer15 hat nur 370 m² Garten; Modern, Regengarten und Selbstversorger stellen ihr Hauptstück erst ab 380 bis 420 m² auf, das ist richtig so.
+
+**Nach Vorschlag 4**, auf allen 51 Grundstücken der Abnahme (859 Gärten): Vorher kamen 196 Gärten mit einem orangen Hinweis an (306 Hinweise), jetzt 19 (19 Hinweise).
+
+| Hinweis | vorher | nachher | was sich geändert hat |
+|---|---|---|---|
+| Hütte, Ofen, Hecke oder Mauer zu nah an der Grenze | 101 | 2 | Werkhof, Sauna, Baumhaus und Feuer suchen zuerst einen Platz drei Meter innen, runde Beete und Mauern bleiben innerhalb jeder Ecke. Es bleiben zwei offene Werkstätten, 1,57 m (`gross`) und 1,87 m (`huegel25000`) von der Grenze |
+| im Zehn-Meter-Streifen am Bach | 70 | 0 | Bauten, Plätze und Laternen gehen dorthin, wo es einen anderen Platz gibt |
+| kleine Kinder und offenes Wasser in einem Garten | 49 | 0 | Von Spielplatz und Teich bekommt ein Garten, was zu seiner Idee passt; beides nur, wenn es jemand so will |
+| Sonnenstauden unter einer Krone | 25 | 0 | Bäume halten Abstand, sonst wachsen dort Gräser oder Schattenstauden |
+| Hochbeete in Ost-West-Richtung | 13 | 0 | gedreht, am Weg vor dem Haus als Kamm aus zwei bis drei Beeten |
+| ein Ding im anderen oder im Weg | 15 | 0 | Werkstatt und Kompost, Strauch in der Hängematte, Baum im Weg, Weg durch den Teich |
+| Ofen neben einem Gebäude oder unter einer Krone | 9 | 2 | `ecke` (Sauna 2 m neben dem Haus, das Grundstück ist zu klein) und `mulde` (4,1 m neben dem Stall, daneben zu steil). Ein Elektro-Ofen würde beide lösen, den kennt `gbau/` noch nicht |
+| Baurecht: Schäferwagen, Sauna im Außenbereich | 11 | 15 | stimmt und bleibt: 14-mal der Schäferwagen (vorher 10-mal, er steht jetzt in vier Gärten mehr), einmal die Sauna im Außenbereich. Gehörte `wagen-recht` zu `RAT` in `gbau/gb_regeln.js`, stünde der Satz grau unter „gut zu wissen“ |
+| übrige (Quellstein ohne Bachlauf, Veranda nach Norden, Krone über dem Schuppen, Kino gegen die Abendsonne) | 13 | 0 | |
+
 **Was nicht überzeugt, das Wichtigste zuerst**
 
 | | Befund | Stelle | Vorschlag |
@@ -72,3 +100,42 @@ Jede Vorlage auf steile und große Grundstücke gelegt und beurteilt wie von ein
 | H5 | Zu viel Mauer: Der Familiengarten auf „steil“ hat 141 m Trockenmauer und wirkt wie eine Festung, auf auf30 stehen Mauern von 2,3 m | Terrassenmauer und Schnitt der Rasenstufe liegen übereinander; `hangRasen` `vor` | Mit H2 fällt das meiste weg. Zwischen zwei Mauern ein Pflanzstreifen, so tief wie die Mauer hoch ist; keine über 1 m, dann braucht es auch kein Geländer |
 | H6 | Der Wassergarten hat weniger Wasser als andere Vorlagen: auf hang800 800 Liter, auf land3000 liegt sein Teich mit Steg neben dem Haus, der große Teich hinter dem Wäldchen | `entwurf_vorlagen.js` `wassergarten`, `entwurf_ausbau.js` | Bei ihm kommt der Teich zuerst, er ist der größte im Regal und liegt vor der Terrasse |
 | H7 | Zwei parallele Wege den Hang hinunter (mediterran, bauerngarten), 29 Wege enden im Gras | `entwurf_plan.js` Wegenetz | Ein Weg in Kehren, der alle Plätze der Reihe nach erreicht |
+
+**Stand 1.1.2027:** H1 und H2 sind erledigt (Vorschlag 1 und 2). H3 zum größten Teil: Gegraben wird unter alten Kronen nur noch, wo sonst gar kein Platz wäre. H5 zur Hälfte: Mauern passen zur Vorlage, Geländer stehen nur, wo die Bauordnung sie verlangt, bei 45 % bleiben es trotzdem viele. H4, H6 und H7 sind offen.
+
+**Urteil je Vorlage** (Bilder von schräg oben, aus der Terrassentür und am Hauptstück; Hang: „steil“, hang800-ab25, hang3000-quer20; große Fläche: land3000, hang3000-quer20)
+
+| Vorlage | Am Hang | Auf großer Fläche | Was noch besser werden muss |
+|---|---|---|---|
+| Waldgarten | **Sehr gut.** Apfelinsel mit Bank, ruhige Wiese, kaum Erdarbeit, am billigsten (21.800 €) | Auf Augenhöhe sehr gut | Das Wäldchen ist zu licht (H8) |
+| Naturgarten | **Sehr gut.** Bienenplatz an der Treppe, der Hang bleibt Wiese | Bienenplatz in der Wiese sehr gut, daneben eine Hütte allein auf leerer Weide | Keine Weide, um die niemand gebeten hat (H9) |
+| Familiengarten | **Sehr gut.** Rasenstufe zum Spielen, Feuerplatz in den Hang gegraben | Überzeugt: Küchengarten in der Achse, Feuerplatz am Ende des Wegs. Auf 20 % Gefälle teuer (103.560 €, 161 m³ Erde) | Auf geneigter Fläche eine Rasenstufe statt zwei |
+| Abendgarten | Gut. Feuerplatz an der Mauer, sie wärmt am Abend | Auf Augenhöhe sehr gut | – |
+| Selbstversorger | Gut. Beete und Beeren quer zum Hang | Der Blick geht auf ein Geländer statt in den Garten | Gemüse auf langen schmalen Stufen, die man ohne Geländer bauen darf (H10) |
+| Bauerngarten | Gut. Kräuterspirale und Beete begleiten die Treppe | Noch nicht auf Augenhöhe beurteilt | – |
+| Rosengarten | Gut. Rosenbogen und Rosenband | Bogen und Beete am Haus gut, die runden Beete draußen verlieren sich in der Wiese | Runde Beete nur da, wo ein Weg vorbeiführt |
+| Wassergarten | **Schwach.** Kleiner Teich, von unten sieht man nur Treppen | **Schwach.** Der große Teich liegt am fernen Rand, vom Haus sieht man kein Wasser | Wasser zuerst (H6), am Hang ein Bach in Stufen (H11) |
+| Tafelgarten | **Sehr gut.** Lange Tafel, Pflanzbänder quer zum Hang | Auf Augenhöhe sehr gut | – |
+| Hängemattengarten | Gut | Hütte allein auf leerer Weide wie beim Naturgarten | H9 |
+| Modern | Klar: Beton und eine Rasenstufe | **Am klarsten von allen:** gerade Achsen bis an die Grenze | Einzelne Beete bleiben braun (H12) |
+| Landhausgarten | Gut. Rosenbogen, Hochbeete | **Sehr überzeugend:** Bogen mit Zaun und Stauden, Küchengarten von Hecken gefasst. Auf 20 % Gefälle 92.700 € | Erdarbeit auf geneigter Fläche |
+| Mediterran | **Sehr gut.** Trockenmauer, Boule, drei Reihen quer zum Hang | Am Haus gut, der Rest ist Wiese | Öl- und Obstbäume in Reihen weiterführen (H8) |
+| Japanisch | Gut. Grüne Welle, Wolkenhecke, Teich an der Terrasse | **Schwach.** Blaue Gartenstühle unter Apfelbäumen, der Teich weit weg, nichts Japanisches | Eine eigene Ecke: Felsen, Ahorn, Kies, Laterne (H13) |
+| Skandinavisch | Gut. Rote Sauna, weiter Blick | Sauna und Feuerplatz auf Augenhöhe sehr gut | Sauna mit Elektroofen anbieten, wo fünf Meter zum Haus fehlen (H14) |
+| Regengarten | Gut. Insel mit Insektenhotel | Bank, Wasserschale, Insektenhotel sehr gut | Am Hang Mulden entlang der Höhenlinien (H15) |
+| Kiesgarten | Wird am Hang nicht angeboten | Noch nicht auf Augenhöhe beurteilt | – |
+| Gartenzimmer, Kleiner Hof | Nur für kleine Gärten, siehe Paket 4 | | |
+
+**Was große Grundstücke gemeinsam haben** (von oben und auf Augenhöhe in fast jedem Bild): Die äußere Hälfte geht ohne Rand in das Feld des Nachbarn über, Bäume stehen einzeln statt in Gruppen oder Reihen, und was man zuerst sehen soll, steht oft neben dem Haus.
+
+| | Befund | Stelle | Vorschlag |
+|---|---|---|---|
+| H8 | Kein Rahmen an den fernen Grenzen. Das Wäldchen hat 4 bis 5 Bäume auf 300 m², die Obstwiese 3 bis 6 auf 350 bis 620 m² | `entwurf_ausbau.js` `NACH` | Freiwachsende Hecke in Stücken mit Lücken für den weiten Blick, Wäldchen mit gut vier Metern Abstand und Laub darunter, Obstbäume in Reihen entlang der Höhenlinien |
+| H9 | Eine „Weide“ von rund 1.000 m² mit einer Hütte mittendrin, obwohl niemand Tiere halten will | `entwurf_bereiche.js` THEMA, `entwurf_ausbau.js` `weide` | Nur auf Wunsch oder wo die Vorlage davon lebt, die Hütte mit dem Rücken zum Rand |
+| H10 | Gemüse am Hang braucht ein Geländer vor dem Blick | `entwurf_hang.js` | Stufen unter einem Meter Höhe, 2,4 bis 3 m tief, davor ein Pflanzband |
+| H11 | Der Wassergarten am Hang hat Wasser nur an einer Stelle | `entwurf_ecken.js`, `entwurf_ausbau.js` | Quellstein oben, Bach in Stufen neben der Treppe, Teich dort, wo man sitzt |
+| H12 | Flächen „Leeres Beet“ sind von oben braune Platten (Modern, Mediterran) | `entwurf_dinge.js` `PFLANZUNG` | Kies oder Bodendecker statt leerer Erde |
+| H13 | Keine fertige Ecke ist japanisch | `entwurf_ecken.js`, Szenen | Trittsteine durch Moos, drei Felsen, Ahorn, Laterne |
+| H14 | Eine Sauna mit Holzofen braucht 5 m zu jedem Gebäude, auf kleinen Eckgrundstücken sind sie nicht da | `gbau` Typ `sauna` | Zweite Ausführung mit Elektroofen |
+| H15 | Der Regengarten versickert am Hang wie in der Ebene in einer runden Mulde | `entwurf_plan.js` `mulde` | Flache Mulden quer zum Hang, jede läuft in die nächste über |
+| H16 | „Räder machen den Schäferwagen nicht genehmigungsfrei“ zählt als Einwand gegen den Plan, ist aber nur gut zu wissen | `gbau/gb_regeln.js` `RAT` | `wagen-recht` aufnehmen |

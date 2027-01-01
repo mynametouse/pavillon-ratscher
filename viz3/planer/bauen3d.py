@@ -20,6 +20,7 @@ import machen
 
 ziel = os.path.abspath(sys.argv[1])
 schnell = '--schnell' in sys.argv  # without --minify: for looking for a mistake
+klein = [] if schnell else ['--minify']
 BAU = os.path.join(VIZ, 'node_modules', '.pav', 'planer')  # (below node_modules: git leaves it out, and the packages are found from there)
 
 
@@ -117,7 +118,7 @@ def programm():
     # programs that run beside the page: made of the same copy, by a name that changes with their content
     for n in naht.LAZY:
         roh = os.path.join(BAU, 'lazy', n + '.js')
-        r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', next(p for p in (os.path.join(src, o, n + '.js') for o in ('grund/lazy', 'lazy')) if os.path.exists(p)), '--bundle', '--minify', '--format=esm', '--target=es2020', '--charset=utf8', '--log-level=warning', '--outfile=' + roh, *drei(src)], cwd=BAU, capture_output=True, text=True)
+        r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', next(p for p in (os.path.join(src, o, n + '.js') for o in ('grund/lazy', 'lazy')) if os.path.exists(p)), '--bundle', *klein, '--format=esm', '--target=es2020', '--charset=utf8', '--log-level=warning', '--outfile=' + roh, *drei(src)], cwd=BAU, capture_output=True, text=True)
         if r.returncode: print(r.stdout + r.stderr, file=sys.stderr); sys.exit(1)
         name = f'{n}-{hashlib.sha1(open(roh, "rb").read()).hexdigest()[:8]}.js'
         os.makedirs(os.path.join(ziel, 'lazy'), exist_ok=True)
@@ -134,7 +135,7 @@ def programm():
     aus = os.path.join(BAU, 'garten.js')
     cmd = ['npx', '--yes', 'esbuild@0.24.0', os.path.join(src, '_main.js'), '--bundle', '--format=esm', '--target=es2020', '--charset=utf8', '--log-level=warning', '--log-limit=40', '--outfile=' + aus]
     cmd += drei(src)
-    if not schnell: cmd.append('--minify')
+    cmd += klein
     r = subprocess.run(cmd, cwd=BAU, capture_output=True, text=True)
     if r.returncode or r.stderr.strip():
         print((r.stdout + r.stderr)[:12000], file=sys.stderr)
@@ -190,12 +191,12 @@ def seite(js):
         eigen = os.path.join(HIER, 'schale', n)
         t += aendere('shell/' + n, lies(eigen if os.path.exists(eigen) else os.path.join(VIZ, 'shell', n)), naht.SEITE.get(n, []))
     t = t.replace('<!--CREDITS-->', '')
-    r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', os.path.join(HIER, 'laden.js'), os.path.join(HIER, 'leicht_seite.js'), '--bundle', '--minify', '--format=iife', '--target=es2020', '--charset=utf8', '--log-level=warning', '--outdir=' + BAU], cwd=VIZ, capture_output=True, text=True)
+    r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', os.path.join(HIER, 'laden.js'), os.path.join(HIER, 'leicht_seite.js'), '--bundle', *klein, '--format=iife', '--target=es2020', '--charset=utf8', '--log-level=warning', '--outdir=' + BAU], cwd=VIZ, capture_output=True, text=True)
     if r.returncode: print(r.stdout + r.stderr, file=sys.stderr); sys.exit(1)
     lader = os.path.join(BAU, 'laden.js')
     # the show while the garden loads (schau.js): what draws one's own plot runs beside the page; its film and the pictures of its chapters (schau_schneiden.py), if they are there
     schau = os.path.join(BAU, 'schau.js')
-    r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', os.path.join(HIER, 'schau_arbeiter.js'), '--bundle', '--minify', '--format=esm', '--target=es2020', '--charset=utf8', '--log-level=warning', '--outfile=' + schau], cwd=VIZ, capture_output=True, text=True)
+    r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', os.path.join(HIER, 'schau_arbeiter.js'), '--bundle', *klein, '--format=esm', '--target=es2020', '--charset=utf8', '--log-level=warning', '--outfile=' + schau], cwd=VIZ, capture_output=True, text=True)
     if r.returncode: print(r.stdout + r.stderr, file=sys.stderr); sys.exit(1)
     sname = 'lazy/schau-%s.js' % hashlib.sha1(open(schau, 'rb').read()).hexdigest()[:8]
     os.makedirs(os.path.join(ziel, 'lazy'), exist_ok=True); shutil.copy2(schau, os.path.join(ziel, sname))
