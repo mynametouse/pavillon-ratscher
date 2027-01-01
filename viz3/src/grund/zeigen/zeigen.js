@@ -266,7 +266,7 @@ export const GGZEIG = (() => {
   const HIN = {
     umsehen: { tu: G => G.ansicht('vogel') },
     gehen: { tu: G => G.ansicht('fuss'), ring: () => (finger() ? q('#joy') : null), oben: true },
-    heute: fach('heute'),
+    heute: { tu: G => G.bibliothek.zeige('heute'), ring: () => q('#ggbib .gg-liste .gg-card') },
     gaerten: fach('gaerten'),
     umstellen: { tu: G => G.ansicht('vogel'), leer: fach('dinge') },
     setzen: { tu: G => G.bibliothek.suche(), ring: () => q('#ggbib input'), feld: true },
@@ -314,16 +314,19 @@ export const GGZEIG = (() => {
       kante = (still ? Math.min(v.top, still.getBoundingClientRect().top) : v.top) - 12,
       unten = `top:auto;bottom:${Math.round(w.bottom - kante)}px;left:`;
     if (klein) return `${unten}${Math.round(w.width / 2)}px`;
-    // (a window that reaches down to it keeps its words: the line stays on the free side of it)
-    const p = q('#ggpop'),
-      f = p && p.getBoundingClientRect(),
-      daneben = !!f && f.bottom > kante - zettel.e.offsetHeight,
-      links = daneben && f.left + f.right < w.left + w.right,
-      l = links ? f.right - w.left + 12 : 12,
-      r = (daneben && !links ? f.left - w.left : w.width) - 12,
-      b = Math.min(zettel.e.offsetWidth, r - l) / 2,
+    // (what is open beside it keeps its words and its buttons: the line stays in the free part between)
+    let l = 12,
+      r = w.width - 12;
+    for (const e of ['#ggbib:not(.zu)', '#ggpop', '#gpideen', '#ggeig'].map(q).filter(Boolean)) {
+      const f = e.getBoundingClientRect();
+      if (f.bottom <= kante - zettel.e.offsetHeight || f.top >= kante) continue;
+      if (f.left + f.right < w.left + w.right) l = Math.max(l, f.right - w.left + 12);
+      else r = Math.min(r, f.left - w.left - 12);
+    }
+    if (r - l < 280) ((l = 12), (r = w.width - 12));
+    const b = Math.min(zettel.e.offsetWidth, r - l) / 2,
       mitte = Math.max(l + b, Math.min(r - b, v.left - w.left + v.width / 2));
-    return `${unten}${Math.round(mitte)}px${daneben ? `;max-width:${Math.round(r - l)}px` : ''}`;
+    return `${unten}${Math.round(mitte)}px;max-width:${Math.round(Math.min(760, r - l))}px`;
   }
   function zeige(k, h, wort) {
     weg(true);

@@ -18,9 +18,10 @@ STAND = """() => { const w = document.querySelector('#gpzeig .gz-k'); if (!w || 
   const los = w.querySelector('[data-zeig=los]'), L = los && los.getBoundingClientRect(), v = w.querySelector('video'), b = w.querySelector('.gz-bild img');
   return { offen: true, oben: w.contains(mitte), rect: [r.left, r.top, r.right, r.bottom].map(Math.round), id: GGZEIG.S.id, seite: GGZEIG.S.seite, zahl: w.querySelectorAll('.gz-liste button').length, wozu: t('h4'), wie: t('.gz-karte p'), haende: [...w.querySelectorAll('.gz-hand span')].map(e => e.innerText),
     los: L ? [Math.round(L.top), Math.round(L.bottom)] : null, bild: !!b && b.complete && b.naturalWidth > 0, video: v ? [!v.hidden, v.paused, Math.round(v.currentTime * 10) / 10, v.classList.contains('an'), (v.currentSrc || '').slice(0, 5)] : null, spiel: (e => !!e && !e.hidden)(w.querySelector('.gz-spiel')), rollt: !!k && k.scrollHeight > k.clientHeight + 1 }; }"""
-# the line at the place itself, what the ring goes round, and the words of an open window the line lies on
-DORT = """() => { const z = document.querySelector('.gz-zettel'), r = document.querySelector('.gz-ring'), p = document.querySelector('#ggpop:not([hidden])'); if (!z) return null; const q = z.getBoundingClientRect(), k = r && !r.hidden ? r.getBoundingClientRect() : null, in1 = b => b.left >= -8 && b.top >= -8 && b.right <= innerWidth + 8 && b.bottom <= innerHeight + 8, auf = b => !(q.right <= b.left || q.left >= b.right || q.bottom <= b.top || q.top >= b.bottom);
-  return { text: z.querySelector('p').innerText, drin: in1(q), ring: k ? [k.left, k.top, k.width, k.height].map(Math.round) : null, ringDrin: !k || in1(k), deckt: !!k && auf(k), fenster: !!p && p.getClientRects().length > 0 && auf(p.getBoundingClientRect()) }; }"""
+# the line at the place itself, what the ring goes round, and the buttons the line lies on (on a phone there is no free place for it: there it may lie on the shelf)
+DORT = """() => { const z = document.querySelector('.gz-zettel'), r = document.querySelector('.gz-ring'), unter = new Set(); if (!z) return null; const q = z.getBoundingClientRect(), k = r && !r.hidden ? r.getBoundingClientRect() : null, in1 = b => b.left >= -8 && b.top >= -8 && b.right <= innerWidth + 8 && b.bottom <= innerHeight + 8, auf = b => !(q.right <= b.left || q.left >= b.right || q.bottom <= b.top || q.top >= b.bottom);
+  for (let i = 0; i <= 24; i++) for (let k = 0; k <= 4; k++) for (const e of document.elementsFromPoint(q.left + 2 + (q.width - 4) * i / 24, q.top + 2 + (q.height - 4) * k / 4)) { const b = !z.contains(e) && e.closest('button,a,input,[role=button],#ggpop'); if (b) unter.add((b.id || b.className || b.innerText).toString().slice(0, 40)); }
+  return { text: z.querySelector('p').innerText, drin: in1(q), ring: k ? [k.left, k.top, k.width, k.height].map(Math.round) : null, ringDrin: !k || in1(k), deckt: !!k && auf(k), unter: [...unter] }; }"""
 # what each „Ausprobieren“ has to have opened
 HIN = {'umsehen': "GG.ansichtNow() === 'vogel'", 'gehen': "GG.ansichtNow() === 'fuss'", 'heute': "document.getElementById('ggbib').dataset.fach === 'heute' && !document.getElementById('ggbib').classList.contains('zu')", 'gaerten': "document.getElementById('ggbib').dataset.fach === 'gaerten' && !document.getElementById('ggbib').classList.contains('zu')", 'umstellen': "GBAU.state.items.length ? GG.ansichtNow() === 'vogel' : document.getElementById('ggbib').dataset.fach === 'dinge'",
        'setzen': "document.activeElement && !!document.activeElement.closest('#ggbib') && document.activeElement.tagName === 'INPUT'", 'zeichnen': "document.getElementById('ggbib').dataset.fach === 'wege' && !document.getElementById('ggbib').classList.contains('zu')",
@@ -45,11 +46,11 @@ def karten(M, handy, alle=True):
         if not alle: continue
         M.tipp('#gpzeig [data-zeig="los"]'); da = M.bis(HIN[id], 20); M.ruhe(1500 if handy else 900); D = E(DORT); M.bild('dort_' + id)
         if not da or E('GGZEIG.offen'): tot.append(id)
-        if not D or not D['drin'] or not D['ringDrin'] or D['deckt'] or D['fenster']: dort.append([id, D])
+        if not D or not D['drin'] or not D['ringDrin'] or D['deckt'] or (D['unter'] and not handy): dort.append([id, D])
         # (back to the bird's view with nothing open)
         E("(() => { GGZEIG.zettelWeg(); for (let i = 0; i < 6 && GGFENSTER.offen().length; i++) GGFENSTER.esc(); GG.ansicht('vogel'); })()"); M.ruhe(700)
     ck(f'{M.teil}: each has its picture, says what for and how, and its buttons are in sight without scrolling', not schlecht, j(schlecht)[:900])
-    if alle: ck(f'{M.teil}: „Ausprobieren“ leads to the place', not tot, j(tot)); ck(f'{M.teil}: a line says what to do there, and covers neither what it speaks of nor an open window', not dort, j(dort)[:900])
+    if alle: ck(f'{M.teil}: „Ausprobieren“ leads to the place', not tot, j(tot)); ck(f'{M.teil}: a line says what to do there, and covers neither what it speaks of nor a button', not dort, j(dort)[:900])
 
 
 with lib.browser() as b:
