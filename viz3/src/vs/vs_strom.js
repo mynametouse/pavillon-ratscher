@@ -738,7 +738,7 @@ export const VSTROM = (() => {
     for (const k of an)
       for (const q of N.bedarf ? N.bedarf(k) : []) {
         if (q.netz !== 'ac230' && q.netz !== 'dc12') continue;
-        const w = q.W || (q.wh || 0) / 4;
+        const w = (q.W || (q.wh || 0) / 4) / (q.drei ? 3 : 1); // (planer: a third on each wire)
         if (w > gross) {
           klein_ += gross;
           gross = w;

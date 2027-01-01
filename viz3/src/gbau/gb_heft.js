@@ -1311,7 +1311,11 @@ export const GBHEFT = (() => {
       J.herbst.push('Laub aus dem Wasser fischen, bevor es absinkt. Pumpe vor dem Frost herausnehmen.');
       J.fruehling.push('Alte Pflanzenteile abschneiden, Folie und Rand ansehen, Pumpe wieder einsetzen.');
     }
-    if (ofen)
+    if (ofen && f.strom)
+      J.herbst.push(
+        'Die Saunasteine herausnehmen, zerbröselte ersetzen und locker neu schichten. Den Fehlerstromschutz mit seiner Taste prüfen.'
+      );
+    else if (ofen)
       J.herbst.push(
         'Vor dem ersten Feuer: Ofen und Rohr reinigen, Abstände zu Holz prüfen, den Termin mit dem Schornsteinfeger ausmachen.'
       );

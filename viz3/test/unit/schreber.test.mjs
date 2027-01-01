@@ -357,6 +357,23 @@ test('a garden gets as many corners as it has: four, five where a way cuts one o
     }
 });
 
+test('a corner that lies on the way is cut off where the way runs, one that is only a little too far out is not', () => {
+  const ganz4 = [[-12, -20], [12, -20], [12, 20], [-12, 20]], // prettier-ignore
+    ab = [[-12, -20], [5, -20], [12, -13], [12, 20], [-12, 20]], // prettier-ignore
+    schraeg = [[-12, -20], [12, -14], [12, 20], [-12, 20]]; // prettier-ignore
+  for (const grad of [0, 23, 58, 140]) {
+    // the piece the net holds for this garden has all four corners; what it says of “inside of any garden” knows the way
+    const m = einGarten(gedreht(ganz4, grad)),
+      erster = F => SCHREBERWAHL.waehle({ kante: m.K, innen: einGarten(gedreht(F, grad)).M, mein: m.M, n: 144 }, 0.5, 72, 72)[0].P; // prettier-ignore
+    const P = erster(ab);
+    assert.equal(P.length, 5, `${grad}°: cut`);
+    for (const q of gedreht(ab, grad)) assert.ok(Math.min(...P.map(p => Math.hypot(p[0] - q[0], p[1] - q[1]))) < 2.3, `${grad}°: ${q.map(Math.round)}`); // prettier-ignore
+    assert.ok(deckt(P, gedreht(ab, grad)) > 0.97, `${grad}°: ${deckt(P, gedreht(ab, grad)).toFixed(3)}`);
+    assert.equal(erster(ganz4).length, 4, `${grad}°: nothing to cut`);
+    assert.equal(erster(schraeg).length, 4, `${grad}°: a side that slants is no cut corner`);
+  }
+});
+
 test('two pieces on the map: the one under the click counts, the other pulls at nothing', () => {
   const A = gedreht([[-10, -16], [10, -16], [10, 16], [-10, 16]], 10, 60, 72), // prettier-ignore
     B = gedreht([[-9, -14], [9, -14], [9, 14], [-9, 14]], 10, 100, 80), // prettier-ignore
@@ -410,6 +427,17 @@ test('two huts a metre apart are two, a crumb is none', () => {
   assert.deepEqual(SCHREBERLAUBE.daecher(new Float32Array(144 * 144), 144), []);
 });
 
+test('two huts that touch at a corner are two, not one that stands slanting between them; a hut with a porch is one', () => {
+  for (const grad of [0, 20]) {
+    const um = (x, y, b, t) => kiste(70 + x * Math.cos((grad * Math.PI) / 180) - y * Math.sin((grad * Math.PI) / 180), 70 + x * Math.sin((grad * Math.PI) / 180) + y * Math.cos((grad * Math.PI) / 180), b, t, grad), // prettier-ignore
+      [A, B] = [um(-6, -5, 12, 9), um(5, 4, 11, 12)],
+      L = SCHREBERLAUBE.daecher(dachkarte(A, B), 144);
+    assert.equal(L.length, 2, `${grad}°`);
+    for (const P of [A, B]) assert.ok(L.some(d => deckt(d.P, P) > 0.7), `${grad}°: ${L.map(d => deckt(d.P, P).toFixed(2))}`); // prettier-ignore
+    assert.equal(SCHREBERLAUBE.daecher(dachkarte(um(0, 0, 14, 10), um(8.5, -2, 4, 5)), 144).length, 1, `a porch, ${grad}°`); // prettier-ignore
+  }
+});
+
 // a garden of 12 × 24 m, 40 m east of the place: its hut, a shed, and the hut of a neighbour
 const GARTEN = { ort: { lon: 11.045, lat: 50.975 }, grenze: [[34, -12], [46, -12], [46, 12], [34, 12]] }, // prettier-ignore
   // (a net that has always seen the same roofs; every second look at a place is a mirrored one)
@@ -446,6 +474,26 @@ test('a garden that lies askew: its hut is turned with it', async () => {
   assert.ok(Math.abs(r.eigene[0].az - 82) < 0.2, `${r.eigene[0].az}`);
 });
 
+test('two huts back to back on the border are one roof on the photo: each garden gets its own', async () => {
+  // (two that touch at a corner within one garden: two finds as well)
+  const zwei = await SCHREBERLAUBE.hole({ ...GARTEN, grenze: [[30, -12], [50, -12], [50, 12], [30, 12]] }, { holen: leer, bild: foto.bild, netz: sieht(kiste(66, 67, 12, 9, 0), kiste(77, 76, 11, 12, 0)) }); // prettier-ignore
+  assert.equal(zwei.eigene.length, 2);
+  // (42 to 51 m east, the border at 46)
+  const r = await SCHREBERLAUBE.hole(GARTEN, { holen: leer, bild: foto.bild, netz: sieht(kiste(85, 60, 18, 8, 0)) }),
+    wo = L => L.map(h => mitte(h.grundriss).map(Math.round).join(' '));
+  assert.deepEqual([wo(r.eigene), wo(r.andere)], [['44 6'], ['49 6']]);
+  for (const [x] of r.eigene[0].grundriss) assert.ok(x < 46, `over the border: ${x}`);
+  const m = masse(r.eigene[0].grundriss);
+  assert.ok(Math.abs(m.lang - 3.6) < 0.5 && Math.abs(m.kurz - 3.4) < 0.5, `${m.lang} × ${m.kurz}`);
+  // a hut whose eaves, or whose garden’s drawn border, are half a metre off stays one hut, and so does one a border runs through askew
+  const ganz = await SCHREBERLAUBE.hole(GARTEN, { holen: leer, bild: foto.bild, netz: sieht(kiste(80, 60, 10, 8, 0)) });
+  assert.deepEqual([wo(ganz.eigene), ganz.andere.length], [['44 6'], 0]);
+  assert.ok(Math.abs(masse(ganz.eigene[0].grundriss).lang - 4.5) < 0.5);
+  const quer = [[34, -12], [38, -12], [50, 12], [34, 12]], // prettier-ignore
+    q = await SCHREBERLAUBE.hole({ ...GARTEN, grenze: quer }, { holen: leer, bild: foto.bild, netz: sieht(kiste(80, 72, 9, 14, 0)) }); // prettier-ignore
+  assert.equal(q.eigene.length + q.andere.length, 1);
+});
+
 test('how sure a hut is: a clear roof is there, a faint one is left out and drawn by whoever knows it', async () => {
   const hell = sieht(kiste(74, 60, 11, 9, 0)),
     blass = async (d, n) => { const r = await hell(d, n); return { ...r, laube: r.laube.map(v => 0.7 * v) }; }, // prettier-ignore
@@ -453,6 +501,29 @@ test('how sure a hut is: a clear roof is there, a faint one is left out and draw
   // (of those the map is 0.65 sure of every second one is a hut, of those it is 0.85 sure of nineteen in twenty)
   assert.ok(a.eigene[0].sicher > 0.8 && a.eigene[0].sicher < 1, String(a.eigene[0].sicher));
   assert.deepEqual([b.eigene, b.andere], [[], []]);
+});
+
+test('a bed of dark soil throws no shadow: where the other huts of the photo throw theirs it is no hut, unless the net is very sure', async () => {
+  // a hut of 5.5 × 4.5 m and a bed as large, both seen equally well by the net; next door a hut it is sure of
+  const [huette, beet, nachbar] = [[41, 6], [39, -6], [57, 5]], // prettier-ignore
+    wiese = schatten => async o => {
+      const F = await foto.bild(o),
+        mal = ([x, y], v, b = 5.5, t = 4.5) => { for (let j = 0; j < 384; j++) for (let i = 0; i < 384; i++) if (Math.abs(F.x0 + (i + 0.5) / 4 - x) < b / 2 && Math.abs(F.y0 - (j + 0.5) / 4 - y) < t / 2) F.data.data.fill(v, 4 * (j * 384 + i), 4 * (j * 384 + i) + 3); }; // prettier-ignore
+      if (schatten) for (const [x, y] of [huette, nachbar]) mal([x, y + 1.5], 40);
+      for (const q of [huette, nachbar]) mal(q, 135);
+      // (a dark hedge runs along the bed, but not where the huts throw their shadow)
+      mal(beet, 80);
+      mal([beet[0] - 3.75, beet[1]], 30, 2, 6);
+      return F;
+    },
+    dach3 = sieht(kiste(74, 60, 11, 9, 0), kiste(70, 84, 11, 9, 0), kiste(106, 62, 11, 9, 0)),
+    // (so sure of the hut next door, and so sure of what stands in the garden)
+    sieht3 = (dort, hier) => async (d, n) => { const r = await dach3(d, n); return { ...r, laube: r.laube.map((v, i) => Math.min(1, v * (i % 144 > 46 && i % 144 < 98 ? hier : dort))) }; }, // prettier-ignore
+    orte = async (bild, netz) => (await SCHREBERLAUBE.hole(GARTEN, { holen: leer, bild, netz })).eigene.map(h => masse(h.grundriss).mitte.map(Math.round)).sort(); // prettier-ignore
+  assert.deepEqual(await orte(wiese(true), sieht3(1.15, 0.95)), [huette]);
+  assert.deepEqual(await orte(wiese(true), sieht3(1.15, 1.15)), [beet, huette]);
+  // (under clouds nothing throws one: then nobody is asked for it)
+  assert.deepEqual(await orte(wiese(false), sieht3(1.15, 0.95)), [beet, huette]);
 });
 
 test('no photo, no net: no huts, and nobody is disturbed by it', async () => {
@@ -644,6 +715,27 @@ test('a hut that was measured keeps its height and its roof, unless nobody could
   // (the large ones of the east, with a porch and a room for guests, have a good 90 m²; what is larger belongs to all)
   const gross = b => SCHREBERHAUS.huette({ ...h({ traufe: 2.4, first: 3.3, dach: 'sattel' }), funktion: 'gartenhaus', grundriss: rechteck(0, 0, b, 9) }).funktion; // prettier-ignore
   assert.deepEqual([gross(11), gross(11.3)], ['laube', 'gartenhaus']);
+});
+
+test('what the photo says of the roof of a hut: flat as soon as that is two in five, else the ridge along or across', () => {
+  const h = {
+      typ: 'haus',
+      funktion: 'laube',
+      grundriss: rechteck(0, 0, 6, 4),
+      dach: 'sattel',
+      az: 90,
+      traufe: 2.2,
+      first: 3,
+      quelle: 'luftbild',
+    },
+    sagt = (flach, laengs, quer, walm = 0, leer = 0) => SCHREBERHAUS.dach(h, { flach, laengs, quer, walm, leer }),
+    wie = q => [q.dach, q.traufe, q.first, ...(q.dach === 'flach' ? [] : [q.az])];
+  assert.deepEqual(wie(sagt(0.45, 0.5, 0.05)), ['flach', 2.5, 2.5]);
+  assert.deepEqual(wie(sagt(0.3, 0.5, 0.2)), ['sattel', 2.2, 3, 90]);
+  assert.deepEqual(wie(sagt(0.3, 0.2, 0.5)), ['sattel', 2.2, 3.4, 0]); // (it spans six metres now)
+  // (leaves over it: what is left of its word counts)
+  assert.deepEqual(wie(sagt(0.3, 0.2, 0.1, 0, 0.4)), ['flach', 2.5, 2.5]);
+  assert.equal(SCHREBERHAUS.dach(h, null), h);
 });
 
 test('the net is asked by several at once: each gets its own answer', async () => {

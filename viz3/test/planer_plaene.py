@@ -10,7 +10,7 @@ port = sys.argv[1]; nur = lib.parts(('gleich', 'faeden', 'wieder')); ck = lib.Ch
 # when the first picture stands, when the plants are there, when the first question goes to a worker – and whether a quarter of a second had gone by since both were there (a clock of the page:
 # where a picture takes a second it is late itself, but still behind whatever was begun at once)
 UHR = """(() => { const M = (window.UHR = {}), da = () => performance.now(), P = Worker.prototype.postMessage;
-  Worker.prototype.postMessage = function (o, t) { if (o && o.vorschlaege && !M.beginn) { M.beginn = da(); M.spaet = !!M.viertel; } return P.call(this, o, t); };
+  Worker.prototype.postMessage = function (o, t) { if (o && (o.vorrat || o.vorschlaege) && !M.beginn) { M.beginn = da(); M.spaet = !!M.viertel; } return P.call(this, o, t); };
   const u = setInterval(() => { if (!M.bild && window.PAV_LOADED) M.bild = da(); if (!M.pflanzen && window.GPLAN && GPLAN.ready) M.pflanzen = da();
     if (M.bild && M.pflanzen) { clearInterval(u); setTimeout(() => (M.viertel = da()), 250); } }, 10); })();"""
 LANGSAM = "(() => { const f = window.fetch; window.fetch = (u, ...r) => /pflanzen\\.json/.test(String((u && u.url) || u)) ? new Promise(g => setTimeout(g, 5000)).then(() => f(u, ...r)) : f(u, ...r); })();"

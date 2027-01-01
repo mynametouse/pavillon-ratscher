@@ -101,6 +101,16 @@ export const GBKAT = (() => {
       },
       o
     );
+  // (planer, F17 package 5) what heats a sauna: the wood stove it comes with, or current (gbau/gb_sauna.js)
+  const OFEN = {
+    k: 'ofen',
+    name: 'Ofen',
+    def: 'holz',
+    opt: [
+      { id: 'holz', name: 'Holzofen' },
+      { id: 'strom', name: 'Elektro-Ofen' },
+    ],
+  };
   // small things and areas: size and place only
   const KLEIN_FEST = [
     'dach',
@@ -287,7 +297,9 @@ export const GBKAT = (() => {
         fenster: 'eins',
         innen: 'sauna',
         regen: false,
+        ofen: 'holz',
       }),
+      wahl: [OFEN],
       gr: [
         ['2 Personen', 2.0, 1.8],
         ['4 Personen', 2.4, 2.2],
@@ -318,7 +330,9 @@ export const GBKAT = (() => {
         veranda: 1.8,
         innen: 'sauna',
         regen: false,
+        ofen: 'holz',
       }),
+      wahl: [OFEN],
       gr: [
         ['4 Personen', 2.6, 2.2],
         ['6 Personen', 3.0, 2.6],

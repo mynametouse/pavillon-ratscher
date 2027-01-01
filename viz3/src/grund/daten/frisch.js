@@ -125,16 +125,37 @@ export const FRISCH = (() => {
     return tu(sicht);
   }
 
+  // The huts of a colony nobody has measured, most of them read from the photo themselves (karte/schreber_laube.js), stand there with a gable along their longer side. The photo knows better.
+  // Its judge has learnt from houses, so each hut is shown to it as large as a small one
+  const huetten = paket => alle(paket).filter(h => h.funktion === 'laube' && !h.geaendert && (h.quelle === 'luftbild' || h.dachGeschaetzt)), // prettier-ignore
+    HAUS = 55, // m²
+    VIELE = 80; // the nearest: looking at one takes 10 to 20 ms
+  async function gedeckt(paket, foto) {
+    const weg = h => Math.hypot(...GBFORM.mitte(h.grundriss)),
+      L = huetten(paket).sort((a, b) => weg(a) - weg(b)).slice(0, VIELE), // prettier-ignore
+      wie = new Map();
+    if (!L.length || !foto || !foto.data) return paket;
+    await STUECK.weise(L, h => {
+      const k = Math.sqrt(HAUS / GBFORM.inhalt(h.grundriss)),
+        g = { typ: 'haus', grundriss: h.grundriss.map(p => p.map(v => v * k)) },
+        sicht = blick({ ...foto, x0: foto.x0 * k, y0: foto.y0 * k, mProPx: foto.mProPx * k }, [g]);
+      wie.set(h, SCHREBERHAUS.dach(h, sicht(g)));
+    });
+    return tausche(paket, d => [wie.get(d) || d]);
+  }
+
   async function hole(paket, { zeit = 6000, foto = null, ...netz } = {}) {
-    if (!noetig(paket)) return paket;
+    const da = noetig(paket);
+    if (!da && !huetten(paket).length) return paket;
     const stopp = new AbortController(),
       uhr = setTimeout(() => stopp.abort(), zeit),
       schluss = new Promise(ja => stopp.signal.addEventListener('abort', () => ja(null))),
       // (what comes too late or not at all is not there)
       bis = was => Promise.race([was, schluss]).catch(() => null),
       bild = bis(foto),
-      hoehen = bis(messung(paket, netz.holen));
+      hoehen = da && bis(messung(paket, netz.holen));
     try {
+      if (!da) return await gedeckt(paket, await bild);
       const r = await frage(paket, NETZ.mach({ ...netz, abbruch: stopp.signal })).catch(() => ({ haeuser: [] })),
         amtlich = PASSEND.huetten(r.haeuser),
         sicht = blick(await bild, amtlich.length ? amtlich : alle(paket)),
@@ -146,7 +167,7 @@ export const FRISCH = (() => {
       // (the official model did not come: the photo and the heights alone tell the forms of the houses they show)
       if (p === paket && !sicht && !hoch) return paket;
       if (hoch) await STUECK.weise(alle(p).filter(offen), hoch);
-      const q = schlank(await mitBlick(sicht, s => neue(p, s, hoch)));
+      const q = await gedeckt(schlank(await mitBlick(sicht, s => neue(p, s, hoch))), await bild);
       return hoch ? { ...q, quellen: [...(q.quellen || []), vonOben(R)] } : q;
     } catch (e) {
       return paket;

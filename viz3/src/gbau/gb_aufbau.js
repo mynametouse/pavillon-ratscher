@@ -13,6 +13,7 @@ import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen
 import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
+import { GBSAUNA } from './gb_sauna.js'; // planer: a sauna that runs on current
 export const GBAUFBAU = (() => {
   const de = GBLISTE.de;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -68,6 +69,10 @@ export const GBAUFBAU = (() => {
     sauna: [
       'Innenausbau und Ofen',
       'Wände und Decke dämmen, die Alu-Dampfsperre lückenlos verkleben, darüber die Verkleidung; Bänke aus harzfreiem Holz. Den Ofen auf die Steinplatte stellen, Abstände nach Typenschild, das Rohr doppelwandig über Dach – vor dem ersten Anheizen nimmt der Schornsteinfeger die Feuerstätte ab.',
+    ],
+    saunastrom: [
+      'Innenausbau und Ofen',
+      'Wände und Decke dämmen, die Alu-Dampfsperre lückenlos verkleben, darüber die Verkleidung; Bänke aus harzfreiem Holz. Den Elektro-Ofen auf die Steinplatte stellen, Abstände nach Typenschild, das Steuergerät außen neben die Tür – angeschlossen wird er von einer Elektrofachkraft.',
     ],
     gewaechshaus: [
       'Beete',
@@ -151,7 +156,10 @@ export const GBAUFBAU = (() => {
         ? 'Die Terrassendielen mit 5 mm Fuge auf die Bodenbalken schrauben, an beiden Seiten das Geländer, vorn eine Stufe.'
         : '') + (o.regen ? (o.veranda > 0 ? ' ' : '') + RINNE : ''),
     ],
-    8: o => ['innen', (INNEN[o.innen] || INNEN.laube)[0], 'Innen', (INNEN[o.innen] || INNEN.laube)[1]],
+    8: o => {
+      const I = INNEN[GBSAUNA.ist(o) ? 'saunastrom' : o.innen] || INNEN.laube;
+      return ['innen', I[0], 'Innen', I[1]];
+    },
   };
   // ---------------------------------------------------------------- open structures ----------------------------------------------------------------
   const OFFEN = {
