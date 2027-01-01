@@ -55,6 +55,7 @@ try:
             M = Mensch(b, 'recht'); M.pg.goto(W + 'planer/neu', wait_until='load'); M.pg.wait_for_selector('#tafel h1, #tafel h2'); M.ruhe(600); M.bild('karte')
             ck('on the map page the legal links stand in the head and nothing lies on them', M.E("(L => L.length === 2 && L.every(a => { const r = a.getBoundingClientRect(); return r.top < 46 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === a; }))([...document.querySelectorAll('.er-recht a')])")); M.ctx.close()
             M = Mensch(b, 'impressum'); M.pg.goto(W + 'datenschutz', wait_until='load'); t = M.pg.inner_text('main'); M.ctx.close(); ck('name and address stand in the privacy page', 'Erika Muster' in t and 'test@example.org' in t and 'bevor der Test beginnt' not in t)
+            r = {f: os.path.exists(os.path.join(projekt, 'seite', f)) for f in ('piper/ort-wasm-simd-threaded.wasm', 'piper/ort-wasm-simd-threaded.mjs', 'planer/blick/liste.json')}; ck('what reads a picture lies on the website', all(r.values()), str(r))
             h = open(os.path.join(projekt, 'seite/planer/garten.html'), encoding='utf8').read()
             ck('the private garden is not named in the pages', not any(w in h.replace('pavillon-ratscher', '') for w in ('Falko', 'Sarah', 'Christoph', 'Schleusingen')), '')
 
@@ -83,6 +84,8 @@ try:
             ck('walking is noticed when one comes back', M.bis("(MITMACHEN.P.da().S || {}).gehen", 40)); M.ruhe(2500); M.note(6)
             # six: the link
             E("PLANER_TEILEN()"); ck('sharing is noticed', M.bis("(MITMACHEN.P.da().S || {}).mitnehmen", 30)); pg.keyboard.press('Escape'); M.ruhe(2500); M.note(6)
+            # (until 1.1.2027 the runtime that reads a picture lay on the big website only, and here nothing in a picture was known)
+            M.idee()
             # seven: keep it. Nobody has to; the message in between and the end are the same for who does not
             M.karte(); ck('the seventh task offers an account, and to go on without one', M.bis("document.querySelector('.mm-karte').innerText.includes('Ohne Konto weiter')", 20)); M.bild('behalten')
             M.tipp('.mm-karte [data-mm=konto]'); ck('… its button opens the window', M.bis("document.querySelector('.ko-form input[type=email]')", 20)); M.ruhe(400); M.bild('konto'); pg.fill('.ko-form input[type=email]', 'tester@example.org'); pg.fill('.ko-form input[type=password]', 'Amsel Regen Spaten'); M.tipp('.ko-form button[type=submit]')
@@ -118,6 +121,7 @@ try:
             M.tipp('.mm-karte [data-mm=zu]')
             for wo in ('fuss', 'plan', 'vogel'):
                 E(f"GG.ansicht('{wo}')"); M.ruhe(4500); s = E("getComputedStyle(document.querySelector('.mm-knopf')).visibility"); ck(f'… nor in the view {wo}', s == 'hidden' or not E(LIEGT), s + str(E(LIEGT))); M.bild('ansicht_' + wo)
+            M.idee()
             # everything deleted: there and here
             ich = M.id(); M.karte(); M.tipp('.mm-karte [data-mm=angaben]'); pg.wait_for_selector('#mitmachen dialog'); M.bild('angaben'); M.tipp('[data-mm=loeschen]'); M.ruhe(2500)
             ck('a tester deletes everything of his own', db('SELECT COUNT(*) FROM post WHERE id = ?', ich) == [(0,)] and db('SELECT COUNT(*) FROM leute WHERE id = ?', ich) == [(0,)] and E("localStorage.getItem('erprobung-v1')") is None); M.ctx.close()

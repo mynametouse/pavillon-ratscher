@@ -146,6 +146,18 @@ Regal „Gärten“, Gruppe „Vorlagen“. Bungalow, Waschhaus, Holzhaus, Garag
 - **Prüfen:** `node viz3/extra/entwurf/testfeld.mjs --klein --orte vorgarten` legt jede Vorlage auf sieben Vorgärten und druckt auch, **wie verschieden die Pläne eines Grundstücks sind** (`muster` und `anders` in `messen.mjs`: Anteil der Fläche, auf dem etwas anderes liegt). Heute im Mittel 29 Prozent. `node viz3/extra/entwurf/ortpaket.mjs vorgarten-nord` macht aus einem Grundstück des Felds ein Paket für die 3D-Seite.
 - **Tests:** `unit/planer_vorgaerten.test.mjs` (Weg, Tonnen, Baum, ein Drittel grün, achtzehn Themen sind achtzehn Pläne, nichts vor der Tür), im Browser `planer_klein`.
 
+### Hecke ohne Loch, Wege bis ans Ziel (1.1.2027)
+
+Beobachtet auf der Seite: Neben dem Feuerplatz hatte die Hecke ein Loch von vier Metern, der Weg endete zwei Meter davor im Rasen. Gezählt: In 192 von 205 Gärten hatte die Hecke ein Loch, 69 von 197 fertigen Ecken erreichte kein Weg.
+
+- **Der Plan kennt die Linie der Hecke.** `ENTPFLANZ.randhecke` sagt, wie weit sie in den Garten reicht (`innen`), `ENTWURF.zeichne` gibt das als `hecke` an `ENTPLAN.schritte`. Jeder Platz sucht zuerst innerhalb (`erstInnen`), erst wenn er dort keinen findet, bis an die Grenze. Ein Weg auf ihrer Linie kostet das Dreifache (`inHecke`).
+- **Was übrig bleibt, wird geschlossen** (`schliesse` in `entwurf_pflanzung.js`): Sichtschutz in der Art der Vorlage (`schirm`), am Feuer Efeu an Draht (`WAND_AM_FEUER`: eine Steinmauer auf der Grenze braucht erst das Ja des Nachbarn und stand als oranger Hinweis da), neben einem Weg eine schmalere Hecke. Auf den ersten fünf Metern am Bach steht nichts (`amBach`): Hochwasser staut sich daran, und wer dort sitzt, will aufs Wasser sehen. `D.luecken` führt Buch, `zu` sagt womit. Offen bleiben Tor, Einfahrt und was heute schon dort steht.
+- **Schmale Gärten unter 18 m:** Zwei breite Hecken mit ihrem Streifen sind drei von zwölf Metern. Kostet das die offene Mitte oder einen Wunsch, wird die Hecke so dünn geschnitten, wie es geht (`duenn`, 55 cm), und wenn auch das nicht reicht, stehen die Plätze an der Grenze und ein Sichtschutz schließt dahinter (`HECKEN` in `entwurf.js`). Ein Wunsch geht vor die Hecke.
+- **Fertige Gärten kommen ohne orangen Hinweis** (gezählt: 666 Gärten auf 41 Grundstücken, vorher 17, jetzt 0): Gehölze halten 5 cm mehr als das Gesetz (`LUFT`), das Saunahaus 3 m zur Grenze und 5 m zum Haus, sonst kommt das kleine und dreht sich (`steht` in `richte`), Pfade einer fertigen Ecke enden vor der Hecke (`vorDerHecke`), Hochbeete, die nur von Ost nach West liegen können, sind zwei kurze.
+- **Die letzten Schritte** (`angeschlossen` in `entwurf_dinge.js`): vom Weg, auch einem von heute, oder von der Kiesfläche daneben gerade auf das Ziel zu, sonst um alles herum, was dort steht (`herum`).
+- **Nur wo ein Grundstück es sagt** (`site.formen`, Planer) **oder der Skill** (`site.ring`). Falkos eigener Garten behält seine Plätze; die letzten Schritte gelten für beide.
+- **Test:** `unit/planer_hecke.test.mjs` misst am fertigen Garten, nicht an dem, was der Motor glaubt: Vom Feuer, von der Terrasse und jedem Sitzplatz aus geht der Blick in geraden Linien zur Grenze, und etwas muss dazwischen stehen.
+
 ### Reihenhaus, Hof und kleines Eckgrundstück (1.1.2027)
 
 **Unter 135 m² Garten wird er eingerichtet wie eine Wohnung** (`entwurf_klein.js` mit den Teilen und Themen in `entwurf_klein_teile.js`). Vorher suchten die Räume großer Gärten dort Platz, und aus neunzehn Vorlagen wurden drei Pläne: schiefer Rasen, Bank, Schuppen. Jetzt ist das, worum es der Vorlage geht, der Garten selbst: Das Wasser liegt an der Terrasse, das Feuer am Ende, das Gemüse dort, wo sonst der Rasen wäre.
@@ -157,6 +169,7 @@ Regal „Gärten“, Gruppe „Vorlagen“. Bungalow, Waschhaus, Holzhaus, Garag
 - **Der erste Blick** („Hineingehen“, `gbau/gb_ideen_blick.js` `wahl`): In kleinen Gärten (`idee.klein`) steht man auf der Terrasse und schaut in den Garten, nie zurück auf die Hauswand. Findet sich dort kein Platz nach allen Regeln, gilt die milde Fassung (`mild`). In großen Gärten und in Falkos Garten bleibt es beim Stück der Vorlage. Test: `unit/planer_hinein.test.mjs`.
 - **Zahlen** (`testfeld.mjs --klein --orte reihe,hof,ecke`, 328 Pläne auf achtzehn Grundstücken): schwere Fehler 30 → 0. Zwischen zwei Vorlagen liegt im Mittel auf 41 Prozent der Fläche etwas anderes.
 - **Das Prüffeld kennt jetzt alle Pflanzen der Seite** (`arten_neu.js`). Vorher galten ihm unbekannte als Schattenpflanzen, und es zeichnete Bäume, die der Planer nicht setzt.
+- **Sichtschutz neben der Terrasse** (`nebenan` in `entwurf_pflanzung.js`): wo keine Hecke ringsum läuft und die Grenze höchstens 1,6 m neben der Terrasse liegt, an den ersten 3 bis 3,8 m auf jeder Seite, in der Art der Vorlage (`schirm`). Nicht, wo dort schon eine Hauswand, eine Mauer oder eine Hecke von heute steht. Gemessen auf achtzehn Grundstücken: vorher an keiner Seite, jetzt an allen.
 - **Tests:** `unit/planer_kleine_gaerten.test.mjs`. Größere Eckgrundstücke und Schrebergärten legt weiter `entwurf_plan.js`.
 
 ## Geprüft am 28.12.2026

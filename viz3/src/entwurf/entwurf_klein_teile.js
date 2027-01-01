@@ -17,9 +17,9 @@ export const ENTTEILE = (() => {
   const teil = (min, max, gew, lege, q = {}) => ({ min, max, gew, lege, ...q });
   // the second lawn of a garden is no 'mitte': every room has a name of its own
   const als = (E, n) => (E.Z.raum[n] ? n + '2' : n);
-  // may a small tree stand there? (the law's distance to the neighbour, two metres to the wall, no old crown above it: entwurf_pflanzung.js asks more precisely afterwards)
+  // may a small tree stand there? (the law's distance to the neighbour and a hand's breadth more, two metres to the wall, no old crown above it: entwurf_pflanzung.js asks more precisely afterwards)
   const baumGeht = (E, x, y, art = 'felsenbirne') =>
-    E.z.vomRand(x, y) >= Math.max(1.2, E.Z.o.abstand ? E.Z.o.abstand(4, 'baum', art) : 2) - 0.004 && !(E.L.haus && E.z.feld(E.L.dH, x, y) < 1.9) && !E.z.feld(E.L.krone, x, y); // prettier-ignore
+    E.z.vomRand(x, y) >= Math.max(1.2, E.Z.o.abstand ? E.Z.o.abstand(4, 'baum', art) : 2) + 0.05 && !(E.L.haus && E.z.feld(E.L.dH, x, y) < 1.9) && !E.z.feld(E.L.krone, x, y); // prettier-ignore
   const sonneSatz = h => (h >= 2 ? ' ' + T('Im Mai scheint hier rund {h} Stunden die Sonne.', { h }) : '');
   const abendSatz = h => (h >= 1 ? ' ' + T('Abends scheint hier noch rund {h} Stunden die Sonne.', { h }) : '');
   // ---------------- the parts ----------------

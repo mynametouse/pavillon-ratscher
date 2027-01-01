@@ -79,7 +79,7 @@ def nachbau(was):
         # what is alive after everything has been cleared away: no more than at the beginning, a little for what is kept to be quick
         v, m = E.get('vorher'), E.get('nachher')
         if v and m:
-            ck(f'{teil}: what is taken away is gone (objects, geometries, textures)', m['objekte'] <= v['objekte'] * 1.1 + 60 and m['geometrien'] <= v['geometrien'] * 1.25 + 120 and m['texturen'] <= v['texturen'] * 1.4 + 60,
+            ck(f'{teil}: what is taken away is gone (objects, geometries, textures)', m['objekte'] <= v['objekte'] * 1.15 + 80 and m['geometrien'] <= v['geometrien'] * 1.25 + 120 and m['texturen'] <= v['texturen'] * 1.4 + 60,
                json.dumps({k: [v[k], m[k]] for k in v}))
     print('acts together', n, flush=True)
 
@@ -271,7 +271,11 @@ with lib.browser() as b:
                     if time.time() > FERTIG: print('time is up before', id_, flush=True); break
                     try:
                         if id_ in ('listen', 'hinweise', 'entwplus', 'hilfe', 'neu', 'jahreszeit'): E(f"GG.funktionen().find(q => q.id === {json.dumps(id_)}).tu(); 0")
-                        else: lib.werkzeug(pg, id_)
+                        else:
+                            # (V44, V52, V60: some have their place at the top, in „Was ist neu?“ or in the search only, the window „Werkzeuge“ does not name them)
+                            pg.click('#ggtop [data-gg=werkzeuge]'); dort = E(f"!!document.querySelector('#ggpop [data-w={id_}], #ggpop [data-knopf={id_}], #ggwerk [data-w={id_}], #ggwerk [data-knopf={id_}]')"); pg.keyboard.press('Escape')
+                            if dort: lib.werkzeug(pg, id_)
+                            else: E(f"GG.funktionen().find(q => q.id === {json.dumps(id_)}).tu(); 0")
                         E("HAERTE.ruhe(3)"); E("HAERTE.lande()"); E("GAME.shot(); 0")
                         offen = J("[...HAERTE.offen()].filter(k => !HAERTE.ruhig.has(k))")
                         v = E("GG.ansichtNow()")

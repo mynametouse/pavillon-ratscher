@@ -60,6 +60,11 @@ def main():
                 try: os.link(q, os.path.join(ziel, p))
                 except OSError: shutil.copy2(q, os.path.join(ziel, p))
                 n += 1
+    # (what reads a picture in „Ideen“, grund/lazy/ideen.js: out of the folder of the voices only its runtime, none of the voices. Without it nothing in a picture is known – so it was until 1.1.2027)
+    for f in ([] if VORSCHAU else ('ort-wasm-simd-threaded.wasm', 'ort-wasm-simd-threaded.mjs')):
+        q = os.path.join(DIST, 'piper', f)
+        if not os.path.exists(q): ende(f'viz3/dist/piper/{f} is missing: without it no picture is understood')
+        os.makedirs(os.path.join(ziel, 'piper'), exist_ok=True); shutil.copy2(q, os.path.join(ziel, 'piper', f)); n += 1
     shutil.copytree(os.path.join(DIST, 'planer'), os.path.join(ziel, 'planer'))
     shutil.rmtree(os.path.join(ziel, 'planer', 'probe'), ignore_errors=True)  # (pages for our own tests)
     bild(os.path.join(ziel, 'planer/beispiele/start/garten-abend.webp'), 1200, os.path.join(ziel, 'planer/beispiele/start/vorschau.jpg'))  # (the picture a messenger shows beside the link)
@@ -151,7 +156,8 @@ def main():
     # (the public site begins with a page of its own: docs/planer/startseite.md)
     if OFFEN: sys.path.insert(0, HIER + '/startseite'); import setzen; setzen.setze(ziel, ADRESSE)
     schreib(os.path.join(ziel, '_redirects'), '' if OFFEN else '\n'.join(f'/{v} /?von={v} 302' for v in ('freunde', 'verein', 'offen', 'probelauf')) + '\n')
-    lang = '\n'.join(f'/{o}/*\n  Cache-Control: public, max-age=604800' for o in ORDNER)
+    # (the runtime of the pictures is a module of its own, and a browser runs one only when it is called JavaScript)
+    lang = '\n'.join(f'/{o}/*\n  Cache-Control: public, max-age=604800' for o in [*ORDNER, 'piper']) + '\n/piper/ort-wasm-simd-threaded.mjs\n  Content-Type: text/javascript; charset=utf-8'
     schreib(os.path.join(ziel, '_headers'), f"""/*
   X-Robots-Tag: noindex
   X-Content-Type-Options: nosniff

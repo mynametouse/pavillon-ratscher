@@ -295,7 +295,8 @@ window.HAERTE = (() => {
     for (let i = 0; i < max; i++) {
       if (fertig()) return true;
       // (on foot Esc is the game's menu, as in games; what is chosen stays – so back up into the air first)
-      if (GG.on && GG.sel && !GG.fenster && GG.ansichtNow() === 'fuss') {
+      // („Genießen“ has an Esc of its own, back to where one came from)
+      if (GG.on && GG.sel && !GG.fenster && GG.ansichtNow() === 'fuss' && !(window.GGGENUSS && GGGENUSS.an)) {
         GG.ansicht('vogel');
         await lande();
       }
@@ -475,6 +476,11 @@ window.HAERTE = (() => {
         for (let i = 0; i < 60 && !f(); i++) await bildDa();
       };
     if (!k) return fund('Regal fehlt', fach);
+    // (folded – on foot, in a narrow window, beside two others – the library keeps what it showed last: V64)
+    if (q('#ggbib.zu')) {
+      klick(q('#ggbib [data-bib=auf]'));
+      await ruhe(1);
+    }
     klick(k);
     await ruhe(1);
     await steht(() => q('#ggbib').dataset.fach === fach);

@@ -373,7 +373,7 @@ export const ENTKLEIN = (() => {
       obst = V.obst || E.obst,
       arten = obst ? [...OBST.slice(nr % 2), ...OBST.slice(0, nr % 2)] : [...(V.baumArten || []), ...K.pflanz.haus, 'felsenbirne'], // prettier-ignore
       // (what the law of this state asks for a small tree, and no branch against a wall)
-      soll = Math.max(1.2, Z.o.abstand ? Z.o.abstand(4, 'baum', arten[0]) : 2),
+      soll = Math.max(1.2, Z.o.abstand ? Z.o.abstand(4, 'baum', arten[0]) : 2) + 0.054,
       // (one looks down the garden from the terrace: no crown hangs before it where the tree finds a place further away)
       frei = clamp(d - soll - 0.5, 0, 3.4),
       Z1 = [E.baum.filter(q => q.allein && !q.da), E.baum.filter(q => q.wo === wo && q.y >= frei), E.baum.filter(q => q.y >= frei), E.baum.filter(q => q.wo === wo), E.baum, [{ x: w / 2, y: d / 2 }]].find(q => q.length), // prettier-ignore
