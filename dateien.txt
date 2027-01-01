@@ -1754,7 +1754,7 @@ e2eb3b59a4 gbau/bilder/heutebaum-thuja.jpg
 6d5d16f90e gbau/bilder/heutebaum-walnuss.jpg
 fd97558960 gbau/bilder/heutebaum-weissdorn.jpg
 1fb3fa18cf gbau/bilder/heutebaum-willow.jpg
-5f47b7d27e gbau/bilder/index.json
+4d9d33d297 gbau/bilder/index.json
 937be088d5 gbau/bilder/moebel-al-ampelschirm.jpg
 3a857078e3 gbau/bilder/moebel-al-auto-rot.jpg
 2e54ba4b98 gbau/bilder/moebel-al-auto-weiss.jpg
@@ -1795,6 +1795,7 @@ ad119038ea gbau/bilder/moebel-al-tonnenbox-drei.jpg
 24871fff0c gbau/bilder/moebel-al-tor.jpg
 819ebb23c0 gbau/bilder/moebel-al-trampolin.jpg
 317856cc5e gbau/bilder/moebel-al-vogelscheuche.jpg
+247d03c23d gbau/bilder/moebel-al-waermepumpe.jpg
 dccd8ac4d1 gbau/bilder/moebel-al-waeschespinne.jpg
 ce56c70e13 gbau/bilder/moebel-al-wippe.jpg
 08cd468e11 gbau/bilder/moebel-anrichte.jpg
@@ -3484,7 +3485,7 @@ f246d8c287 img/b22.jpg
 18bcb7c9d3 img/b25.jpg
 24a5686300 img/b26.jpg
 4b45155d6b img/b27.jpg
-709e69ee0c index.html
+843a4b9b6c index.html
 8f4d1b639f karte/adr/-10_2.json
 5d1fa4b7eb karte/adr/-10_3.json
 b866472663 karte/adr/-10_4.json
@@ -3780,8 +3781,11 @@ fdee77a6ff karte/adr/7_9.json
 e02fde0a36 karte/orte.json
 cf65eaed0e laden/garten.webp
 0b33ec869b laeden/laeden.json
+aaa457a1b3 lazy/altglas.js
 e974fc2975 lazy/anthropic.js
-dc76a23eac lazy/entwurf.js
+1dcbe7d23e lazy/bauen.js
+e519403e61 lazy/entwurf.js
+a135533efa lazy/ideen.js
 8573395241 lazy/piper.js
 ccae48f737 lazy/raum.js
 4f1096821a lazy/raumlicht.js
@@ -3900,7 +3904,7 @@ dae6ff4e73 natur/mulch_nrm.webp
 24e03e7a54 natur/neu_nachbarn.jpg
 3abd643b6f natur/splitt_col.webp
 be38ea15d1 natur/splitt_nrm.webp
-f24f736193 programm/392343c0cf.js
+f9a2584873 programm/96ac84f579.js
 398d57ac8a schleusingen-ansicht/fassaden.json
 3668bc6a88 schleusingen-ansicht/ratscher.json
 5f04f267f2 schleusingen/stadt.json
