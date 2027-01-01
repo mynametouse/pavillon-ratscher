@@ -479,6 +479,29 @@ test('asked with a picture, the program beside the page lays the thing over it a
   assert.equal(anders.passt, null);
   nah(anders.mass[0] / anders.mass[1], 1.15 / 0.8, 0.02, 'as the plan says');
 });
+test('a cut that took half of a thing turns it nowhere: the plan is right as it is', async () => {
+  // a broad bench hanging in a high frame; the finger met the bench only
+  const mats = { platte: { kind: 'paint', color: '#4a5a66' }, bein: { kind: 'paint', color: '#d8d2c4' } },
+    bank = [
+      { is: 'box', at: [0, 0.46, 0], size: [1.7, 0.1, 0.55], mat: 'platte' },
+      { is: 'box', at: [0, 0.8, -0.3], size: [1.7, 0.6, 0.1], rot: [-12, 0, 0], mat: 'platte' },
+    ],
+    rahmen = [
+      { is: 'bar', from: [1.05, 0, 0.7], to: [1, 1.9, 0], thick: 0.06, mat: 'bein', mirror: 'xz' },
+      { is: 'bar', from: [-1, 1.9, 0], to: [1, 1.9, 0], thick: 0.06, mat: 'bein' },
+      { is: 'box', at: [0, 2, 0], size: [2.2, 0.04, 1.3], mat: 'bein' },
+    ],
+    view = { turn: -35, tilt: 12 },
+    alles = { name: 'Schaukel', size: [2.2, 2, 1.4], view, mats, parts: [...bank, ...rahmen] },
+    lage = { turn: -33, tilt: 11, f: 1.2, s: 0.5, u: 0, v: 0 },
+    F = foto(BAUPLAN.lies(alles).plan, lage, TON),
+    halb = foto(BAUPLAN.lies({ ...alles, parts: bank }).plan, { ...lage, s: 0.17, v: 0.04 }, TON),
+    [ganz, nur] = [await frage({ plan: JSON.stringify(alles), foto: F }), await frage({ plan: JSON.stringify(alles), foto: halb })]; // prettier-ignore
+  assert.ok(ganz.passt && ganz.passt.deckt > 0.8, 'all of it: laid over it, ' + JSON.stringify(ganz.passt));
+  assert.equal(nur.passt, null, JSON.stringify(nur.passt));
+  assert.deepEqual(nur.plan.view, view);
+  assert.equal(nur.plan.fit, undefined);
+});
 test('timber: no slat and no post wears the dark joints of the photographed boards, and round a bend the grain goes on', () => {
   const T = [
       { is: 'box', at: [0, 0.5, 0], size: [0.06, 0.02, 0.5], repeat: { n: 9, step: [0.07, 0, 0] } },

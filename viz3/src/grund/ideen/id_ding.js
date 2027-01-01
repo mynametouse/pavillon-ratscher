@@ -182,9 +182,9 @@ export const IDDING = (() => {
   }
 
   // ---------------- a bench, a pergola, a shed: out of our own pattern book (id_bau.js) ----------------
-  // (what somebody said, chose or set by hand stays, and so does what was built after a plan)
+  // (what somebody said, chose or set by hand stays, and so does what was built after a plan; where somebody is who understands pictures, they are asked)
   function nachMuster() {
-    if (S.B && !S.B.muster) return;
+    if ((S.B && !S.B.muster) || IDBAU.S.wer) return;
     const { v, I, M } = S,
       c = IDWERK.lauf(I).bild.c,
       such = (S.such = (async () => {
@@ -198,7 +198,9 @@ export const IDDING = (() => {
           if (art === 'bau') S.art = S.vor || (S.K || S.raum === 'rechnet' ? 'raum' : IDFORM.art(S.M, S.was));
           return void neu();
         }
-        const zeigen = art === 'bau' || (da > 1 && !S.gewaehlt && !S.form && !hand()),
+        // (where one sees through it a body out of one photograph is ragged: there even what it only may be is the better start. The greenhouse of old windows is drawn by the planner itself)
+        const gut = (da > 1 || K.luftig > 0.25) && !(S.was === 'altglas' && S.wahl === (S.karten[0] || {}).id),
+          zeigen = art === 'bau' || (gut && !S.gewaehlt && !S.form && !hand()),
           // (our sentences for single things know better what it is than the concepts for whole pictures)
           was = da > 1 && !S.gesagt && !(S.was in K.kinds) ? Object.keys(K.kinds)[0] : S.was,
           hoehe = S.hoehe === IDFORM.hoehe(S.was) ? K.mass[1] : S.hoehe;
@@ -652,7 +654,7 @@ export const IDDING = (() => {
       ? el('div', { class: 'gp-id-stueck gebaut' + (S.foto ? ' zeigt' : '') }, S.elB || (S.R && vorschau(S.R)), S.B.foto, S.B.foto && knopf('dfoto', { class: 'gg-chip', 'aria-pressed': String(S.foto), title: T('Foto und Nachbau liegen genau übereinander') }, T('Foto'))) // prettier-ignore
       : el('div', { class: 'gp-id-stueck wird' }, S.I && S.M ? ausgeschnitten(IDWERK.lauf(S.I).bild.c, S.M, 360) : S.R && vorschau(S.R), el('div', { class: 'gp-id-warte laeuft', role: 'status' }, S.bau === 'denkt' ? T('Sieht es sich genau an …') : T('Baut es …'))); // prettier-ignore
   const sagtBau = ({ el }) =>
-    el('p', { class: 'leise' }, S.B && S.B.muster ? T(S.B.sicher > 1 ? 'Aus dem Musterbuch des Planers, in Maßen und Farben vom Bild. Einzelheiten können anders sein.' : 'Am ehesten ist es so etwas, aus dem Musterbuch des Planers. Passt es nicht, nimm „Räumlich“.') : S.B && S.B.plan.guess ? S.B.plan.guess : T('Teil für Teil nachgebaut. Was das Bild nicht zeigt, ist ergänzt, wie man so etwas baut.'), kostet({ el })); // prettier-ignore
+    el('p', { class: 'leise' }, S.B && S.B.muster ? T(S.B.sicher > 1 ? 'Vom Planer selbst gebaut, in Maßen und Farben vom Bild. Einzelheiten können anders sein.' : 'Am ehesten ist es so etwas. Passt es nicht, nimm „Räumlich“.') : S.B && S.B.plan.guess ? S.B.plan.guess : T('Teil für Teil nachgebaut. Was das Bild nicht zeigt, ist ergänzt, wie man so etwas baut.'), kostet({ el })); // prettier-ignore
   // what such a thing costs, estimated after its kind and as large as it is now
   const preis = () => {
       const m = S.art === 'bau' && S.B ? S.B.mass : S.art === 'raum' && S.K && S.K.mass ? S.K.mass : S.R && S.R.mass ? S.R.mass : S.M ? [S.M.b / S.M.h, 1, (0.6 * S.M.b) / S.M.h] : null, // prettier-ignore

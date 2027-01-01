@@ -19,10 +19,12 @@ export const BAUWAHL = (() => {
     if (!DA.has(k)) {
       const { plan } = BAUPLAN.lies(BAUMUSTER.plan(m, wahl)),
         E = plan && BAUFORM.baue(plan, { ziel: 2500, schatten: false });
-      DA.set(k, E && E.dreiecke ? { plan, H: BAUPASST.haufen(E) } : null);
+      DA.set(k, E && E.dreiecke ? { plan, H: { ...BAUPASST.haufen(E), give: m.give } } : null);
     }
     return DA.get(k);
   }
+  // (two ways to stand there, far from each other)
+  const fern = (a, b) => Math.abs(a.turn - b.turn) + Math.abs(a.tilt - b.tilt) + 60 * Math.abs(Math.log(a.sx / b.sx)) > 25; // prettier-ignore
   // (a height in between, as a part of the whole height)
   const knoten = (m, H) => m.knots && m.knots.y && m.knots.y.map(y => max(0.02, min(0.98, (y - H.y0) / H.h)));
   function waehle(buch, nah, foto, { wort = {}, zuerst = 9, dann = 3 } = {}) {
@@ -46,9 +48,10 @@ export const BAUWAHL = (() => {
       if (!K) return null;
       const G = BAUPASST.grob(K.H, P, { um: m.turns }),
         // (two or three ways to stand there, far from each other)
-        drei = G.reduce((L, g) => (L.length < 3 && L.every(o => Math.abs(g.q.turn - o.q.turn) + Math.abs(g.q.tilt - o.q.tilt) > 25) ? [...L, g] : L), []), // prettier-ignore
-        r = drei.map(g => BAUPASST.fein(K.H, P, g.q, { stufe: 1, zuege: 60 })).sort((a, b) => b.w - a.w)[0];
-      return { m, z, wahl, K, r, gut: r.w + vor({ m, z }) };
+        drei = G.reduce((L, g) => (L.length < 3 && L.every(o => fern(g.q, o.q)) ? [...L, g] : L), []),
+        R = drei.map(g => BAUPASST.fein(K.H, P, g.q, { stufe: 1, m: 8, weit: 0.7, zuege: 60 })).sort((a, b) => b.w - a.w), // prettier-ignore
+        r = R[0];
+      return { m, z, wahl, K, r, R, gut: r.w + vor({ m, z }) };
     }).filter(Boolean).sort((a, b) => b.gut - a.gut); // prettier-ignore
     if (!L.length) return null;
     const liste = L.map(e => [e.m.id, +e.gut.toFixed(3), +e.r.deckt.toFixed(3)]);
@@ -69,8 +72,14 @@ export const BAUWAHL = (() => {
       }
       return { ...e, wahl, K, r, gut: r.w + vor(e) - anders({ m: e.m, wahl }) };
     }).sort((a, b) => b.gut - a.gut); // prettier-ignore
+    // (the one it is: from the other ways it could stand there once more, now that its details are known)
     const e = L[0],
-      r = BAUPASST.fein(e.K.H, P, e.r.q, { stufe: 3, m: 8, weit: 0.35, zuege: 160, knoten: knoten(e.m, e.K.H) });
+      k = knoten(e.m, e.K.H);
+    for (const o of e.R.slice(1)) {
+      const s = BAUPASST.fein(e.K.H, P, { ...o.q }, { stufe: 2, m: 8, weit: 0.6, zuege: 120, knoten: k });
+      if (s.w > e.r.w) e.r = s;
+    }
+    const r = BAUPASST.fein(e.K.H, P, e.r.q, { stufe: 3, m: 8, weit: 0.35, zuege: 160, knoten: knoten(e.m, e.K.H) });
     return { m: e.m, wahl: e.wahl, plan: e.K.plan, q: r.q, deckt: r.deckt, erklaert: r.erklaert, kanten: r.kanten, gut: r.w, z: e.z, p: sagt(e.m), liste }; // prettier-ignore
   }
   function fertig({ m, plan: P, q }, foto) {

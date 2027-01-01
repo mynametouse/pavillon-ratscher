@@ -51,7 +51,7 @@ function passe(plan, foto) {
   if (!E.dreiecke) return null;
   const q = BAUPASST.passe(E, foto.M, plan.view, foto);
   // (another thing than the one in the picture, or a cut that took half of it: then the plan is right as it is)
-  if (q.deckt < 0.45) return null;
+  if (!BAUPASST.gilt(q, plan.view)) return null;
   for (const [k, f] of Object.entries(BAUPASST.farben(E, q, foto.M, plan.mats, foto))) plan.mats[k].color = f;
   plan.fit = [q.sx, 1, q.sz].map((v, e) => v * (plan.fit ? plan.fit[e] : 1));
   plan.view = { turn: q.turn, tilt: q.tilt };

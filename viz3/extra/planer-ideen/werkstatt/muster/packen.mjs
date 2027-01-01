@@ -67,6 +67,33 @@ export const KEINS = {
   haengematte: 'a hammock on a stand|a hammock',
   steinkugel: 'a stone ball|a round stone sphere',
 };
+// how much such things differ in breadth and depth (bau_muster.js give); the others: 0.3 and 0.25
+const GIVE = {
+  holzsessel: [0.1, 0.1],
+  'stuhl-holz': [0.12, 0.1],
+  'stuhl-bistro': [0.12, 0.12],
+  'lounge-sessel': [0.14, 0.12],
+  'lounge-sofa': [0.25, 0.12],
+  liege: [0.12, 0.15],
+  bank: [0.25, 0.12],
+  'tisch-rund': [0.2, 0.05],
+  'tisch-holz': [0.3, 0.2],
+  picknicktisch: [0.2, 0.1],
+  feuerschale: [0.15, 0.03],
+  feuerkorb: [0.12, 0.03],
+  laterne: [0.12, 0.05],
+  kamin: [0.2, 0.15],
+  strandkorb: [0.1, 0.1],
+  wagen: [0.2, 0.12],
+  haengesessel: [0.1, 0.1],
+  hollywood: [0.12, 0.12],
+  'schaukel-bock': [0.25, 0.15],
+  'laube-sitz': [0.2, 0.2],
+  hochbeet: [0.4, 0.3],
+  pflanzkasten: [0.4, 0.2],
+  'pavillon-sechs': [0.12, 0.05],
+  'pavillon-acht': [0.12, 0.05],
+};
 export async function buch() {
   const L = [];
   for (const d of fs.readdirSync(HIER).filter(f => f.endsWith('.mjs') && f !== 'packen.mjs').sort()) L.push(...Object.values(await import('./' + d)).filter(m => m && m.parts)); // prettier-ignore
@@ -92,6 +119,7 @@ export async function buch() {
       ...p,
     });
   }
+  for (const m of L) if (GIVE[m.id] && !m.give) m.give = GIVE[m.id];
   return L;
 }
 const rund = v => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : Array.isArray(v) ? v.map(rund) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, w]) => [k, rund(w)])) : v); // prettier-ignore

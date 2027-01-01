@@ -20,7 +20,7 @@ def buendel(nach):
     q = os.path.join(nach, 'src')
     for o in ('core', 'grund/ideen'):
         os.makedirs(os.path.join(q, o))
-    for n in ('bau_plan', 'bau_form', 'bau_bild', 'bau_stoff'):
+    for n in ('bau_plan', 'bau_form', 'bau_bild', 'bau_stoff', 'id_ort'):
         shutil.copy(os.path.join(VIZ, 'src', 'grund', 'ideen', n + '.js'), os.path.join(q, 'grund', 'ideen'))
     shutil.copy(os.path.join(HIER, 'assets.js'), os.path.join(q, 'core'))
     t = open(os.path.join(HIER, 'werk.js'), encoding='utf8').read().replace('../../../../src/', './')

@@ -210,7 +210,7 @@ const TEXT = `
 #gpideen[data-klein] .gg-kopf{display:none}
 /* (what is in the hand is to be seen: only what one does with it, at the foot) */
 #p-3d>#gpideen[data-hand]{top:auto!important;bottom:140px!important;max-height:40%!important}
-#gpideen[data-hand] :is(.gp-id-bild,.gp-id-wahl,.gp-id-stueck,.gp-id-marken,.gp-id-farben,.gp-id-ganze,.gp-id-form .gp-id-gr,.leise){display:none}}
+#gpideen[data-hand] :is(.gg-kopf,.gp-id-bild,.gp-id-wahl,.gp-id-stueck,.gp-id-marken,.gp-id-farben,.gp-id-ganze,.gp-id-form .gp-id-gr,.leise){display:none}}
 `;
 export const IDSTIL = document.createElement('style');
 IDSTIL.id = 'gp-id-stil';

@@ -5,6 +5,7 @@
 //     E: what bau_form.js built (a coarse one will do)      M: the outline { b, h, a (0 … 255), x0, y0, x1, y1: where it lies in the picture, 0 … 1 }      breit, hoch: the picture in pixels
 //     turn, tilt: from where the picture shows it, degrees       f: how far the picture is stretched (its long side is 1)     s: how tall the thing stands in it     u, v: its middle from the
 //     middle of the picture      sx, sz: so much broader and deeper than the plan says (1: as it says)     deckt: how well both cover each other (0 … 1), vorher: with the plan's own measures
+//   BAUPASST.gilt(q, { turn, tilt }) → whether that is to be believed: the plan's own view, and how far from it the camera had to go
 //   BAUPASST.farben(E, q, M, mats, { breit, hoch, px }) → { name of a material: its colour as the photograph has it }      px: the piece M cuts out, RGBA, M.b × M.h
 //   BAUPASST.kamera(q) → { ort, vor, rechts, auf }      rahmen(mass, q, relation) → how much of the picture it fills when it turns
 //   BAUPASST.umfang(mass, q) → [x0, y0, x1, y1], the piece of the picture it takes, from its middle
@@ -40,7 +41,34 @@ export const BAUPASST = (() => {
         e = abs(q[0]) > abs(q[1]) ? (abs(q[0]) > abs(q[2]) ? 0 : 2) : abs(q[1]) > abs(q[2]) ? 1 : 2;
       R[t / 3] = T[t / 3] * 6 + e * 2 + (q[e] > 0 ? 1 : 0);
     }
-    return { P, I, T, R, teile: L.length, Q: new Float32Array(n), h, y0: box[1] };
+    return { P, I, T, R, teile: L.length, Q: new Float32Array(n), h, y0: box[1], aussen: aussen(P) };
+  }
+  // its outermost points, to all sides: they say how much room it takes in the picture
+  const RICHTUNG = Array.from({ length: 64 }, (_, i) => {
+    const y = 1 - (2 * i + 1) / 64,
+      r = sqrt(1 - y * y),
+      w = i * PI * (3 - sqrt(5));
+    return [r * cos(w), y, r * sin(w)];
+  });
+  function aussen(P) {
+    const X = new Set();
+    for (const [a, b, c] of RICHTUNG) {
+      let [w, k] = [-Infinity, 0];
+      for (let i = 0; i < P.length; i += 3) {
+        const d = a * P[i] + b * P[i + 1] + c * P[i + 2];
+        if (d > w) ((w = d), (k = i));
+      }
+      X.add(k);
+    }
+    const A = Float32Array.from([...X].flatMap(k => [P[k], P[k + 1], P[k + 2]]));
+    return { P: A, Q: new Float32Array(A.length) };
+  }
+  // [left, top, right, bottom] of it in the picture
+  function raum(H, q) {
+    const Q = wirf(H.aussen, q);
+    let [x0, y0, x1, y1] = [1e9, 1e9, -1e9, -1e9];
+    for (let i = 0; i < Q.length; i += 3) ((x0 = min(x0, Q[i])), (x1 = max(x1, Q[i])), (y0 = min(y0, Q[i + 1])), (y1 = max(y1, Q[i + 1]))); // prettier-ignore
+    return [x0, y0, x1, y1];
   }
   // a camera that stands upright, looks anywhere, and has the thing's middle at u, v of its picture      (from the middle of the thing, its height 1)
   function kamera({ turn, tilt, f, s, u, v }) {
@@ -260,14 +288,7 @@ export const BAUPASST = (() => {
       R = [M.x0 * w - w / 2, M.y0 * h - h / 2, M.x1 * w - w / 2, M.y1 * h - h / 2];
     let p = { ...q, u: (R[0] + R[2]) / 2, v: (R[1] + R[3]) / 2, s: R[3] - R[1] };
     for (let z = 0; z < 4; z++) {
-      const Q = wirf(H, p);
-      let [x0, y0, x1, y1] = [1e9, 1e9, -1e9, -1e9];
-      for (let i = 0; i < Q.length; i += 3) {
-        x0 = min(x0, Q[i]);
-        x1 = max(x1, Q[i]);
-        y0 = min(y0, Q[i + 1]);
-        y1 = max(y1, Q[i + 1]);
-      }
+      const [x0, y0, x1, y1] = raum(H, p);
       const g = sqrt(((R[2] - R[0]) * (R[3] - R[1])) / max(1e-9, (x1 - x0) * (y1 - y0)));
       p = {
         ...p,
@@ -330,6 +351,13 @@ export const BAUPASST = (() => {
       // (other measures than the plan's only where they really fit better)
       { w, ...aus } = q.deckt + farbe * q.erklaert > fest.deckt + farbe * fest.erklaert + 0.012 ? q : fest;
     return { ...aus, vorher: fest.deckt };
+  }
+
+  // is it to be believed? Whoever wrote the plan has seen all of the picture, the outline may be a part of the thing only, such as the bench of a swing without its frame: the whole swing
+  // covers that, too, but only from somewhere else, from far above for instance. So the further the camera had to go, the better both have to cover each other
+  function gilt({ turn, tilt, deckt }, view) {
+    const w = Math.hypot(min(abs(turn - view.turn), abs(turn + view.turn)) / 16, (tilt - view.tilt) / 9);
+    return deckt > 0.45 + 0.4 * max(0, w - 1);
   }
 
   // ---------------- a thing nobody has written a plan for: our own patterns, one after the other ----------------
@@ -436,36 +464,63 @@ export const BAUPASST = (() => {
       k = F.K ? kantig(F) : 0;
     return { deckt, erklaert: e, kanten: k, gut: deckt + 0.4 * e + 0.45 * k };
   }
-  // from where it could have been photographed: all round, as far as it is not the same from there (um: after how many degrees it looks alike again)
-  function grob(H, P, { um = 360, f = 1.15, tilts = [3, 17, 34] } = {}) {
+  // so much broader, or deeper, or both, that it is as broad for its height as the outline is
+  function gestreckt(H, q, M, breit, hoch) {
+    const soll = log(((M.x1 - M.x0) * breit) / ((M.y1 - M.y0) * hoch)),
+      wie = p => {
+        const [x0, y0, x1, y1] = raum(H, p);
+        return log((x1 - x0) / (y1 - y0)) - soll;
+      },
+      L = [];
+    for (const [a, b] of [[1, 1], [1, 0], [0, 1]]) {
+      const mit = e => ({ ...q, sx: q.sx * exp(a * e), sz: q.sz * exp(b * e) });
+      let [u, o] = [-0.6, 0.6];
+      if (wie(mit(u)) > 0) o = u;
+      else if (wie(mit(o)) < 0) u = o;
+      else for (let z = 0; z < 7; z++) wie(mit((u + o) / 2)) > 0 ? (o = (u + o) / 2) : (u = (u + o) / 2);
+      L.push(mit((u + o) / 2));
+    } // prettier-ignore
+    // (seen from the front its depth hardly matters: the same twice)
+    return L.filter((p, i) => L.slice(0, i).every(o => abs(log(o.sx / p.sx)) + abs(log(o.sz / p.sz)) > 0.12));
+  }
+  // (give: how much broader and deeper such things come, a shed more than a chair)
+  const lastet = (q, [b, t] = SPIEL, knoten) => 0.006 * (2 * (q.turn / 45) ** 2 + (max(0, abs(q.turn) - 50) / 20) ** 2 + ((q.tilt - 9) / 12) ** 2 + (log(q.f / 1.15) / 0.45) ** 2 + (log(abs(q.sx)) / b) ** 2 + (log(q.sz) / t) ** 2 + (knoten ? (log(q.k1 / knoten[0]) / 0.15) ** 2 : 0)); // prettier-ignore
+  const SPIEL = [0.3, 0.25],
+    hoechstens = g => min(1.9, exp(2.2 * g));
+  // from where it could have been photographed: all round, as far as it is not the same from there (um: after how many degrees it looks alike again), and stretched as the outline asks for.
+  // Most people stand before a thing, upright, and not far to its side. The best of them are looked at closer: do its colours and its edges fit as well?
+  function grob(H, P, { um = 360, f = 1.15, tilts = [3, 13, 26, 40], dann = 30 } = {}) {
     const L = [],
-      halb = min(90, um / 2);
-    for (let w = -Math.floor(halb / 15) * 15; w <= halb; w += 15)
-      for (const tilt of tilts) {
-        const q = lege(H, { turn: um < 20 ? 0 : w, tilt, f, sx: 1, sz: 1 }, P.M, P.breit, P.hoch);
-        L.push({ q, w: offen(H, q, P.F[0]) - 0.012 * (w / 60) ** 2 - 0.01 * (tilt / 20) ** 2 });
-        if (um < 20 && w === 0) return L;
-      }
-    return L.sort((a, b) => b.w - a.w);
+      halb = min(90, um / 2),
+      [M, breit, hoch] = [P.M, P.breit, P.hoch];
+    for (let w = -Math.floor(halb / 10) * 10; w <= halb; w += 10) {
+      if (um < 20 && w) continue;
+      for (const tilt of tilts)
+        for (const p of gestreckt(H, lege(H, { turn: w, tilt, f, sx: 1, sz: 1 }, M, breit, hoch), M, breit, hoch)) {
+          const q = lege(H, p, M, breit, hoch);
+          L.push({ q, w: offen(H, q, P.F[0]) - lastet(q, H.give) });
+        }
+    }
+    L.sort((a, b) => b.w - a.w);
+    return L.slice(0, dann).map(({ q }) => ({ q, w: guete(H, q, P.F[1]).gut - lastet(q, H.give) })).sort((a, b) => b.w - a.w); // prettier-ignore
   }
   // downhill from there, as far as the steps go      m: how many of NAMEN may change, k: does its height in between give way (H.knoten: [where, lowest, highest], 0 … 1)
   function fein(H, P, q0, { stufe = 1, m = 6, weit = 1, zuege = 90, knoten = null } = {}) {
     const F = P.F[stufe],
+      [gb, gt] = (H.give || SPIEL).map(hoechstens),
       N = [...NAMEN.slice(0, m), ...(knoten ? ['k1'] : [])],
       schritt = [9, 4, 0.25, 0.06, 0.04 * P.gross, 0.04 * P.gross, 0.12, 0.15],
       lies = p => {
         const q = { ...q0 };
         p.forEach((v, i) => (q[N[i]] = GERADE.has(N[i]) ? v : exp(v)));
         q.tilt = max(-10, min(80, q.tilt));
-        q.sx = (q0.sx < 0 ? -1 : 1) * max(0.5, min(1.9, abs(q.sx)));
-        q.sz = max(0.5, min(1.9, q.sz));
+        q.sx = (q0.sx < 0 ? -1 : 1) * max(1 / gb, min(gb, abs(q.sx)));
+        q.sz = max(1 / gt, min(gt, q.sz));
         if (knoten) ((q.k0 = knoten[0]), (q.k1 = max(knoten[1], min(knoten[2], q.k1))));
         return q;
       },
-      // (most people stand before a thing, upright, and not far to its side)
-      lastet = q => 0.006 * (2 * (q.turn / 45) ** 2 + (max(0, abs(q.turn) - 50) / 20) ** 2 + ((q.tilt - 9) / 12) ** 2 + (log(q.f / 1.15) / 0.45) ** 2 + (log(abs(q.sx)) / 0.3) ** 2 + (log(q.sz) / 0.25) ** 2 + (knoten ? (log(q.k1 / knoten[0]) / 0.15) ** 2 : 0)), // prettier-ignore
       start = N.map(k => (k === 'k1' ? log(q0.k1 || knoten[0]) : GERADE.has(k) ? q0[k] : log(abs(q0[k])))),
-      b = bergab(p => { const q = lies(p); return lastet(q) - guete(H, q, F).gut; }, start, [...schritt.slice(0, m), ...(knoten ? [0.07] : [])].map(v => v * weit), zuege), // prettier-ignore
+      b = bergab(p => { const q = lies(p); return lastet(q, H.give, knoten) - guete(H, q, F).gut; }, start, [...schritt.slice(0, m), ...(knoten ? [0.07] : [])].map(v => v * weit), zuege), // prettier-ignore
       q = lies(b.p);
     return { q, w: -b.w, ...guete(H, q, F) };
   }
@@ -628,5 +683,5 @@ export const BAUPASST = (() => {
       e = k => Array.from({ length: 8 }, (_, i) => Q[i * 3 + k]);
     return [min(...e(0)), min(...e(1)), max(...e(0)), max(...e(1))];
   }
-  return { passe, farben, toene, bild, kamera, wirf, haufen, rahmen, umfang, platz, grob, fein, guete };
+  return { passe, gilt, farben, toene, bild, kamera, wirf, haufen, rahmen, umfang, platz, lege, grob, fein, guete };
 })();

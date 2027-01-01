@@ -6,7 +6,7 @@
 //                                        c, M: the picture (canvas) and what was cut out of it. Then it is laid over that, K.passt says how it lies there, K.foto is that piece of the picture,
 //                                        to be laid over the stage
 //   await IDBAU.muster({ c, M })         → K without anybody who understands pictures, or null: that one of our own patterns (bau_muster.js: benches, pergolas, sheds …) that looks like it and
-//                                        covers it, in the measures and colours of the picture; K.muster: which one, K.sicher: 2 it is such a thing, 1 it may be one. Two or three seconds
+//                                        covers it, in the measures and colours of the picture; K.muster: which one, K.sicher: 2 it is such a thing, 1 it may be one; K.luftig: how much of it one sees through (0 … 1). Two or three seconds
 //   await IDBAU.buehne(K, view)          → a canvas on which it turns (bau_buehne.js)      view: { turn, tilt }, from where the picture shows it
 //   await IDBAU.stueck(K, { was, name, hoehe, url, view })   → what IDEIGEN.dazu keeps of it: the plan, and a small picture
 //   IDBAU.seite(K)                       the side the picture shows, in degrees from its front, as the garden counts them
@@ -95,7 +95,24 @@ export const IDBAU = (() => {
     if (K.fehler) console.warn('ideen/id_bau', K.fehler);
     if (K.fehler || K.keins) return null;
     K.sicher = sicher(K);
+    K.luftig = luftig(da.M);
     return K;
+  }
+  // (between its posts, under its seat: what has something of it above, to the left and to the right)
+  function luftig({ b, h, a }) {
+    const oben = new Uint8Array(b);
+    let [n, z] = [0, 0];
+    for (let j = 0; j < h; j++) {
+      let l = 0,
+        r = b - 1;
+      while (l < b && a[j * b + l] < 128) l++;
+      while (r > l && a[j * b + r] < 128) r--;
+      for (let i = 0; i < b; i++) {
+        if (a[j * b + i] >= 128) (n++, (oben[i] = 1));
+        else if (oben[i] && i > l && i < r) z++;
+      }
+    }
+    return z / Math.max(1, n + z);
   }
   // what is cut out of the picture, as the program beside the page wants it
   function ausschnitt({ c, M }) {
