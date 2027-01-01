@@ -170,29 +170,27 @@ export const BAULOOK = (() => {
   }
 
   // ---------------- the look ----------------
-  // the hut of an allotment (karte/schreber_laube.js) is no tool shed: somebody spends the summer there, stains or paints its boards or has it plastered, and looks out of a window
-  const LASUR = ['#8b6b4f', '#6d523e', '#9c7b5a', '#7b5d48', '#8b7763', '#805a42', '#6c7a60', '#86453a', '#d6d1c3', '#71828c']; // prettier-ignore
+  // the hut of an allotment (karte/schreber_laube.js) is no tool shed: somebody spends the summer there, has stained its boards (l), painted them (b) or had it plastered (p), and looks out of
+  // a window. No two neighbours have the same wall: seventeen of them lie over the land in a pattern in which one comes again after nine metres at the earliest
+  const LAUBEN = 'l8b6b4f pe6dfcd b6c7a60 la3825f pe9e7e0 l6b503d b86453a pe3d3a6 l8b8073 bd6d1c3 l7a5a45 pcfd5c2 b71828c l96775a pdcd7cf b5f6b55 pe2cdb8'.split(' '); // prettier-ignore
   function laube(L, d, r, eins) {
-    const k = Math.floor(r[2] * LASUR.length);
-    if (r[1] < 0.62) {
-      L.wand = { stoff: 'holz', farbe: f(LASUR[k]) };
-      // (white corners on green, red and blue boards, the same brown a little darker on brown ones)
-      L.eck = k > 5 && k !== 8 ? f('#dedace') : L.wand.farbe.map(v => v * 0.72);
-      L.tuer = r[8] < 0.5 ? L.wand.farbe.map(v => v * 0.75) : f('#dedace');
-    } else {
-      L.wand = { stoff: 'putz', farbe: eins([PASTEL[4], PASTEL[9], PASTEL[0], PASTEL[9], PASTEL[3], PASTEL[5], PASTEL[1]], r[12]) }; // prettier-ignore
-      L.eck = null;
-      if (r[20] < 0.5) L.giebel = { stoff: 'holz', farbe: f(LASUR[k % 6]) };
-      L.tuer = f(LASUR[k % 6]);
-    }
-    L.laeden = r[17] < 0.28 ? (L.eck && k > 5 ? L.eck : eins(LADEN, r[18])) : null;
-    if (L.laeden) L.tuer = L.laeden;
-    L.tor = L.tuer;
+    const P = d.grundriss || [[d.x || 0, d.y || 0]],
+      [x, y] = [0, 1].map(k => Math.floor(P.reduce((s, p) => s + p[k] / P.length, 0) / 3)),
+      w = LAUBEN[(((x + 4 * y) % 17) + 17) % 17],
+      farbe = f('#' + w.slice(1)),
+      holz = f('#' + LAUBEN[[0, 3, 5, 10, 13][Math.floor(r[2] * 5)]].slice(1)),
+      weiss = f('#dedace'),
+      dunkler = k => farbe.map(v => v * k);
+    L.wand = { stoff: w[0] === 'p' ? 'putz' : 'holz', farbe };
+    L.giebel = w[0] === 'p' && r[20] < 0.5 ? { stoff: 'holz', farbe: holz } : null;
+    L.eck = { p: null, l: dunkler(0.72), b: weiss }[w[0]];
+    L.laeden = r[17] < 0.28 ? (w[0] === 'b' ? weiss : eins(LADEN, r[18])) : null;
+    L.tor = L.tuer = L.laeden || (w[0] === 'p' ? holz : w[0] === 'l' && r[8] < 0.5 ? dunkler(0.75) : weiss);
     L.rahmen = f(r[7] < 0.75 ? '#eceae4' : '#5a4232');
     L.fenster = { b: 1.0, h: 0.95, bruestung: 0.95, achse: 2.7 };
-    L.laube = true;
     L.ueberstand = [0.3, 0.25];
     if (L.dach.stoff === 'ziegel' && /flach|pult/.test(d.dach)) L.dach = { stoff: 'bitumen', farbe: f('#54534f') };
+    L.laube = true; // (its doors and windows: bau_wand_plan.js)
   }
   function von(d, { land = '', fern = false, stadt = false } = {}) {
     const s = saat(d),

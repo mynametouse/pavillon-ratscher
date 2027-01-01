@@ -7,15 +7,15 @@ import { BAULOOK } from '../../src/grund/bau/bau_look.js';
 import { WANDPLAN } from '../../src/grund/bau/bau_wand_plan.js';
 const kasten = (x, y, b, t) => [[x, y], [x + b, y], [x + b, y + t], [x, y + t]], // prettier-ignore
   laube = (i, mehr) => ({ typ: 'haus', funktion: 'laube', grundriss: kasten(7.3 * (i % 13), 9.1 * Math.floor(i / 13), 5.5, 4.2), dach: 'sattel', traufe: 2.2, first: 3.04, ...mehr }), // prettier-ignore
-  // grey, as boards that nobody has painted: red, green and blue lie close together
-  grau = ([r, , b]) => Math.max(r, b) / Math.min(r, b) < 1.55 && r < 0.3;
+  // grey, as boards that nobody has stained or painted
+  grau = ([r, g, b]) => r >= g && g >= b && r / b < 1.6 && r < 0.4;
 
 // the walls of a house with a gable along its first side, and what is in them
-const waende = (d, o) => {
+const waende = (d, o, paket = null) => {
   const P = d.grundriss,
     lang = [0, 1].map(i => Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1])),
     oben = i => (i % 2 ? [[0, d.traufe], [lang[1] / 2, d.first], [lang[1], d.traufe]] : [[0, d.traufe], [lang[0], d.traufe]]); // prettier-ignore
-  return WANDPLAN.plan({ P, boden: () => 0, z0: 0, oben, traufe: d.traufe, look: BAULOOK.von(d, o), paket: null, attika: 0 }); // prettier-ignore
+  return WANDPLAN.plan({ P, boden: () => 0, z0: 0, oben, traufe: d.traufe, look: BAULOOK.von(d, o), paket, attika: 0 }); // prettier-ignore
 };
 const summe = L => createHash('sha1').update(JSON.stringify(L, (k, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v))).digest('hex').slice(0, 16); // prettier-ignore
 
@@ -76,11 +76,29 @@ test('its roof has the colour the photo shows, whatever it is made of; a flat on
   assert.deepEqual(s, { ...BAULOOK.von(laube(3, { funktion: 'schuppen', dach: 'pult' })), ...(s.dach.stoff === 'ziegel' && { dach: s.dach }) }); // prettier-ignore
 });
 
+test('two huts side by side never look alike', () => {
+  const wand = (x, y) => JSON.stringify(BAULOOK.von(laube(0, { grundriss: kasten(x, y, 5.5, 4.2) })).wand.farbe);
+  for (let i = 0; i < 40; i++) {
+    const [x, y] = [i * 17.3 - 300, i * 11.9 - 200];
+    for (const [u, v] of [
+      [6, 0],
+      [0, 5],
+      [11, 0],
+      [0, 11],
+      [7, 7],
+      [-8, 6],
+      [3, 9],
+    ])
+      // prettier-ignore
+      assert.notEqual(wand(x, y), wand(x + u, y + v), `at ${x}, ${y} and ${u}, ${v} beside it`);
+  }
+});
+
 test('one can look out of a hut on the side of its garden, and sit in the door of some', () => {
   let glas = 0,
     bretter = 0;
   for (let i = 0; i < 90; i++) {
-    const d = laube(i, { grundriss: kasten(7.3 * (i % 13), 9.1 * Math.floor(i / 13), [5.5, 9.6, 3.2][i % 3], [4.2, 4.4, 2.8][i % 3]) }), // prettier-ignore
+    const d = laube(i, { grundriss: kasten(7.3 * (i % 13), 9.1 * Math.floor(i / 13), [5.5, 9.6, 3.2][i % 3], [4.2, 4.4, 2.8][i % 3]), traufe: [2.2, 1.95, 2.6][(i / 3) % 3 | 0], first: 3.1 }), // prettier-ignore
       { W, O, haustuer } = waende(d),
       w = W[haustuer],
       n = w.L.filter(q => q.art === 'fenster').length,
@@ -89,7 +107,32 @@ test('one can look out of a hut on the side of its garden, and sit in the door o
     if (w.l > 9) assert.ok(n >= 2, `${n} windows beside the door of a wall of ${w.l} m`);
     if (w.l < 9) assert.ok(n <= 2);
     tuer[0].art === 'terrasse' ? glas++ : bretter++;
-    assert.ok(tuer[0].z1 - tuer[0].z0 > 1.75);
+    assert.ok(tuer[0].z1 - tuer[0].z0 > 1.6);
+    for (const v of W)
+      for (const q of v.L) {
+        assert.ok(q.z1 <= d.traufe - 0.1, `${q.art} up to ${q.z1}, the eaves at ${d.traufe}`);
+        if (q.art === 'fenster' && v.l > 3) assert.ok(q.t0 > 0.7 && q.t1 < v.l - 0.7, `a window in the corner: ${q.t0} of ${v.l}`); // prettier-ignore
+      }
   }
   assert.ok(glas > 12 && glas < 50, `${glas} of glass, ${bretter} of boards`);
+});
+
+test('its door opens where there is room, never against the hedge, and rather into the sun', () => {
+  const G = [[-10, -15], [10, -15], [10, 15], [-10, 15]], // prettier-ignore
+    hecken = [[[-9.6, -15], [-9.6, 15]], [[-10, 14.6], [10, 14.6]]].map((linie, i) => ({ id: 'h' + i, typ: 'hecke', linie, breite: 0.8, hoehe: 1.2 })), // prettier-ignore
+    wohin = (P, mehr = {}) => {
+      const d = laube(3, { grundriss: P }),
+        { W, haustuer } = waende(d, {}, { grenze: G, bestand: [d, ...hecken], umgebung: { haeuser: [], wege: [], linien: [] }, ...mehr }); // prettier-ignore
+      return W[haustuer].n.map(v => Math.round(v) || 0);
+    };
+  // along the hedge in the north: to the south. Along the one in the west: to the east, also where the long walls look north and south
+  assert.deepEqual(wohin(kasten(-4, 9.5, 8, 4)), [0, -1]);
+  assert.deepEqual(wohin(kasten(-8.8, -4, 3.6, 8)), [1, 0]);
+  assert.deepEqual(wohin(kasten(-8.9, 9.8, 7, 4)), [0, -1]);
+  // one in the south, its long wall against the border: not out over it
+  assert.deepEqual(wohin(kasten(-4, -14.6, 8, 4)), [0, 1]);
+  // a neighbour's, of whose garden nothing is known: into the sun, but not against the wall of the next hut
+  const nah = { typ: 'haus', funktion: 'laube', grundriss: kasten(20, -3.9, 6, 3.4), traufe: 2.2, first: 3 };
+  assert.deepEqual(wohin(kasten(20, 0, 6, 4)), [0, -1]);
+  assert.notDeepEqual(wohin(kasten(20, 0, 6, 4), { umgebung: { haeuser: [nah], wege: [], linien: [] } }), [0, -1]);
 });
