@@ -105,5 +105,7 @@ test('the window: both strips are sliders with a name, every button says where i
     assert.ok(h.includes(s), s);
   assert.equal((h.match(/type="range"/g) || []).length, 2);
   assert.equal((h.match(/data-zeit="winter"/g) || []).length, 1, 'December has a line, but no second button');
-  assert.doesNotMatch(J.html(), /gg-jt-stim|data-licht/);
+  assert.doesNotMatch(J.html(), /gg-jt-stim|data-licht|data-uhr/);
+  // (the own garden's clock window, with the weather of its game: one place for time and light)
+  assert.match(J.html({ uhr: true }), /<button[^>]* data-uhr [^>]*aria-label="Uhr stellen"/);
 });

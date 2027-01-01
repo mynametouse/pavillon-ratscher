@@ -3,6 +3,9 @@
 .gg-jt-kopf{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .gg-jt-kopf b{flex:none;font:700 17px/1.15 var(--f-display);font-variant-numeric:tabular-nums}
 .gg-jt-kopf span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 12.5px/1.3 var(--f-body);font-variant-numeric:tabular-nums;color:var(--muted)}
+.gg-jt-uhr{appearance:none;flex:none;align-self:center;display:grid;place-items:center;width:28px;height:24px;margin:-3px auto -3px -6px;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer}
+.gg-jt-uhr:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.gg-jt-uhr:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .gg-jt-band{position:relative;height:42px}
 .gg-jt-band .gg-jt-bild{position:absolute;inset:0;border-radius:10px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
 .gg-jt-bild svg{display:block;width:100%;height:100%}
@@ -28,6 +31,12 @@
 .gg-jt .gg-stim-b i{height:34px}
 .gg-jt-fuss{display:flex;align-items:center;gap:7px}
 .gg-jt-fuss>span{flex:1}
+/* fingers: the small buttons are hit beside their words, too, nothing grows for it (css/handy.css does the same elsewhere) */
+:root[data-hand="finger"] :is(.gg-jt-skala,.gg-jt-fuss) button,:root[data-hand="finger"] .gg-jt-uhr{position:relative}
+:root[data-hand="finger"] :is(.gg-jt-skala,.gg-jt-fuss) button::after,:root[data-hand="finger"] .gg-jt-uhr::after{content:"";position:absolute;inset:-4px 0 -9px}
+:root[data-hand="finger"] .gg-jt-fuss button::after,:root[data-hand="finger"] .gg-jt-uhr::after{inset:-8px -4px}
+/* (on a phone the first card of a new garden, grund/pruefer/ankunft.js, lies where this window ends: it waits until the window is closed) */
+@media (max-width:700px){body:has(#ggzeit:not([hidden]))>#gpankunft{visibility:hidden}}
 /* (Chrome and Safari set a handle to the top of its groove, Firefox to the middle) */
 /* while a hand is on a strip the window steps back: what one wants to see is the garden behind it */
 .gg-jt,.gg-jt>*{transition:opacity .14s,background-color .14s,box-shadow .14s}

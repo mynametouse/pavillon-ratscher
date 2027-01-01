@@ -227,9 +227,12 @@ export const GGJTREIN = (() => {
   // moods: [key, name, tip]; what is said and where the handles stand is filled in by gg/gg_jahrtag.js – the frame is built once, or the strip one holds would go
   const skala = (L, attr, von, bis) =>
     `<div class="gg-jt-skala" role="group" aria-label="${attr === 'zeit' ? 'Jahreszeit' : 'Tageszeit'}" style="grid-template-columns:${L.map(z => z[3] - z[2] + (bis === 365 ? 1 : 0) + 'fr').join(' ')}">${L.map(([k, n]) => (n ? `<button type="button" data-${attr}="${k}">${n}</button>` : '<i></i>')).join('')}</div>`;
-  const html = ({ stimmungen = [], licht = false } = {}) =>
+  // (uhr: this page has a clock window of its own, with the weather of its game: a small clock beside the hour leads there)
+  const UHR =
+    '<button type="button" class="gg-jt-uhr" data-uhr title="Tag und Uhrzeit genau einstellen" aria-label="Uhr stellen"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.6V8l2.3 1.5"/></svg></button>';
+  const html = ({ stimmungen = [], licht = false, uhr: genau = false } = {}) =>
     `<section class="gg-jt-t" data-teil="tag"><div class="gg-jt-kopf"><b data-sagt="tag"></b><span data-sagt="blueht"></span></div><div class="gg-jt-band"><div class="gg-jt-bild">${jahr()}</div><input type="range" class="gg-jt-jahr" min="1" max="365" step="1" data-band="tag" aria-label="Tag im Jahr"></div>${skala(ZEITEN, 'zeit', 1, 365)}</section>` +
-    `<section class="gg-jt-t" data-teil="stunde"><div class="gg-jt-kopf"><b data-sagt="stunde"></b><span data-sagt="sonne"></span></div><div class="gg-jt-band"><div class="gg-jt-bild" data-himmel></div><input type="range" class="gg-jt-tag" min="0" max="1425" step="15" data-band="stunde" aria-label="Uhrzeit"></div>${skala(STUNDEN, 'stunde', 0, 1440)}</section>` +
+    `<section class="gg-jt-t" data-teil="stunde"><div class="gg-jt-kopf"><b data-sagt="stunde"></b>${genau ? UHR : ''}<span data-sagt="sonne"></span></div><div class="gg-jt-band"><div class="gg-jt-bild" data-himmel></div><input type="range" class="gg-jt-tag" min="0" max="1425" step="15" data-band="stunde" aria-label="Uhrzeit"></div>${skala(STUNDEN, 'stunde', 0, 1440)}</section>` +
     (stimmungen.length
       ? `<div class="gg-stim gg-jt-stim" role="group" aria-label="Stimmung">${stimmungen.map(([k, n, tipp]) => `<button type="button" class="gg-stim-b gg-stim-${k}" data-stim="${k}" title="${tipp}"><i></i><span>${n}</span></button>`).join('')}</div>`
       : '') +

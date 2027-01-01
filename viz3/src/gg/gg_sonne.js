@@ -740,8 +740,12 @@ export const GGSONNE = (() => {
       const links = INHALT
         ? Math.max((parseFloat(host.style.getPropertyValue('--gg-l')) || 0) + 8, r.right - q.left - w)
         : r.left - q.left + r.width / 2 - w / 2;
-      Z.menu.style.left = Math.max(8, Math.min(q.width - w - 8, links)) + 'px';
-      Z.menu.style.top = Math.round(r.bottom - q.top + 8) + 'px';
+      // (on a phone: as broad as the bar, under it)
+      const frei = q.width - w;
+      Z.menu.style.left = (INHALT && frei < 40 ? frei / 2 : Math.max(8, Math.min(frei - 8, links))) + 'px';
+      // (… and clear of the bar itself, not only of its button)
+      const unten = INHALT ? Math.max(r.bottom, b.closest('#ggtop').getBoundingClientRect().bottom) : r.bottom;
+      Z.menu.style.top = Math.round(unten - q.top + 8) + 'px';
     }
   }
   function fuelle() {

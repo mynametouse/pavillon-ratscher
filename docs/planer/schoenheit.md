@@ -80,6 +80,19 @@ Auf der Stufe „schnell“ bestanden Stauden und Gräser nur aus drei Karten mi
 
 Am Tag, bei Regen und bei tiefer Sonne ändert sich nichts. Gezeichnete Gärten haben noch keine eigenen Lampen: Das gehört in die gemeinsame Vorlagenliste (F5).
 
+## Jahreszeit und Licht
+
+Das Fenster hinter Tag und Uhrzeit oben in der Leiste (`gg/gg_jahrtag.js`, gemalt von `gg_jahrtag_rein.js`) hatte vier Knöpfe für das Jahr, vier für den Tag und eine Uhr. Jetzt liegen dort das Jahr und der Tag selbst: ein Baum durch seine zwölf Monate, der Himmel von Mitternacht bis Mitternacht mit der Sonne auf ihrem Weg.
+
+- **Man zieht, der Garten geht mit.** Licht, Himmel und Bäume sofort, die Beete so schnell, wie sie gebaut sind: `GB3D.saison()` macht die der neuen Woche zwischen den Bildern fertig, während die alten stehen, und tauscht sie dann (vorher hielt der Wechsel die Seite eine Sekunde auf). Solange man zieht, tritt das Fenster zurück, und nur der Streifen bleibt.
+- **Ein Klick auf „Herbst“ oder „Abend“** führt zum schönsten Tag oder zur besten Stunde davon. Das Bild blendet erst über, wenn der Garten fertig ist. Im Planer sagt `SITE.jahreszeiten`, welche Tage das sind (1. Mai: die Obstbäume blühen, 18. Oktober: goldenes Laub).
+- **Daneben steht, was gerade blüht,** aus den Pflanzen dieses Gartens, und von wann bis wann die Sonne scheint. Nichts Neues im Garten: keine Behauptung.
+- **Fünf Stimmungen** darunter haben ein eigenes Wetter oder Licht (Nebel, Nach Regen, Abendlicht, Lampen, Schnee). „Sommermittag“ und „Herbst“ sind Stellen auf den Streifen.
+- **In beiden Gärten:** Das Fenster gilt, wo `data-look="ruhig"` steht, seit V64 also auch in Falkos Garten. Dort führt eine kleine Uhr neben der Stunde zur genauen Uhr mit dem Wetter des Spiels; wo `SITE.nurGarten` steht, fehlt sie. Mit `?look=alt` zeigt Falkos Garten das alte Fenster.
+- **Am Handy** ist es so breit wie die Leiste. Neben den kleinen Wörtern trifft der Finger auch, Meldungen kommen darunter statt darauf, und die erste Karte eines neuen Gartens wartet, bis es zu ist.
+
+Test: `planer_jahrtag` (Ziehen, Klicken, Tasten, zu Fuß), dazu in Falkos Garten `garten_sonne`, `garten_klar`, `natur_stimmung`. Wer in einem Test die Jahreszeit wechselt, wartet auf `GB3D.saisonLaeuft`, nicht nur auf `GBKARTEN.gehalten`.
+
 ## Grenze im Vogelblick
 
 `grund/welt/grenzlinie.js` legt die Grenze als feine Strichlinie auf den Boden, in Farbe und Takt wie im Plan. Sie ist von überall gleich breit und nur im Vogelblick des Gartenmodus zu sehen, nicht zu Fuß, nicht in „Genießen“ und nicht auf Fotos oder im gedruckten Gartenplan (`GAME.shot` lässt sie weg; für ein Bild mit Linie also `page.screenshot`). Ihr Programm entsteht erst nach dem ersten Bild, denn dort sind nur 57 erlaubt (`planer_tempo`).
@@ -184,6 +197,8 @@ Der Gartenmodus war für Maus, Rad und Tasten gebaut: Am Handy setzte und wählt
 | `garden/baum_licht.js` | `BAUMLICHT.RUNDUM`: der Anteil des Lichts, den Blätter einander weitergeben | wie bisher: Der Wert ist 1, nur `abendlicht.js` senkt ihn |
 | `grund/bau/bau_haus.js`, `bau_wand.js`, `bau_schicht.js` | `daten.lichter`, `userData.lichter`: wo abends Licht aus einem Haus fällt | liest dort niemand; Netze und Türen sind gleich |
 | `grund/welt/abendlicht.js`, `abendlicht_rein.js` | neu, siehe „Am Abend“ | laden dort nicht. Sie kennen keinen Ort, brauchen aber Häuser aus einem Paket (`HAEUSER`) |
+| `gg/gg_jahrtag.js`, `gg_jahrtag_rein.js`, `gg_sonne.js` (`inhalt`, `zieh`, `nachZeit`), `gg_stimmung.js` (`freieSonne`) | neu, siehe „Jahreszeit und Licht“ | auch dort, mit `data-look="ruhig"`; `?look=alt`: wie bisher |
+| `gbau/gb_3d.js` (`saison`), `gb_karten.js` (`gehalten`) | die Beete einer anderen Woche entstehen neben den alten und lösen sie ab | ruft nur das neue Fenster; der Wechsel von selbst geht wie bisher |
 | `gg/gg_rahmen.js` („Plan & Listen“) | „Gartenplan drucken“ ist auch im leeren Garten an | aus wie bisher, bis `<html>` dort `data-look="ruhig"` bekommt |
 | `gg/gg_gartenplan.js` | gibt den Klick auf „Gartenplan drucken“ an `GGPAPIER` weiter | wie bisher, bis `<html>` dort `data-look="ruhig"` bekommt |
 | `gg/gg_papier.js`, `gg_papier_rein.js`, `gg_papier_plan.js`, `gg_papier_blatt.js` | neu, siehe „Der Gartenplan zum Ausdrucken“ | geladen, aber still bis zu demselben Wort. Sie kennen keinen Ort; Pflaster von heute, Höhenlinien und Quellen kann man über `GGPAPIER.mit` hereinreichen, ohne fehlen sie |

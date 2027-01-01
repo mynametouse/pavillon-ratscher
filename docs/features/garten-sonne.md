@@ -26,6 +26,8 @@ Sauna? Auftrag: `docs/plans/auftraege/garten-sonne.md`.
 
 ## Jahreszeit und Licht mit einem Klick
 
+> **Seit Januar 2027** zwei Streifen zum Ziehen statt der Knöpfe: `docs/planer/schoenheit.md`, „Jahreszeit und Licht“.
+
 - **Knopf „Jahreszeit“** in der Leiste oben (vor der Uhr) öffnet ein kleines Fenster darunter: **Frühling · Sommer · Herbst ·
   Winter** (15. April, 21. Juni, 10. Oktober, 15. Januar – jeweils der nächste ab heute) und **Morgen · Mittag · Abend** (8:00,
   13:00, 19:30). Es stellt Datum und Uhr des Spiels wie das Fenster der Uhr (`DN.e0`, `CLOCK.t`); Pflanzen, Laub, Licht und

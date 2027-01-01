@@ -1404,11 +1404,12 @@ export const GB3D = (() => {
       return Promise.resolve(false);
     if (!G || !G.state || !Array.isArray(G.state.items) || NACH || hidden) return Promise.resolve(false);
     let tag = null;
+    // (on a phone the next few beds come when the last ones are drawn, as in steige() below: V69b)
     const bild = () =>
       new Promise(r => {
         requestAnimationFrame(() => r());
         setTimeout(r, 80);
-      });
+      }).then(() => (GERAET.finger ? PORTION.abwarten(MALER.getContext()) : 0));
     const lauf = async () => {
       while (wochenstand() !== pflWas) {
         // (from here on the plants' day is this one, however far the strip is drawn meanwhile)

@@ -70,6 +70,8 @@ export const GGJAHRTAG = (() => {
     el.innerHTML = R.html({
       stimmungen: STIMMUNGEN.filter(([k]) => M[k]).map(([k, n]) => [k, n, M[k].tipp]),
       licht: !!window.GGABEND,
+      // (where nothing but the garden is, both strips say all there is to say about day and hour)
+      uhr: !!document.getElementById('clockbtn') && !(window.SITE && window.SITE.nurGarten),
     });
     for (const i of el.querySelectorAll('input[data-band]')) band(i);
   }
