@@ -3,8 +3,8 @@ window.FILM = (() => {
   const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), T3V = GAME.cam.position.constructor;
   let D = [];
   // the free camera: position and target in site metres (x east, y north, z up), up: the way that is up in the picture when one looks straight down
-  const K = { p: [0, 0, 100], q: [0, 0, 0], fov: 45, up: null, sx: 0.14 }; // (sx: how far to the right of the middle the picture's middle sits – the page has its words on the left)
-  function kam(p, q, fov, up) { K.p = p; K.q = q; K.fov = fov; K.up = up || null; }
+  const K = { p: [0, 0, 100], q: [0, 0, 0], fov: 45, up: null, sx: 0.14, an: false }; // (an: from the first place it is put at; until then the planner looks through its own, for the cover of the printed plan, too. sx: how far to the right of the middle the picture's middle sits – the page has its words on the left)
+  function kam(p, q, fov, up) { K.an = true; K.p = p; K.q = q; K.fov = fov; K.up = up || null; }
   function setz() {
     const c = GAME.cam, h = K.p[2]; c.up.set(0, 1, 0); if (K.up) c.up.set(K.up[0], 0, -K.up[1]);
     c.fov = K.fov; c.near = h > 12 ? 0.8 : 0.08; c.position.set(K.p[0], K.p[2], -K.p[1]); c.lookAt(K.q[0], K.q[2], -K.q[1]); const e = GAME.R.domElement; c.setViewOffset(e.width, e.height, -K.sx * e.width, 0, e.width, e.height); c.updateProjectionMatrix(); c.updateMatrixWorld(true); return true;
@@ -35,5 +35,5 @@ window.FILM = (() => {
   // places on the ground (and above it) as the picture shows them: [[x, y, height over the ground] …] → 0…1 from the top left
   const punkte = L => L.map(([x, y, h]) => { const v = new T3V(x, KERN.ground(x, y) + (h || 0), -y).project(GAME.cam); return [+((v.x + 1) / 2).toFixed(5), +((1 - v.y) / 2).toFixed(5)]; });
   const markiere = () => { if (window.markDirty) markDirty(true); else GAME.R.shadowMap.needsUpdate = true; };
-  return { markiere, kam, setz, rand, punkte, bereit, steig, bild };
+  return { K, markiere, kam, setz, rand, punkte, bereit, steig, bild };
 })(); 0

@@ -81,8 +81,10 @@ def roh(i): return bild(i / FPS).tobytes()
 
 
 # ---- the films of the page: name, width, codec and its settings (docs/planer/startseite.md: how much they may weigh)
-AV1 = ['-c:v', 'libsvtav1', '-preset', '6', '-svtav1-params', 'tune=0:enable-overlays=1:scd=0']; H264 = ['-c:v', 'libx264', '-preset', 'slower', '-profile:v', 'high', '-level', '4.0', '-refs', '4']
-FILME = [('gross.av1', 1280, AV1 + ['-crf', '47']), ('gross', 1280, H264 + ['-crf', '31']), ('klein', 854, H264 + ['-crf', '31'])]  # (a phone: every one has the parts for H.264, and AV1 would hardly be lighter at this size)
+# (H.264 for everybody. AV1, tried with SVT-AV1 and libaom: at the same weight the paper on the table is cleaner, but the meadow, which is what one looks at, becomes felt; at three quarters of
+# the weight every blade of grass is gone)
+H264 = ['-c:v', 'libx264', '-preset', 'slower', '-profile:v', 'high', '-level', '4.0', '-refs', '4']
+FILME = [('gross', 1280, H264 + ['-crf', '31']), ('klein', 854, H264 + ['-crf', '31'])]
 GANZ = 3 * FPS  # (a whole picture every three seconds: the rule on the page jumps there. In the quiet parts of the minute they are half of the weight)
 FARBE = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv']
 

@@ -2,7 +2,10 @@
 import { SEKUNDEN, bei, kapitelBei } from './minute.js';
 const $ = s => document.querySelector(s),
   ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches,
-  sparsam = !!(navigator.connection && (navigator.connection.saveData || /2g|3g/.test(navigator.connection.effectiveType || ''))),
+  sparsam = !!(
+    navigator.connection &&
+    (navigator.connection.saveData || /2g|3g/.test(navigator.connection.effectiveType || ''))
+  ),
   schmal = matchMedia('(max-width: 900px)').matches;
 
 // ---- the address: behind the #, so that it never reaches a server's list of visits ----
@@ -16,6 +19,7 @@ for (const f of document.querySelectorAll('form.adresse'))
   });
 
 // ---- an idea can be brought here already (ideen.js): its window comes instead of the example garden the button leads to otherwise ----
+if (/Mac/.test(navigator.platform || '')) for (const k of document.querySelectorAll('[data-strg]')) k.textContent = '⌘';
 {
   const knopf = $('#idee');
   let da = null;
@@ -45,7 +49,12 @@ striche.className = 'striche';
   }
   striche.innerHTML =
     `<svg viewBox="0 0 ${SEKUNDEN * 5} 31" preserveAspectRatio="none">` +
-    d.map((q, i) => `<path d="${q}" stroke="currentColor" stroke-width="${[0.8, 1, 1.3][i]}" vector-effect="non-scaling-stroke" opacity="${[0.5, 0.75, 1][i]}"/>`).join('') + // prettier-ignore
+    d
+      .map(
+        (q, i) =>
+          `<path d="${q}" stroke="currentColor" stroke-width="${[0.8, 1, 1.3][i]}" vector-effect="non-scaling-stroke" opacity="${[0.5, 0.75, 1][i]}"/>`
+      )
+      .join('') + // prettier-ignore
     '</svg>';
   for (let s = 5; s < SEKUNDEN; s += 5) {
     const b = document.createElement('b');
@@ -92,14 +101,30 @@ function knopf() {
   M.classList.toggle('an', !!laeuft());
   spiel.setAttribute('aria-label', laeuft() ? 'Anhalten' : film && film.currentTime > 0 && !film.ended ? 'Weiter' : 'Eine Minute ansehen'); // prettier-ignore
 }
-// The film is fetched when somebody wants it, in the size and the format his device is best with. A server that sends parts of a file is asked for the parts as they are needed; one that
-// cannot (Safari would then show nothing, and nobody could jump) has sent the whole with its first answer, and that is what plays.
+// The film is fetched when somebody wants it, in the size of his screen. A server that sends parts of a file is asked for the parts as they are needed. Cloudflare's sends whole files
+// only (Safari would then show nothing, and nobody could jump): there the whole is fetched first, the ring round the button tells how far it is, and the browser keeps it for the next visit.
 async function quelle() {
-  const av1 = !schmal && document.createElement('video').canPlayType('video/mp4; codecs="av01.0.08M.08"') === 'probably',
-    q = new URL(`film/minute-${schmal ? 'klein' : 'gross'}${av1 ? '.av1' : ''}.mp4`, import.meta.url).href + new URL(import.meta.url).search, // prettier-ignore
-    r = await fetch(q, { headers: { range: 'bytes=0-1' }, cache: 'no-store' });
+  const q =
+      new URL(`film/minute-${schmal ? 'klein' : 'gross'}.mp4`, import.meta.url).href + new URL(import.meta.url).search,
+    halt = new AbortController(),
+    r = await fetch(q, { headers: { range: 'bytes=0-1' }, cache: 'no-store', signal: halt.signal });
   if (!r.ok) throw new Error(r.status);
-  return r.status === 206 ? q : URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: 'video/mp4' }));
+  if (r.status === 206) return q;
+  halt.abort();
+  const g = await fetch(q),
+    ganz = +g.headers.get('content-length'),
+    teile = [];
+  if (!g.ok) throw new Error(g.status);
+  let da = 0;
+  for (const leser = g.body.getReader(); ;) {
+    const { done, value } = await leser.read();
+    if (done) break;
+    teile.push(value);
+    da += value.length;
+    if (ganz) (M.classList.add('misst'), M.style.setProperty('--weit', Math.min(1, da / ganz).toFixed(3)));
+  }
+  M.classList.remove('misst');
+  return URL.createObjectURL(new Blob(teile, { type: 'video/mp4' }));
 }
 let bereit = null;
 function hole() {
@@ -129,7 +154,7 @@ function hole() {
         film.src = q;
       })
   );
-  // the way to the film is cut, or no format fits: the picture stays, and the words say so
+  // the way to the film is cut, or it cannot be played: the picture stays, and the words say so
   bereit.catch(() => {
     film.remove();
     film = null;
@@ -174,7 +199,9 @@ spiel.addEventListener('click', () => {
   else spiele();
 });
 F.addEventListener('click', () => spiel.click()); // (the picture is as good a place to press)
-K.forEach(b => b.addEventListener('click', () => ((selbst = true), stelle(+b.dataset.t), sage(+b.dataset.t), spiele(+b.dataset.t))));
+K.forEach(b =>
+  b.addEventListener('click', () => ((selbst = true), stelle(+b.dataset.t), sage(+b.dataset.t), spiele(+b.dataset.t)))
+);
 zeit.addEventListener('input', () => {
   selbst = zieht = true;
   springe(+zeit.value);
@@ -189,7 +216,8 @@ document.addEventListener('visibilitychange', () => document.hidden && laeuft() 
 // on a computer it begins by itself once the page stands, unless somebody wants less movement, saves data or is already typing; the button stops it
 if (!ruhig && !sparsam && !schmal)
   addEventListener('load', () => {
-    setTimeout(() => {
-      if (!selbst && !document.hidden && scrollY < 200 && !document.querySelector('input[type=text]:focus')) spiele();
-    }, 1600);
+    const darf = () =>
+      !selbst && !document.hidden && scrollY < 200 && !document.querySelector('input[type=text]:focus');
+    if (darf()) hole().catch(() => {}); // (on its way while the page is read)
+    setTimeout(() => darf() && spiele(), 1600);
   });

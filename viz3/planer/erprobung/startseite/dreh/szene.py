@@ -19,9 +19,9 @@ class Szene:
         pg.goto(f'http://localhost:{PORT}/planer/garten.html?ansehen&beispiel=film&gg&novoegel&kaskade=an', wait_until='load')
         pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=180000); pg.wait_for_timeout(1200); s.E(bilder.HELP); s.E(bilder.HELP2)
         s.E('window.FREEZE = true'); s.E(open(HIER + '/film.js', encoding='utf8').read())
-        # from now on every picture is taken through the film's camera, whatever the planner does with its own
+        # once the film's camera stands somewhere, every picture is taken through it, whatever the planner does with its own
         s.E("""(() => { const c = GAME.cam, alt = c.lookAt.bind(c); let drin = false;
-            c.lookAt = (...a) => { if (drin) return alt(...a); drin = true; try { FILM.setz(); } finally { drin = false; } }; })(); 0""")
+            c.lookAt = (...a) => { if (drin || !FILM.K.an) return alt(...a); drin = true; try { FILM.setz(); } finally { drin = false; } }; })(); 0""")
         s.E("GAME.setView3 && GAME.setView3(false); GGSONNE.jahreszeit('sommer'); GBAU.view('3d'); 0"); s.sag('garden stands')
 
     def sag(s, *a): print(f'{time.time() - s.t0:6.1f}', *a, flush=True)

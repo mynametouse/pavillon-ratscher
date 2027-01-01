@@ -23,10 +23,10 @@ BLAETTER = [(8, .355, .035, 7, 0, 1, 1), (0, -.365, .03, -7, 0, 0, 0), (10, .13,
 STAB = [(0, -.30, -.245, 3), (20, -.093, -.236, -7), (40, .105, -.236, 6)]
 
 
-def naturgarten(s, take):
+def naturgarten(s, baum):
     for a, c in KETTE: s.E(f"GGZEICHNEN.neu('lichterkette-frei', [{list(a)}, {list(c)}], {{ kette: 'birnen' }}, {{ b: 0.2 }}); 0")
-    # (a tree planned for a later year is not there yet: that is how it waits for the click)
-    s.E(f"window.BI = GPLAN.add('apfel-rebella', {BAUM[0]}, {BAUM[1]}, {{ quiet: true }}); GPLAN.state.items[BI].jahr = GPLAN.year() + {20 if take == 'drei' else 0}; GPLAN.view3d(); 0"); s.schritte(6); s.ruhig(12)
+    # (a tree planned for a later year is not there yet: that is how it waits for the click, and how it keeps its shade off the table)
+    s.E(f"window.BI = GPLAN.add('apfel-rebella', {BAUM[0]}, {BAUM[1]}, {{ quiet: true }}); GPLAN.state.items[BI].jahr = GPLAN.year() + {0 if baum else 20}; GPLAN.view3d(); 0"); s.schritte(6); s.ruhig(12)
 
 
 def tisch(s):
@@ -43,7 +43,7 @@ def tisch(s):
 def dreh(b, take, nur=()):
     von, bis = VON_BIS[take]; T = list(nur) or [i / FPS for i in range(round(von * FPS), round(bis * FPS))]; s = Szene(b, W, H); s.uhr(MORGEN)
     if take in VORLAGE: s.vorlage(VORLAGE[take])
-    if VORLAGE.get(take) == 'naturgarten': naturgarten(s, take)
+    if VORLAGE.get(take) == 'naturgarten': naturgarten(s, take == 'winter')
     if take == 'plan':
         ort = tisch(s)
         def wo(t): v = kurve(TISCHWEG, t); return ort(v[0], v[1], v[2]), ort(v[3], v[4]), v[5], None

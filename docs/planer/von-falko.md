@@ -10,6 +10,14 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
 
+## F18 · 31.12.2026, 20:30 bis 22:57 · Produktfilm, und der Ladebildschirm aus echten Aufnahmen
+
+> 20:30: „Sorry aber das Lade Video ist nicht gerade aufschlussreich . Wieso sollte da ein Maulwurf vorkommen und warum zeigt du nicht die AdressEingabe und suche des Gartengrundstücks mit Pflanzen und Gebäude Grenz Erhellung und anschließender 3d Generierungen und dann autom Gestaltung aus Vorlagen ganzer Gärten und also die anderen tollen Features ? …“
+> 20:35: „Ok Fokus bitte zunächst auf das Intro Video auch mit passender Stimme es soll wirklich ein überzeugendes produotvideo werden das Lust macht das Tool und seine Features zu benutzen, auch auf auf richtige Sounds“
+> 20:37: „… wirklich die mächtigkeit rüberzubringen aber auch spannende und ästhetische Szenen rüberbringen die Lust machen das Tool zu nutzen“
+
+Baut der Ratscher-Chat. **Der Film ist fertig** (1.1.2027, 00:32, 2:14 Minuten), alles dazu in `docs/planer/produktfilm.md` und im Skill `produktfilm`. Der Ladebildschirm zeigt erst das eigene Grundstück, dann kurze Szenen daraus (`docs/planer/tempo.md`). F16 ist damit abgelöst. „Film ansehen“ auf der Startseite ist gebaut und bleibt aus, bis Falko den Film freigibt.
+
 ## F17 · 31.12.2026, 19:30 · Woran du jetzt arbeitest
 
 > „Ab ca. 20:00 werde ich den anderen Account wieder intensiv arbeiten lassen. An was sollte er sinnvoll arbeiten?“ · 19:33: „Ich werde ihn mit so vielen Helfern wie möglich bestücken. Er wird also schnell sein“
@@ -45,7 +53,7 @@ Meine Antwort an ihn: dort, wo ein Tester sofort merkt, ob der Planer gut ist, b
 
 > „Entwickle einen coolen, interessanten Ladebildschirm der die User in Stimmung bringt und vllt. Gleichzeitig erklärt wie der Planer funktioniert, aber kurzweilig“
 
-Baut der Ratscher-Chat, noch am selben Abend: Das eigene Grundstück entsteht als kleines Modell, während es lädt. Nichts zu tun für dich.
+**Abgelöst durch F18.** Die gezeichnete Schau hat Falko um 20:30 abgelehnt, sie ging nie live.
 
 ## F15 · 31.12.2026, 16:19 · Ein wirklich sehr gutes Produkt
 
