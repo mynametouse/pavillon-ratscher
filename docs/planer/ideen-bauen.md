@@ -73,7 +73,7 @@ die Frage zu lang. Fehlt es (ältere Pläne, Musterbuch, Antwort aus dem Chat), 
 | `step` an jedem Teil | in welchem Schritt es kommt, ab 1. Was in einer Gruppe steht, hat ihn von dort, wo die Gruppe benutzt wird; ein eigener geht vor |
 | `use` | was man damit tun kann, höchstens 16 Einträge, siehe unten |
 
-- `{ do: 'sit' \| 'lie', at: [x, y, z], turn, wide }`: die Mitte der Sitzfläche, oben drauf; `turn`: wohin man schaut, 0 nach vorn (z), 90 nach rechts (x); `wide`: wie breit die Bank ist.
+- `{ do: 'sit', at: [x, y, z], turn, wide }`, ebenso `'lie'`: die Mitte der Sitzfläche, oben drauf; `turn`: wohin man schaut, 0 nach vorn (z), 90 nach rechts (x); `wide`: wie breit die Bank ist.
 - `{ do: 'light', mat }`: ein leuchtendes `mat`, das man an- und ausmacht. `{ do: 'fire', at }`, `{ do: 'water', at }`.
 - `{ do: 'door', group, hinge: [x, z], open }`: das Türblatt ist eine Gruppe für sich und steht geschlossen in seiner Öffnung; `hinge` die Achse, um die es dreht, `open` wie weit, von oben gesehen von x nach z
   gezählt. Eine Schiebetür hat stattdessen `slide: [dx, dz]`. Steht die Gruppe mehrmals da (gespiegelt: zwei Flügel), gilt die Achse für die erste, die anderen gehen mit.
