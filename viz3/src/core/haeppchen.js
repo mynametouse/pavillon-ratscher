@@ -3,17 +3,41 @@
 // goes on. Where a picture takes a second (no graphics card, or a very weak one) bites of six milliseconds would take minutes: there a bite may last a fifth of a
 // picture, but never more than 90 ms.
 //   HAEPPCHEN.ms(klein)   how long a bite may last now; klein: where the pictures come quickly
+// And the other way round: while something long is worked out and nobody moves, a picture that takes long leaves the time to the work. A garden on a real plot of 2,500 m² took two
+// minutes without a graphics card, seven seconds of them work; the rest was the same still picture, drawn again for every leaf that moved (1 January 2027).
+//   HAEPPCHEN.arbeit(promise)   this is being worked out: until it is settled a view that stands still is drawn for a third of the time at most → the same promise
+//   HAEPPCHEN.an    is anything?      HAEPPCHEN.ruht()   ms a still view waits from one picture to the next meanwhile (0: as always)      .gemalt()   one was drawn (game/game.js)
 import { KERN } from './kern.js';
 export const HAEPPCHEN = (() => {
-  const L = [0, 0, 0]; // ms between the last pictures; the shortest of them counts – one long gap is a rest of the page
+  const L = [0, 0, 0], // ms between the last pictures; the shortest of them counts – one long gap is a rest of the page
+    Z = [0, 0, 0], // ms from a picture that was drawn to the next turn of the loop: what it costs, the graphics card's part of it as well
+    LANG = 40; // (below that there is nothing to win)
   let t = 0,
-    i = 0;
+    i = 0,
+    j = 0,
+    neu = false,
+    dran = 0;
   KERN.tick(() => {
     const n = performance.now();
     if (t) L[i++ % 3] = n - t;
+    if (t && neu) Z[j++ % 3] = n - t;
+    neu = false;
     t = n;
   }, 'core/haeppchen');
-  return { ms: klein => Math.max(klein, Math.min(90, Math.min(...L) / 5)) };
+  const weg = () => void dran--;
+  return {
+    ms: klein => Math.max(klein, Math.min(90, Math.min(...L) / 5)),
+    arbeit(p) {
+      dran++;
+      Promise.resolve(p).then(weg, weg);
+      return p;
+    },
+    get an() {
+      return dran > 0;
+    },
+    gemalt: () => void (neu = true),
+    ruht: () => (z => (dran && z > LANG ? 3 * z : 0))(Math.min(...Z)),
+  };
 })();
 // ===================== planer/tempo-gross: how far is it, how long will it still take? (FORTSCHRITT) =====================
 // What a click starts can take some seconds – a garden on a large plot, a slow machine. It has parts, each with the seconds it takes about; how quick this machine
