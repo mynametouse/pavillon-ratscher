@@ -53,7 +53,7 @@ Am Handy bleibt nach dem ersten Bildschirm unten ein schmaler Knopf „Mittesten
 
 ## Der Name: Plotanica
 
-**Von Falko am 1.1.2027 um 21:48 auf einer Karte gewählt, seitdem in `marke.json`.** Gesprochen plo-**ta**-ni-ka. Es fehlen noch der Blick ins amtliche Register (unten, zwei Minuten) und danach die Domain. Bis dahin lässt er sich mit einer Zeile tauschen.
+**Von Falko am 1.1.2027 um 21:48 auf einer Karte gewählt, seitdem in `marke.json`.** Gesprochen plo-**ta**-ni-ka. Es fehlen noch ein Klick ins amtliche Register (unten) und danach die Domain. Bis dahin lässt er sich mit einer Zeile tauschen.
 
 Was er sich wünschte, 20:37, zu den ersten, rein deutschen Vorschlägen: „sollte ein Name sein, der auf Deutsch, Englisch und auch in anderen Sprachen irgendwie funktioniert, als Akronym zum Beispiel oder als einfach gut klingendes Wort.“
 
@@ -69,9 +69,23 @@ Was er sich wünschte, 20:37, zu den ersten, rein deutschen Vorschlägen: „sol
 
 Dahinter steht immer „der Gartenplaner“, dann findet man beides. „Gartenplaner“ allein heißen alle, und ein Wort, das nur beschreibt, lässt sich als Marke kaum schützen.
 
-**Geprüft am 1.1.2027 zwischen 21:30 und 21:42 Uhr:** Alle drei waren als .de und .com frei (`rdap.denic.de/domain/…`, `rdap.verisign.com/com/v1/domain/…`; 404 heißt frei, 200 vergeben), plotanika.de auch; plotanica.de und .com noch einmal nach der Wahl, 21:49. Eine freie Adresse kann morgen weg sein. Gleichnamige Firmen, Apps und Marken: je ein bis drei Websuchen, keine gefunden. Ein erster Blick, kein Beweis. Nebenbedeutungen nur nach eigenem Wissen, gern noch einen Muttersprachler fragen.
+**Geprüft am 1.1.2027 zwischen 21:30 und 21:42 Uhr:** Alle drei waren als .de und .com frei (`rdap.denic.de/domain/…`, `rdap.verisign.com/com/v1/domain/…`; 404 heißt frei, 200 vergeben), plotanika.de auch; plotanica.de und .com noch einmal nach der Wahl, 21:49 und 22:13. Eine freie Adresse kann morgen weg sein. Gleichnamige Firmen, Apps und Marken: je ein bis drei Websuchen, keine gefunden. Ein erster Blick, kein Beweis. Nebenbedeutungen nur nach eigenem Wissen, gern noch einen Muttersprachler fragen.
 
-**Die amtlichen Register muss ein Mensch ansehen, bevor die Domain gekauft wird:** DPMAregister verbietet Programmen das Lesen, die EUIPO verlangt dafür ein Konto. Es dauert zwei Minuten: [DPMAregister](https://register.dpma.de/DPMAregister/marke/basis) öffnen, Feld „Marke“, „Recherche starten“, zweimal: erst `Plotanica`, dann mit Platzhaltern für Ähnliches `?lotani?a`. Falko schickt ein Bild der Treffer, gelesen wird es hier. Dort stehen deutsche Marken, Marken der EU und internationale, die hier gelten ([DPMA](https://dpma.de/docs/dpma/veroeffentlichungen/flyer/recherchemarken_dt.pdf)). Gefährlich ist, was gleich oder ähnlich klingt **und** Software, Gartenplanung oder Gartenbau schützt (Klassen 9, 42, 44), dazu alles sehr Bekannte. Ob ähnliche Marken da sind, prüft das Amt bei einer Anmeldung [nicht selbst](https://dpma.de/marken/markenrecherche/index.html). Bevor Geld in den Namen fließt, sollte jemand vom Fach darauf sehen. Eine eigene deutsche Marke kostet [290 €](https://www.dpma.de/en/service/fees/trade-mark-fees) für drei Klassen; das ist Falkos Entscheidung und eilt nicht.
+**Zweite Suche nach der Wahl, gegen 22 Uhr** (Falko, 21:55: „ok mach das bitte selbst soweit wie möglich“), überall dort, wo Programme suchen dürfen:
+
+| Wo | Ergebnis |
+|---|---|
+| Netz, „Plotanica“, „Plotanika“ und acht ähnliche Schreibweisen | Kein zweites Plotanica. Am nächsten ist **Plantanica**: ein [englischer Pflanzenblog](https://plantanica.com/about/), früher ein Laden in Istanbul, und ein [Ein-Personen-Laden in Schweden](https://plantanica.se/), der seit 2026 Gebrauchtes statt Pflanzen verkauft. Beide zeigen kein Markenzeichen |
+| Marken in den USA ([Trademarkia](https://www.trademarkia.com/search/trademarks?query=plotanica), 58 entfernte Treffer, die ersten 30 gelesen) | Kein Plotanica. Am nächsten: PLOTANIS und LOTANIA (Klasse 7, Maschinen), [PLANTONICA](https://trademarks.justia.com/970/54/plantonica-97054960.html) (Klasse 5, Sportnahrung). Viele BOTANICA nebeneinander |
+| Firmen weltweit mit LEI-Nummer (offene Schnittstelle der [GLEIF](https://www.gleif.org/en/lei-data/gleif-api)) | Zu Plotanica und Plantanica nichts, auch nichts Ähnliches. Gegenprobe mit „Botanica“: zehn Firmen |
+| App-Stores (nur über die Websuche, ihre eigene Suche ist Programmen verboten) | Kein Plotanica. „Botanica“ heißen mindestens fünf Pflanzen-Apps, eine davon aus Deutschland: [Botanica, Pflanzen lernen](https://apps.apple.com/us/app/botanica/id1578098676) (MEMOgreen-media, Dinkelsbühl) |
+| Marken in Deutschland und der EU | **Nicht geprüft.** Trademarkia antwortet dort sogar auf „Botanica“ und „Meradiso“ mit null Treffern, seine Null sagt also nichts |
+
+**Einschätzung (keine Rechtsauskunft):** weitermachen. Nichts Gleiches gefunden, das Ähnlichste ist klein, weit weg oder in einem anderen Fach, und „Botanica“ benutzen so viele nebeneinander, dass das Wort allein kaum jemandem gehört.
+
+**Ein Klick bleibt von Hand, vor dem Kauf der Domain:** TMview, die gemeinsame Suche der Markenämter mit deutschen, europäischen und internationalen Marken. Programme dürfen dort nicht lesen, aber der Link bringt das Suchwort schon mit: [alles mit „lotani“](https://www.tmdn.org/tmview/#/tmview/results?page=1&pageSize=30&criteria=C&basicSearch=lotani) (darin steckt Plotanica selbst und was so klingt) und [alles mit „plantani“](https://www.tmdn.org/tmview/#/tmview/results?page=1&pageSize=30&criteria=C&basicSearch=plantani). Falko schickt ein Bild der Treffer, gelesen wird es hier. Gefährlich ist, was gleich oder ähnlich klingt **und** Software, Gartenplanung oder Gartenbau schützt (Klassen 9, 42, 44) und in Deutschland (DE), der EU (EM) oder international (WO) gilt, dazu alles sehr Bekannte. Bleibt die Seite leer: [DPMAregister](https://register.dpma.de/DPMAregister/marke/basis), Feld „Marke“, `?lotani?a`.
+
+Ob ähnliche Marken da sind, prüft das Amt bei einer Anmeldung [nicht selbst](https://dpma.de/marken/markenrecherche/index.html). Bevor viel Geld in den Namen fließt, sollte jemand vom Fach darauf sehen. Eine eigene deutsche Marke kostet [290 €](https://www.dpma.de/en/service/fees/trade-mark-fees) für drei Klassen; das ist Falkos Entscheidung und eilt nicht.
 
 **Noch in Reserve** (.de und .com frei, 1.1.2027): Botaniamo (Botanik und *ti amo*), Edenorama.
 
@@ -86,14 +100,20 @@ Dahinter steht immer „der Gartenplaner“, dann findet man beides. „Gartenpl
 
 ## Die Domain registrieren und anschließen
 
-Erst nach dem Blick ins Register. Registrieren kann nur Falko, es kostet Geld und geht auf seinen Namen. Gelesen am 1.1.2027.
+Erst nach dem Klick ins Register. Kaufen kann nur Falko, es kostet Geld und geht auf seinen Namen. Gelesen am 1.1.2027.
 
-1. **Registrieren.** `.de` gibt es nicht bei Cloudflare ([Liste](https://www.cloudflare.com/tld-policies)), sondern zum Beispiel bei [INWX](https://www.inwx.de/en/de-domain) oder [netcup](https://www.netcup.com/de/domain/domain-kaufen); beide lassen fremde Nameserver zu, darauf kommt es an. INWX nennt für `.de` rund 6 und für `.com` rund 16 Dollar im Jahr, dazu die Mehrwertsteuer ([Preisliste](https://www.inwx.com/en/domain/pricelist)). Gefragt werden Name, Anschrift, E-Mail und Telefon; bei Privatpersonen steht davon [nichts öffentlich](https://blog.denic.de/neue-gesetzgebung-was-andert-sich-bei-der-registrierung-von-de-domains/). Kein Webhosting dazu buchen, das wird nicht gebraucht.
-2. **Bei Cloudflare**, im selben Konto wie das Projekt `mein-gartenplaner`: „Domains“, „Onboard a domain“, Name eingeben, freier Tarif. Cloudflare nennt zwei Nameserver ([Anleitung](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/)).
-3. **Diese zwei beim Registrar eintragen.** INWX: Domainliste, Aktionsmenü der Domain, „Externe Nameserver“ ([Anleitung](https://kb.inwx.com/de-de/3-nameserver/100-wie-kann-ich-externe-nameserver-eintragen)). DNSSEC bleibt dort aus. Es dauert Stunden, manchmal bis zu zwei Tage; Cloudflare schreibt eine Mail, wenn es so weit ist.
-4. **An die Seite hängen:** Cloudflare, „Workers & Pages“, Projekt `mein-gartenplaner`, „Custom domains“, „Set up a custom domain“, Name eingeben; noch einmal mit `www.` davor. Den Eintrag im DNS macht Cloudflare selbst ([Anleitung](https://developers.cloudflare.com/pages/platform/custom-domains/)). Zu sehen ist dann „bald“, bis Falko öffnet.
-5. **`marke.json`:** `"adresse": "https://<name>.de"`, dann bauen und wie jeden Stand hinausbringen (Ratscher-Chat). Davon hängen die Vorschau in Messengern und die feste Adresse für Suchmaschinen ab.
-6. `.com` ist der Schutz davor, dass ein anderer sie nimmt: genauso bei Cloudflare anmelden und mit einer Weiterleitungsregel auf `.de` schicken. Das Weiterleiten eilt nicht, das Registrieren schon.
+**Vorschlag: `plotanica.com` ist die Hauptadresse, `plotanica.de` führt dorthin.** Der Name soll auch in anderen Ländern gehen, und `.com` verkauft Cloudflare selbst, zum Preis der Registry. Dann ist nichts an Nameservern einzutragen und auf nichts zu warten. Wer lieber `.de` vorn hat, sagt es vor dem Öffnen: Die Gärten, die ein Browser sich merkt, hängen an der Adresse.
+
+**Von Hand, rund zehn Minuten:**
+
+1. **[plotanica.com bei Cloudflare kaufen](https://dash.cloudflare.com/?to=/:account/domains/register)**, im selben Konto wie das Projekt `mein-gartenplaner`. Name eingeben, „Purchase“, Anschrift und Zahlung ([Anleitung](https://developers.cloudflare.com/registrar/get-started/register-domain)). Rund 11 Dollar im Jahr: Die Registry nimmt seit November [10,97](https://domainnamewire.com/2026/04/23/breaking-verisign-raising-wholesale-com-prices/), Cloudflare schlägt [nichts auf](https://www.cloudflare.com/application-services/products/registrar/buy-com-domains). Umlaute und ß werden dort nicht angenommen, also „ae“ und „ss“. Danach den Link in der Mail von Cloudflare anklicken, sonst wird die Domain stillgelegt. Die Anschrift ist nicht öffentlich.
+2. **[An die Seite hängen](https://dash.cloudflare.com/?to=/:account/workers-and-pages):** Projekt `mein-gartenplaner`, „Custom domains“, „Set up a custom domain“, `plotanica.com`, „Continue“, bestätigen. Noch einmal mit `www.plotanica.com`. Den DNS-Eintrag macht Cloudflare dabei selbst ([Anleitung](https://developers.cloudflare.com/pages/platform/custom-domains/)). Wir können es nicht für Falko tun: Über die Schnittstelle entsteht der DNS-Eintrag nicht, und unser Schlüssel darf nur Pages und D1.
+
+**Den Rest machen wir:** `"adresse": "https://plotanica.com"` in `marke.json`, dann bauen und wie jeden Stand hinausbringen. Davon hängen die Vorschau in Messengern und die Adresse für Suchmaschinen ab. Sobald danach jemand die Seite einmal unter `plotanica.com` öffnet, führen alle anderen Namen von selbst dorthin, auch `www.`, `.de` und `mein-gartenplaner.pages.dev` (`konto/dienst/tor.js`). Eine Weiterleitungsregel bei Cloudflare braucht es dafür nicht. Kommt die Zeile zu früh, passiert nichts: Umgeleitet wird erst, wenn die Domain wirklich hierher führt.
+
+**`plotanica.de`, damit sie kein anderer nimmt** (Cloudflare verkauft [kein .de](https://www.cloudflare.com/tld-policies)): kaufen bei [INWX](https://www.inwx.de/en/de-domain) oder [netcup](https://www.netcup.com/de/domain/domain-kaufen), rund 6 Dollar im Jahr und Mehrwertsteuer ([Preisliste](https://www.inwx.com/en/domain/pricelist)), ohne Webhosting. Anschließen eilt nicht: bei Cloudflare „Domains“, „Onboard a domain“, freier Tarif; die zwei genannten Nameserver bei INWX eintragen (Domainliste, Aktionsmenü, „Externe Nameserver“, [Anleitung](https://kb.inwx.com/de-de/3-nameserver/100-wie-kann-ich-externe-nameserver-eintragen)), DNSSEC aus; Stunden bis zwei Tage warten; dann wie Schritt 2. Die eigene Weiterleitung von INWX taugt dafür nicht, sie [kann kein https](https://kb.inwx.com/de-de/3-nameserver/106-wie-kann-ich-eine-domain-auf-eine-internetadresse-weiterleiten).
+
+**Zwei Dinge, die danach gut wären, beide kostenlos:** eine Adresse wie `hallo@plotanica.com` fürs Impressum, die in Falkos Postfach führt ([Email Routing](https://developers.cloudflare.com/email-service/get-started/route-emails/)), dann steht dort keine private. Und `test.plotanica.com` am Projekt `gartenprobe`: Öffnet Falko die Auswertung unter dieser Adresse, steht sie auch in der Einladung, das wirkt vertrauter als `pages.dev`. Vorher prüfen: Wer schon testet, bleibt unter der alten Adresse, und „Garten öffnen“ an alten Antworten sieht man nur dort.
 
 ## Was noch nötig ist, bevor sie hinausgeht
 
@@ -101,9 +121,9 @@ Gebaut und geprüft ist alles auf `planer/startseite`. Es ist zu, bis Falko es �
 
 | | Was | Wer |
 |---|---|---|
-| 1 | Im Register nach „Plotanica“ sehen, dann die Domain registrieren (die zwei Abschnitte darüber) | Falko |
-| 2 | Den Zweig `planer/startseite` hereinnehmen, der Name steht darin schon; `adresse` in `marke.json` eintragen, sobald die Domain da ist; wie jeden Stand erst auf die Testseite, dann nach `live-offen` | Ratscher-Chat |
-| 3 | Die Domain bei Cloudflare an das Projekt `mein-gartenplaner` hängen (Schritte 2 bis 4 darüber) | Falko, der Ratscher-Chat hilft |
+| 1 | Die zwei Links ins Markenregister anklicken, Bild schicken | Falko |
+| 2 | `plotanica.com` kaufen und an die Seite hängen (die zwei Schritte darüber); `plotanica.de` dazu | Falko |
+| 3 | Den Zweig `planer/startseite` hereinnehmen, der Name steht darin schon; `adresse` in `marke.json` eintragen, sobald die Domain gekauft ist; wie jeden Stand erst auf die Testseite, dann nach `live-offen` | Ratscher-Chat |
 | 4 | Impressum und den neuen Absatz der Datenschutzseite lesen und gutheißen | Falko |
 | 5 | In der Auswertung, Reiter „Funktionen“: **„Nur die Landingpage öffnen“**. Erst ab da kann sich jemand eintragen | Falko |
 
@@ -120,7 +140,7 @@ Gern dazu, wenn Falko mag: ein Satz und vielleicht ein Foto, wer das baut und wa
 - **Wo:** `konto/dienst/liste.js`, Tabelle `liste` in der Datenbank der Konten. Falko liest sie in der Auswertung (`erprobung/anmeldungen.js`), Claude bekommt nur die Zahl. Keine IP-Adresse, kein Name des Browsers. Am Tag nach `ENDE` (`erprobung/dienst/schema.js`, 31. März 2027) leert der Dienst sie mit der ersten Frage, die irgendwer stellt.
 - **Das Tor** (`konto/dienst/tor.js`) hat drei Stellungen, ein Schalter in der Auswertung: `nein` zu · `liste` nur die Landingpage, man kann sich eintragen, der Planer zeigt weiter „bald“ · `ja` alles offen, vorn steht die Startseite, und `/mittesten` führt dorthin. Zum Wechsel braucht es keinen neuen Stand: Gebaut werden immer beide Seiten (`index.html`, `mittesten.html`).
 - **Antwortet niemand** oder ist zu, sagt die Seite „Die Anmeldung öffnet in den nächsten Tagen“ und behält nichts.
-- **Prüfen:** `node --test viz3/test/unit/planer_landung.test.mjs viz3/test/unit/planer_liste.test.mjs`, im Browser `planer_landung` (Laptop, Handy, Falkos Reiter; 44 Prüfungen, eine halbe Minute).
+- **Prüfen:** `node --test viz3/test/unit/planer_landung.test.mjs viz3/test/unit/planer_liste.test.mjs`, im Browser `planer_landung` (Laptop, Handy, Falkos Reiter, die eigene Domain; 46 Prüfungen, eine halbe Minute).
 
 ## Weitersagen: drei Texte
 

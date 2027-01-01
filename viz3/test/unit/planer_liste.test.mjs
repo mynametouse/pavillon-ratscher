@@ -148,3 +148,26 @@ test('the door of the public site: closed, the landing page alone, or everything
   assert.deepEqual([await geh('/'), await geh('/planer/neu'), await geh('/mittesten')], ['= /', '= /planer/neu', '→ https://offen.example/']);
   await immer();
 });
+
+test('one address for everybody: once the site has been seen under its own name, every other name leads there', async () => {
+  const H = haus(), F = await falko(H),
+    geh = async (adr, { eigen = 'https://garten.example', method = 'GET' } = {}) => {
+      const u = new URL(adr), env = { ...H.env('offen'), ADRESSE: eigen, ASSETS: { fetch: async v => new Response('> ' + new URL(v.url || v).pathname) } };
+      const r = await tor({ request: new Request(u, { method }), env, next: async () => new Response('= ' + u.pathname) });
+      return r.status === 302 ? '→ ' + r.headers.get('location') : r.text();
+    },
+    ich = (fassung, adr) => konten(new Request(adr + '/api/ich'), { ...H.env('offen'), ADRESSE: 'https://garten.example', FASSUNG: fassung }, H.t),
+    zeigt = async () => (await F('GET', 'verwaltung')).j.adresse;
+  // the name is bought and entered, but it does not lead here yet: nobody is sent into nowhere
+  await ich('stand-1', 'https://offen.example');
+  assert.deepEqual([await geh('https://offen.example/'), await zeigt()], ['> /mittesten', 'https://offen.example']);
+  assert.equal(await geh('https://garten.example/'), '> /mittesten', 'the first visitor under the new name');
+  assert.equal(await geh('https://offen.example/?von=verein'), '→ https://garten.example/?von=verein', 'where somebody comes from goes along');
+  assert.deepEqual([await geh('https://www.garten.example/impressum'), await geh('https://garten.example/hilfe')], ['→ https://garten.example/impressum', '= /hilfe']);
+  // the script that brings a new version asks the service under Cloudflare's name, and what is being sent is not lost on the way
+  assert.deepEqual([await geh('https://offen.example/api/ich'), await geh('https://offen.example/', { method: 'POST' })], ['= /api/ich', '= /']);
+  await ich('stand-2', 'https://offen.example');
+  assert.deepEqual([await zeigt(), await geh('https://offen.example/hilfe')], ['https://garten.example', '→ https://garten.example/hilfe'], 'a new version does not forget it');
+  // no name of our own, or another one: as before
+  assert.deepEqual([await geh('https://offen.example/', { eigen: '' }), await geh('https://offen.example/', { eigen: 'https://anders.example' })], ['> /mittesten', '> /mittesten']);
+});

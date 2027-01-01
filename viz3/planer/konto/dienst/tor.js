@@ -1,17 +1,23 @@
 // The public site is there, but closed, until Falko opens it in the administration of the test site (docs/planer/konten.md). Whoever comes before that reads so (seiten/bald.html);
 // ?ansehen lets one in all the same, for a day: nothing there is secret, it is only not announced yet.
 // Three positions: „nein“ closed · „liste“ the landing page alone, where one puts oneself on the list of testers (docs/planer/landingpage.md), the planner closed · „ja“ everything
+// One address for everybody, because accounts and the gardens a browser keeps hang on it: env.ADRESSE, out of erprobung/startseite/marke.json. From the moment somebody has seen the site under
+// it, every other name (www., a second ending, Cloudflare's own) leads there; until then it may stand there already, and nobody is sent into nowhere.
 export async function tor({ request, env, next }) {
   const url = new URL(request.url);
-  if (env.SEITE !== 'offen' || request.method !== 'GET' || /^\/(api\/|impressum|datenschutz|bald)/.test(url.pathname)) return next();
+  if (env.SEITE !== 'offen' || request.method !== 'GET' || url.pathname.startsWith('/api/')) return next();
   const weg = url.pathname.replace(/\.html$/, '').replace(/(.)\/$/, '$1');
   let stand = 'nein';
   try {
-    const w = await env.KONTEN.prepare("SELECT wert FROM einstellung WHERE name = 'offen'").first();
-    if (w) stand = w.wert;
+    const W = Object.fromEntries((await env.KONTEN.prepare("SELECT name, wert FROM einstellung WHERE name IN ('offen', 'adresse-offen')").all()).results.map(z => [z.name, z.wert]));
+    stand = W.offen || stand;
+    const bekannt = !!env.ADRESSE && W['adresse-offen'] === env.ADRESSE;
+    if (bekannt && url.origin !== env.ADRESSE) return Response.redirect(env.ADRESSE + url.pathname + url.search, 302);
+    if (!bekannt && url.origin === env.ADRESSE) await env.KONTEN.prepare("INSERT INTO einstellung (name, wert) VALUES ('adresse-offen', ?1) ON CONFLICT (name) DO UPDATE SET wert = ?1").bind(env.ADRESSE).run();
   } catch (e) {
     // (no database yet: closed)
   }
+  if (/^\/(impressum|datenschutz|bald)/.test(url.pathname)) return next();
   if (stand === 'ja') return weg === '/mittesten' ? Response.redirect(new URL('/', url).href, 302) : next();
   if (stand === 'liste' && /^\/(index|mittesten)?$/.test(weg)) return env.ASSETS.fetch(new URL('/mittesten', url));
   if (stand === 'liste' && /^\/(hilfe|quellen)$/.test(weg)) return next();
