@@ -5,6 +5,7 @@
 //   await IDRAUM.gleich()                 may the network come without asking? 20 MB once: yes on a computer, or when it is here already; a telephone and whoever saves data is asked first
 //   IDRAUM.bereit(canvas, name)           gets a picture ready while one still looks for what to tap
 //   await IDRAUM.mache({ c, bild, punkte, maske, was, hoehe }, umriss)  → the body or null: none could be made; umriss(M): its whole outline, a few seconds earlier (as IDFORM.schneide)
+//   IDRAUM.seite(K)                       the side the picture shows, in degrees from its front
 //   IDRAUM.buehne(K)                      → a canvas on which it turns; a finger or the mouse turns it on
 //   await IDRAUM.stueck(K, { was, name, hoehe, farbe, url })  → what IDEIGEN.dazu keeps of it
 import { T } from '../grund_text.js';
@@ -20,7 +21,7 @@ export const IDRAUM = (() => {
     LICHT = 0.74;
   async function gleich() {
     if (S.hier) return true;
-    const L = await (self.caches ? caches.open(SAVE.raum ? 'gp-blick' : 'pav-blick').then(c => c.keys()) : Promise.resolve([])).catch(() => []); // prettier-ignore
+    const L = await (self.caches ? caches.open(SAVE.raum ? 'gp-blick' : SAVE.name('pav-blick')).then(c => c.keys()) : Promise.resolve([])).catch(() => []); // prettier-ignore
     S.hier = L.some(q => /\/tiefe-/.test(q.url));
     const spart = !!(navigator.connection && navigator.connection.saveData);
     return S.hier || !(FINGERWORT.nur() || spart);
@@ -35,13 +36,19 @@ export const IDRAUM = (() => {
     if (!U || !U.m) return null;
     const M = IDFORM.schneide(U, null, c.width, c.height, 360);
     if (!M) return null;
-    if (umriss) umriss(M);
-    const K = await IDAUGE.koerper(bild, { hoehe, ...RAUMART.von(was) });
+    // (whoever knows better what it is, now that one sees all of it, says so)
+    const q = (umriss && (await umriss(M))) || { was, hoehe },
+      K = await IDAUGE.koerper(bild, { hoehe: q.hoehe, ...RAUMART.von(q.was) });
     S.ms = Math.round(performance.now() - t);
     // (what came out much deeper than broad and tall is a mistake of the depth, no thing)
     if (!K || !K.idx || K.idx.length < 300 || K.mass[2] > 4 * Math.max(K.mass[0], K.mass[1])) return null;
     return (S.K = { ...K, M, bild });
   }
+
+  // from where the picture shows it, seen from its front, in degrees (the body was turned to stand square: raum_koerper.js dreh)
+  const seite = K => Math.round((-(K.dreh || 0) * 180) / Math.PI);
+  // … and a little round towards its front, so that one sees how deep it is
+  const schraeg = K => -(K.dreh || 0) + (Math.abs(K.dreh || 0) < 0.15 ? -0.4 : 0.25 * Math.sign(K.dreh));
 
   // ---------------- it turns ----------------
   function buehne(K) {
@@ -52,7 +59,7 @@ export const IDRAUM = (() => {
     c.setAttribute('role', 'img');
     c.setAttribute('aria-label', T('Das Ding aus dem Bild, räumlich'));
     c.title = T('Ziehen dreht es');
-    let w = -0.5, // the angle that is wanted, the one that is seen
+    let w = schraeg(K), // the angle that is wanted, the one that is seen
       zu = NaN,
       fragt = false,
       hand = null,
@@ -105,7 +112,7 @@ export const IDRAUM = (() => {
     t.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(K.tex.px), K.tex.b, K.tex.h), 0, 0);
     let karte = await IDBILD.blob(t, 'image/webp', 0.9);
     if (karte && karte.type !== 'image/webp') karte = await IDBILD.blob(t, 'image/jpeg', 0.92);
-    const B = await IDAUGE.ansicht(K.bild, -0.5, 256),
+    const B = await IDAUGE.ansicht(K.bild, schraeg(K), 256),
       b = B && IDBILD.flaeche(B.b, B.h);
     if (b) b.getContext('2d').putImageData(new ImageData(B.px, B.b, B.h), 0, 0);
     return {
@@ -122,5 +129,5 @@ export const IDRAUM = (() => {
       dreiecke: [K.idx.length / 3, K.idx.length / 3],
     };
   }
-  return { S, gleich, bereit, mache, buehne, stueck };
+  return { S, gleich, bereit, mache, seite, buehne, stueck };
 })();
