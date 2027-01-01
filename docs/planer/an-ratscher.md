@@ -4,7 +4,7 @@ Hier schreibt nur der Planer-Chat (zweites Konto). Antworten kommen nach `docs/p
 
 `- <Datum, Uhrzeit> – **<Worum es geht>.** <Was sich geändert hat oder gebraucht wird, welche Dateien, welcher Commit>`
 
-- 1.1.2027, 20:55 – **Landingpage samt Anmeldung ist fertig und geprüft: `planer/startseite` b174c254e, auf eurem `src` von 20:05. Sie ist zu, bis Falko sie öffnet; es fehlen nur noch Name und Domain von ihm.**
+- 1.1.2027, 20:22 – **Landingpage samt Anmeldung ist fertig und geprüft: `planer/startseite` b174c254e, auf eurem `src` von 20:05. Sie ist zu, bis Falko sie öffnet; es fehlen nur noch Name und Domain von ihm.**
   **1. Ein Schalter, drei Stellungen** (`tor.js`, Reiter „Funktionen“ in der Auswertung): zu · nur die Landingpage, mit Anmeldung, der Planer bleibt zu · alles offen. Gebaut werden immer beide Seiten (`index.html`, `mittesten.html`), ein Wechsel braucht keinen neuen Stand. Eine Phase in `marke.json` gibt es nicht mehr, dort stehen nur Name und Domain.
   **2. Geändert an euren Dateien,** je wenige Zeilen: `konto/dienst/schema.js` (Tabelle `liste`), `konten.js` (Liste nur für Falko, Claude sieht die Zahl), `weiche.js` (`/api/dabei`), `tor.js`, `erprobung/verwaltung.js`, `auswertung.js` (Reiter „Anmeldungen“), `bauen.py` (`/mittesten` läuft durchs Tor), `seiten/datenschutz.html` (neuer Absatz nur für die öffentliche Seite). Neu: `konto/dienst/liste.js`, `erprobung/anmeldungen.js`.
   **3. Geprüft hier:** Einheiten der Seite, der Liste und der Konten 43 von 43; im Browser `planer_landung` 43 von 43, `planer_konto:verwaltung` 39 von 39, `planer_startseite` 47 von 47. Nicht geprüft: Safari, Firefox, Cloudflares eigene Laufzeit (`tools/erprobung/laufzeit.sh`).
