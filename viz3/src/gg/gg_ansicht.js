@@ -22,7 +22,9 @@ import { STREAM } from '../garden/stream_geo.js';
 import { cellItems, CG, floorAt, P, phOk, toLocal, toWorld } from '../game/walkable.js';
 import { CAM3, go } from '../game/player.js';
 import { applyCam, GGCAM, ORBMAX, topAz, TOPMAX } from '../game/camera.js';
-import { cv } from '../game/input.js';
+import { cv, look, zoom3 } from '../game/input.js';
+import { HUD } from '../game/hud.js';
+import { PLAY } from '../game/play.js';
 import { SITEPLAN } from '../world/siteplan.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { LAGE } from '../core/gartenrahmen.js';
@@ -686,6 +688,23 @@ export const GGANSICHT = (() => {
     P.tgt[2] = boden(P.tgt[0], P.tgt[1]) + GGAR.clamp(dz, 0.3, 8);
   }
   const imBild = e => e.target === cv && S.on;
+  // Most people at a laptop have no mouse at hand (Falko, 1.1.2027: „am Laptop hat man ja meistens keine Maus, sondern man benutzt … einfach nur das Trackpad“). Two fingers look round on foot; above
+  // the garden they turn the view sideways and bring it nearer up and down, as on a map. Spreading them goes nearer in both
+  let PAD = null,
+    padVon = null;
+  function vomPad(e) {
+    if (padVon !== e) ((padVon = e), (PAD = GGAR.pad(e, PAD)));
+    return PAD.pad;
+  }
+  const halte1 = (v, m) => Math.max(-m, Math.min(m, v));
+  function fussRad(e) {
+    const G = window.GGGRIFF;
+    if (HUD.LOCK.on || (G && G.S.hand) || PLAY.seated() || !vomPad(e)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.ctrlKey) return void zoom3(Math.exp(halte1(e.deltaY, 30) * 0.01));
+    look(halte1(e.deltaX, 90) * 0.14, -halte1(e.deltaY, 90) * 0.11);
+  }
   function rad(e) {
     if (!imBild(e)) return;
     if (S.fl) {
@@ -694,15 +713,25 @@ export const GGANSICHT = (() => {
       e.stopImmediatePropagation();
       return;
     }
+    if (P.mode === 'walk') return void fussRad(e);
     if (P.mode !== 'orbit') return;
+    const finger = vomPad(e);
+    // (Shift and the wheel turn what is in hand: gg/gg_griff.js)
     e.preventDefault();
     e.stopImmediatePropagation();
+    if (finger && !e.ctrlKey && PAD.achse !== 'y') {
+      if (PAD.achse === 'x') {
+        P.az += halte1(e.deltaX, 90) * 0.22;
+        markDirty();
+      }
+      return;
+    }
     const dz = P.tgt[2] - boden(P.tgt[0], P.tgt[1]),
       g = bodenUnter(e),
       far = g ? Math.hypot(g[0] - P.tgt[0], g[1] - P.tgt[1]) / (2.5 * P.r) : 0;
     // a point near the horizon would pull the view far away: not farther than two and a half distances from the target
     if (far > 1) for (let i = 0; i < 3; i++) g[i] = P.tgt[i] + (g[i] - P.tgt[i]) / far;
-    const z = GGAR.zoomZu(P.tgt, P.r, g, Math.exp(e.deltaY * 0.0012), 4, ORBMAX()),
+    const z = GGAR.zoomZu(P.tgt, P.r, g, Math.exp(e.ctrlKey ? halte1(e.deltaY, 30) * 0.01 : e.deltaY * (finger ? 0.002 : 0.0012)), 4, ORBMAX()), // prettier-ignore
       q = z.r / P.r;
     P.tgt = z.tgt;
     P.r = z.r;
@@ -894,7 +923,18 @@ export const GGANSICHT = (() => {
   }
   function doppel(e) {
     if (window.GGZEICHNEN && window.GGZEICHNEN.eben) return; // natur-wege: it ended a line or took a point
-    if (!imBild(e) || S.fl || e.button > 0 || armiert() || P.mode === 'walk' || document.body.dataset.ggschau) return; // echt-bauen schau
+    if (!imBild(e) || S.fl || e.button > 0 || armiert() || document.body.dataset.ggschau) return; // echt-bauen schau
+    if (P.mode === 'walk') {
+      // on foot one goes to the spot one points at, and looks on the same way (V78: with a trackpad that is easier than the keys)
+      if (HUD.LOCK.on || PLAY.seated() || document.body.dataset.ggtraegt === '1') return;
+      const d = dingUnter(e),
+        g = d ? (d.flach ? d.p : null) : bodenUnter(e),
+        weit = g ? Math.hypot(g[0] - P.x, g[1] - P.y) : 0;
+      if (weit < 1.2 || weit > 80) return;
+      e.preventDefault();
+      hier(g[0], g[1], { yaw: P.yaw });
+      return;
+    }
     merkeAuswahl();
     if (P.mode === 'top') {
       if (SITEPLAN.S.draw || !SITEPLAN.ground) return;
@@ -1250,6 +1290,7 @@ export const GGANSICHT = (() => {
     heuteTaste,
     mini,
     ansicht,
+    vomPad,
     // tests: the side chosen for a thing with every candidate, a free spot, the state
     richtung: (sel, r) => {
       const F = fokusVon(sel);

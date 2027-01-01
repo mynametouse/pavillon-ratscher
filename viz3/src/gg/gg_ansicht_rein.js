@@ -715,7 +715,22 @@ export const GGAR = (() => {
     };
   }
 
+  // ---------------- two fingers on a trackpad ----------------
+  // The browser hands them over as turns of a wheel. A wheel turns in whole large steps, straight up or down; two fingers make many small ones, also sideways, and go on for a while after they are
+  // lifted. e: { deltaX, deltaY, deltaMode, shiftKey, timeStamp }, vor: what this function gave back last → { pad, t, achse, weg }: pad: these are fingers; achse 'x' | 'y' | '': which way they have
+  // been going since they came down (the larger one of their first eight pixels)
+  function pad(e, vor) {
+    const t = e.timeStamp,
+      dx = Math.abs(e.deltaX || 0),
+      dy = Math.abs(e.deltaY || 0),
+      frisch = !vor || t - vor.t > 260,
+      an = !e.deltaMode && ((dx > 0 && !e.shiftKey) || (dy > 0 && dy < 30) || (!frisch && vor.pad)),
+      weg = frisch ? [dx, dy] : [vor.weg[0] + dx, vor.weg[1] + dy],
+      achse = !frisch && vor.achse ? vor.achse : weg[0] + weg[1] < 8 ? '' : weg[0] > weg[1] * 1.2 ? 'x' : 'y';
+    return { pad: an, t, achse, weg };
+  }
   return {
+    pad,
     clamp,
     norm,
     wrap,

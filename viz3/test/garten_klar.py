@@ -239,8 +239,8 @@ with lib.browser() as b:
             ck('the library\'s head is lighter: the first card begins higher than before (267 px under the search field\'s top; 4 cards in sight before)',
                kopf <= 245 and nk >= 4 and A['teile']['ggbib']['zeilen'] <= VOR['leer_zeilen_bib'] + 2, f"first card {kopf} px down, {nk} cards in sight, {A['teile']['ggbib']['zeilen']} lines of text")
             # (natur-ordnung: in the Vogelblick the library reaches the lower edge, 74 px more for its cards – and the quick bar of eight things, 518 × 70 px in the
-            # middle of the picture, is gone beside it; both count)
-            sb = J("(e => e && !e.hidden && e.getClientRects().length ? e.offsetWidth * e.offsetHeight : 0)(document.querySelector('#gggriff .gg-griff-schnell'))")
+            # middle of the picture, is gone: since V78 altogether; both count)
+            sb = 0
             ck('the panels cover no more of the picture than before (empty workplace, the quick bar counted)', flaeche(A) + sb <= VOR['leer_flaeche'] + 518 * 70 and sb == 0, f"{flaeche(A)} + {sb} px² (before {VOR['leer_flaeche']} + {518 * 70}) {json.dumps({k: v['flaeche'] for k, v in eigen(A).items()})}")
             note = J("(e => e ? [e.textContent, Math.round(e.getBoundingClientRect().height)] : null)(document.querySelector('#ggbib :is(.gg-note,.gg-wort)'))")
             ck('an empty plan: one short line says how to begin', note and 'Karte' in note[0] and note[1] <= 50, json.dumps(note, ensure_ascii=False))

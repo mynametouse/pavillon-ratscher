@@ -183,8 +183,11 @@ def main():
                 # eyes closed
                 pg.keyboard.press('c')
                 steps(4)
-                time.sleep(1.4)
-                zu = E("getComputedStyle(document.querySelector('#vwlider i')).transform")
+                ZU = "getComputedStyle(document.querySelector('#vwlider i')).transform"
+                t0 = time.time()
+                while time.time() - t0 < 12 and not ('0, 0)' in str(E(ZU)) or E(ZU) == 'none'):
+                    time.sleep(0.2)
+                zu = E(ZU)
                 bild('matte_augen_zu')
                 ck('closed eyes', E("GGVERWEILEN.stand().zu") and ('0, 0)' in str(zu) or zu == 'none'), str(zu))
                 pg.keyboard.press('c')

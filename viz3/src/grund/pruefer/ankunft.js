@@ -3,7 +3,6 @@
 // naht.py). A small card at the lower edge says what stands there and offers the ways on: a whole garden laid with one click – the one that was chosen while it loaded (planer/laden_wahl.js,
 // window.PLANER_WAHL), else the one that suits the plot best –, planning by oneself, or setting right what the maps got wrong. Once in each garden; not where somebody sent one, not where
 // something is planned already, and it goes by itself as soon as somebody begins.
-// (On a phone it stands where the quick bar is, gg/gg_schnell.js: that one comes back when the card goes.)
 //   ANKUNFT.zeige()   the card          ANKUNFT.zu()   → was it open          ANKUNFT.offen   (tests; with a driver only with ?neu, as the welcome was)
 //   ANKUNFT.neu   true: somebody sees this garden for the first time – other words wait until the next visit (naht_pruefer.py: gg/gg_bestand.js)
 import { SAVE } from '../../core/save.js';
@@ -35,7 +34,6 @@ export const ANKUNFT = (() => {
 #gpankunft .leise:hover{color:var(--ink);text-decoration-color:currentColor}
 #gpankunft .zu{position:absolute;top:8px;right:8px;min-height:0;width:36px;height:36px;padding:0;border:0;font-size:20px;color:var(--muted)}
 #gpankunft :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-body:has(>#gpankunft) .gg-griff-schnell{visibility:hidden}
 @media (prefers-reduced-motion:no-preference){#gpankunft{animation:gp-ankunft .45s ease-out}@keyframes gp-ankunft{from{transform:translateY(14px);opacity:0}}}
 @media (max-width:700px){#gpankunft{padding:13px 14px 14px}#gpankunft h3{font-size:17px}#gpankunft p{margin-bottom:11px}#gpankunft div button:not(.leise){flex:1 1 auto}#gpankunft .leise{margin:0 auto}}
 @media print{#gpankunft{display:none}}`;

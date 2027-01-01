@@ -62,7 +62,8 @@ with lib.browser() as b:
         raf(2)
 
     def drag(p0, p1, n=6):
-        pg.mouse.move(p0[0], p0[1])
+        lib.erst_klick(pg, p0)
+        steps(1)
         pg.mouse.down()
         for k in range(1, n + 1):
             pg.mouse.move(p0[0] + (p1[0] - p0[0]) * k / n, p0[1] + (p1[1] - p0[1]) * k / n, steps=2)

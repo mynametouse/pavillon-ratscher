@@ -410,6 +410,7 @@ export const GAERTEN = (() => {
         regalDa = Promise.all([ABLAGE.liste(), ABLAGE.geloescht(), ABLAGE.zustand()]),
         [K, weg, z] = await geduld(regalDa, null).then(a => a || stumm(), stumm);
       if (lauf !== Z.lauf || ab.signal.aborted) return; // (a newer call is on its way)
+      if (Z.nenne) return; // (somebody began to type a name while the shelf was asked: the field stays, and the page is drawn anew as soon as the name is kept)
       if (z.stumm) regalDa.then(() => lauf === Z.lauf && !Z.nenne && !menueZu && zeichne()).catch(() => 0);
       if (menueZu) menueZu();
       const neuB = E('button', { type: 'button', class: 'gp-neu', onclick: () => neu() });

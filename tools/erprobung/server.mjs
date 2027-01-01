@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // One of the planner's two websites on this machine, with the very services that run on Cloudflare: node --no-warnings tools/erprobung/server.mjs <project of bauen.py> [port] [database file]
 // It answers as Cloudflare Pages does: /planer/garten.html leads to /planer/garten, unknown addresses get 404.html with 404, _redirects holds. From the environment: KONTEN a file for the
-// database of the accounts (two servers that share it are the test site and the public one) · SEITE=offen the public one · ZUGANG a folder instead of the branch erprobung-zugang
+// database of the accounts (two servers that share it are the test site and the public one) · DINGE one for the library of rebuilt things · SEITE=offen the public one · ZUGANG a folder instead of the branch erprobung-zugang
 // EIGEN the public site's own address (konto/dienst/tor.js), when something is to lead there
 // SPIEL a file with a building plan: „Genau nachbauen“ is open, and a played Claude answers with it, piece by piece (the real one is never asked from here)
 import http from 'node:http';
@@ -15,7 +15,7 @@ const [, , projekt, port = '9471', datei] = process.argv,
   wurzel = path.resolve(projekt, 'seite'),
   offen = process.env.SEITE === 'offen',
   env = {
-    ...(offen ? {} : { DB: d1(datei) }),
+    ...(offen ? {} : { DB: d1(datei), DINGE: d1(process.env.DINGE) }),
     KONTEN: d1(process.env.KONTEN),
     SEITE: offen ? 'offen' : 'test',
     FASSUNG: 'hier',

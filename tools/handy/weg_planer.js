@@ -121,8 +121,9 @@
     ['from above', 'garten', () => 1, 1, () => GG.ansicht('vogel'), 6],
     ['plan and lists', 'garten', () => 1, 1, () => tipp('#ggtop [data-gg=listen]'), 5],
     ['a picture', 'garten', () => 1, 1, async () => (document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), IDEEN.nimm({ dateien: [new File([await (await fetch(BILD)).blob()], 'bild.webp', { type: 'image/webp' })] })), 8], // prettier-ignore
-    ['what is in it', 'garten', () => $('#gpideen .gp-id-bild canvas.b') && !IDEEN.U.laeuft, 120, () => 0, 8],
-    ['a thing of it', 'garten', () => IDEEN.U.I, 20, () => void IDEEN.ding.tippe(IDEEN.U.I, 0.5, 0.6), 8],
+    // (it stands there large, and nothing of it is looked at before somebody asks for the whole idea, or taps a thing)
+    ['what is in it', 'garten', () => $('#gpideengross canvas.b') && $('#gpideen [data-id=ganzeidee]'), 120, () => $('#gpideen [data-id=ganzeidee]').click(), 8], // prettier-ignore
+    ['a thing of it', 'garten', () => IDEEN.U.I && !IDEEN.U.warte && $('#gpideen .gp-id-marken'), 120, () => void IDEEN.ding.tippe(IDEEN.U.I, 0.5, 0.6), 8], // prettier-ignore
     // (what the small model could not do is an error of the walk, too: the window says it kindly and goes on without it)
     ['… in 3D', 'garten', () => !IDEEN.ding.S.laeuft, 240, () => [IDEEN.auge.S, IDEEN.auge.S.raum].forEach((P, k) => P.fehler && F.push(`picture model ${k}: ${P.fehler}`)), 12], // prettier-ignore
     // (which memory a program of its own still gets in a full garden: s shared, n not; pages of 64 kB at the start / at most. Every try in a worker of its own)

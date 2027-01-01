@@ -1,4 +1,4 @@
-# feat/garten-griff: touching things in the garden mode with the real mouse (gg/gg_geist.js, gg_griff.js, gg_schnell.js).
+# feat/garten-griff: touching things in the garden mode with the real mouse (gg/gg_geist.js, gg_griff.js).
 # Nothing before the mode. On foot: something armed stands as a translucent preview where the crosshair meets the ground, its front to
 # the walker (the picture differs from the one without), a label says what it is and whether it fits; the wheel turns it and does not
 # zoom, a click sets it at that point and does nothing else (no door opens, the look does not follow the mouse afterwards), it stays
@@ -70,9 +70,6 @@ HELP = """window.TST = {
     return { g: [L.group.position.x, -L.group.position.z], it: [q.x, q.y], doors: GB3D.info(id).doors.map(k => !!(DOORS[k] && DOORS[k].group.visible)), u: GBAU.ui.undo.length, menu: HUD.open }; },
   krone(i) { const e = GPLAN.entries()[i], c = GPLAN.M.crown(e.p, GPLAN.M.sizeAt(e.p, e.age, e.seed)); return TST.pix(e.x, e.y, (KERN.ground(e.x, e.y) || 0) + c.zc); },
   ruhig(x, y) { TST.steh(x, y, 270, -11.4); for (let i = 0; i < 3; i++) GAME.step(0.05); return GAME.step(0.05).best; },
-  schnell() { const el = document.querySelector('#gggriff .gg-griff-schnell'), B = el ? [...el.querySelectorAll('.gg-griff-sl')] : [], r = el ? el.getBoundingClientRect() : null;
-    return { n: B.length, sichtbar: !!el && !el.hidden && !!r && r.width > 0, ids: GGSCHNELL.liste().map(e => e.id), on: B.findIndex(b => b.classList.contains('on')),
-      unten: r ? innerHeight - r.bottom : -1, knopf: B.map(b => { const q = b.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }) }; },
   seite() { const q = s => document.querySelector('#gggriff ' + s), t = s => (q(s) ? q(s).textContent : null), el = q('.gg-griff-schild'), st = q('.gg-griff-stand'), hin = q('.gg-griff-hin');
     return { da: !!document.getElementById('gggriff'), schild: !!el && !el.hidden, name: t('.gg-griff-name b'), mass: t('.gg-griff-name span'), zeile: t('.gg-griff-stand span'), cls: st ? st.className : '',
       f: (q('.gg-griff-f') ? q('.gg-griff-f').getAttribute('d') || '' : '').length, kr: (q('.gg-griff-kr') ? q('.gg-griff-kr').getAttribute('d') || '' : '').length, hin: hin && !hin.hidden ? hin.textContent : '' }; },
@@ -115,16 +112,16 @@ with lib.browser() as b:
         E("if (!DN.active) GAME.setMode('auto'); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 15 * 60; CLOCK.setRate && CLOCK.setRate('stop'); DN.update(true)")
         lib.settle_light(pg)
         # ---------------------------------------------------------------- nothing before the mode
-        st = J("({ layer: !!document.getElementById('gggriff'), group: !!GGGEIST.gruppe, an: GGGRIFF.an, ticks: KERN.ticks().filter(t => /^gg.gg_(griff|geist|schnell)$/.test(t)), mods: [typeof GGGRIFFREIN, typeof GGGEIST, typeof GGGRIFF] })")
+        st = J("({ layer: !!document.getElementById('gggriff'), group: !!GGGEIST.gruppe, an: GGGRIFF.an, ticks: KERN.ticks().filter(t => /^gg.gg_(griff|geist)$/.test(t)), mods: [typeof GGGRIFFREIN, typeof GGGEIST, typeof GGGRIFF] })")
         ck('nothing before the mode: no layer over the picture, no group in the scene, no tick, no listener state',
            not st['layer'] and not st['group'] and not st['an'] and not st['ticks'], json.dumps(st))
         E("KERN.scenario('gartenbau').run()")
         steps(8)
         time.sleep(0.6)
         steps(4)
-        st = J("({ an: GGGRIFF.an, on: GBAU.on, ticks: KERN.ticks().filter(t => /^gg.gg_(griff|geist|schnell)$/.test(t)), layer: !!document.getElementById('gggriff'), bar: document.body.dataset.ggschnell === '1', mode: GAME.P.mode })")
-        ck('the mode starts: the modules listen and tick, nothing on the page but the quick bar (on foot and in the Vogelblick)',
-           st['an'] and st['on'] and sorted(st['ticks']) == ['gg/gg_griff', 'gg/gg_schnell'] and (not st['layer'] or st['bar']) and st['bar'] == (st['mode'] in ('walk', 'orbit')), json.dumps(st))
+        st = J("({ an: GGGRIFF.an, on: GBAU.on, ticks: KERN.ticks().filter(t => /^gg.gg_(griff|geist)$/.test(t)), layer: !!document.getElementById('gggriff'), mode: GAME.P.mode })")
+        ck('the mode starts: the modules listen and tick, nothing on the page',
+           st['an'] and st['on'] and st['ticks'] == ['gg/gg_griff'] and not st['layer'], json.dumps(st))
         mx, my, mw, mh, ml, mt = E("TST.mitte()")
 
         if want('fuss'):
@@ -173,7 +170,7 @@ with lib.browser() as b:
                 s = J("TST.seite()")
                 ck('it fits here: green, and the label says so – name, size, cost, the distance to the boundary; the outline on the ground; the line of hints',
                    g['lv'] == 0 and s['schild'] and s['name'] == 'Laube mit Veranda' and '3,4 × 2,6 m' in s['mass'] and '€' in s['mass'] and s['zeile'] == g['zeile'] and s['zeile'].startswith('passt hier')
-                   and 'm zur Grenze' in s['zeile'] and 'lv0' in s['cls'] and s['f'] > 40 and 'Mausrad' in s['hin'] and 'Klick' in s['hin'],
+                   and 'm zur Grenze' in s['zeile'] and 'lv0' in s['cls'] and s['f'] > 40 and 'dreht' in s['hin'] and 'Klick' in s['hin'],
                    json.dumps(s, ensure_ascii=False))
                 page_shot('b_vorschau')
                 print('cost of the first preview:', json.dumps({k: g[k] for k in ('tris', 'ms', 'baut', 'legt', 'prueft')}), 'programs', p0, '→', p1, flush=True)
@@ -535,7 +532,7 @@ with lib.browser() as b:
                 # ------------------------------------------------------------ dragging moves it by the right metres, one undo step
                 p0, p1 = at(2.2, -7.6, 0.05), at(5.2, -5.6, 0.05)
                 u0 = E("GBAU.ui.undo.length")
-                pg.mouse.move(p0[0], p0[1])
+                lib.erst_klick(pg, p0)
                 steps(2)
                 pg.mouse.down()
                 pg.mouse.move((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, steps=4)
@@ -559,7 +556,7 @@ with lib.browser() as b:
                 ck('one Strg+Z brings it back', it['x'] == 1 and it['y'] == -7 and E("GBAU.ui.undo.length") == u0, json.dumps(it))
                 # a building grasped at its roof: the grasped point stays under the pointer (the plane through it)
                 pa, pb = at(-5, -10, 2.3), at(-2, -12.5, 2.3)
-                pg.mouse.move(pa[0], pa[1])
+                lib.erst_klick(pg, pa)
                 steps(2)
                 # Alt held while dragging: no snapping (gg/gg_masse.js) – the pointer alone decides
                 pg.keyboard.down('Alt')
@@ -688,11 +685,10 @@ with lib.browser() as b:
 
         if want('drei'):
             try:
-                # ------------------------------------------------------------ the quick bar
                 E("GGGRIFF.arm(null); GBAU.select(0); GBAU.ui.focus = null")
                 for q in J("GBAU.state.items.map(q => q.id)"):
                     E(f"GBAU.remove({q})")
-                E("GBAU.ui.undo.length = 0; SAVE.del('pav-gg-schnell-v1'); GGSCHNELL.S.l = null")
+                E("GBAU.ui.undo.length = 0")
                 # a place where a summer house fits and the walker 8 m east of it has no action of the game at hand (a gate, a door)
                 G2 = None
                 for nahe in ([2, -18], [4, 0], [-4, 8], [2, 20], [0, -28], [8, -6], [-6, -4]):
@@ -707,39 +703,7 @@ with lib.browser() as b:
                 hin()
                 pg.mouse.move(mx, my)
                 steps(4)
-                sb = J("TST.schnell()")
-                ck('on foot the quick bar shows eight things at the bottom, the ones of the picture „zu Fuß“ first',
-                   sb['n'] == 8 and sb['sichtbar'] and sb['ids'][:2] == ['laube', 'laube-veranda'] and sb['ids'][7] == 'apfel-rebella' and sb['unten'] < 140, json.dumps(sb, ensure_ascii=False))
-                pg.keyboard.press('3')
-                steps(3)
-                a3 = J("GGGRIFF.armiert()")
-                sb = J("TST.schnell()")
-                ck('the key 3 arms the third: its preview stands, its place is marked', a3 == {'art': 'bau', 'id': 'sauna'} and E("GGGEIST.S.an") and sb['on'] == 2, json.dumps([a3, sb['on']]))
-                lib.shot(pg, OUT, 'l_schnell')
-                page_shot('l_schnell')
-                pg.keyboard.press('3')
-                steps(3)
-                ck('the same key again lets go of it', J("GGGRIFF.armiert()") is None, '')
-                b2 = J("TST.schnell().knopf[1]")
-                n0 = E("GBAU.state.items.length")
-                pg.mouse.click(b2[0], b2[1])
-                steps(3)
-                ck('a click on a place arms that thing and nothing else: the mouse is not caught, nothing is set, the view did not turn',
-                   J("GGGRIFF.armiert()") == {'art': 'bau', 'id': 'laube-veranda'} and E("GBAU.state.items.length") == n0 and not E("!!document.pointerLockElement") and E("GAME.P.yaw") == 270,
-                   json.dumps([J("GGGRIFF.armiert()"), E("GBAU.state.items.length"), E("GAME.P.yaw")]))
-                E("GGGRIFF.arm('bau', 'kompost')")
-                pg.mouse.move(mx, my)
-                steps(3)
-                pg.mouse.click(mx, my)
-                steps(3)
-                ids = J("GGSCHNELL.liste().map(e => e.id)")
-                saved = J("JSON.parse(localStorage.getItem('pav-gg-schnell-v1') || 'null')")
-                ck('a new thing set comes first; the one unused longest goes; kept for the next visit',
-                   E("GBAU.state.items.length") == n0 + 1 and ids[0] == 'kompost' and len(ids) == 8 and 'apfel-rebella' not in ids and saved and saved['l'][0]['i'] == 'kompost', json.dumps([ids, saved], ensure_ascii=False))
-                pg.keyboard.press('q')
-                steps(2)
-                for q in J("GBAU.state.items.map(q => q.id)"):
-                    E(f"GBAU.remove({q})")
+                ck('on foot there is no bar full of things, and the keys 1 to 8 set nothing (Falko, 1.1.2027)', not E("!!document.querySelector('.gg-griff-schnell')") and (pg.keyboard.press('3'), steps(3), J("GGGRIFF.armiert()"))[2] is None, '')
                 # ------------------------------------------------------------ V65: what stands is offered when one rests on it, pulled it moves, Esc puts it back
                 # (gg/gg_zufuss.js; until then: „… anfassen · E“, E took it up, a click set it down. With the mouse caught and on a phone: natur_zufuss.py)
                 L1 = E(f"GBAU.add('laube-veranda', {x0}, {y0}, {{ az: 0 }})")
@@ -752,11 +716,22 @@ with lib.browser() as b:
                 fa = J("GGGRIFF.S.fass && { c: GGGRIFF.S.fass.c, name: GGGRIFF.S.fass.name }")
                 best = J("GAME.step(0.05).best")
                 tafel = E("(e => (e && !e.hidden ? e.innerText.replace(/\\s+/g, ' ') : ''))(document.querySelector('.gg-zf-tafel'))")
-                ck('on foot, nothing armed: what the pointer rests on gets its line and a plate, „versetzen“ for a house; E does not take it up',
-                   fa and fa['c'] == {'art': 'bau', 'id': L1} and 'anfassen' not in str(best) and 'Laube mit Veranda' in tafel and 'versetzen' in tafel and E("(document.querySelector('#gggriff .gg-zf-u').getAttribute('d') || '').length") > 40, json.dumps([fa, best, tafel], ensure_ascii=False))
+                ck('on foot, nothing armed: what the pointer rests on gets its line and a plate, what a click does; E does not take it up',
+                   fa and fa['c'] == {'art': 'bau', 'id': L1} and 'anfassen' not in str(best) and 'Laube mit Veranda' in tafel and 'wählen' in tafel and E("(document.querySelector('#gggriff .gg-zf-u').getAttribute('d') || '').length") > 40, json.dumps([fa, best, tafel], ensure_ascii=False))
                 lib.shot(pg, OUT, 'm_angesehen')
+                # (V78) not chosen: pulling at it only looks round
+                y0w = E("GAME.P.yaw")
                 pg.mouse.move(mx + 2, my)
-                steps(2)
+                pg.mouse.down()
+                pg.mouse.move(mx + 60, my + 2, steps=4)
+                pg.mouse.up()
+                steps(4)
+                ck('pulled at without having been chosen: one looks round, it stays where it is', J("GGGRIFF.S.hand") is None and E("GAME.P.yaw") != y0w and J("GGGRIFF.gewaehlt()") is None and E("GBAU.ui.undo.length") == 0, str(E("GAME.P.yaw")))
+                hin()
+                pg.mouse.move(mx + 2, my)
+                steps(24)
+                lib.erst_klick(pg, [mx + 2, my])
+                steps(3)
                 pg.mouse.down()
                 pg.mouse.move(mx + 60, my + 10, steps=4)
                 steps(6)
@@ -786,6 +761,8 @@ with lib.browser() as b:
                 steps(4)
                 pg.mouse.move(mx, my)
                 steps(24)
+                lib.erst_klick(pg, [mx, my])
+                steps(3)
                 u0 = E("GBAU.ui.undo.length")
                 pg.mouse.down()
                 pg.mouse.move(mx + 100, my, steps=4)
@@ -861,18 +838,6 @@ with lib.browser() as b:
                    json.dumps(r))
                 pg.keyboard.press('q')
                 steps(2)
-                # ------------------------------------------------------------ the quick bar in the Vogelblick
-                E("GBAU.view('3d')")
-                steps(4)
-                E(f"GAME.orbit(118, 42, 26, [{x0}, {y0}, (KERN.ground({x0}, {y0}) || 0) + 1])")
-                steps(3)
-                sb = J("TST.schnell()")
-                ck('the quick bar is there in the Vogelblick too', sb['sichtbar'] and sb['n'] == 8, json.dumps(sb, ensure_ascii=False))
-                E("GBAU.view('plan')")
-                steps(3)
-                ck('not in the plan', not J("TST.schnell()")['sichtbar'], '')
-                E("GBAU.view('3d')")
-                steps(3)
             except Exception as e:
                 fehler('drei', e)
 
@@ -881,9 +846,9 @@ with lib.browser() as b:
         steps(3)
         E("GBAU.exit()")
         steps(4)
-        st = J("({ layer: !!document.getElementById('gggriff'), group: !!GGGEIST.gruppe, an: GGGRIFF.an, ticks: KERN.ticks().filter(t => /^gg.gg_(griff|geist|schnell)$/.test(t)), frei: document.body.dataset.ggfrei || '', bar: document.body.dataset.ggschnell || '', want: HUD.LOCK.want, f: [GGGEIST.S.fehler, GGGRIFF.S.fehler, GGSCHNELL.S.fehler], act: KERN.acts().some(a => a.id === 'gg:griff') })")
+        st = J("({ layer: !!document.getElementById('gggriff'), group: !!GGGEIST.gruppe, an: GGGRIFF.an, ticks: KERN.ticks().filter(t => /^gg.gg_(griff|geist)$/.test(t)), frei: document.body.dataset.ggfrei || '', want: HUD.LOCK.want, f: [GGGEIST.S.fehler, GGGRIFF.S.fehler], act: KERN.acts().some(a => a.id === 'gg:griff') })")
         ck('after „Beenden“ everything is gone: the layer, the group, the ticks; no error was caught on the way',
-           not st['layer'] and not st['group'] and not st['an'] and not st['ticks'] and not st['bar'] and not st['act'] and st['f'] == ['', '', ''], json.dumps(st))
+           not st['layer'] and not st['group'] and not st['an'] and not st['ticks'] and not st['act'] and st['f'] == ['', ''], json.dumps(st))
         okgl, rep = lib.check_gl(pg, 16)
         ck('every shader program within 16 textures, none broken', okgl, json.dumps({k: rep[k] for k in ('programs', 'maxFrag', 'maxVert')}))
     except Exception as e:

@@ -349,45 +349,20 @@ test('picking: a ray against boxes and crowns, what a click takes, the next behi
   assert.ok(K.length === 12 && K.every(p => near(Math.hypot(p[0] - 1, p[1] - 2), 3)));
 });
 
-test('the quick bar: new things come first, a thing used again keeps its place, the one unused longest goes', () => {
-  let l = [];
-  for (const id of ['laube', 'sauna', 'hochbeet']) l = G.schnellNimm(l, 'bau', id);
-  assert.deepEqual(
-    l.map(e => e.i),
-    ['hochbeet', 'sauna', 'laube']
-  );
-  l = G.schnellNimm(l, 'bau', 'laube');
-  assert.deepEqual(
-    l.map(e => e.i),
-    ['hochbeet', 'sauna', 'laube'],
-    'used again: the keys stay what they were'
-  );
-  assert.ok(l[2].t > l[0].t);
-  for (const id of ['a', 'b', 'c', 'd', 'e']) l = G.schnellNimm(l, 'bau', id);
-  assert.equal(l.length, 8);
-  l = G.schnellNimm(l, 'pflanze', 'apfel-rebella');
-  assert.equal(l.length, 8);
-  assert.deepEqual(
-    l.map(e => e.i),
-    ['apfel-rebella', 'e', 'd', 'c', 'b', 'a', 'hochbeet', 'laube'],
-    'sauna was not used for the longest time'
-  );
-  assert.ok(G.schnellOk({ v: 1, l }) && G.schnellOk(null) && G.schnellOk({ v: 1, l: [] }));
-  for (const bad of [
-    0,
-    'x',
-    [],
-    {},
-    { v: 2, l: [] },
-    { v: 1, l: {} },
-    { v: 1, l: [null] },
-    { v: 1, l: [{ a: 'x', i: 'laube', t: 1 }] },
-    { v: 1, l: [{ a: 'bau', i: 5, t: 1 }] },
-    { v: 1, l: [{ a: 'bau', i: '', t: 1 }] },
-    { v: 1, l: [{ a: 'bau', i: 'laube', t: NaN }] },
-    { v: 1, l: Array(9).fill({ a: 'bau', i: 'laube', t: 1 }) },
-  ])
-    assert.equal(G.schnellOk(bad), false, JSON.stringify(bad));
+test('a large thing: where its cross lies, how much of the picture it takes up', () => {
+  const R = [300, 1000, 70, 560],
+    viereck = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]; // prettier-ignore
+  const a = G.mitteIm(viereck(400, 150, 300, 200), R);
+  assert.ok(near(a.x, 550, 12) && near(a.y, 250, 12) && near(a.anteil, 60000 / (700 * 490), 1e-6), JSON.stringify(a));
+  // half of it lies under the library: the middle of what one sees
+  const b = G.mitteIm(viereck(0, 150, 600, 200), R);
+  assert.ok(b.x > 380 && b.x < 520 && near(b.anteil, 60000 / (700 * 490), 1e-6), JSON.stringify(b));
+  // an L: the cross lies on it, not in the corner it leaves out
+  const L = [[400, 100], [500, 100], [500, 400], [900, 400], [900, 500], [400, 500]], // prettier-ignore
+    c = G.mitteIm(L, R);
+  assert.ok(c.x < 500 || c.y > 400, JSON.stringify(c));
+  assert.equal(G.mitteIm(viereck(20, 150, 100, 100), R), null, 'not to be seen: no cross');
+  assert.equal(G.huelle([[0, 0], [10, 0], [5, 5], [10, 10], [0, 10], [4, 6]]).length, 4); // prettier-ignore
 });
 
 test('into the picture: a point ahead lies in the middle, a footprint one stands in is cut off before the eye', () => {
