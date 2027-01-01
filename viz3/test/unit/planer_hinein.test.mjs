@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DB, GRUND, hol, ideenOrt } from './planer_entwuerfe_hilfe.mjs';
+import { DB, GRUND, grundstueck, hol, ideenOrt } from './planer_entwuerfe_hilfe.mjs';
+import { KLEIN } from '../../extra/entwurf/klein.mjs';
 const { ENTWMOTOR } = await hol('grund/entwuerfe/entw_motor.js'),
   { ENTVORLAGEN } = await hol('entwurf/entwurf_vorlagen.js'),
   { GBIDBLICK } = await hol('gbau/gb_ideen_blick.js');
@@ -36,6 +37,32 @@ for (const ort of ['hang', 'l-form'])
     }
     assert.ok(eigen >= K.size * 0.6, `${eigen} of ${K.size} before their own piece`);
     assert.ok(aus < 0.06, `${aus.toFixed(3)} of the picture beyond the border, on average`);
+  });
+
+// F17, package 4: in a garden between walls the picture is the one from the terrace into the garden. On the terraced house's sample four of nineteen templates showed the wall of the house
+// with its table, in yards one stood nowhere at all
+for (const ort of ['reihe', 'innenhof', 'klein:hof-winzig', 'klein:reihe-west', 'klein:reihe-baum'])
+  test(`${ort}: whoever comes into a small garden stands where the house opens and looks into the garden`, async () => {
+    const { ENTWURF } = await hol('entwurf/entwurf.js'),
+      { ENTDINGE } = await hol('entwurf/entwurf_dinge.js'),
+      klein = ort.startsWith('klein:') && { ...KLEIN[ort.slice(6)](), land: 'BY', formen: true };
+    globalThis.GRUNDSTUECK = klein ? { id: 'x', ort: { land: 'DE', bundesland: 'BY' }, grenze: klein.boundary } : grundstueck(ort); // prettier-ignore
+    const site = klein || ideenOrt(globalThis.GRUNDSTUECK),
+      L = ENTWURF.lies(site, {}),
+      R = L.R;
+    let n = 0;
+    for (const { K } of ENTVORLAGEN.fuer(L, {})) {
+      const I = ENTDINGE.idee(ENTWURF.zeichne(L, K, {}, { ...ENTWMOTOR.haken(site, DB), versuche: 1 })),
+        B = ENTVORLAGEN.blicke(K.id, I.items, true),
+        [a] = GBIDBLICK.wahl(I, { site, db: DB, zeig: [B[0], B[1] || B[0]], mehr: B.slice(2), sicht: (ENTVORLAGEN.finde(K.id) || {}).sicht }), // prettier-ignore
+        r = a && (a.yaw * Math.PI) / 180,
+        weg = a && R.lok(a.x + Math.sin(r), a.y + Math.cos(r))[1] - R.lok(a.x, a.y)[1];
+      n++;
+      assert.ok(a, `${K.id}: a place to stand`);
+      assert.ok(weg > -0.2, `${K.id}: back at the house, ${weg.toFixed(2)} at ${a.x}/${a.y}`);
+      assert.ok(R.lok(a.x, a.y)[1] < 8, `${K.id}: near the house`);
+    }
+    assert.ok(n >= 15, `${n} gardens`);
   });
 
 test("what one is led to: the template's own piece first, on a large plot the big pond of the part for water", () => {
