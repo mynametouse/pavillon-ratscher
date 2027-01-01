@@ -1,0 +1,2 @@
+# the trial version is checked where it comes from; here only that its first page opens
+planer_start

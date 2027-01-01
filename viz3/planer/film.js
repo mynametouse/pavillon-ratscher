@@ -3,7 +3,7 @@
 // (.github/workflows/planer-live.yml; the sites on Cloudflare: erprobung.yml and erprobung/bauen.py, where one file may have 25 MB at most). How to change it: docs/planer/produktfilm.md
 //   da: false   no film, and no button
 export const FILM = {
-  da: true,
+  da: false,
   datei: 'film/planer.mp4',
   klein: 'film/planer-klein.mp4', // for a small screen, and for somebody who saves data
   poster: 'film/planer.webp',
