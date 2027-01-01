@@ -22,18 +22,30 @@ jobs:
   rechnen:
     name: Schnellprüfung und Einheitentests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
+    # the unit tests lay hundreds of gardens by now and take a machine eleven minutes: a state that may go live shares them between two
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: ${{ (contains(fromJSON('["refs/heads/planer/haupt", "refs/heads/planer/naechster"]'), github.ref) || startsWith(github.ref, 'refs/heads/planer/stand-')) && fromJSON('["1/2", "2/2"]') || fromJSON('["1/1"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Bauen, Lint, Format, Abhängigkeiten, Typen
+        if: startsWith(matrix.teil, '1/')
         run: UNIT=0 bash tools/check.sh
+      - name: Werkzeuge und Seite
+        if: ${{ !startsWith(matrix.teil, '1/') }}
+        run: |
+          npm ci --prefix viz3 --no-audit --no-fund --silent
+          npm ci --prefix tools/check --no-audit --no-fund --silent
+          python3 viz3/build.py --fast
       - name: Einheitentests des Planers
         run: |
           shopt -s nullglob; T=(viz3/test/unit/planer_*.test.mjs)
-          if [ ${#T[@]} -eq 0 ]; then echo "noch keine"; else node --no-warnings --test "${T[@]}"; fi
+          if [ ${#T[@]} -eq 0 ]; then echo "noch keine"; else node --no-warnings --test --test-concurrency="$(nproc)" --test-shard="${{ matrix.teil }}" "${T[@]}"; fi
 
   seite:
     name: Seite im Browser
