@@ -10,6 +10,16 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
 
+## F21 · 1.1.2027, 17:54 · „Genau nachbauen“ muss überall zu finden sein, und schönere Bilder in der Suche
+
+> „Okay, vorhin konnte ich irgendwie via Claude API nachbauen und es wurde ziemlich gut nachgebaut, und jetzt habe ich ausprobiert und konnte nicht mehr per Claude API nachbauen. Da steht nur noch jetzt bei Pinterest, baue mit deiner eigenen KI nach, und ich soll irgendwas copy-pasten. Und es wird anscheinend nicht mehr die API benutzt. Das ist natürlich nicht so gut.“
+
+**Grund:** Freigeschaltet wird je Browser, und das Fenster sagte nicht, dass es hier fehlt. **Gebaut (Straßen-Chat):** Der Knopf ist immer da und führt zur Freischaltung und zurück (`id_direkt.js`, `planer/frei.html`, `auswertung#nachbau`). Regel daraus für alles, was eine Tür hat: nie still verschwinden, sondern sagen, was fehlt, und dorthin führen.
+
+**Entschieden (angeklickt, 17:54):** „Pixabay, kostenlos“ als erste Quelle der Bildsuche, über unseren eigenen Dienst (`dienst/bildsuche.js`, Secret `PIXABAY_API_KEY`). Und die tägliche Aufgabe, die vom 4. bis 25. Januar um 19:41 Uhr die Rückmeldungen liest: „Ja, einrichten“.
+
+**18:00:** „Lies docs/planer/uebergabe-planer.md auf src und mach den Planer bis 7. Januar mit.“ Übernommen.
+
 ## F20 · 1.1.2027, 13:17 · Dinge aus Bildern: Größe, nächstes Bild, und Bilder direkt im Planer finden
 
 > „Also ich habe gerade was hineingezogen in 3D, das ist auch, also das Objekt, in dem Fall war es eine Orangerie mit transparenten Fenstern und offenen Türen, wurde auch ganz gut in 3D umgesetzt. Was nicht gut geklappt hat, ist die Größe zu verändern. Also auch wenn ich die Größe dann im Planer verändert habe, also in der Vogelperspektive zum Beispiel, bleibt die Größe des eigentlichen 3D-Objekts immer gleich. Also weder kleiner noch größer ziehen hat irgendeinen Effekt gehabt. Und wenn ich nach dem Erstellen eines 3D-Objekts ein weiteres Bild hochladen will, beziehungsweise ein weiteres 3D-Objekt erstellen will, hat das nicht geklappt, weil dann immer nur das vorherige 3D-Objekt angezeigt wird, beziehungsweise das Foto davon. Also ich kann nirgendwo dann mehr anklicken, ein weiteres 3D-Objekt hinzufügen. Außerdem, was noch gar nicht funktioniert, ist die Integration von Pinterest oder Instagram an der Stelle. Also ich würde natürlich gern direkt auf mein Instagram- oder Pinterest-Board zugreifen können, um dann auszuwählen, oder zumindest innerhalb des Planers dann die Google-Bildsuche aktivieren, um da eben interessante Bilder zu finden, die ich vielleicht auch gespeichert habe, die ich dann in 3D-Objekte verwandeln will. Also das muss flüssiger gehen, als dass ich es erst irgendwo zwischenspeichern muss oder aus einem Browserfenster in dieses Browserfenster zu ziehen, um ein 3D-Objekt zu entwickeln. Also da gibt es noch ein bisschen was zu tun, prüft das bitte.“
