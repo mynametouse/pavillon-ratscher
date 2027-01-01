@@ -34,9 +34,13 @@ Wer eine Hütte antippt, meint die Hütte: nicht die Scheibe unter dem Finger un
 1. **Vorschläge:** drei Umrisse am Tipp, jeder noch einmal mit seinem eigenen Kasten, drei Kästen um den Tipp, dann in zwei Runden gewachsen (nach unten: Beine unter einer Platte; nach oben: die Lehne über dem Sitz; zur Seite: die zweite Hälfte). Zusammen etwa fünfzehn.
 2. **Ansehen:** Das Auge sieht jeden Umriss allein auf ruhigem Grund an. Ein ganzes Ding sagt ihm viel mehr als ein Teil davon.
 3. **Der Kopf** (`blick/ganz-….bin`, 0,2 MB) macht aus dem, was das Auge sieht, aus dem ganzen Bild und aus 23 Maßen eine Zahl: wie vollständig der Umriss ist. Gelernt hat er das an 2.500 freien Fotos, in denen jemand einen Kasten um ein Ding gezogen hat.
-4. **Scharf:** Der beste wird von Nahem noch einmal geschnitten. Nimmt die Schere dort etwas anderes, bleibt es beim gewählten.
+4. **Ohne Steg** (`id_haus.js`): Sieht das Auge im besten Umriss einen Bau (`RAUMART.istBau`), nimmt das Fenster unter den Vorschlägen den kleineren, der fast so vollständig ist und dem nur unten etwas fehlt. Was wegfällt, ist Steg, Deck, Rampe oder Treppe.
+5. **Scharf:** Der beste wird von Nahem noch einmal geschnitten. Nimmt die Schere dort etwas anderes, bleibt es beim gewählten; worin der gewählte sicher war, das bleibt auch dann drin, wenn der scharfe es verliert (`IDGANZ.halte`: die Kissen auf einer Bank).
+
+Im Fenster steht sofort der dritte Umriss der Schere, nach ein paar Sekunden der bessere. **„Nur dieses Teil“** nimmt an derselben Stelle den nächstkleineren: die Tür, das Fenster, das Dach. Auf einem langsamen Gerät (ein Blick über 6 Sekunden) bleibt es beim ersten. **Nichts hängt:** Kommt neun Sekunden lang kein Lebenszeichen, sagt das Fenster es, ein frischer Arbeiter versucht es einmal von selbst mit der alten kleinen Schere, danach gibt es den Knopf „Noch einmal versuchen“.
 
 - **Gemessen** an 86 freien Fotos mit je einem Tipp (nicht aus dem Lernteil), Kasten gegen den wahren: im Mittel 0,71 statt 0,61 deckungsgleich, der mögliche beste Vorschlag läge bei 0,80. Rund fünf Sekunden auf vier Kernen, am meisten davon das Ansehen.
+- **Gemessen an Häusern** (Falkos Gartensauna, 1.1.2027): 30 freie Fotos von Gartenhäusern, Saunen, Pavillons und Gewächshäusern, viele mit Steg, Deck oder Wasser davor, je ein Tipp auf Wand, Glas und Dach, Umrisse von Hand ohne Steg. Ganz und allein in 80 von 90 Fällen (6 zu viel, 3 zu wenig, 1 beides); ohne die Regel für den Steg 72, der dritte Umriss der Schere allein 66, die alte kleine Schere 33. Werkzeug: `viz3/extra/planer-ideen/werkstatt/haus/`.
 - **Der Kopf gehört zu genau einem Auge.** Mit jedem neuen `auge-….onnx` lernt er neu, sonst sind seine Zahlen Zufall. Fehlt `ganz` in `liste.json`, gibt die Tür null, und es geht weiter wie zuvor.
 - **Fotos zum Lernen** nur aus dem Teil „train“ von Open Images, zum Messen nur aus „validation“ und „test“, keins davon im Repo.
 
@@ -46,9 +50,10 @@ Wer den Grill auf einem Bild antippt, will diesen Grill. Seit dem 1.1.2027 wird 
 
 1. **Tiefe:** Ein Netz sagt für jeden Bildpunkt, wie weit er weg ist (Depth Anything V2 Small, Apache 2.0; `blick/tiefe-….bin`, 20 MB, einmal geladen). Rund 4 Sekunden auf einem Büro-Rechner; gerechnet wird schon, während man noch schaut, was man antippt.
 2. **Boden** (`raum_lage.js`): die Ebene, auf der alles steht. Aus ihr folgt für jeden Punkt die Höhe über dem Boden, ohne dass jemand etwas misst.
-3. **Umriss** (`raum_umriss.js`, `raum_schnitt.js`): Farbe, Tiefe, Höhe und die Schere (MediaPipe) zusammen sagen, was zum Ding gehört und was Boden oder Hintergrund ist.
+3. **Umriss** (`raum_umriss.js`, `raum_schnitt.js`): Farbe, Tiefe, Höhe und die Schere zusammen sagen, was zum Ding gehört und was Boden oder Hintergrund ist. Ist das Ding schon ganz ausgeschnitten (`IDAUGE.ganz`), bleibt dieser Umriss stehen, und die Tiefe macht nur den Körper.
 4. **Körper** (`raum_koerper.js`, `raum_haut.js`): vorn die Fläche, die das Foto zeigt. Dahinter, was solche Dinge haben (`raum_art.js`): Kästen werden gerade geschlossen, Rundes wird gedreht, Haus und Topf bekommen ihre andere Hälfte, Stühle und Regale bleiben offen. Zuletzt höchstens 20.000 Dreiecke.
 
+- **Ein Bau wird nie so gezeigt, als wäre er es** (`RAUMART.bau`: Haus, Sauna, Pavillon, Gewächshaus, Wagen …). Ein Foto zeigt zwei Wände davon, gewölbt wird daraus eine krumme Haut. Er heißt „Nachgebaut“, wenn es einen Bauplan gibt, sonst steht der saubere Ausschnitt da, und die Tiefe gibt es nur auf Wunsch als „Nur die Vorderseite“.
 - **Was geraten ist, steht dabei:** „Das Bild zeigt nur eine Seite. Was dahinter liegt, hat der Planer geraten.“ Auch die Größe ist geraten (übliche Höhe solcher Dinge, `HOCH` in `id_form.js`) und lässt sich am Regler ändern.
 - **Wird nichts daraus**, sagt das Fenster es in einem Satz und zeigt die passenden Stücke der Bibliothek oder die einfachen Formen.
 - **Am Handy** wird gefragt, bevor die 20 MB geladen werden, ebenso bei „Daten sparen“.

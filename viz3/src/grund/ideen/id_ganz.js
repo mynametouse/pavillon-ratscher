@@ -9,6 +9,7 @@
 //       blicke([outline, …, or null for the whole picture]) → what the eye has of each of them alone, 768 numbers each
 //       w, h: how large the picture was for the scissors; a field of the grid is 4 × 4 of that
 //   IDGANZ.passt({ b, h, m }, outline) → 0 … 1: how much a sharp outline of the whole picture (m: 0 … 255) is still that one
+//   IDGANZ.halte({ b, h, m }, outline) → that sharp outline, with what the chosen one is sure of: m anew
 //   IDGANZ.platz(k, W, H, N) → { K, b, h, x, y }: a piece with this box alone in a picture of N × N: which part of the picture (W × H) goes where
 //   IDGANZ.ruhig(A, o, N, outline, Q, w, h)   A: three planes of N × N from o on, the picture already in them (−1 … 1): all but the piece becomes plain ground
 //   IDGANZ.lies(bytes) → the head out of its file
@@ -56,6 +57,35 @@ export const IDGANZ = (() => {
         ((u += a && c), (v += a || c));
       }
     return u / max(1, v);
+  }
+  // The second look from close by draws the edge sharper. Now and then it loses what lies in the middle – the cushions of a bench – or takes something beside it along. What the chosen outline
+  // is sure of stays, two fields and more away from its own edge (on 84 taps at houses nothing else changed by that)
+  function halte({ b: B, h: H, m }, { p, b, h }) {
+    const innen = new Float32Array(b * h);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < b; x++) {
+        const q = p[y * b + x];
+        let [ja, nein] = [q > 0.8, q < 0.2];
+        for (let v = max(0, y - 2); (ja || nein) && v <= min(h - 1, y + 2); v++)
+          for (let u = max(0, x - 2); u <= min(b - 1, x + 2); u++) p[v * b + u] > 0.5 ? (nein = false) : (ja = false);
+        innen[y * b + x] = ja ? 1 : nein ? -1 : 0;
+      }
+    const M = new Uint8Array(m);
+    for (let y = 0; y < H; y++) {
+      const fy = max(0, ((y + 0.5) / H) * h - 0.5),
+        y0 = min(h - 1, floor(fy)),
+        y1 = min(h - 1, y0 + 1);
+      for (let x = 0; x < B; x++) {
+        const fx = max(0, ((x + 0.5) / B) * b - 0.5),
+          x0 = min(b - 1, floor(fx)),
+          x1 = min(b - 1, x0 + 1),
+          [s, t] = [fx - x0, fy - y0],
+          w = (1 - t) * ((1 - s) * innen[y0 * b + x0] + s * innen[y0 * b + x1]) + t * ((1 - s) * innen[y1 * b + x0] + s * innen[y1 * b + x1]); // prettier-ignore
+        if (w > 0.5) M[y * B + x] = 255;
+        else if (w < -0.5) M[y * B + x] = 0;
+      }
+    }
+    return M;
   }
   function umriss(wie, { p, b, h, gut }, W, H, [x, y]) {
     let [n, innen, aussen] = [0, 0, 0];
@@ -164,5 +194,5 @@ export const IDGANZ = (() => {
   }
   // (the grid the scissors answer with is square; the picture fills its upper left)
   const gitter = (w, h) => [ceil(w / FELD), ceil(h / FELD)];
-  return { finde, kasten, gleich, passt, platz, ruhig, lies, wert, gitter };
+  return { finde, kasten, gleich, passt, halte, platz, ruhig, lies, wert, gitter };
 })();

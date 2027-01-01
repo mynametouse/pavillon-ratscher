@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import './hilfe_fenster.mjs';
 import { IDQUELLE } from '../../src/grund/ideen/id_quelle.js';
 import { IDTEXT } from '../../src/grund/ideen/id_text.js';
 import { IDWORTE } from '../../src/grund/ideen/id_worte.js';

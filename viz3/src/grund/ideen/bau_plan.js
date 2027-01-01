@@ -6,6 +6,7 @@
 //   BAUPLAN.stuecke(plan) → [{ is, mat, q: the part, M: its place (12 numbers, three columns and a shift), nr, seen }]   every single piece: groups opened, rows and rings counted out, mirrored
 //   BAUPLAN.STOFFE   the kinds of material      BAUPLAN.kurz(plan) → the same as short as it goes, to be kept and sent
 // Metres; the origin on the ground under its middle, x to the right, y up, z towards whoever stands before its front.
+import { BAUDACH } from './bau_dach.js';
 export const BAUPLAN = (() => {
   const { abs, max, min, round, sin, cos, PI, hypot } = Math,
     RAD = PI / 180;
@@ -264,12 +265,12 @@ export const BAUPLAN = (() => {
       if (q.rings.length < 2) return fehlt('rings');
     } else if (is === 'plant') {
       const k = String(p.kind || '').toLowerCase();
-      q.kind = PFLANZEN.find(s => k.includes(s)) || { fern: 'herb', bush: 'shrub', hedge: 'shrub', tree: 'shrub', ivy: 'vine', climber: 'vine', rose: 'flower', cactus: 'succulent', lavender: 'flower', moss: 'herb' }[k] || 'herb'; // prettier-ignore
+      q.kind = PFLANZEN.find(s => k.includes(s)) || { fern: 'herb', bush: 'shrub', hedge: 'shrub', tree: 'shrub', ivy: 'vine', climber: 'vine', rose: 'flower', cactus: 'succulent', lavender: 'herb', moss: 'herb' }[k] || 'herb'; // prettier-ignore
       q.at = punkt(p.at ?? p.position);
       q.size = masse(p.size ?? 0.3);
       if (!q.at) return fehlt('at');
       q.color = farbe(p.color, { succulent: '7f9a82', herb: '5f8347', grass: '7d9450', shrub: '4f7040', vine: '4c7040', flower: '5f8347' }[q.kind]); // prettier-ignore
-      if (p.bloom) q.bloom = farbe(p.bloom, 'd9a0b4');
+      if (p.bloom || k === 'lavender') q.bloom = farbe(p.bloom, k === 'lavender' ? '6a55a8' : 'd9a0b4');
       if (p.leaf) q.leaf = grenze(abs(zahl(p.leaf)), 0.008, 1);
     } else {
       q.use = String(p.use || p.group || '');
@@ -297,6 +298,28 @@ export const BAUPLAN = (() => {
     if (p.seen === false) q.seen = false;
     return q;
   }
+  // A bar's two measures are „level, across it“ and „the other way“. Whoever writes down the brace of a door, the boards along a gable or a trellis thinks as with a post: how broad it looks, how
+  // deep it goes. Then it stood on edge and stuck out of the door as a thin line: in 4 of 19 plans after real photographs (1.1.2027), and in seven of our own patterns. So a board that leans
+  // within a wall lies with its broad side in that wall, unless its like lie close beside it (a roof, the back of a chair) or it is as broad as a ramp
+  function breitseite(L) {
+    const S = L.filter(q => q.is === 'bar' && !q.round).map(q => ({ q, d: q.to.map((v, i) => v - q.from[i]) }));
+    for (const { q, d } of S) {
+      const [a, b] = q.thick,
+        l = hypot(...d),
+        steil = abs(d[1]) / l,
+        quer = [2, 0].find(i => abs(d[i]) < 0.02 * l),
+        nah = 3.5 * a;
+      if (a < 1.3 * b || a > min(0.13, 0.22 * l) || quer === undefined || steil < 0.1 || steil > (quer ? 0.97 : 0.85)) continue; // prettier-ignore
+      if (q.rot && (q.rot[0] || q.rot[2])) continue;
+      const reihe = (q.repeat || []).some(r => !r.step || (abs(r.step[quer]) > 1e-4 && abs(r.step[quer]) < nah)),
+        zwilling = (q.mirror || '').includes('xyz'[quer]) && 2 * abs(q.from[quer]) < nah,
+        daneben = S.some(p => p.q !== q && abs(p.q.from[quer] - q.from[quer]) > 1e-4 && abs(p.q.from[quer] - q.from[quer]) < nah && [0, 1, 2].every(i => abs(p.d[i] - d[i]) < 0.05 * l && (i === quer || abs(p.q.from[i] - q.from[i]) < 0.05 * l))); // prettier-ignore
+      if (reihe || zwilling || daneben) continue;
+      q.thick = [b, a];
+      if (q.end) q.end = [q.end[1], q.end[0]];
+    }
+    return L;
+  }
   const preis = p => {
     const [a, b] = Array.isArray(p) && p.length === 2 ? p.map(v => zahl(v)) : [0, 0];
     return a >= 1 && b >= a && b <= 5e5 && b / a <= 12 ? [a, b] : null;
@@ -311,8 +334,8 @@ export const BAUPLAN = (() => {
     for (const [k, m] of Object.entries(roh.mats || roh.materials || {})) mats[k] = stoff(m, k);
     // groups that use groups: each only what stands before it
     const groups = {};
-    for (const [k, L] of Object.entries(roh.groups || {})) groups[k] = (Array.isArray(L) ? L : (L && L.parts) || []).slice(0, ENDE.teile).map(p => teil(p, mats, groups, H)).filter(Boolean); // prettier-ignore
-    const parts = roh.parts.slice(0, ENDE.teile).map(p => teil(p, mats, groups, H)).filter(Boolean); // prettier-ignore
+    for (const [k, L] of Object.entries(roh.groups || {})) groups[k] = breitseite((Array.isArray(L) ? L : (L && L.parts) || []).slice(0, ENDE.teile).map(p => teil(p, mats, groups, H)).filter(Boolean)); // prettier-ignore
+    const parts = breitseite(roh.parts.slice(0, ENDE.teile).map(p => teil(p, mats, groups, H)).filter(Boolean)); // prettier-ignore
     if (!parts.length) return { fehler: 'keine Teile' };
     const view = roh.view && typeof roh.view === 'object' ? roh.view : {},
       // (so much broader, higher, deeper than its parts say: bau_passt.js has laid it over the photograph)
@@ -339,7 +362,7 @@ export const BAUPLAN = (() => {
         ...(bend && bend[0] > 0.01 && bend[1] > 0.01 && abs(bend[0] - bend[1]) > 1e-3 ? { bend } : {}),
         ...(form ? { form } : {}),
       };
-    return { plan, hinweise: [...H] };
+    return { plan: BAUDACH.recht(plan, stuecke), hinweise: [...H] };
   }
 
   // ---------------- every single piece ----------------

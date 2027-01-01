@@ -101,7 +101,10 @@ export const OSM = (() => {
     ZAUN = um({
       draht: 'chain_link wire barbed_wire electric wire_mesh chain chicken_wire',
       metall: 'railing metal bars metal_bars iron steel corrugated_metal sheet_metal',
-      holz: 'wood split_rail roundpole planks wattle bamboo',
+      koppel: 'split_rail roundpole',
+      bretter: 'planks',
+      flecht: 'wattle',
+      holz: 'wood bamboo',
       latten: 'picket lattice slats',
       '': 'pole concrete stone brick plastic panel glass hedge temporary',
     }),
