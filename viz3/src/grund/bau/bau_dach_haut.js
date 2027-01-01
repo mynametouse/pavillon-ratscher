@@ -54,7 +54,7 @@ export const BAUHAUT = (() => {
           vertexColors: true,
         }),
         u = { value: 0 };
-      FOTO.abend(m, u, 'dach');
+      FOTO.abend(THREE, m, u, 'dach');
       S.beiZeit(z => (u.value = z.nacht || 0));
       return m;
     },

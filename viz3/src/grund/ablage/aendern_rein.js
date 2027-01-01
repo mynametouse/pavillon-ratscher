@@ -263,9 +263,12 @@ export const AENDERN = (() => {
     });
     // (in the order of before, new ones behind: the list on the map and the numbers in 3D change as little as they can)
     const rang = new Map(p.bestand.map((d, i) => [d.id, i])),
-      ohne = K => (K || []).map(({ gpId, ...d }) => d);
+      ohne = K => (K || []).map(({ gpId, ...d }) => d),
+      { tor, ...rest } = p;
     return {
-      ...p,
+      ...rest,
+      // (the gate stays where the border still runs)
+      ...(tor && Math.abs(abstand(P, tor[0], tor[1])) < 1.5 && { tor }),
       grenze: P,
       bestand: [...B, ...fest].sort((a, b) => (rang.get(a.id) ?? 1e6) - (rang.get(b.id) ?? 1e6)),
       umgebung: { ...U, ...umgebung, haeuser: ohne(umgebung.haeuser), wege: ohne(umgebung.wege), wasser: ohne(umgebung.wasser), flaechen: ohne(umgebung.flaechen), linien: ohne(umgebung.linien) }, // prettier-ignore

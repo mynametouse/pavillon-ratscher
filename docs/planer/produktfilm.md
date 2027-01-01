@@ -59,8 +59,9 @@ Der Arbeitsordner (`bilder/`, `karte/`, `ui/`, `ton/`, `musik/`, `murnau.json`) 
 
 1. Drei Bilder je Szene in voller Größe: Rand, Beschriftung, Zahlen (stimmt „6 Bäume, 1 Strauch“ mit den Kreisen?).
 2. Bögen über den ganzen Film, **alle 0,3 Sekunden ein Bild**: Steht noch ein Ersatzbild darin (`still standing in`)? Haben alle Leute ihre Kleider an und die Füße am Boden? Liegt, was der Zeiger zieht, wirklich unter ihm? Mit einem Bild alle zwei Sekunden war in der ersten Fassung eine fehlende Hose und ein gespiegelter Weg durchgerutscht.
-3. Pegel (`ebur128`): −15 ± 1 LUFS, Spitze unter −1 dBFS; jeder Satz mindestens 8 dB über dem Rest.
-4. Nur öffentliche Orte, Nennungen im Abspann lesbar, Untertitel passen zur Stimme.
+3. **Alle Schnitte als Paare:** letztes Bild der einen und erstes der nächsten Szene nebeneinander. Steht die Kamera gleich, darf nichts verschwinden. (Der umgesetzte Baum fehlte in der nächsten Szene, weil jede Szene auf einem anderen Rechner entsteht: Was bleiben soll, baut jede Szene selbst auf.)
+4. Pegel (`ebur128`): −15 ± 1 LUFS, Spitze unter −1 dBFS; jeder Satz mindestens 8 dB über dem Rest.
+5. Nur öffentliche Orte, Nennungen im Abspann lesbar, Untertitel passen zur Stimme.
 
 ## Fehler, die der Film am Planer gefunden hat
 

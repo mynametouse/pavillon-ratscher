@@ -22,7 +22,7 @@ import { FUNDEREIN as F } from './funde_rein.js';
 import { FUNDESTIL } from './funde_stil.js';
 import { BAEUME } from './baeume_finde.js';
 import { TUEREN } from '../karte/tueren.js';
-import { FRISCH } from '../daten/frisch.js';
+import { VORAB } from '../daten/frisch_vorab.js';
 import { NACHFRAGE } from './nachfrage.js';
 export const FUNDE = (() => {
   const UM = 15, // m around the border that are looked at, too
@@ -915,7 +915,7 @@ export const FUNDE = (() => {
       });
     // the two questions of nachfrage.js: the roof only for a house nobody has true data of (those with „offen“ get theirs in the garden, daten/frisch.js)
     // … or whose official roof the photo and the houses beside it speak against (daten/dachprobe.js)
-    const ohneDach = d => d && (!d.dach || d.dach === 'unbekannt') && !d.flaechen && !d.geaendert && !FRISCH.offen(d),
+    const ohneDach = d => d && (!d.dach || d.dach === 'unbekannt') && !d.flaechen && !d.geaendert && !VORAB.offen(d),
       zweifel = d => d && d.quelle === 'lod2' && d.dachGeschaetzt && !d.geaendert,
       FRAGEN = NACHFRAGE.baue({
         Z,

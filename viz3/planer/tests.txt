@@ -81,4 +81,5 @@ planer_schau:film
 planer_zugang:seiten
 planer_zugang:garten
 planer_zugang:handy
-planer_ideen:haus
+planer_startseite:laptop
+planer_startseite:handy
