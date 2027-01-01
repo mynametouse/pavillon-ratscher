@@ -96,7 +96,7 @@ Wo es beim späteren Besuch am Laptop herkommt: Dateien 12,6 → 8,9, Module 3,6
 - *Das Programm teilen* (Dorf, Grenzland, Suhl, Zombies erst laden, wenn sie gebraucht werden). Die Module, die der Garten nicht braucht, kosten beim Start zusammen nur rund 0,3 s; teuer sind einzelne, und die gehören zum Garten. Zu gewinnen wären 0,3 bis 0,5 s, dafür müsste jeder Zugriff über `window` und jede Reihenfolge neu geprüft werden.
 - *Die Bilder kleiner Dinge erst später.* Sie würden vor den Augen aufgehen.
 - *Der Zuschnitt des Kombis* (`grenzland/gl_karosse.js`) legt je Start rund 0,5 GB kleine Listen an. Ohne sie wäre er 0,05 bis 0,1 s schneller; die Datei nutzen andere nur lesend, darum blieb sie, wie sie ist.
-- *`SITE.tempo` im Garten einschalten* (`grund/tempo`): 47 Dateien und rund 5 % weniger Rechenzeit. Das ändert Bilder in der Ferne und bleibt eine Entscheidung des Leads.
+- ~~`SITE.tempo` im Garten einschalten~~ (`grund/tempo`): gemessen am 1.1.2027 (Lauf 53087356719, `natur_start:messen`) ist der Unterschied ±2 %, am Handy wird es 1 bis 4 % langsamer. Lohnt hier nicht. Der größte Posten beim Laden sind die Zeichenprogramme (3,6 bis 4,3 von 11 Sekunden).
 
 **Offen**
 
