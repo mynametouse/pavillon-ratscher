@@ -478,7 +478,7 @@ export const GGMASSE = (() => {
     if (!c0 || !cx || !cy) return [];
     const sx = Math.hypot(cx[0] - c0[0], cx[1] - c0[1]),
       sy = Math.hypot(cy[0] - c0[0], cy[1] - c0[1]),
-      H = GBMASSE.griffe(it, T.lim, B),
+      H = GBMASSE.griffe(it, GBAU.lim(it), B),
       eck = H.some(h => h.g[0] && h.g[1]) && sx >= 18 && sy >= 18,
       w = (Math.atan2(cx[1] - c0[1], cx[0] - c0[0]) * 180) / Math.PI,
       mitte = at(0, f.ver / 2);
@@ -536,6 +536,7 @@ export const GGMASSE = (() => {
         ' × ' +
         GBMASSE.de(r.d) +
         ' m' +
+        (r.f ? ', ' + GBMASSE.de(z.eigen[1] * r.f) + ' m hoch' : '') +
         (am ? (am < 0 ? ' · kleiner geht nicht' : ' · größer geht nicht') : ''),
       w = breite(t),
       k = Math.abs(d[0]) * (w / 2) + Math.abs(d[1]) * 9.5 + 16,
@@ -578,14 +579,13 @@ export const GGMASSE = (() => {
   }
   // the handles of an outline not built yet (while a handle is dragged): the same eight, at the new size
   function griffeFrei(vor, p) {
-    const T = GBKAT.typ(vor.typ),
-      B = { foot: { hx: vor.o.w / 2, hy: vor.o.d / 2, ver: S.zug.start.ver } },
+    const B = { foot: { hx: vor.o.w / 2, hy: vor.o.d / 2, ver: S.zug.start.ver } },
       { u } = GBMASSE.achsen(vor.az),
       a = p([vor.x, vor.y]),
       b = p([vor.x + u[0], vor.y + u[1]]);
     if (!a || !b) return [];
     const w = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
-    return GBMASSE.griffe(vor, T.lim, B)
+    return GBMASSE.griffe(vor, S.zug.lim, B)
       .map(h => Object.assign(h, { s: p(h.p), w }))
       .filter(h => h.s);
   }
@@ -600,8 +600,9 @@ export const GGMASSE = (() => {
     z.n++;
     it.x = r.x;
     it.y = r.y;
-    it.o.w = r.w;
-    it.o.d = r.d;
+    // (F20: a thing out of a picture grows with its frame – from what it was when the drag began)
+    const E = GBAU.EIGEN.von && GBAU.EIGEN.von.o({ typ: it.typ, o: z.start.o }, { w: r.w, d: r.d }, { f: r.f });
+    Object.assign(it.o, { w: r.w, d: r.d }, E);
     GB3D.sync(GBAU.state.items);
   }
   function bald() {
@@ -642,7 +643,7 @@ export const GGMASSE = (() => {
       return false;
     }
     if (typeof GBAU.setze === 'function') {
-      GBAU.setze(z.id, { w: r.w, d: r.d, x: r.x, y: r.y });
+      GBAU.setze(z.id, { w: r.w, d: r.d, x: r.x, y: r.y }, { f: r.f });
       return true;
     }
     const U = GBAU.ui,
@@ -931,7 +932,8 @@ export const GGMASSE = (() => {
         id: it.id,
         g: h.g,
         start: { x: it.x, y: it.y, az: it.az, w: B.o.w, d: B.o.d, ver: B.foot.ver, o: Object.assign({}, it.o) },
-        lim: GBKAT.typ(it.typ).lim,
+        lim: GBAU.lim(it),
+        eigen: GBAU.eigenMass(it),
         off: [h.p[0] - gp[0], h.p[1] - gp[1]],
         neu: null,
         last: { w: B.o.w, d: B.o.d },
@@ -945,7 +947,7 @@ export const GGMASSE = (() => {
     move(e, gp) {
       const z = S.zug;
       if (!z || !gp) return;
-      z.neu = GBMASSE.groesse(z.start, z.g, [gp[0] + z.off[0], gp[1] + z.off[1]], z.lim);
+      z.neu = GBMASSE.groesse(z.start, z.g, [gp[0] + z.off[0], gp[1] + z.off[1]], z.lim, { gleich: !!z.eigen });
       bald();
       SITEPLAN.drawOverlay();
     },
@@ -1119,7 +1121,7 @@ export const GGMASSE = (() => {
         s = amSchirm(e),
         gp = blick(s[0], s[1]);
       if (gp) {
-        z.neu = GBMASSE.groesse(z.start, z.g, [gp[0] + z.off[0], gp[1] + z.off[1]], z.lim);
+        z.neu = GBMASSE.groesse(z.start, z.g, [gp[0] + z.off[0], gp[1] + z.off[1]], z.lim, { gleich: !!z.eigen });
         bald();
         S.neu = true;
       }
@@ -1196,7 +1198,8 @@ export const GGMASSE = (() => {
       id: it.id,
       g: h.g,
       start: { x: it.x, y: it.y, az: it.az, w: B.o.w, d: B.o.d, ver: B.foot.ver, o: Object.assign({}, it.o) },
-      lim: GBKAT.typ(it.typ).lim,
+      lim: GBAU.lim(it),
+      eigen: GBAU.eigenMass(it),
       off: [h.p[0] - gp[0], h.p[1] - gp[1]],
       neu: null,
       last: { w: B.o.w, d: B.o.d },

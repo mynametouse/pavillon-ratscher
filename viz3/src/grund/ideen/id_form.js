@@ -13,7 +13,7 @@
 //   IDFORM.netz(M, art, hoehe, fuellt)                    → { pos, uv, idx, mass: [w, h, d] } in metres; three's axes, its front to −z (the front of every thing, gg/gg_dinge.js)
 //                                                        naht: pairs of points where front and back meet      fuellt: a turned body is hollow at its top, .spiegel: { r, y } what it is filled with
 //   IDFORM.hoehe(concept)                                how tall such a thing usually is
-//   IDFORM.kurz({ art, mass, radien, farbe, nr }) → 'eigen-…'       IDFORM.lies(id) → the same back
+//   IDFORM.kurz({ art, mass, radien, farbe, nr }) → 'eigen-…'       IDFORM.lies(id) → the same back       IDFORM.anders(id, [w, h, d]) → the same thing in another size
 //       The name of such a thing says its size, its outline in twelve steps and one colour: enough for a plain stand-in on another device. The picture never travels.
 export const IDFORM = (() => {
   const { abs, max, min, round, floor, ceil, sqrt, sin, cos, PI, hypot } = Math;
@@ -610,5 +610,7 @@ export const IDFORM = (() => {
       nr: q[7],
     };
   }
-  return { schneide, zeilen, gleich, art, kontur, farbe, bild, netz, ringe, hoehe, fuellt, kurz, lies };
+  // (two signs of 36 for a measure: 12,95 m at most)
+  const anders = (id, M) => (id || '').replace(NAME, (_, a, b, c, d, farbe, mehr, nr) => `eigen-${a}${M.map(v => A36(max(1, v * 100), 2)).join('')}${farbe}${mehr || ''}-${nr}`); // prettier-ignore
+  return { schneide, zeilen, gleich, art, kontur, farbe, bild, netz, ringe, hoehe, fuellt, kurz, lies, anders };
 })();

@@ -102,6 +102,7 @@ export const IDEEN = (() => {
     const q = IDQUELLE.bringt(d),
       modelle = [...(d.dateien || [])].filter(IDMODELL.kennt);
     U.kurz = '';
+    U.heic = false;
     zeige(true);
     if (modelle.length) return modell(modelle[0]);
     if (IDKI.meint(d.text)) return IDKI.nimm(d.text);
@@ -155,9 +156,14 @@ export const IDEEN = (() => {
     U.warte = '';
     if (S.length > 1) return sammlung(S.slice(0, 60), von, T('Deine Bilder'));
     if (S.length) return eine(IDWERK.neu('eigen', { url: von }), F[0], '');
-    male();
-    toast(T('Diese Bilder ließen sich nicht öffnen.'), 5200, true);
+    await nichtOffen(F[0], T('Diese Bilder ließen sich nicht öffnen.'));
     return null;
+  }
+  // (a photo straight from an iPhone: what to do stands on the first page until the next picture comes, a line that goes away after five seconds is no help there)
+  async function nichtOffen(datei, sonst) {
+    U.heic = await IDBILD.heic(datei).catch(() => false);
+    if (U.heic) oeffne(null);
+    else (male(), toast(sonst, 5200, true));
   }
   // is this file the picture that was clicked with the right button in here?
   async function dasselbe(f, mass) {
@@ -189,7 +195,7 @@ export const IDEEN = (() => {
     if (!ok && !text) {
       U.L = U.L.filter(e => e !== I);
       if (U.I === I) oeffne(null);
-      toast(T('Das Bild ließ sich nicht öffnen. Kopiere es und füge es hier ein.'), 5200, true);
+      await nichtOffen(datei, T('Das Bild ließ sich nicht öffnen. Kopiere es und füge es hier ein.'));
       return null;
     }
     R.text = text;
@@ -450,7 +456,7 @@ export const IDEEN = (() => {
     male();
   }
   function waehle() {
-    const i = el('input', { type: 'file', accept: 'image/*,.glb,.gltf', multiple: true });
+    const i = el('input', { type: 'file', accept: 'image/*,.heic,.heif,.glb,.gltf', multiple: true });
     i.onchange = () => i.files.length && nimm({ dateien: [...i.files] });
     i.click();
   }
@@ -551,6 +557,13 @@ export const IDEEN = (() => {
           el('b', {}, U.warte || (finger() ? T('Bild auswählen') : T('Bild hierher ziehen'))),
           el('span', {}, ...(finger() ? [T('ein Bildschirmfoto oder ein gespeichertes Bild')] : mitTaste('oder mit {t} einfügen, oder anklicken'))) // prettier-ignore
         ),
+        U.heic &&
+          el(
+            'p',
+            { class: 'leise', role: 'status' },
+            T('Dieses Foto vom iPhone (HEIC) kann der Browser nicht öffnen.') + ' ',
+            ...(finger() ? [T('Mach ein Bildschirmfoto davon und wähle das aus.')] : mitTaste('Zeig es auf dem Bildschirm an, dann {a}, einrahmen und hier {t}.')) // prettier-ignore
+          ),
         U.kurz &&
           el(
             'p',
@@ -904,7 +917,8 @@ export const IDEEN = (() => {
         schreibt = feld && ['[data-wort]', '[data-dname]', '[data-dkey]'].find(s => feld.matches(s)),
         stelle = feld && feld.selectionStart;
       const ding = U.seite === 'idee' && IDDING.S.I === U.I,
-        zur = U.seite === 'liste' ? '' : `<button type="button" class="gg-btn sm" data-id="${ding ? 'ganz' : 'liste'}">${ding ? T('Ganze Idee') : vomBrett() ? T('Alle Bilder') : T('Alle Ideen')}</button>`; // prettier-ignore
+        // (F20, 1.1.2027: „Also ich kann nirgendwo dann mehr anklicken, ein weiteres 3D-Objekt hinzufügen“: the next picture is one click away, from every page)
+        zur = U.seite === 'liste' ? '' : `<button type="button" class="gg-btn sm" data-id="neubild">${T('Neues Bild')}</button><button type="button" class="gg-btn sm" data-id="${ding ? 'ganz' : 'liste'}">${ding ? T('Ganze Idee') : vomBrett() ? T('Alle Bilder') : T('Alle Ideen')}</button>`; // prettier-ignore
       U.el.dataset.seite = U.seite;
       U.el.toggleAttribute('data-hand', GGSZENEN.faengt());
       U.el.toggleAttribute('data-klein', U.seite === 'brett' && IDSAMMLUNG.S.klein);
@@ -931,6 +945,7 @@ export const IDEEN = (() => {
     if (IDSAMMLUNG.klick(w, v) || IDDING.klick(w, b)) return;
     if (w !== 'weg') U.weg = '';
     if (w === 'zu') zeige(false);
+    else if (w === 'neubild') neuesBild();
     else if (w === 'liste')
       vomBrett() ? (IDSAMMLUNG.uebernimm(U.brett, U.I), IDDING.weg(), (U.seite = 'brett'), male()) : oeffne(null);
     else if (w === 'waehle') waehle();
@@ -965,6 +980,15 @@ export const IDEEN = (() => {
       male();
     }
   }
+  // the first page, where a picture comes in (what was made so far stands below it)
+  function neuesBild() {
+    if (GGSZENEN.faengt()) GGSZENEN.ende();
+    oeffne(null);
+    const e = U.el && U.el.querySelector('.gg-inhalt');
+    if (e) e.scrollTop = 0;
+  }
+  // somebody opens the window anew: what stands in the garden already is done, the next picture is what he comes for
+  const fertigda = () => !GGSZENEN.faengt() && (U.seite === 'ding' || (U.seite === 'idee' && IDDING.S.I === U.I)) && IDDING.steht(); // prettier-ignore
   function zeige(v) {
     v = !!v;
     if (v) {
@@ -1111,13 +1135,16 @@ export const IDEEN = (() => {
       name = T('Idee aus Pinterest, Instagram, Foto'),
       wie = T('Bild herüberziehen oder mit Strg + V einfügen'),
       b = el('button', { type: 'button', class: 'gp-id-tuer' + (kurz ? ' kurz' : ''), title: kurz ? `${name}: ${wie}` : wie, 'aria-label': kurz && name }, zeichen(Z.idee, 20), el('span', {}, kurz ? 'Bild' : name)); // prettier-ignore
-    b.addEventListener('click', () => zeige(!U.an));
+    b.addEventListener('click', () => {
+      if (!U.an && fertigda()) neuesBild();
+      zeige(!U.an);
+    });
     if (kurz) kopf.insertBefore(b, kopf.lastElementChild);
     else kopf.after(b);
   }
   (window.GGQ = window.GGQ || []).push(GG => {
     if (!GG) return;
-    if (GG.werkzeug) GG.werkzeug({ id: 'ideen', name: T('Ideen'), order: 35, an: () => U.an, schalte: v => zeige(v) });
+    if (GG.werkzeug) GG.werkzeug({ id: 'ideen', name: T('Ideen'), order: 35, an: () => U.an, schalte: v => (v && !U.an && fertigda() && neuesBild(), zeige(v)) }); // prettier-ignore
     if (GG.melde) GG.melde({ id: 'gpideen', name: T('Ideen'), platz: 'rechts', el: () => U.el, offen: () => U.an, zu: () => zeige(false) }); // prettier-ignore
     KERN.on('gg:modus', d => d && d.on && tuer());
     if (GG.on) tuer();
