@@ -72,7 +72,7 @@ Zweimal hintereinander: Ein Haus, das sich als flach herausstellt, spricht danac
 - Gelernt an 4.326 geneigten amtlichen Dächern in 29 Städten (228 davon in Wirklichkeit flach), geprüft in Städten, die beim Lernen fehlten: 98 von 228 erkannt, 33 von 4.098 zu Unrecht flach, davon zwei über 14°. Den Rest erledigt die nächste Regel.
 - **Weniger als 8,5° nach mehr als einer Seite ist flach,** was auch ringsum steht: 39 von 50 solchen Dächern sind es nach dem Augenschein, und bei den übrigen fällt es kaum auf. Nur das Luftbild kann widersprechen. So wird das Haus am Horn flach. Ein Pultdach darf so wenig fallen (nur 27 von 100 heißen flach).
 - Es kostet 1 bis 5 ms. Das Luftbild wird in der Mitte der Viertel nach 7 Häusern gefragt (0,1 s), höchstens nach 39 (0,5 s).
-- Haus Schminke bleibt geneigt, aber mit Zweifel.
+- Haus Schminke bleibt ohne die Höhen geneigt, aber mit Zweifel; mit ihnen steht es richtig da („Zwei Ebenen“).
 
 ## Das Luftbild als Zeuge: `DACHLICHT` (`daten/dachlicht.js`, Zahlen in `dachlicht_netz.js`)
 
@@ -99,11 +99,12 @@ Brandenburg, Berlin, Mecklenburg-Vorpommern, Nordrhein-Westfalen und Sachsen ver
 
 Fast jedes vierte Wohnhaus mit Flachdach (139 von 594) hat eine Dachterrasse, ein zurückgesetztes Geschoss oder einen niedrigen Anbau. Das amtliche Modell kennt das meist, in Sachsen selten: Dort ist es eine glatte Platte.
 
-- `ANBAU.teile` sucht in den gemessenen Punkten eine höhere und eine tiefere Ebene, mindestens 2,1 m auseinander, und schneidet den Umriss entlang seiner Wände in ein `haupt` und ein oder mehrere `neben`. Jeder Teil ist mindestens 1,2 m schmal und 8 von 100 des Hauses groß.
+- `ANBAU.teile` sucht in den gemessenen Punkten eine höhere und eine tiefere Ebene, mindestens 2,1 m auseinander, und schneidet den Umriss entlang seiner Wände in ein `haupt` und ein oder mehrere `neben`. Jeder Teil ist mindestens 1,2 m breit und 8 von 100 des Hauses groß; was weniger als 1 m vor einer Wand endet, geht bis zu ihr.
 - `DACHHOCH` glaubt an zwei Teile, wenn sie viel näher an den Punkten liegen als ein Dach über allem. Die Dachform, Traufe und First sind dann die des höheren Teils, auch bei Sattel, Walm und Pult. Bäume, Nachbarhäuser im Bild und die Streifen eines steilen Dachs trennen nichts.
 - `ANBAU.dach` macht daraus Flächen: die Form über dem höheren Teil, an seinen Wänden abgeschnitten, und ebene über den anderen. Die Wand dazwischen mit ihren Fenstern baut `bau_dach.js`. Die Geschosse zählen nach dem höheren Teil.
 - **Amtliche Flachdächer** aus einem Stück bekommen ihre zwei Ebenen (73 von 440 in drei Städten in Sachsen, 22 von 1.119 in den anderen sechs). Hat das Modell eigene Stufen, bleiben sie. Von je 32 angesehenen Häusern, flachen in Sachsen und geneigten mit Anbau, stimmten alle.
-- Grenzen: Steht die Terrasse voll oder ist sie überdacht, bleibt es bei einer Ebene. Ein geneigtes amtliches Dach wird nie geteilt.
+- **Haus Schminke in Löbau,** amtlich ein Giebel von 9 m, steht jetzt flach da, 7 m hoch, mit seinem zurückgesetzten Obergeschoss.
+- Grenzen: Steht die Terrasse voll oder ist sie überdacht, bleibt es bei einer Ebene. Ein amtliches Dach, das geneigt bleibt, wird nie geteilt.
 
 ## Häuser, die niemand vermessen hat: `NACHBARDACH` (`daten/nachbardach.js`)
 
