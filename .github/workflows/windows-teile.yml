@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -q playwright
-      - run: python tools/planer/start_windows/teile.py tools/planer/start_windows/teile.json.xz 7
+      - run: python tools/planer/start_windows/teile.py tools/planer/start_windows/teile2.json.xz 4
         env:
           PYTHONUTF8: '1'
           PYTHONUNBUFFERED: '1'
