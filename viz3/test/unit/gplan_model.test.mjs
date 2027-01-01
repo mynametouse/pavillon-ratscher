@@ -319,3 +319,26 @@ test('the nursery: the bed of a plant, free places between the pots of a row', (
     [2.7, 1.3],
   ]);
 });
+
+test('a plant that is moved keeps its shape, in the plan, in a draft and after it was stored (the film of 1.1.2027: a tree that became another one every half metre)', () => {
+  const it = { id: 'apfel-test', x: 15.2, y: -1.2, jahr: 2026, st: 'geplant' },
+    vorher = M.seedOf(it);
+  assert.ok(!('ges' in M.kurz(it)), 'nothing more is written for one that stands where it was set');
+  M.bleibt(it);
+  for (const [x, y] of [
+    [14, 0],
+    [-3.3, 120.5],
+    [0, 0],
+  ]) {
+    // prettier-ignore
+    Object.assign(it, { x, y });
+    assert.equal(M.seedOf(it), vorher);
+    assert.equal(M.sizeAt(apple, 8, M.seedOf(it)).h, M.sizeAt(apple, 8, vorher).h);
+    M.bleibt(it); // moved once more: still the same
+  }
+  const wieder = M.sanitize({ v: 2, items: [it] }, null, 2026).items[0];
+  assert.equal(M.seedOf(wieder), vorher);
+  assert.equal(M.seedOf({ ...M.kurz(it), x: 7 }), vorher);
+  assert.ok(!('ges' in M.sanitize({ v: 2, items: [{ ...it, ges: '<b>' }] }, null, 2026).items[0]), 'only a place');
+  assert.notEqual(M.seedOf({ id: 'apfel-test', x: 1, y: 1 }), vorher, 'another one has a shape of its own');
+});
