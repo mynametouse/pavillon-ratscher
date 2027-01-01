@@ -7,6 +7,7 @@
 //   await IDBILD.stuecke(blob)   → a screenshot of many pictures: each of them (as datei gives one), or [] when it is a single one (id_schnitt.js)
 //   IDBILD.px(c)                 → its bytes (RGBA)          IDBILD.klein(c, n) → a smaller canvas, long side n
 //   await IDBILD.blob(c, art, g) → a file of it
+//   IDBILD.einfarbig(bytes)      → true: a photograph of before there was colour, an engraving, a brown old postcard (pure; a dozen points by a dozen are enough)
 // Nothing goes out here but the call for the picture itself, without saying from which page it comes.
 import { HAEPPCHEN } from '../../core/haeppchen.js';
 import { IDSCHNITT } from './id_schnitt.js';
@@ -148,6 +149,22 @@ export const IDBILD = (() => {
       return lies(k);
     }
   }
+  // every point has the same tint, or nearly all of them (a strip of colours may lie beside an old glass plate), and it is a picture, not a plain area
+  function einfarbig(px) {
+    const R = [],
+      B = [],
+      H = [];
+    for (let i = 0; i + 3 < px.length; i += 4) {
+      R.push(px[i] - px[i + 1]);
+      B.push(px[i + 2] - px[i + 1]);
+      H.push(px[i + 1]);
+    }
+    const mitte = L => [...L].sort((a, b) => a - b)[L.length >> 1],
+      r = mitte(R),
+      b = mitte(B),
+      n = R.filter((x, i) => Math.abs(x - r) < 7 && Math.abs(B[i] - b) < 9).length;
+    return n > 0.88 * R.length && Math.abs(r) < 45 && Math.abs(b) < 60 && Math.max(...H) - Math.min(...H) > 30;
+  }
   const klein = (c, n) => zeichne(c, c.width, c.height, n);
   const blob = (c, art = 'image/jpeg', g = 0.82) => new Promise(gut => c.toBlob(gut, art, g));
   // (somebody waits for the window they come into: where the processor draws the garden behind it, every step of this waited for a picture of it)
@@ -167,5 +184,6 @@ export const IDBILD = (() => {
     blob,
     flaeche,
     zeichne,
+    einfarbig,
   };
 })();

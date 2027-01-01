@@ -44,14 +44,15 @@ test('everything the planner has a German name for is known in English', () => {
 });
 
 // ---------------- what is asked ----------------
-test('two short questions at most for each service, and nothing but the words goes there', () => {
+test('two short questions at most for each service and one for the drawers of Commons, and nothing but the words goes there', () => {
   for (const w of ['Gartenhaus', 'Gartenbank aus Holz, weiß', 'Xylophon', 'Orangerie Potsdam', 'garden bench']) {
     const Q = anfragen(frage(w));
     for (const bei of ['openverse', 'commons'])
-      assert.ok([1, 2].includes(Q.filter(q => q.bei === bei).length), `${w}: ${bei}`);
+      assert.ok([1, 2].includes(Q.filter(q => q.bei === bei && !q.fach).length), `${w}: ${bei}`);
+    assert.ok(Q.filter(q => q.fach).length <= 1 && Q.filter(q => q.fach).every(q => q.bei === 'commons'), w);
     assert.equal(new Set(Q.map(q => q.adr)).size, Q.length, w);
   }
-  const [o, , c, d] = anfragen(frage('Gartenhaus'), 3).map(q => new URL(q.adr));
+  const [o, , c, d, f] = anfragen(frage('Gartenhaus'), 3).map(q => new URL(q.adr));
   assert.equal(o.origin + o.pathname, 'https://api.openverse.org/v1/images/');
   const { source, ...rest } = Object.fromEntries(o.searchParams);
   assert.deepEqual(rest, { q: 'garden shed', page: '3', page_size: '20', license_type: 'commercial,modification' });
@@ -62,6 +63,11 @@ test('two short questions at most for each service, and nothing but the words go
     ['garden shed filetype:bitmap', '48', '*', '330', '6']
   );
   assert.equal(d.searchParams.get('gsrsearch'), 'Gartenhaus filetype:bitmap');
+  // (the drawers bear the plural: „Garden sheds“, „Aviaries“, „Park benches“)
+  assert.equal(f.searchParams.get('gsrsearch'), 'incategory:"Garden sheds|Garden shed|Wooden sheds|Wooden shed" filetype:bitmap'); // prettier-ignore
+  const fach = w => frage(w).fach.filter((_, i) => !(i % 2));
+  assert.deepEqual([fach('Voliere'), fach('Gartenbank')], [['Aviaries', 'Garden aviaries'], ['Garden benches', 'Park benches']]); // prettier-ignore
+  assert.deepEqual([frage('Xylophon').fach, frage('japanischer Garten').fach], [[], []], 'no thing, no drawer');
 });
 
 // ---------------- what they answer ----------------
@@ -125,6 +131,15 @@ test('the thing by its name comes first, what only looks like an answer goes bac
   const R = frage('rote Gartenbank');
   assert.ok(w(R, 'Red garden bench') > w(R, 'Garden bench') + 0.5);
 });
+test('what somebody sorted by hand comes before a word in the text; old photographs and pictures of pictures go back', () => {
+  const F = frage('Gartenhaus');
+  assert.ok(w(F, 'Sunday', 'Garden sheds', { fach: true }) > w(F, 'Sunday', 'Garden sheds') + 1);
+  assert.ok(
+    w(F, 'Garden shed', 'Garden sheds') > w(F, 'Sunday', 'Garden sheds', { fach: true }),
+    'its title still says more'
+  );
+  for (const s of ['Black and white photographs of gardens', 'Historical images of Berlin', 'Postcards of Weimar', 'Paintings of gardens']) assert.ok(w(F, 'Garden shed', s) < w(F, 'Garden shed', 'Weimar') - 0.4, s); // prettier-ignore
+});
 test('what nobody wants to see in a garden planner never comes', () => {
   const F = frage('Sauna');
   for (const [t, s] of [['Outdoor sauna', 'Nude women in saunas'], ['Nackt in der Sauna', ''], ['Topless sauna', ''], ['Sauna', 'Naturism | Saunas']]) assert.equal(w(F, t, s), -99, t); // prettier-ignore
@@ -165,12 +180,12 @@ test('Commons is asked first, and where that is enough nobody else; no picture c
   const A = await IDSUCHE.suche('Gartentor');
   assert.deepEqual(
     R.map(u => u.hostname),
-    ['commons.wikimedia.org', 'commons.wikimedia.org']
+    ['commons.wikimedia.org', 'commons.wikimedia.org', 'commons.wikimedia.org']
   );
   assert.equal(A.length, 20);
   // (the two questions bring the same pictures here: four are left, so it goes on)
   const B = await IDSUCHE.suche('Gartentor', { seite: 2 });
-  assert.deepEqual([...new Set(R.slice(2).map(u => u.searchParams.get('gsroffset')))], ['24']);
+  assert.deepEqual([...new Set(R.slice(3).map(u => u.searchParams.get('gsroffset')))], ['24']);
   assert.equal(B.length, 20);
   const alle = [...A, ...B].map(e => e.url);
   assert.equal(new Set(alle).size, alle.length);
