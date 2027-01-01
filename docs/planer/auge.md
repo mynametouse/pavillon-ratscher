@@ -9,6 +9,7 @@ Was es sicher sieht, steht einen Augenblick nach den Bäumen und Hecken da. Eine
 ```js
 AUGE.samt(finder, liste => ({ hoch, wege, bestand, haeuser }), { holen }); // → ein Finder für Schritt 3: seine Liste wie bisher und so schnell wie bisher, daran .spaeter: das Versprechen auf die Höfe (viz3/planer/weiter.js)
 AUGE.boden(bild, { grenze, haeuser, infrarot, hoch, wege, holen });        // → Dinge des Pakets, [] ohne Bild, ohne Netz oder nach 20 s: schlägt nie fehl
+AUGE.baeume(bild, { grenze, infrarot, holen });                             // → { P, dach, rasen, gruen, b, h, m, x0, y0 } | null: was der Finder der Bäume wissen will, auch von kahlen (`baeume.md`); je Foto einmal, ohne Häuser und Höhen
 AUGE.karte(bild, o);                                                       // → { aus: [pflaster, dach, rasen, baum, erde, wasser] je 0 … 1, R, G, B, b, h, m: 0.5, x0, y0, rot, hoch } | null
 BODENFUND.finde(K, o);                                                     // Karte → [{ typ: 'flaeche' | 'weg' | 'haus', … }], rein
 Z.boden(liste); Z.ohneBoden(); Z.vomBoden(); Z.haeuser();                  // FUNDEREIN: dazutun, in einem Schritt weg, welche es sind, was dem nächsten Blick aufs Foto gesagt wird
@@ -21,7 +22,7 @@ Z.boden(liste); Z.ohneBoden(); Z.vomBoden(); Z.haeuser();                  // FU
 | `viz3/src/grund/baeume/funde_rein.js`, `funde.js` | Schritt 3: nichts anderes verschiebt sich, kein Weg steht doppelt, Gesagtes und Gezeichnetes bleibt |
 | `viz3/src/grund/karte/netz_bild.js` | Foto auf 25 cm bringen und in Stücken durch ein Netz schicken, dessen Eingang auch bekannte Karten hat; gerechnet wird in `SCHREBERNETZ` |
 | `viz3/src/grund/welt/belag_rein.js`, `boden_bild.js`, `viz3/src/grund/bau/bau_boden.js` | der Belag (`belag`) und der Farbton (`ton: [r, g, b]`, gemessen an der Straße daneben) in 3D |
-| `viz3/planer/netz/auge.json`, `.bin` | die Gewichte (859 kB, unterwegs etwa 600), Herkunft in `LIESMICH_auge.txt`; geladen wird erst in Schritt 3, nach den Bäumen |
+| `viz3/planer/netz/auge.json`, `.bin` | die Gewichte (859 kB, unterwegs etwa 600), Herkunft in `LIESMICH_auge.txt`; geladen wird erst in Schritt 3, zugleich mit dem Foto (das Netz nennt auch die Bäume) |
 | `tools/planer/auge/` | Orte und Fotos holen, beschriften, lernen, ablegen, messen |
 
 ## Wann lieber nichts gezeigt wird

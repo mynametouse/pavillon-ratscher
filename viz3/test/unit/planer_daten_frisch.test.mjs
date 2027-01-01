@@ -8,6 +8,8 @@ import { GRUNDGEO } from '../../src/grund/grund_geo.js';
 import { DATEN } from '../../src/grund/daten/daten.js';
 import { DACHLICHT } from '../../src/grund/daten/dachlicht.js';
 import { FRISCH } from '../../src/grund/daten/frisch.js';
+import { KLEINDACH } from '../../src/grund/daten/kleindach.js';
+import { OBERFLAECHE } from '../../src/grund/karte/oberflaeche.js';
 import { VORAB } from '../../src/grund/daten/frisch_vorab.js';
 import { MUSTER } from '../../src/grund/daten/muster.js';
 import { STUECK } from '../../src/grund/daten/stueck.js';
@@ -331,7 +333,43 @@ test('a new house with a terrace on its lower part stands there at both heights;
   assert.ok(gelesen.has('neu'));
 });
 
-test('what the first page needs of this comes without the judges of the roofs: they weigh 29 kB', () => {
+// ---------------- sheds and garages (kleinblick.js) ----------------
+const klein = (id, h, mehr) => ({ id, typ: 'haus', funktion: 'schuppen', grundriss: h.grundriss, quelle: 'basemap', sicher: 0.6, dach: 'flach', traufe: 2.6, first: 2.6, hoeheGeschaetzt: true, dachGeschaetzt: true, ...mehr }); // prettier-ignore
+
+test('a shed gets the gable the photo shows, one under a flat roof stays flat, and what somebody has said stays his', async () => {
+  const { netz, behalten } = await lage(),
+    wahr = [[20, 20, 'sattel', 90], [-26, 20, 'sattel', 0], [20, -24, 'flach', 90], [-26, -24, 'sattel', 90]].map(([x, y, dach, az]) => FOTO.haus(x, y, 6, 4.4, dach, 2.3, dach === 'flach' ? 2.3 : az ? 4.3 : 5, { az })), // prettier-ignore
+    L = [klein('a', wahr[0]), klein('b', wahr[1]), klein('c', wahr[2]), klein('d', wahr[3], { dach: 'pult', az: 180, geaendert: true })], // prettier-ignore
+    p = { ...behalten, bestand: L, umgebung: { radius: 120, haeuser: [] } },
+    stumm = { ...netz, holen: async () => { throw new TypeError('Failed to fetch'); } }, // prettier-ignore
+    q = await FRISCH.hole(p, { ...stumm, foto: Promise.resolve(FOTO.von(wahr, 120)) });
+  assert.deepEqual(q.bestand.map(h => [h.id, h.dach, h.az]), [['a', 'sattel', 90], ['b', 'sattel', 0], ['c', 'flach', undefined], ['d', 'pult', 180]]); // prettier-ignore
+  // it says that this is a guess, its walls are as high as they were, and it is as sure to be there as before
+  assert.deepEqual([q.bestand[0].dachGeschaetzt, q.bestand[0].traufe, q.bestand[0].first > 3, q.bestand[0].sicher], [true, 2.3, true, 0.6]); // prettier-ignore
+  assert.deepEqual(GRUND.lies(q).fehler, []);
+});
+
+test('where the heights come in fine cells a shed has its pent roof; one that leans against a house falls away from it', async () => {
+  const { netz, behalten } = await lage(),
+    wahr = [FOTO.haus(20, 20, 6, 4.4, 'pult', 2.3, 3.4, { az: 0 }), FOTO.haus(-20, -24, 12, 10, 'flach', 6, 6), FOTO.haus(-8, -21, 3, 4, 'flach', 2.4, 2.4)], // prettier-ignore
+    R = { ...FOTO.hoehen(wahr, { m: 0.25 }), land: 'SN' },
+    L = [klein('a', wahr[0]), { ...klein('haus', wahr[1]), funktion: 'wohnhaus', traufe: 6, first: 6 }, klein('c', wahr[2], { dach: 'pult', traufe: 2.3, first: 2.7 })], // prettier-ignore
+    p = { ...behalten, bestand: L, umgebung: { radius: 120, haeuser: [] } },
+    stumm = { ...netz, holen: async () => { throw new TypeError('Failed to fetch'); } }, // prettier-ignore
+    vorher = OBERFLAECHE.hole;
+  OBERFLAECHE.hole = async () => R;
+  try {
+    const q = await FRISCH.hole(p, stumm),
+      [a, , c] = q.bestand;
+    assert.deepEqual([a.dach, a.az], ['pult', 0]);
+    assert.ok(Math.abs(a.traufe - 2.3) < 0.3 && Math.abs(a.first - 3.4) < 0.35, JSON.stringify(a));
+    assert.equal(KLEINDACH.weg(c), 90, 'away from the house to its west');
+  } finally {
+    OBERFLAECHE.hole = vorher;
+  }
+});
+
+test('the steps before the garden come without the judges of the roofs: they weigh 30 kB', () => {
   // (the photo's net, the roofs out of the heights, the neighbours: asked for when a garden opens, planer/laden.js. The heights themselves are there: step 3 measures trees with them)
   const da = new Set(),
     lies = f => {
@@ -340,10 +378,10 @@ test('what the first page needs of this comes without the judges of the roofs: t
       for (const [, g] of readFileSync(f, 'utf8').matchAll(/from '(\.[^']+)'/g))
         lies(fileURLToPath(new URL(g, pathToFileURL(f))));
     };
-  lies(fileURLToPath(new URL('../../src/grund/daten/frisch_vorab.js', import.meta.url)));
+  for (const f of ['daten/frisch_vorab.js', 'baeume/funde.js']) lies(fileURLToPath(new URL('../../src/grund/' + f, import.meta.url))); // prettier-ignore
   assert.ok([...da].some(f => /haeuser\.js$/.test(f)));
   assert.deepEqual(
-    [...da].filter(f => /dach(licht|probe|hoch|farbe)|nachbardach|anbau/.test(f)),
+    [...da].filter(f => /dach(licht|probe|hoch|farbe)|kleinblick|nachbardach|anbau/.test(f)),
     []
   );
   for (const k of ['offen', 'voraus']) assert.equal(FRISCH[k], VORAB[k]);

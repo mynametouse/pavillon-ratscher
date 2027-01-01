@@ -26,7 +26,7 @@ with lib.browser() as b:
     # ---- first the trees and hedges, as before; then what lies on the ground ----
     oeffne('?finder=auge&boden=1&spaeter=3', ganz=False); z = Z(); vorher = z['dinge']
     ck('trees and hedges are there and the page can be used, the yards are still to come', z['spaeter'] and 'hof' not in arten() and sum(d['typ'] in ('baum', 'hecke') for d in vorher) > 3 and not zeile(), json.dumps(arten()))
-    ck('the net for the ground is not fetched before the photo is there and looked at', not [u for u in geholt if 'netz/auge' in u])
+    ck('the net for the ground has told the finder of the trees already; its weights are fetched once', len([u for u in geholt if 'netz/auge.bin' in u]) == 1, json.dumps([u for u in geholt if 'netz/' in u]))
     t = time.time(); pg.wait_for_function('!PROBE.funde.zustand().spaeter', timeout=60000); ruhe(); z = Z(); a = arten(); print('   the second look:', round(time.time() - t, 1), 's (3 of them waited)')
     ck('the drive and the shed no map knows are there', 'hof' in a and 'schuppen' in a, json.dumps(a))
     ck('nothing of what was there has gone or got another name', [d['id'] for d in z['dinge'] if d['id'] in {q['id'] for q in vorher}] == [d['id'] for d in vorher], json.dumps([d['id'] for d in z['dinge']]))

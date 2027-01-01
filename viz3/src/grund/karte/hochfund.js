@@ -111,7 +111,11 @@ export const HOCHFUND = (() => {
       const S = strecke(p.linie);
       return S.filter(q => STREIFEN.abstand(h.linie, ...q) < (h.breite + (p.breite || 1)) / 2 + 0.6).length > 0.5 * S.length; // prettier-ignore
     },
-    surer = (d, s) => ({ ...d, sicher: r2(min(0.95, s)) });
+    surer = (d, s) => ({ ...d, sicher: r2(min(0.95, s)) }),
+    // how much likelier a find of the photo is where heights reckoned from photos show a crown as well, or at least that something stands there (it may be a lorry, or the next tree’s rim)
+    KRONE = 6,
+    ETWAS = 3,
+    mehr = (s, f) => (f * s) / (f * s + 1 - s);
   function zusammen(P, W, { R, gemessen }) {
     const laser = R.art === 'laser',
       genau = genauGenug(R),
@@ -133,7 +137,7 @@ export const HOCHFUND = (() => {
             raus.push({ ...surer(p, z < 1 ? 0.4 : klein ? max(0.5, p.sicher) : p.sicher), ...hoehe(z), typ: z < TIEF ? 'strauch' : z > HOCH ? 'baum' : p.typ }); // prettier-ignore
         } else if (!laser && (K.length || z > 1.5)) {
           const hoch = max(z || 0, ...K.map(k => k.hoehe));
-          raus.push({ ...surer(p, max(0.5, p.sicher) + 0.15), ...(hoch > p.hoehe && { ...hoehe(hoch), typ: hoch > HOCH ? 'baum' : p.typ }) }); // prettier-ignore
+          raus.push({ ...surer(p, mehr(p.sicher, K.length ? KRONE : ETWAS)), ...(hoch > p.hoehe && { ...hoehe(hoch), typ: hoch > HOCH ? 'baum' : p.typ }) }); // prettier-ignore
           for (const k of K) G.splice(G.indexOf(k), 1);
         } else raus.push(p);
       } else if (p.linie) {
@@ -151,8 +155,8 @@ export const HOCHFUND = (() => {
       raus.push({
         ...k,
         typ: k.hoehe < TIEF ? 'strauch' : 'baum',
-        // of a bare tree the photos leave a piece: its crown is wider
-        ...(!laser && { krone: r1(max(k.krone, min(8, 0.3 * k.hoehe))), sicher: k.hoehe >= 5 && k.krone >= 3 ? 0.55 : 0.4 }), // prettier-ignore
+        // of a bare tree the photos leave a piece: its crown is wider. Nobody is sure of what only those heights show (three of twelve were trees, in three public places)
+        ...(!laser && { krone: r1(max(k.krone, min(8, 0.3 * k.hoehe))), sicher: k.hoehe >= 5 && k.krone >= 3 ? 0.45 : 0.3 }), // prettier-ignore
         quelle: 'hoehen',
         ...(geschaetzt ? { geschaetzt } : { gemessen }),
       });
