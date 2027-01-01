@@ -344,31 +344,34 @@ export const IDDING = (() => {
       }
       setze({ raum: 'rechnet', teil: 0 });
       neu();
-      const K = await IDRAUM.mache({ c, bild: I.id, punkte, maske, was: sicher ? was : '', hoehe }, async M => {
-        // (what somebody has taken stays as it was)
-        if (S.v !== v || S.genommen) return null;
-        const klein = gross(S.M),
-          neuer = !gleicht(M, S.M);
-        setze({ M, toene: farben(c, M) });
-        male();
-        neu();
-        if (neuer) nachMuster();
-        // (the first cut was a part of it, one pot in the greenhouse: what the whole is, is asked once more. What somebody said, chose or set by hand stays)
-        if (S.gesagt || Math.abs(Math.log(gross(M) / klein)) < 0.3) return null;
-        const w = await wasIst(c, M, ...punkte[punkte.length - 1], IDWERK.lauf(I).blick);
-        if (S.v !== v || S.genommen || !w.id) return null;
-        // (… and what is built already keeps its name and its height)
-        if (w.id !== was && S.art !== 'bau') {
-          const H = heisst(w.id, true);
-          if (S.hoehe !== hoehe) H.hoehe = S.hoehe;
-          if (S.gewaehlt) H.wahl = S.wahl === 'form' || H.karten.some(k => k.id === S.wahl) ? S.wahl : 'form'; // prettier-ignore
-          setze(H);
+      const K = await IDRAUM.mache(
+        { c, bild: I.id, punkte, maske, was: sicher ? was : '', hoehe, M: maske && maske.ganz ? S.M : null },
+        async M => {
+          // (what somebody has taken stays as it was)
+          if (S.v !== v || S.genommen) return null;
+          const klein = gross(S.M),
+            neuer = !gleicht(M, S.M);
+          setze({ M, toene: farben(c, M) });
+          male();
+          neu();
+          if (neuer) nachMuster();
+          // (the first cut was a part of it, one pot in the greenhouse: what the whole is, is asked once more. What somebody said, chose or set by hand stays)
+          if (S.gesagt || Math.abs(Math.log(gross(M) / klein)) < 0.3) return null;
+          const w = await wasIst(c, M, ...punkte[punkte.length - 1], IDWERK.lauf(I).blick);
+          if (S.v !== v || S.genommen || !w.id) return null;
+          // (… and what is built already keeps its name and its height)
+          if (w.id !== was && S.art !== 'bau') {
+            const H = heisst(w.id, true);
+            if (S.hoehe !== hoehe) H.hoehe = S.hoehe;
+            if (S.gewaehlt) H.wahl = S.wahl === 'form' || H.karten.some(k => k.id === S.wahl) ? S.wahl : 'form'; // prettier-ignore
+            setze(H);
+          }
+          S.sicher = w.sicher;
+          S.kennt = w.kennt || [];
+          neu();
+          return { was: w.sicher ? w.id : '', hoehe: S.hoehe };
         }
-        S.sicher = w.sicher;
-        S.kennt = w.kennt || [];
-        neu();
-        return { was: w.sicher ? w.id : '', hoehe: S.hoehe };
-      }).catch(e => (console.warn('ideen/id_raum', e), null));
+      ).catch(e => (console.warn('ideen/id_raum', e), null));
       if (S.v !== v) return null;
       if (K) {
         setze({ raum: 'da', K, el: IDRAUM.buehne(K) });

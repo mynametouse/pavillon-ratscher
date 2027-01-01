@@ -4,9 +4,12 @@
 // them? So every pattern gets a weight out of both, „none of these“ one of its own – the larger the nearer the picture is to something we have no pattern of –, and the shares of all of them
 // are one. What is told apart by its outline only (a hut with this roof or that one: bau_muster.js like) counts together: it is a hut, and the best of them is shown.
 //   BAUSICHER.wie(book, near, words, found) → 0 … 1: so sure is it that found (bau_wahl.js waehle, with its list) is the thing in the picture, or a close relative of it
-// The weights are fitted to outlines of photographs named by hand, one left out at a time (viz3/extra/planer-ideen/werkstatt/muster/einig.py says how, and how often it is right).
+// The weights belong to the eye (viz3/planer/blick/auge-….onnx): fitted to 117 outlines of photographs named by hand, a tenth left out at a time (viz3/extra/planer-ideen/werkstatt/muster/
+// einig.py). Above 0.8 it was right in 43 of 45, above 0.5 in 60 of 75.
 export const BAUSICHER = (() => {
-  const W = { z: 0.9, deckt: 3.56, erklaert: 2.66, kanten: -1.54, p: 0.95, nichts: 4.05, nein: 0.54 };
+  const W = { z: 1.06, deckt: 7.43, erklaert: 2.65, kanten: 5.52, p: 1.55, nichts: 5.88, nein: 0.5 };
+  // (edges that lie better than this are in no photograph: a lamp post on a plain ground is no bench because all three of its edges are where a bench has some)
+  const KANTEN = 0.45;
   // who is the same kind of thing for the eye, over as many steps as it takes (further off than this it is a neighbour)
   const NAH = 0.8;
   function familien(buch) {
@@ -22,7 +25,7 @@ export const BAUSICHER = (() => {
       sagt = q => Math.min(1, Math.max(0, ...Object.entries(q.kinds).map(([k, v]) => v * (wort[k] || 0)))),
       L = liste.filter(e => e[0] !== m.id && e.length > 4).map(([id, , d, e, k, zi]) => ({ id, z: zi, deckt: d, erklaert: e, kanten: k, p: sagt(buch.find(q => q.id === id)) })), // prettier-ignore
       nein = Math.max(-8, ...Object.entries(nah).filter(([k]) => k[0] === '-').map(e => e[1])), // prettier-ignore
-      S = [{ id: m.id, z, deckt, erklaert, kanten, p }, ...L].map(e => [wer(e.id), Math.max(-12, e.z) * W.z + e.deckt * W.deckt + e.erklaert * W.erklaert + e.kanten * W.kanten + e.p * W.p]), // prettier-ignore
+      S = [{ id: m.id, z, deckt, erklaert, kanten, p }, ...L].map(e => [wer(e.id), Math.max(-12, e.z) * W.z + e.deckt * W.deckt + e.erklaert * W.erklaert + Math.min(KANTEN, e.kanten) * W.kanten + e.p * W.p]), // prettier-ignore
       s0 = W.nichts + W.nein * nein,
       hoch = Math.max(s0, ...S.map(e => e[1])),
       sie = wer(m.id);

@@ -47,7 +47,9 @@ export const BAUWAHL = (() => {
   // (slats across or upright: which way the lines run, and whether it blooms, is looked at once it stands there)
   const LAUF = 0.12,
     // … and so much whether the outline goes with a detail where it makes a difference
-    STREIT = 0.05;
+    STREIT = 0.05,
+    // … and what is no further apart than this is a close call
+    KNAPP = 0.06;
   const dazu = (K, s, P) => ((s.w += bluete(K, s.q, P) + LAUF * BAUPASST.strich(K.H, s.q, P.F[3], K.gruen)), s);
   // (two ways to stand there, far from each other)
   const fern = (a, b) => Math.abs(a.turn - b.turn) + Math.abs(a.tilt - b.tilt) + 60 * Math.abs(Math.log(a.sx / b.sx)) > 25, // prettier-ignore
@@ -149,6 +151,7 @@ export const BAUWAHL = (() => {
           if (s.w > r.w) r = s;
         }
       let k0 = kissen(K, r.q, P);
+      const knapp = [];
       const zahl = [...new Set(e.m.parts.map(p => p.n).filter(Boolean))];
       for (const k of [...Object.keys(e.m.vary || {}), ...zahl.filter(k => !(e.m.vary || {})[k])]) {
         let best = null;
@@ -173,11 +176,14 @@ export const BAUWAHL = (() => {
           dazu(Q, s, P);
           const k1 = kissen(Q, s.q, P) + STREIT * BAUPASST.streit([K.H, r.q], [Q.H, s.q], P.F[3]);
           if (!best || s.w + k1 > best.s.w + best.k1) best = { s, a, Q, k1 };
+          knapp.push([k, a[k], s.w + k1]);
         }
+        const hier = r.w + k0;
+        for (const q of knapp) if (q[0] === k && q.length < 4) q.push(hier, wahl[k]);
         // (the usual one where it makes no difference)
         if (best && best.s.w + best.k1 > r.w + k0 + 0.02) ((r = best.s), (wahl = best.a), (K = best.Q), (k0 = kissen(K, r.q, P)));
       }
-      return { ...e, wahl, K, r, gut: r.w + vor(e) - anders({ m: e.m, wahl }) + polster(e.m, K, r.q, P.F[2]) };
+      return { ...e, wahl, K, r, knapp, gut: r.w + vor(e) - anders({ m: e.m, wahl }) + polster(e.m, K, r.q, P.F[2]) };
     }).sort((a, b) => b.gut - a.gut); // prettier-ignore
     // (the one it is: from the other ways it could stand there once more, now that its details are known)
     const e = L[0],
@@ -186,7 +192,16 @@ export const BAUWAHL = (() => {
       const s = dazu(e.K, BAUPASST.fein(e.K.H, P, { ...o.q }, { stufe: 2, m: 8, weit: 0.6, zuege: 120, knoten: k }), P); // prettier-ignore
       if (s.w > e.r.w) e.r = s;
     }
-    const r = BAUPASST.fein(e.K.H, P, e.r.q, { stufe: 3, m: 8, weit: 0.35, zuege: 160, knoten: knoten(e.m, e.K.H) });
+    let r = BAUPASST.fein(e.K.H, P, e.r.q, { stufe: 3, m: 8, weit: 0.35, zuege: 160, knoten: knoten(e.m, e.K.H) });
+    // (what was a close call is looked at once more from close by: there one sees whether its boards run across or upright)
+    for (const [key, v, w, hier, war] of e.knapp) {
+      const a = { ...e.wahl, [key]: v === e.wahl[key] ? war : v };
+      if (a[key] === e.wahl[key] || Math.abs(w - hier) > KNAPP) continue;
+      const Q = koerper(e.m, a);
+      if (!Q) continue;
+      const s = BAUPASST.fein(Q.H, P, { ...r.q }, { stufe: 3, m: 8, weit: 0.3, zuege: 60, knoten: knoten(e.m, Q.H) });
+      if (s.w + kissen(Q, s.q, P) > r.w + kissen(e.K, r.q, P) + 0.03) ((r = s), (e.K = Q), (e.wahl = a));
+    }
     return { m: e.m, wahl: e.wahl, plan: e.K.plan, q: r.q, deckt: r.deckt, erklaert: r.erklaert, kanten: r.kanten, gut: r.gut, z: e.z, p: sagt(e.m), liste }; // prettier-ignore
   }
   function fertig({ m, plan: P, q }, foto) {

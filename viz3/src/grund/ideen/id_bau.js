@@ -91,11 +91,9 @@ export const IDBAU = (() => {
     if (!A || !B || !A.nah || !B.nah) return null;
     return { nah: Object.fromEntries(Object.entries(A.nah).map(([id, z]) => [id, (z + 0.5 * B.nah[id]) / 1.5])), wort: A.w }; // prettier-ignore
   }
-  // (the sentences for it, the concepts and the outline have to agree. Measured on cut-outs of 32 photographs: viz3/extra/planer-ideen/werkstatt/muster/. With 34 others, tapped by somebody
-  // who had not seen these, a lounger, a bird bath and a couch became something else: what is shown at once has to cover the outline, to have its edges where the picture has them, and to look
-  // like such a thing to the eye by itself)
-  const sicher = ({ z, p, deckt, kanten, passt }) =>
-    deckt > 0.7 && kanten > 0.12 && z > -4 && deckt + 0.4 * passt.erklaert + 0.45 * kanten > 0.76 && z + 3 * p > -2.6 ? 2 : deckt > 0.55 && z + 3 * p > -4 ? 1 : 0; // prettier-ignore
+  // (the eye and the outline have to agree, and nothing we have no pattern of may be as near: bau_sicher.js. Of 117 outlines out of photographs 38 are shown at once by this, all of them
+  // right, and 65 are offered, 57 of them right; a rule of limits on each number by itself showed 42, and 36 were right)
+  const sicher = ({ einig, deckt }) => (einig > 0.8 && deckt > 0.6 ? 2 : einig > 0.5 && deckt > 0.5 ? 1 : 0);
   async function muster(da, K0 = null) {
     const N = (S.nah = await naehe(da));
     if (!N) return null;
