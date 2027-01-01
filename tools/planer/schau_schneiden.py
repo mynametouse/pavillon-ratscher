@@ -52,8 +52,7 @@ def main():
         rate = int(GROSS * 8 / t); w = ['-i', f'{tmp}/ganz.mp4', '-an', '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-b:v', str(rate), '-maxrate', str(int(rate * 2.2)), '-bufsize', str(rate * 4), '-g', '100', '-force_key_frames', ','.join(f'{q[1]:.3f}' for q in L)]
         ff(*w, '-pass', '1', '-passlogfile', f'{tmp}/p', '-f', 'mp4', os.devnull)
         ff(*w, '-pass', '2', '-passlogfile', f'{tmp}/p', '-movflags', '+faststart', f'{tmp}/schau.mp4')
-        for f in glob.glob(ZIEL + '/*.webp'):
-            if not os.path.basename(f).startswith('pflock'): os.remove(f)  # (the film about the pegs lies here too: viz3/src/grund/zeigen/pflock_film.js)
+        for f in glob.glob(ZIEL + '/*.webp'): os.remove(f)
         for k, s in bild.items(): ff('-ss', f'{s:.2f}', '-i', f'{tmp}/ganz.mp4', '-frames:v', '1', '-vf', 'scale=800:450:flags=lanczos', '-c:v', 'libwebp', '-quality', '72', f'{ZIEL}/{k}.webp')
         os.replace(f'{tmp}/schau.mp4', f'{ZIEL}/schau.mp4') if os.stat(tmp).st_dev == os.stat(ZIEL).st_dev else subprocess.run(['cp', f'{tmp}/schau.mp4', f'{ZIEL}/schau.mp4'], check=True)
     p = os.path.join(PLANER, 'schau_kapitel.js'); s = open(p, encoding='utf8').read(); s = s[:s.index('export const KAPITEL')] + 'export const KAPITEL = {\n  dauer: %g,\n  L: [\n%s  ],\n};\n' % (round(t, 2), ''.join(f"    ['{k}', {round(a, 2):g}],\n" for k, a in L))

@@ -33,7 +33,7 @@ STAND = """() => ({ jetzt: document.querySelector('.was b').textContent, zahl: d
 # what it is good for: a picture (and the film, once there is one), two sentences, a way on – the first time it is opened, afterwards a button at the end of the list
 WOZU = """() => { const w = document.querySelector('.wozu'), k = [...document.querySelectorAll('.fuss button')].find(e => e.textContent === 'Wozu Pflöcke?'); if (!w) return { da: false, knopf: !!k && !k.hidden }; const r = w.getBoundingClientRect(), i = w.querySelector('img'), g = w.querySelector('.gut').getBoundingClientRect(), l = w.querySelector('.los');
   return { da: true, oben: Math.round(r.top), text: w.innerText, bild: !!i && i.complete && i.naturalWidth > 0, gut: [Math.round(g.height), Math.round(g.bottom)], film: !l.hidden, knopf: !!k && !k.hidden, vor: !!(w.compareDocumentPosition(document.querySelector(innerWidth < 860 ? '.jetzt' : '.pflock')) & 4) }; }"""
-FILM = os.path.exists(os.path.join(lib.ROOT, 'viz3/planer/schau/pflock.mp4'))
+FILM = os.path.exists(os.path.join(lib.ROOT, 'viz3/planer/schau/pflock/pflock.mp4'))
 
 with lib.browser() as b:
     def seite(pg):

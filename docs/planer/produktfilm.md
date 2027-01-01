@@ -45,7 +45,7 @@ Der Arbeitsordner (`bilder/`, `karte/`, `ui/`, `ton/`, `musik/`, `murnau.json`) 
 
 1. **Szenen:** `tools/film/szenen/pflock.js` (`p1` bis `p8b`) spielt im Beispiel `eben`. Haus, Rasen, Leute, Hammergriff, Beete, Weg und Platz sind der Planer; nur Blatt, Maßbänder, Pflöcke, Schnur und der helle Hammer entstehen in der Szene. Jede Szene zeigt mit `zeige(t)` ihre Sekunde t als Ganzes, so darf jeder Rechner ein Stück davon zeichnen.
 2. **Neu zeichnen:** in `tools/film/produkt/teile.txt` oben `@-` (keine Antworten der Ämter nötig), zweite Zeile `# BREIT=1600 MAL=1`, dann je Rechner eine Zeile wie `p3/4-99` oder zum Probieren jedes zehnte Bild `p3/4-99-10`; pushen auf `film/pflock`, nach etwa einer Viertelstunde die Bilder aller Läufe nach `<Arbeitsordner>/bilder/` legen.
-3. **Schneiden:** `python3 tools/film/produkt/pflock.py <Arbeitsordner> [bild <szene> … | ton | fertig]`. Schnittliste `SCHNITT`, Sätze `STIMME` und die Zahlen auf dem Rasen stehen dort; heraus kommen `film/pflock.mp4`, `pflock-klein.mp4`, `pflock.webp` und zwei `.vtt`, eingebunden unter `viz3/planer/schau/`.
+3. **Schneiden:** `python3 tools/film/produkt/pflock.py <Arbeitsordner> [bild <szene> … | ton | fertig]`. Schnittliste `SCHNITT`, Sätze `STIMME` und die Zahlen auf dem Rasen stehen dort; heraus kommen `film/pflock.mp4`, `pflock-klein.mp4`, `pflock.webp` und zwei `.vtt`, sie liegen in `viz3/planer/schau/pflock/`.
 
 ## Auf die Startseite
 

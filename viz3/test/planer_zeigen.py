@@ -12,7 +12,7 @@ from planer_seite_hilfe import Mensch
 TEILE = lib.parts(['laptop', 'handy', 'sparsam', 'englisch', 'falko'])
 OUT = lib.out('planer_zeigen'); ck = lib.Checks('planer_zeigen'); errs = []; W = f'http://localhost:{sys.argv[1]}/'
 j = lambda v: json.dumps(v, ensure_ascii=False)
-FILM = os.path.exists(os.path.join(lib.ROOT, 'viz3/planer/schau/pflock.mp4'))
+FILM = os.path.exists(os.path.join(lib.ROOT, 'viz3/planer/schau/pflock/pflock.mp4'))
 # the window: on top, all of it in the picture, what its card says, and whether all of a card is to be seen without scrolling
 STAND = """() => { const w = document.querySelector('#gpzeig .gz-k'); if (!w || !GGZEIG.offen) return { offen: false }; const r = w.getBoundingClientRect(), k = w.querySelector('.gz-karte'), t = s => { const e = w.querySelector(s); return e ? e.innerText.trim() : ''; }, mitte = document.elementFromPoint(r.left + r.width / 2, r.top + 30);
   const los = w.querySelector('[data-zeig=los]'), L = los && los.getBoundingClientRect(), v = w.querySelector('video'), b = w.querySelector('.gz-bild img');
