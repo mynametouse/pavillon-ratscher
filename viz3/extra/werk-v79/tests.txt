@@ -1,2 +1,6 @@
-# werk-v79, nur zum Suchen: was die Karte in Falkos Bibliothek zeigt
-natur_bildidee:tuer
+# werk-v79 (Falko, 1.1.2027, 19:20 bis 19:34): Ideen, nichts arbeitet von selbst; Nachgebautes steht für alle in der Bibliothek
+# Auf b41cdee1c (53195838300) waren außerdem grün: natur_bildidee:link, natur_ordnung, v27_menue, planer_ideen_regal; der Planer ganz auf 0be88d92c (53199524020), die Testseite ganz (53199533836)
+natur_bildidee:tuer,quellen
+natur_bildidee:ecke,raum,foto
+natur_menue:nur,fenster
+natur_zufuss:gefangen,eng,treffen

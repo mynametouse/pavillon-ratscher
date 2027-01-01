@@ -143,14 +143,11 @@ with lib.browser() as b:
         pg.click('.gb-chips [data-mal="2"]'); k5 = K(); ck('a click on „2 ×“: twice as large', all(nah(v, 2, .02) for v in mal(k0, k5)) and nah(k5['hoch'] / k0['hoch'], 2, .02), mal(k0, k5)); E('GBAU.undo(); 0')
         q = J(f"(i => [GBAU.lim(i), GBAU.eigenMass(i)])({{ typ: 'ding', o: {{ w: .6, d: .6, h: .9, moebel: [{{ d: 'laterne', x: 0, y: 0, az: 90 }}] }} }})"); ck('a thing of the catalogue is as large as it is sold: no handle that does nothing', q[1] is None and all(a == b for a, b in q[0].values()), q)
         E("IDEEN.zeige(false); GG.bibliothek.suche('strandkorb'); 0"); KARTE = "[...document.querySelectorAll('#ggbib .gg-card')].find(k => k.querySelector('b').textContent === 'Alter Strandkorb')"; BLOB = f"!!{KARTE}?.querySelector('.gg-bild img')?.src.startsWith('blob:')"
-        def gezeichnet(js, mal):
-            """the library is drawn on a frame of the page's own, and on a machine without a graphics card one comes only with a picture of the screen"""
-            for _ in range(mal):
-                if E(f'!!({js})'): return True
-                pg.screenshot(clip={'x': 0, 'y': 0, 'width': 8, 'height': 8}); pg.wait_for_timeout(500); steps(1)
-            return False
-        da = gezeichnet(f"{KARTE}?.querySelector('.gg-da')?.textContent === 'nachgebaut' && {KARTE}.scrollIntoView({{ block: 'center' }}) === undefined", 40) and gezeichnet(BLOB, 80); steps(2); bild('11b-regal')
-        if not da: print('the card:', J(f"(k => k && [k.querySelector('.gg-da')?.textContent, k.querySelector('.gg-bild img')?.src.slice(0, 40), k.outerHTML.slice(0, 500), IDEEN.regal && Object.keys(IDEEN.regal)])({KARTE})"), flush=True)
+        # (the library is drawn on a frame of the page's own, and on a machine without a graphics card one comes only when a picture of the screen is taken: first the card, then the picture on it)
+        da = False
+        for _ in range(14):
+            steps(2); pg.wait_for_timeout(600); bild('11b-regal'); da = E(f"{KARTE}?.querySelector('.gg-da')?.textContent === 'nachgebaut' && ({KARTE}.scrollIntoView({{ block: 'center' }}), {BLOB})")
+            if da: break
         ck('what others have had built stands in his library, too, among its kind and with a picture', da); E(f"{KARTE}.click()"); ck('… one click, and he has it in his hand', bis("GG.armiert && GG.armiert.art === 'moebel' && GG.armiert.id.endsWith('-kn0rb')", 10)); E("GG.arm(null); GG.bibliothek.suche(''); 0"); steps(2)
 
     if 'quellen' in TEILE:
