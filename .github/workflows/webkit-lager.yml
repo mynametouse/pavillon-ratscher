@@ -1,0 +1,13 @@
+name: Lager in Safari
+on: { push: { branches: [planer/ladeprobe] } }
+permissions: { contents: read }
+jobs:
+  lager:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q playwright==1.63.0 && python -m playwright install --with-deps webkit firefox > /tmp/i.txt 2>&1 || tail -20 /tmp/i.txt
+      - run: python -u tools/planer/start_windows/lager.py webkit firefox
