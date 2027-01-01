@@ -607,6 +607,23 @@ export const BAUPASST = (() => {
     for (const f of F.slice(1)) f.K = kanten(f);
     return { M, breit, hoch, px, F, gross: max(M.x1 - M.x0, M.y1 - M.y0) };
   }
+  // where one looks through between its parts: something of it above, to the left and to the right
+  function zwischen(S, b, h) {
+    const Z = new Uint8Array(b * h),
+      oben = new Uint8Array(b);
+    for (let j = 0; j < h; j++) {
+      let l = 0,
+        r = b - 1;
+      while (l < b && !S[j * b + l]) l++;
+      while (r > l && !S[j * b + r]) r--;
+      for (let i = 0; i < b; i++) {
+        const k = j * b + i;
+        if (S[k]) oben[i] = 1;
+        else if (oben[i] && i > l && i < r) Z[k] = 1;
+      }
+    }
+    return Z;
+  }
   // how well it covers the outline, when it is a thing one can look through: between its posts and its slats the cut is closed now and then, and open at other times. That hardly counts
   function offen(H, q, F) {
     wirf(H, q);
@@ -915,7 +932,9 @@ export const BAUPASST = (() => {
   // where two ways to build it part: an arm more, a taller back. With which of them goes the outline there?      → −1: the first … 1: the second, 0: they hardly differ
   function streit([A, qa], [B, qb], F) {
     const maske = (H, q) => (wirf(H, q), Uint8Array.from(male(H, F, F.nr, F.tief, H.R), v => (v < 0 ? 0 : 1))),
-      [a, b] = [maske(A, qa), maske(B, qb)];
+      [a, b] = [maske(A, qa), maske(B, qb)],
+      // (between the slats of one of them the cut is closed as often as not: that hardly speaks for boards without gaps. That it is open there speaks for the slats)
+      [za, zb] = [a, b].map(S => zwischen(S, F.b, F.h));
     let [n, s] = [0, 0];
     for (let j = 0; j < F.h - 1; j++)
       for (let i = 0; i < F.b - 1; i++) {
@@ -923,7 +942,9 @@ export const BAUPASST = (() => {
           d = b[k] - a[k];
         // (not the seam along which one of them lies a hair further out)
         if (!d || [k + 1, k + F.b, k + F.b + 1].some(o => b[o] - a[o] !== d)) continue;
-        (n++, (s += F.A[k] > 0.5 === d > 0 ? 1 : -1));
+        const da = F.A[k] > 0.5,
+          g = da && (d > 0 ? za : zb)[k] ? 0.15 : 1;
+        ((n += g), (s += da === d > 0 ? g : -g));
       }
     return n < 9 ? 0 : (s / n) * min(1, n / 45);
   }

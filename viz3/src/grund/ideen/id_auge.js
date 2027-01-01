@@ -107,7 +107,7 @@ export const IDAUGE = (() => {
   function raum(c, bild, punkte = [], schere = null, grob = false) {
     const px = IDBILD.px(c);
     tiefe(bild).tief = { c, bild, punkte, schere };
-    return frage({ op: 'raum', bild, px: px.buffer, b: c.width, h: c.height, punkte, grob, schere: schere && { b: schere.b, h: schere.h, m: schere.m } }, [px.buffer], tiefe(bild)); // prettier-ignore
+    return frage({ op: 'raum', bild, px: px.buffer, b: c.width, h: c.height, punkte, grob, schere: schere && { b: schere.b, h: schere.h, m: schere.m, ganz: !!schere.ganz } }, [px.buffer], tiefe(bild)); // prettier-ignore
   }
   async function koerper(bild, q) {
     const P = tiefe(bild),
