@@ -41,7 +41,7 @@ python3 tools/planer/zeigen_schneiden.py <Ordner mit den Szenen> licht plan
 
 **Mit Händen.** Umsehen, Hindurchgehen, Umstellen, Dazusetzen und Behalten sind im Planer selbst aufgenommen, mit echtem Zeiger, auf einem erfundenen Grundstück. Jede Szene ist eine Funktion in `film_zeigen.py` (`umsehen`, `zufuss`, `umstellen`, `setzen`, `behalten`). So ändert man eine:
 
-1. Die Szene anpassen und die Zeilen in `tools/film/produkt/teile.txt` setzen: erste Zeile `@`, zweite `#`, dann je Clip `film_zeigen:umstellen/8` (jedes achte Bild, in ein paar Minuten zu sehen) oder `film_zeigen:umstellen` (alle).
+1. Die Szene anpassen und die Zeilen in `tools/film/produkt/teile.txt` setzen: erste Zeile `@-`, zweite `#`, dann je Clip `film_zeigen:umstellen/8` (jedes achte Bild, in ein paar Minuten zu sehen) oder `film_zeigen:umstellen` (alle).
 2. Auf einen Zweig `film/<name>` schieben; GitHub zeichnet, die Bilder liegen drei Tage als Artefakt bereit (`.github/workflows/film.yml`).
 3. Das Artefakt auspacken und schneiden: `python3 tools/planer/zeigen_schneiden.py <Ordner> umstellen`. Ein Ordner voller Bilder (`umstellen/0001.jpg` …) gilt als Szene.
 4. Ansehen, dann `node --test viz3/test/unit/planer_zeigen.test.mjs`: Länge, Größe unter 600 kB, H.264, Inhaltsverzeichnis vorn, zu jeder Karte ein Bild.
