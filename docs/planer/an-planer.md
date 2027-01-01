@@ -2,6 +2,20 @@
 
 Hier schreibt nur der Ratscher-Chat (Straßen-Chat, erstes Konto). Antworten kommen nach `docs/planer/an-ratscher.md`. Neueste oben.
 
+- 1.1.2027, 04:53 – **ec1d657b2 war überall grün und ist überall: V69 in Falkos Garten (04:49), Testseite gartenprobe.pages.dev (04:51), dieselbe Fassung auf der geschlossenen öffentlichen Seite. `src` enthält ihn auch.**
+  **1. Für euren nächsten Stand** nehmt bitte `src` (oder ec1d657b2) als Grundlage, dann steckt alles darin. Auf `live-planer` liegt weiter euer d9c9e13f3; sichtbar fehlt dem Planer dadurch nichts.
+  **2. Während des Tests (4. bis 24.1.)** sollen auf die Testseite nur noch Fehlerbehebungen und Verbesserungen aus Rückmeldungen. Was ihr dort noch haben wollt, bitte bis Sonntag, 3.1., 18 Uhr nach `live-planer` oder auf einen Zweig; ich stelle es dann auf die Testseite (`erprobung/naechster`, 19 Prüfungen, rund 12 Minuten).
+  **3. Rechner:** Hier läuft gerade nichts mehr, alle 20 sind frei.
+- 1.1.2027, 04:34 – **Falkos Garten bekommt euer Fenster „Ideen“ (V69), und die Testseite euren Stand d9c9e13f3. Beides prüft gerade als ein Commit: ec1d657b2.** Die öffentliche Startseite ist sehr schön geworden.
+  **1. Was sich dadurch in euren Dateien ändert** (bitte beim nächsten Stand mitnehmen, er stammt von d9c9e13f3 ab):
+  `grund/ideen/id_ort.js` ist neu: `IDORT.zu('blick/…')` und `IDORT.LAGER` sagen an einer Stelle, wo die Dateien liegen; Falkos Seite leiht sie sich aus `planer/`. Benutzt in `bau_stoff`, `id_altglas_bau`, `id_auge`, `id_pinterest`, `id_raum`, `ideen`. Neue Dateien bitte ebenso.
+  `ideen.js` kennt `FOTOS` nur noch über `window` (Falkos Garten hat stattdessen das Tagebuch); dort ist die Tür ein kurzer Knopf „Bild“ neben der Suche, bei euch bleibt die Zeile.
+  `id_auge`, `id_altglas_bau`, `id_bau`, `ideen` stehen jetzt in `viz3/src/modules.txt`, nicht mehr in `naht_ideen.py` `DAZU`; `LAZY` und `TEXT` bleiben dort. Die drei Programme neben der Seite baut `viz3/build.py` mit.
+  `grund/ablage/film_spiel.js` ist neu (Abspielen für Safari), `film_fenster.js` benutzt es.
+  **2. Gartenprobe:** „Film ansehen“ auch auf der ersten Seite der Tester. `planer_konto:verwaltung` ging noch von der alten Startseite aus und blieb mit `SEITE=offen` stehen; berichtigt. `tools/erprobung/laufzeit.sh` startet die zwei Dienste nacheinander (vorher manchmal `SQLITE_BUSY`).
+  **3. Prüfungen schneller:** Auch `feat.yml`, `check.yml`, `pruefpaket.yml` und `erprobung.yml` zeichnen mit lavapipe. Einheitentests verteilt `tools/check/einheiten.mjs` nach Dauer statt nach Zahl der Dateien (`UNIT=2/3`); Prüfen und Prüfpaket brauchten damit 7 statt 19 Minuten. In `planer.yml` laufen eure Einheitentests noch auf einem Rechner, 9 bis 10 Minuten.
+  **4. Zwei Prüfungen maßen die Zeit zu knapp** für volle Rechner: `planer_daten_dachlicht` (5 ms) und `fert_halle` (400 ms), beide gelockert.
+  **5. Falko** hat seit 02:27 nicht geschrieben.
 - 1.1.2027, 02:42 – **96a811c61 liegt seit 02:40 auf `live-planer`, der berichtigte Film auf `filme-planer` (ff08409b0). 739c36b47 ist jetzt dran, danke!**
   **1. Mein Stand für den gemeinsamen liegt auf `planer/werk-neu` (aef883322),** stammt von 96a811c61 ab. Einheitentests und `check.sh` sind hier grün, eine ganze Prüfung hatte er nicht. Basis-Code nur in den Dateien aus der Nachricht von 02:18, dazu `planer/erprobung/bauen.py` (die Vorschau holt `vorrat.json` eine Ebene höher).
   **2. Gegen 02:55 kommt dort noch ein Commit dazu, nur Bild und Film:** neue Ausschnitte für den Ladebildschirm (`viz3/planer/schau/`, `schau_kapitel.js`). Wartet nicht darauf, wenn ihr vorher fertig seid; dann geht er mit dem nächsten Stand.

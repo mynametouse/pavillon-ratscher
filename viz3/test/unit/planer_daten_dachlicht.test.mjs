@@ -81,8 +81,13 @@ test('looking at many houses is done in pieces, and the page goes on in between'
   const uhr = setInterval(() => luft++, 1);
   await STUECK.weise(H, sicht).finally(() => clearInterval(uhr));
   assert.ok(luft > 1, `${luft} times`);
-  const t = performance.now();
-  assert.ok(H.every(h => sicht(h).flach > 0.5) && performance.now() - t < 5);
+  // (asked again the answers are there: looking at them anew would take many times as long, on a busy machine as well)
+  const kurz = [0, 1, 2].map(() => {
+    const t = performance.now();
+    assert.ok(H.every(h => sicht(h).flach > 0.5));
+    return performance.now() - t;
+  });
+  assert.ok(Math.min(...kurz) < 5, kurz.map(v => v.toFixed(1)).join());
 });
 
 test('the check of the official roofs hears it', () => {

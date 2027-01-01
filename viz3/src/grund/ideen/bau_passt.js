@@ -1,0 +1,423 @@
+// ===================== planer: a built thing laid over its photograph (BAUPASST, pure) =====================
+// Whoever writes a plan (bau_plan.js) sees what a thing is made of better than how broad it is to the centimetre. The outline cut out of the picture knows that: here the thing is turned,
+// put near or far, made broader or deeper, until what one sees of it covers that outline. So it is shown first exactly as the photograph has it.
+//   BAUPASST.passe(E, M, { turn, tilt }, { breit, hoch }) → { turn, tilt, f, s, u, v, sx, sz, deckt, vorher }
+//     E: what bau_form.js built (a coarse one will do)      M: the outline { b, h, a (0 … 255), x0, y0, x1, y1: where it lies in the picture, 0 … 1 }      breit, hoch: the picture in pixels
+//     turn, tilt: from where the picture shows it, degrees       f: how far the picture is stretched (its long side is 1)     s: how tall the thing stands in it     u, v: its middle from the
+//     middle of the picture      sx, sz: so much broader and deeper than the plan says (1: as it says)     deckt: how well both cover each other (0 … 1), vorher: with the plan's own measures
+//   BAUPASST.farben(E, q, M, mats, { breit, hoch, px }) → { name of a material: its colour as the photograph has it }      px: the piece M cuts out, RGBA, M.b × M.h
+//   BAUPASST.kamera(q) → { ort, vor, rechts, auf }      rahmen(mass, q, relation) → how much of the picture it fills when it turns
+//   BAUPASST.umfang(mass, q) → [x0, y0, x1, y1], the piece of the picture it takes, from its middle
+//   BAUPASST.bild(E, q, { breit, hoch }, n) → { nr: which material stands at each point (-1: none), tief, b, h }      seen with the camera q that passe found
+export const BAUPASST = (() => {
+  const { abs, max, min, sqrt, sin, cos, asin, atan, atan2, exp, log, PI } = Math,
+    RAD = PI / 180;
+  // all of it in one heap, its middle at 0, its height 1
+  function haufen({ L, box }) {
+    const n = L.reduce((s, t) => s + t.pos.length, 0),
+      m = L.reduce((s, t) => s + t.idx.length, 0),
+      P = new Float32Array(n),
+      I = new Uint32Array(m),
+      T = new Uint8Array(m / 3),
+      h = box[4] - box[1],
+      c = [0, 1, 2].map(e => (box[e] + box[e + 3]) / 2);
+    let o = 0,
+      k = 0;
+    L.forEach(({ pos, idx }, nr) => {
+      for (let i = 0; i < pos.length; i++) P[o + i] = (pos[i] - c[i % 3]) / h;
+      for (let i = 0; i < idx.length; i++) I[k + i] = idx[i] + o / 3;
+      T.fill(nr, k / 3, (k + idx.length) / 3);
+      o += pos.length;
+      k += idx.length;
+    });
+    // (what belongs together in the picture: the same material, looking to the same side)
+    const R = new Uint16Array(m / 3);
+    for (let t = 0; t < m; t += 3) {
+      const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3],
+        [ux, uy, uz] = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]],
+        [vx, vy, vz] = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]],
+        q = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx],
+        e = abs(q[0]) > abs(q[1]) ? (abs(q[0]) > abs(q[2]) ? 0 : 2) : abs(q[1]) > abs(q[2]) ? 1 : 2;
+      R[t / 3] = T[t / 3] * 6 + e * 2 + (q[e] > 0 ? 1 : 0);
+    }
+    return { P, I, T, R, teile: L.length, Q: new Float32Array(n) };
+  }
+  // a camera that stands upright, looks anywhere, and has the thing's middle at u, v of its picture      (from the middle of the thing, its height 1)
+  function kamera({ turn, tilt, f, s, u, v }) {
+    const a = u / f,
+      b = v / f,
+      n = sqrt(1 + a * a + b * b),
+      D = f / s,
+      [sT, cT, sE, cE] = [sin(turn * RAD), cos(turn * RAD), sin(tilt * RAD), cos(tilt * RAD)],
+      th = atan(b) + asin(max(-1, min(1, (-n * sE) / sqrt(1 + b * b)))),
+      [st, ct] = [sin(th), cos(th)],
+      d = atan2(a, ct + b * st),
+      // (level: towards the thing, then turned back by d, so that it lies where it lies)
+      [wx, wz] = [-sT, -cT],
+      [hx, hz] = [cos(d) * wx + sin(d) * wz, cos(d) * wz - sin(d) * wx];
+    return { ort: [D * sT * cE, D * sE, D * cT * cE], vor: [hx * ct, st, hz * ct], rechts: [-hz, 0, hx], auf: [-hx * st, ct, -hz * st] }; // prettier-ignore
+  }
+  // where every point of it lies in the picture (its long side 1, its middle 0, downwards), and how far away
+  function wirf({ P, Q }, q) {
+    const { f, sx = 1, sz = 1 } = q,
+      { ort: C, vor: F, rechts: R, auf: U } = kamera(q);
+    for (let i = 0; i < P.length; i += 3) {
+      const x = P[i] * sx - C[0],
+        y = P[i + 1] - C[1],
+        z = P[i + 2] * sz - C[2],
+        t = max(1e-3, x * F[0] + y * F[1] + z * F[2]);
+      Q[i] = (f * (x * R[0] + z * R[2])) / t;
+      Q[i + 1] = (-f * (x * U[0] + y * U[1] + z * U[2])) / t;
+      Q[i + 2] = t;
+    }
+    return Q;
+  }
+  // which points of a field it covers      F: { b, h, x, y: its corner, k: points per length }
+  function male({ Q, I }, F, aus, tief, T) {
+    aus.fill(tief ? -1 : 0);
+    if (tief) tief.fill(Infinity);
+    const { b, h, x, y, k } = F;
+    for (let t = 0; t < I.length; t += 3) {
+      const A = I[t] * 3,
+        B = I[t + 1] * 3,
+        C = I[t + 2] * 3,
+        ax = (Q[A] - x) * k - 0.5,
+        ay = (Q[A + 1] - y) * k - 0.5,
+        bx = (Q[B] - x) * k - 0.5,
+        by = (Q[B + 1] - y) * k - 0.5,
+        cx = (Q[C] - x) * k - 0.5,
+        cy = (Q[C + 1] - y) * k - 0.5,
+        x0 = max(0, Math.ceil(min(ax, bx, cx))),
+        x1 = min(b - 1, Math.floor(max(ax, bx, cx))),
+        y0 = max(0, Math.ceil(min(ay, by, cy))),
+        y1 = min(h - 1, Math.floor(max(ay, by, cy)));
+      if (x0 > x1 || y0 > y1) continue;
+      const g = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+      if (abs(g) < 1e-9) continue;
+      for (let j = y0; j <= y1; j++)
+        for (let i = x0; i <= x1; i++) {
+          const p = ((bx - i) * (cy - j) - (by - j) * (cx - i)) / g,
+            q = ((cx - i) * (ay - j) - (cy - j) * (ax - i)) / g;
+          if (p < 0 || q < 0 || p + q > 1) continue;
+          if (!tief) {
+            aus[j * b + i] = 1;
+            continue;
+          }
+          const z = p * Q[A + 2] + q * Q[B + 2] + (1 - p - q) * Q[C + 2];
+          if (z < tief[j * b + i]) ((tief[j * b + i] = z), (aus[j * b + i] = T[t / 3]));
+        }
+    }
+    return aus;
+  }
+  // softened over r points: thin legs that stand a little beside each other are near, and not as good as nothing
+  function weich(A, b, h, r, zwei) {
+    if (!r) return A;
+    for (let z = 0; z < 2; z++) {
+      for (let j = 0; j < h; j++) {
+        let s = 0;
+        for (let i = -r; i < b; i++) {
+          if (i + r < b) s += A[j * b + i + r];
+          if (i - r - 1 >= 0) s -= A[j * b + i - r - 1];
+          if (i >= 0) zwei[j * b + i] = s / (2 * r + 1);
+        }
+      }
+      for (let i = 0; i < b; i++) {
+        let s = 0;
+        for (let j = -r; j < h; j++) {
+          if (j + r < h) s += zwei[(j + r) * b + i];
+          if (j - r - 1 >= 0) s -= zwei[(j - r - 1) * b + i];
+          if (j >= 0) A[j * b + i] = s / (2 * r + 1);
+        }
+      }
+    }
+    return A;
+  }
+  // the outline as a field of n points, with some room around it; outside of the picture nobody knows
+  function feld(M, breit, hoch, n, weit = 0, px = null) {
+    const l = max(breit, hoch),
+      [w, h] = [breit / l, hoch / l],
+      [bx, by] = [(M.x1 - M.x0) * w, (M.y1 - M.y0) * h],
+      r = 0.16 * max(bx, by),
+      k = n / (max(bx, by) + 2 * r),
+      F = { b: Math.round((bx + 2 * r) * k), h: Math.round((by + 2 * r) * k), x: M.x0 * w - w / 2 - r, y: M.y0 * h - h / 2 - r, k }, // prettier-ignore
+      A = new Float32Array(F.b * F.h),
+      C = px && new Float32Array(F.b * F.h * 3),
+      W = new Uint8Array(F.b * F.h);
+    for (let j = 0; j < F.h; j++)
+      for (let i = 0; i < F.b; i++) {
+        const u = F.x + (i + 0.5) / k + w / 2,
+          v = F.y + (j + 0.5) / k + h / 2;
+        W[j * F.b + i] = u >= 0 && u <= w && v >= 0 && v <= h ? 1 : 0;
+        // (the mean of what lies under this point)
+        const x0 = ((u - 0.5 / k) / w - M.x0) / (M.x1 - M.x0),
+          x1 = ((u + 0.5 / k) / w - M.x0) / (M.x1 - M.x0),
+          y0 = ((v - 0.5 / k) / h - M.y0) / (M.y1 - M.y0),
+          y1 = ((v + 0.5 / k) / h - M.y0) / (M.y1 - M.y0),
+          i0 = Math.floor(x0 * M.b),
+          i1 = max(i0 + 1, Math.round(x1 * M.b)),
+          j0 = Math.floor(y0 * M.h),
+          j1 = max(j0 + 1, Math.round(y1 * M.h));
+        let s = 0,
+          z = 0;
+        for (let q = j0; q < j1; q++)
+          for (let p = i0; p < i1; p++) {
+            z++;
+            if (p < 0 || p >= M.b || q < 0 || q >= M.h) continue;
+            s += M.a[q * M.b + p];
+            if (C) for (let e = 0; e < 3; e++) C[(j * F.b + i) * 3 + e] += px[(q * M.b + p) * 4 + e] / 255;
+          }
+        if (C && z) for (let e = 0; e < 3; e++) C[(j * F.b + i) * 3 + e] /= z;
+        A[j * F.b + i] = z ? s / z / 255 : 0;
+      }
+    const zwei = new Float32Array(F.b * F.h);
+    return {
+      ...F,
+      weit,
+      A: weich(A, F.b, F.h, weit, zwei),
+      W,
+      C,
+      S: new Float32Array(F.b * F.h),
+      nr: new Int16Array(F.b * F.h),
+      tief: new Float32Array(F.b * F.h),
+      zwei,
+    };
+  }
+  function deckung(H, q, F) {
+    wirf(H, q);
+    const { A, W, weit } = F,
+      S = weich(male(H, F, F.S), F.b, F.h, weit, F.zwei);
+    let u = 0,
+      v = 1e-9;
+    for (let i = 0; i < S.length; i++) {
+      if (!W[i]) continue;
+      u += min(S[i], A[i]);
+      v += max(S[i], A[i]);
+    }
+    return u / v;
+  }
+  // how much of the picture's colours the built thing explains (0 … 1): where it changes its material or turns a corner, the picture should change its colour, and nowhere else
+  function erklaert(H, F) {
+    const { A, C, b, h } = F,
+      S = male(H, F, F.nr, F.tief, H.R),
+      n = H.teile * 6,
+      Z = F.Z && F.Z.length === n * 5 ? F.Z.fill(0) : (F.Z = new Float64Array(n * 5));
+    let g = 0,
+      q = 0;
+    const s = [0, 0, 0];
+    for (let i = 0; i < b * h; i++) {
+      const k = S[i];
+      if (k < 0 || A[i] < 0.5) continue;
+      g++;
+      Z[k * 5]++;
+      for (let e = 0; e < 3; e++) {
+        const v = C[i * 3 + e];
+        Z[k * 5 + 1 + e] += v;
+        s[e] += v;
+        Z[k * 5 + 4] += v * v;
+        q += v * v;
+      }
+    }
+    if (g < 30) return 0;
+    const alle = q - (s[0] * s[0] + s[1] * s[1] + s[2] * s[2]) / g;
+    let drin = 0;
+    for (let k = 0; k < n * 5; k += 5) if (Z[k]) drin += Z[k + 4] - (Z[k + 1] ** 2 + Z[k + 2] ** 2 + Z[k + 3] ** 2) / Z[k]; // prettier-ignore
+    return alle > 1e-9 ? 1 - drin / alle : 0;
+  }
+  // downhill without a slope (Nelder and Mead)
+  function bergab(f, x, schritt, zug) {
+    const n = x.length,
+      P = [x, ...x.map((_, i) => x.map((v, j) => v + (i === j ? schritt[i] : 0)))].map(p => ({ p, w: f(p) })),
+      an = (a, b, t) => a.map((v, i) => v + t * (b[i] - v));
+    for (let z = n + 1; z < zug;) {
+      P.sort((a, b) => a.w - b.w);
+      if (P[n].w - P[0].w < 1e-4) break;
+      const m = x.map((_, i) => P.slice(0, n).reduce((s, q) => s + q.p[i], 0) / n),
+        r = an(m, P[n].p, -1),
+        wr = f(r);
+      z++;
+      if (wr < P[0].w) {
+        const e = an(m, P[n].p, -2),
+          we = f(e);
+        z++;
+        P[n] = we < wr ? { p: e, w: we } : { p: r, w: wr };
+      } else if (wr < P[n - 1].w) P[n] = { p: r, w: wr };
+      else {
+        const k = an(m, wr < P[n].w ? r : P[n].p, 0.5),
+          wk = f(k);
+        z++;
+        if (wk < min(wr, P[n].w)) P[n] = { p: k, w: wk };
+        else for (let i = 1; i <= n; i++) ((P[i].p = an(P[0].p, P[i].p, 0.5)), (P[i].w = f(P[i].p)), z++);
+      }
+    }
+    return P.sort((a, b) => a.w - b.w)[0];
+  }
+  // as large and where the outline is, whatever the rest
+  function lege(H, q, M, breit, hoch) {
+    const l = max(breit, hoch),
+      [w, h] = [breit / l, hoch / l],
+      R = [M.x0 * w - w / 2, M.y0 * h - h / 2, M.x1 * w - w / 2, M.y1 * h - h / 2];
+    let p = { ...q, u: (R[0] + R[2]) / 2, v: (R[1] + R[3]) / 2, s: R[3] - R[1] };
+    for (let z = 0; z < 4; z++) {
+      const Q = wirf(H, p);
+      let [x0, y0, x1, y1] = [1e9, 1e9, -1e9, -1e9];
+      for (let i = 0; i < Q.length; i += 3) {
+        x0 = min(x0, Q[i]);
+        x1 = max(x1, Q[i]);
+        y0 = min(y0, Q[i + 1]);
+        y1 = max(y1, Q[i + 1]);
+      }
+      const g = sqrt(((R[2] - R[0]) * (R[3] - R[1])) / max(1e-9, (x1 - x0) * (y1 - y0)));
+      p = {
+        ...p,
+        s: min(p.s * g, 0.8 * p.f),
+        u: p.u + (R[0] + R[2] - x0 - x1) / 2,
+        v: p.v + (R[1] + R[3] - y0 - y1) / 2,
+      };
+    }
+    return p;
+  }
+  const NAMEN = ['turn', 'tilt', 'f', 's', 'u', 'v', 'sx', 'sz'],
+    GERADE = new Set(['turn', 'tilt', 'u', 'v']);
+  function passe(
+    E,
+    M,
+    { turn = -30, tilt = 12, f = 1.1 } = {},
+    { breit, hoch, px },
+    { frei = true, n = 96, farbe = 0.5 } = {}
+  ) {
+    const H = haufen(E),
+      F = [feld(M, breit, hoch, Math.round(n * 0.56), 3), feld(M, breit, hoch, Math.round(n * 0.75), 1, px), feld(M, breit, hoch, n, 0, px)], // prettier-ignore
+      guete = (q, F) => deckung(H, q, F) + (F.C ? farbe * erklaert(H, F) : 0),
+      gross = max(M.x1 - M.x0, M.y1 - M.y0),
+      // what is likely: the one who wrote the plan has looked, too
+      // (left and right are easily mixed up)
+      fort = w => min(abs(w - turn), abs(w + turn) + 14),
+      lastet = q => 0.006 * ((fort(q.turn) / 14) ** 2 + ((q.tilt - tilt) / 9) ** 2 + (log(q.f / f) / 0.5) ** 2 + (log(q.sx) / 0.14) ** 2 + (log(q.sz) / 0.18) ** 2), // prettier-ignore
+      lies = (p, fest) => {
+        const q = { ...fest };
+        p.forEach((v, i) => (q[NAMEN[i]] = GERADE.has(NAMEN[i]) ? v : exp(v)));
+        q.tilt = max(-12, min(88, q.tilt));
+        q.sx = max(0.6, min(1.6, q.sx));
+        q.sz = max(0.55, min(1.8, q.sz));
+        return q;
+      },
+      suche = (q, F, m, weit, zuege) => {
+        const schritt = [8, 4, 0.25, 0.06, 0.04 * gross, 0.04 * gross, 0.1, 0.13].slice(0, m).map(v => v * weit),
+          b = bergab(p => 1 - guete(lies(p, q), F) + lastet(lies(p, q)), NAMEN.slice(0, m).map(k => (GERADE.has(k) ? q[k] : log(q[k]))), schritt, zuege); // prettier-ignore
+        return { ...lies(b.p, q), w: b.w };
+      },
+      anfang = (d, s) => lege(H, { turn: turn + d, tilt, f, sx: s, sz: s }, M, breit, hoch),
+      // (how much broader the outline is than what the plan says, seen from there)
+      breiter = q => {
+        let [x0, y0, x1, y1] = [1e9, 1e9, -1e9, -1e9];
+        const Q = wirf(H, q);
+        for (let i = 0; i < Q.length; i += 3) ((x0 = min(x0, Q[i])), (x1 = max(x1, Q[i])), (y0 = min(y0, Q[i + 1])), (y1 = max(y1, Q[i + 1]))); // prettier-ignore
+        return max(0.7, min(1.45, (((M.x1 - M.x0) * breit) / ((M.y1 - M.y0) * hoch)) * ((y1 - y0) / (x1 - x0))));
+      },
+      // from rough to exact
+      weg = m => {
+        let L = [];
+        for (const d of abs(turn) > 12 ? [0, -16, 16, -2 * turn] : [0, -16, 16])
+          for (const s of m > 6 ? [1, breiter(anfang(d, 1))] : [1]) L.push(suche(anfang(d, s), F[0], m, 1, 110));
+        L = L.sort((a, b) => a.w - b.w).slice(0, 2).map(q => suche(q, F[1], m, 0.6, 130)).sort((a, b) => a.w - b.w); // prettier-ignore
+        const q = suche(L[0], F[2], m, 0.35, 260);
+        return { ...q, deckt: deckung(H, q, F[2]), erklaert: px ? erklaert(H, F[2]) : 0 };
+      };
+    const fest = weg(6),
+      q = frei ? weg(8) : fest,
+      // (other measures than the plan's only where they really fit better)
+      { w, ...aus } = q.deckt + farbe * q.erklaert > fest.deckt + farbe * fest.erklaert + 0.012 ? q : fest;
+    return { ...aus, vorher: fest.deckt };
+  }
+  // the colours as the photograph has them. How light a thing is in itself nobody can read off a picture, whoever wrote the plan has judged it; what the picture knows is which colour it is, and
+  // what is lighter than what. All of it together may be too blue or too dark: that is the light of that day, and it stays out
+  const kanal = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
+    zurueck = v => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055),
+    mitte = L => L.sort((a, b) => a - b)[L.length >> 1];
+  function farben(E, q, M, mats, { breit, hoch, px }, n = 200) {
+    const H = haufen(E),
+      F = feld(M, breit, hoch, n, 0, px),
+      aus = {};
+    wirf(H, q);
+    const S = male(H, F, new Int16Array(F.b * F.h), F.tief, H.R),
+      G = new Map();
+    let alle = 0;
+    for (let j = 1; j < F.h - 1; j++)
+      for (let i = 1; i < F.b - 1; i++) {
+        const k = j * F.b + i,
+          r = S[k];
+        if (r < 0 || F.A[k] < 0.95) continue;
+        alle++;
+        const m = (r / 6) | 0;
+        // (not along its edges: there the picture shows something else already)
+        if ([k - 1, k + 1, k - F.b, k + F.b].some(o => S[o] < 0 || ((S[o] / 6) | 0) !== m)) continue;
+        if (!G.has(m)) G.set(m, [[], [], []]);
+        // (what looks up sees more of the sky)
+        const e = r % 6,
+          licht = e === 3 ? 1 : e === 2 ? 0.4 : 0.72;
+        for (let c = 0; c < 3; c++) G.get(m)[c].push(log(max(0.002, kanal(F.C[k * 3 + c])) / licht));
+      }
+    const L = [];
+    for (const [m, W] of G) {
+      const name = E.L[m].mat,
+        mat = mats[name];
+      if (!mat || /glass|water|glow/.test(mat.kind) || mat.bands || W[0].length < max(24, 0.004 * alle)) continue;
+      const a = [0, 2, 4].map(i => log(max(0.002, kanal(parseInt(mat.color.slice(i, i + 2), 16) / 255)))),
+        d = W.map((w, c) => mitte(w) - a[c]),
+        hell = (d[0] * 0.3 + d[1] * 0.59 + d[2] * 0.11) / 1;
+      // (bricks and stones are of many colours, with joints, moss and lichen between: there the plan knows better which one is meant)
+      L.push({ name, a, hell, bunt: d.map(v => v - hell), g: W[0].length, ...(/brick|stone|gravel/.test(mat.kind) ? { viel: 0.3, weit: 0.28 } : { viel: 0.65, weit: 0.45 }) }); // prettier-ignore
+    }
+    if (!L.length) return aus;
+    // (the light of the day: what all of them have in common)
+    const gemein = k => {
+        const Z = L.map(o => [k(o), sqrt(o.g)]).sort((a, b) => a[0] - b[0]),
+          s = Z.reduce((v, z) => v + z[1], 0) / 2;
+        let v = 0;
+        return Z.find(z => (v += z[1]) >= s)[0];
+      },
+      hell = gemein(o => o.hell),
+      bunt = [0, 1, 2].map(c => (L.length > 2 ? 0.6 * gemein(o => o.bunt[c]) : 0));
+    for (const o of L) {
+      const h = max(-0.3, min(0.3, 0.45 * (o.hell - hell))),
+        f = o.a.map((v, c) =>
+          zurueck(min(0.9, exp(v + h + max(-o.weit, min(o.weit, o.viel * (o.bunt[c] - bunt[c]))))))
+        );
+      aus[o.name] = f.map(v => Math.round(255 * min(1, v)).toString(16).padStart(2, '0')).join(''); // prettier-ignore
+    }
+    return aus;
+  }
+  function bild(E, q, { breit, hoch }, n) {
+    const H = haufen(E),
+      l = max(breit, hoch),
+      b = Math.round((breit / l) * n),
+      h = Math.round((hoch / l) * n),
+      nr = new Int16Array(b * h),
+      tief = new Float32Array(b * h);
+    wirf(H, q);
+    male(H, { b, h, x: -breit / l / 2, y: -hoch / l / 2, k: n }, nr, tief, H.T);
+    return { nr, tief, b, h };
+  }
+  // the piece of the picture a body of this size fills, seen with this camera from any side (relation: broad to high)      → { x, y, b, h } from its middle
+  function rahmen([w, h, d], q, verh) {
+    const r = Math.hypot(w, d) / 2 / h,
+      P = new Float32Array(72);
+    for (let i = 0; i < 12; i++) P.set([r * sin((i * PI) / 6), 0.5, r * cos((i * PI) / 6), r * sin((i * PI) / 6), -0.5, r * cos((i * PI) / 6)], i * 6); // prettier-ignore
+    const Q = wirf({ P, Q: new Float32Array(72) }, { ...q, u: 0, v: 0, sx: 1, sz: 1 });
+    let [b, y0, y1] = [0, 0, 0];
+    for (let i = 0; i < 72; i += 3) ((b = max(b, abs(Q[i]))), (y0 = min(y0, Q[i + 1])), (y1 = max(y1, Q[i + 1])));
+    const g = 1.06 * max(2 * b, (y1 - y0) * verh);
+    return { x: -g / 2, y: (y0 + y1) / 2 - g / verh / 2, b: g, h: g / verh };
+  }
+  // the piece of the picture a body of this size takes: [x0, y0, x1, y1] from the middle of the picture
+  function umfang([w, h, d], q) {
+    const P = Float32Array.from(
+        { length: 24 },
+        (_, i) => ((i / 3) & (1 << (i % 3)) ? 0.5 : -0.5) * ([w, h, d][i % 3] / h)
+      ),
+      Q = wirf({ P, Q: new Float32Array(24) }, { ...q, sx: 1, sz: 1 }),
+      e = k => Array.from({ length: 8 }, (_, i) => Q[i * 3 + k]);
+    return [min(...e(0)), min(...e(1)), max(...e(0)), max(...e(1))];
+  }
+  return { passe, farben, bild, kamera, wirf, haufen, rahmen, umfang };
+})();
