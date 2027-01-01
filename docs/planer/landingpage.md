@@ -69,9 +69,9 @@ Was er sich wünschte, 20:37, zu den ersten, rein deutschen Vorschlägen: „sol
 
 Dahinter steht immer „der Gartenplaner“, dann findet man beides. „Gartenplaner“ allein heißen alle, und ein Wort, das nur beschreibt, lässt sich als Marke kaum schützen.
 
-**Geprüft am 1.1.2027 zwischen 21:30 und 21:42 Uhr:** Alle drei waren als .de und .com frei (`rdap.denic.de/domain/…`, `rdap.verisign.com/com/v1/domain/…`; 404 heißt frei, 200 vergeben), plotanika.de auch; plotanica.de und .com noch einmal nach der Wahl, 21:49. Eine freie Adresse kann morgen weg sein. Gleichnamige Firmen, Apps und Marken: je ein bis drei Websuchen, keine gefunden. Ein erster Blick, kein Beweis. Nebenbedeutungen nur nach eigenem Wissen, gern noch einen Muttersprachler fragen.
+**Geprüft am 1.1.2027 zwischen 21:30 und 21:42 Uhr:** Alle drei waren als .de und .com frei (`rdap.denic.de/domain/…`, `rdap.verisign.com/com/v1/domain/…`; 404 heißt frei, 200 vergeben), plotanika.de auch; plotanica.de und .com noch einmal nach der Wahl, 21:49 und 22:13. Eine freie Adresse kann morgen weg sein. Gleichnamige Firmen, Apps und Marken: je ein bis drei Websuchen, keine gefunden. Ein erster Blick, kein Beweis. Nebenbedeutungen nur nach eigenem Wissen, gern noch einen Muttersprachler fragen.
 
-**Zweite Suche nach der Wahl, 22:00 bis 22:30** (Falko, 21:55: „ok mach das bitte selbst soweit wie möglich“), überall dort, wo Programme suchen dürfen:
+**Zweite Suche nach der Wahl, gegen 22 Uhr** (Falko, 21:55: „ok mach das bitte selbst soweit wie möglich“), überall dort, wo Programme suchen dürfen:
 
 | Wo | Ergebnis |
 |---|---|
