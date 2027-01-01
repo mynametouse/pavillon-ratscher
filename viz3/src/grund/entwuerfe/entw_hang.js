@@ -16,9 +16,9 @@ export const ENTWHANG = (() => {
     MERK = 0.1, // a difference one does not see
     RAND = 0.3, // between a level area and the border
     EINFUSS = 0.25; // half as wide as what stands on one foot
-  // soft things lie on the ground as it is, lines follow it, a string of lights hangs between its posts
+  // soft things lie on the ground as it is, lines follow it (the brook is made of level basins of its own), a string of lights hangs between its posts
   const WEICH =
-    /^(weg-frei|mulchweg|trittsteine|wiese|rasen|beet-frei|stauden|huegel|hecke|wildhecke|zaun|mauer|boden|ufer-|trockenmauer|rosenbogen|lichterkette)/;
+    /^(weg-frei|mulchweg|trittsteine|wiese|rasen|beet-frei|stauden|huegel|hecke|wildhecke|zaun|mauer|boden|ufer-|trockenmauer|rosenbogen|lichterkette|wasserlauf-frei)/;
   // an outline d metres larger all round
   function weiter(P, d) {
     const vz = drehsinn(P),

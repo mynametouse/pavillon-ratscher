@@ -45,6 +45,8 @@ Mit dem fertigen Plan vor Augen fragen:
 | Vorgarten leer | nur die Seite an der Gartentür entworfen |
 | zwei Wege nebeneinander | der neue Weg kennt den alten nicht |
 | Loch in der Hecke neben Feuer oder Sitzplatz | der Platz liegt auf ihrer Linie: nach innen rücken, sonst Sichtschutz, am Feuer Efeu an Draht |
+| Garten geht in den des Nachbarn über | für eine Hecke zu schmal, und danach hat niemand mehr an diese Seite gedacht: Zaun von einem Meter |
+| am Haus kommt man nicht vorbei | Hecke, Tonnen, Hochbeet oder Regentonne im Streifen neben dem Haus: von der Straße bis zur Terrasse 1,20 m frei halten, nie unter 0,90 |
 | Weg endet im Rasen | er reicht nur bis an den Rand des Platzes: Trittsteine bis an das, was dort steht |
 | Rasen mit Zipfeln | die Rasenkante folgt der Grenze statt dem Raster |
 | Beet auf dem Weg | die Umrisse werden geglättet, ohne an den Kanten zu enden |

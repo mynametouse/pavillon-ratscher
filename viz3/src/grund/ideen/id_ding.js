@@ -861,7 +861,8 @@ export const IDDING = (() => {
           IDPREIS.satz(
             // (after a plan it is what was built; what was tapped may have been a part of it, or the thing beside it)
             S.art === 'bau' && S.B && !S.B.muster ? IDPREIS.art(S.B.plan) : S.was || (S.B && S.B.plan.kind) || '',
-            m.map(v => (v / m[1]) * S.hoehe)
+            m.map(v => (v / m[1]) * S.hoehe),
+            S.art === 'bau' && S.B && !S.B.muster ? S.B.plan : null
           );
       return t ? ' ' + t : '';
     },

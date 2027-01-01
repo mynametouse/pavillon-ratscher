@@ -6,6 +6,7 @@
 // What is there today stays as it is: lawn, meadow and beds end exactly at the walls, the paving and the ways, whatever shape those have; nothing lies outside the border.
 import { GBFORM } from '../gbau/gb_form.js';
 import { ENTECKEN } from './entwurf_ecken.js';
+import { ENTFORM } from './entwurf_form.js';
 import { ENTPFLANZ } from './entwurf_pflanzung.js';
 import { ENTRASTER } from './entwurf_raster.js';
 import { ENTSCHNITT } from './entwurf_schnitt.js';
@@ -163,6 +164,30 @@ export const ENTDINGE = (() => {
       return [r2(q[0]), r2(q[1]), ...(p[2] ? [1] : [])];
     }
     const land = D.ausbau ? grund(D) : null;
+    // a band of steel holds a lawn against a bed, bark or paving. Where grass goes on behind it (the high one under shrubs, a strip left over) it would be a line across a meadow for nothing: there one just stops mowing
+    function imGras(P) {
+      if (!D.o || !D.o.wand) return false;
+      const R = D.L.R,
+        in_ = (Q, q) => GBFORM.abstand(Q, q[0], q[1]) > 0,
+        C = GBFORM.kurve(P, true, 0.3);
+      let m = 0;
+      for (let i = 0; i < C.length; i++) {
+        const [a, b] = [C[i], C[(i + 1) % C.length]],
+          l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (l < 0.02) continue;
+        const n = [(b[1] - a[1]) / l, (a[0] - b[0]) / l],
+          q = [1, -1].map(s => [(a[0] + b[0]) / 2 + n[0] * s * 0.35, (a[1] + b[1]) / 2 + n[1] * s * 0.35]).find(q => !in_(P, q)); // prettier-ignore
+        if (!q) continue;
+        const k = R.zelle(...R.lok(q[0], q[1])),
+          f = k >= 0 && D.art[k] ? D.flaechen[D.art[k] - 1].art : '';
+        if (k < 0 || (f && !/^(rasen|wiese|obst|hain)$/.test(f)) || D.L.bau[k] || D.L.hart[k]) continue;
+        if (D.hecken.some(h => !/^(beeren|wild)$/.test(h.art) && h.L.slice(1).some((c, j) => ENTFORM.segD(q[0], q[1], h.L[j], c) < h.b / 2 + 0.35))) continue; // prettier-ignore
+        if ((D.beete || []).some(b => b.art !== 'gehoelz' && b.P && in_(b.P, q))) continue;
+        if ((D.grund || []).some(g => g.art !== 'saum' && in_(g.P, q) && !(g.loecher || []).some(Q => in_(Q, q)))) continue; // prettier-ignore
+        m += l;
+      }
+      return m > 1.5;
+    }
     for (const f of D.flaechen) {
       if (f.bestand || f.platte || !f.P || f.imBelag) continue;
       const st = f.id === 'terrasse' ? 'terrasse' : 'ent-' + f.id.replace(/\W/g, '-');
@@ -187,7 +212,10 @@ export const ENTDINGE = (() => {
         lege(
           'rasen-frei',
           f.ganz || f.P, // (with the corner the sandpit stands in: one lawn, no edging across it)
-          { gras: D.W.natur || f.frei ? 'kraeuter' : 'kurz', rand: eckig ? 'stahl' : 'weich' },
+          {
+            gras: D.W.natur || f.frei ? 'kraeuter' : 'kurz',
+            rand: eckig && !imGras(f.ganz || f.P) ? 'stahl' : 'weich',
+          },
           st
         );
       else if (f.art === 'wiese' || f.art === 'obst' || f.art === 'hain')
@@ -211,6 +239,8 @@ export const ENTDINGE = (() => {
     for (const f of D.flaechen.filter(x => x.art === 'weg')) if (f.linie && f.m2 > 0.1 && !f.imBelag) lege('weg-frei', f.linie, { belag: WEGE.has(f.belag) ? f.belag : 'kies', rand: /^(pflaster|klinker)$/.test(f.belag) ? 'buendig' : f.belag === 'tritt' || !eckig ? 'weich' : 'stahl', ...(f.ton && { ton: f.ton }), ...(f.verband && { verband: f.verband }) }, 'ent-weg', false, f.b); // prettier-ignore
     // (the bed of the rain on its way to the hollow: gravel between field stones)
     for (const f of D.flaechen) if (f.art === 'rinne') lege('weg-frei', f.linie, { belag: 'kies', rand: 'stein' }, 'ent-rinne', false, f.b); // prettier-ignore
+    // (the brook from above into the pond: the pump stands in the pond)
+    for (const f of D.flaechen) if (f.art === 'bach') lege('wasserlauf-frei', f.linie, { stein: f.stein || 'kalk', ende: 'teich' }, 'ent-bach', false, f.b); // prettier-ignore
     // (the shrubs stand in high grass or in bark: D.grund, a few large pieces – what D.beete calls 'gehoelz' only says where which shrubs go)
     for (const b of D.grund || []) lege(b.art === 'saum' ? 'wiese-frei' : 'beet-frei', b.P, b.art === 'saum' ? { wiese: 'hoch' } : { pflanzung: 'leer', rand: 'weich' }, 'ent-gehoelz', true, 0, b.loecher); // prettier-ignore
     for (const b of D.beete || []) if (b.art !== 'gehoelz' && !b.flaeche) lege('beet-frei', b.P, { pflanzung: PFLANZUNG[b.pflanzung] || 'stauden', rand: b.rand || 'weich' }, 'ent-beet', true, 0, b.loecher); // prettier-ignore

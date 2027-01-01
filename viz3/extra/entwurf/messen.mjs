@@ -2,6 +2,9 @@
 //   messe(D, site, { I, arten, passt })  → one row of the table      I: ENTWMOTOR.idee(D, site) (walls, steps, costs), arten: id → the plant's entry, passt: PASST
 //   urteile(M, D, site)                  → [{ k, schwer, text }]     what a good garden planner would strike out. schwer: no design may leave the house with it
 //   muster(D)                            → one letter for every cell of the plot: what one sees there from above. anders(a, b): the share of them that differs between two plans of one plot
+//   rundum(D, site, I)                   → { zu, offen }             how much of the border ends somewhere: at a hedge, a fence, a wall, a house (0 … 1), and the longest piece that does not (m)
+//   aufWegen(D)                          → { hecke, beet }           metres of the new ways a hedge hangs over, metres of the outline of a bed that lie on one
+//   engstelle(D, site, I)                → { b, p } or null          how wide the way past the house is where it is narrowest, between house, fence, hedge and what stands there
 // Falko, 28.12.2026: „in großen gärten ist die ausstattung … sehr dünn“ (17:09), „alle möglichen kleineren bis größeren grundstück auch mit … höhenunterschienden“ (18:08),
 // „achte und prüfe auf höchste qualität und sinnhaftigkeit auf allen ebenen“ (18:26)
 import { ENTRELIEF } from '../../src/entwurf/entwurf_relief.js';
@@ -38,6 +41,82 @@ export function anders(a, b) {
   let [n, x] = [0, 0];
   for (let k = 0; k < a.length; k++) if (a[k] !== '.') n++, (x += a[k] === b[k] ? 0 : a[k].toLowerCase() === b[k].toLowerCase() ? 0.5 : 1); // prettier-ignore
   return x / n;
+}
+
+const punkte = (P, zu, n = 0.25) =>
+    GBFORM.kurve(
+      P.map(p => [p[0], p[1], 1]),
+      zu,
+      n
+    ), // (every corner stays one)
+  strich = (p, Q) => Q.slice(1).reduce((m, c, i) => Math.min(m, segD(p, Q[i], c)), Q.length > 1 ? 99 : weit(p, Q[0])),
+  waende = (site, I) => [
+    ...I.items.filter(i => i.o && i.o.f && /^(zaun|mauer|hecke)-frei$/.test(i.typ)).map(i => ({ L: punkte(GBFORM.welt(i, i.o.f.p), false), b: 0.1, h: i.o.h, was: i.o.zaun || i.o.hecke || i.typ })), // prettier-ignore
+    ...(site.linien || []).filter(l => l.L && l.L.length > 1).map(l => ({ L: l.L.map(p => [p[0], p[1]]), b: l.b || 0.1, was: 'heute' })), // prettier-ignore
+  ];
+export function rundum(D, site, I) {
+  const { L } = D,
+    R = L.R,
+    W = [...D.hecken.map(h => ({ L: h.L.map(p => [p[0], p[1]]), b: h.b })), ...waende(site, I)],
+    H = [...(site.neigh || []).map(b => b.foot || b), ...site.buildings.map(b => b.foot)].filter(P => P.length > 2),
+    S = [...((D.klein || {}).sachen || []), ...(D.bauten || [])].filter(q => q.P).map(q => q.P),
+    ein = [...(site.wege || []).filter(w => w.L).flatMap(w => w.L), ...(L.gate ? [L.gate] : [])];
+  let [m, z, lauf, offen] = [0, 0, 0, 0];
+  for (const p of punkte(site.boundary, true)) {
+    const q = R.lok(p[0], p[1]),
+      k = [[0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]].map(([a, b]) => R.zelle(q[0] + a, q[1] + b)).find(k => k >= 0 && L.innen[k]); // prettier-ignore
+    // (the front garden ends in its own manner, and where one goes in nothing stands)
+    if (k === undefined || (L.vorn && L.gebiet[k] === L.vorn) || ein.some(g => weit(g, p) < 1.6)) {
+      lauf = 0;
+      continue;
+    }
+    m++;
+    const zu = W.some(w => strich(p, w.L) < w.b / 2 + 1.35) || [...H, ...S].some(P => GBFORM.abstand(P, p[0], p[1]) > -0.6); // prettier-ignore
+    z += zu ? 1 : 0;
+    lauf = zu ? 0 : lauf + 0.25;
+    offen = Math.max(offen, lauf);
+  }
+  return { zu: m ? z / m : 1, offen };
+}
+export function aufWegen(D) {
+  const W = D.flaechen.filter(f => f.art === 'weg' && f.linie && f.b && !f.bestand && f.wart !== 'tritt');
+  let [hecke, beet] = [0, 0];
+  for (const f of W)
+    for (const p of GBFORM.kurve(f.linie.map(q => q.slice()), false, 0.25)) if (D.hecken.some(h => strich(p, h.L) - h.b / 2 < f.b / 2 - 0.15)) hecke += 0.25; // prettier-ignore
+  for (const b of D.beete.filter(b => b.P && !b.flaeche))
+    for (const p of punkte(b.P, true, 0.2)) if (W.some(f => tiefIn(f, p) > 0.1)) beet += 0.2;
+  return { hecke, beet };
+}
+// how far a place lies inside a way, whose ends are blunt
+function tiefIn(f, p) {
+  const Q = f.dicht || f.linie,
+    am = (a, b) => ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / (weit(a, b) || 1);
+  if (am(Q[0], Q[1]) < 0.1 && weit(p, Q[0]) < f.b) return 0;
+  if (am(Q[Q.length - 1], Q[Q.length - 2]) < 0.1 && weit(p, Q[Q.length - 1]) < f.b) return 0;
+  return f.b / 2 - strich(p, Q);
+}
+export function engstelle(D, site, I) {
+  const H = site.buildings.map(b => b.foot),
+    W = [...D.hecken.map(h => ({ L: h.L, b: h.b })), ...waende(site, I)],
+    // (one walks through an arch of roses, and over what is lower than a step)
+    S = I.items.filter(i => i.o && !i.o.f && i.o.w > 0.35 && !(i.o.h < 0.1) && !/bogen|leuchte|lampe|laterne|trittstein/.test(i.typ + (i.o.moebel ? i.o.moebel[0].d : ''))) // prettier-ignore
+      .map(i => { const [w, d] = [i.o.w / 2, (i.o.d || i.o.w) / 2]; return GBFORM.welt(i, [[-w, -d], [w, -d], [w, d], [-w, d]]); }), // prettier-ignore
+    B = D.beete.filter(b => b.P && b.art !== 'gehoelz').map(b => b.P),
+    // (the leaves of a bed give way, its edge does not: a hand's breadth of it counts as free)
+    luft = (x, y) => Math.min(GBFORM.abstand(site.boundary, x, y), ...[...H, ...S].map(P => -GBFORM.abstand(P, x, y)), ...B.map(P => 0.2 - GBFORM.abstand(P, x, y)), ...W.map(w => strich([x, y], w.L) - w.b / 2)); // prettier-ignore
+  let eng = null;
+  for (const f of D.flaechen.filter(f => f.art === 'weg' && f.linie && /ums Haus|am Haus/.test(f.name))) {
+    const Q = GBFORM.kurve(f.linie.map(q => q.slice()), false, 0.25), // prettier-ignore
+      l = Q.length;
+    for (let i = 3; i < l - 3; i++) {
+      // (at its widest across the way: one does not walk in its middle where there is more room beside it)
+      const [a, b] = [Q[i - 1], Q[i + 1]],
+        n = [-(b[1] - a[1]) / (weit(a, b) || 1), (b[0] - a[0]) / (weit(a, b) || 1)],
+        d = 2 * Math.max(...[-0.45, -0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.45].map(t => luft(Q[i][0] + n[0] * t, Q[i][1] + n[1] * t))); // prettier-ignore
+      if (!eng || d < eng.b) eng = { b: d, p: Q[i].slice(0, 2).map(r1) };
+    }
+  }
+  return eng;
 }
 
 export function messe(D, site, { I, arten, passt } = {}) {

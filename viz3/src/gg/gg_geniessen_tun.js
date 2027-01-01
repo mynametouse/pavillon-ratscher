@@ -385,6 +385,7 @@ export const GGGENTUN = (() => {
     'ufer-traenke': Object.assign({}, rinnt, { rand: false, ort: () => [-0.17, 0.04, 0.5] }),
     quellstein: rinnt,
     wasserlauf: rinnt,
+    'wasserlauf-frei': rinnt,
     staustufe: rinnt,
     futterhaus: sag('Körner streuen', ['Zwei Meisen warten in der Hecke, dass du gehst.'], () => SFX.hay()),
     nistkasten: lauschen('Drinnen piept es. Leise weitergehen.'),

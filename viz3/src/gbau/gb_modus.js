@@ -44,6 +44,7 @@ import { GBBUDGET } from './gb_budget.js'; // natur-budget
 import { GBBEST } from './gb_bestand.js';
 import { GBANBAU } from './gb_anbau.js';
 import { GBUFER } from './gb_bachufer.js'; // natur-bach
+import { GBHANGBACH } from './gb_hangbach.js'; // planer-gutachten
 import { GBSTOSS } from './gb_linie_stoss.js'; // natur-linien
 import { GBUMBAUREIN } from './gb_umbau_rein.js';
 import { GBHUELLE } from './gb_huelle.js'; // echt-bauen umbau
@@ -556,6 +557,8 @@ export const GBAU = (() => {
     }
     // what only the terrain knows: water lies level
     for (const it of ST.items) {
+      // (planer-gutachten: a brook down the slope, drawn as a line: the height its pump lifts)
+      if (it.typ === GBHANGBACH.ID && KERN.ground) U.warns.push(...GBHANGBACH.gelaende(it, built(it), KERN.ground), ...GBHANGBACH.kosten(it, built(it), GBLISTE.summe(built(it)).alles)); // prettier-ignore
       // (garten-wasser V21f: every pond; a brook's pieces lie level too – it runs down in steps)
       const art = GBKAT.wasser(it.typ),
         inf = art ? GB3D.info(it.id) : null;
@@ -573,7 +576,7 @@ export const GBAU = (() => {
           id: it.id,
           lvl: 'hint',
           k: 'bach-stufe',
-          text: `Bachlauf: auf diesem Stück fällt das Gelände um ${de(inf.relief)} m – in kürzeren Stücken abstecken.`,
+          text: `Bachlauf: auf diesem Stück fällt das Gelände um ${de(inf.relief)} m – in kürzeren Stücken abstecken oder den „Bachlauf am Hang“ nehmen.`,
           grund:
             'Ein Bachlauf wird als Treppe aus flachen Becken gebaut: jedes Stück liegt waagerecht und hält sein Wasser, wenn die Pumpe steht; von Becken zu Becken fällt es über einen Stein 5 bis 15 cm. Kürzere Stücke geben mehr, kleinere Stufen.',
         });
@@ -1470,6 +1473,7 @@ export const GBAU = (() => {
     'teich-lang': '#3f7f8a',
     teichfrei: '#3f7f8a',
     wasserlauf: '#4d8d96',
+    'wasserlauf-frei': '#4d8d96', // planer-gutachten: … and down a slope
     // garten-wasser2
     quellstein: '#a8a294',
     staustufe: '#8a8377',
@@ -1517,6 +1521,9 @@ export const GBAU = (() => {
       wasserlauf:
         '<path d="M8,12 q12,-3 18,6 q5,8 14,6 q10,-2 16,8" fill="none" stroke="#b9b2a2" stroke-width="7.5" stroke-linecap="round"/><path d="M8,12 q12,-3 18,6 q5,8 14,6 q10,-2 16,8" fill="none" stroke="#4d8d96" stroke-width="4" stroke-linecap="round"/><circle cx="17" cy="9.5" r="1.9" fill="#8a8377"/><circle cx="24" cy="22" r="2.2" fill="#8a8377"/><circle cx="38" cy="20" r="1.8" fill="#8a8377"/><circle cx="50" cy="29" r="2" fill="#8a8377"/>',
     };
+    // planer-gutachten: the brook down a slope, from basin to basin
+    WA['wasserlauf-frei'] =
+      '<path d="M8,8 L22,14 L33,23 L56,35" fill="none" stroke="#b9b2a2" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M8,8 L22,14 L33,23 L56,35" fill="none" stroke="#4d8d96" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5,7.5 l-3.4,7.4 M28.6,15.2 l-4.6,6.6 M42.6,23.8 l-3.6,7.4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><g fill="#8a8377"><circle cx="17" cy="5.6" r="2.4"/><circle cx="10.6" cy="16.6" r="2.2"/><circle cx="31" cy="13.6" r="2.5"/><circle cx="22.6" cy="23.6" r="2.4"/><circle cx="44.6" cy="21.8" r="2.4"/><circle cx="37.6" cy="33" r="2.5"/></g>';
     // garten-wasser2: weir step, footbridge, stepping stones, the spring stone
     WA.staustufe =
       '<path d="M32,8 V36" fill="none" stroke="#b9b2a2" stroke-width="19"/><path d="M32,8 V21" fill="none" stroke="#4d8d96" stroke-width="13"/><path d="M32,23 V36" fill="none" stroke="#3f7f8a" stroke-width="13"/><rect x="24" y="19.6" width="16" height="4.4" rx="2" fill="#6d6a62"/><circle cx="22.5" cy="21.8" r="3.6" fill="#8a8377"/><circle cx="41.5" cy="21.8" r="3.6" fill="#8a8377"/><path d="M27,25.4 h3 M32.5,26 h4" stroke="#f4f6f4" stroke-width="1.4" stroke-linecap="round"/>';
