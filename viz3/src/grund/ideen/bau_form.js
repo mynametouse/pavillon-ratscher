@@ -522,14 +522,16 @@ export const BAUFORM = (() => {
     return N;
   }
   // roof sides, panes, awnings: three or four corners, it may hang
-  function segel({ corners, thick, sag }, fein, faser) {
+  function segel({ corners, thick, sag }, fein, faser, stroh) {
     const N = neu(),
       C = corners.length === 3 ? [...corners, corners[2]] : corners,
       k = sag ? max(4, round(10 * fein)) : 1,
       am = (s, t) => [0, 1, 2].map(i => (C[0][i] * (1 - s) + C[1][i] * s) * (1 - t) + (C[3][i] * (1 - s) + C[2][i] * s) * t - (i === 1 ? (sag || 0) * 16 * s * (1 - s) * t * (1 - t) : 0)), // prettier-ignore
       b = (fern(C[0], C[1]) + fern(C[3], C[2])) / 2,
       h = (fern(C[0], C[3]) + fern(C[1], C[2])) / 2,
-      laengs = faser && b > h,
+      // (boards lie the long way; thatch hangs down the slope)
+      [du, dv] = [1, 3].map(i => abs(C[i][1] - C[0][1])),
+      laengs = stroh && du + dv > 0.02 ? du > dv : faser && b > h,
       nn = (s, t) => {
         const e = 0.01,
           u = dazu(am(min(1, s + e), t), am(max(0, s - e), t), -1),
@@ -647,7 +649,7 @@ export const BAUFORM = (() => {
       g = max(w, h, d),
       // (a coal, a pebble: round with few sides; a boulder needs them)
       n = max(7, round((5 + 82 * min(0.12, g) + 28 * max(0, min(1, g) - 0.12)) * fein)),
-      m = max(4, round(n / 2)),
+      m = max(3, round(n * 0.46)),
       J = [];
     for (let j = 0; j <= m; j++)
       for (let i = 0; i <= n; i++) {
@@ -911,17 +913,29 @@ export const BAUFORM = (() => {
     if (q.is === 'box') {
       const weich = WEICH.has(art) && (q.round || 0) > 0.18 * min(...q.size),
         r = q.round ? min(q.round, 0.499 * min(...q.size)) : klein(q.size) ? 0 : min(0.004, 0.09 * min(...q.size));
-      return kasten(q.size, r, q.round && r > 0.006 ? max(1, round((weich ? 3 : 4) * fein)) : 1, faser, weich, muster);
+      // (an edge broken by a centimetre is one narrow side; only what is rounder than that needs more of them)
+      return kasten(q.size, r, weich ? max(1, round(3 * fein)) : q.round && r > 0.012 ? max(1, round((1.5 + 28 * min(0.1, r)) * fein)) : 1, faser, weich, muster); // prettier-ignore
     }
     if (q.is === 'bar') return stab(q, fein, !klein(q.thick));
     if (q.is === 'tube') return rohr(q, fein, !klein(q.thick));
     if (q.is === 'chain') return kette(q, fein);
     if (q.is === 'lathe') return gedreht(q, fein, fuge && fuge[0]);
     if (q.is === 'plate') return platte(q, fein, faser, !klein([q.thick]));
-    if (q.is === 'panel') return segel(q, fein, faser);
+    if (q.is === 'panel') return segel(q, fein, faser, art === 'straw');
     if (q.is === 'loft') return haut(q, fein);
     if (q.is === 'ball') return kugel(q.size, fein);
     return pflanze(q, rnd, fein);
+  }
+  // a flame: its first colour where it is fed, its second where it ends
+  function lohe({ pos }, m) {
+    let u = Infinity,
+      o = -Infinity;
+    for (let i = 1; i < pos.length; i += 3) ((u = min(u, pos[i])), (o = max(o, pos[i])));
+    const [a, b] = [lin(m.color), lin(m.color2)];
+    return y => {
+      const k = min(1, max(0, (y - u) / max(1e-6, o - u))) ** 0.8;
+      return a.map((v, e) => v + (b[e] - v) * k);
+    };
   }
   function einmal(plan, S, stufe) {
     let saat = 29;
@@ -950,6 +964,7 @@ export const BAUFORM = (() => {
         det = skal(a, Q[0]),
         dreht = det < 0 ? -1 : 1,
         hell = s.is === 'plant' || LICHT.has(art) ? 1 : rnd(0.9, 1.07),
+        flamme = art === 'glow' && m.color2 && lohe(K, m),
         [du, dv] = muster ? [0, 0] : FASER.has(art) ? [rnd(0, 3), rnd(0, 3)] : [rnd(0, 1), rnd(0, 1)],
         seite = art === 'wood' && !muster && (K.seiten = K.seiten || seiten(K)),
         brett = seite && bretter(seite, rnd);
@@ -970,7 +985,8 @@ export const BAUFORM = (() => {
           T.nor.push(...nn);
           const [f, d] = brett ? brett[seite.wer[i / 3]] : [1, du];
           T.uv.push(N.uv[(i / 3) * 2] * f + d, N.uv[(i / 3) * 2 + 1] + dv);
-          if (N.far) T.far.push(N.far[i], N.far[i + 1], N.far[i + 2]);
+          if (flamme) T.far.push(...flamme(y));
+          else if (N.far) T.far.push(N.far[i], N.far[i + 1], N.far[i + 2]);
           else T.far.push(hell, hell, hell);
         }
         for (let i = 0; i < N.idx.length; i += 3) T.idx.push(N.idx[i] + o, N.idx[i + (det < 0 ? 2 : 1)] + o, N.idx[i + (det < 0 ? 1 : 2)] + o); // prettier-ignore

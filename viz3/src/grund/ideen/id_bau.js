@@ -87,7 +87,8 @@ export const IDBAU = (() => {
     return { nah: Object.fromEntries(Object.entries(A.nah).map(([id, z]) => [id, (z + 0.5 * B.nah[id]) / 1.5])), wort: A.w }; // prettier-ignore
   }
   // (the sentences for it, the concepts and the outline have to agree. Measured on cut-outs of 32 photographs: viz3/extra/planer-ideen/werkstatt/muster/)
-  const sicher = ({ z, p, deckt }) => (deckt > 0.6 && z + 3 * p > -2.6 ? 2 : deckt > 0.55 && z + 3 * p > -4 ? 1 : 0);
+  const sicher = ({ z, p, deckt, kanten, passt }) =>
+    deckt > 0.6 && deckt + 0.4 * passt.erklaert + 0.45 * kanten > 0.76 && z + 3 * p > -2.6 ? 2 : deckt > 0.55 && z + 3 * p > -4 ? 1 : 0; // prettier-ignore
   async function muster(da) {
     const N = (S.nah = await naehe(da));
     if (!N) return null;

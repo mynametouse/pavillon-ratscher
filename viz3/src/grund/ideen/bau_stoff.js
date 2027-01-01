@@ -191,6 +191,9 @@ export const BAUSTOFF = (() => {
         depthWrite: false,
       });
       m.color.copy(lin(q.color));
+    } else if (q.kind === 'glow' && q.color2) {
+      // (a fire: nothing but light, each point with the colour bau_form.js gave it)
+      m = new THREE.MeshBasicMaterial({ vertexColors: true });
     } else if (q.kind === 'glow') {
       // (a flame, a lamp that is lit, embers: as bright by day as a lamp is by day, and it stays so when it gets dark)
       m = plain({ roughness: 0.6 });
