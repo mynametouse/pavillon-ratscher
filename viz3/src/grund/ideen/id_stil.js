@@ -132,10 +132,10 @@ const TEXT = `
 .gp-id-stueck.wird .gg-btn{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);white-space:nowrap}
 .gp-id-stueck .leer{color:var(--muted)}
 .gp-id-form>span{flex:none;font-size:13px}
-#gpideen .gp-id-mehr,.gp-id-echter button{align-self:flex-start;margin:-4px 0 0;padding:0;border:0;background:none;color:var(--muted);font:400 12.5px/1.45 var(--f-body);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;cursor:pointer}
-#gpideen .gp-id-mehr:hover,.gp-id-echter button:hover{color:var(--ink)}
+#gpideen .gp-id-mehr,.gp-id-echter button:not(.gg-btn){align-self:flex-start;margin:-4px 0 0;padding:0;border:0;background:none;color:var(--muted);font:400 12.5px/1.45 var(--f-body);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;cursor:pointer}
+#gpideen .gp-id-mehr:hover,.gp-id-echter button:not(.gg-btn):hover{color:var(--ink)}
 .gp-id-echter{scroll-margin-bottom:78px;padding:11px 13px 12px;border:1px solid var(--line);border-radius:12px;background:var(--gg-feld);font-size:12.5px;line-height:1.5}
-.gp-id-echter button{margin:0;color:inherit;font-weight:500;text-decoration-color:currentColor}
+.gp-id-echter button:not(.gg-btn){margin:0;color:inherit;font-weight:500;text-decoration-color:currentColor}
 .gp-id-echter ol{margin:7px 0 0;padding-left:18px}
 .gp-id-echter p{margin:0}
 .gp-id-womit summary{width:fit-content;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}

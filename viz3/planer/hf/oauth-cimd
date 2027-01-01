@@ -1,0 +1,10 @@
+{
+  "client_id": "https://mynametouse.github.io/pavillon-ratscher/planer/.well-known/oauth-cimd",
+  "client_name": "Gartenplaner",
+  "client_uri": "https://mynametouse.github.io/pavillon-ratscher/planer/",
+  "redirect_uris": ["https://mynametouse.github.io/pavillon-ratscher/planer/hf/", "https://mynametouse.github.io/pavillon-ratscher/planer-test/hf/"],
+  "grant_types": ["authorization_code"],
+  "response_types": ["code"],
+  "scope": "openid profile",
+  "token_endpoint_auth_method": "none"
+}

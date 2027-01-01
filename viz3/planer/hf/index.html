@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- planer/hf/: where Hugging Face sends somebody back to who signed in for „Noch echter, mit allen Seiten?“ (src/grund/ideen/id_konto.js). It hands the answer on to the garden that is open
+     beside it, takes it out of the address and closes itself. It keeps nothing and asks nobody. -->
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Gartenplaner</title>
+    <style>
+      body { display: grid; place-content: center; min-height: 100vh; margin: 0; padding: 0 28px; background: #f4f1e8; color: #231d10; font: 400 17px/1.5 system-ui, sans-serif; text-align: center }
+      h1 { margin: 0 0 6px; font-size: 22px; line-height: 1.25 }
+      p { max-width: 24em; margin: 0 }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="kopf">Zurück zum Garten</h1>
+      <p id="satz">Du kannst dieses Fenster schließen.</p>
+    </main>
+    <script>
+      const q = new URLSearchParams(location.search), gut = !!q.get('code');
+      let de = true;
+      try { de = localStorage.getItem('gp-sprache') ? localStorage.getItem('gp-sprache') !== 'en' : !/^en/.test(navigator.language); } catch (e) { de = true; }
+      const s = (d, e) => (de ? d : e);
+      document.documentElement.lang = s('de', 'en');
+      document.getElementById('kopf').textContent = gut ? s('Angemeldet', 'Signed in') : s('Nicht angemeldet', 'Not signed in');
+      document.getElementById('satz').textContent = s('Du kannst dieses Fenster schließen, dein Garten ist nebenan noch offen.', 'You can close this window, your garden is still open beside it.');
+      history.replaceState(null, '', location.pathname);
+      if (q.get('state')) {
+        const rohr = new BroadcastChannel('gp-hf');
+        rohr.postMessage({ state: q.get('state'), code: q.get('code') || '', fehler: q.get('error') || '' });
+        setTimeout(() => window.close(), gut ? 900 : 6000);
+      }
+    </script>
+  </body>
+</html>

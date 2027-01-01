@@ -60,6 +60,10 @@ if [ -d "$hier/blick" ]; then cp -r "$hier/blick" "$ziel/blick"; fi
 # the small net that sees where one allotment ends and the next begins (docs/planer/schreber.md)
 cp -r "$hier/netz" "$ziel/netz"
 cp "$hier/pinnwand.html" "$ziel/pinnwand.html"
+# signing in at Hugging Face for „Noch echter, mit allen Seiten?“ (src/grund/ideen/id_konto.js): who we are, for them to read, and the page their answer comes to
+mkdir -p "$ziel/.well-known" "$ziel/hf"
+cp "$hier/hf/oauth-cimd" "$ziel/.well-known/oauth-cimd"
+cp "$hier/hf/index.html" "$ziel/hf/index.html"
 # the 3D garden: garten.html and its program (naht.py: what it takes from the other garden's)
 if [ -f "$ziel/../index.html" ]; then python3 "$hier/bauen3d.py" "$ziel"; else echo "planer: garten.html left out – no page of the website at $ziel/../index.html (tests.txt: #website)"; fi
 rm -f "$ziel"/sprache/kopf*.html

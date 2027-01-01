@@ -1,0 +1,7 @@
+# the voluntary way over a free demo at Hugging Face (docs/planer/ideen-hugging-face.md): on planer/ideen-hf only these run. The demos are played, none of the real ones is asked.
+#website
+planer_ideen_dienst:hin
+planer_ideen_dienst:nein
+planer_ideen_dienst:konto
+planer_ideen_dienst:handy
+planer_ideen:raum

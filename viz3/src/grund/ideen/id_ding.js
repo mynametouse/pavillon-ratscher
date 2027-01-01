@@ -22,6 +22,7 @@ import { IDAUGE } from './id_auge.js';
 import { IDFARBE } from './id_farbe.js';
 import { IDFORM } from './id_form.js';
 import { IDECKE } from './id_ecke.js';
+import { IDECHT } from './id_echt.js';
 import { IDEIGEN } from './id_eigen.js';
 import { IDRAUM } from './id_raum.js';
 import { IDWERK } from './id_werk.js';
@@ -440,20 +441,6 @@ export const IDDING = (() => {
     }
     return VOR.get(R);
   }
-  // what this device cannot do: its other sides as they really are. A finished model has them, and it is taken from any file. Whether a service that makes one out of a picture is named
-  // here is for the owner of the planner to say, because the picture goes to others there (docs/planer/ideen.md): '' = none, or 'https://huggingface.co/spaces/microsoft/TRELLIS.2'
-  const DIENST = '';
-  function echter({ el, knopf }) {
-    if (!S.echter) return knopf('dechter', { class: 'gp-id-mehr' }, T('Noch echter, mit allen Seiten?'));
-    const sichern = knopf('dbild', {}, T('Ausschnitt speichern'));
-    if (!DIENST) return el('div', { class: 'gp-id-echter' }, el('p', {}, T('Dafür braucht es ein fertiges 3D-Modell. Hast du eine GLB-Datei davon, zieh sie hier herein.')), el('p', {}, sichern)); // prettier-ignore
-    return el(
-      'div',
-      { class: 'gp-id-echter' },
-      el('p', {}, T('Ein KI-Dienst macht aus dem Ausschnitt ein ganzes 3D-Modell. Das Bild geht an ihn, wenn du es dort hochlädst.')), // prettier-ignore
-      el('ol', {}, el('li', {}, sichern), el('li', {}, el('a', { href: DIENST, target: '_blank', rel: 'noopener noreferrer' }, 'TRELLIS.2 ↗'), ' ' + T('öffnen (offen, von Microsoft, ohne Konto) oder einen anderen Dienst, Bild hochladen, GLB laden')), el('li', {}, T('Die GLB-Datei hier hineinziehen'))) // prettier-ignore
-    );
-  }
   // the same thing with all its sides, from elsewhere: a record of id_modell.js takes the place of the body made here, in the window and in the garden
   function ersetze(R) {
     Object.assign(R, { name: S.name || R.name, was: S.was || R.was, hoehe: S.hoehe });
@@ -508,14 +495,14 @@ export const IDDING = (() => {
           el('label', {}, T('Höhe'), regler, el('output', {}, mass(S.hoehe)))
         ),
       form
-        ? el('p', { class: 'leise' }, S.raum === 'nichts' ? nichts : '', raum ? T('Das Bild zeigt nur eine Seite. Was dahinter liegt, hat der Planer geraten.') : T('Das Bild zeigt nur eine Seite. Die anderen ergänzt der Planer in denselben Farben.')) // prettier-ignore
+        ? el('p', { class: 'leise' }, S.raum === 'nichts' ? nichts : '', raum ? (S.R3 && S.R3.dienst ? T('Das Bild zeigt nur eine Seite. Die anderen sind dazugerechnet.') : T('Das Bild zeigt nur eine Seite. Was dahinter liegt, hat der Planer geraten.')) : T('Das Bild zeigt nur eine Seite. Die anderen ergänzt der Planer in denselben Farben.')) // prettier-ignore
         : el(
             'p',
             { class: 'leise' },
             S.raum === 'nichts' ? nichts : '',
             T('Aus der Bibliothek, gleich in den Farben vom Bild.')
           ),
-      form && !wo && echter({ el, knopf }),
+      form && (!wo || IDECHT.bleibt()) && IDECHT.feld({ el, knopf }),
       wo && platz(wo === 'hand'),
       el(
         'div',
@@ -543,7 +530,7 @@ export const IDDING = (() => {
         datei && el('span', {}, T('Höhe')),
         el('label', {}, regler, el('output', {}, mass(S.hoehe)))
       ),
-      el('p', { class: 'leise' }, datei && !R.raum ? T('Aus deiner Datei. Sie bleibt in diesem Browser, in geteilten Gärten steht an ihrer Stelle eine schlichte Form.') : T('Aus einem Bild gemacht. Es bleibt in diesem Browser.')), // prettier-ignore
+      el('p', { class: 'leise' }, datei && !R.raum && !R.dienst ? T('Aus deiner Datei. Sie bleibt in diesem Browser, in geteilten Gärten steht an ihrer Stelle eine schlichte Form.') : T('Aus einem Bild gemacht. Es bleibt in diesem Browser.')), // prettier-ignore
       wo && platz(wo === 'hand'),
       el(
         'div',
@@ -553,13 +540,12 @@ export const IDDING = (() => {
       ),
     ];
   }
-  // the piece as a file of its own: large, square, clear around it – what such services like best
-  function speichere() {
+  // the piece alone, square, on clear ground, the thing a little away from its edges: what such a demo likes best
+  function ausschnitt(n) {
     const c = IDWERK.lauf(S.I).bild.c,
       M = S.M,
       b = (M.x1 - M.x0) * c.width,
       h = (M.y1 - M.y0) * c.height,
-      n = 1024,
       f = (n * 0.84) / Math.max(b, h),
       k = IDBILD.flaeche(n, n),
       g = k.getContext('2d'),
@@ -568,7 +554,10 @@ export const IDDING = (() => {
     g.drawImage(maskenbild(M), ...ort);
     g.globalCompositeOperation = 'source-in';
     g.drawImage(c, M.x0 * c.width, M.y0 * c.height, b, h, ...ort);
-    IDBILD.blob(k, 'image/png').then(blob => {
+    return k;
+  }
+  function speichere() {
+    IDBILD.blob(ausschnitt(1024), 'image/png').then(blob => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download =
@@ -580,14 +569,17 @@ export const IDDING = (() => {
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     });
   }
+  IDECHT.haenge({ S, neu: () => neu(), bild: ausschnitt, ersetze, stell: umgestellt });
   function klick(w, b) {
     const v = b.dataset.w;
+    if (IDECHT.klick(w)) return true;
     if (w === 'dwahl') ((S.wahl = v), (S.gewaehlt = true), umgestellt());
     else if (w === 'dart') ((S.art = v), umgestellt());
     else if (w === 'dladen') ((S.darf = true), umgestellt());
     else if (w === 'dhin') hin();
     else if (w === 'dechter') {
       S.echter = true;
+      IDECHT.offen();
       neu();
       // (all of it to be seen, above the buttons that stay at the foot)
       requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -622,6 +614,7 @@ export const IDDING = (() => {
   }
   return {
     S,
+    echt: IDECHT,
     auf,
     seite,
     zu,
