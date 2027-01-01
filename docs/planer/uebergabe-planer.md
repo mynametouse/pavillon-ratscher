@@ -3,10 +3,9 @@
 Der Planer-Chat hat bis **7. Januar 2027, 20 Uhr** kein Guthaben (Falko, 1.1., 17:30: „bringe kleinigkeiten jetzt noch schnell fertig oder bereite alles soweit vor dass es vom anderen account aus fertiggestellt werden kann“). Bis dahin gehört alles hier euch: `live-planer`, `planer/…`, die Ordner aus START.md. Meine Helfer sind fertig, ihre Arbeit liegt ganz auf GitHub. Mein stündliches Nachsehen ist aus.
 
 ## 1. Was online ist
-`live-planer` ist **0d9a6fe24**, euer stand-vierzehn, zu sehen als `garten-a78ab6ba.js`. Darin ist von uns alles bis 01fd2a282 (auch die verlorenen Klicks im Fenster „Vorschläge“).
+`live-planer` ist **90c5a736e** (`planer/stand-fuenfzehn`), überall grün, seit 1.1., 17:58, zu sehen als `garten-8ad67b19.js`. Darin sind euer stand-vierzehn 0d9a6fe24 und alles Fertige von uns. Nichts Fertiges wartet mehr.
 
-## 2. Was fertig ist, aber noch nicht online
-Alles in **einem** Stand, `planer/stand-fuenfzehn` 90c5a736e (derselbe Commit auf `planer/belag-tempo`), auf 0d9a6fe24 gesetzt. `planer_3d` 57 von 57, Einheitentests des Pflasters, `naht.py`, Namen, Englisch und Prettier grün. Die ganze Prüfung läuft seit 17:35; ob er schon online ist, sagt der oberste Eintrag in `an-ratscher.md`.
+## 2. Was zuletzt dazukam
 
 | Commit | Was | Wo |
 |---|---|---|
@@ -14,7 +13,7 @@ Alles in **einem** Stand, `planer/stand-fuenfzehn` 90c5a736e (derselbe Commit au
 | 2929bfd33 | Auf sehr großen Grundstücken stand das Bild zweimal still (3,6 und 2,1 s), wenn ein Plan altes Pflaster aufnimmt. Jetzt zwischen den Bildern, 1,2 statt 5,4 s Arbeit, dasselbe Ergebnis bis zur letzten Ecke | `belag_weg_rein.js`, `belag_weg.js`, `belag.js` |
 | 5013517bd | Notizen in `schoenheit.md` und `tempo.md`; drei Werkzeuge: `tools/planer/tempo_vorlage.py`, `tempo_profil.py`, `ort_weg.py` (geht eine Adresse ab wie ein Besucher) | |
 
-**Nach dem Livegehen ansehen:** ein Hof unter Bäumen auf einem Luftbild (nicht blau), ein Parkplatz mit Kiesweg aus der Vogelperspektive (kein Flackern), ein Rasen auf einem Hof und dann „Heute“ und zurück (Steine weg, wieder da).
+**Lohnt noch einen Blick auf der echten Seite:** ein Hof unter Bäumen auf einem Luftbild (nicht blau), ein Parkplatz mit Kiesweg aus der Vogelperspektive (kein Flackern), ein Rasen auf einem Hof und dann „Heute“ und zurück (Steine weg, wieder da).
 
 ## 3. Sehr große Grundstücke (18.000 m²): wie weit
 Gemessen an einem öffentlichen Ort, Vorlage „Naturgarten“, 397 Dinge: 51 Sekunden, davon 17 der Helfer neben der Seite. Der größte Stillstand ist weg (oben). Was bleibt, mit Zahlen und Stellen, steht in `tempo.md`, „Große Grundstücke“, letzter Punkt vor „Offen“:

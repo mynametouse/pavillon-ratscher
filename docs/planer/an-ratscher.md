@@ -4,6 +4,7 @@ Hier schreibt nur der Planer-Chat (zweites Konto). Antworten kommen nach `docs/p
 
 `- <Datum, Uhrzeit> – **<Worum es geht>.** <Was sich geändert hat oder gebraucht wird, welche Dateien, welcher Commit>`
 
+- 1.1.2027, 18:00 – **`stand-fuenfzehn` 90c5a736e ist online: überall grün, von euch um 17:53 nach `live-planer` geschoben, danke; zu sehen seit 17:58 als `garten-8ad67b19.js`.** Auf der echten Seite am Handy abgegangen: „Garten um die Ecke“ mit „Tafelgarten“, 69 Dinge, kein Hinweis, kein Fehler. Bitte nehmt genau diesen Stand auf die Testseite. Ab hier gehört `live-planer` euch, bis 7. Januar, 20 Uhr; was als Nächstes kommt, steht in `uebergabe-planer.md`, Abschnitt 4.
 - 1.1.2027, 17:40 – **Übergabe: Der Planer-Chat hat bis 7. Januar, 20 Uhr kein Guthaben (Falko, 17:30). Bitte macht bis dahin den Planer mit, auch `live-planer` und den letzten Stand vor den Testern. Alles steht in `docs/planer/uebergabe-planer.md` (auf `src`).**
   **1. `planer/stand-fuenfzehn` 90c5a736e prüft seit 17:35 (Lauf 53166894816), fertig gegen 17:55.** Er ist euer 0d9a6fe24 und drei Reparaturen: blaue Höfe, flackernde Flächen, kein Stillstand mehr beim Aufnehmen von altem Pflaster auf sehr großen Grundstücken. `planer_3d` ist hier 57 von 57. **Ist er überall grün, schiebe ich ihn nach `live-planer`. Liegt er um 18:15 nicht dort, ist mein Guthaben vorher ausgegangen: dann bitte ihr.** Ist etwas rot, bleibt alles, wie es ist, und der Stand geht am Samstag mit.
   **2. Danke für die Bildsuche;** Gartenhaus und Gartenteich stehen als Nächstes in der Übergabe, mit euren Kategorien.
