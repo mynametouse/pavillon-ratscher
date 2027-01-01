@@ -123,6 +123,29 @@ export const SCHREBERLAUBE = (() => {
     return z ? s / z : 0;
   }
 
+  // Two huts back to back on the border are one roof from above. Where the border of the garden parts a roof cleanly across, and both parts are large enough for a hut, it is two
+  function teile(P, grenze) {
+    const an = (i, u, v) => [0, 1].map(k => P[i][k] + (P[i + 1][k] - P[i][k]) * u + (P[(i + 3) % 4][k] - P[i][k]) * v),
+      N = 24,
+      M = 8;
+    let gut = { fehl: 0.12 };
+    for (const i of [0, 1]) {
+      // strips across it, so much of each lies in the garden …
+      const S = Array.from({ length: N }, (_, a) => {
+        let s = 0;
+        for (let b = 0; b < M; b++) s += GBFORM.drin(grenze, ...an(i, (a + 0.5) / N, (b + 0.5) / M));
+        return s / M;
+      });
+      // … and here that changes from all to nothing, or the other way round
+      for (let c = 1; c < N; c++)
+        for (const vorn of [0, 1]) {
+          const fehl = S.reduce((s, v, a) => s + abs(v - (a < c ? vorn : 1 - vorn)), 0) / N;
+          if (fehl < gut.fehl) gut = { fehl, T: [[0, c / N], [c / N, 1]].map(([a, b]) => [an(i, a, 0), an(i, b, 0), an(i, b, 1), an(i, a, 1)]) }; // prettier-ignore
+        }
+    }
+    return gut.T && gut.T.every(t => GBFORM.inhalt(t) > KLEIN / 2) ? gut.T : [P];
+  }
+
   // a roof seen from above, in metres (x east, y north) → a house of the packet
   function haus(P, sicher) {
     const l = [0, 1].map(i => hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1])),
@@ -157,13 +180,16 @@ export const SCHREBERLAUBE = (() => {
     inhalt = h => GBFORM.inhalt(h.grundriss),
     geizt = () => !!(typeof navigator === 'object' && navigator.connection && navigator.connection.saveData);
   // the net’s maps (x0, y0 their corner in the north west, z metres a cell) → the houses it is sure enough of, the largest first. In small bites: a hundred roofs would hold the page up for a moment
-  async function haeuser({ laube, innen, n, z, x0, y0 }, richtungen) {
+  async function haeuser({ laube, innen, n, z, x0, y0 }, richtungen, grenze) {
     const H = [];
     let an = performance.now();
     for (const S of stuecke(laube, n, 0.5)) {
       const { P, sicher } = dach(S, 0.6, richtungen);
       // (a shadow on a street is no hut: of a dozen roofs with so little garden round them not one was right)
-      if (ringsum(innen, n, P) > GARTEN) H.push(haus(P.map(([u, v]) => [x0 + u * z, y0 - v * z]), sicher)); // prettier-ignore
+      if (ringsum(innen, n, P) > GARTEN) {
+        const D = P.map(([u, v]) => [x0 + u * z, y0 - v * z]);
+        for (const T of grenze ? teile(D, grenze) : [D]) H.push(haus(T, sicher));
+      }
       if (performance.now() - an > 15) (await new Promise(ok => setTimeout(ok)), (an = performance.now()));
     }
     return H.filter(h => h.sicher >= 0.5 && inhalt(h) <= GROSS).sort((p, q) => inhalt(q) - inhalt(p));
@@ -186,7 +212,7 @@ export const SCHREBERLAUBE = (() => {
       // huts stand parallel to a side of their garden, its longest ones say how (nine of ten that people have drawn do so within two degrees)
       const seiten = grenze.map((p, i) => [grenze[(i + 1) % grenze.length][0] - p[0], grenze[(i + 1) % grenze.length][1] - p[1]]).filter(s => hypot(...s) > 6).sort((p, q) => hypot(...q) - hypot(...p)), // prettier-ignore
         K = { ...a, z: (2 * WEITE) / a.n, x0: x - WEITE, y0: y + WEITE },
-        H = await haeuser(K, seiten.slice(0, 5).map(([u, v]) => atan2(-v, u))), // prettier-ignore
+        H = await haeuser(K, seiten.slice(0, 5).map(([u, v]) => atan2(-v, u)), grenze), // prettier-ignore
         wo = await gebiet,
         hier = h => GBFORM.drin(grenze, ...GBFORM.mitte(h.grundriss)),
         r = {
