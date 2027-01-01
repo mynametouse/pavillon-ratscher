@@ -121,7 +121,9 @@ export const SITEPLAN = (() => {
     if (f.builtin) {
       o.id = f.id;
       o.builtin = true;
-      o.doorKey = f.doorKey;
+      // (a fence described without one gets this when it is built, garden/fences.js: without it the fence at the south counted as another one, and every step back in the plan
+      // tore both of today's fences down and built them anew, with ten more boxes to bump into each time)
+      o.doorKey = f.doorKey || 'gate_' + f.id;
     }
     return o;
   };

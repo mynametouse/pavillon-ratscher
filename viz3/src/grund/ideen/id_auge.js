@@ -4,6 +4,10 @@
 //   await IDAUGE.schau(canvas, { eng })   → { w: { concept: 0 … 1 } } or null: no eyes in this browser       eng: one look instead of six – the many pictures of a board
 //   await IDAUGE.wo(canvas, [concepts])   → { orte: { concept: [x, y] (0 … 1) }, karten: { concept: 28 × 28 bytes } }: where they are; takes a few seconds more, done beside the rest
 //   await IDAUGE.tipp(canvas, x, y)       → { b, h, m: bytes 0 … 255 }: the thing under this point (0 … 1), cut out
+//   await IDAUGE.umrisse(canvas, name, { punkte: [[x, y], …], nicht, kasten: [x0, y0, x1, y1], um })   → [{ b, h, m, gut }, …] or null: the better scissors. Three outlines at these points from small
+//                                         to large (a part of the thing, the thing, the whole it belongs to), each a mask of the whole picture, gut: how good the network thinks it is. nicht: points
+//                                         that do not belong to it; kasten: the thing in this box; um: look at this part of the picture by itself, for thin and for small things. The first
+//                                         question about a picture (or a part of it) takes its look, the next ones a few hundredths of a second; without points and box it only looks, ahead of a tap
 //   await IDAUGE.raum(canvas, name, points, scissors)   → { b, h, m }: its whole outline, found by how far away everything is, legs and posts too; m null: none there. Without points the
 //                                         picture is only got ready. name: what this picture is called here                    20 MB come with the first of them, so it is asked for on purpose
 //                                         a fifth argument true: without the closer look, to compare several points of one picture
@@ -11,6 +15,7 @@
 //   IDAUGE.hoer(fn): fn(0 … 1, which file) while one comes
 //   await IDAUGE.duenn(part, n)           the same part of a 3D model with about n triangles (id_modell.js)
 //   IDAUGE.da  null: not asked yet, true, false: cannot                 IDAUGE.fort(): lets go of the memory
+import { GERAET } from '../../boot/geraet.js';
 import { BASE } from '../../core/head.js';
 import { IDBILD } from './id_bild.js';
 import { IDORT } from './id_ort.js';
@@ -45,7 +50,8 @@ export const IDAUGE = (() => {
       if (!P.offen.size) P.uhr = setTimeout(ruhe, RUHE, P);
     };
     const u = p => new URL(p, new URL(BASE, document.baseURI)).href;
-    P.w.postMessage({ op: 'start', ort: u('piper/'), blick: IDORT.zu('blick/'), lager: IDORT.LAGER }); // prettier-ignore
+    // (seiten, V69b: on a phone or a tablet so much memory at most, in pages of 64 kB, build.py: the eye and the scissors take 100 MB, the depths 300)
+    P.w.postMessage({ op: 'start', ort: u('piper/'), blick: IDORT.zu('blick/'), lager: IDORT.LAGER, seiten: GERAET.leicht ? (P === S ? 3072 : 6144) : 0 }); // prettier-ignore
     return P.w;
   }
   function aus(P, e) {
@@ -79,6 +85,14 @@ export const IDAUGE = (() => {
     const px = IDBILD.px(c);
     return frage({ op: 'tipp', px: px.buffer, b: c.width, h: c.height, x, y }, [px.buffer]);
   }
+  // (the program keeps what it saw of the last pictures; the pixels travel only when it does not know this one)
+  async function umrisse(c, bild, { punkte = [], nicht = [], kasten = null, um = null } = {}) {
+    const q = { op: 'umrisse', bild, b: c.width, h: c.height, punkte, nicht, kasten, um },
+      A = S.w && (await frage(q)),
+      R = A && !A.leer ? A : await (() => { const px = IDBILD.px(c); return frage({ ...q, px: px.buffer }, [px.buffer]); })(); // prettier-ignore
+    if (R) S.msUmriss = [R.ms, R.msHand];
+    return R && !R.leer ? R.U : null;
+  }
   // (what the last question about depth was: when the program rested meanwhile it is asked once more)
   function raum(c, bild, punkte = [], schere = null, grob = false) {
     const px = IDBILD.px(c);
@@ -111,6 +125,7 @@ export const IDAUGE = (() => {
     schau,
     wo,
     tipp,
+    umrisse,
     raum,
     koerper,
     ansicht,

@@ -321,3 +321,23 @@ test('whose data it is, on one line: on paper „siehe Link“ becomes the addre
   assert.equal(R.quelle({ ...q, lizenz: 'open data (see link)', link: '' }), 'Gelände: © Mapterhorn, open data');
   assert.equal(R.quelle({ was: ['Luftbild', 'Flurstücke'], von: '© Amt', lizenz: 'CC BY 4.0', stand: '7.4.2024' }), 'Luftbild, Flurstücke: © Amt, CC BY 4.0, 7.4.2024'); // prettier-ignore
 });
+
+test('the drawing opens the hedge of today where its gate is: the leaf, the arc it swings along, two posts', () => {
+  const D = garten(),
+    hecke = { typ: 'hecke', L: [[0, 0.4], [20, 0.4]], b: 0.8 }, // prettier-ignore
+    tor = { p: [9.4, 0.4], q: [10.6, 0.4], b: 0.8, zug: [[[9.45, 0.4], [9.6, 1.4], [10.1, 1.2], [10.45, 0.4]]] }, // prettier-ignore
+    L = { m: 100, x0: -1, y0: -1, x1: 21, y1: 41 },
+    Z = B.entwurf(D).Z,
+    bild = (alt, blatt = L) => P.werk({ ...D, alt }, Z, blatt, {}),
+    ohne = bild({ ...D.alt, linien: [hecke] }),
+    mit = bild({ ...D.alt, linien: [hecke], tore: [tor] });
+  assert.equal(bild({ ...D.alt, linien: [hecke], tore: [] }), ohne);
+  const neu = /<g class="tor">.*?<\/g>/.exec(mit)[0];
+  assert.equal(mit.replace(neu, ''), ohne); // (nothing else changes)
+  // at 1:100 a metre is ten millimetres; the sheet begins a metre before the garden
+  assert.match(neu, /M104 406L116 406/); // the gap is laid open, from post to post
+  assert.match(neu, /M104.5 406L106 396/); // the leaf
+  assert.equal(neu.match(/<circle/g).length, 2);
+  // what lies beside this sheet is not drawn on it
+  assert.doesNotMatch(bild({ ...D.alt, linien: [hecke], tore: [tor] }, { ...L, y0: 10 }), /class="tor"/);
+});

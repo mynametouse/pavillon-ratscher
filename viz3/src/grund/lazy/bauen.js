@@ -11,6 +11,7 @@ import { BAUBILD } from '../ideen/bau_bild.js';
 import { BAUFORM } from '../ideen/bau_form.js';
 import { BAUPASST } from '../ideen/bau_passt.js';
 import { BAUPLAN } from '../ideen/bau_plan.js';
+import { BAUPROFIL } from '../ideen/bau_profil.js';
 import { BAUWAHL } from '../ideen/bau_wahl.js';
 
 // into the middle, onto the ground, its front where the garden has it
@@ -91,7 +92,10 @@ async function waehle({ buch, nah, wort, vorher, ziel, foto }) {
   const W = BAUWAHL.waehle(await BUCH, nah, foto, { wort, vorher });
   if (!W) return { keins: true };
   const plan = BAUWAHL.fertig(W, foto),
-    { m, wahl, q, deckt, erklaert, kanten, z, p, liste, bleibt } = W;
+    { m, wahl, q, deckt, erklaert, kanten, z, p, liste, bleibt } = W,
+    // (a pot, a vase, a bowl: its own belly and its own rim)
+    form = BAUPROFIL.form(plan, { ...q, sx: 1, sz: 1, k0: 0, k1: 0 }, foto);
+  if (form) plan.form = form;
   return { muster: m.id, auswahl: wahl, kinds: m.kinds, deckt, kanten, z, p, liste, bleibt, ...fertig(plan, ziel, { ...q, sx: 1, sz: 1, deckt, erklaert }), ms: Math.round(performance.now() - t) }; // prettier-ignore
 }
 self.onmessage = async ({ data: { nr, op, ...q } }) => {

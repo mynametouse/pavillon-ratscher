@@ -19,7 +19,7 @@ const [, , projekt, port = '9471', datei] = process.argv,
     FASSUNG: 'hier',
     ZUGANG: async n => { try { return JSON.parse(readFileSync(path.join(process.env.ZUGANG || '/nirgends', n + '.json'), 'utf8')); } catch (e) { return null; } },
   },
-  ART = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', woff2: 'font/woff2', wasm: 'application/wasm', mp3: 'audio/mpeg', ktx2: 'image/ktx2', txt: 'text/plain; charset=utf-8' },
+  ART = { html: 'text/html; charset=utf-8', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', woff2: 'font/woff2', wasm: 'application/wasm', mp3: 'audio/mpeg', ktx2: 'image/ktx2', txt: 'text/plain; charset=utf-8' },
   weiter = new Map(readFileSync(path.join(wurzel, '_redirects'), 'utf8').split('\n').filter(Boolean).map(z => z.split(/\s+/)).map(([v, n]) => [v, n])),
   dienst = JSON.parse(readFileSync(path.join(wurzel, '_routes.json'), 'utf8')).include;
 export const fehlt = new Set();

@@ -615,7 +615,7 @@ export const IDEEN = (() => {
           'details',
           { class: 'leise gp-id-womit' },
           el('summary', {}, T('Womit erkannt wird')),
-          T('Mit einem kleinen Bildmodell, gelernt an 21.792 freien Gartenfotos aus Open Images (CC BY). Grundlage und Lehrer sind Vision Transformer und SigLIP 2, ausgeschnitten wird mit MediaPipe, alle von Google (Apache 2.0). Dazu ONNX Runtime von Microsoft, three.js und meshoptimizer (MIT).') + ' ', // prettier-ignore
+          T('Mit einem kleinen Bildmodell, gelernt an 21.792 freien Gartenfotos aus Open Images (CC BY). Grundlage und Lehrer sind Vision Transformer und SigLIP 2, ausgeschnitten wird mit MediaPipe, alle von Google, und mit TinySAM (Apache 2.0). Dazu ONNX Runtime von Microsoft, three.js und meshoptimizer (MIT).') + ' ', // prettier-ignore
           el('a', { href: IDORT.zu('blick/LIZENZEN.txt'), target: '_blank', rel: 'noopener' }, T('Alle Lizenzen'))
         ),
       ];
@@ -1080,9 +1080,11 @@ export const IDEEN = (() => {
   );
 
   // ---------------- where one finds it: a line under the library's search, the window „Werkzeuge“ ----------------
+  // (in Falko's window nine names are nine: there it has the key beside the search, and the search knows all its words)
   GGORD.WERKZEUG.ideen = {
     s: 'machen',
     r: 5,
+    still: !SAVE.raum,
     name: T('Ideen'),
     satz: T('Aus Pinterest, Instagram oder einem Foto'),
     such: 'pinterest instagram insta pin pinnwand bild foto inspiration idee ideen moodboard link screenshot vorbild nachbauen',

@@ -16,6 +16,8 @@ Größe in Metern. „Eng“ gilt für Gärten unter 190 m².
 | Vorgarten | – | Weg zur Haustür, Räder und Tonnen am Tor, der Rest eine zusammenhängende Pflanzung oder Blumenrasen | – |
 | Seitenstreifen | ab 1 m | fester Durchgang, Holz, Regentonne, Schattenpflanzen; ab 5,5 m Breite ein Teil des Gartens | – |
 
+**Ein Weg endet an dem, wohin er führt**, nicht am Rand des Rasens davor. Die letzten Schritte zu Hängematte, Tafel, Steg oder Bank sind Trittsteine im Gras, auch um eine Mauer oder ein Beet herum bis an die offene Seite.
+
 **Die Abendsonne gehört zu jedem Garten.** Hat weder die Terrasse noch der zweite Sitzplatz am Abend Sonne, kommt eine Bank dorthin, wo es am längsten hell ist: an den Rand von Rasen oder Wiese, die Bepflanzung im Rücken, nah an einem Weg.
 
 **Eine Terrasse kann kleiner sein, als sie gezeichnet ist:** Grenze, ein zweites Haus oder ein Weg von heute schneiden etwas ab. Möbel stehen nur auf dem, was übrig ist. Reicht es nicht für einen Tisch mit Stühlen ringsum, kommt ein kleiner für zwei an die Wand.

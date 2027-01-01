@@ -671,7 +671,7 @@ export const IDDING = (() => {
       ? el('div', { class: 'gp-id-stueck gebaut' + (S.foto ? ' zeigt' : '') }, S.elB || (S.R && vorschau(S.R)), S.B.foto, S.B.foto && knopf('dfoto', { class: 'gg-chip', 'aria-pressed': String(S.foto), title: T('Foto und Nachbau liegen genau übereinander') }, T('Foto'))) // prettier-ignore
       : el('div', { class: 'gp-id-stueck wird' }, S.I && S.M ? ausgeschnitten(IDWERK.lauf(S.I).bild.c, S.M, 360) : S.R && vorschau(S.R), el('div', { class: 'gp-id-warte laeuft', role: 'status' }, S.bau === 'denkt' ? T('Sieht es sich genau an …') : T('Baut es …'))); // prettier-ignore
   const sagtBau = ({ el }) =>
-    el('p', { class: 'leise' }, S.B && S.B.muster ? T(S.B.sicher > 1 ? 'Vom Planer selbst gebaut, in Maßen und Farben vom Bild. Einzelheiten können anders sein.' : 'Am ehesten ist es so etwas. Passt es nicht, nimm „Räumlich“.') : S.B && S.B.plan.guess ? S.B.plan.guess : T('Teil für Teil nachgebaut. Was das Bild nicht zeigt, ist ergänzt, wie man so etwas baut.'), kostet({ el })); // prettier-ignore
+    el('p', { class: 'leise' }, S.B && S.B.muster ? T(S.B.sicher > 1 ? 'Ähnlich nachgebaut, in Maßen und Farben vom Bild. Ganz genau wird es mit deiner KI.' : 'Am ehesten ist es so etwas. Passt es nicht, nimm „Räumlich“.') : S.B && S.B.plan.guess ? S.B.plan.guess : T('Teil für Teil nachgebaut. Was das Bild nicht zeigt, ist ergänzt, wie man so etwas baut.'), kostet({ el })); // prettier-ignore
   // what such a thing costs, estimated after its kind and as large as it is now
   const preis = () => {
       const m = S.art === 'bau' && S.B ? S.B.mass : S.art === 'raum' && S.K && S.K.mass ? S.K.mass : S.R && S.R.mass ? S.R.mass : S.M ? [S.M.b / S.M.h, 1, (0.6 * S.M.b) / S.M.h] : null, // prettier-ignore
@@ -693,6 +693,7 @@ export const IDDING = (() => {
     const form = S.wahl === 'form',
       raum = form && S.art === 'raum',
       bau = form && S.art === 'bau',
+      selbst = bau && S.bau === 'da' && !!(S.B && S.B.muster),
       wo = hand(),
       nichts = T('Räumlich wurde dieses Ding nicht gut, es hebt sich im Bild zu wenig ab.') + ' ',
       stueck = ausgeschnitten(IDWERK.lauf(S.I).bild.c, S.M, 150);
@@ -711,7 +712,8 @@ export const IDDING = (() => {
       kopf,
       raum && raumfeld({ el, knopf }),
       bau && baufeld({ el, knopf }),
-      raum && !wo && ki,
+      // (what understands the picture makes exactly this thing: right below what the planner could make of it alone)
+      (raum || selbst) && !wo && ki,
       el(
         'ul',
         { class: 'gp-id-wahl' },
@@ -719,6 +721,8 @@ export const IDDING = (() => {
         S.karten.map(k => karte(k.id, T(k.name), k.bild ? el('img', { src: k.bild, alt: '' }) : el('i', {}))),
         el('li', {}, knopf('dmehr', { class: 'mehr' }, el('i', {}, '…'), el('span', {}, T('Mehr davon'))))
       ),
+      // (on a telephone this is as far as one sees without scrolling)
+      !raum && !bau && ki,
       form &&
         el(
           'div',
@@ -726,8 +730,6 @@ export const IDDING = (() => {
           el('div', { class: 'gp-id-gr', role: 'group', 'aria-label': T('Form') }, (S.B || IDBAU.S.wer ? [GEBAUT, ...FORMEN] : FORMEN).map(([id, name, sagt]) => knopf('dart', { 'data-w': id, class: S.art === id ? 'on' : '', 'aria-pressed': String(S.art === id), title: T(sagt) }, T(name)))), // prettier-ignore
           el('label', {}, T('Höhe'), regler, el('output', {}, mass(S.hoehe)))
         ),
-      // (on a telephone this is as far as one sees without scrolling)
-      !raum && !bau && ki,
       bau
         ? sagtBau({ el })
         : form
@@ -738,7 +740,7 @@ export const IDDING = (() => {
               S.raum === 'nichts' ? nichts : '',
               T('Aus der Bibliothek, gleich in den Farben vom Bild.')
             ),
-      (bau || (raum && wo)) && ki,
+      ((bau && !(selbst && !wo)) || (raum && wo)) && ki,
       wo && platz(wo === 'hand'),
       el(
         'div',

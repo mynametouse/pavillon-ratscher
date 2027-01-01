@@ -55,34 +55,44 @@ export const BAUPLAN = (() => {
     }
     return null;
   }
-  // comments, commas too many, curly quotes: outside of strings
+  // what other chats, their pages and the clipboard make of it: remarks, commas too many, curly or single marks, names and words without any, hard spaces, fractions. What stands in
+  // marks stays as it is
+  const ZU = { '"': '"', '“': '”“"', '”': '”“"', '„': '“”"', "'": "'" },
+    WORT = { true: 'true', True: 'true', false: 'false', False: 'false', null: 'null', None: 'null', undefined: 'null', NaN: 'null' }, // prettier-ignore
+    HART = /[\u00a0\u1680\u2000-\u200d\u202f\u205f\u2060\u3000\ufeff]/g,
+    bloss = t =>
+      t
+        .replace(HART, ' ')
+        .replace(/…|\.{3}/g, '')
+        .replace(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/g, (_, a, b) => String(+(a / (+b || 1)).toFixed(6)))
+        .replace(/([{,]\s*)([A-Za-z_]\w*)(?=\s*:)/g, '$1"$2"')
+        .replace(/([:[,]\s*)([A-Za-z_]\w*)(?=\s*[,}\]])/g, (_, v, w) => v + (WORT[w] || `"${w}"`))
+        .replace(/,(\s*[}\]])/g, '$1')
+        .replace(/([[,:]\s*)\+(?=[\d.])/g, '$1')
+        .replace(/([[,:]\s*-?)\.(\d)/g, '$10.$2');
   function sauber(t) {
     let aus = '',
-      in_ = false;
+      da = ''; // (what stands outside of marks since the last ones)
     for (let i = 0; i < t.length; i++) {
-      const c = t[i];
-      if (in_) {
-        aus += c;
-        if (c === '\\') aus += t[++i] ?? '';
-        else if (c === '"') in_ = false;
-        continue;
-      }
-      if (c === '"') in_ = true;
-      if (c === '/' && t[i + 1] === '/') {
+      const c = t[i],
+        zu = ZU[c];
+      if (zu) {
+        let w = '';
+        // (an apostrophe in a word ends nothing: after the last mark comes a comma, a colon or a bracket)
+        for (i++; i < t.length && !(zu.includes(t[i]) && (c !== "'" || /^\s*([,:}\]]|$)/.test(t.slice(i + 1, i + 40)))); i++) // prettier-ignore
+          w += t[i] === '\\' ? (t[i + 1] === "'" ? t[++i] : t[i] + (t[++i] ?? '\\')) : t[i] === '"' ? '\\"' : t[i] === '\n' ? ' ' : t[i]; // prettier-ignore
+        aus += bloss(da) + `"${w.replace(HART, ' ')}"`;
+        da = '';
+      } else if (c === '/' && t[i + 1] === '/') {
         while (i < t.length && t[i] !== '\n') i++;
-        aus += '\n';
-        continue;
-      }
-      if (c === '/' && t[i + 1] === '*') {
+        da += '\n';
+      } else if (c === '/' && t[i + 1] === '*') {
         i = t.indexOf('*/', i + 2);
         if (i < 0) break;
         i++;
-        continue;
-      }
-      if (c === '…') continue;
-      aus += /[“”„]/.test(c) ? '"' : c;
+      } else da += c;
     }
-    return aus.replace(/,(\s*[}\]])/g, '$1').replace(/([[,:]\s*)\+(?=[\d.])/g, '$1').replace(/([[,:]\s*-?)\.(\d)/g, '$10.$2'); // prettier-ignore
+    return aus + bloss(da);
   }
   // an answer that broke off: what is complete of it
   function ergaenzt(t) {
@@ -305,6 +315,8 @@ export const BAUPLAN = (() => {
       // (and what is at this height comes to that one, all of it as high as before: the seat, the eaves)
       bend = Array.isArray(roh.bend) && roh.bend.length === 2 && roh.bend.map(v => grenze(zahl(v), 0, ENDE.weite)),
       fit = Array.isArray(roh.fit) && roh.fit.length === 3 && roh.fit.map(v => grenze(zahl(v, 1), 0.5, 2)),
+      // (and what is turned is so many times as broad at this height: its belly, its rim, out of the photograph)
+      form = Array.isArray(roh.form) && roh.form.length > 1 && roh.form.length <= 64 && roh.form.every(p => Array.isArray(p) && p.length === 2 && p.every(v => typeof v === 'number' && v === v)) && roh.form.map(([y, f]) => [grenze(y, -1, ENDE.weite), grenze(f, 0.3, 3)]).sort((a, b) => a[0] - b[0]), // prettier-ignore
       plan = {
         v: 1,
         name: String(roh.name || '').slice(0, 60),
@@ -319,6 +331,7 @@ export const BAUPLAN = (() => {
         parts,
         ...(fit && fit.some(v => abs(v - 1) > 1e-3) ? { fit } : {}),
         ...(bend && bend[0] > 0.01 && bend[1] > 0.01 && abs(bend[0] - bend[1]) > 1e-3 ? { bend } : {}),
+        ...(form ? { form } : {}),
       };
     return { plan, hinweise: [...H] };
   }

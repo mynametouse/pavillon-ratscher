@@ -5,8 +5,8 @@
   "kante": 224
  },
  "worte": {
-  "datei": "worte-e59fd8cb.bin",
-  "mb": 0.38
+  "datei": "worte-29d752f9.bin",
+  "mb": 0.43
  },
  "schere": {
   "datei": "schere-f0f4909a.onnx",
@@ -15,6 +15,17 @@
  "tiefe": {
   "datei": "tiefe-ce718644.bin",
   "mb": 19.93,
+  "gz": true
+ },
+ "umriss": {
+  "datei": "umriss-1cbd31f5.bin",
+  "mb": 5.35,
+  "gz": true,
+  "kante": 512
+ },
+ "hand": {
+  "datei": "hand-0b6b0687.bin",
+  "mb": 3.43,
   "gz": true
  }
 }
