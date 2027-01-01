@@ -481,7 +481,8 @@ export const GBIDBLICK = (() => {
     const U = terrasse(g, site, 'terrasse'),
       P = U && hausAn(U, site),
       heim = p => !!P && zurueck(P, p);
-    if (L[0] && L[0].w >= GUT && !heim(L[0])) return L;
+    // (on a large plot the template's own piece stays the first, the house behind it is far off)
+    if (L[0] && L[0].w >= GUT && !(g.klein && heim(L[0]))) return L;
     const T = [...new Set([...zeig, ...mehr])].filter(st => st !== 'terrasse').map(st => wo(st, 'terrasse')), // prettier-ignore
       R = [...L, ...mehr.map(st => wo(st))],
       da = [...R, ...T].some(Boolean) ? [...R, ...T] : [wo('ent-beet', 'terrasse')], // (the tiniest yard: into its green)
