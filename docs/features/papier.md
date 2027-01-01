@@ -39,3 +39,5 @@ Seit V68 auch in Falkos Garten: nach „So entsteht der Garten“ die Blätter �
 `?bretter=mittel` oder `klein` wählt die Größe, `&platte=heute` sägt vor dem Leimen zu, `&stufe=<id>` nimmt die Maschinen einer Stufe. Eigene Einstellungen in „Alle Zahlen“ bleiben, wie sie sind.
 
 **V59 online seit 30.12.2026, 04:42** (268dcd34a): Prüfpaket 52670752747, Prüfen 52670752581, Feature 52649734305 + 52661507993 + 52670715977.
+
+**V68 online seit 01.01.2027, 04:49** (ec1d657b2): Prüfpaket 53082611486, Prüfen 53082611413, Feature 53074303793 + 53082584572.
