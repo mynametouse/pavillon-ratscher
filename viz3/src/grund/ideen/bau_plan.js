@@ -6,6 +6,7 @@
 //   BAUPLAN.stuecke(plan) → [{ is, mat, q: the part, M: its place (12 numbers, three columns and a shift), nr, seen }]   every single piece: groups opened, rows and rings counted out, mirrored
 //   BAUPLAN.STOFFE   the kinds of material      BAUPLAN.kurz(plan) → the same as short as it goes, to be kept and sent
 // Metres; the origin on the ground under its middle, x to the right, y up, z towards whoever stands before its front.
+import { BAUDACH } from './bau_dach.js';
 export const BAUPLAN = (() => {
   const { abs, max, min, round, sin, cos, PI, hypot } = Math,
     RAD = PI / 180;
@@ -361,7 +362,7 @@ export const BAUPLAN = (() => {
         ...(bend && bend[0] > 0.01 && bend[1] > 0.01 && abs(bend[0] - bend[1]) > 1e-3 ? { bend } : {}),
         ...(form ? { form } : {}),
       };
-    return { plan, hinweise: [...H] };
+    return { plan: BAUDACH.recht(plan, stuecke), hinweise: [...H] };
   }
 
   // ---------------- every single piece ----------------
