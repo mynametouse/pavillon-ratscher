@@ -22,7 +22,7 @@ export const IDAUFTRAG = (() => {
     L,
     was,
     wo
-  ) => `${wo ? GETIPPT(was, wo) : `You see a photo of a thing for a garden${was}. Write the plan from which a program builds exactly this thing in 3D, whole, to be walked round: back, underside and inside too. In full colour is what a program took for it. It cuts roughly: what it missed (legs, wheels, a frame, a roof, ropes) belongs to it, and if it caught only a part or the contents (a seat, the shelves of a greenhouse), the whole thing is meant, never the ground or other things. Two pictures: the whole photo, then nearer.`}
+  ) => `${wo ? GETIPPT(was, wo) : `You see a photo of a thing for a garden${was}. Write the plan from which a program builds exactly this thing in 3D, whole, to be walked round: back, underside and inside too. In full colour is what a program took for it. It cuts roughly: what it missed (legs, wheels, a frame, a roof, ropes) belongs to it, and if it caught only a part or the contents (a seat, the shelves of a greenhouse), the whole thing is meant, never the ground or other things. A second picture, if any: the same, nearer.`}
 
 First think:
 1. What is it, what is it made of, how is such a thing built, how does it stand, what carries what?
@@ -57,7 +57,7 @@ Any part may have "repeat": {"n":5,"step":[x,y,z]} or {"n":8,"around":[x,y,z],"a
 ${MUSTER}`;
   // … asked by the planner itself: the photograph as it is, and where somebody tapped
   const GETIPPT = (was, wo) =>
-    `You see a photo of a garden. Somebody tapped on one thing in it${was}${Array.isArray(wo) ? `, about ${Math.round(wo[0] * 100)} % from the left and ${Math.round(wo[1] * 100)} % from the top of this picture; the thin pink ring marks that place and is not part of the photo (more than one ring: all of them are on that same thing)` : ''}. Write the plan from which a program builds exactly that thing in 3D, whole, to be walked round: back, underside and inside too. The whole thing is meant, with all that belongs to it (legs, wheels, a frame, a roof, ropes, what stands in it), and nothing else of the photo. Two pictures: the whole photo, then nearer.`;
+    `You see a photo of a garden. Somebody tapped on one thing in it${was}${Array.isArray(wo) ? `, about ${Math.round(wo[0] * 100)} % from the left and ${Math.round(wo[1] * 100)} % from the top of this picture; the thin pink ring marks that place and is not part of the photo (more than one ring: all of them are on that same thing)` : ''}. Write the plan from which a program builds exactly that thing in 3D, whole, to be walked round: back, underside and inside too. The whole thing is meant, with all that belongs to it (legs, wheels, a frame, a roof, ropes, what stands in it), and nothing else of the photo. A second picture, if any: the same, nearer.`;
   // (1.1.2027, a garden house on a deck, photographed at dusk: the tree behind it grew on its roof, its dark grey came out navy blue, its paper lamp lost its corners)
   const MEHR = `
 
