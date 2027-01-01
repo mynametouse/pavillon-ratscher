@@ -247,6 +247,18 @@ export const GBFLAECHE = (() => {
     },
     { id: 'waldboden', name: 'Waldboden', text: 'Farn, Funkie, Bärlauch, Waldmeister, Walderdbeeren – unter Bäumen' },
     { id: 'steingarten', name: 'Steingarten', text: 'Findlinge im Splitt, Polster und Gräser, trocken und sonnig' },
+    // what closes the ground: under shrubs and on a bank, and dry in chippings
+    {
+      id: 'teppich',
+      name: 'Bodendecker Schatten',
+      text: 'Elfenblume, Storchschnabel, Frauenmantel – unter Sträuchern und Bäumen',
+    },
+    {
+      id: 'polster',
+      name: 'Bodendecker Sonne',
+      text: 'Katzenminze, Storchschnabel, Lavendel – hält auch eine Böschung',
+    },
+    { id: 'kiesbeet', name: 'Kiesbeet', text: 'Lavendel, Salbei, Thymian, Federgras im Splitt – trocken und sonnig' },
     // natur-flaechen, natur-ernte: vegetables and herbs in rows, to harvest
     { id: 'gemuese', name: 'Küchengarten', text: 'Tomaten, Bohnen, Salat, Möhren und Kräuter in Reihen, zum Ernten' },
     { id: 'leer', name: 'leer', text: 'gemulcht, zum selbst Bepflanzen' },
@@ -259,6 +271,7 @@ export const GBFLAECHE = (() => {
       leer = o.pflanzung === 'leer',
       gemuese = o.pflanzung === 'gemuese',
       fels = o.pflanzung === 'steingarten',
+      splitt = fels || o.pflanzung === 'kiesbeet',
       // a kitchen garden to harvest (natur-ernte): straight rows, the tall ones behind (gplan/gp_ernte_arten.js garten); in a bed bent like a kidney or a
       // sickle straight rows would be cut to pieces – there they follow the edge, the tall ones in the middle (gb_pflanzung.js gemuese)
       gerade = gemuese && !o.skizze && A > 0.88 * bauch(P),
@@ -275,15 +288,15 @@ export const GBFLAECHE = (() => {
       zelle = max(0.3, Math.sqrt(A / 800)),
       n0 = K.P.length;
     if (o.skizze)
-      GBWEG.belag(K, P, fels ? 'splitt' : gemuese ? 'erde' : 'mulch', {
+      GBWEG.belag(K, P, splitt ? 'splitt' : gemuese ? 'erde' : 'mulch', {
         rand: o.rand,
         k,
         zelle: zelle * 1.4,
         lose: 0,
         gras: 0,
       });
-    else if (fels) {
-      // a rock garden: poor and dry, fine chippings between the boulders
+    else if (splitt) {
+      // a rock garden, a gravel bed: poor and dry, fine chippings between the boulders and the plants
       GBWEG.belag(K, P, 'splitt', { rand: o.rand, k, zelle, lose: 1, gras });
       K.fl('Garten', 'Wegesplitt 5/8, 4 cm', r2(A * 0.05), 'm³');
     } else {
@@ -366,6 +379,9 @@ export const GBFLAECHE = (() => {
       essbar: 'Essbares Beet', // v27-insel
       waldboden: 'Waldboden',
       steingarten: 'Steingarten',
+      teppich: 'Bodendecker',
+      polster: 'Bodendecker',
+      kiesbeet: 'Kiesbeet',
       gemuese: 'Küchengarten',
     }[o.pflanzung];
     return B;
@@ -538,6 +554,24 @@ export const GBFLAECHE = (() => {
             name: 'Steingarten',
             text: 'Findlinge im Splitt, dazwischen Polster und Gräser – sonnig und trocken.',
             o: { pflanzung: 'steingarten' },
+          },
+          {
+            id: 'kiesbeet',
+            name: 'Kiesbeet',
+            text: 'Lavendel, Salbei, Thymian und Federgras im Splitt: nach dem ersten Sommer ohne Gießen.',
+            o: { pflanzung: 'kiesbeet' },
+          },
+          {
+            id: 'teppich',
+            name: 'Bodendecker Schatten',
+            text: 'Elfenblume, Storchschnabel, Frauenmantel in großen Gruppen: Nach zwei Jahren ist der Boden zu.',
+            o: { pflanzung: 'teppich' },
+          },
+          {
+            id: 'polster',
+            name: 'Bodendecker Sonne',
+            text: 'Katzenminze, Storchschnabel und Lavendel in großen Gruppen: bunt, trocken, auch an der Böschung.',
+            o: { pflanzung: 'polster' },
           },
           {
             id: 'gemuese',

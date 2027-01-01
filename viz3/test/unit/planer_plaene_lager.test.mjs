@@ -161,6 +161,23 @@ test('another wish, another plot, other plants, another climate: it is drawn', (
     assert.equal((await besuch(was)).gezeichnet, 0, 'and the first one is still there');
   }));
 
+test('the leaves are painted once the shelf has been handed out', () =>
+  mit(schrank(), async () => {
+    await besuch(was);
+    const L = [],
+      { GBGRUEN } = await hol('gbau/gb_gruen.js'),
+      atlas = GBGRUEN.atlas;
+    GBGRUEN.atlas = () => (L.push('leaves'), null);
+    try {
+      // (as they are asked one after the other when a page opens)
+      const regal = mach({ nr: 8, vorrat: was }, () => {}).then(r => L.push(r.karten.length > 2 && 'shelf'));
+      await Promise.all([regal, mach({ nr: 9, bilder: true }, () => {})]);
+    } finally {
+      GBGRUEN.atlas = atlas;
+    }
+    assert.deepEqual(L, ['shelf', 'leaves']);
+  }));
+
 test('a question whose gardens lie ready ends the one before it, too', () =>
   mit(schrank(), async () => {
     await besuch(was);
