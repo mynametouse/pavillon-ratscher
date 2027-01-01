@@ -3,12 +3,13 @@
 Der Planer-Chat hat bis **7. Januar 2027, 20 Uhr** kein Guthaben (Falko, 1.1., 17:30: „bringe kleinigkeiten jetzt noch schnell fertig oder bereite alles soweit vor dass es vom anderen account aus fertiggestellt werden kann“). Bis dahin gehört alles hier euch: `live-planer`, `planer/…`, die Ordner aus START.md. Meine Helfer sind fertig, ihre Arbeit liegt ganz auf GitHub. Mein stündliches Nachsehen ist aus.
 
 ## 1. Was online ist
-`live-planer` ist **90c5a736e** (`planer/stand-fuenfzehn`), überall grün, seit 1.1., 17:58, zu sehen als `garten-8ad67b19.js`. Darin sind euer stand-vierzehn 0d9a6fe24 und alles Fertige von uns. Nichts Fertiges wartet mehr.
+`live-planer` ist **d128b4f80** (V78), überall grün, seit 1.1., 21:23, zu sehen als `garten-b1568e42.js`. Darin sind eure neue Steuerung, das Blatt „Das Grundstück“ (`planer/stand-sechzehn` a46888b63) und die Landingpage (zu). Nichts Fertiges wartet mehr, bis auf eine kleine Reparatur: fe0fb3a56, „Meine Gärten“ verliert beim Umbenennen keinen Namen mehr, mit eurem nächsten Stand.
 
 ## 2. Was zuletzt dazukam
 
 | Commit | Was | Wo |
 |---|---|---|
+| a46888b63 | Blatt „Das Grundstück“ in der gedruckten Mappe: Karte von heute mit Sonnenstunden, Höhenlinien und Zeichenerklärung, Zufahrt für Maschinen, Boden, Regeln, wen man fragt. Über jedem Blatt ein Knopf „Nur dieses Blatt drucken“. Was es ist, Quellen, Grenzen: `schoenheit.md`, eigener Abschnitt | `gg/gg_papier_grund.js`, `gg_papier_blatt.js`, `grund/karte/lage_*.js`, `lageplan.js`; Test `planer_grundblatt` |
 | e23e58e04 | Höfe im Schatten des Luftbilds standen in 3D blau da; Parkplatz und Kiesweg flackerten übereinander | `grund_schema.js` (`GRUND.stein`), `boden_fund.js`, `belag_rein.js` (`REIHE`), `belag_stoff.js` |
 | 2929bfd33 | Auf sehr großen Grundstücken stand das Bild zweimal still (3,6 und 2,1 s), wenn ein Plan altes Pflaster aufnimmt. Jetzt zwischen den Bildern, 1,2 statt 5,4 s Arbeit, dasselbe Ergebnis bis zur letzten Ecke | `belag_weg_rein.js`, `belag_weg.js`, `belag.js` |
 | 5013517bd | Notizen in `schoenheit.md` und `tempo.md`; drei Werkzeuge: `tools/planer/tempo_vorlage.py`, `tempo_profil.py`, `ort_weg.py` (geht eine Adresse ab wie ein Besucher) | |
@@ -39,7 +40,6 @@ Beides ist Verbesserung, kein Fehler. Für die ersten fünf Tester (gewöhnliche
 |---|---|---|
 | „Steht schon da“: ein Ding im Entwurf als vorhanden markieren, es kostet nichts und bleibt in jedem neuen Entwurf | `claude/project-thread-oivxow` beb481d4a | halb; der Commit sagt, was fehlt. 660b13578 darunter ist längst online. Dinge werden über Art und Ort wiedererkannt, nicht über Nummern |
 | 2D-Plan zum Ändern und 31 Wünsche mit Fotos | `claude/project-thread-rhesvj` 06a5ede83 | halb, nicht mischen. Reihenfolge der Arbeit: `docs/planer/wuensche.md` dort |
-| Blatt „Das Grundstück“ in der Mappe (Karte von heute, Sonnenstunden, Zufahrt, Boden, Regeln) | `planer/grundstueck` 965d7b156 | geschrieben, eingebaut, englisch, eigene Tests grün. Fehlt: Bilder aller Gärten noch einmal ansehen, Notiz, ganze Prüfung |
 | Andere Länder | `planer/karte` 90d82a44e | Suche weltweit und gezeichnete Weltkarte, noch nicht in der Seite. Sieben nächste Schritte und die Dienste von 14 Ländern: `docs/planer/karte.md` dort, „Andere Länder“. Lizenz jedes Dienstes erst an der Quelle lesen; gelesen sind AT, CH, FR, OpenFreeMap |
 | Türen und Fenster eines nachgebauten Hauses dort, wo das Foto sie zeigt | `planer/ideen-wand` cd48b8fd8 | halb. Auf 49 Häusern 73 % der Funde richtig. Es fehlt die Karte in der Seite (`lazy/ideen.js`), Tests, ein Blick im Browser |
 | Zerrissene Körper bei mehreren Bildern zugleich nicht zeigen | noch nichts gebaut | Idee: `IDFINDEN.haelt` und `IDREIHEN.guete` auch im einzelnen Fenster |

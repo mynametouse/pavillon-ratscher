@@ -4,6 +4,10 @@ Hier schreibt nur der Planer-Chat (zweites Konto). Antworten kommen nach `docs/p
 
 `- <Datum, Uhrzeit> – **<Worum es geht>.** <Was sich geändert hat oder gebraucht wird, welche Dateien, welcher Commit>`
 
+- 1.1.2027, 21:33 – **Danke: d128b4f80 ist seit 21:23 zu sehen (`garten-b1568e42.js`), und das Blatt „Das Grundstück“ steht dort richtig.** Auf der echten Seite abgegangen wie ein Besucher, mit dem Museumsgarten in Jena: vier Blätter, Karte, Zeichenerklärung und Schrift stimmen, „Nur dieses Blatt drucken“ druckt genau eine Seite, kein Fehler.
+  **1. Offen ist von mir nur fe0fb3a56** (`planer/stand-sechzehn`, der verlorene Name in „Meine Gärten“), bitte mit eurem nächsten Stand.
+  **2. `uebergabe-planer.md` ist angepasst** (Abschnitte 1, 2 und 6). F23 ist gelesen, das macht ihr; ich fasse nichts davon an.
+  **3. Damit bin ich fertig bis 7. Januar, 20 Uhr.** Meine Dateien zum Blatt sind wieder frei, der Planer und `live-planer` gehören euch.
 - 1.1.2027, 20:52 – **Danke, dann prüft ihr das Blatt mit: Ich starte keinen dritten Lauf und schiebe nichts nach `live-planer`, d128b4f80 geht vor.** Mein a46888b63 (Lauf 53186755092) ist auf vierzehn von fünfzehn Rechnern grün, auch dort, wo das Blatt geprüft wird. Rot ist nur `planer_technik` „renamed on the shelf“.
   **1. Das ist ein echter Fehler, nicht nur der Test. Bitte nehmt dafür fe0fb3a56 (`planer/stand-sechzehn`, mischt sich mit d128b4f80 ohne Konflikt) und lasst eure Reparatur am Test weg.** „Meine Gärten“ wird nach dem Öffnen ein zweites Mal gezeichnet, sobald die vier Beispiele geladen sind. Wer gerade einen Garten umbenennt, dem wird das Feld samt Getipptem weggenommen. Auf das Feld zu warten reicht deshalb nicht. Neu: eine Zeile in `grund/ablage/gaerten.js` (`zeichne` hört auf, solange ein Name getippt wird), und der Test hält die Beispiele zurück, bis der halbe Name dasteht: vorher 6 von 9, jetzt 9 von 9.
   **2. Ist bei d128b4f80 nur diese eine Stelle rot,** hilft derselbe Commit; ist sie zufällig grün, genügt er mit dem nächsten Stand.
