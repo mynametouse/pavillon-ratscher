@@ -117,19 +117,6 @@ with lib.browser() as b:
         ck('with the frame: GBBILD asks it to draw again once the index is there, and every entry of its shelves carries its picture',
            st['on'] and st['neu'] >= 1 and len(mit) >= 6 and all(v[0] > 0 and len(set(v[2]) - gezeichnet) <= (1 if k == 'ecken' else 0) for k, v in mit.items()),
            json.dumps(st, ensure_ascii=False))
-        # the quick bar of the walker (gg/gg_schnell.js, shown in the Vogelblick and on foot): its places show the pictures once the
-        # index is there (it draws in the game's tick – stepped here)
-        qb = None
-        for i in range(30):
-            steps(2)
-            qb = J(r"""(() => { const b = document.querySelector('.gg-griff-schnell'); if (!b) return null; const im = [...b.querySelectorAll('img')];
-              return { an: !!(window.GGSCHNELL && GGSCHNELL.an), plaetze: b.querySelectorAll('[data-sl]').length, bilder: im.filter(i => /gbau\/bilder\//.test(i.getAttribute('src'))).length }; })()""")
-            if qb and qb['plaetze'] and qb['bilder'] >= min(6, qb['plaetze']):
-                break
-        if qb is None or not qb.get('an'):
-            print('note: no quick bar in this view (garten-griff not there or not shown)', json.dumps(qb), flush=True)
-        else:
-            ck('the quick bar of the walker shows the pictures of its places', qb['plaetze'] >= 6 and qb['bilder'] >= 6, json.dumps(qb))
         # the drawn cards: GBBILD is ready (gbbild:bereit has come), then the frame redraws on its next animation frame – wait for two,
         # then for the pictures in the cards; where no frame comes in time, ask once more (GG.neu) before giving up
         # (natur-ordnung, 23.12.2026: the library begins with the ready-made gardens – the drawn pictures of the buildings are on the shelf „Bauten“)

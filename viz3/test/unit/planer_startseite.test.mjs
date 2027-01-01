@@ -10,6 +10,7 @@ import { SEKUNDEN, KAPITEL, WORTE, bei, kapitelBei } from '../../planer/erprobun
 const ORT = new URL('../../planer/erprobung/startseite/', import.meta.url).pathname,
   lies = f => readFileSync(join(ORT, f), 'utf8'),
   SEITE = lies('index.html'),
+  { name: NAME, adresse: FEST } = JSON.parse(lies('marke.json')), // (the landing page of the test phase reads it too: planer_landung.test.mjs)
   sichtbar = SEITE.slice(SEITE.indexOf('<body>'))
     .replace(/<!--.*?-->/gs, '')
     .replace(/<[^>]+>/g, ' ')
@@ -46,8 +47,7 @@ test('each sentence can be read while it stands there, and names its chapter', (
 });
 
 test('the name of the product stands in one place', () => {
-  for (const f of ['index.html', 'start.js', 'start.css', 'minute.js', 'ideen.js', 'film.js']) assert.doesNotMatch(lies(f), /Gartenplaner|Garten-Planer/, f);
-  assert.equal(lies('setzen.py').match(/^NAME = '([^']+)'/m).length, 2);
+  for (const f of ['index.html', 'start.js', 'start.css', 'minute.js', 'ideen.js', 'film.js', 'setzen.py']) assert.doesNotMatch(lies(f), new RegExp(`${NAME}|Gartenplaner|Garten-Planer`), f);
 });
 
 test('it promises nothing that is not so', () => {
@@ -84,8 +84,8 @@ test('it is set into the site: nothing is left open, notes of ours stay at home,
     const t = readFileSync(join(Z, 'index.html'), 'utf8'),
       V = t.match(/start\/start\.js\?v=(\w{8})/)[1];
     assert.doesNotMatch(t, /\{\{|<!--/);
-    assert.ok(t.includes('<title>Gartenplaner: dein Garten in 3D</title>'));
-    assert.ok(t.includes('content="https://beispiel.example/start/bilder/vorschau.jpg"'));
+    assert.ok(t.includes(`<title>${NAME}: dein Garten in 3D</title>`));
+    assert.ok(t.includes(`content="${FEST || 'https://beispiel.example'}/start/bilder/vorschau.jpg"`));
     assert.ok(t.includes(`start/start.css?v=${V}`));
     assert.ok(readFileSync(join(Z, 'start/start.js'), 'utf8').includes(`'./minute.js?v=${V}'`));
     for (const m of t.matchAll(/(?:src|srcset|href)="(start\/[^"?]+)/g)) assert.ok(existsSync(join(Z, m[1])), m[1]);

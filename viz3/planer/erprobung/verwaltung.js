@@ -2,7 +2,8 @@
 // What a click does is said on the page itself. The rules behind it: src/grund/funktionen.js; who may do what: konto/dienst/konten.js.
 //   const V = VERWALTUNG({ E, frage, zweimal, neu, probe })       zweimal(text, sure?, do): a button that asks twice          neu() draws the page again
 //                                                                 probe(id): how the test of a function goes (rechnen.js)      dazu(id): more about it (auswertung.js)
-//   await V.hole()          V.funktionen(), V.konten() → elements
+//   await V.hole()          V.anmeldungen(), V.funktionen(), V.konten() → elements
+import { anmeldungen } from './anmeldungen.js';
 export function VERWALTUNG({ E, frage, zweimal, neu, probe = () => null, dazu = () => null }) {
   let v = null;
   const tag = t => new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : '2-digit' }),
@@ -26,13 +27,13 @@ export function VERWALTUNG({ E, frage, zweimal, neu, probe = () => null, dazu = 
   const CHIP = { test: ['probe', 'Im Test'], frei: ['fertig', 'Für alle'], zusatz: ['laeuft', 'Zusatz'], aus: ['aus', 'Aus'] };
 
   function funktionen() {
-    const e = v.einstellung, offen = e.offen === 'ja', ziel = (v.adresse || 'https://mein-gartenplaner.pages.dev') + '/';
+    const e = v.einstellung, offen = e.offen !== 'nein', ziel = (v.adresse || 'https://mein-gartenplaner.pages.dev') + '/';
     return [
       E('h2', {}, 'Öffentliche Seite'),
       !v.fassung.offen && !offen ? E('p', {}, 'Sie ist noch nicht online.')
-        : E('p', {}, offen ? 'Sie ist offen für alle. ' : 'Sie ist fertig, aber noch geschlossen. Wer sie öffnet, liest: „Hier geht es bald los.“ ', E('a', { href: ziel + (offen ? '' : '?ansehen'), target: '_blank', rel: 'noopener' }, 'Ansehen')),
+        : E('p', {}, e.offen === 'ja' ? 'Sie ist offen für alle. ' : offen ? 'Nur die Landingpage ist offen, dort trägt man sich zum Testen ein. Der Planer dahinter ist zu. ' : 'Sie ist fertig, aber noch geschlossen. Wer sie öffnet, liest: „Hier geht es bald los.“ ', E('a', { href: ziel + (offen ? '' : '?ansehen'), target: '_blank', rel: 'noopener' }, 'Ansehen')),
       E('p', { class: 'leise' }, `Fassung dort: ${v.fassung.offen || 'noch keine'} · auf der Testseite: ${v.fassung.test || 'unbekannt'}. Jede neue Fassung läuft erst auf der Testseite.`),
-      (v.fassung.offen || offen) && E('div', { class: 'leiste' }, zweimal(offen ? 'Schließen' : 'Für alle öffnen', offen ? 'Wirklich schließen?' : 'Wirklich für alle öffnen?', () => tu({ tu: 'einstellung', offen: offen ? 'nein' : 'ja' }))),
+      (v.fassung.offen || offen) && E('div', { class: 'leiste' }, [['liste', 'Nur die Landingpage öffnen', 'Wirklich? Dann kann sich jeder eintragen'], ['ja', 'Für alle öffnen', 'Wirklich für alle öffnen?'], ['nein', 'Schließen', 'Wirklich schließen?']].filter(([k]) => k !== e.offen).map(([k, t, sicher]) => zweimal(t, sicher, () => tu({ tu: 'einstellung', offen: k })))),
       E('h2', {}, 'Funktionen'),
       E('p', { class: 'leise' }, 'Neues steht zuerst nur auf der Testseite. Hier entscheidest du, wer es bekommt. Das gilt sofort, sobald jemand die Seite neu öffnet.'),
       E('div', { class: 'zettel themen' }, v.funktionen.map(f => E('article', {},
@@ -81,5 +82,5 @@ export function VERWALTUNG({ E, frage, zweimal, neu, probe = () => null, dazu = 
       E('div', { class: 'zettel themen' }, L.slice(0, 60).map(karte)),
     ];
   }
-  return { hole: async () => (v = await frage('verwaltung')), funktionen, konten, get da() { return !!v; } };
+  return { hole: async () => (v = await frage('verwaltung')), anmeldungen: () => anmeldungen({ E, v, tu, zweimal, tag, viele }), funktionen, konten, get da() { return !!v; } };
 }

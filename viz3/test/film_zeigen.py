@@ -13,7 +13,7 @@ ZUFALL = "(() => { let a = 20270101; Math.random = () => { a |= 0; a = (a + 0x6d
 # what is drawn over the page: the pointer (the browser's own is on no picture), a trackpad with its fingers, the arrow keys. Nothing of it takes a click
 HAND = """(() => { const e = document.createElement('div'); e.id = 'zg'; e.style.cssText = 'position:fixed;inset:0;z-index:2147483647;pointer-events:none;overflow:hidden';
   e.innerHTML = `<svg width="100%" height="100%" style="position:absolute;inset:0"><defs><filter id="zgs" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-opacity=".42"/></filter></defs>
-    <g id="zg-pad" opacity="0" filter="url(#zgs)"><rect x="0" y="0" width="290" height="186" rx="20" fill="#1e1f1b" fill-opacity=".86" stroke="#fffaf0" stroke-opacity=".7" stroke-width="2.4"/><g id="zg-finger"></g></g>
+    <g id="zg-pad" opacity="0" filter="url(#zgs)"><rect x="0" y="0" width="290" height="186" rx="20" fill="#1e1f1b" fill-opacity=".86" stroke="#fffaf0" stroke-opacity=".7" stroke-width="2.4"/><path id="zg-pfeil" fill="none" stroke="#fffaf0" stroke-opacity=".55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g id="zg-finger"></g></g>
     <g id="zg-tasten" opacity="0" filter="url(#zgs)"></g>
     <g id="zg-maus" opacity="0"><circle id="zg-ring" r="0" fill="none" stroke="#f2b04c" stroke-width="4"/><circle id="zg-punkt" r="0" fill="#f2b04c" fill-opacity=".34"/><path filter="url(#zgs)" d="M0 0 0 33 8.500 25.500 14 38.500 20 36 14.500 23.500 26 23.500Z" fill="#fff" stroke="#1e1f1b" stroke-width="2.200" stroke-linejoin="round"/></g></svg>`;
   document.documentElement.append(e); const q = s => e.querySelector(s);
@@ -22,6 +22,7 @@ HAND = """(() => { const e = document.createElement('div'); e.id = 'zg'; e.style
     q('#zg-maus').setAttribute('opacity', m.maus); q('#zg-maus').setAttribute('transform', `translate(${m.x} ${m.y})`); q('#zg-punkt').setAttribute('r', m.druck ? 24 : 0);
     q('#zg-ring').setAttribute('r', m.klick ? 12 + 30 * m.klick : 0); q('#zg-ring').setAttribute('opacity', m.klick ? 1 - m.klick : 0);
     q('#zg-pad').setAttribute('opacity', m.pad); q('#zg-pad').setAttribute('transform', `translate(${innerWidth - 334} ${innerHeight - 262})`);
+    q('#zg-pfeil').setAttribute('d', m.pfeil === 'quer' ? 'M26 82 15 93 26 104M264 82 275 93 264 104' : m.pfeil === 'hoch' ? 'M134 24 145 13 156 24M134 162 145 173 156 162' : 'M0 0');
     q('#zg-finger').innerHTML = m.finger.map(([x, y]) => `<circle cx="${145 + x}" cy="${93 + y}" r="17" fill="#f2b04c" stroke="#fffaf0" stroke-width="3"/>`).join('');
     q('#zg-tasten').setAttribute('opacity', m.tasten); q('#zg-tasten').setAttribute('transform', `translate(${innerWidth - 268} ${innerHeight - 230})`);
     q('#zg-tasten').innerHTML = TASTE(70, 0, 64, 'M0 9V-9M-7-2 0-9 7-2', m.an === 'hoch') + TASTE(0, 70, 64, 'M9 0H-9M-2-7-9 0-2 7', m.an === 'links') + TASTE(70, 70, 64, 'M0-9V9M-7 2 0 9 7 2', m.an === 'runter') + TASTE(140, 70, 64, 'M-9 0H9M2-7 9 0 2 7', m.an === 'rechts'); }; })()"""
@@ -32,8 +33,8 @@ sanft = lambda k: (lambda k: k * k * k * (k * (6 * k - 15) + 10))(max(0.0, min(1
 class Dreh:
     """one clip: what the hands do, a picture after every twenty-fifth of a second"""
     def __init__(self, b, name, jedes=1, garten='rosengarten', tier='hoch'):
-        self.name, self.jedes, self.n, self.taste = name, jedes, 0, None; self.ordner = os.path.join(OUT, name); os.makedirs(self.ordner, exist_ok=True)
-        self.Z = dict(maus=0, x=W * 0.72, y=H * 0.6, druck=False, klick=0, pad=0, finger=[], tasten=0, an=''); self.ring = 0; self.spur = []
+        self.name, self.jedes, self.n, self.vor = name, jedes, 0, 0; self.ordner = os.path.join(OUT, name); os.makedirs(self.ordner, exist_ok=True)
+        self.Z = dict(maus=0, x=W * 0.72, y=H * 0.6, druck=False, klick=0, pad=0, finger=[], tasten=0, an='', pfeil=''); self.ring = 0; self.spur = []
         c = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=1.5, locale='de-DE', timezone_id='Europe/Berlin', service_workers='block'); c.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url or r.request.url.startswith(('data:', 'blob:')) else r.abort())
         c.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false }); try { localStorage.setItem('gp-beispiel-eben-tier', '%s'); localStorage.setItem('pav-tier', '%s'); } catch (e) {}" % (tier, tier)); c.add_init_script(ZUFALL)
         self.pg = pg = c.new_page(); self.E = pg.evaluate; pg.set_default_timeout(180000); pg.on('pageerror', lambda e: sag('PAGEERR', str(e)[:300]))
@@ -50,8 +51,8 @@ class Dreh:
         except Exception as e: sag('note the garden does not stand', str(e)[:120])
         self.E("window.GBSTAUDE && GBSTAUDE.fertig && GBSTAUDE.fertig(); 0"); self.pg.wait_for_timeout(1500); sag('garden', id, self.E('GBAU.state.items.length'))
     def steh(self, n=1):
-        """n steps of the program's time (a fortieth of a second each), and the picture drawn: with FREEZE nothing draws by itself"""
-        self.E("n => { for (let i = 0; i < n; i++) GAME.step(0.025); GAME.shot(); }", n)
+        """n steps of the program's time (a fortieth of a second each), and the picture drawn: with FREEZE nothing draws by itself, and nobody walks by himself either (self.vor)"""
+        self.E("([n, v]) => { for (let i = 0; i < n; i++) GAME.step(0.025, v); GAME.shot(); }", [n, self.vor])
     def blick(self, tgt, r, az, el):
         """the bird's view as it begins: where it looks, from how far, from which side"""
         self.E("([t, r, az, el]) => GAME.orbit(az, el, r, [t[0], t[1], (KERN.ground(t[0], t[1]) || 0) + 0.6])", [tgt, r, az, el]); self.steh(8)
@@ -74,7 +75,9 @@ class Dreh:
             if bild: self.bild()
     def ab(self): self.Z['druck'] = True; self.pg.mouse.down()
     def los(self): self.Z['druck'] = False; self.pg.mouse.up()
-    def klick(self, n=4): self.ab(); self.ring = 1; self.warte(n); self.los(); self.warte(3)
+    def klick(self, n=3):
+        """pressed for a moment, as it looks; the click itself at once (between two pictures a window may draw itself anew, and a button that is another one by then hears nothing)"""
+        self.Z['druck'] = True; self.ring = 1; self.warte(n); self.pg.mouse.down(); self.pg.mouse.up(); self.Z['druck'] = False; self.warte(3)
     def pad(self, dx, dy, n, weg):
         """two fingers on the trackpad: the wheel of every picture, and the two dots that go along; weg: how far they go over it"""
         for i in range(1, n + 1):
@@ -84,7 +87,7 @@ class Dreh:
     def mitte(self, wahl): r = self.pg.locator(wahl).first.bounding_box(); return r['x'] + r['width'] / 2, r['y'] + r['height'] / 2
     def karte(self, *namen):
         """the first card of the open shelf with one of these names, all of it in sight"""
-        L = self.E("() => [...document.querySelectorAll('#ggbib .gg-card, #ggbib .gg-gr')].map(e => { const r = e.getBoundingClientRect(); return [e.innerText.replace(/\\s+/g, ' ').trim(), r.left + r.width / 2, r.top + r.height / 2, r.bottom]; })"); print('    shelf:', [q[0][:24] for q in L][:14], flush=True)
+        L = self.E("() => [...document.querySelectorAll('#ggbib .gg-card, #ggbib .gg-gr')].filter(e => e.getBoundingClientRect().width > 20).map(e => { const r = e.getBoundingClientRect(); return [e.innerText.replace(/\\s+/g, ' ').trim(), r.left + r.width / 2, r.top + r.height / 2, r.bottom]; })"); print('    shelf:', [q[0][:24] for q in L][:14], flush=True)
         for n in namen:
             for t, x, y, u in L:
                 if t.startswith(n) and u < H - 20: return x, y
@@ -113,8 +116,8 @@ def probe(b, L):
 def umsehen(b, j):
     """dragging turns the view; on a trackpad two fingers sideways turn it too, up and down bring it nearer"""
     D = Dreh(b, 'umsehen', j); D.bibliothek(False); D.blick([0, -1.5], 25, 168, 36); D.hin(560, 420); D.warte(6)
-    D.ab(); D.warte(3); D.geh(840, 388, 44); D.warte(2); D.los(); D.warte(5); D.zeig('maus', False, 5)
-    D.Z['finger'] = [[53, -4], [97, 6]]; D.zeig('pad', True, 6); D.pad(-1, 0, 36, 150); D.warte(5); D.Z['finger'] = [[-22, -46], [22, -36]]; D.warte(3); D.pad(0, 1, 32, 84); D.warte(9); D.fertig()
+    D.ab(); D.warte(3); D.geh(840, 388, 44); D.warte(2); D.los(); D.warte(7)
+    D.Z['finger'] = [[53, -4], [97, 6]]; D.Z['pfeil'] = 'quer'; D.zeig('pad', True, 6); D.pad(-1, 0, 36, 150); D.warte(5); D.Z['finger'] = [[-22, -46], [22, -36]]; D.Z['pfeil'] = 'hoch'; D.warte(3); D.pad(0, 1, 32, 84); D.warte(9); D.fertig()
 
 
 def umstellen(b, j):
@@ -128,18 +131,19 @@ def umstellen(b, j):
 
 
 def setzen(b, j):
-    """out of the library into the garden: the shelf, the card, a click on the lawn"""
-    D = Dreh(b, 'setzen', j); D.bibliothek(True); D.blick([-1.6, -1.2], 17, 200, 38); D.hin(700, 470); D.warte(4)
-    D.geh(*D.mitte('#ggbib button:has-text("Bauten")'), 17); D.klick(); D.pg.wait_for_timeout(1500); D.warte(6); k = D.karte('Pergola', 'Laube', 'Sitzpavillon', 'Gewächshaus'); D.geh(*k, 13); D.klick(); D.pg.wait_for_timeout(1500); D.warte(4)
-    D.geh(*D.pix(2.2, -0.6, 0), 32); D.warte(4); D.klick(); D.pg.wait_for_timeout(800); D.warte(50); D.fertig()
+    """out of the library into the garden: the group, the card, a click on the lawn"""
+    D = Dreh(b, 'setzen', j); D.bibliothek(True); D.pg.click('#ggbib button:has-text("Bauten")'); D.pg.wait_for_timeout(2500); D.blick([-1.6, -1.2], 17, 200, 38); D.hin(620, 430); D.warte(5)
+    D.geh(*D.karte('Häuser'), 16); D.klick(); D.pg.wait_for_timeout(2500); D.warte(7); D.geh(*D.karte('Gartenlaube'), 11); D.klick(); D.pg.wait_for_timeout(1500); D.warte(4)
+    D.geh(*D.pix(2.0, 0.2, 0), 32); D.warte(5); D.klick(); D.pg.wait_for_timeout(800); D.warte(56); D.fertig()
 
 
 def gehen(b, j):
     """„Zu Fuß“, the arrow keys walk, two fingers on the trackpad look round"""
-    D = Dreh(b, 'gehen', j); D.bibliothek(False); D.E("GGANSICHT.geh('fuss', { x: -1, y: 4.4, sofort: true }); 0"); D.steh(20); D.E("(() => { const Q = GAME.P; Q.x = -1; Q.y = 4.4; Q.yaw = 180; })()"); D.steh(20); sag('on foot', D.E("JSON.stringify([GAME.P.mode, GAME.P.x, GAME.P.y, GAME.P.yaw])"))
-    D.E("GGANSICHT.geh('vogel', { sofort: true }); 0"); D.steh(20); D.blick([-0.5, 0], 17, 200, 38); D.hin(760, 560); D.warte(4); D.geh(*D.mitte('#gghebel [data-v=fuss]'), 14); D.klick(); D.warte(26); sag('walking from', D.E("JSON.stringify([GAME.P.mode, GAME.P.x, GAME.P.y, GAME.P.yaw])")); D.zeig('maus', False, 4)
-    D.zeig('tasten', True, 5); D.Z['an'] = 'hoch'; D.pg.keyboard.down('ArrowUp'); D.warte(52); D.pg.keyboard.up('ArrowUp'); D.Z['an'] = ''; D.warte(3); D.zeig('tasten', False, 4)
-    D.pg.mouse.move(640, 330); D.Z['finger'] = [[53, -4], [97, 6]]; D.zeig('pad', True, 5); D.pad(-1, 0, 40, 150); D.warte(9); D.fertig()
+    D = Dreh(b, 'gehen', j); D.bibliothek(False); D.blick([-0.9, -3.2], 21, 180, 40); D.hin(790, 520); D.warte(5); D.geh(*D.mitte('#gghebel [data-v=fuss]'), 15)
+    # (the button puts one where one looks: here the place is said, between the two beds of roses, so that the way through the garden lies ahead)
+    D.Z['druck'] = True; D.ring = 1; D.warte(3); D.E("GGANSICHT.geh('fuss', { x: -1, y: -11.9 }); 0"); D.Z['druck'] = False; D.warte(28); D.E("GAME.P.yaw = 0; 0"); sag('walking from', D.E("JSON.stringify([GAME.P.mode, GAME.P.x, GAME.P.y, GAME.P.yaw, GGANSICHT.fliegt])")); D.zeig('maus', False, 4)
+    D.zeig('tasten', True, 5); D.Z['an'] = 'hoch'; D.vor = 1; D.warte(62); D.vor = 0; D.Z['an'] = ''; D.warte(3); D.zeig('tasten', False, 4); sag('walked to', D.E("JSON.stringify([GAME.P.x, GAME.P.y])"))
+    D.pg.mouse.move(640, 330); D.Z['finger'] = [[53, -4], [97, 6]]; D.Z['pfeil'] = 'quer'; D.zeig('pad', True, 5); D.pad(-1, 0, 42, 150); D.warte(8); D.fertig()
 
 
 def behalten(b, j):

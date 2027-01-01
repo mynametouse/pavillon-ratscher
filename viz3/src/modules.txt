@@ -846,6 +846,7 @@ gg/gg_papier_bau.js         # werk-v59 the garden on paper: the order of the wor
 gg/gg_papier_absteck_rein.js  # planer staking the garden out: where every peg stands, two lengths from two corners of the house for each, helping pegs, the way of a tape on a slope – pure (GGABSTECKREIN)
 gg/gg_papier_absteck_liste.js # planer … the same pegs packed into an address and a code for the phone, its words and lengths (GGABSTECKLISTE; read by planer/abstecken.js)
 gg/gg_papier_absteck.js       # planer … on paper: the drawing with the pegs, the lengths in the order of the work – pure (GGABSTECK)
+gg/gg_papier_grund.js       # planer … the property as it is today: map with the hours of sun, what follows from the ground, whom to ask – pure (GGPAPIERGRUND)
 gg/gg_papier_blatt.js       # planer the garden on paper: its sheets of A4, tables cut where a sheet ends – pure (GGPAPIERBLATT)
 gg/gg_heft.js               # echt-bauen heft the building booklet from the garden: window with progress, print or PDF, one file; GGHEFT.oeffne(id) (GGHEFT)
 # natur-tagebuch: the building diary – real photos at the place they were taken from, beside the model (kamera, rein, datei, heft are pure)

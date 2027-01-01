@@ -1,7 +1,7 @@
 @
 #
-film_zeigen:umsehen/8
-film_zeigen:umstellen/8
-film_zeigen:setzen/8
-film_zeigen:gehen/8
-film_zeigen:behalten/8
+film_zeigen:umsehen
+film_zeigen:gehen
+film_zeigen:umstellen
+film_zeigen:setzen
+film_zeigen:behalten/6
