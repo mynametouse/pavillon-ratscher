@@ -140,7 +140,7 @@ with lib.browser() as b:
         pg.get_by_role('button', name='Name ändern oder als Datei speichern').click(); pg.fill('.namen input', 'Omas Garten'); pg.click('#schritte button >> nth=1'); ruhe(pg); m = seitenpunkt(stand(pg)['P'], -1); zieh(pg, m, (m[0] - 2, m[1])); weiter(); ck('its border put right: the name somebody gave it stays', heisst() == name() == 'Omas Garten', f"{heisst()} / {name()}")
         # not finished yet; another day another address is typed on the first page
         pg.click('#schritte button >> nth=1'); pg.wait_for_timeout(700); pg.goto('about:blank'); pg.goto(HIER + 'neu.html#suche=' + BERLIN.replace(' ', '%20')); pg.wait_for_function('window.PLANER && ' + dort, timeout=20000); ruhe(pg); bild(pg, '10-woanders')
-        ck('an address far away: the old border is not in its way, and it is said', not stand(pg)['P'] and 'Neu angefangen, weil die alte Grenze weit weg liegt.' in sagt(pg), sagt(pg)[:300])
+        ck('an address far away: the old border is not in its way, and it is said', not stand(pg)['P'] and 'Neu angefangen, die alte Grenze liegt woanders.' in sagt(pg), sagt(pg)[:300])
         pg.click('.werkzeug button >> text=Rückgängig'); pg.wait_for_timeout(1500); ruhe(pg); ck('taken back, it is there again, and to be seen', len(stand(pg)['P']) > 3 and zu_sehen() is True, str(zu_sehen()))
         pg.fill('input[name=q]', BERLIN); pg.keyboard.press('Enter'); pg.wait_for_function(dort, timeout=20000); ruhe(pg); mitte(pg); pg.wait_for_function('PLANER.grenze.stand().zu', timeout=10000); weiter(); ck('the new garden is not „Omas Garten“', name() == heisst() == 'Garten in Berlin', name())
         # the map moved by hand, and a border drawn there

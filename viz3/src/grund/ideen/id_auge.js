@@ -3,59 +3,64 @@
 // leaves the browser; the model's file comes once from the planner's own address and stays in the browser's cache.
 //   await IDAUGE.schau(canvas, { eng })   → { w: { concept: 0 … 1 } } or null: no eyes in this browser       eng: one look instead of six – the many pictures of a board
 //   await IDAUGE.wo(canvas, [concepts])   → { orte: { concept: [x, y] (0 … 1) }, karten: { concept: 28 × 28 bytes } }: where they are; takes a few seconds more, done beside the rest
-//   await IDAUGE.tipp(canvas, x, y)       → { b, h, m: bytes 0 … 255 }: the thing under this point (0 … 1), cut out            IDAUGE.hoer(fn): fn(0 … 1) while the file comes
+//   await IDAUGE.tipp(canvas, x, y)       → { b, h, m: bytes 0 … 255 }: the thing under this point (0 … 1), cut out
+//   await IDAUGE.raum(canvas, name, points, scissors)   → { b, h, m }: its whole outline, found by how far away everything is, legs and posts too; m null: none there. Without points the
+//                                         picture is only got ready. name: what this picture is called here                    20 MB come with the first of them, so it is asked for on purpose
+//   await IDAUGE.koerper(name, { hoehe, hinten, form, tief })   → that thing as a body (grund/lazy/ideen.js op 'koerper'), or null      await IDAUGE.ansicht(name, angle, n)  → { b, h, px } of it
+//   IDAUGE.hoer(fn): fn(0 … 1, which file) while one comes
 //   await IDAUGE.duenn(part, n)           the same part of a 3D model with about n triangles (id_modell.js)
 //   IDAUGE.da  null: not asked yet, true, false: cannot                 IDAUGE.fort(): lets go of the memory
 import { BASE } from '../../core/head.js';
 import { SAVE } from '../../core/save.js';
 import { IDBILD } from './id_bild.js';
 export const IDAUGE = (() => {
-  const S = { da: null, w: null, nr: 0, offen: new Map(), hoerer: null, fehler: '', ms: 0 },
+  // (two of the same program: reckoning how far away everything is takes some seconds, and whoever taps meanwhile is served at once)
+  const programm = () => ({ da: null, w: null, offen: new Map(), fehler: '', ms: 0, uhr: 0 }),
+    S = { ...programm(), nr: 0, hoerer: [], raum: programm() },
     RUHE = 90e3; // so long without a question and the memory is given back
-  let uhr = 0;
-  function arbeiter() {
-    if (S.w || S.da === false) return S.w;
+  function arbeiter(P) {
+    if (P.w || P.da === false) return P.w;
     try {
-      S.w = new Worker(new URL('lazy/ideen.js', new URL(BASE, document.baseURI)).href, { type: 'module' });
+      P.w = new Worker(new URL('lazy/ideen.js', new URL(BASE, document.baseURI)).href, { type: 'module' });
     } catch (e) {
-      return aus(e);
+      return aus(P, e);
     }
-    S.w.onerror = e => {
+    P.w.onerror = e => {
       if (e.preventDefault) e.preventDefault();
-      aus(e.message || 'Arbeiter');
+      aus(P, e.message || 'Arbeiter');
     };
-    S.w.onmessage = ({ data }) => {
-      if (data.art === 'laedt') return void (S.hoerer && S.hoerer(data.teil));
-      const o = S.offen.get(data.nr);
+    P.w.onmessage = ({ data }) => {
+      if (data.art === 'laedt') return void S.hoerer.forEach(fn => fn(data.teil, data.was));
+      const o = P.offen.get(data.nr);
       if (!o) return;
-      S.offen.delete(data.nr);
-      if (data.fehler) S.fehler = data.fehler;
-      else S.da = true;
-      if (data.ms) data.orte ? (S.msWo = data.ms) : (S.ms = data.ms);
+      P.offen.delete(data.nr);
+      if (data.fehler) P.fehler = data.fehler;
+      else P.da = true;
+      if (data.ms) data.orte ? (P.msWo = data.ms) : (P.ms = data.ms);
       o(data.fehler ? null : data);
-      clearTimeout(uhr);
-      if (!S.offen.size) uhr = setTimeout(fort, RUHE);
+      clearTimeout(P.uhr);
+      if (!P.offen.size) P.uhr = setTimeout(ruhe, RUHE, P);
     };
     const u = p => new URL(p, new URL(BASE, document.baseURI)).href;
-    S.w.postMessage({ op: 'start', ort: u('piper/'), blick: new URL('blick/', document.baseURI).href, lager: SAVE.raum ? 'gp-blick' : 'pav-blick' }); // prettier-ignore
-    return S.w;
+    P.w.postMessage({ op: 'start', ort: u('piper/'), blick: new URL('blick/', document.baseURI).href, lager: SAVE.raum ? 'gp-blick' : 'pav-blick' }); // prettier-ignore
+    return P.w;
   }
-  function aus(e) {
-    S.da = false;
-    S.fehler = String((e && e.message) || e);
-    if (S.w) S.w.terminate();
-    S.w = null;
-    for (const o of S.offen.values()) o(null);
-    S.offen.clear();
+  function aus(P, e) {
+    P.da = false;
+    P.fehler = String((e && e.message) || e);
+    if (P.w) P.w.terminate();
+    P.w = null;
+    for (const o of P.offen.values()) o(null);
+    P.offen.clear();
     return null;
   }
-  function frage(m, t) {
-    const w = arbeiter();
+  function frage(m, t, P = S) {
+    const w = arbeiter(P);
     if (!w) return Promise.resolve(null);
-    clearTimeout(uhr);
+    clearTimeout(P.uhr);
     return new Promise(gut => {
       const nr = ++S.nr;
-      S.offen.set(nr, gut);
+      P.offen.set(nr, gut);
       w.postMessage({ ...m, nr }, t);
     });
   }
@@ -71,22 +76,43 @@ export const IDAUGE = (() => {
     const px = IDBILD.px(c);
     return frage({ op: 'tipp', px: px.buffer, b: c.width, h: c.height, x, y }, [px.buffer]);
   }
+  // (what the last question about depth was: when the program rested meanwhile it is asked once more)
+  let tief = null;
+  function raum(c, bild, punkte = [], schere = null) {
+    const px = IDBILD.px(c);
+    tief = { c, bild, punkte, schere };
+    return frage({ op: 'raum', bild, px: px.buffer, b: c.width, h: c.height, punkte, schere: schere && { b: schere.b, h: schere.h, m: schere.m } }, [px.buffer], S.raum); // prettier-ignore
+  }
+  async function koerper(bild, q) {
+    if (!tief || tief.bild !== bild || !tief.punkte.length) return null;
+    const tue = () => frage({ op: 'koerper', bild, ...q }, [], S.raum),
+      K = await tue();
+    if (!K || !K.leer) return K;
+    await raum(tief.c, tief.bild, tief.punkte, tief.schere);
+    const N = await tue();
+    return N && !N.leer ? N : null;
+  }
+  const ansicht = (bild, winkel, kante) => (S.raum.w ? frage({ op: 'ansicht', bild, winkel, kante }, [], S.raum).then(B => (B && !B.leer ? B : null)) : Promise.resolve(null)); // prettier-ignore
   function duenn({ pos, nor, uv, far, idx }, ziel) {
     return frage({ op: 'duenn', pos, nor, uv, far, idx, ziel });
   }
-  function fort() {
-    if (S.offen.size || !S.w) return;
-    S.w.terminate();
-    S.w = null;
+  function ruhe(P) {
+    if (P.offen.size || !P.w) return;
+    P.w.terminate();
+    P.w = null;
   }
+  const fort = () => [S, S.raum].forEach(ruhe);
   return {
     S,
     schau,
     wo,
     tipp,
+    raum,
+    koerper,
+    ansicht,
     duenn,
     fort,
-    hoer: fn => void (S.hoerer = fn),
+    hoer: fn => void S.hoerer.push(fn),
     get da() {
       return S.da;
     },

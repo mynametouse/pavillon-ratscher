@@ -141,10 +141,11 @@ export const ENTEIN = (() => {
       }
   }
   const schluessel = w => JSON.stringify([w, { klima: STANDORT.klima(), boden: STANDORT.boden() }]);
-  // are they drawn for the plot and the wishes of now? if not it begins. regal: only the shelf asks – where loading counts nobody draws for one that is folded, as it is on a phone
-  // until somebody opens it (a megabyte and a half, and twenty seconds of its processor)
+  // where loading counts nobody lists or draws gardens for a shelf that is folded, as it is on a phone until somebody opens it (a megabyte and a half, and twenty seconds of its processor)
+  const zu = () => TEMPO.an && !!window.GG && GG.bibliothek.offen === false;
+  // are they drawn for the plot and the wishes of now? if not it begins (regal: only the shelf asks)
   function vor(regal) {
-    if (regal && TEMPO.an && window.GG && GG.bibliothek.offen === false) return false;
+    if (regal && zu()) return false;
     // (V65: whatever phase is shown – the plot is always the one of today, gg/gg_ideen.js site0; with the pavilion standing there a click on a card failed)
     if (!GPLAN.ready) return false;
     const site = GGIDEEN.ort(),
@@ -318,8 +319,9 @@ export const ENTEIN = (() => {
     const E = etwa();
     return E && E[id] ? { preis: E[id][0], stunden: S.std.get(id) ?? E[id][1] } : null;
   };
-  function karten() {
+  function karten(regal) {
     stil();
+    if (regal && zu()) return [];
     // (the shelf is open from the start: the garden first, then its plans. Where the plants are not there yet, it is tried again when they bring a new shelf)
     if (!bald) bald = setTimeout(() => vor(true) || S.laeuft || (bald = 0), 1500);
     const V = plaetze(),
@@ -445,7 +447,7 @@ export const ENTEIN = (() => {
   const nurGarten = () => wunsch().antworten.wo === 'garten';
   function teil() {
     // (there from the first moment the cards are: it had come with the plants, and all gardens moved down a row under one's hand, 30.12.2026, 23:25)
-    if (!plaetze().wo) return '';
+    if (zu() || !plaetze().wo) return '';
     const an = nurGarten();
     return `<button type="button" class="gg-chip sm${an ? ' on' : ''}" data-entein="teil" aria-pressed="${an}" title="${an ? 'Noch einmal klicken: Dann wird das ganze Grundstück neu.' : 'Angeklickt bleibt vor dem Haus alles, wie es heute ist. Neu wird nur der Garten.'}">Nur der Garten</button>`; // prettier-ignore
   }

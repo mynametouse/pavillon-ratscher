@@ -24,13 +24,29 @@ Eine andere Seite von uns bekommt denselben Eingang mit drei Zeilen: `const e = 
 | Worte | „Rosenbogen mit Bank“ ins Feld | dieselbe Ecke ohne Bild |
 | 3D-Datei (GLB, glTF) | hineinziehen | steht so da, wie sie ist, mit wählbarer Höhe |
 
-**Ein Ding im Bild antippen:** Es wird ausgeschnitten. Dann entweder „Genau dieses“ (ein Körper aus dem Bild: rund, gewölbt oder flach) oder ein passendes aus der Bibliothek, gleich in den Farben des Bildes.
+**Ein Ding im Bild antippen:** Es wird ausgeschnitten. Dann entweder „Genau dieses“ (ein Körper aus dem Bild: räumlich, rund, gewölbt oder flach) oder ein passendes aus der Bibliothek, gleich in den Farben des Bildes.
+
+## Räumlich: genau dieses Ding in 3D
+
+Wer den Grill auf einem Bild antippt, will diesen Grill. Seit dem 1.1.2027 wird aus dem angetippten Ding auf dem eigenen Gerät ein 3D-Körper, der das Foto als Oberfläche trägt (`id_raum.js`, `raum_*.js`). Er dreht sich im Fenster, lässt sich drehen und steht nach zwei Klicks im Garten.
+
+1. **Tiefe:** Ein Netz sagt für jeden Bildpunkt, wie weit er weg ist (Depth Anything V2 Small, Apache 2.0; `blick/tiefe-….bin`, 20 MB, einmal geladen). Rund 4 Sekunden auf einem Büro-Rechner; gerechnet wird schon, während man noch schaut, was man antippt.
+2. **Boden** (`raum_lage.js`): die Ebene, auf der alles steht. Aus ihr folgt für jeden Punkt die Höhe über dem Boden, ohne dass jemand etwas misst.
+3. **Umriss** (`raum_umriss.js`, `raum_schnitt.js`): Farbe, Tiefe, Höhe und die Schere (MediaPipe) zusammen sagen, was zum Ding gehört und was Boden oder Hintergrund ist.
+4. **Körper** (`raum_koerper.js`, `raum_haut.js`): vorn die Fläche, die das Foto zeigt. Dahinter, was solche Dinge haben (`raum_art.js`): Kästen werden gerade geschlossen, Rundes wird gedreht, Haus und Topf bekommen ihre andere Hälfte, Stühle und Regale bleiben offen. Zuletzt höchstens 20.000 Dreiecke.
+
+- **Was geraten ist, steht dabei:** „Das Bild zeigt nur eine Seite. Was dahinter liegt, hat der Planer geraten.“ Auch die Größe ist geraten (übliche Höhe solcher Dinge, `HOCH` in `id_form.js`) und lässt sich am Regler ändern.
+- **Wird nichts daraus**, sagt das Fenster es in einem Satz und zeigt die passenden Stücke der Bibliothek oder die einfachen Formen.
+- **Am Handy** wird gefragt, bevor die 20 MB geladen werden, ebenso bei „Daten sparen“.
+- **Pflanzen** werden nicht so gestellt: Ein Baum aus einem Foto hätte nur eine Seite, die Bibliothek hat ganze (`RAUMART.zuerst`).
+- **Nichts geht hinaus.** Der Körper liegt wie jedes eigene Ding nur in diesem Browser; in Link und Datei steht sein Kürzel.
+- **Fallen:** Ein kleines Bild muss scharf vergrößert werden (`KUBISCH` in `lazy/ideen.js`); weich vergrößert verlor eine Schaukel ihr Gestell. Ob etwas hohl ist (Regal, Unterstand), sagt `hohl` in `raum_koerper.js`, und Rundes ist davon ausgenommen.
 
 ## Das Gewächshaus aus alten Fenstern
 
 Das erste Bild, das Falko wirklich eingefügt hat, zeigte ein kleines Haus aus alten Fenstern voller Sukkulenten, und der Katalog hat nichts dergleichen. Seit dem 31.12.2026 zeichnet der Planer es selbst (`id_altglas.js`, rund 42.700 Dreiecke, 2,12 × 1,85 m, 2,29 m hoch): fünfeckig, vorn offen, abblätternder Lack, drei Borde und ein Eisengestell mit 34 Töpfen, abgemessen an dem Bild.
 
-- **Erkennen:** eigener Begriff `altglas` im Modell (`worte-….bin`, dazu mit `werkstatt/dazu.py`). An ist er nur, wenn er sicherer ist als Gewächshaus, Gartenhaus, Teehaus und Pavillon (`id_sicht.js`). Auf 1.500 fremden Gartenfotos ist er nie an, mit nur einem Blick auf 8.442 bei etwa zehn.
+- **Erkennen:** eigener Begriff `altglas` im Modell (`worte-….bin`, dazu mit `werkstatt/dazu.py`). An ist er nur, wenn er sicherer ist als Gewächshaus, Gartenhaus, Teehaus und Pavillon (`id_sicht.js`). Auf 1.500 fremden Gartenfotos ist er zweimal zu Unrecht an, beide Male knapp (.56 und .62: eine Terrasse aus alten Fenstern, ein verwittertes Holzhaus), mit nur einem Blick auf 8.442 bei elf.
 - **Hinstellen:** „In meinen Garten“ stellt es auf Kies, daneben nur, was auf dem Bild ist (`BAUE.altglas` in `id_ecke.js`). Einzeln steht es beim Antippen eines Gewächshauses mit zur Wahl.
 - **Teilen:** Sein Name `eigen-h…-glas` sagt Größe, Farben und Inhalt. Es ist nichts aus einem Foto darin, deshalb steht es auf jedem Gerät so da, auch im geteilten Garten.
 - **Noch nicht:** die Farben von Holz und Lack aus dem Bild (`IDALTGLAS.id({ holz, lack })` kann es schon) und die Höhe am Regler.
@@ -43,10 +59,11 @@ Das erste Bild, das Falko wirklich eingefügt hat, zeigte ein kleines Haus aus a
 | `id_eingang.js` | der Eingang auf der Startseite; `id_lager.js` hebt auf, was von dort mitkommt |
 | `id_schnitt.js` | ein Bildschirmausschnitt mit vielen Bildern, an den gleichfarbigen Lücken geteilt |
 | `id_quelle.js`, `id_pinterest.js`, `viz3/planer/pinnwand.html` | Links lesen; öffentliche Pinnwände so, wie Pinterests eigene Einbettung sie holt, in einem Rahmen ohne Rechte |
-| `id_auge.js`, `viz3/src/grund/lazy/ideen.js`, `viz3/planer/blick/` | das kleine Bildmodell (6 MB) und das Ausschneiden (3 MB), neben der Seite; geladen erst mit dem ersten Bild |
+| `id_auge.js`, `viz3/src/grund/lazy/ideen.js`, `viz3/planer/blick/` | das kleine Bildmodell (6 MB) und das Ausschneiden (3 MB), neben der Seite; geladen erst mit dem ersten Bild. Die Tiefe (20 MB) kommt erst mit dem ersten Ding, das räumlich werden soll |
 | `id_worte.js`, `id_text.js`, `id_sicht.js`, `id_farbe.js` | 170 Begriffe, Texte, Urteil, Farben |
 | `id_werk.js`, `id_ecke.js`, `id_pflanzen.js` | aus der Idee wird ein Rezept für `GGSZENEN` |
 | `id_ding.js`, `id_form.js`, `id_eigen.js` | ein Ding antippen: ausgeschnitten und als Körper gestellt |
+| `id_raum.js`, `raum_lage.js`, `raum_umriss.js`, `raum_schnitt.js`, `raum_koerper.js`, `raum_haut.js`, `raum_runde.js`, `raum_art.js` | „Räumlich“: aus einem Bild wird genau dieses Ding. `raum_*` rechnen nur, ohne Seite und ohne Netz |
 | `id_altglas.js`, `id_altglas_bau.js`, `viz3/src/grund/lazy/altglas.js`, `viz3/planer/blick/stoff/` | das Gewächshaus aus alten Fenstern: Form (neben der Seite gerechnet), Oberflächen, Name |
 | `id_modell.js`, `id_teile.js` | fertige 3D-Modelle, auf höchstens 45.000 Dreiecke und 1.024 Punkte je Bild gebracht |
 | `id_lager.js` | Bilder und Dinge bleiben in diesem Browser (IndexedDB `gp-ideen`, bei Falko `pav-ideen`) |
@@ -70,17 +87,17 @@ Das Modell entstand mit `viz3/extra/planer-ideen/werkstatt/`. Ein größeres (ru
 
 ## Quellen und Lizenzen
 
-Im Fenster unter „Womit erkannt wird“, ausführlich in `viz3/planer/blick/LIZENZEN.txt`: Vision Transformer, SigLIP 2 und MediaPipe (Google, Apache 2.0), Open Images (Fotos CC BY 2.0, Angaben CC BY 4.0; kein Foto liegt im Repo), ONNX Runtime (Microsoft, MIT), three.js (MIT), meshoptimizer (MIT).
+Im Fenster unter „Womit erkannt wird“, ausführlich in `viz3/planer/blick/LIZENZEN.txt`: Vision Transformer, SigLIP 2 und MediaPipe (Google, Apache 2.0), Depth Anything V2 Small (Apache 2.0), Open Images (Fotos CC BY 2.0, Angaben CC BY 4.0; kein Foto liegt im Repo), ONNX Runtime (Microsoft, MIT), three.js (MIT), meshoptimizer (MIT).
 
 ## Tests
 
 ```bash
-node --no-warnings --test viz3/test/unit/planer_ideenbild.test.mjs
+node --no-warnings --test viz3/test/unit/planer_ideenbild.test.mjs viz3/test/unit/planer_raum.test.mjs
 bash viz3/planer/bauen.sh viz3/dist/planer
-bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_ideen:bild planer_ideen:brett planer_ideen:insta planer_ideen:haus planer_ideen:handy
+bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_ideen:bild planer_ideen:brett planer_ideen:insta planer_ideen:haus planer_ideen:raum planer_ideen:handy
 ```
 
 ## Fehlt
 
 - Kurze Links (`pin.it`) kann eine Seite nicht auflösen; das Fenster bittet, ihn zu öffnen.
-- Die Rückseite eines Dings aus einem Foto ist ergänzt. Echt von allen Seiten wird es nur mit einer 3D-Datei.
+- Die Rückseite eines Dings aus einem Foto ist geraten. Echt von allen Seiten wird es nur mit einer 3D-Datei.

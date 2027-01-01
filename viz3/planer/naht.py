@@ -290,6 +290,8 @@ for (const [k, v] of Object.entries({
     ],
 }
 SEITE = {
+    # what one visit works out for the next lies in a store of the planner's own, not in the one of Falko's garden (30 MB that would be read here for nothing)
+    'head.html': [("caches.open('ratscher-vorrat')", "caches.open('gp-vorrat')")],
     'menu.html': [
         ('<button type="button" class="mresume" data-mclose>Weiter</button>', '<button type="button" class="mresume" data-mclose>Weiter</button>\n          <a class="mresume" href="./">Meine Gärten</a>'),
         ('Ton, Spielfigur, Spielzeit, Grafik, KI&#8209;Gespräche', 'Ton, Uhr, Ansicht, Grafik'),

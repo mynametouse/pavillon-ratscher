@@ -29,6 +29,7 @@ planer_karte_3d:ohne,haus
 planer_gaeste:hang,handy
 planer_ferne:beispiel
 planer_ideen:handy
+planer_ideen:raum
 planer_ferne:echt
 planer_gaeste:stufen,reihe,englisch
 planer_karte
@@ -63,6 +64,8 @@ planer_schreber
 planer_schreber_laube
 planer_hecken
 planer_klein
+planer_hang:hang,wiese
+planer_ideen:haus
 natur_pflaster:planer
 natur_zufuss:planer
 planer_ankunft:laptop
@@ -78,3 +81,4 @@ planer_schau:film
 planer_zugang:seiten
 planer_zugang:garten
 planer_zugang:handy
+planer_ideen:haus
