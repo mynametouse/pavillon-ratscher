@@ -240,7 +240,7 @@ export const GGZEIG = (() => {
     S.id = RN.von(id) ? id : RN.erste({ ansicht: G ? G.ansichtNow() : 'vogel', sel: !!(G && G.sel), gesehen: lies() }); // prettier-ignore
     S.offen = true;
     el.hidden = false;
-    el.classList.add('frisch'); // (it comes up once, not with every page)
+    el.classList.add('frisch'); // (it comes up once, not with every page; and never out of nothing: on a slow computer one would look at a dark garden for a second)
     male();
     const b = el.querySelector('.gz-liste [aria-current="true"]') || el.querySelector('.gz-zu');
     if (b) b.focus({ preventScroll: true });
@@ -262,11 +262,13 @@ export const GGZEIG = (() => {
     q = s => [...document.querySelectorAll(s)].find(sichtbar) || null;
   // what a card opens, and what the ring goes round (feld: somebody writes there; oben: his thumb is needed below); leer: where nothing is planned yet, and the card needs something (its words then: leer in zeigen_rein.js)
   const etwas = () => safe(() => GBAU.state.items.length > 0, true),
-    fach = id => ({ tu: G => G.bibliothek.zeige(id), ring: () => q('#ggbib .gg-liste :is(.gg-card,.gg-gr)') });
+    // (a shelf of cards: the first of them, not the heading above it; a shelf of groups: the first group)
+    karte1 = () => q('#ggbib .gg-liste .gg-card') || q('#ggbib .gg-liste .gg-gr'),
+    fach = id => ({ tu: G => G.bibliothek.zeige(id), ring: karte1 });
   const HIN = {
     umsehen: { tu: G => G.ansicht('vogel') },
     gehen: { tu: G => G.ansicht('fuss'), ring: () => (finger() ? q('#joy') : null), oben: true },
-    heute: { tu: G => G.bibliothek.zeige('heute'), ring: () => q('#ggbib .gg-liste .gg-card') },
+    heute: fach('heute'),
     gaerten: fach('gaerten'),
     umstellen: { tu: G => G.ansicht('vogel'), leer: fach('dinge') },
     setzen: { tu: G => G.bibliothek.suche(), ring: () => q('#ggbib input'), feld: true },
@@ -449,7 +451,7 @@ export const GGZEIG = (() => {
 .gz-hand .kreis{animation:gz-kreis 2.4s ease-in-out infinite alternate}
 .gz-hand .an{animation:gz-taste 1.6s ease-in-out infinite}
 }
-@keyframes gz-da{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes gz-da{from{transform:translateY(8px)}}
 @keyframes gz-puls{50%{box-shadow:0 0 0 11px rgb(255 255 255/.22)}}
 @keyframes gz-quer{12%{transform:none}88%,to{transform:translateX(26px)}}
 @keyframes gz-kurz{12%{transform:none}88%,to{transform:translateX(12px)}}
