@@ -341,6 +341,21 @@ test('relatives count together: with this roof or with that one, it is a hut', (
 });
 
 // ---------------- a belly of its own ----------------
+test('what else the eye sees there, as likely: a wagon under a hut. A relative is no rival, nor is what the book has nothing of', () => {
+  const haus = BUCH.find(m => m.id === 'haus-giebel'),
+    wort = { gartenhaus: 0.77, wagen: 0.74, spielhaus: 0.3, rasen: 0.99 };
+  assert.ok(BAUSICHER.hat(BUCH).includes('wagen') && BAUSICHER.hat(BUCH).includes('bank') && !BAUSICHER.hat(BUCH).includes('rasen')); // prettier-ignore
+  assert.equal(BAUSICHER.gegen(BUCH, wort, haus), 0.74);
+  assert.equal(
+    BAUSICHER.gegen(
+      BUCH,
+      { ...wort, wagen: 0 },
+      BUCH.find(m => m.id === 'wagen')
+    ),
+    0.77
+  );
+  assert.equal(BAUSICHER.gegen(BUCH, {}, haus), 0);
+});
 test('a pot gets the belly and the rim of the photograph, and one that is right as it is stays so', () => {
   const m = von('topf-rund'),
     roh = BAUMUSTER.plan(m, { ...BAUMUSTER.vorgabe(m), plant: 'none', shape: 'classic' }),

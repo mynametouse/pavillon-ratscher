@@ -119,6 +119,7 @@ function neu(lauf) {
   if (gefragt !== lauf) for (const f of WAHL.values()) f(null);
   gefragt = lauf;
 }
+let sucht = null; // what is being looked for in the store
 // what a shelf depends on: the plants, this program (its name carries its mark), the plot, the question. Taken before anything is drawn
 const PROGRAMM = ((globalThis.location && location.pathname) || '').split('/').pop(),
   marke = ({ antworten, info, klima, boden }) =>
@@ -180,9 +181,17 @@ export async function mach(o, sende) {
   if (o.bauten) return bauten(o, sende);
   if (o.preise) return preise(o, sende);
   if (o.vorschlaege) return vorschlaege(o, sende);
-  if (o.vorrat) return (neu(o.nr), { nr: o.nr, ...(await ENTWLAGER.hole(await marke(o.vorrat))) });
+  if (o.vorrat) {
+    neu(o.nr);
+    sucht = marke(o.vorrat).then(ENTWLAGER.hole);
+    return { nr: o.nr, ...(await sucht) };
+  }
   if (o.noten) return (WAHL.has(o.zu) && WAHL.get(o.zu)(o.noten), { nr: o.nr, ende: true });
-  if (o.bilder) return { nr: o.nr, blatt: GBGRUEN.atlas(), wiese: GBWIESENBILD.bild() };
+  if (o.bilder) {
+    // (painted in one go, a tenth of a second: a shelf that is being fetched is handed out before)
+    await Promise.resolve(sucht).then(() => luft(0));
+    return { nr: o.nr, blatt: GBGRUEN.atlas(), wiese: GBWIESENBILD.bild() };
+  }
   if (o.daten) {
     pflanzen = globalThis.caches ? ENTWLAGER.marke(o.daten) : null;
     db = GPMODEL.index(o.daten);

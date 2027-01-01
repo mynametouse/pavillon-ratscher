@@ -73,6 +73,15 @@ test('the words of maps and of people find their kind; an unknown one is said to
   assert.equal(L.sorte({ typ: 'hecke', linie: S }).geschaetzt, true);
   assert.equal(L.sorte({ typ: 'zaun', art: 'draht', linie: S }).geschaetzt, false);
 });
+test('a fence of wood is one of pales, a high one of boards; rails stand only where somebody says so', () => {
+  const w = (art, hoehe) => L.sorte({ typ: 'zaun', art, linie: S, ...(hoehe && { hoehe }) }).art;
+  assert.equal(w('holz'), 'latten');
+  assert.equal(w('wood', 1.2), 'latten');
+  assert.equal(w('holz', 1.6), 'bretter');
+  assert.equal(w('Koppelzaun aus Holz'), 'koppel');
+  assert.equal(w('split_rail', 1.6), 'koppel');
+  assert.equal(w('railing'), 'metall');
+});
 test('every kind is a sound bag that stands on the ground, along its line, as high as it says', () => {
   for (const d of ALLE) {
     const name = `${d.typ} ${d.art}`,

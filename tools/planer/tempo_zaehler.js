@@ -2,6 +2,7 @@
 // the numbers hold on a machine without a graphics card too. window.TEMPO:
 //   leer       true: the commands that cost pixels do nothing, everything the page does for them stays (counting is quick, the page's own time is not disturbed)
 //   speicher() → MB of textures, render targets, buffers on the card, and the largest of them        ziele()   → { 'width×height': [calls, triangles] } since the last call
+//   gewartet   programs the page looked into before they were done: a real driver lets it stand still until then
 // The card calls itself what the office laptop's does (render/render.js GLINFO decides by the name), and it makes shader programs beside the page like Chrome on
 // Windows (KHR_parallel_shader_compile): PROGRAMM_MS each, four at a time.
 (() => {
@@ -21,6 +22,7 @@
     });
   if (O.programmMs) {
     const T = new WeakMap(),
+      ZU_FRUEH = new WeakSet(),
       frei = [0, 0, 0, 0],
       FERTIG = 0x91b1;
     huelle('getExtension', function (n) {
@@ -34,11 +36,14 @@
       return ruf('linkProgram', this, [p]);
     });
     huelle('getProgramParameter', function (p, k) {
-      return k === FERTIG ? performance.now() >= (T.get(p) || 0) : ruf('getProgramParameter', this, [p, k]);
+      const da = performance.now() >= (T.get(p) || 0);
+      if (k === FERTIG) return da;
+      if (!da && !ZU_FRUEH.has(p)) (ZU_FRUEH.add(p), Z.gewartet++);
+      return ruf('getProgramParameter', this, [p, k]);
     });
   }
   // ---- what lies on the card: every texture, render target, buffer with its bytes
-  const Z = (window.TEMPO = { leer: O.leer, programme: 0, aufrufe: 0, dreiecke: 0, striche: 0, weich: 0 }),
+  const Z = (window.TEMPO = { leer: O.leer, programme: 0, gewartet: 0, aufrufe: 0, dreiecke: 0, striche: 0, weich: 0 }),
     TEX = new Map(), // texture → { L: Map(target|level → bytes), w, h, d, fmt }
     PUF = new Map(),
     RB = new Map(),

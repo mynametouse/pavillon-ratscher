@@ -507,6 +507,7 @@ async function dasGanze({ bild, px, b, h, punkt, spur }) {
   const { n: _, p: passt, ...M } = aus;
   return {
     ...M,
+    m: IDGANZ.halte(aus, best),
     ganz: 1 / (1 + Math.exp(-best.s)),
     bau,
     kasten: k,
@@ -560,7 +561,13 @@ async function raum({ bild, px, b, h, punkte, schere: maske, grob }) {
       stueck = new Uint8ClampedArray(bn * (y1 - y0) * 4);
     for (let y = y0; y < y1; y++) stueck.set(P.subarray((y * b + x0) * 4, (y * b + x1) * 4), (y - y0) * bn * 4);
     const M = { b: 512, h: 512, m: new Uint8Array(512 * 512) };
-    for (const [x, y] of punkte) {
+    // (the whole thing is cut out already, sharper than another look at the piece would do it)
+    if (maske && maske.ganz)
+      for (let i = 0; i < M.m.length; i++) {
+        const [x, y] = [Q[0] + (((i % 512) + 0.5) / 512) * (Q[2] - Q[0]), Q[1] + ((((i / 512) | 0) + 0.5) / 512) * (Q[3] - Q[1])]; // prettier-ignore
+        M.m[i] = maske.m[Math.floor(y * maske.h) * maske.b + Math.floor(x * maske.b)];
+      }
+    for (const [x, y] of maske && maske.ganz ? [] : punkte) {
       const [u, v] = [(x - Q[0]) / (Q[2] - Q[0]), (y - Q[1]) / (Q[3] - Q[1])];
       if (!(u > 0 && u < 1 && v > 0 && v < 1)) continue;
       const m = (await schere(P, b, h, Q, u, v)).m;

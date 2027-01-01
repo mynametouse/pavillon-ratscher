@@ -73,6 +73,28 @@ test('work that fails is over as well, and two at a time are two', async () => {
   assert.equal(HAEPPCHEN.an, false);
 });
 
+test('somebody waits for a window in front of the garden: nothing is drawn for what only moves in it, what changes is', async () => {
+  let fertig;
+  const p = HAEPPCHEN.arbeit(new Promise(r => (fertig = r)), true);
+  lauf(6, 16);
+  assert.equal(HAEPPCHEN.ruht(false), 0, 'a quick graphics card goes on');
+  lauf(4, 200);
+  assert.equal(HAEPPCHEN.ruht(false), Infinity);
+  assert.equal(HAEPPCHEN.ruht(true), 600);
+  window.BLENDE = { kommt: true };
+  assert.equal(HAEPPCHEN.ruht(false), 0);
+  delete window.BLENDE;
+  fertig();
+  await p;
+  await 0;
+  // (one question follows the other: no picture in between, or each of them would wait for it)
+  assert.equal(HAEPPCHEN.an, true);
+  assert.equal(HAEPPCHEN.ruht(false), Infinity);
+  uhr += 400;
+  assert.equal(HAEPPCHEN.an, false);
+  assert.equal(HAEPPCHEN.ruht(false), 0);
+});
+
 test('a held picture (render/blende.js) is to dissolve: what lies under it is drawn as always, or it would show the garden of before', async () => {
   let fertig;
   const p = HAEPPCHEN.arbeit(new Promise(r => (fertig = r)));
