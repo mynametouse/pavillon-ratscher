@@ -50,10 +50,15 @@ with lib.browser() as b:
         def oben(wie):
             E("s => { window.FREEZE = false; SITE.wieseHoch = s; BODENECHT.neu(0.01); }", wie); pg.wait_for_timeout(400); ruhig(); pg.wait_for_timeout(300)
             d = E("""() => { window.FREEZE = true; const P = GRUNDSTUECK.grenze, X = P.map(p => p[0]), Y = P.map(p => p[1]), x = (Math.min(...X) + Math.max(...X)) / 2, y = (Math.min(...Y) + Math.max(...Y)) / 2;
-                       if (window.AVATAR && AVATAR.fig) AVATAR.fig.g.visible = false; GAME.view(x, y, KERN.ground(x, y) + 75, 0, -89.9, 50); GAME.shot(); GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/png'); }""")
-            return Image.open(io.BytesIO(base64.b64decode(d.split(',')[1]))).convert('RGB')
-        vor, nach = oben(0), oben(1); D = ImageChops.difference(vor, nach).convert('L').point(lambda v: 255 if v > 8 else 0); teil = ImageStat.Stat(D).mean[0] / 255
+                       if (window.AVATAR && AVATAR.fig) AVATAR.fig.g.visible = false; GAME.setView3(false, true, true); GAME.view(x, y, KERN.ground(x, y) + 75, 0, -89.9, 50); GAME.shot(); GAME.shot();
+                       return [document.querySelector('#stage canvas').toDataURL('image/png'), P.map(q => { const v = new THREE.Vector3(q[0], KERN.ground(...q), -q[1]).project(GAME.cam); return [(v.x + 1) / 2, (1 - v.y) / 2]; })]; }""")
+            b = Image.open(io.BytesIO(base64.b64decode(d[0].split(',')[1]))).convert('RGB'); return b, [round(f(q[i] for q in d[1]) * b.size[i]) for f in (min, max) for i in (0, 1)]
+        # (with the figure's own eyes: behind it the camera was still on its way from the first picture to the second. The first one only sets the shadows, and beside the plot both have to be alike)
+        oben(0); (vor, k0), (nach, k1) = oben(0), oben(1); rand = [x.crop((0, 0, x.width // 8, x.height)) for x in (vor, nach)]; anders = ImageStat.Stat(ImageChops.difference(*rand).convert('L')).mean[0]
+        ck('both pictures are taken from the same place', k0 == k1 and anders < 1.5, f'the plot at {k0} and {k1}, {anders:.2f} beside it')
+        vor, nach = vor.crop(k1), nach.crop(k1)
+        D = ImageChops.difference(vor, nach).convert('L').point(lambda v: 255 if v > 8 else 0); teil = ImageStat.Stat(D).mean[0] / 255
         m = [[round(v) for v in ImageStat.Stat(x, D).mean] for x in (vor, nach)]; w = nach.width; T = Image.new('RGB', (2 * w, nach.height)); T.paste(vor, (0, 0)); T.paste(nach, (w, 0)); T.save(os.path.join(OUT, 'wiese-von-oben.jpg'), quality=88)
-        ck('from above one tells the meadow from the lawn: lighter and yellower', teil > 0.08 and m[1][0] > m[0][0] + 10 and m[1][0] - m[0][0] > m[1][2] - m[0][2], f'{round(100 * teil)} % of the picture, {m[0]} to {m[1]}'); ctx.close()
+        ck('from above one tells the meadow from the lawn: lighter and yellower', teil > 0.25 and m[1][0] > m[0][0] + 10 and m[1][0] - m[0][0] > m[1][2] - m[0][2], f'{round(100 * teil)} % of the plot, {m[0]} to {m[1]}'); ctx.close()
     ck.errors(errs, ['404'])
 ck.done()
