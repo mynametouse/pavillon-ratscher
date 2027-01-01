@@ -19,7 +19,7 @@ export const BAUWAHL = (() => {
     if (!DA.has(k)) {
       const { plan } = BAUPLAN.lies(BAUMUSTER.plan(m, wahl)),
         E = plan && BAUFORM.baue(plan, { ziel: 2500, schatten: false });
-      DA.set(k, E && E.dreiecke ? { plan, H: { ...BAUPASST.haufen(E), give: m.give, um: m.turns }, gruen: E.L.map(t => t.mat[0] === '·'), blueht: pflanzen(plan).some(p => p.bloom) } : null); // prettier-ignore
+      DA.set(k, E && E.dreiecke ? { plan, H: { ...BAUPASST.haufen(E), give: m.give, um: m.turns }, gruen: E.L.map(t => t.mat[0] === '·'), stoff: E.L.map(t => /^(cloth|fabric|cushion)$/.test((plan.mats[t.mat] || {}).kind)), blueht: pflanzen(plan).some(p => p.bloom) } : null); // prettier-ignore
     }
     return DA.get(k);
   }
@@ -29,6 +29,12 @@ export const BAUWAHL = (() => {
     if (!gruen.includes(true)) return 0;
     const { anteil } = BAUPASST.laub(H, gruen, q, P.F[2]);
     return blueht ? (anteil > 0.08 ? 0.03 : -0.04) : anteil > 0.12 ? -0.03 : 0;
+  };
+  // (a cushion is a detail only where the picture has another colour there than beside it)
+  const kissen = ({ H, stoff }, q, P) => {
+    if (!stoff.includes(true) || !stoff.includes(false)) return 0;
+    const d = BAUPASST.anders(H, stoff, q, P.F[2]);
+    return d < 0 ? 0 : d < 0.045 ? -0.3 : d > 0.08 ? 0.01 : 0;
   };
   // (two ways to stand there, far from each other)
   const fern = (a, b) => Math.abs(a.turn - b.turn) + Math.abs(a.tilt - b.tilt) + 60 * Math.abs(Math.log(a.sx / b.sx)) > 25; // prettier-ignore
@@ -67,6 +73,7 @@ export const BAUWAHL = (() => {
       let { wahl, K } = e,
         r = BAUPASST.fein(K.H, P, e.r.q, { stufe: 2, m: 8, weit: 0.7, zuege: 110, knoten: knoten(e.m, K.H) });
       r.w += bluete(K, r.q, P);
+      let k0 = kissen(K, r.q, P);
       for (const k of Object.keys(e.m.vary || {})) {
         let best = null;
         for (const a of BAUMUSTER.andere(e.m, wahl, k)) {
@@ -74,10 +81,11 @@ export const BAUWAHL = (() => {
           if (!Q) continue;
           const s = BAUPASST.fein(Q.H, P, { ...r.q }, { stufe: 2, m: 8, weit: 0.3, zuege: 34, knoten: knoten(e.m, Q.H) }); // prettier-ignore
           s.w += bluete(Q, s.q, P);
-          if (!best || s.w > best.s.w) best = { s, a, Q };
+          const k1 = kissen(Q, s.q, P);
+          if (!best || s.w + k1 > best.s.w + best.k1) best = { s, a, Q, k1 };
         }
         // (the usual one where it makes no difference)
-        if (best && best.s.w > r.w + 0.02) ((r = best.s), (wahl = best.a), (K = best.Q));
+        if (best && best.s.w + best.k1 > r.w + k0 + 0.02) ((r = best.s), (wahl = best.a), (K = best.Q), (k0 = best.k1));
       }
       return { ...e, wahl, K, r, gut: r.w + vor(e) - anders({ m: e.m, wahl }) };
     }).sort((a, b) => b.gut - a.gut); // prettier-ignore
