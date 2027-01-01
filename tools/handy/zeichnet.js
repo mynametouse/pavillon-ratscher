@@ -4,14 +4,36 @@
   const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype,
     Z = { malt: 0, bilder: 0, verloren: 0, F: [] },
     PR = [],
-    sag = (was, d = {}) => fetch('/__melde', { method: 'POST', body: JSON.stringify({ probe: was, t: Math.round(performance.now() / 1000), ...d }) }).catch(() => {}),
+    sag = (was, d = {}) => fetch('/__melde', { method: 'POST', body: JSON.stringify({ probe: was, seite: location.pathname, t: Math.round(performance.now() / 1000), ...d }) }).catch(() => {}),
     warte = ms => new Promise(r => setTimeout(r, ms)),
     versuche = async (was, fn) => { try { await sag(was, await fn()); } catch (e) { await sag(was, { fehler: String((e && e.message) || e).slice(0, 300) }); } };
   addEventListener('error', e => Z.F.length < 20 && Z.F.push(String(e.message).slice(0, 200)));
   addEventListener('webglcontextlost', () => (Z.verloren++, sag('verloren')), true);
   const zaehl = () => (Z.bilder++, requestAnimationFrame(zaehl));
   requestAnimationFrame(zaehl);
+  // every flat canvas is watched: which call waited for an answer or got none, and what had been asked for since the last good answer
+  // (the calls that draw come back at once in Safari, its other process does the work; only the one that wants pixels back waits)
+  const SP = { zuletzt: [], zahl: {}, gut: 0, lang: 0, gemeldet: 0 },
+    wie = q => (q == null ? q : typeof q === 'number' ? Math.round(q * 10) / 10 : typeof q === 'string' ? q.slice(0, 40) : q.width !== undefined ? `${q.constructor.name} ${q.videoWidth || q.naturalWidth || q.width}x${q.videoHeight || q.naturalHeight || q.height}` : q.constructor ? q.constructor.name : '?'),
+    beobachte = (wo, name, wartet) => {
+      const d = Object.getOwnPropertyDescriptor(wo, name);
+      if (d && typeof d.value === 'function')
+        wo[name] = function (...a) {
+          const t = performance.now(), merk = [name, this.canvas ? `${this.canvas.width}x${this.canvas.height}` : '', ...a.slice(0, 9).map(wie)].join(' ');
+          SP.zahl[name] = (SP.zahl[name] || 0) + 1; if ((this.canvas && !this.texImage2D) || a.some(q => q instanceof HTMLCanvasElement)) { SP.zuletzt.push(merk); if (SP.zuletzt.length > 90) SP.zuletzt.shift(); }
+          let schlecht = '';
+          try { return d.value.apply(this, a); } catch (e) { schlecht = String(e).slice(0, 120); throw e; } finally {
+            const ms = performance.now() - t;
+            if ((schlecht || ms > 900) && SP.gemeldet++ < 12) sag('wartet', { was: merk, ms: Math.round(ms), schlecht, seit: SP.gut, davor: SP.zuletzt.slice(-45), zahl: { ...SP.zahl } });
+            else if (wartet && !schlecht) { SP.gut = Math.round(performance.now()); SP.zuletzt.length = 0; }
+          }
+        };
+      else if (d && d.set && ['filter', 'globalCompositeOperation', 'shadowBlur', 'letterSpacing'].includes(name)) Object.defineProperty(wo, name, { ...d, set(v) { SP.zahl[name] = (SP.zahl[name] || 0) + 1; SP.zuletzt.push(name + ' = ' + v); d.set.call(this, v); } });
+    };
+  for (const K of [window.CanvasRenderingContext2D, window.OffscreenCanvasRenderingContext2D]) if (K) for (const n of Object.getOwnPropertyNames(K.prototype)) if (!/^(constructor|canvas|getContextAttributes)$/.test(n)) beobachte(K.prototype, n, n === 'getImageData');
+  for (const n of ['toDataURL', 'toBlob']) beobachte(HTMLCanvasElement.prototype, n, n === 'toDataURL');
   if (!P) return void sag('kein WebGL2');
+  for (const n of ['texImage2D', 'texSubImage2D', 'readPixels', 'getSyncParameter', 'clientWaitSync', 'getProgramParameter', 'getShaderParameter', 'finish', 'getError', 'checkFramebufferStatus']) beobachte(P, n, false);
   const lp = P.linkProgram;
   P.linkProgram = function (p) { PR.push([this, p]); return lp.call(this, p); };
   for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const f = P[n]; P[n] = function () { Z.malt++; return f.apply(this, arguments); }; }
