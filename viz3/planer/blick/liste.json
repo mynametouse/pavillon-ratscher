@@ -18,7 +18,8 @@
   "gz": true
  },
  "still": {
-  "js": "ort-still-1.18.0.js",
-  "wasm": "ort-still-1.18.0.wasm"
+  "datei": "ort-still-3a7b7812.wasm",
+  "mb": 10.59,
+  "js": "ort-still-fb90b300.js"
  }
 }

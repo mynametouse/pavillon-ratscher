@@ -9,8 +9,9 @@ Never two browsers at once (2 cores: SwiftShader loses the WebGL context) – th
 Verdict: tests that use lib.Checks end with 'RESULT name: k/n ok' and an exit code. Older tests only print, so a test also fails on
 a non-zero exit code, a time-out, a line starting with 'FAIL', an uncaught page error ('PAGEERR') or a Python traceback.
 Full output of every test: out/run/<name>.log; summary: out/run/summary.json. Exit code 0 only if every test passed.
+STILLE=9 in the environment: a test that says nothing for nine minutes is stuck and is begun again, once (1.1.2027: a WebKit that never came up took a part of the test website's check 45 minutes).
 """
-import os, sys, re, json, time, socket, subprocess
+import os, sys, re, json, signal, time, socket, subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -18,6 +19,7 @@ OUT = os.path.join(ROOT, 'out', 'run')
 GROUPS = {'gate': ['smoke', 'gpu', 'softgl', 'loadlog']}
 LIMIT = {'smoke': 600, 'gpu': 1200, 'softgl': 1200, 'loadlog': 1500, 'garten_leben': 1800}   # seconds; feature tests default below
 DEFAULT_LIMIT = 3600
+STILLE = float(os.environ.get('STILLE') or 0) * 60
 FAIL_RE = re.compile(r'^\s*(FAIL\b|PAGEERR)|Traceback \(most recent call last\)')
 RESULT_RE = re.compile(r'^RESULT (\S+): (\d+)/(\d+) ok')
 
@@ -59,12 +61,24 @@ def main(argv):
             cmd = [sys.executable, script, str(port)] + ([extra] if extra else [])
             log = os.path.join(OUT, spec.replace(':', '_').replace(',', '-').replace('/', '-') + '.log')  # an argument may be a path
             print(f'…    {spec:18s} running (limit {round(limit / 60)} min, log {os.path.relpath(log, ROOT)})', flush=True)
-            t0 = time.time(); timed_out = False
-            with open(log, 'w') as f:
-                p = subprocess.Popen(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, text=True, env=dict(os.environ, PYTHONUNBUFFERED='1'))
-                try: rc = p.wait(timeout=limit)
-                except subprocess.TimeoutExpired:
-                    p.kill(); rc = p.wait(); timed_out = True
+            t0 = time.time()
+            def lauf():
+                """one try → its exit code, whether its time was up, whether it had fallen silent"""
+                with open(log, 'w') as f:
+                    p = subprocess.Popen(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, text=True, env=dict(os.environ, PYTHONUNBUFFERED='1'), start_new_session=bool(STILLE)); t1 = time.time()
+                    while True:
+                        try: return p.wait(timeout=min(limit, 20) if STILLE else limit), False, False
+                        except subprocess.TimeoutExpired:
+                            still = bool(STILLE) and time.time() - os.path.getmtime(log) > STILLE
+                            if STILLE and not still and time.time() - t1 < limit: continue
+                            # (with everything it has started: its browser, its servers)
+                            if STILLE: os.killpg(p.pid, signal.SIGKILL)
+                            else: p.kill()
+                            return p.wait(), not still, still
+            rc, timed_out, stumm = lauf()
+            if stumm:
+                print(f'note {spec}: not a word for {round(STILLE / 60)} min after „{(open(log, errors="replace").read().strip().splitlines() or ["(nothing)"])[-1][:120]}“, begun again', flush=True)
+                rc, timed_out, stumm = lauf(); timed_out = timed_out or stumm
             dt = round(time.time() - t0)
             text = open(log, errors='replace').read()
             fails = [ln.strip() for ln in text.splitlines() if FAIL_RE.search(ln)]

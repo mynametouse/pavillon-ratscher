@@ -42,7 +42,7 @@ function still() {
     const q = (await liste()).still,
       M = await import(new URL(q.js, O.blick).href);
     ort = einer(M.default);
-    ort.env.wasm.wasmPaths = { 'ort-wasm-simd.wasm': new URL(q.wasm, O.blick).href };
+    ort.env.wasm.wasmPaths = { 'ort-wasm-simd.wasm': new URL(q.datei, O.blick).href };
   })());
 }
 

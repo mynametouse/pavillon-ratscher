@@ -78,6 +78,7 @@ jobs:
       - name: Browser-Tests
         env:
           BROWSER: ${{ matrix.welcher }}
+          STILLE: 9
         run: |
           set +e +o pipefail
           xvfb-run -a python viz3/test/run.py --serve ${{ startsWith(matrix.teil, 'konto:') && format('planer_{0}', matrix.teil) || format('planer_erprobung:{0}', matrix.teil) }} 2>&1 | tee "$RUNNER_TEMP/lauf.txt"; s=${PIPESTATUS[0]}
