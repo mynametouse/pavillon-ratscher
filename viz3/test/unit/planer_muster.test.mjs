@@ -201,6 +201,48 @@ test('a cushion is there only where the picture has another colour', () => {
   assert.equal(wie(gruen), 'no');
   assert.equal(wie([236, 232, 220]), 'yes');
 });
+// (a cut as the network makes it: one plane, what one sees between the slats is in it too)
+function zugemacht(F) {
+  const { b, h, a } = F.M;
+  for (let i = 0; i < b; i++) {
+    let [o, u] = [0, h - 1];
+    while (o < h && !a[o * b + i]) o++;
+    while (u > o && !a[u * b + i]) u--;
+    for (let j = o; j < u; j++) a[j * b + i] = 255;
+  }
+  return F;
+}
+test('between the slats of a bench one looks through: that is no cushion', () => {
+  for (const turn of [20, 38]) {
+    const F = zugemacht(foto('bank', { wahl: { back: 'upright' }, lage: { ...LAGE, turn }, toene: { seat: [168, 98, 60], back: [168, 98, 60], frame: [160, 92, 56] } })), // prettier-ignore
+      // (the sofa is the first the eye thinks of)
+      r = BAUWAHL.waehle(BUCH, { 'lounge-holz': -0.6, bank: -1.2, 'lounge-sofa': -1 }, F);
+    assert.equal(r.m.id, 'bank', JSON.stringify(r.liste));
+  }
+  // (and where a sofa is, it stays one)
+  const S = foto('lounge-holz', { toene: { polster: [70, 74, 80], kissen: [70, 74, 80] } });
+  assert.equal(BAUWAHL.waehle(BUCH, { bank: -1, 'lounge-holz': -1.2, 'lounge-sofa': -2 }, S).m.id, 'lounge-holz');
+});
+test('looked at once more in a better cut: it stays that thing, unless one of its kind covers the new cut clearly better', () => {
+  const F = foto('bank', { sx: 1.1 }),
+    eins = BAUWAHL.waehle(BUCH, alle('bank', 'lounge-holz'), F),
+    vorher = { id: eins.m.id, wahl: eins.wahl, deckt: eins.deckt };
+  assert.equal(eins.m.id, 'bank');
+  assert.ok(!eins.bleibt);
+  // broader than the first cut had it: the same bench in its new measures, although the eye says something else now
+  const B = foto('bank', { sx: 1.35 }),
+    zwei = BAUWAHL.waehle(BUCH, alle('lounge-holz', 'stuhl-holz', 'bank'), B, { vorher });
+  assert.ok(zwei.bleibt);
+  assert.deepEqual([zwei.m.id, zwei.wahl], ['bank', eins.wahl]);
+  assert.ok(zwei.q.sx > eins.q.sx * 1.08, `${eins.q.sx} → ${zwei.q.sx}`);
+  // something else altogether in the new cut, or nothing we know: nothing changes
+  assert.equal(BAUWAHL.waehle(BUCH, alle('pergola', 'bank'), foto('pergola'), { vorher }), null);
+  assert.equal(BAUWAHL.waehle(BUCH, { '-baum': 1, bank: -5 }, foto('topf-rund'), { vorher }), null);
+  // a shed whose roof falls to one side only, where the first cut made one with a ridge of it: both are sheds
+  const H = foto('haus-pult', { lage: { ...LAGE, turn: 12 } }),
+    drei = BAUWAHL.waehle(BUCH, alle('haus-pult', 'haus-giebel'), H, { vorher: { id: 'haus-giebel', wahl: BAUMUSTER.vorgabe(von('haus-giebel')), deckt: 0.7 } }); // prettier-ignore
+  assert.deepEqual([drei.m.id, drei.bleibt], ['haus-pult', undefined]);
+});
 test('what grows in a pot has the green and the blossoms of the picture, and none where it has none', () => {
   for (const blueht of [true, false]) {
     const blatt = (i, j) => (blueht && (i >> 2) % 3 === 0 && (j >> 2) % 3 === 0 ? [236, 196, 40] : [86, 120, 52]),
