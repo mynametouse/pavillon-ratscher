@@ -19,6 +19,7 @@ import { T } from '../grund_text.js';
 import { IDWORTE } from './id_worte.js';
 import { IDQUELLE } from './id_quelle.js';
 import { IDQUELLEN } from './id_quellen.js';
+import { IDSUCHE } from './id_suche.js';
 import { IDBILD } from './id_bild.js';
 import { IDAUGE } from './id_auge.js';
 import { IDPIN } from './id_pinterest.js';
@@ -1045,6 +1046,7 @@ export const IDEEN = (() => {
   IDBLATT.haenge({ hier: () => U.an && U.seite === 'brett', hin: () => (vomBrett() ? zumBrett() : ((U.brett = IDSAMMLUNG.S.B), (U.seite = 'brett'), male())) }); // prettier-ignore
   // (the three ways to a picture without leaving the garden: id_quellen.js)
   Object.assign(SEITEN, IDQUELLEN.SEITEN);
+  IDQUELLEN.SUCHE.von = IDSUCHE.suche;
   IDQUELLEN.haenge({
     el,
     knopf,

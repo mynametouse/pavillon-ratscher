@@ -4,13 +4,14 @@
 #   pinnwand   one's own boards by one's name, kept in this browser; a pin comes through our own service, so it can be read and its thing cut out; a board; a name that is none
 #   fenster    a picture out of another window: the browser asks once which one, the next comes at a click; somebody says no; let go
 #   suche      words, pictures, one of them; nothing found; the other searches know the words
-#   ohne       on a website without such a service: the picture of a pin is shown and said what to do; no search of our own, no key for it
+#   suchen     our own search (id_suche.js) from the German word to a picture that can be cut out of: two free collections, played; what comes first; one of them silent; on GitHub
+#   ohne       on a website without such a service: the picture of a pin is shown and said what to do
 #   handy      for a finger, in English: no other window to choose, the boards are there
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_ideen_quellen:pinnwand
 import sys, os, re, json, threading, http.server, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
-port = sys.argv[1]; HIER = os.path.dirname(os.path.abspath(__file__)); TEILE = lib.parts(['pinnwand', 'fenster', 'suche', 'ohne', 'handy']); OUT = lib.out('planer_ideen_quellen'); ck = lib.Checks('planer_ideen_quellen'); errs = []; NETZ = []
+port = sys.argv[1]; HIER = os.path.dirname(os.path.abspath(__file__)); TEILE = lib.parts(['pinnwand', 'fenster', 'suche', 'suchen', 'ohne', 'handy']); OUT = lib.out('planer_ideen_quellen'); ck = lib.Checks('planer_ideen_quellen'); errs = []; NETZ = []
 foto = lambda n: open(os.path.join(HIER, '..', 'planer', 'beispiele', 'bilder', n + '.webp'), 'rb').read()
 BANK, MATTE = foto('ecke-abendbank-tag'), foto('ecke-haengematte-tag'); ID = 'b' * 24
 
@@ -34,6 +35,21 @@ def pinterest(r):
     u = r.request.url; cb = re.search(r'callback=(\w+)', u)[1]; P = [pin(i, LAUBE if i % 3 else BEET) for i in range(1, 15)]
     d = {'status': 'success', 'data': {'user': {'full_name': 'Garten Fee'}, 'pins': P}} if '/users/gartenfee_erfunden/' in u else {'status': 'success', 'data': {'user': {'full_name': 'Garten Fee'}, 'board': LAUBE, 'pins': [p for p in P if p['board'] is LAUBE]}} if '/boards/gartenfee_erfunden/lauben-und-glashaeuser/' in u else {'status': 'failure', 'data': None}
     r.fulfill(headers={'content-type': 'application/javascript'}, body=f'{cb}({json.dumps(d)})')
+
+# ---- Openverse and Commons, played: pictures of a thing, and what comes with them (a map, a museum, a room, somebody without clothes) ----
+SAMMLUNG = {'openverse': True, 'flickr': True}; GEFRAGT = []
+def frei(r):
+    u = urllib.parse.urlparse(r.request.url); a = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}; GEFRAGT.append((u.hostname, u.path, a)); offen = {'access-control-allow-origin': '*'}; h = u.hostname
+    if h == 'live.staticflickr.com' or h == 'upload.wikimedia.org' or '/thumb/' in u.path: return r.fulfill(headers={'content-type': 'image/webp', 'access-control-allow-origin': '*' if h != 'live.staticflickr.com' or SAMMLUNG['flickr'] else 'https://www.flickr.com'}, body=BANK)
+    if h == 'api.openverse.org':
+        if not SAMMLUNG['openverse']: return r.abort()
+        T = ['Map of the pergola walk', 'Pergola in the museum', 'Pergola, interior', 'Wedding under the pergola'] + [f'{a["q"].capitalize()} {i}' for i in range(4, 20)]
+        return r.fulfill(headers=offen, json={'results': [{'id': f'{a["q"]}-{i}'.replace(' ', '-'), 'title': t, 'creator': f'Erna {i}', 'license': 'by', 'license_version': '2.0', 'foreign_landing_url': f'https://www.flickr.com/photos/erna{i}/{i}/', 'url': f'https://live.staticflickr.com/1/{100 + i}_ab{len(a["q"])}_b.jpg', 'thumbnail': f'https://api.openverse.org/v1/images/{i}/thumb/', 'width': 1024, 'height': 700 + i, 'tags': []} for i, t in enumerate(T)]})
+    T = ['Nude woman under a pergola'] + [f'Pergola im Park {i}' for i in range(1, 12)]; adr = 'https://upload.wikimedia.org/wikipedia/commons/'
+    r.fulfill(headers=offen, json={'query': {'pages': [{'pageid': i, 'index': i, 'title': f'File:{t}.jpg', 'imageinfo': [{'url': f'{adr}a/ab/{i}.jpg', 'thumburl': f'{adr}thumb/a/ab/{i}.jpg/330px-{i}.jpg', 'descriptionurl': f'https://commons.wikimedia.org/wiki/File:{i}.jpg', 'width': 3000, 'height': 2000 + i, 'mime': 'image/jpeg', 'extmetadata': {'Artist': {'value': f'<a href="//commons.wikimedia.org/wiki/User:Otto{i}">Otto {i}</a>'}, 'LicenseShortName': {'value': 'CC BY-SA 4.0'}}}]} for i, t in enumerate(T, 1)]}})
+def sammlungen(pg): [pg.context.route(f'https://{h}/**', frei) for h in ('api.openverse.org', 'commons.wikimedia.org', 'upload.wikimedia.org', 'live.staticflickr.com')]; GEFRAGT.clear()
+def tippe(pg, wort): pg.fill('#gpideen [data-fsuche]', wort); pg.keyboard.press('Enter')
+kacheln = lambda pg: pg.evaluate("[...document.querySelectorAll('#gpideen .gp-id-brett button')].map(e => e.title)")
 
 def seite(b, w=1280, h=720, sprache='', tuer=True, vorher='', **kw):
     cx = b.new_context(viewport={'width': w, 'height': h}, bypass_csp=True, **kw)
@@ -94,12 +110,26 @@ with lib.browser() as b:
         pg.click('#gpideen .gg-kopf-d [data-id=neubild]'); quelle(pg, 'suche'); pg.fill('#gpideen [data-fsuche]', 'nichts'); pg.keyboard.press('Enter'); ck('nothing found: said, with a hint that helps', da(pg, "document.querySelector('#gpideen .gp-id-hin')?.innerText.includes('anderes Wort')", 10), text(pg)[:200])
         pg.evaluate("IDEEN.quellen.SUCHE.von = async () => { throw new Error('netz') }; 0"); pg.fill('#gpideen [data-fsuche]', 'Pergola'); pg.keyboard.press('Enter'); ck('no answer: said, and nothing hangs', da(pg, "document.querySelector('#gpideen .gp-id-hin')?.innerText.includes('gleich noch einmal') && !document.querySelector('#gpideen .laeuft')", 10)); pg.context.close()
 
+    if 'suchen' in TEILE:
+        pg = seite(b); sammlungen(pg); quelle(pg, 'suche'); pg.wait_for_selector('#gpideen [data-fsuche]'); ck('nobody is asked before somebody has searched', not GEFRAGT)
+        tippe(pg, 'Pergola aus Holz'); ok = da(pg, "document.querySelectorAll('#gpideen .gp-id-brett li').length === 20", 15); L = kacheln(pg); pg.wait_for_timeout(500); bild(pg, '11-suchen')
+        F = sorted((h.split('.')[1], a.get('q') or a['gsrsearch']) for h, p, a in GEFRAGT if 'q' in a or 'gsrsearch' in a); ck('a German word with what it is made of: both are asked in English, and for the thing alone', ok and F == [('openverse', 'pergola'), ('openverse', 'wooden pergola'), ('wikimedia', 'pergola filetype:bitmap')], F)
+        ck('what the title calls by its name comes first, with who made it and under which licence', len(L) == 20 and L[0].startswith('Wooden pergola 4 · Erna 4 · CC BY 2.0') and sum('Otto' in t for t in L) >= 3, L[:3])
+        ck('a map, a museum, a room and a party are not among the first, and somebody without clothes never', not re.search(r'map|museum|interior|wedding|nude', ' '.join(L), re.I), L)
+        n = len(geholt()); pg.click('#gpideen [data-id=suchbild][data-w="0"]'); ok = da(pg, IDEE, 60); ck('one of them: in large, readable, straight from where it lies and not through our service', ok and lesbar(pg) and len(geholt()) == n and any(h == 'live.staticflickr.com' and p.endswith('_b.jpg') for h, p, a in GEFRAGT), GEFRAGT[-3:])
+        ck('… and the way to its page, where its maker and its licence stand', pg.locator('#gpideen a[href="https://www.flickr.com/photos/erna4/4/"]').count() >= 1); bild(pg, '12-gewaehlt')
+        r = pg.evaluate("(r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideen .gp-id-bild').getBoundingClientRect())"); pg.mouse.click(r[0] + r[2] * .5, r[1] + r[3] * .6); ck('a tap on the bench in it: it can be built', da(pg, "!!document.querySelector('#gpideen [data-id=dilos]')", 60))
+        SAMMLUNG['openverse'] = False; pg.click('#gpideen .gg-kopf-d [data-id=neubild]'); quelle(pg, 'suche'); tippe(pg, 'Hängematte'); ck('one of them silent: the other one will do', da(pg, "document.querySelectorAll('#gpideen .gp-id-brett li').length === 11", 15) and all('Otto' in t for t in kacheln(pg)), kacheln(pg)[:3]); SAMMLUNG['openverse'] = True; pg.context.close()
+        # on GitHub there is no service of our own; should Flickr let nobody read its pictures one day, Openverse hands them on
+        SAMMLUNG['flickr'] = False; n = len(geholt()); pg = seite(b, tuer=False); sammlungen(pg); quelle(pg, 'suche'); tippe(pg, 'Pergola'); da(pg, "document.querySelectorAll('#gpideen .gp-id-brett li').length === 20", 15); pg.wait_for_timeout(900); i = next((i for i, t in enumerate(kacheln(pg)) if 'Erna' in t), 0); pg.click(f'#gpideen [data-id=suchbild][data-w="{i}"]')
+        ok = da(pg, IDEE, 60); ck('without our service, and Flickr closed: the picture comes through Openverse and can be read', ok and lesbar(pg) and len(geholt()) == n and any(h == 'api.openverse.org' and '/thumb/' in p and a.get('full_size') == 'true' for h, p, a in GEFRAGT), GEFRAGT[-3:]); SAMMLUNG['flickr'] = True; pg.context.close()
+
     if 'ohne' in TEILE:
         n = len(Dienst.RUFE); pg = seite(b, tuer=False); quelle(pg, 'pinterest'); pg.fill('#gpideen [data-fpin]', '@gartenfee_erfunden'); pg.keyboard.press('Enter'); ck('without our service the boards are there all the same', da(pg, "document.querySelectorAll('#gpideen .gp-id-pinnwaende li').length === 2", 20))
         pg.click('#gpideen [data-id=pinbild]'); ok = da(pg, IDEE, 60); ck('a picture is shown, and it says how it comes in so that it can be looked at', ok and not lesbar(pg) and 'Bild kopieren' in text(pg), text(pg)[:300]); bild(pg, '09-ohne'); ck('… and our service was never asked', len(Dienst.RUFE) == n); pg.context.close()
 
     if 'handy' in TEILE:
-        pg = seite(b, 390, 780, sprache='en', has_touch=True, is_mobile=True, device_scale_factor=2); L = pg.evaluate("[...document.querySelectorAll('#gpideen .gp-id-quellen button')].map(e => [e.dataset.w, e.getBoundingClientRect().height])"); ck('a telephone has no other window to choose from, and keys a finger finds', [q[0] for q in L] == ['pinterest'] and all(q[1] >= 44 for q in L), L)
+        pg = seite(b, 390, 780, sprache='en', has_touch=True, is_mobile=True, device_scale_factor=2); L = pg.evaluate("[...document.querySelectorAll('#gpideen .gp-id-quellen button')].map(e => [e.dataset.w, e.getBoundingClientRect().height])"); ck('a telephone has no other window to choose from, and keys a finger finds', [q[0] for q in L] == ['pinterest', 'suche'] and all(q[1] >= 44 for q in L), L)
         pg.tap('#gpideen [data-id=quelle][data-w=pinterest]'); pg.fill('#gpideen [data-fpin]', 'gartenfee_erfunden'); pg.keyboard.press('Enter'); ok = da(pg, "document.querySelectorAll('#gpideen .gp-id-pinnwaende li').length === 2", 20); t = text(pg); bild(pg, '10-handy'); ck('the boards, in English', ok and '45 pictures' in t and not re.search(r'\b(Bilder|Pinnwand|Tippe|Zuletzt)\b', t), t[:300])
         ck('nothing is wider than the screen', pg.evaluate('document.documentElement.scrollWidth') <= 390); pg.context.close()
     ck.errors([e for e in errs if 'Failed to load resource' not in e]); ck.done()
