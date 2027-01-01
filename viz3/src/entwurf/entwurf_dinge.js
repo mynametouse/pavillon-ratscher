@@ -211,6 +211,8 @@ export const ENTDINGE = (() => {
     for (const f of D.flaechen.filter(x => x.art === 'weg')) if (f.linie && f.m2 > 0.1 && !f.imBelag) lege('weg-frei', f.linie, { belag: WEGE.has(f.belag) ? f.belag : 'kies', rand: /^(pflaster|klinker)$/.test(f.belag) ? 'buendig' : f.belag === 'tritt' || !eckig ? 'weich' : 'stahl', ...(f.ton && { ton: f.ton }), ...(f.verband && { verband: f.verband }) }, 'ent-weg', false, f.b); // prettier-ignore
     // (the bed of the rain on its way to the hollow: gravel between field stones)
     for (const f of D.flaechen) if (f.art === 'rinne') lege('weg-frei', f.linie, { belag: 'kies', rand: 'stein' }, 'ent-rinne', false, f.b); // prettier-ignore
+    // (the brook from above into the pond: the pump stands in the pond)
+    for (const f of D.flaechen) if (f.art === 'bach') lege('wasserlauf-frei', f.linie, { stein: f.stein || 'kalk', ende: 'teich' }, 'ent-bach', false, f.b); // prettier-ignore
     // (the shrubs stand in high grass or in bark: D.grund, a few large pieces – what D.beete calls 'gehoelz' only says where which shrubs go)
     for (const b of D.grund || []) lege(b.art === 'saum' ? 'wiese-frei' : 'beet-frei', b.P, b.art === 'saum' ? { wiese: 'hoch' } : { pflanzung: 'leer', rand: 'weich' }, 'ent-gehoelz', true, 0, b.loecher); // prettier-ignore
     for (const b of D.beete || []) if (b.art !== 'gehoelz' && !b.flaeche) lege('beet-frei', b.P, { pflanzung: PFLANZUNG[b.pflanzung] || 'stauden', rand: b.rand || 'weich' }, 'ent-beet', true, 0, b.loecher); // prettier-ignore

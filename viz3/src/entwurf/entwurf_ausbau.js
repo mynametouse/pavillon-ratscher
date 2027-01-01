@@ -900,7 +900,7 @@ export const ENTAUSBAU = (() => {
         const ziele = Q.map(q => q.m),
         wem = Q.map(q => q.z),
         da = maske(k => art[k] && ['weg', 'terrasse', 'bestand'].includes(flaechen[art[k] - 1].art)),
-        geht = maske(k => L.innen[k] && !nr[k] && !(art[k] && ['teich', 'beet'].includes(flaechen[art[k] - 1].art))),
+        geht = maske(k => L.innen[k] && !nr[k] && !(art[k] && ['teich', 'bach', 'beet'].includes(flaechen[art[k] - 1].art))),
         N = yield* ENTNETZ.schritte(R, { kosten: Kf, da, geht, ziele, winkel: gw, gerade, knick: gerade ? 7 : 1.6, ringe: viel ? 0 : Math.round(clamp(teilung.m2 / 2600, 1, 4)), umweg: 40, schritt: teilung.m2 > 14000 ? 1.3 : 1, hoehe: H && H.z, sanft: !!W.stufenlos }); // prettier-ignore
         for (const w of N) {
           const z = wem[w.ziel],

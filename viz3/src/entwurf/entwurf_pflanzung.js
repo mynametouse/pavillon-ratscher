@@ -741,7 +741,7 @@ export const ENTPFLANZ = (() => {
       offenerBlick = (m, r) => !(L.blick || []).some(b => ENTFORM.segD(m[0], m[1], tm0, [b[0] + (b[0] - tm0[0]) * 0.3, b[1] + (b[1] - tm0[1]) * 0.3]) < r * 0.8 + 0.6); // prettier-ignore
     // no trunk within reach of a way or of what stands in a yard, no leaves over the pond
     const zumWeg = R.weite(
-        maske(k => art[k] && ['weg', 'bestand', 'terrasse', 'platz', 'hof', 'stell', 'spiel'].includes(flaechen[art[k] - 1].art)) // prettier-ignore
+        maske(k => art[k] && ['weg', 'bach', 'bestand', 'terrasse', 'platz', 'hof', 'stell', 'spiel'].includes(flaechen[art[k] - 1].art)) // prettier-ignore
       ),
       zumAlten = R.weite(maske(k => art[k] && flaechen[art[k] - 1].art === 'bestand' && flaechen[art[k] - 1].linie)),
       // (nor over the hollow of the rain: what blooms there wants the sun)
@@ -772,7 +772,7 @@ export const ENTPFLANZ = (() => {
         );
       };
     // (what is drawn to the centimetre is measured to the centimetre: how far from the edge of everything one walks on)
-    const GEHT = klar || klein.vorn ? flaechen.filter(f => !f.licht && /^(weg|bestand|terrasse|platz|hof|kueche|spiel|stell)$/.test(f.art)).map(f => (f.dicht ? { L: f.dicht, b: f.b } : f.P ? { P: GBFORM.kurve(f.P, true, 0.25) } : null)).filter(Boolean) : [], // prettier-ignore
+    const GEHT = klar || klein.vorn ? flaechen.filter(f => !f.licht && /^(weg|bach|bestand|terrasse|platz|hof|kueche|spiel|stell)$/.test(f.art)).map(f => (f.dicht ? { L: f.dicht, b: f.b } : f.P ? { P: GBFORM.kurve(f.P, true, 0.25) } : null)).filter(Boolean) : [], // prettier-ignore
       zurLinie = (q, Q) => Q.reduce((b, c, i) => (i ? Math.min(b, ENTFORM.segD(q[0], q[1], Q[i - 1], c)) : b), 1e9),
       zuWegen = m => {
         const p = R.welt(m[0], m[1]);

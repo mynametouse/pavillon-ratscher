@@ -10,7 +10,7 @@ export const GGTEILE = (() => {
     [/^(boden|stufen)-/, 'Gelände und Stufen'],
     [/^(weg|platz)-frei$|^(kies|platten|trittsteine|mulchweg|hirnplatz|holzdeck)$/, 'Wege und Plätze'],
     [/^(beet|wiese|huegel|rasen)|^(gemuese|stauden|hochbeet|fruehbeet|kompost)$/, 'Beete, Rasen und Wiesen'],
-    [/^(teich|bach|ufer-)|^(wasserlauf|quellstein|staustufe|holzsteg)$/, 'Teich und Bach'],
+    [/^(teich|bach|ufer-)|^(wasserlauf(-frei)?|quellstein|staustufe|holzsteg)$/, 'Teich und Bach'],
     [/^(hecke|zaun|mauer)-|^wildhecke$/, 'Zaun, Hecke, Mauer'],
   ];
   const FOLGE = ['Bauten', 'Zum Sitzen, Kochen, Spielen', 'Wege und Plätze', 'Beete, Rasen und Wiesen', 'Bäume und Sträucher', 'Teich und Bach', 'Zaun, Hecke, Mauer', 'Licht und Kleines', 'Für Tiere', 'Technik', 'Gelände und Stufen']; // prettier-ignore
