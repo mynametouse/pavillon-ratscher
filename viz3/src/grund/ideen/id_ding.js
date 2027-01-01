@@ -704,6 +704,8 @@ export const IDDING = (() => {
         S.karten.map(k => karte(k.id, T(k.name), k.bild ? el('img', { src: k.bild, alt: '' }) : el('i', {}))),
         el('li', {}, knopf('dmehr', { class: 'mehr' }, el('i', {}, '…'), el('span', {}, T('Mehr davon'))))
       ),
+      // (on a telephone this is as far as one sees without scrolling)
+      !raum && !bau && ki,
       form &&
         el(
           'div',
@@ -711,8 +713,6 @@ export const IDDING = (() => {
           el('div', { class: 'gp-id-gr', role: 'group', 'aria-label': T('Form') }, (S.B || IDBAU.S.wer ? [GEBAUT, ...FORMEN] : FORMEN).map(([id, name, sagt]) => knopf('dart', { 'data-w': id, class: S.art === id ? 'on' : '', 'aria-pressed': String(S.art === id), title: T(sagt) }, T(name)))), // prettier-ignore
           el('label', {}, T('Höhe'), regler, el('output', {}, mass(S.hoehe)))
         ),
-      // (on a telephone this is as far as one sees without scrolling)
-      !raum && !bau && ki,
       bau
         ? sagtBau({ el })
         : form
