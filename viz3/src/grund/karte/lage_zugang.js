@@ -7,7 +7,7 @@
 import { GBFORM } from '../../gbau/gb_form.js';
 import { drehsinn, naechste } from '../grund_ort.js';
 export const LAGEZUGANG = (() => {
-  const { abs, ceil, cos, floor, hypot, max, min, sin, sqrt, PI } = Math,
+  const { abs, ceil, cos, floor, hypot, max, min, sin, sqrt, PI, SQRT2 } = Math,
     FAHR = 2.3, // metres: narrower ways are paths
     NAH = 10; // … farther from the border than that a street is not the one before the gate
   function strassen(p) {
@@ -83,12 +83,26 @@ export const LAGEZUGANG = (() => {
       raum = new Float32Array(nx * ny).fill(-1), // how far it is to the nearest thing in the way
       ort = k => [K[0] + ((k % nx) + 0.5) * q, K[2] + (floor(k / nx) + 0.5) * q],
       tor = [];
-    for (let k = 0; k < nx * ny; k++) {
-      const [x, y] = ort(k);
-      if (!GBFORM.drin(G, x, y) || fest.some(P => GBFORM.drin(P, x, y))) continue;
-      raum[k] = kanten.reduce((m, e) => min(m, lot(x, y, e)), 1e9);
-      if (raum[k] > 0 && offen.some(e => lot(x, y, [...e, 0]) < 1.2 * q)) tor.push(k);
-    }
+    // (eight by eight cells at a time: what is farther from their middle than the nearest thing and twice the way to their corner is the nearest to none of them)
+    const ACHT = 8,
+      ecke = (ACHT * q) / SQRT2 + 1e-6,
+      tore = offen.map(e => [...e, 0]);
+    for (let v = 0; v < ny; v += ACHT)
+      for (let u = 0; u < nx; u += ACHT) {
+        const [mx, my] = [K[0] + (u + ACHT / 2) * q, K[2] + (v + ACHT / 2) * q],
+          D = kanten.map(e => lot(mx, my, e)),
+          bis = D.reduce((m, d) => min(m, d), 1e9) + 2 * ecke,
+          nahe = kanten.filter((e, i) => D[i] <= bis),
+          auf = tore.filter(e => lot(mx, my, e) < 1.2 * q + ecke);
+        for (let j = v; j < min(ny, v + ACHT); j++)
+          for (let i = u; i < min(nx, u + ACHT); i++) {
+            const k = j * nx + i,
+              [x, y] = ort(k);
+            if (!GBFORM.drin(G, x, y) || fest.some(P => GBFORM.drin(P, x, y))) continue;
+            raum[k] = nahe.reduce((m, e) => min(m, lot(x, y, e)), 1e9);
+            if (raum[k] > 0 && auf.some(e => lot(x, y, e) < 1.2 * q)) tor.push(k);
+          }
+      }
     if (!tor.length) return null;
     // where to: the ground before the garden door, else the widest place there is
     let ziel = -1;
