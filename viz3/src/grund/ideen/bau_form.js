@@ -2,6 +2,7 @@
 // The parts of a building plan (bau_plan.js) as geometry: boards with broken edges, posts, turned pots, cushions, stones, leaves. What a plan does not say, a hand that builds does: no edge is
 // quite sharp, no board quite like the next, in the corners it is darker. Worked out beside the page (grund/lazy/ideen.js op 'baue'); bau_stoff.js gives it its surfaces.
 //   BAUFORM.baue(plan, { ziel }) → { L: [{ mat, pos, nor, uv, far, idx }], box: [x0, y0, z0, x1, y1, z1], dreiecke, stuecke, geraten: how much of it was concluded (0 … 1) }
+//     { trenne: piece (BAUPLAN.stuecke) → a word }: what has another word stays a body of its own, L: { mat, teil: that word, … }: the leaf of a door, what comes in one step of the building
 //     metres, x to the right, y up, z to the front; on the ground      far: shade at every point, linear (a plant: its colour)      uv: metres; along the grain is v      ziel: triangles at most
 import { Earcut } from 'three/src/extras/Earcut.js';
 import { BAUBILD } from './bau_bild.js';
@@ -1022,7 +1023,7 @@ export const BAUFORM = (() => {
       return a.map((v, e) => v + (b[e] - v) * k);
     };
   }
-  function einmal(plan, S, stufe) {
+  function einmal(plan, S, stufe, trenne) {
     let saat = 29;
     const rnd = (a = 0, b = 1) => {
         saat = (saat * 1664525 + 1013904223) >>> 0;
@@ -1052,7 +1053,8 @@ export const BAUFORM = (() => {
         flamme = art === 'glow' && m.color2 && lohe(K, m),
         [du, dv] = muster ? [0, 0] : FASER.has(art) ? [rnd(0, 3), rnd(0, 3)] : [rnd(0, 1), rnd(0, 1)],
         seite = art === 'wood' && !muster && (K.seiten = K.seiten || seiten(K)),
-        brett = seite && bretter(seite, rnd);
+        brett = seite && bretter(seite, rnd),
+        teil = trenne ? String(trenne(s) ?? '') : '';
       for (const [N, wo] of K.kern
         ? [
             [K, mat],
@@ -1060,7 +1062,8 @@ export const BAUFORM = (() => {
           ]
         : [[K, mat]]) {
         // prettier-ignore
-        const T = Z.get(wo) || Z.set(wo, { mat: wo, pos: [], nor: [], uv: [], far: [], idx: [] }).get(wo),
+        const fach = teil ? wo + '\n' + teil : wo,
+          T = Z.get(fach) || Z.set(fach, { mat: wo, teil, pos: [], nor: [], uv: [], far: [], idx: [] }).get(fach),
           o = T.pos.length / 3;
         for (let i = 0; i < N.pos.length; i += 3) {
           const [x, y, z] = [N.pos[i], N.pos[i + 1], N.pos[i + 2]],
@@ -1117,10 +1120,10 @@ export const BAUFORM = (() => {
       return { ...s, q: { ...s.q, profile: dicht(s.q.profile).map(([r, y]) => [r * an(y + ty), y]) } };
     });
   }
-  function baue(plan, { ziel = 42000, schatten = true } = {}) {
+  function baue(plan, { ziel = 42000, schatten = true, trenne = null } = {}) {
     const S = plan.form ? geschwellt(BAUPLAN.stuecke(plan), plan.form) : BAUPLAN.stuecke(plan);
     let E = null;
-    for (let stufe = 0; stufe < 4; stufe++) if ((E = einmal(plan, S, stufe)).n <= ziel) break;
+    for (let stufe = 0; stufe < 4; stufe++) if ((E = einmal(plan, S, stufe, trenne)).n <= ziel) break;
     const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity],
       fit = plan.fit;
     if (plan.bend) biege(E.L, plan.bend);
@@ -1137,7 +1140,7 @@ export const BAUFORM = (() => {
       }
     if (schatten) dunkel(E.L, box, plan);
     return {
-      L: E.L.map(t => ({ mat: t.mat, pos: Float32Array.from(t.pos), nor: Float32Array.from(t.nor), uv: Float32Array.from(t.uv), far: Float32Array.from(t.far), idx: Uint32Array.from(t.idx) })), // prettier-ignore
+      L: E.L.map(t => ({ mat: t.mat, ...(t.teil ? { teil: t.teil } : {}), pos: Float32Array.from(t.pos), nor: Float32Array.from(t.nor), uv: Float32Array.from(t.uv), far: Float32Array.from(t.far), idx: Uint32Array.from(t.idx) })), // prettier-ignore
       box,
       dreiecke: E.n,
       stuecke: S.length,

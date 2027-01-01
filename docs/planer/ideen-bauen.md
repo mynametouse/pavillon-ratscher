@@ -63,6 +63,24 @@ Meter. Der Nullpunkt liegt auf dem Boden unter der Mitte. **x nach rechts, y nac
 - Jedes Teil: `mat`, dazu nach Wunsch `repeat` { n, step } oder { n, around, axis, angle } (auch zwei davon), `mirror` "x", "z", "xz", `seen: false` (das Foto zeigt es nicht), `rot`.
 - Der Planer selbst schreibt hinein, was er am Foto gemessen hat: `fit` [breiter, 1, tiefer] und `bend` [Höhe, neue Höhe] (was in der einen Höhe war, etwa die Sitzfläche, kommt in die andere; Fuß und Spitze bleiben).
 
+**Wie es entsteht und was man damit tut** (Falko, 1.1.2027, F23). Alles freiwillig: Wer im eigenen Weg des Planers nachbaut, wird danach gefragt (`id_auftrag.js`, `MEHR`), der fremde Chat nicht, sonst wäre
+die Frage zu lang. Fehlt es (ältere Pläne, Musterbuch, Antwort aus dem Chat), schließt der Planer es aus den Teilen: `bau_schritte.js` die Schritte, `bau_tun.js` das Benutzen.
+
+| Feld | Was es sagt |
+| --- | --- |
+| `made` | `built` (jemand baut es an Ort und Stelle), `kit` (Bausatz), `bought` (kommt fertig) |
+| `steps` | 3 bis 9 mal `{ name, why }` in der Reihenfolge, in der man es wirklich baut; `why`: ein einfacher Satz, warum jetzt |
+| `step` an jedem Teil | in welchem Schritt es kommt, ab 1. Was in einer Gruppe steht, hat ihn von dort, wo die Gruppe benutzt wird; ein eigener geht vor |
+| `use` | was man damit tun kann, höchstens 16 Einträge, siehe unten |
+
+- `{ do: 'sit' \| 'lie', at: [x, y, z], turn, wide }`: die Mitte der Sitzfläche, oben drauf; `turn`: wohin man schaut, 0 nach vorn (z), 90 nach rechts (x); `wide`: wie breit die Bank ist.
+- `{ do: 'light', mat }`: ein leuchtendes `mat`, das man an- und ausmacht. `{ do: 'fire', at }`, `{ do: 'water', at }`.
+- `{ do: 'door', group, hinge: [x, z], open }`: das Türblatt ist eine Gruppe für sich und steht geschlossen in seiner Öffnung; `hinge` die Achse, um die es dreht, `open` wie weit, von oben gesehen von x nach z
+  gezählt. Eine Schiebetür hat stattdessen `slide: [dx, dz]`. Steht die Gruppe mehrmals da (gespiegelt: zwei Flügel), gilt die Achse für die erste, die anderen gehen mit.
+- `{ do: 'room', from: [x, z], to: [x, z], floor, high }`: der freie Raum innen, zwischen den Innenseiten der Wände.
+
+`BAUPLAN.stuecke` sagt zu jedem Stück `step` und `in` (aus welcher Gruppe, die wievielte). `BAUFORM.baue(plan, { trenne })` lässt Stücke als eigene Körper stehen (`L[].teil`), etwa ein Türblatt oder einen Schritt.
+
 | `is`  | wofür                                                 | Felder                                                                                                           |
 | ----- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | box   | Bretter, Platten, Wände, Kissen                       | `at`, `size`, `rot`, `round` (Kissen: groß)                                                                      |

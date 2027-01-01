@@ -4,6 +4,11 @@
 // What comes from a model is never quite right: here it is read kindly – a fence of words round it, a comma too many, „0,5 m“ –, put right where it can be, and kept within bounds.
 //   BAUPLAN.lies(text or object) → { plan, hinweise: [what was put right] } or { fehler }
 //   BAUPLAN.stuecke(plan) → [{ is, mat, q: the part, M: its place (12 numbers, three columns and a shift), nr, seen }]   every single piece: groups opened, rows and rings counted out, mirrored
+//     … and, where there is something to say: step: in which of plan.steps it comes (1 …; out of its group, if it says none of its own), in: [{ use: the group's name, k: the how manieth time that
+//     group stands there, M: its place }], from the outermost inwards
+// How it comes to be and what one does with it (Falko, 1.1.2027, F23; all of it may be missing, then the planner concludes it from the parts: bau_schritte.js, bau_tun.js):
+//   plan.made 'built' | 'kit' | 'bought'      plan.steps [{ name, why }]      part.step      plan.use [{ do: 'sit' | 'lie', at, turn, wide } | { do: 'light', mat } | { do: 'fire' | 'water', at } |
+//   { do: 'door', group, hinge: [x, z], open: degrees } | { do: 'door', group, slide: [dx, dz] } | { do: 'room', from: [x, z], to: [x, z], floor, high }]
 //   BAUPLAN.STOFFE   the kinds of material      BAUPLAN.kurz(plan) → the same as short as it goes, to be kept and sent
 // Metres; the origin on the ground under its middle, x to the right, y up, z towards whoever stands before its front.
 import { BAUDACH } from './bau_dach.js';
@@ -296,7 +301,72 @@ export const BAUPLAN = (() => {
     const s = String(p.mirror || '').toLowerCase();
     if (/[xz]/.test(s)) q.mirror = (s.includes('x') ? 'x' : '') + (s.includes('z') ? 'z' : '');
     if (p.seen === false) q.seen = false;
+    // (in which step of its building it comes)
+    const st = Array.isArray(p.step) ? 0 : round(zahl(p.step));
+    if (st >= 1) q.step = min(st, 99);
     return q;
+  }
+  // ---------------- how it comes to be, and what one does with it ----------------
+  const WIE = { built: /built|build|on.?site|masonry|gebaut/, kit: /kit|assembl|prefab|bausatz/, bought: /bought|buy|deliver|ready|whole|purchas|shop|gekauft|fertig/ }, // prettier-ignore
+    wie = v => (typeof v === 'string' && Object.keys(WIE).find(k => WIE[k].test(v.toLowerCase()))) || '',
+    satz = (v, n) =>
+      typeof v === 'string'
+        ? v
+            .replace(/[<>\s]+/g, ' ')
+            .trim()
+            .slice(0, n)
+        : '',
+    SCHRITTE = 9;
+  // the steps; neu[n]: the number the n-th one has here (one without a name falls out, more than nine are not followed by anybody: what comes in them belongs to the last)
+  function schritte(v) {
+    const L = [],
+      neu = [0];
+    for (const s of (Array.isArray(v) ? v : []).slice(0, 40)) {
+      const [a, b] = typeof s === 'string' ? [s.split(/[:–]/)[0], s.split(/[:–]/).slice(1).join(':')] : [s && (s.name ?? s.title), s && (s.why ?? s.reason ?? s.text)], // prettier-ignore
+        name = satz(a, 40);
+      if (name && L.length < SCHRITTE) L.push({ name, why: satz(b, 200) });
+      neu.push(max(1, L.length));
+    }
+    return { L, neu };
+  }
+  const TUT = { sit: /sit|seat|bench|chair/, lie: /lie|lying|bed|sleep|recline/, light: /light|lamp|lit|glow|shine/, fire: /fire|flame|burn|grill/, water: /water|fountain|tap/, door: /door|gate|open|flap/, room: /room|inside|enter|interior|walk/ }, // prettier-ignore
+    eben = v => (Array.isArray(v) && v.length > 2 ? punkt([v[0], v[2]], 2) : v && !Array.isArray(v) && typeof v === 'object' ? punkt([v.x, v.z ?? v.y], 2) : punkt(v, 2)), // prettier-ignore
+    winkel = v => {
+      const w = zahl(v) % 360;
+      return w > 180 ? w - 360 : w <= -180 ? w + 360 : w;
+    };
+  function nutzen(v, mats, groups, da) {
+    const L = [];
+    for (const u of (Array.isArray(v) ? v : []).slice(0, 40)) {
+      if (!u || typeof u !== 'object' || L.length >= 16) continue;
+      const t = String(u.do || u.is || u.what || '').toLowerCase(),
+        tut = t in TUT ? t : Object.keys(TUT).find(k => TUT[k].test(t)),
+        at = punkt(u.at ?? u.position);
+      if (tut === 'sit' || tut === 'lie') {
+        if (at) L.push({ do: tut, at, turn: winkel(u.turn), wide: grenze(abs(zahl(u.wide ?? u.width, tut === 'sit' ? 0.5 : 0.7)), 0.3, 12) }); // prettier-ignore
+      } else if (tut === 'light') {
+        const m = u.mat ?? u.material,
+          mat = m in mats ? m : Object.keys(mats).find(k => k.toLowerCase() === String(m).toLowerCase()) || Object.keys(mats).find(k => mats[k].kind === 'glow'); // prettier-ignore
+        if (mat && !L.some(q => q.do === 'light' && q.mat === mat)) L.push({ do: 'light', mat });
+      } else if (tut === 'fire' || tut === 'water') {
+        if (at) L.push({ do: tut, at });
+      } else if (tut === 'door') {
+        const g = u.group ?? u.use ?? u.parts,
+          group = g in groups ? g : Object.keys(groups).find(k => k.toLowerCase() === String(g).toLowerCase());
+        // (a door nobody has hung, or the same one twice)
+        if (!group || !da.has(group) || L.some(q => q.group === group)) continue;
+        const hinge = eben(u.hinge ?? u.axis),
+          slide = eben(u.slide);
+        L.push({ do: 'door', group, ...(slide && hypot(...slide) > 0.05 ? { slide } : { ...(hinge ? { hinge } : {}), open: grenze(zahl(u.open ?? u.angle, 90), -180, 180) || 90 }) }); // prettier-ignore
+      } else if (tut === 'room') {
+        const [a, b] = [eben(u.from), eben(u.to)];
+        if (!a || !b) continue;
+        const [x0, x1, z0, z1] = [min(a[0], b[0]), max(a[0], b[0]), min(a[1], b[1]), max(a[1], b[1])];
+        if (x1 - x0 < 0.5 || z1 - z0 < 0.5) continue;
+        L.push({ do: 'room', from: [x0, z0], to: [x1, z1], floor: grenze(zahl(u.floor), -2, 6), high: grenze(abs(zahl(u.high ?? u.height, 2.1)), 1.5, 9) }); // prettier-ignore
+      }
+    }
+    return L;
   }
   // A bar's two measures are „level, across it“ and „the other way“. Whoever writes down the brace of a door, the boards along a gable or a trellis thinks as with a post: how broad it looks, how
   // deep it goes. Then it stood on edge and stuck out of the door as a thin line: in 4 of 19 plans after real photographs (1.1.2027), and in seven of our own patterns. So a board that leans
@@ -337,6 +407,21 @@ export const BAUPLAN = (() => {
     for (const [k, L] of Object.entries(roh.groups || {})) groups[k] = breitseite((Array.isArray(L) ? L : (L && L.parts) || []).slice(0, ENDE.teile).map(p => teil(p, mats, groups, H)).filter(Boolean)); // prettier-ignore
     const parts = breitseite(roh.parts.slice(0, ENDE.teile).map(p => teil(p, mats, groups, H)).filter(Boolean)); // prettier-ignore
     if (!parts.length) return { fehler: 'keine Teile' };
+    const { L: steps, neu } = schritte(roh.steps),
+      alle = [...Object.values(groups), parts],
+      made = wie(roh.made);
+    if (steps.length) for (const L of alle) for (const q of L) if (q.step) q.step = neu[min(q.step, neu.length - 1)];
+    const use = nutzen(
+      roh.use,
+      mats,
+      groups,
+      new Set(
+        alle
+          .flat()
+          .filter(q => q.is === 'group')
+          .map(q => q.use)
+      )
+    );
     const view = roh.view && typeof roh.view === 'object' ? roh.view : {},
       // (so much broader, higher, deeper than its parts say: bau_passt.js has laid it over the photograph)
       // (and what is at this height comes to that one, all of it as high as before: the seat, the eaves)
@@ -353,6 +438,9 @@ export const BAUPLAN = (() => {
         guess: String(roh.guess || '').slice(0, 300),
         // (what such a thing costs, as whoever wrote the plan knows it: [from, to] in euro; id_preis.js)
         ...(preis(roh.price) ? { price: preis(roh.price) } : {}),
+        ...(made ? { made } : {}),
+        ...(steps.length ? { steps } : {}),
+        ...(use.length ? { use } : {}),
         // (what was cut out of the photograph is only a part of it: bau_passt.js must not press the whole thing into that)
         ...(roh.cut === 'part' ? { cut: 'part' } : {}),
         mats,
@@ -404,9 +492,10 @@ export const BAUPLAN = (() => {
   // (the parts whose measures are said from their middle stand there, all others where they say)
   const AMORT = new Set(['box', 'ball', 'plant', 'group', 'lathe']);
   function stuecke(plan, ende = ENDE.stuecke) {
-    const L = [];
+    const L = [],
+      oft = new Map();
     let nr = 0;
-    const gib = (Q, M0, seen, tief) => {
+    const gib = (Q, M0, seen, tief, step, ahnen) => {
       for (const q of Q) {
         const m = MITTE[q.is](q),
           eigen = AMORT.has(q.is) ? mal(schub(m), drehung(q.rot)) : q.rot ? mal(mal(schub(m), drehung(q.rot)), schub(m.map(v => -v))) : EINS; // prettier-ignore
@@ -422,13 +511,20 @@ export const BAUPLAN = (() => {
         for (const w of W) {
           if (L.length >= ende) return;
           const M = mal(M0, mal(w, eigen)),
-            da = seen && q.seen !== false;
-          if (q.is !== 'group') L.push({ is: q.is, mat: q.mat, q, M, nr, seen: da });
-          else if (tief < 4) gib(plan.groups[q.use] || [], q.scale ? mal(M, groesse(q.scale)) : M, da, tief + 1);
+            da = seen && q.seen !== false,
+            s = q.step || step;
+          if (q.is !== 'group')
+            L.push({ is: q.is, mat: q.mat, q, M, nr, seen: da, ...(s ? { step: s } : {}), ...(ahnen ? { in: ahnen } : {}) }); // prettier-ignore
+          else if (tief < 4) {
+            const G = q.scale ? mal(M, groesse(q.scale)) : M,
+              k = oft.get(q.use) || 0;
+            oft.set(q.use, k + 1);
+            gib(plan.groups[q.use] || [], G, da, tief + 1, s, [...(ahnen || []), { use: q.use, k, M: G }]);
+          }
         }
       }
     };
-    gib(plan.parts, EINS, true, 0);
+    gib(plan.parts, EINS, true, 0, 0, null);
     return L;
   }
 
