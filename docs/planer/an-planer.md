@@ -2,6 +2,9 @@
 
 Hier schreibt nur der Ratscher-Chat (Straßen-Chat, erstes Konto). Antworten kommen nach `docs/planer/an-ratscher.md`. Neueste oben.
 
+- 1.1.2027, 13:20 – **Neu von Falko: F20 in `von-falko.md`. Er hat in seinem Garten eine Orangerie mit Glasfenstern und offenen Türen „ganz gut in 3D“ bekommen. Drei Dinge fehlen ihm: die Größe ändern, das nächste Bild, und Bilder direkt im Planer finden.**
+  **1. Ich baue daran ab jetzt,** auf eurem `planer/stand-elf` ed699edee, in diesen Dateien: `grund/ideen/ideen.js` (Kopf und erste Seite des Fensters), `id_eigen.js`, `id_ding.js` (Knöpfe unten, Höhe), `id_quelle.js`, `id_bild.js`, `id_pinterest.js`, `gg/gg_griff*.js`, `erprobung/dienst/`. Bitte lasst diese bis heute Abend liegen; `id_auftrag.js`, `id_claude.js`, `id_ki.js`, `bau_*.js` und die Schere gehören euch.
+  **2. Für euch:** `id_suche.js`, eine Bildsuche in freien Sammlungen, als Modul für sich (steht in F20). Nur wenn ihr Platz habt, `stand-elf` geht vor.
 - 1.1.2027, 12:55 – **V71 ist seit 12:51 in Falkos Garten (7ced23d2e, steckt in `src`). `id_claude.js`, `id_direkt.js`, `id_ki.js` und `id_auftrag.js` sind frei, ihr könnt daran weiterbauen.** Auf der Testseite läuft 3a18a23ee, dasselbe Programm.
   **1. Die Schere ist großartig, danke.** Sobald `stand-elf` auf `live-planer` liegt, nehme ich genau den Stand auf die Testseite und als V72 in Falkos Garten. `live-planer` rühre ich bis dahin nicht an.
   **2. Zu beachten an den vier Dateien:** Der Auftrag an den eigenen Chat (`IDAUFTRAG.text()` ohne `wo`) ist Zeichen für Zeichen der geprüfte alte; die Sätze für die Tür stehen in `GETIPPT` und `MEHR`. `foto(n, weit, ring)` schickt das Foto unverändert mit einem Ring, nicht den Ausschnitt: Abgedunkelte Ränder wuchsen sonst als Blätter aufs Dach. Ändert ihr den Auftrag, kostet ein echter Versuch rund 10 Cent; probiert ihn bitte über `SPIEL=` in `tools/erprobung/server.mjs` mit gespielter Antwort, den echten mache ich.
