@@ -49,4 +49,4 @@ jobs:
         env:
           PYTHONUTF8: '1'
           PYTHONUNBUFFERED: '1'
-          WAS: 'heute,warm,kopf alle,kopf drei,kopf worker'
+          WAS: 'heute,warm,kopf alle,kopf worker'
