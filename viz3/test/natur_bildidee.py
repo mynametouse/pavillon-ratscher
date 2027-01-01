@@ -2,7 +2,8 @@
 # 1.1.2027, 1:27: a thing out of a picture right into the garden, in 3D): the window „Ideen“ (src/grund/ideen/, docs/planer/ideen.md) in Falko's own garden. What it can do is walked through in
 # planer_ideen; here only what is different: where it is found, whose files it borrows, whose photo a dropped file is.
 #   ecke   the line in the library, a picture from the clipboard, its corner in today's garden, taken back again
-#   raum   one thing of the picture in three dimensions: made from files of the planner's folder, set down, still there after a reload, in the list of costs
+#   raum   one thing of the picture in three dimensions: made from files of the planner's folder, set down, still there after a reload, in the list of costs (a usual thing like this bench is
+#          built after the planner's own pattern book since V71, its id begins with eigen-b; out of its picture alone: eigen-m)
 #   foto   a bare file dropped on the garden: on the left it is a photo for the notebook, on the right an idea
 #   tuer   „Genau nachbauen“ (Falko, 1.1.2027: „für mich und die Tester“): he opens a link once, from then on his own garden asks the door of the test website too (played here)
 #   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9361 --serve natur_bildidee[:ecke|raum|foto|tuer]
@@ -62,9 +63,9 @@ with lib.browser() as b:
         for _ in range(3):
             k = pg.locator('#gpideen [data-id=dhin]')
             if k.count() and E('GBAU.state.items.length') == n: k.first.click(); bis(f'GBAU.state.items.length > {n}', 6)
-        D = J("GBAU.state.items.flatMap(i => (i.o && i.o.moebel) || []).map(m => m.d)"); ck('it stands in the garden', E('GBAU.state.items.length') > n and any(d.startswith('eigen-m') for d in D), D); steps(8); pg.wait_for_timeout(1200); steps(3); bild('06-steht')
-        ck('nothing of the picture went anywhere', not fremd() and all(m == 'GET' for m, _ in NETZ), fremd()[:3]); nr = next((d.split('-')[-1] for d in D if d.startswith('eigen-m')), '')
-        ck('after a reload', auf()); q = E(f"(async () => {{ for (let i = 0; i < 60 && !IDEEN.eigen.von('{nr}'); i++) await new Promise(r => setTimeout(r, 250)); const R = IDEEN.eigen.von('{nr}'); return R ? [!!R.raum, !!(R.bild && R.bild.size > 500), GBAU.state.items.some(i => JSON.stringify(i.o || '').includes('{nr}'))] : null; }})()"); ck('… it is still there, body and picture', q and all(q), q)
+        D = J("GBAU.state.items.flatMap(i => (i.o && i.o.moebel) || []).map(m => m.d)"); ck('it stands in the garden', E('GBAU.state.items.length') > n and any(re.match('eigen-[mb]', d) for d in D), D); steps(8); pg.wait_for_timeout(1200); steps(3); bild('06-steht')
+        ck('nothing of the picture went anywhere', not fremd() and all(m == 'GET' for m, _ in NETZ), fremd()[:3]); nr = next((d.split('-')[-1] for d in D if re.match('eigen-[mb]', d)), '')
+        ck('after a reload', auf()); q = E(f"(async () => {{ for (let i = 0; i < 60 && !IDEEN.eigen.von('{nr}'); i++) await new Promise(r => setTimeout(r, 250)); const R = IDEEN.eigen.von('{nr}'); return R ? [!!(R.raum || R.plan), !!(R.bild && R.bild.size > 500), GBAU.state.items.some(i => JSON.stringify(i.o || '').includes('{nr}'))] : null; }})()"); ck('… it is still there, body and picture', q and all(q), q)
 
     if 'foto' in TEILE:
         E('IDEEN.zeige(false); 0'); steps(2); bringe('drop', [('garten.webp', 'image/webp', foto('ecke-teich-tag'))], .2); ck('a file on the left: a photo of one’s own garden, the notebook has it', bis("window.GGTAGEBUCH && (GGTAGEBUCH.an || document.body.dataset.ggtb === '1')", 30) and not E('IDEEN.U.an')); bild('07-tagebuch')

@@ -80,6 +80,8 @@ for (const a of ENTWURF.liste(L, antworten)) { const D = ENTWURF.zeichne(L, a.K,
 | `entwurf_muster.js` | ENTMUSTER | vierzehn erfundene Grundstücke und zufällige |
 | `entwurf.js` | ENTWURF | alles zusammen |
 
+`D.grund` ist, was unter und vor den Sträuchern liegt, in wenigen großen Stücken: `saum` (hohes Gras), `mulch`, und wo eine Vorlage `unter` nennt, im Planer die Bepflanzungen `teppich` (Schatten), `polster` (Sonne, auch Böschung) und `kiesbeet` (Sonne, fast eben) neben allem, wo man sitzt und geht.
+
 Ein Entwurf `D` hat: `flaechen [{ id, art, name, P, m2, grund }]`, `beete`, `wege`, `bauten`, `baeume`, `straeucher`, `hecken`, `zaun`, `moebel`, `raum` (nach Namen), `guete`, `text.warum`. Punkte `[x, y, 1]` sind Ecken, `[x, y]` werden rund.
 
 ## Sprache

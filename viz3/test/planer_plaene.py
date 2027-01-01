@@ -9,8 +9,10 @@ import lib
 port = sys.argv[1]; nur = lib.parts(('gleich', 'faeden', 'wieder')); ck = lib.Checks('planer_plaene'); errs = []; SEITE = f'http://localhost:{port}/planer/garten.html?beispiel=eben&gg&novoegel'
 # when the first picture stands, when the plants are there, when the first question goes to a worker – and whether a quarter of a second had gone by since both were there (a clock of the page:
 # where a picture takes a second it is late itself, but still behind whatever was begun at once)
-UHR = """(() => { const M = (window.UHR = {}), da = () => performance.now(), P = Worker.prototype.postMessage;
-  Worker.prototype.postMessage = function (o, t) { if (o && (o.vorrat || o.vorschlaege) && !M.beginn) { M.beginn = da(); M.spaet = !!M.viertel; } return P.call(this, o, t); };
+UHR = """(() => { const M = (window.UHR = {}), da = () => performance.now(), W = Worker, P = W.prototype.postMessage;
+  // (leer: nothing was asked of it in the moment it was called)
+  window.Worker = class extends W { constructor(u, o) { super(u, o); if (/entwurf/.test(u) && !M.ruf) { M.ruf = da(); Promise.resolve().then(() => (M.leer = !this.gefragt)); } } };
+  Worker.prototype.postMessage = function (o, t) { this.gefragt = true; if (o && (o.vorrat || o.vorschlaege) && !M.beginn) { M.beginn = da(); M.spaet = !!M.viertel; } return P.call(this, o, t); };
   const u = setInterval(() => { if (!M.bild && window.PAV_LOADED) M.bild = da(); if (!M.pflanzen && window.GPLAN && GPLAN.ready) M.pflanzen = da();
     if (M.bild && M.pflanzen) { clearInterval(u); setTimeout(() => (M.viertel = da()), 250); } }, 10); })();"""
 LANGSAM = "(() => { const f = window.fetch; window.fetch = (u, ...r) => /pflanzen\\.json/.test(String((u && u.url) || u)) ? new Promise(g => setTimeout(g, 5000)).then(() => f(u, ...r)) : f(u, ...r); })();"
@@ -24,7 +26,8 @@ with lib.browser() as b:
         except Exception: return False
     if 'gleich' in nur:
         pg = seite('', UHR, LANGSAM); ok = warte(pg, 'UHR.beginn && UHR.viertel'); u = pg.evaluate('UHR'); was = json.dumps({k: round(v) for k, v in u.items()})
-        ck('the plans of the shelf are begun', ok, was); ck('… after the first picture', ok and u['beginn'] >= u['bild'], was); ck('… and as soon as the plants are there', ok and not u['spaet'], was); pg.context.close()
+        ck('the plans of the shelf are begun', ok, was); ck('… after the first picture', ok and u['beginn'] >= u['bild'], was); ck('… and as soon as the plants are there', ok and not u['spaet'], was)
+        ck('… by a worker that was called while they were on their way', ok and u['leer'] and u['ruf'] < u['pflanzen'], was); pg.context.close()
     if 'faeden' in nur:
         R = []
         for n in (1, 3):
@@ -47,7 +50,7 @@ with lib.browser() as b:
             pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.goto(SEITE + '&faeden=2', wait_until='commit'); ok = warte(pg, FERTIG)
             R.append({**pg.evaluate(LIES), 'fragt': pg.evaluate('FRAGT'), 'da': pg.evaluate('GBENTWURF.stand.vorrat')})
             if besuch == 1:
-                ck('the first visit draws the shelf', ok and R[0]['fragt'] == ['vorrat', 'vorschlaege', 'vorschlaege'] and len(R[0]['karten']) > 4, R[0]['fragt'])
+                ck('the first visit draws the shelf, and looks for none before', ok and R[0]['fragt'] == ['vorschlaege', 'vorschlaege'] and len(R[0]['karten']) > 4, R[0]['fragt'])
                 ck('… and both workers put away what they have drawn', warte(pg, "window.caches && caches.open('gp-plaene').then(c => c.keys()).then(k => k.length === 2)", 20)); pg.close()
         ck('the next visit has it ready and draws nothing', ok and R[1]['fragt'] == ['vorrat'] and R[1]['da'] == 1, [R[1]['fragt'], R[1]['da']])
         anders = [[k, x[:200] if x else x, y[:200] if y else y] if k == 'gaerten' else [k, x, y] for k in ('karten', 'preise', 'gaerten', 'zeilen') for x, y in zip(R[0][k] + [None] * 30, R[1][k] + [None] * 30) if x != y]
