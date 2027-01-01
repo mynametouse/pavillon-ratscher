@@ -93,6 +93,21 @@ export const ANBAU = (() => {
     return ort + vor * (nah ?? t);
   }
 
+  // the same edge, moved on to a wall that runs along most of it less than a metre farther out: no ledge is that narrow, there the outline is a little larger than the roof
+  function bisWand(K, k, e, E) {
+    const vor = e ? 1 : -1,
+      [von, bis] = K[1 - k],
+      n = E[k].length,
+      W = E[k]
+        .map((v, i) => {
+          const j = (i + 1) % n,
+            [a, b] = [E[1 - k][i], E[1 - k][j]].sort((p, q) => p - q);
+          return [max(...[v, E[k][j]].map(w => vor * (w - K[k][e]))), abs(v - E[k][j]) < 0.3 ? min(b, bis) - max(a, von) : 0]; // prettier-ignore
+        })
+        .filter(([d, lang]) => d > 0 && d < RAND && lang > (bis - von) / 2);
+    return K[k][e] + vor * max(0, ...W.map(q => q[0]));
+  }
+
   function teile(P, { Z, achsen, ab, tief, schritt }) {
     const E = achsen.map((r, k) => P.map(p => p[0] * r[0] + p[1] * r[1] - ab[k])),
       aus = [];
@@ -113,6 +128,7 @@ export const ANBAU = (() => {
         if (!K || (a - b) * (hoch ? 1 : -1) < STOCK) continue;
         for (let runde = 0; runde < 2; runde++)
           K.forEach((r, k) => [0, 1].forEach(e => (r[e] = kante(Z, K, k, e, schritt, a, b, E[k]))));
+        K.forEach((r, k) => [0, 1].forEach(e => (r[e] = bisWand(K, k, e, E))));
         K = K.map(([p, q], k) => [p < RAND ? 0 : p, q > tief[k] - RAND ? tief[k] : q]);
         const innen = min(...K.map(([p, q]) => q - p)),
           aussen = max(...K.flatMap(([p, q], k) => [p, tief[k] - q]));

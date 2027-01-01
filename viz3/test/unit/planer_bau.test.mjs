@@ -6,6 +6,10 @@ import fs from 'node:fs';
 import { BAUPLAN } from '../../src/grund/ideen/bau_plan.js';
 import { BAUFORM } from '../../src/grund/ideen/bau_form.js';
 import { BAUBILD } from '../../src/grund/ideen/bau_bild.js';
+import { BAUMIT } from '../../src/grund/ideen/bau_mit.js';
+import { IDFORM } from '../../src/grund/ideen/id_form.js';
+import { ABLAGE } from '../../src/grund/ablage/ablage.js';
+import { TEILEN } from '../../src/grund/ablage/teilen.js';
 
 const { abs, max, min, hypot, PI } = Math,
   plan = (parts, mehr = {}) => BAUPLAN.lies({ parts, mats: { m: { kind: 'paint', color: '#fff' } }, ...mehr }).plan,
@@ -235,4 +239,86 @@ test('every drawn surface goes on without a seam and has the colour of the plan'
     assert.ok(Math.log2(B.b) % 1 === 0 && Math.log2(B.h) % 1 === 0);
   }
   assert.equal(BAUBILD.male({ kind: 'wood', color: '80786a' }), null);
+});
+
+// ---------------- into the garden, and along with it ----------------
+const lies = n => fs.readFileSync(new URL(`../../extra/planer-ideen/plaene/${n}.json`, import.meta.url), 'utf8');
+// (the program beside the page, asked as the page asks it)
+const arbeiter = {};
+globalThis.self = arbeiter;
+await import('../../src/grund/lazy/bauen.js');
+const frage = q =>
+  new Promise(gut => {
+    arbeiter.postMessage = gut;
+    arbeiter.onmessage({ data: { nr: 1, op: 'baue', ...q } });
+  });
+
+test('beside the page: a thing stands in the middle, on the ground, its front as the garden has it', async () => {
+  const K = await frage({ plan: 'So geht es: ' + lies('bank') }),
+    alle = [0, 1, 2].map(e => K.L.flatMap(t => [...t.pos].filter((_, i) => i % 3 === e)));
+  assert.equal(K.fehler, undefined);
+  for (const e of [0, 2]) assert.ok(abs(min(...alle[e]) + max(...alle[e])) < 1e-3, 'in the middle');
+  assert.ok(abs(min(...alle[1])) < 1e-4, 'on the ground');
+  alle.forEach((L, e) => assert.ok(abs(max(...L) - min(...L) - K.mass[e]) < 1e-3));
+  // the back of the bench is high, and it is behind: +z in the garden
+  const oben = K.L.flatMap(t => Array.from({ length: t.pos.length / 3 }, (_, i) => [...t.pos.slice(i * 3, i * 3 + 3)])).filter(p => p[1] > 0.8 * K.mass[1]); // prettier-ignore
+  assert.ok(min(...oben.map(p => p[2])) > 0, 'its back is behind');
+  assert.match(K.farbe, /^[0-9a-f]{6}$/);
+  assert.ok(K.geraten > 0 && K.geraten < 0.6, 'so much of it nobody saw: ' + K.geraten);
+  const nichts = await frage({ plan: 'Dazu kann ich leider nichts sagen.' });
+  assert.ok(nichts.fehler && !nichts.L);
+});
+test('its name in the garden says its size and its colour, and the number of its plan', () => {
+  const id = IDFORM.kurz({ art: 'bau', mass: [1.23, 0.89, 0.57], farbe: 'ece9ea', nr: 'ab12c' }),
+    q = IDFORM.lies(id);
+  assert.match(id, /^eigen-b/);
+  assert.equal(q.art, 'bau');
+  assert.equal(q.nr, 'ab12c');
+  assert.equal(q.farbe, 'ece9ea');
+  q.mass.forEach((v, e) => assert.ok(abs(v - [1.23, 0.89, 0.57][e]) < 0.02));
+});
+test('the plan told short is the same plan, and told again it is the same text', () => {
+  for (const n of ['bank', 'brunnen', 'gartenhaus']) {
+    const a = BAUPLAN.lies(lies(n)).plan,
+      t = BAUPLAN.kurz(a),
+      b = BAUPLAN.lies(t).plan;
+    assert.equal(BAUPLAN.kurz(b), t, n);
+    const [A, B] = [a, b].map(p => BAUFORM.baue(p));
+    assert.equal(A.dreiecke, B.dreiecke, n);
+    A.box.forEach((v, i) => assert.ok(abs(v - B.box[i]) < 2e-3, n));
+  }
+});
+test('a garden takes the plans of its things along: kept with it, in the file, in the link', () => {
+  const view = { turn: -30, tilt: 12 };
+  assert.ok(ABLAGE.WICHTIG.includes('ideen-bau-v1'), 'what belongs to the garden');
+  assert.equal(BAUMIT.leg('ab12c', { plan: lies('bank'), name: 'Meine Bank', view }), true);
+  assert.equal(
+    BAUMIT.leg('ab12c', { plan: lies('bank'), name: 'Meine Bank', view }),
+    false,
+    'the same once more changes nothing'
+  );
+  assert.equal(BAUMIT.leg('x', { plan: lies('bank') }), false, 'no number of a thing');
+  assert.equal(BAUMIT.leg('zz99z', { plan: 'nichts' }), false, 'no plan');
+  BAUMIT.leg('br55n', { plan: lies('brunnen'), name: 'Brunnen', view });
+  const q = BAUMIT.von('ab12c');
+  assert.equal(q.name, 'Meine Bank');
+  assert.deepEqual(q.view, view);
+  assert.ok(BAUPLAN.lies(q.plan).plan);
+  assert.equal(BAUMIT.von('gibts'), null);
+  // what is cleaned on the way in (ablage/teilen.js) is still the same plan
+  const roh = JSON.parse(JSON.stringify(BAUMIT.L)),
+    an = BAUMIT.rein(TEILEN.sauber(roh));
+  assert.deepEqual(an, roh);
+  // only what stands in one of the drafts stays
+  assert.deepEqual(BAUMIT.raeum('{"items":[{"d":"eigen-b3f2h1lece9ea-ab12c"}]}'), ['br55n']);
+  assert.ok(BAUMIT.von('ab12c') && !BAUMIT.von('br55n'));
+});
+test('a plan from a stranger is bounded: nothing but parts, no more than so many, no text that does something', () => {
+  const S = BAUMIT.rein({ ab12c: { plan: { parts: [{ is: 'box', size: [1e9, 1, 1], at: [0, 0, 0], böse: '<script>' }], mats: {}, name: 7 }, name: { toString: 1 }, view: { turn: 1e9, tilt: 'x' } }, '../x': {}, __proto__: { b: 1 } }); // prettier-ignore
+  for (const q of Object.values(S)) {
+    assert.ok(!/script/.test(JSON.stringify(q)));
+    assert.ok(abs(q.view.turn) <= 180 && q.view.tilt === 0);
+  }
+  assert.ok(Object.keys(BAUMIT.rein(Object.fromEntries(Array.from({ length: 500 }, (_, i) => [String(10000 + i), { plan: lies('bank') }])))).length <= 60); // prettier-ignore
+  for (const v of [null, 5, 'x', [], [1]]) assert.deepEqual(BAUMIT.rein(v), {});
 });

@@ -118,6 +118,18 @@ test('a house with a slope and a low wing: the form is that of the house, the wi
     nah(S.teile.neben[0].z, 3, 0.35, was);
   }
 });
+test('no ledge runs along a wall, where the outline is a little larger than the roof the heights show', () => {
+  // 22 × 8 m, a terrace 3 m deep in the south, a bay in the north-east; the upper roof ends 60 cm before the northern wall
+  const Q = [[-11, -4], [11, -4], [11, 7], [6, 7], [6, 4], [-11, 4]], // prettier-ignore
+    f = (x, y) => (Math.abs(x) > 11 || y < -4 || y > (x > 6 ? 7 : 4) ? 0 : y > -1 && y < 3.4 ? 7 : 3.5);
+  for (const m of [1, 0.25]) {
+    const { teile } = DACHHOCH.mach(von(f, m))({ ...haus(0, 0, 1, 1, 'flach', 7, 7), grundriss: Q }),
+      was = `cells of ${m} m: ${JSON.stringify(teile)}`;
+    nah(inhalt(teile.haupt), 110, 6, was);
+    nah(teile.neben.reduce((q, t) => q + inhalt(t.P), 0), 81, 6, was); // prettier-ignore
+    assert.ok(teile.haupt.some(p => Math.hypot(p[0] + 11, p[1] - 4) < 0.1), was); // prettier-ignore
+  }
+});
 test('no storey is: the eaves of the neighbour, a crown, a part that is not there, a low step, a chimney', () => {
   const P = eck(-4, -3, 8, 6),
     da = (x, y) => Math.abs(x) < 4 && Math.abs(y) < 3;

@@ -200,6 +200,11 @@ export const SCHLANK = (() => {
         delete L['pfade-v1'];
         weg.push(T('Trampelpfade fehlen im Link.'));
       }
+      // (what was built after pictures, ideen/bau_mit.js: three or four of them have room)
+      if ((L['ideen-bau-v1'] || '').length > 24000) {
+        delete L['ideen-bau-v1'];
+        weg.push(T('Was nach Bildern gebaut ist, steht im Link nur schlicht da.'));
+      }
       if (Object.keys(L).length) p.entwurf = { v: 1, lager: L };
     }
     return { kurz: p, weg };
