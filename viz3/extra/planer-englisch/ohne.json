@@ -1,4 +1,5 @@
 [
+"A second picture, if any: the same, nearer.",
 "Teich, Blumenwiese, Bienen, Wildhecke",
 "Spielwiese, Schaukel, Naschbeeren, Feuer",
 "Lichtung, essbare Inseln, Beeren, Nüsse",
@@ -93,7 +94,6 @@
 "You see a photo of a thing for a garden{0}. Write the plan from which a program builds exactly this thing in 3D, whole, to be walked round: back, underside and inside too.",
 "In full colour is what a program took for it.",
 "It cuts roughly: what it missed (legs, wheels, a frame, a roof, ropes) belongs to it, and if it caught only a part or the contents (a seat, the shelves of a greenhouse), the whole thing is meant, never the ground or other things.",
-"Two pictures: the whole photo, then nearer.",
 "Genau nachbauen mit Claude",
 "Ein Ding in einem Bild antippen, und der Planer baut genau dieses nach, auch von hinten: Claude schreibt im Hintergrund die Bauanleitung.",
 "Auf der Testseite braucht dafür niemand einen eigenen Schlüssel: höchstens 12 Dinge je Tester und Tag, 600 im Monat zusammen, geschätzt 10 Cent je Ding.",
