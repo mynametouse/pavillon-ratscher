@@ -5,8 +5,8 @@ Womit das Fenster „Ideen“ arbeitet / What the window “Ideas” works with
    Made for this planner from ViT-Ti/16, AugReg, ImageNet-21k (Google Research, Vision Transformer, Apache-2.0,
    https://github.com/google-research/vision_transformer) and taught by SigLIP 2 B/16 256 (Google, Apache-2.0, https://github.com/google-research/big_vision).
    Changed: trained further, a new last layer, stored in 8 bits as ONNX. The words are sentences of this planner, put into numbers by SigLIP 2.
-   Taught with 21,792 photos of gardens from Open Images V7 (https://storage.googleapis.com/openimages/web/index.html): photos CC BY 2.0 by their authors,
-   labels CC BY 4.0 by Google LLC. No photo is part of the model or of this planner.
+   Taught with 21,792 photos of gardens and 10,201 things cut out of photos, from Open Images V7 (https://storage.googleapis.com/openimages/web/index.html):
+   photos CC BY 2.0 by their authors, labels CC BY 4.0 by Google LLC. No photo is part of the model or of this planner.
 2. schere-*.onnx: das Ausschneiden / the scissors
    MediaPipe Interactive Image Segmenter “magic touch” (Google, Apache-2.0, https://ai.google.dev/edge/mediapipe/solutions/vision/interactive_segmenter).
    Changed: rewritten as ONNX, stored in 8 bits.

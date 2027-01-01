@@ -118,16 +118,16 @@ const EIGEN = {
 export const KEINS = {
   figur: 'a stone statue|a garden figurine|a garden gnome|an animal sculpture',
   baum: 'a tree|a bush|a shrub|plants',
-  rad: 'a bicycle|a wheelbarrow|a cart',
+  rad: 'a bicycle|a cart',
   haus: 'a residential house|a two-storey house with windows|a building',
   mauer: 'a stone wall|a brick wall',
-  wasser: 'a garden pond|a swimming pool|a hot tub',
+  wasser: 'a swimming pool|a lake|a river',
   weg: 'a stone path|paving stones|stone steps',
   auto: 'a car',
   mensch: 'a person|a child',
   tier: 'a dog|a cat|a bird',
   lichter: 'string lights|a candle',
-  trog: 'a stone trough with plants|a large rock',
+  trog: 'a large rock|boulders',
   'laterne-pfosten': 'a garden lamp post|a street lantern on a pole',
   'haus-turm': 'a stone garden house with a tower roof|a brick summerhouse',
   spielhaus: 'a wooden playhouse for children on stilts|a small playhouse',
@@ -166,11 +166,12 @@ export const KEINS = {
   saeule: 'a stone column|a wooden post|a tree trunk',
   stoff: 'a blanket|a towel|clothes',
   kiste: 'a cardboard box|a plastic box',
-  spielzeug: 'a plastic toy|a playground slide',
+  spielzeug: 'a plastic toy',
   boot: 'a boat',
   rauchgrill: 'a barrel smoker grill|a gas barbecue with a lid',
 };
-// one family: what its sentences cannot tell apart its outline does (bau_muster.js like: { the other: so much further off })
+// one family: what its sentences cannot tell apart its outline does (bau_muster.js like: { the other: so much further off }). Up to 0.8 they are the same kind of thing
+// (bau_sicher.js counts them together), beyond that a neighbour that comes into question too
 const FAMILIE = {
   'haus-giebel': { 'schuppen-pult': 0.3, 'haus-pult': 0.5 },
   'haus-traufe': { 'haus-giebel': 0, 'schuppen-pult': 0.3, 'haus-pult': 0.5 },
@@ -190,6 +191,23 @@ const FAMILIE = {
   'fass-halb': { fass: 0.8 },
   korbsessel: { 'lounge-sessel': 0.6 },
   feuerring: { feuerschale: 0.8 },
+  'hochbeet-stein': { hochbeet: 1 },
+  'hochbeet-tisch': { hochbeet: 0.8 },
+  hochbeet: { 'hochbeet-stein': 1.2, 'hochbeet-tisch': 1.2 },
+  lehmofen: { pizzaofen: 0.5 },
+  pizzaofen: { lehmofen: 0.5 },
+  'tor-einfahrt': { 'tor-eisen': 0.8 },
+  'tor-eisen': { 'tor-einfahrt': 0.8 },
+  futterspender: { vogelhaus: 1 },
+  schaukelbank: { hollywood: 1, 'schaukel-bock': 1.2 },
+  hollywood: { schaukelbank: 1 },
+  steinbank: { bank: 1.5 },
+  stammbank: { bank: 1.5 },
+  palettensofa: { 'lounge-holz': 1 },
+  gartenschrank: { 'schuppen-pult': 1 },
+  spielturm: { 'spielhaus-stelzen': 1, 'schaukel-bock': 1.2 },
+  sitzgruppe: { 'tisch-holz': 1, 'tisch-rund': 1.2, 'tisch-bistro': 1.2 },
+  badefass: { fass: 1.2 },
 };
 // how much such things differ in breadth and depth (bau_muster.js give); the others: 0.3 and 0.25
 const GIVE = {

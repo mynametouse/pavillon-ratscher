@@ -38,7 +38,7 @@
   {"is": "box", "at": [0, 0.68, 0.2], "size": [0.5, 0.012, 0.03], "mat": "gestell", "mirror": "z", "seen": false, "if": "top=square"},
   {"is": "lathe", "at": [0, 0], "profile": [[0, 0.698], [0.292, 0.698], [0.292, 0.684], [0.3, 0.684], [0.304, 0.694], [0.302, 0.706], [0.294, 0.71], [0, 0.71]], "mat": "platte", "if": "top=round"},
   {"is": "box", "at": [0, 0.688, 0.18], "size": [0.38, 0.012, 0.03], "mat": "gestell", "mirror": "z", "seen": false, "if": "top=round"},
-  {"is": "box", "at": [0, 0.704, -0.2585], "size": [0.6, 0.012, 0.072], "mat": "platte", "round": 0.003, "repeat": {"n": 7, "step": [0, 0, 0.0862]}, "if": "top=slats"},
+  {"is": "box", "at": [0, 0.704, -0.2585], "size": [0.6, 0.012, 0.072], "mat": "platte", "round": 0.003, "n": "slats", "repeat": {"n": 7, "step": [0, 0, 0.0862]}, "if": "top=slats"},
   {"is": "box", "at": [0.235, 0.692, 0], "size": [0.024, 0.012, 0.58], "mat": "gestell", "mirror": "x", "if": "top=slats"}
  ]
 }

@@ -3,7 +3,7 @@
 // built, laid over the outline, turned and stretched (bau_passt.js); the one that covers it best, and has its edges where the picture has some, is it. Then its details are tried one after
 // the other – slats across or upright, arms or none –, and the height of its seat or its eaves.
 //   BAUWAHL.waehle(book, { id: how near the picture is to it, as the eye says }, { breit, hoch, M, px }, { wort, vorher }) → { m, wahl, plan, q, deckt, kanten, gut, z, p,
-//     liste: [[id, how good], …], bleibt } or null      wort: { concept: how much of it is in the picture } (id_ding.js), p: what that says for this pattern
+//     liste: [[id, how good, deckt, erklaert, kanten, z], …], bleibt } or null      wort: { concept: how much of it is in the picture } (id_ding.js), p: what that says for this pattern
 //     plan: as bau_plan.js reads it, not stretched yet; q: how it lies there (BAUPASST.fein)
 //     vorher: { id, wahl, deckt }, what was built of it a moment ago, from a poorer cut. Somebody sees that already, so it stays what it is (bleibt: true, only its measures and colours get more
 //     exact; null: not even those) unless something of the same kind covers the better cut clearly better
@@ -133,7 +133,10 @@ export const BAUWAHL = (() => {
       return { m, z, wahl, K, r, R, gut: r.w + vor({ m, z }) + polster(m, K, r.q, P.F[1]) };
     }).filter(Boolean).sort((a, b) => b.gut - a.gut); // prettier-ignore
     if (!L.length) return null;
-    const liste = L.map(e => [e.m.id, +e.gut.toFixed(3), +e.r.deckt.toFixed(3)]);
+    const liste = L.map(({ m, z, gut, r }) => [
+      m.id,
+      ...[gut, r.deckt, r.erklaert, r.kanten, z].map(v => +v.toFixed(3)),
+    ]);
     L = L.slice(0, dann).map(e => {
       // other measures first, then one detail after the other, as it stands there
       let { wahl, K } = e,

@@ -108,16 +108,20 @@ async function preise(o, sende) {
   }
   return { nr: o.nr, ende: true };
 }
-let gefragt = 0, // (a newer question ends the one before)
+let gefragt = 0, // (a newer question ends the one before; the parts of one shelf, lauf, belong together)
   einzeln = 0; // … and so with one garden alone (nur): somebody has clicked it, it goes before all the others and does not end them
+const WAHL = new Map(); // nr → this part of a shelf is drawn and waits for who stays of all. In: { nr, noten: of all parts, zu: its nr }
 async function vorschlaege(o, sende) {
-  const { klima, boden, ...q } = o.vorschlaege,
+  const { klima, boden, lauf = o.nr, ...q } = o.vorschlaege,
     // (somebody waits for the one alone: it says after every step that it goes on. What they cost comes after everything else that is drawn or built)
     allein = !!q.nur;
   let rang = allein ? 3 : 1.5,
     schritt = 0;
   if (allein) einzeln = o.nr;
-  else gefragt = o.nr;
+  else {
+    if (gefragt !== lauf) for (const f of WAHL.values()) f(null);
+    gefragt = lauf;
+  }
   globalThis.GRUNDSTUECK = { ort: site.ort, klima, boden };
   LAUF.set(o.nr, rang);
   try {
@@ -132,7 +136,15 @@ async function vorschlaege(o, sende) {
         if (rang === 3) sende({ nr: o.nr, mehr: true, schritt: ++schritt });
         await schau();
         while (Math.max(...LAUF.values()) > rang) await luft(15);
-        return (allein ? einzeln : gefragt) === o.nr;
+        return allein ? einzeln === o.nr : gefragt === lauf;
+      },
+      // (whatever else is asked here goes on while the others are waited for)
+      async () => {
+        LAUF.delete(o.nr);
+        const N = await new Promise(f => WAHL.set(o.nr, f));
+        WAHL.delete(o.nr);
+        LAUF.set(o.nr, (rang = 1.1));
+        return N && ENTWMOTOR.bleiben(N);
       }
     );
     return alle ? { nr: o.nr, ende: true } : { nr: o.nr, weg: true };
@@ -147,6 +159,7 @@ export async function mach(o, sende) {
   if (o.bauten) return bauten(o, sende);
   if (o.preise) return preise(o, sende);
   if (o.vorschlaege) return vorschlaege(o, sende);
+  if (o.noten) return (WAHL.has(o.zu) && WAHL.get(o.zu)(o.noten), { nr: o.nr, ende: true });
   if (o.bilder) return { nr: o.nr, blatt: GBGRUEN.atlas(), wiese: GBWIESENBILD.bild() };
   if (o.daten) db = GPMODEL.index(o.daten);
   if (o.site) site = o.site;

@@ -17,7 +17,7 @@ export const bank = {
   size: [1.5, 0.9, 0.62],
   mats: { seat: { ...W }, back: { ...W }, frame: { ...W }, iron: EISEN },
   parts: [
-    box([0, 0.43, -0.2], [1.5, 0.026, 0.088], 'seat', { ...reihe(5, [0, 0, 0.104]), round: 0.006 }),
+    box([0, 0.43, -0.2], [1.5, 0.026, 0.088], 'seat', { n: 'seat', ...reihe(5, [0, 0, 0.104]), round: 0.006 }),
     box([0, 0.385, 0.2], [1.36, 0.07, 0.024], 'frame', { if: 'legs=wood' }),
     box([0, 0.385, -0.24], [1.36, 0.07, 0.024], 'frame', { if: 'legs=wood' }),
     box([0.7, 0.385, -0.02], [0.03, 0.06, 0.46], 'frame', { if: 'legs=wood', mirror: 'x' }),
@@ -41,7 +41,7 @@ export const bank = {
     box([0, 0.545, -0.255], [1.5, 0.088, 0.022], 'back', { rot: [LEHNE, 0, 0], if: ['back=level', 'legs=iron'], n: 'slats', ...reihe(4, [0, 0.11, -0.0254]), round: 0.005 }), // prettier-ignore
     box([0, 0.885, -0.357], [1.42, 0.085, 0.034], 'back', { rot: [LEHNE, 0, 0], if: 'back=upright|cross', round: 0.01 }), // prettier-ignore
     box([0, 0.52, -0.272], [1.36, 0.05, 0.03], 'back', { rot: [LEHNE, 0, 0], if: 'back=upright|cross' }),
-    box([-0.61, 0.695, -0.3125], [0.05, 0.33, 0.016], 'back', { rot: [LEHNE, 0, 0], if: 'back=upright', ...reihe(12, [0.1109, 0, 0]) }), // prettier-ignore
+    box([-0.61, 0.695, -0.3125], [0.05, 0.33, 0.016], 'back', { rot: [LEHNE, 0, 0], if: 'back=upright', n: 'uprights', ...reihe(12, [0.1109, 0, 0]) }), // prettier-ignore
     bar([0, 0.53, -0.275], [0, 0.86, -0.351], [0.045, 0.03], 'back', { if: 'back=cross' }),
     bar([0.03, 0.55, -0.279], [0.67, 0.845, -0.347], [0.04, 0.02], 'back', { if: 'back=cross', mirror: 'x' }),
     bar([0.03, 0.845, -0.347], [0.67, 0.55, -0.279], [0.04, 0.02], 'back', { if: 'back=cross', mirror: 'x' }),
@@ -179,7 +179,7 @@ export const torHolz = {
     { is: 'panel', corners: [[0.52, 1.455, -0.08], [0.68, 1.455, -0.08], [0.68, 1.455, 0.08], [0.52, 1.455, 0.08]], thick: 0.03, mat: 'post', mirror: 'x' }, // prettier-ignore
     { is: 'plate', plane: 'front', at: 0.02, thick: 0.022, outline: [[-0.52, 0.06], [0.52, 0.06], [0.52, 1.1], [0.3, 1.24], [0, 1.3], [-0.3, 1.24], [-0.52, 1.1]], mat: 'gate', if: ['top=arched', 'close=yes'] }, // prettier-ignore
     { is: 'plate', plane: 'front', at: 0.02, thick: 0.022, outline: [[-0.52, 0.06], [0.52, 0.06], [0.52, 1.22], [-0.52, 1.22]], mat: 'gate', if: ['top=level', 'close=yes'] }, // prettier-ignore
-    box([-0.47, 0.62, 0.02], [0.075, 1.12, 0.022], 'gate', { if: 'close=no', ...reihe(8, [0.1343, 0, 0]) }),
+    box([-0.47, 0.62, 0.02], [0.075, 1.12, 0.022], 'gate', { if: 'close=no', n: 'pales', ...reihe(8, [0.1343, 0, 0]) }),
     box([0, 0.28, -0.012], [1.04, 0.09, 0.03], 'gate'),
     box([0, 0.95, -0.012], [1.04, 0.09, 0.03], 'gate'),
     bar([-0.48, 0.32, -0.012], [0.48, 0.91, -0.012], [0.09, 0.03], 'gate'),
@@ -206,11 +206,11 @@ export const torEisen = {
     bar([-0.5, 0.1, 0], [0.5, 0.1, 0], [0.03, 0.02], 'iron'),
     bar([-0.5, 0.45, 0], [0.5, 0.45, 0], [0.03, 0.02], 'iron'),
     bar([-0.5, 1.2, 0], [0.5, 1.2, 0], [0.03, 0.02], 'iron'),
-    bar([-0.43, 0.1, 0], [-0.43, 1.2, 0], 0.014, 'iron', { round: true, ...reihe(8, [0.1229, 0, 0]) }),
+    bar([-0.43, 0.1, 0], [-0.43, 1.2, 0], 0.014, 'iron', { round: true, n: 'bars', ...reihe(8, [0.1229, 0, 0]) }),
     { is: 'tube', path: [[-0.5, 1.2, 0], [-0.32, 1.43, 0], [0, 1.53, 0], [0.32, 1.43, 0], [0.5, 1.2, 0]], thick: 0.022, mat: 'iron', if: 'top=arched' }, // prettier-ignore
     { is: 'tube', path: [[0.03, 1.22, 0], [0.16, 1.27, 0], [0.19, 1.37, 0], [0.11, 1.42, 0], [0.06, 1.36, 0], [0.11, 1.33, 0]], thick: 0.012, mat: 'iron', mirror: 'x', if: 'top=arched' }, // prettier-ignore
-    { is: 'ball', at: [-0.43, 1.29, 0], size: [0.03, 0.09, 0.03], mat: 'iron', if: 'top=level', ...reihe(8, [0.1229, 0, 0]) }, // prettier-ignore
-    bar([-0.43, 1.2, 0], [-0.43, 1.28, 0], 0.014, 'iron', { round: true, if: 'top=level', ...reihe(8, [0.1229, 0, 0]) }), // prettier-ignore
+    { is: 'ball', at: [-0.43, 1.29, 0], size: [0.03, 0.09, 0.03], mat: 'iron', if: 'top=level', n: 'bars', ...reihe(8, [0.1229, 0, 0]) }, // prettier-ignore
+    bar([-0.43, 1.2, 0], [-0.43, 1.28, 0], 0.014, 'iron', { round: true, if: 'top=level', n: 'bars', ...reihe(8, [0.1229, 0, 0]) }), // prettier-ignore
   ],
 };
 export const zaunLatten = {
