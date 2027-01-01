@@ -16,7 +16,7 @@ export const ENTPARTEILE = (() => {
     r2 = v => Math.round(v * 100) / 100,
     komma = v => String(r1(v)).replace('.', ','),
     T = ENTWORTE.T,
-    { MOEBEL, DUNKEL, GEMUESE, stelle, sonneSatz, abendSatz } = ENTTEILE,
+    { MOEBEL, DUNKEL, GEMUESE, feuerGeht, stelle, sonneSatz, abendSatz } = ENTTEILE,
     GANG = 0.45, // (the way between two beds: a foot and a watering can)
     TEICH = 7.9, // (m²: what Hannover and Frankfurt allow)
     SONNE = 6.5, // (hours vegetables want)
@@ -58,18 +58,40 @@ export const ENTPARTEILE = (() => {
     return f;
   }
   // one box of planks, or one bed in the earth
-  function kiste(E, K, farbe, q = {}) {
+  function kiste(E, K0, farbe, q = {}) {
     const { z, Z, F } = E,
       u = Math.abs(F.q[0]) > 0.5,
-      [b, t] = [K[2] - K[0], K[3] - K[1]],
-      P = z.umriss(z.rechteck(...K));
-    (Z.klein.reihen = Z.klein.reihen || []).push({ kasten: !q.boden, P, m: z.p((K[0] + K[2]) / 2, (K[1] + K[3]) / 2), w: r2(u ? b : t), d: r2(u ? t : b), farbe: TOENE[farbe % TOENE.length], pflanzung: q.was || 'gemuese' }); // prettier-ignore
-    return P;
+      // (mit: the same bed with other edges, for what somebody asks for later: weiche)
+      bau = K => ({ kasten: !q.boden, P: z.umriss(z.rechteck(...K)), m: z.p((K[0] + K[2]) / 2, (K[1] + K[3]) / 2), w: r2(u ? K[2] - K[0] : K[3] - K[1]), d: r2(u ? K[3] - K[1] : K[2] - K[0]), farbe: TOENE[farbe % TOENE.length], pflanzung: q.was || 'gemuese', K, rein: z.rein, mit: bau }), // prettier-ignore
+      r = bau(K0);
+    (Z.klein.reihen = Z.klein.reihen || []).push(r);
+    return r;
+  }
+  // beds in a box of this room give way, with a foot's breadth round it: each keeps its longer piece, or goes where that is not worth a bed
+  function weiche(E, [x0, y0, x1, y1], luft = GANG) {
+    const { klein } = E.Z,
+      ecken = [[x0 - luft, y0 - luft], [x1 + luft, y1 + luft]].map(p => E.z.p(...p)); // prettier-ignore
+    klein.reihen = (klein.reihen || []).flatMap(r => {
+      const [a, b] = ecken.map(r.rein),
+        [l, u, h, o] = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])],
+        K = r.K;
+      if (l >= K[2] - 0.01 || h <= K[0] + 0.01 || u >= K[3] - 0.01 || o <= K[1] + 0.01) return [r];
+      const N = [[K[0], K[1], l, K[3]], [h, K[1], K[2], K[3]], [K[0], K[1], K[2], u], [K[0], o, K[2], K[3]]] // prettier-ignore
+          .filter(q => Math.min(q[2] - q[0], q[3] - q[1]) > 0.6 && (q[2] - q[0]) * (q[3] - q[1]) > 0.9)
+          .sort((p, q) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1]))[0],
+        neu = N && { ...r.mit(N), auf: r.auf };
+      if (r.auf) {
+        r.auf.loecher = r.auf.loecher.filter(q => q !== r.loch);
+        if (neu) r.auf.loecher.push((neu.loch = neu.P.map(p => [p[0], p[1]])));
+      }
+      return neu ? [neu] : [];
+    });
   }
   // rows of vegetables. laengs: along the garden, else across it, so that every way between two beds begins at the garden's own
   //   kasten: in frames of planks, knee-high, else in the ground      gras: mown grass between them instead of bark
   function reihen(E, x0, y0, x1, y1, q = {}) {
     const { z } = E,
+      kasten = q.kasten || !!E.W.hochbeet, // (who does not like to bend down gets them in frames)
       kopf = q.laengs ? (q.kopf ?? 0.5) : 0, // (lengthwise one needs a way across to get in between)
       [lang, quer] = q.laengs ? [y1 - y0 - kopf, x1 - x0] : [x1 - x0, y1 - y0],
       // (as few as an arm reaches across; where there is no room for one more they are a little narrower)
@@ -82,7 +104,7 @@ export const ENTPARTEILE = (() => {
       l = (lang - (m - 1) * 0.5) / m,
       h = mittel(z.sonne, [x0, y0, x1, y1]),
       was = [].concat(q.was || (h < GEMUESE ? 'essbar' : 'gemuese')),
-      f = z.flaeche({ id: 'kueche', art: q.gras ? 'rasen' : 'kueche', name: q.name || 'Gemüsebeete', ...(q.kurz && { kurz: q.kurz }), ...(q.still && { still: true }), P: z.rechteck(x0, y0, x1, y1), grund: q.grund ? q.grund(n * m, Math.round(h)) : '' }); // prettier-ignore
+      f = z.flaeche({ id: 'kueche', art: q.gras ? 'rasen' : 'kueche', name: q.name || 'Gemüsebeete', ...(q.kurz && { kurz: q.kurz }), ...(q.still && { still: true }), ...(q.drueber && { drueber: true }), P: z.rechteck(x0, y0, x1, y1), grund: !q.grund ? '' : n * m < 2 && /\{n\}/.test(String(q.grund)) ? T('Ein Beet, 1,20 m breit: So erreicht man von beiden Seiten die Mitte.') + sonneSatz(Math.round(h)) : q.grund(n * m, Math.round(h)) }); // prettier-ignore
     kueche(E, f);
     for (let i = 0; i < n; i++)
       for (let j = 0; j < m; j++) {
@@ -97,9 +119,18 @@ export const ENTPARTEILE = (() => {
           else K[s] = t[s] + 0.5;
         }
         if (K[2] - K[0] < 0.6 || K[3] - K[1] < 0.6) continue;
-        const P = kiste(E, K, i * 2 + j + (q.ton || 0), { boden: !q.kasten, was: was[(i + j) % was.length] });
-        if (!q.kasten) (f.loecher = f.loecher || []).push(P.map(p => [p[0], p[1]]));
+        const r = kiste(E, K, i * 2 + j + (q.ton || 0), { boden: !kasten, was: was[(i + j) % was.length] });
+        // (a bed in the earth is a hole in the bark round it)
+        if (!kasten) ((r.auf = f), (f.loecher = f.loecher || []).push((r.loch = r.P.map(p => [p[0], p[1]]))));
       }
+    return f;
+  }
+  // laid into a lawn or a border: that one keeps clear of it
+  function stanze(E, f) {
+    if (!f || !f.P) return f;
+    const Q = E.z.dichtP(f.P).map(p => [p[0], p[1]]),
+      m = GBFORM.mitte(Q);
+    for (const g of E.Z.flaechen) if (g !== f && g.P && (/^(wiese|rasen|beet)$/.test(g.art) || g === E.Z.raum.mitte || (g.art === 'kueche' && g.m2 > f.m2))) { const P = E.z.dichtP(g.P); if ([m, ...Q].some(p => GBFORM.abstand(P, p[0], p[1]) > 0.02)) (g.loecher = g.loecher || []).push(Q); } // prettier-ignore
     return f;
   }
   const rasen = (E, P, q = {}) => E.z.flaeche({ id: 'mitte', art: q.art || 'rasen', name: q.name || 'Rasen', ...(q.kurz && { kurz: q.kurz }), ...(q.still && { still: true }), ...(q.frei && { frei: true }), raum: als(E, 'mitte'), P, grund: q.grund || '' }); // prettier-ignore
@@ -140,6 +171,8 @@ export const ENTPARTEILE = (() => {
       stelle(E, S, 'laternen-gruppe', 'Laternen', [[S.x + S.b / 2 - 0.45, y + 0.2], [S.x - S.b / 2 + 0.45, y + 0.2], [S.x + S.b / 2 - 0.45, S.y0 + 0.3]]); // prettier-ignore
     },
   };
+  // (said with every bowl: whether an open fire is allowed differs from site to site)
+  const feuerSatz = (E, m) => T('Eine Feuerschale auf festem Grund, {n} m von der Laube. Ob offenes Feuer erlaubt ist, steht in der Gartenordnung: Manche Anlagen lassen nur den Grill zu.', { n: Math.round(E.z.feld(E.L.dH, ...m)) }); // prettier-ignore
   // the box x0 … y1. nach: what one looks at, 'haus', or 'rechts' and 'links' across the garden: the back to the other side
   function sitz(E, x0, y0, x1, y1, q = {}) {
     let [z, a, c, b, e] = [E.z, x0, y0, x1, y1];
@@ -152,8 +185,11 @@ export const ENTPARTEILE = (() => {
       r = Math.min(w, t) / 2,
       rund = q.rund && r > 1.05,
       P = rund ? z.oval(xm, ym, r, r, 20) : z.rechteck(a, c, b, e),
-      f = z.flaeche({ id: 'ziel', art: 'platz', belag: q.belag || E.K.belag.platz, name: q.name || 'Sitzplatz', kurz: q.kurz || q.name || 'Sitzplatz', raum: als(E, 'ziel'), drueber: true, P, grund: (q.grund || '') + abendSatz(Math.round(z.abend(xm, ym))) }); // prettier-ignore
+      f = z.flaeche({ id: 'ziel', art: 'platz', belag: q.belag || E.K.belag.platz, name: q.name || 'Sitzplatz', kurz: q.kurz || q.name || 'Sitzplatz', raum: q.raum || als(E, 'ziel'), drueber: true, P, grund: (q.grund || '') + abendSatz(Math.round(z.abend(xm, ym))) }); // prettier-ignore
     f.fertig = true;
+    // (a fire was asked for: then it burns here, where there is room round it)
+    const feuer = (E.W.fest || {}).feuer && !E.Z.raum.feuer && q.moebel !== 'tafel' && Math.min(w, t) > 2.25 && Math.max(w, t) > 2.6 && feuerGeht({ ...E, z }, xm, ym) && !z.feld(E.L.krone, xm, ym); // prettier-ignore
+    if (feuer) ((E.Z.raum.feuer = f), (f.grund = [f.grund, feuerSatz(E, E.z.rein(z.p(xm, ym)))].filter(Boolean).join(' '))); // prettier-ignore
     if (rund) f.r = r;
     if (q.drin) (q.drin.loecher = q.drin.loecher || []).push(z.dichtP(f.P).map(p => [p[0], p[1]]));
     const S = {
@@ -163,13 +199,29 @@ export const ENTPARTEILE = (() => {
       rueck: bb => (rund ? ym + Math.sqrt(Math.max(0, r * r - (bb / 2 + 0.04) ** 2)) : e) - 0.04,
     }; // prettier-ignore
     const E2 = { ...E, z, mitWeg: false, kette: null };
-    (EIGEN[q.moebel] || MOEBEL[q.moebel || 'bank'])(E2, S);
+    (feuer ? MOEBEL.feuer : EIGEN[q.moebel] || MOEBEL[q.moebel || 'bank'])(E2, S);
     if (E2.kette) z.linie('lichterkette-frei', 'Lichterkette', E2.kette, 0.2, { kette: 'birnen', h: 2.6 }, { luft: true, farbe: '#e8c14f' }); // prettier-ignore
     E.sitze.push([x0, y0, x1, y1]);
     return f;
   }
   // ---------------- what stands there ----------------
-  const bogen = (E, x, y, q = {}) => E.z.sonne(x, y) >= DUNKEL && E.z.sache('rosenbogen', q.name || 'Rosenbogen', x, y, r2(E.b + 0.5), 0.6, 0, -1, { o: { w: r2(E.b + 0.5), d: 0.6, h: 2.4 }, farbe: q.farbe || '#d9788f', bild: 'bogen', ueber: true, ...(q.grund && { grund: q.grund }) }); // prettier-ignore
+  // sand of two square metres and a tent to play in, one behind the other or side by side: nothing of it higher than 1,50 m, all of it gone in an afternoon
+  //   imRasen: it lies in the grass, without an edge of its own    nah: metres from the terrace, said with it
+  function spielplatz(E, x0, y0, x1, y1, q = {}) {
+    const { z } = E,
+      s = 1.4, // (no site asks for less)
+      [b, t] = [x1 - x0, y1 - y0],
+      quer = b > t,
+      zelt = Math.max(b, t) > 3.2,
+      [xm, ym] = [(x0 + x1) / 2, (y0 + y1) / 2],
+      f = z.flaeche({ id: 'spiel', art: 'spiel', name: 'Sandplatz', raum: 'spiel', drueber: true, P: z.rechteck(x0, y0, x1, y1), grund: [zelt ? T('Ein Sandkasten und ein Spielzelt, nicht höher als 1,50 m und an einem Nachmittag wieder abgebaut: So wollen es die meisten Anlagen.') : T('Ein Sandkasten, an einem Nachmittag wieder abgebaut: So wollen es die meisten Anlagen.'), q.nah > 1 && T('Bis zur Terrasse sind es {m} m: Man sieht die Kinder vom Tisch aus.', { m: q.nah })].filter(Boolean).join(' ') }); // prettier-ignore
+    ((f.fertig = true), (f.imRasen = !!q.imRasen));
+    z.sache('sandkasten', 'Sandkasten', quer ? x0 + 0.95 : xm, quer ? ym : y0 + 0.9, s, s, 0, -1, { o: { w: s, d: s }, farbe: '#efdca2', bild: 'sand' }); // prettier-ignore
+    if (zelt) z.ding('kinderzelt', 'Spielzelt', quer ? x0 + 2.75 : xm, quer ? ym : y0 + 2.6, ...(quer ? [0, -1] : [q.dx || 1, 0])); // prettier-ignore
+    return f;
+  }
+  // (quer: the way under it runs across the garden)
+  const bogen = (E, x, y, q = {}) => E.z.sonne(x, y) >= DUNKEL && E.z.sache('rosenbogen', q.name || 'Rosenbogen', x, y, r2(E.b + 0.5), 0.6, ...(q.quer ? [1, 0] : [0, -1]), { o: { w: r2(E.b + 0.5), d: 0.6, h: 2.4 }, farbe: q.farbe || '#d9788f', bild: 'bogen', ueber: true, ...(q.grund && { grund: q.grund }) }); // prettier-ignore
   const lavendel = (E, P, name = 'Lavendel am Weg') => E.z.linie('hecke-frei', name, P, 0.4, { hecke: 'lavendel', h: 0.45 }, { farbe: '#8f78b8' }); // prettier-ignore
   // the yard of the allotment: two boxes of compost, a barrel, a table to pot on. Behind the hut or in a far corner, a good metre from the neighbour
   function werk(E, x0, y0, x1, y1) {
@@ -212,7 +264,7 @@ export const ENTPARTEILE = (() => {
 
   // ---------------- parts one behind the other ----------------
   // { min, max, gew, lege(x0, y0, x1, y1), breit: so wide at least, weg: who goes first where there is too little depth (the highest), luft: planted before it, fest: it keeps its place,
-  //   sonne: hours of sun it wants, abend: does one sit there in the evening, stamm: what an old trunk in it costs (1 as a rule, 0: a lawn does not mind) }
+  //   fern: what it costs to lie next to the terrace, sonne: hours of sun it wants, abend: does one sit there in the evening, stamm: what an old trunk in it costs (1 as a rule, 0: a lawn does not mind) }
   const teil = (min, max, gew, lege, q = {}) => ({ min, max, gew, lege, ...q });
   // where the way ends when no gate lies there: on a place to sit, t metres deep and b wide. → { K: its box or null, a, b: how deep the beds left and right of the way may go, w: how far the way }
   function schluss(E, t = 2.4, b = 3.2) {
@@ -259,9 +311,9 @@ export const ENTPARTEILE = (() => {
       },
       // (in the order it is written, unless a trunk or the shade speaks against it)
       preis = B =>
-        orte(B).reduce((s, { q, y0, y1 }, i) => {
-          const K = [x0, y0, x1, y1];
-          return s + 0.4 * Math.abs(i - A.indexOf(q)) + (q.stamm ?? 1) * 1.6 * stamm(E, K, 0.2).length + (q.sonne ? 0.7 * Math.max(0, q.sonne - mittel(E.z.sonne, K)) : 0) - (q.abend ? 0.5 * mittel(E.z.abend, K) : 0); // prettier-ignore
+        orte(B).reduce((s, { q, y0: ya, y1 }, i) => {
+          const K = [x0, ya, x1, y1];
+          return s + (q.fern && ya < y0 + 0.1 ? q.fern : 0) + 0.4 * Math.abs(i - A.indexOf(q)) + (q.stamm ?? 1) * 1.6 * stamm(E, K, 0.2).length + (q.sonne ? 0.7 * Math.max(0, q.sonne - mittel(E.z.sonne, K)) : 0) - (q.abend ? 0.5 * mittel(E.z.abend, K) : 0); // prettier-ignore
         }, 0);
     let best = A;
     if (A.length > 1 && A.length < 6)
@@ -272,12 +324,20 @@ export const ENTPARTEILE = (() => {
   }
   // a border along the way, in pieces with half a metre between them: [[planting, { name, kurz, grund }] …], the first of them nearest to the hut
   const saum = (E, x0, x1, y0, y1, was, luft = 0.45) => stapel(E, [x0, x1], [y0, y1], was.map(([w, q = {}], i) => teil(2, 6, 1, (a, c, b, e) => beet(E, kasten(a, c, b, e), w, { still: !q.name, ...(q.name && { raum: 'beet' }), ...q }), { weg: i, luft, breit: 0.9, sonne: w === 'gemuese' ? SONNE : 0 }))); // prettier-ignore
+  // where the way has no narrow side and leads on to the gate: a bench beside it, and in its back a bed
+  const nische = (E, was, bank, q = {}) =>
+    teil(1.95, 2.2, 0.1, (a, y0, c, y1) => {
+      const x = Math.max(a, c - 1.7);
+      sitz(E, x, y0, c + 0.04, y1, { nach: 'rechts', ...bank });
+      if (x - a > 0.9) beet(E, kasten(a, y0, x - 0.1, y1), was, { still: true });
+    }, { breit: 1.7, luft: 0.35, abend: 1, stamm: 2, ...q }); // prettier-ignore
   const reihenfolgen = A => (A.length < 2 ? [A] : A.flatMap((a, i) => reihenfolgen([...A.slice(0, i), ...A.slice(i + 1)]).map(B => [a, ...B]))); // prettier-ignore
 
   // ---------------- ways ----------------
   // the way through a room, from the terrace to its end, and on to the gate where that lies there. The way of today, where it leads through the room: it stays
   function hauptweg(E, P, q = {}) {
     const { z, b, G, d, ter } = E,
+      an = -0.03 - E.vor, // (where the terrace ends)
       w = { ...E.V.weg, ...q };
     if (E.alt) return E.alt.f;
     const mitte = clamp(P[0][0], ter[0] + b / 2 + 0.05, Math.max(ter[0] + b / 2 + 0.05, ter[1] - b / 2 - 0.05)),
@@ -286,9 +346,9 @@ export const ENTPARTEILE = (() => {
     let Q = P.map(p => [...p]);
     // (it begins on the terrace)
     if (Math.abs(tx - Q[0][0]) > 0.15)
-      Q = w.weich ? [[tx, -0.03], [tx + (Q[0][0] - tx) * 0.35, 0.75], ...Q.slice(1)] : [[tx, -0.03], [tx, 0.85], [Q[0][0], 0.85], ...Q.slice(1)]; // prettier-ignore
+      Q = w.weich ? [[tx, an], [tx + (Q[0][0] - tx) * 0.35, 0.75], ...Q.slice(1)] : [[tx, an], [tx, 0.85], [Q[0][0], 0.85], ...Q.slice(1)]; // prettier-ignore
     // (straight out of it, and only then in a bow)
-    else Q = w.weich && Q[1][1] > 0.9 ? [[Q[0][0], -0.03], [Q[0][0], 0.4], ...Q.slice(1)] : [[Q[0][0], -0.03], ...Q.slice(1)]; // prettier-ignore
+    else Q = w.weich && Q[1][1] > 0.9 ? [[Q[0][0], an], [Q[0][0], 0.4], ...Q.slice(1)] : [[Q[0][0], an], ...Q.slice(1)]; // prettier-ignore
     if (G && !q.ende) {
       const l = Q[Q.length - 1],
         y = G[1] - 0.3;
@@ -301,5 +361,5 @@ export const ENTPARTEILE = (() => {
     return z.weg(Q, b, G && !q.ende ? 'Weg zum Tor' : 'Gartenweg', { belag: w.belag, weich: w.weich, wart: 'haupt', grund: w.grund || (G ? T('Vom Tor bis zur Laube, {b} m breit für die Schubkarre.', { b: komma(b) }) : T('Von der Laube durch den ganzen Garten, {b} m breit für die Schubkarre.', { b: komma(b) })) }); // prettier-ignore
   }
   const quer = (E, P, b = 0.8, name = 'Querweg', q = {}) => E.z.weg(P, b, name, { belag: E.V.weg.belag, wart: 'neben', ...q }); // prettier-ignore
-  return { GANG, TEICH, SONNE, kasten, kreis, oval, eck, inhalt, ohne, als, stamm, mittel, kueche, beet, kiste, reihen, rasen, teich, quelle, sitz, bogen, lavendel, werk, glashaus, stangen, schluessel, teil, stapel, saum, schluss, hauptweg, quer, komma }; // prettier-ignore
+  return { GANG, TEICH, SONNE, kasten, kreis, oval, eck, inhalt, ohne, als, stamm, mittel, kueche, beet, kiste, weiche, reihen, stanze, feuerSatz, rasen, teich, quelle, sitz, spielplatz, bogen, lavendel, werk, glashaus, stangen, schluessel, teil, stapel, saum, nische, schluss, hauptweg, quer, komma }; // prettier-ignore
 })();

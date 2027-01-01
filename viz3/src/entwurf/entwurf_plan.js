@@ -2532,7 +2532,12 @@ export const ENTPLAN = (() => {
 
     let steilHier = false; // (does a middle have to be dug out of a slope here? Asked once the house is on its ground)
     // ---------------- a small garden is drawn, not looked for ----------------
-    if (nurVorn ? klein.vorn : zeichner && zeichner.lege(Object.assign(Z0, { tb, ter }))) {
+    // (a plot in a colony has no front garden: from the gate past the hut onto the terrace, laid before the beds beside it)
+    const zumTor = () => {
+      const g = L.gate && R.lok(...L.gate);
+      return g ? fuehre({ m: tm, nr: ter.nr }, 'neben', 1, 'Weg zum Tor', { ...rein(g), grund: T('Vom Tor zur Laube, einen Meter breit für die Schubkarre.') }) : null; // prettier-ignore
+    };
+    if (nurVorn ? klein.vorn : zeichner && zeichner.lege(Object.assign(Z0, { tb, ter, zumTor }))) {
       yield;
       if (!nurVorn && !W.nurGarten && !klein.tor) vorgarten();
       // (the garden's own way leads on to the shed that stands at its end today, and is paved alike all the way)
@@ -2553,7 +2558,7 @@ export const ENTPLAN = (() => {
             f.belag =
               ende && ende.tor && f.name === `Weg: ${ende.tor.name}` ? ende.belag : klein.wegbelag || ENTKLEIN.belag(K);
       hinein();
-      return fertig(null, {});
+      return fertig(null, klein.statt || {});
     }
 
     // ---------------- all together ----------------

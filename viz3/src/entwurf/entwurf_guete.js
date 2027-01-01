@@ -34,7 +34,8 @@ export const ENTGUETE = (() => {
     haus: 'Für ein Gartenhaus mit Abstand zur Grenze ist es hier zu eng.',
     feuer: 'Für offenes Feuer fehlt hier der Abstand zu Haus, Bäumen und Nachbarn.',
   };
-  const WUNSCH = { gemuese: 'Gemüse', obst: 'Obst', spiel: 'Spielplatz', wasser: 'Wasser', haus: 'Gartenhaus', feuer: 'Feuerplatz' }; // prettier-ignore
+  const WUNSCH = { gemuese: 'Gemüse', obst: 'Obst', spiel: 'Spielplatz', wasser: 'Wasser', haus: 'Gartenhaus', feuer: 'Feuerplatz' }, // prettier-ignore
+    HAUS = { pavillon: 'Laube', sauna: 'Sauna', gewaechs: 'Gewächshaus', werkstatt: 'Werkstatt' };
   // V65: one garden was said to ask for 2 hours (its card, measured once: gg/gg_ort.js ETWA), for 1.5 (drawn on the ground as it is) and for one (the list of numbers, rounded to whole hours)
   const WOCHEN = 30,
     proWoche = jahr => {
@@ -230,8 +231,19 @@ export const ENTGUETE = (() => {
       will.push(['obst']);
       if (!raum.obst && !(A && A.zonen.some(z => z.art === 'obst')) && !(D.baeume || []).some(b => b.wozu === 'obst') && !(D.hecken || []).some(h => h.art === 'beeren')) fehlt.push(['obst']); // prettier-ignore
     }
-    const wort = w => WUNSCH[w] || (ENTBEREICH.finde(w.slice(2)) || {}).name || w,
+    const wort = w => (w === 'haus' && HAUS[W.haus]) || WUNSCH[w] || (ENTBEREICH.finde(w.slice(2)) || {}).name || w,
       satz = w =>
+        (w === 'haus' &&
+          W.schreber &&
+          L.haus &&
+          W.haus !== 'gewaechs' &&
+          'In einer Kleingartenanlage steht eine Laube, höchstens 24 m² groß mit ihrem überdachten Sitzplatz (§ 3 Bundeskleingartengesetz). Ein zweites Haus ist dort nicht erlaubt.') ||
+        (w === 'feuer' &&
+          W.schreber &&
+          'Für einen Feuerplatz von drei mal drei Metern ist hier kein Platz mehr frei.') ||
+        (w === 'haus' &&
+          W.haus === 'gewaechs' &&
+          'Für ein Gewächshaus fehlt hier ein sonniger Platz von zwei mal drei Metern.') ||
         FEHLT[w] ||
         'Für den Bereich „{name}“ ist hier kein Platz mehr. Mach einen anderen kleiner oder lass einen weg.';
     const namen = L0 => {

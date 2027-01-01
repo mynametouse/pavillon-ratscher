@@ -9,7 +9,7 @@ export const ENTPARZELLEB = (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     T = ENTWORTE.T,
     { sonneSatz } = ENTTEILE,
-    { TEICH, SONNE, kasten, kreis, oval, inhalt, ohne, als, kueche, beet, reihen, rasen, teich, sitz, bogen, schluessel, teil, stapel, saum, schluss, hauptweg, quer, komma } = ENTPARTEILE; // prettier-ignore
+    { TEICH, SONNE, kasten, kreis, oval, inhalt, ohne, als, kueche, beet, reihen, rasen, teich, sitz, bogen, schluessel, teil, stapel, saum, nische, schluss, hauptweg, quer, komma } = ENTPARTEILE; // prettier-ignore
 
   // a way swings through a meadow; in its bays lie a small pond and round beds one reaches from the middle
   const naturgarten = {
@@ -39,18 +39,24 @@ export const ENTPARZELLEB = (() => {
             links = (i % 2 === 0) !== innen;
           return { y, links, x0: links ? 0.15 : X(y) + b / 2 + 0.3, x1: links ? X(y) - b / 2 - 0.3 : X1 - 0.15, h: innen ? 2.7 : d / n - 0.5 }; // prettier-ignore
         },
+        // (in a short garden the bays lie close together: what is there first keeps its place)
+        da = [],
+        voll = K => da.some(k => K[0] < k[2] + 0.25 && K[2] > k[0] - 0.25 && K[1] < k[3] + 0.25 && K[3] > k[1] - 0.25),
         rund = (B, was, q) => {
-          const r = clamp(Math.min((B.x1 - B.x0) / 2, B.h / 2), 0.9, 1.5);
-          return B.x1 - B.x0 < 1.9 ? null : schluessel(E, B.links ? B.x1 - r : B.x0 + r, B.y + (B.h < 2.8 ? 0.3 : 0), r, B.links ? 1 : -1, was, { drin: f, ...q }); // prettier-ignore
+          let r = clamp(Math.min((B.x1 - B.x0) / 2, B.h / 2), 0.9, 1.5);
+          const [x, y] = [B.links ? B.x1 - r : B.x0 + r, B.y + (B.h < 2.8 ? 0.3 : 0)];
+          // (the way comes nearer above and below than beside it)
+          for (let v = Math.max(0, y - 2.5); v < Math.min(d, y + 2.5); v += 0.2) r = Math.min(r, Math.hypot(X(v) - x, v - y) - b / 2 - 0.2); // prettier-ignore
+          const K = [x - r, y - r, x + r, y + r];
+          if (B.x1 - B.x0 < 1.9 || r < 0.85 || voll(K)) return null;
+          da.push(K);
+          return schluessel(E, x, y, r, B.links ? 1 : -1, was, { drin: f, ...q });
         },
         B0 = bucht(0, false),
         tw = Math.min(B0.x1 - B0.x0, 4.4),
         th = Math.min(1.45, B0.h / 2);
       teich(E, B0.x1 - tw, B0.y - th, B0.x1, B0.y + th, { drin: f, grund: m2 => T('{m2} m², mit flachem Ufer: Libellen kommen im ersten Sommer, und jeder Igel findet wieder heraus. Mehr als acht erlauben viele Anlagen nicht.', { m2 }) }); // prettier-ignore
-      rund(bucht(1, false), 'gemuese', { name: 'Schlüssellochbeete', kurz: 'Schlüssellochbeet', grund: T('Rund, mit einem Schlitz zum Hineintreten: Von der Mitte erreicht man jede Pflanze, und nichts in diesem Garten ist gerade.') }); // prettier-ignore
-      if (n > 2) rund(bucht(2, false), 'gemuese', { still: true });
-      // (on the inner side of a bend there is room for a smaller one)
-      for (let i = 0; i < n; i++) rund(bucht(i, true), i ? 'gemuese' : 'kraeuter', { still: true });
+      da.push([B0.x1 - tw, B0.y - th, B0.x1, B0.y + th]);
       // the log one sits on looks over the meadow: across the way of today, or where the way crosses from one bay to the next
       const stammbank = { moebel: 'stamm', belag: 'splitt', name: 'Platz am Insektenhaus', kurz: 'Stammbank', grund: T('Ein Stamm zum Sitzen, daneben Totholz und ein Haus für Wildbienen: Von Mai an summt es hier.') }; // prettier-ignore
       if (alt && w - xr > 1.4) {
@@ -66,9 +72,14 @@ export const ENTPARZELLEB = (() => {
         if (x > 1.9) {
           const a = Math.max(0.1, x - 2.35);
           sitz(E, a, y - 1, x - 0.1, y + 1, { ...stammbank, nach: 'rechts', drin: f });
-          for (const [id, name, u, v] of [['insektenhaus', 'Insektenhaus', Math.max(0.2, a - 0.25), y], ['sz-totholz', 'Totholz', a + 0.7, y + 1.75]]) if (z.platzFuer(u, v, 0.9, 1, 1, 0)) z.ding(id, name, u, v, 1, 0); // prettier-ignore
+          da.push([a, y - 1, x - 0.1, y + 1]);
+          for (const [id, name, u, v] of [['insektenhaus', 'Insektenhaus', Math.max(0.2, a - 0.25), y], ['sz-totholz', 'Totholz', a + 0.7, y + 1.75]]) if (z.platzFuer(u, v, 0.9, 1, 1, 0) && !(id === 'sz-totholz' && voll([u - 0.45, v - 0.6, u + 0.45, v + 0.95]))) (z.ding(id, name, u, v, 1, 0), da.push([u - 0.45, v - 0.9, u + 0.45, v + 0.9])); // prettier-ignore
         }
       }
+      rund(bucht(1, false), 'gemuese', { name: 'Schlüssellochbeete', kurz: 'Schlüssellochbeet', grund: T('Rund, mit einem Schlitz zum Hineintreten: Von der Mitte erreicht man jede Pflanze, und nichts in diesem Garten ist gerade.') }); // prettier-ignore
+      if (n > 2) rund(bucht(2, false), 'gemuese', { still: true });
+      // (on the inner side of a bend there is room for a smaller one)
+      for (let i = 0; i < n; i++) rund(bucht(i, true), i ? 'gemuese' : 'kraeuter', { still: true });
       E.baum.push({ x: X1 - 0.5, y: d * 0.12, g: 0.8 }, { x: w - 0.3, y: d * 0.55, g: 1.4 }, { x: 0.4, y: d - 0.5 });
     },
   };
@@ -124,7 +135,7 @@ export const ENTPARZELLEB = (() => {
           if (W.kinder || W.ohneWasser) beet(E, kasten(x, y, x + l, y + b), 'feucht', { still: true });
           sitz(E, x, yd, c, yd + tief, { moebel: 'liegen', belag: 'holz', name: 'Holzdeck am Wasser', kurz: 'Holzdeck', grund: T('Zwei Liegestühle, die Füße fast im Wasser. Hier sitzt man, wenn die Libellen kommen.') }); // prettier-ignore
         }, { breit: 3, abend: 1, stamm: 3 }), // prettier-ignore
-        teil(2.85, 8, 1.4, (a, y0, c, y1) => reihen(E, a, y0, c, y1, { name: 'Gemüse am Wasser', kurz: 'Gemüse', grund: (n, h) => T('{n} Beete, keines weiter als zehn Schritte vom Schöpfbecken.', { n }) + sonneSatz(h) }), { luft: 0.55, sonne: SONNE }), // prettier-ignore
+        teil(1.25, 8, 1.4, (a, y0, c, y1) => reihen(E, a, y0, c, y1, { name: 'Gemüse am Wasser', kurz: 'Gemüse', grund: (n, h) => T('{n} Beete, keines weiter als zehn Schritte vom Schöpfbecken.', { n }) + sonneSatz(h) }), { luft: 0.55, sonne: SONNE }), // prettier-ignore
       ]); // prettier-ignore
       if (w - xr > 1) saum(E, xr + 0.06, Math.min(w, xr + 2.5), 0.35, e.b, [['feucht'], ['essbar', { name: 'Rhabarber und Erdbeeren', kurz: 'Naschbeet', grund: T('Rhabarber hat große Blätter und großen Durst: Er steht dem Wasser gegenüber.') }], ['kraeuter']]); // prettier-ignore
       if (e.K) sitz(E, ...e.K, { belag: 'holz', name: 'Bank am Ende des Stegs', kurz: 'Bank', grund: T('Der Steg führt am Wasser entlang bis hierher, mit Blick zurück über den ganzen Garten.') }); // prettier-ignore
@@ -142,15 +153,18 @@ export const ENTPARZELLEB = (() => {
         dach = L.haus ? Math.round(inhalt(L.haus.foot) * 20) : 0,
         bank = { belag: 'splitt', name: 'Bank an der Mulde', kurz: 'Bank', grund: T('Nach dem Gewitter sieht man hier dem Wasser beim Verschwinden zu.') }, // prettier-ignore
         xk = 0.7; // (the channel runs near the border, the beds lie between it and the way)
+      let mulde = null;
       hauptweg(E, [[xw, 0], [xw, e.w]]); // prettier-ignore
-      const o = stapel(E, [0, xl], [0.3, e.a], [
-          teil(2.85, 7.5, 1.3, (a, y0, c, y1) => reihen(E, a + 1.35, y0, c, y1, { name: 'Gemüse an der Rinne', kurz: 'Gemüse', grund: (n, h) => T('{n} Beete neben der Rinne: Nach jedem Regen sind sie gegossen.', { n }) + sonneSatz(h) }), { fest: true }), // prettier-ignore
-          teil(3.4, 5, 1, (a, y0, c, y1) => {
+      stapel(E, [0, xl], [0.3, e.a], [
+          teil(1.25, 7.5, 1.3, (a, y0, c, y1) => reihen(E, a + 1.35, y0, c, y1, { name: 'Gemüse an der Rinne', kurz: 'Gemüse', grund: (n, h) => T('{n} Beete neben der Rinne: Nach jedem Regen sind sie gegossen.', { n }) + sonneSatz(h) }), { fest: true }), // prettier-ignore
+          teil(2.8, 5, 1.4, (a, y0, c, y1) => {
             const f = z.flaeche({ id: 'mulde', art: 'beet', mulde: 0.3, pflanzung: 'feucht', name: 'Mulde für den Regen', kurz: 'Regenmulde', raum: 'mulde', P: z.oval((a + c) / 2, (y0 + y1) / 2, (c - a) / 2 - 0.1, (y1 - y0) / 2, 16), grund: dach ? T('Ein Gewitter bringt vom Dach der Laube rund {l} Liter. Hier versickern sie in einem Tag, Iris, Seggen und Blutweiderich mögen beides, nass und trocken.', { l: dach }) : T('Hier sammelt sich der Regen und versickert in einem Tag. Iris, Seggen und Blutweiderich mögen beides, nass und trocken.') }); // prettier-ignore
             f.r = Math.min(c - a, y1 - y0) / 2;
+            mulde = { y0, y1 };
           }, { fest: true }), // prettier-ignore
-        ]), // prettier-ignore
-        m = o.find(q => q.y0 > 1);
+          !e.K && w - xr <= 1.4 && nische(E, 'falter', bank, { fest: true, weg: 1 }),
+        ]); // prettier-ignore
+      const m = mulde && mulde.y0 > 1 ? mulde : null;
       if (m) {
         const P = [[xk, 0.1], [xk - 0.12, m.y0 * 0.35], [xk + 0.15, m.y0 * 0.7], [xk + 0.35, m.y0 + 0.55]], // prettier-ignore
           lu = P.map(p => z.p(p[0], p[1])),
@@ -179,8 +193,7 @@ export const ENTPARZELLEB = (() => {
     busch: ['johannisbeere-gold', 'aronia'],
     plan(E) {
       const { z, w, d, xw, xl, xr, durch, Z } = E;
-      hauptweg(E, [[xw, 0], [xw, durch ? d : d * 0.6]]); // prettier-ignore
-      stapel(E, [0, xl], [0.3, d], [
+      const o = stapel(E, [0, xl], [0.3, d], [
         teil(5, 7.2, 1.4, (a, y0, c, y1) => {
           const ra = Math.min((c - a) / 2, 2.9),
             [x, y, rb] = [c - 0.06 - ra, (y0 + y1) / 2, (y1 - y0) / 2],
@@ -192,8 +205,10 @@ export const ENTPARZELLEB = (() => {
           quer(E, [[x + ra - rand - 0.15, y], [xl + 0.02, y]], 0.85, 'Zur Hängematte'); // prettier-ignore
           z.ding('haengematte', 'Hängematte', x, y, -1, 0.25);
         }, { breit: 3.3, abend: 0.8, stamm: 1.2 }), // prettier-ignore
-        teil(2.85, 6.6, 1.1, (a, y0, c, y1) => reihen(E, a, y0, c, y1, { name: 'Beete für zwischendurch', kurz: 'Gemüse', grund: (n, h) => T('{n} Beete, mehr nicht: Wer in der Hängematte liegt, will nicht den ganzen Sommer jäten.', { n }) + sonneSatz(h) }), { sonne: SONNE }), // prettier-ignore
+        teil(1.25, 6.6, 1.1, (a, y0, c, y1) => reihen(E, a, y0, c, y1, { name: 'Beete für zwischendurch', kurz: 'Gemüse', grund: (n, h) => T('{n} Beete, mehr nicht: Wer in der Hängematte liegt, will nicht den ganzen Sommer jäten.', { n }) + sonneSatz(h) }), { sonne: SONNE }), // prettier-ignore
       ]); // prettier-ignore
+      // (to the gate, else as far as the last bed)
+      hauptweg(E, [[xw, 0], [xw, durch ? d : Math.min(d, o.length ? (o[o.length - 1].y0 + o[o.length - 1].y1) / 2 + 0.3 : d * 0.6)]]); // prettier-ignore
       if (w - xr > 1)
         stapel(E, [xr, Math.min(w, xr + 3)], [0.3, d], [
           teil(3, 8, 1, (a, y0, c, y1) => rasen(E, z.weich(a + 0.05, y0, c, y1, 0.7), { art: 'wiese', name: 'Hohe Wiese', grund: T('Zweimal im Jahr gemäht, sonst darf hier alles blühen.') }), { stamm: 0.3 }), // prettier-ignore
@@ -208,8 +223,10 @@ export const ENTPARZELLEB = (() => {
     weg: { belag: 'kies', b: 1, weich: true },
     busch: ['bauernhortensie', 'johannisbeere-rot', 'aronia'],
     plan(E) {
-      const { w, d, b, ter, xw, xl, xr, alt } = E,
-        e = schluss(E, 2.5, 3.2),
+      const { w, d, b, ter, xw, xl, xr, alt, durch } = E;
+      if (!alt && d > 5.2 && (w > 9 && !durch ? w > d * 0.9 : w > 7.2 && d < 9.5)) return landhausBreit(E);
+      // (the way comes round the lawn to its middle)
+      const e = schluss(alt ? E : { ...E, xw: w / 2, xl: w / 2 - b / 2, xr: w / 2 + b / 2 }, 2.5, 3.2),
         // (beside a way of today the lawn lies in the wide side, else in the middle, and the way goes round it)
         r = alt ? clamp(Math.min((xl - 0.9) / 2, d * 0.2), 1.3, 2.7) : clamp(Math.min((w - 2 * b - 0.3) / 2, d * 0.22), 1.7, 3),
         [cx, cy] = alt ? [xl - 0.5 - r, r + 1] : [w / 2, r + 1.05],
@@ -233,18 +250,55 @@ export const ENTPARZELLEB = (() => {
       if (alt) quer(E, [[cx + r - 0.15, cy], [xl + 0.05, cy]], 0.75, 'Zum Rasenrund'); // prettier-ignore
       if (hat) sitz(E, ...N, { nach: 'rechts', drin: f, ...bank });
       if (drueben) sitz(E, xr + 0.05, cy - 1, Math.min(w, xr + 1.65), cy + 1, { nach: 'links', ...bank });
-      bogen(E, weiter, yk - 0.2, { grund: T('Unter Rosen hindurch in den Küchengarten.') });
+      if (d - yk > 1.2) bogen(E, weiter, yk - 0.2, { grund: T('Unter Rosen hindurch in den Küchengarten.') });
       const li = [Math.max(0, weiter - b / 2 - (alt ? 5.4 : 3.6)), alt ? xl : weiter - b / 2],
         re = [alt ? xr : weiter + b / 2, Math.min(w, (alt ? xr : weiter + b / 2) + 3.6)],
         q = { gras: true, name: 'Küchengarten', grund: (n, h) => T('Hinter dem Rosenbogen liegen die Beete im Gras, links und rechts vom Weg.') + sonneSatz(h) }; // prettier-ignore
       if (e.a - yk > 2.4) reihen(E, li[0], yk + 0.15, li[1], e.a, q);
       if (re[1] - re[0] > 1 && e.b - yk > 2.4) reihen(E, re[0], yk + 0.15, re[1], e.b, { ...q, laengs: re[1] - re[0] < 2, kopf: 0, still: !!E.Z.raum.kueche, ton: 2, was: ['gemuese', 'bauern'] }); // prettier-ignore
-      if (!E.Z.raum.kueche) reihen(E, 0, Math.min(yk, d - 1.3), xl, d, q);
+      if (!E.Z.raum.kueche) reihen(E, 0, Math.min(yk, d - 1.3), li[1], d, q);
       if (alt && w - xr > 1) for (const [y0, y1, was] of drueben ? [[0.3, cy - 1.45, 'stauden'], [cy + 1.45, yt, 'rosen']] : [[0.3, yt, 'stauden']]) if (y1 - y0 > 0.9) beet(E, kasten(xr + 0.06, y0, Math.min(w, xr + 2.4), y1), was, { still: true }); // prettier-ignore
       if (e.K) sitz(E, ...e.K, { belag: 'kies', name: 'Teeplatz', kurz: 'Teeplatz', grund: T('Eine weiße Bank, ein kleiner Tisch, Hortensien im Rücken: der Platz für den Nachmittag.') }); // prettier-ignore
       E.baum.push({ x: w - 0.4, y: d * 0.55, g: 1.2 }, { x: 0.3, y: d - 0.5 });
     },
   };
+
+  // … wider than it is deep: the lawn before the terrace, the kitchen garden beside it, under roses from one into the other
+  function landhausBreit(E) {
+    const { w, d, b, ter, durch, G } = E,
+      bw = clamp(0.55 * w, durch ? 5 : 5.4, 7.6),
+      r = clamp(Math.min((bw - b - 1.6) / 2, (d - b - 2.3) / 2), 1.4, 3),
+      rw = r + 0.1 + b / 2,
+      [cx, cy] = [w - bw / 2 + 0.1, r + b + 0.55],
+      x0 = clamp(cx + rw * 0.35, ter[0] + b / 2 + 0.1, Math.max(ter[0] + b / 2 + 0.1, ter[1] - b / 2 - 0.1)),
+      xk = w - bw - 0.2, // (where the kitchen garden begins)
+      yw = Math.min(cy + 0.15, d - 2), // (the way through it)
+      N = [cx - 1.05, cy + r - 0.15, cx + 1.05, Math.min(d, cy + r + 1.45)];
+    const ein = [...[-1.25, -1.7, -2.15, -2.6].map(g => [cx + rw * Math.cos(g), cy + rw * Math.sin(g)]), [xk + 0.35, yw - 0.1], [xk - 0.4, yw], [0.35, yw]]; // prettier-ignore
+    if (durch) {
+      // (round the other side of the lawn to the gate)
+      const xg = clamp(G ? G[0] : cx, cx, w - b / 2);
+      hauptweg(E, [[x0, 0], ...[-0.9, -0.45, 0, 0.45].map(g => [cx + rw * Math.cos(g), cy + rw * Math.sin(g)]), [xg, Math.min(d - 0.3, cy + r + 0.6)], [xg, d]].filter((p, i) => !i || p[1] > 0.55)); // prettier-ignore
+      quer(E, [[x0 - b / 2, 0.75], ...ein], 0.9, 'Zum Küchengarten', { weich: true });
+    } else hauptweg(E, [[x0, 0], ...ein], { ende: true });
+    for (const [i, P] of ohne(
+      kasten(xk + 0.3, 0.35, w, Math.min(d, cy + r + 1.6)),
+      kreis(cx, cy, r + 0.05, 36),
+      // (along the way: round the lawn on the side of the terrace, and to the left)
+      [...Array.from({ length: 12 }, (_, j) => -0.9 - (j * (Math.PI - 0.55)) / 11).map(g => [cx + (rw + b / 2 + 0.05) * Math.cos(g), cy + (rw + b / 2 + 0.05) * Math.sin(g)]), [cx, cy]], // prettier-ignore
+      kasten(xk, yw - b / 2 - 0.15, cx, yw + b / 2 + 0.05),
+      kasten(x0 - b / 2 - 0.1, -1, x0 + b / 2 + 0.1, cy),
+      kasten(N[0] - 0.05, cy, N[2] + 0.05, N[3] + 0.3),
+      durch && [...Array.from({ length: 9 }, (_, j) => -1 + (j * 1.6) / 8).map(g => [cx + (rw + b / 2 + 0.05) * Math.cos(g), cy + (rw + b / 2 + 0.05) * Math.sin(g)]), [w + 0.5, d + 0.2], [cx, d + 0.2], [cx, cy]] // prettier-ignore
+    ).entries())
+      beet(E, P, i % 2 ? 'rosen' : 'stauden', { still: !!i, raum: i ? '' : 'beet', name: 'Staudenbeete', grund: T('Rittersporn, Phlox und Rosen füllen die Ecken um das Rund: Von der Terrasse sieht man nur Blüten.') }); // prettier-ignore
+    const f = rasen(E, kreis(cx, cy, r), { name: 'Rasenrund', grund: T('Ein Kreis von {b} m vor der Terrasse, ringsum Blüten: Der Blick hat eine Mitte.', { b: komma(2 * r) }) }); // prettier-ignore
+    sitz(E, ...N, { belag: 'kies', drin: f, name: 'Weiße Bank', kurz: 'Bank', grund: T('Eine weiße Bank im Staudenbeet, Hortensien im Rücken: der Platz für den Nachmittag.') }); // prettier-ignore
+    bogen(E, xk - 0.1, yw, { quer: true, grund: T('Unter Rosen hindurch in den Küchengarten.') });
+    const q = { gras: true, laengs: xk < 3, kopf: 0, name: 'Küchengarten', grund: (n, h) => T('Hinter dem Rosenbogen liegen die Beete im Gras, links und rechts vom Weg.') + sonneSatz(h) }; // prettier-ignore
+    for (const [y0, y1] of [[yw + b / 2, d], [0.3, yw - b / 2]]) if (y1 - y0 > 1.2) reihen(E, 0, y0, xk - 0.35, y1, { ...q, still: !!E.Z.raum.kueche, ton: y0 > 1 ? 0 : 2, was: y0 > 1 ? 'gemuese' : ['gemuese', 'bauern'] }); // prettier-ignore
+    E.baum.push({ x: w - 0.3, y: d - 0.4, g: 1.3 }, { x: xk + 0.4, y: d - 0.3 });
+  }
 
   // after every corner one looks at something else, and everything lies in quiet bands
   const japanisch = {
@@ -263,13 +317,15 @@ export const ENTPARZELLEB = (() => {
         li = y => X(y) - rand,
         re = y => X(y) + rand,
         yw = ya - luft,
-        yc = yb + luft + 0.1;
+        yc = yb + luft + 0.1,
+        // (too short for three pictures one behind the other: the vegetables lie beside the other two)
+        xg = yb - ya - 2 * luft < 2.3 && li(0.5) > 5.4 ? li(0.5) - 4.2 : 0;
       hauptweg(E, [[x1, 0], [x1, ya], [x0, ya], [x0, yb], [x1, yb], [x1, durch ? d : d - 0.4]], { grund: T('Der Weg springt zweimal zur Seite: Nach jeder Ecke schaut man auf etwas anderes, so macht man in Japan kleine Gärten groß.') }); // prettier-ignore
       // three pictures, one behind the other: water, quiet bands, tea
-      const tw = Math.min(li(0.5) - 0.9, 4),
+      const tw = Math.min(li(0.5) - 0.9, xg ? 3.2 : 4),
         W0 = teich(E, li(0.5) - 0.5 - tw, 0.75, li(0.5) - 0.5, Math.min(yw - 0.35, 3.6), { name: 'Kleiner Spiegelteich', grund: m2 => T('{m2} m² stilles Wasser gleich an der Terrasse. Ringsum nur Farn, Moos und drei Steine.', { m2 }) }); // prettier-ignore
-      for (const P of ohne(kasten(Math.max(0, li(0.5) - 5), 0.35, li(0.5), yw), W0 && GBFORM.kurve(W0.P.map(p => z.rein(E.L.R.lok(p[0], p[1]))), true, 0.2))) beet(E, P, 'schatten', { still: true }); // prettier-ignore
-      reihen(E, Math.max(0, li(d / 2) - 4.6), ya + luft + 0.15, li(d / 2), yb - luft, { laengs: true, kopf: 0, name: 'Gemüse in ruhigen Bahnen', kurz: 'Gemüse', grund: (n, h) => T('{n} Bahnen nebeneinander, jede nur mit einer Sorte: Auch Kohl sieht so aus wie ein Garten in Kyoto.', { n }) + sonneSatz(h) }); // prettier-ignore
+      for (const P of ohne(kasten(Math.max(xg ? xg + 0.4 : 0, li(0.5) - 5), 0.35, li(0.5), yw), W0 && GBFORM.kurve(W0.P.map(p => z.rein(E.L.R.lok(p[0], p[1]))), true, 0.2))) beet(E, P, 'schatten', { still: true }); // prettier-ignore
+      reihen(E, ...(xg ? [Math.max(0, xg - 4.6), 0.35, xg, d] : [Math.max(0, li(d / 2) - 4.6), ya + luft + 0.15, li(d / 2), yb - luft]), { laengs: true, kopf: 0, name: 'Gemüse in ruhigen Bahnen', kurz: 'Gemüse', grund: (n, h) => T('{n} Bahnen nebeneinander, jede nur mit einer Sorte: Auch Kohl sieht so aus wie ein Garten in Kyoto.', { n }) + sonneSatz(h) }); // prettier-ignore
       const br = w - re(d / 2);
       if (br > 1.1) {
         beet(E, kasten(re(d / 2), ya + luft, Math.min(w, re(d / 2) + 3), yb - luft), 'graeser', { raum: 'beet', name: 'Gräser und Steine', kurz: 'Gräser', grund: T('Japangras, das sich im Wind bewegt, dazwischen drei Steine, die es nicht tun.') }); // prettier-ignore
@@ -277,7 +333,7 @@ export const ENTPARZELLEB = (() => {
       }
       const xs = Math.max(0, li(d) - 3.1);
       sitz(E, xs, yc + 0.15, li(d) + 0.04, Math.min(d, yc + 2.6), { moebel: 'bank', belag: 'holz', name: 'Platz unter der Pflaume', kurz: 'Teeplatz', grund: T('In Japan ist die Pflaume der erste Baum, der blüht, noch vor der Kirsche. Hier trägt sie im August auch Früchte.') }); // prettier-ignore
-      if (xs > 1.1) beet(E, kasten(Math.max(0, xs - 1.9), yc + 0.15, xs - 0.12, Math.min(d, yc + 2.6)), 'schatten', { still: true }); // prettier-ignore
+      if (xs - xg > 1.1) beet(E, kasten(Math.max(xg ? xg + 0.4 : 0, xs - 1.9), yc + 0.15, xs - 0.12, Math.min(d, yc + 2.6)), 'schatten', { still: true }); // prettier-ignore
       if (w - re(d) > 1) beet(E, kasten(re(d), yc + 0.1, Math.min(w, re(d) + 2.6), d), 'kraeuter', { still: true });
       if (w - re(0.5) > 1) beet(E, kasten(re(0.5), 0.35, Math.min(w, re(0.5) + 2.6), yw), 'essbar', { still: true });
       E.baum.push({ x: Math.max(0, xs - 0.7), y: d - 0.5, g: 2.5 }, { x: w - 0.3, y: d * 0.5 });
@@ -298,6 +354,11 @@ export const ENTPARZELLEB = (() => {
         f.m = z.p((a + c) / 2, 0.5); // (one comes onto it before its first island)
       });
       if (!alt && G) hauptweg(E, [[clamp(G[0], 0.8, w - 0.8), d - 0.4], [G[0], d + 0.2]]); // prettier-ignore
+      // (a step behind the hut: a piece of way from the terrace into it)
+      if (E.vor && !alt) {
+        const x = (Math.max(0, E.ter[0]) + Math.min(w, E.ter[1])) / 2;
+        z.weg([[x, -E.vor - 0.03], [x, 0.3]], E.b, 'In den Kiesgarten', { belag: 'kies', wart: 'neben' }); // prettier-ignore
+      }
       const gasse = 0.85,
         INSELN = [];
       for (const [s, [a, c]] of seiten.entries()) {
@@ -321,6 +382,15 @@ export const ENTPARZELLEB = (() => {
         }
       }
       // one of them is a place to sit: in the far half, where the evening sun is. The vegetables lie on the sunniest, the herbs by the hut
+      if (!INSELN.some(q => q.y0 > d * 0.3 && q.b > 1.6 && q.y1 - q.y0 > 1.9)) {
+        const q = INSELN.filter(q => q.b > 1.6 && q.y1 - q.y0 > 4).sort((p, q) => z.abend(q.m[0], q.y1 - 1) - z.abend(p.m[0], p.y1 - 1))[0]; // prettier-ignore
+        if (q) {
+          const [y0, ym] = [q.y1 - 2.1, q.y1 - 1.05];
+          INSELN.push({ ...q, y0, m: [(q.l(ym) + q.r(ym)) / 2, ym], b: Math.min(q.b, q.r(ym) - q.l(ym)) });
+          q.y1 = y0 - gasse;
+          q.m = [(q.l((q.y0 + q.y1) / 2) + q.r((q.y0 + q.y1) / 2)) / 2, (q.y0 + q.y1) / 2];
+        }
+      }
       const bank = INSELN.filter(q => q.y0 > d * 0.3 && q.b > 1.6 && q.y1 - q.y0 > 1.9).sort((p, q) => z.abend(...q.m) - z.abend(...p.m) || q.y0 - p.y0)[0], // prettier-ignore
         B = INSELN.filter(q => q !== bank).sort((p, q) => z.sonne(...q.m) - z.sonne(...p.m)),
         gemuese = new Set(B.slice(0, Math.max(2, Math.round(B.length * 0.4)))),
