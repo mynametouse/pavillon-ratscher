@@ -71,6 +71,7 @@ natur_zufuss:planer
 planer_ankunft:laptop
 planer_ankunft:handy
 planer_ideen_start
+planer_ideen:bau
 planer_leicht:laptop,handy
 planer_leicht:frisch,live,alt
 planer_absteck
