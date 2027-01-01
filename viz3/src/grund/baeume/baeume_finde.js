@@ -538,12 +538,20 @@ export const BAEUME = (() => {
     [L.filter(h => h.s >= 0.5), L.filter(h => h.s < 0.5)].flatMap(H => HECKEN.verbinde(H, ...o)); // (sure ones are not joined to others)
   // those of the net's map. Along the border every side has its own
   function* ausNetz(K, bild, { grenze, haeuser = [] }) {
-    const an = p => [p[0] - bild.x0, bild.y0 - p[1]],
-      L = yield* HECKENSPUR.sucheStueck(HECKENSPUR.ohne(K, haeuser), { haeuser }),
-      M = (grenze ? HECKENSPUR.anGrenze(L, grenze) : L)
-        .filter(h => h.s >= 0.2)
-        .map(h => ({ ...h, p: (h.p || [h.a, h.b]).map(an) }));
-    return [...HECKENSPUR.ecken(beide(M.filter(h => h.grenze), 2.2, 0.42)), ...beide(M.filter(h => !h.grenze))]; // prettier-ignore
+    const L = yield* HECKENSPUR.sucheStueck(HECKENSPUR.ohne(K, haeuser), { haeuser }),
+      M = (grenze ? HECKENSPUR.anGrenze(L, grenze) : L).filter(h => h.s >= 0.2),
+      Z = HECKENSPUR.ecken(
+        [
+          ...beide(
+            M.filter(h => h.grenze),
+            2.2,
+            0.42
+          ),
+          ...beide(M.filter(h => !h.grenze)),
+        ],
+        K
+      );
+    return Z.map(h => ({ ...h, p: h.p.map(([x, y]) => [x - bild.x0, bild.y0 - y]) }));
   }
   // those that stand out by their looks
   function ausBild(F, T, az, kronen, grenze) {
