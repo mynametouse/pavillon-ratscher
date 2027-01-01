@@ -6,6 +6,7 @@
 //   await IDAUGE.tipp(canvas, x, y)       → { b, h, m: bytes 0 … 255 }: the thing under this point (0 … 1), cut out
 //   await IDAUGE.raum(canvas, name, points, scissors)   → { b, h, m }: its whole outline, found by how far away everything is, legs and posts too; m null: none there. Without points the
 //                                         picture is only got ready. name: what this picture is called here                    20 MB come with the first of them, so it is asked for on purpose
+//                                         a fifth argument true: without the closer look, to compare several points of one picture
 //   await IDAUGE.koerper(name, { hoehe, hinten, form, tief })   → that thing as a body (grund/lazy/ideen.js op 'koerper'), or null      await IDAUGE.ansicht(name, angle, n)  → { b, h, px } of it
 //   IDAUGE.hoer(fn): fn(0 … 1, which file) while one comes
 //   await IDAUGE.duenn(part, n)           the same part of a 3D model with about n triangles (id_modell.js)
@@ -16,7 +17,9 @@ import { IDBILD } from './id_bild.js';
 export const IDAUGE = (() => {
   // (two of the same program: reckoning how far away everything is takes some seconds, and whoever taps meanwhile is served at once)
   const programm = () => ({ da: null, w: null, offen: new Map(), fehler: '', ms: 0, uhr: 0 }),
-    S = { ...programm(), nr: 0, hoerer: [], raum: programm() },
+    S = { ...programm(), nr: 0, hoerer: [], raum: programm(), zwei: programm() },
+    // (a third one for pictures whose name begins with z: a collection makes two bodies at once, where the device has the room for that)
+    tiefe = bild => (bild[0] === 'z' ? S.zwei : S.raum),
     RUHE = 90e3; // so long without a question and the memory is given back
   function arbeiter(P) {
     if (P.w || P.da === false) return P.w;
@@ -77,22 +80,23 @@ export const IDAUGE = (() => {
     return frage({ op: 'tipp', px: px.buffer, b: c.width, h: c.height, x, y }, [px.buffer]);
   }
   // (what the last question about depth was: when the program rested meanwhile it is asked once more)
-  let tief = null;
-  function raum(c, bild, punkte = [], schere = null) {
+  function raum(c, bild, punkte = [], schere = null, grob = false) {
     const px = IDBILD.px(c);
-    tief = { c, bild, punkte, schere };
-    return frage({ op: 'raum', bild, px: px.buffer, b: c.width, h: c.height, punkte, schere: schere && { b: schere.b, h: schere.h, m: schere.m } }, [px.buffer], S.raum); // prettier-ignore
+    tiefe(bild).tief = { c, bild, punkte, schere };
+    return frage({ op: 'raum', bild, px: px.buffer, b: c.width, h: c.height, punkte, grob, schere: schere && { b: schere.b, h: schere.h, m: schere.m } }, [px.buffer], tiefe(bild)); // prettier-ignore
   }
   async function koerper(bild, q) {
+    const P = tiefe(bild),
+      tief = P.tief;
     if (!tief || tief.bild !== bild || !tief.punkte.length) return null;
-    const tue = () => frage({ op: 'koerper', bild, ...q }, [], S.raum),
+    const tue = () => frage({ op: 'koerper', bild, ...q }, [], P),
       K = await tue();
     if (!K || !K.leer) return K;
     await raum(tief.c, tief.bild, tief.punkte, tief.schere);
     const N = await tue();
     return N && !N.leer ? N : null;
   }
-  const ansicht = (bild, winkel, kante) => (S.raum.w ? frage({ op: 'ansicht', bild, winkel, kante }, [], S.raum).then(B => (B && !B.leer ? B : null)) : Promise.resolve(null)); // prettier-ignore
+  const ansicht = (bild, winkel, kante) => (tiefe(bild).w ? frage({ op: 'ansicht', bild, winkel, kante }, [], tiefe(bild)).then(B => (B && !B.leer ? B : null)) : Promise.resolve(null)); // prettier-ignore
   function duenn({ pos, nor, uv, far, idx }, ziel) {
     return frage({ op: 'duenn', pos, nor, uv, far, idx, ziel });
   }
@@ -101,7 +105,7 @@ export const IDAUGE = (() => {
     P.w.terminate();
     P.w = null;
   }
-  const fort = () => [S, S.raum].forEach(ruhe);
+  const fort = () => [S, S.raum, S.zwei].forEach(ruhe);
   return {
     S,
     schau,

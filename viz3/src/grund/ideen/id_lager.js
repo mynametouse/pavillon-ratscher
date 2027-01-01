@@ -87,7 +87,7 @@ export const IDLAGER = (() => {
   }
   const TAG = 86400000;
   async function eingang(d) {
-    if (d) return setz('bilder', 'eingang', { zeit: Date.now(), dateien: [...(d.dateien || [])].slice(0, 12), html: d.html || '', uri: d.uri || '', text: d.text || '', neu: !!d.neu }); // prettier-ignore
+    if (d) return setz('bilder', 'eingang', { zeit: Date.now(), dateien: [...(d.dateien || [])].slice(0, 30), html: d.html || '', uri: d.uri || '', text: d.text || '', neu: !!d.neu }); // prettier-ignore
     const e = await lies('bilder', 'eingang');
     if (e) await nimm('bilder', 'eingang');
     return e && Date.now() - e.zeit < TAG ? e : null;
