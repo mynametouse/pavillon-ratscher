@@ -20,6 +20,7 @@ import { SCHREBER } from '../src/grund/karte/schreber.js';
 import { NAMEN } from '../src/grund/karte/namen.js';
 import { ABLAGE } from '../src/grund/ablage/ablage.js';
 import { RAUM } from '../src/grund/ablage/raum.js';
+import { PROGRAMMEVOR } from './programme_vor.js';
 import { VORHOLEN } from './vorholen.js';
 import { WEITER } from './weiter.js';
 
@@ -554,6 +555,8 @@ function vonVorn() {
   suche();
 }
 vonVorn();
+// (what was not finished on the first page: what the garden has to be drawn with)
+PROGRAMMEVOR.bald();
 // for tests and for looking into it
 window.PLANER = {
   S,

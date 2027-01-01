@@ -4,6 +4,7 @@ import { ABLAGE } from '../src/grund/ablage/ablage.js';
 import { GAERTEN } from '../src/grund/ablage/gaerten.js';
 import { RAUM } from '../src/grund/ablage/raum.js';
 import { T } from '../src/grund/grund_text.js';
+import { PROGRAMMEVOR } from './programme_vor.js';
 document.title = T('Gartenplaner für dein Grundstück');
 // (a website with accounts: its module keeps this shelf and the account alike, planer/konto/konto.js)
 window.PLANER_ABLAGE = ABLAGE;
@@ -18,3 +19,5 @@ const g = GAERTEN.baue(document.body, {
 });
 // the small store is shared by all pages of this address: rooms of gardens that are safe on the shelf go
 RAUM.raeum();
+// (whichever garden is opened next: what it has to be drawn with is made meanwhile)
+PROGRAMMEVOR.bald();
