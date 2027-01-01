@@ -38,7 +38,8 @@ STELL = """async t => { const K = await IDEEN.bau.baue(t); if (K.fehler) throw n
   return GBAU.add('ding', 0, -6, { az: 90, genau: true, o: { w: r(M[0], .3), d: r(M[2], .3), h: r(M[1], .2), moebel: [{ d: IDEEN.eigen.id(R), x: 0, y: 0, az: 90 }] } }); }"""
 def seite(b):
     cx = b.new_context(viewport={'width': 1280, 'height': 720}, bypass_csp=True); cx.add_init_script("try { localStorage.setItem('gp-beispiel-eben-tier', 'schnell'); } catch (e) {}"); cx.route(re.compile(r'^https?://(?!localhost)'), lambda r: r.abort())
-    pg = cx.new_page(); pg.set_default_timeout(90000); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); auf(pg); return pg
+    pg = cx.new_page(); pg.set_default_timeout(90000); w = pg.wait_for_function; pg.wait_for_function = lambda js, **k: w(js, **{'polling': 60, **k})  # (looked at by the clock: on a slow machine the page hardly draws)
+    pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); auf(pg); return pg
 def auf(pg):
     pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=eben&gg&novoegel'); pg.wait_for_function(DA); pg.evaluate(ZEICHNET, False); pg.evaluate(NU)
 def bild(pg, n): pg.evaluate(ZEICHNET, True); lib.page_shot(pg, OUT, n); pg.evaluate(ZEICHNET, False)

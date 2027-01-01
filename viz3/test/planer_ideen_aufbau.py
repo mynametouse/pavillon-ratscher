@@ -21,7 +21,8 @@ DA = "window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GB
 def seite(b, w=1280, h=720, sprache='', **kw):
     cx = b.new_context(viewport={'width': w, 'height': h}, bypass_csp=True, **kw); cx.add_init_script("try { localStorage.setItem('gp-beispiel-hang-tier', 'schnell'); " + (f"localStorage.setItem('gp-sprache', '{sprache}'); " if sprache else '') + '} catch (e) {}')
     cx.on('request', lambda r: NETZ.append(r.url)); cx.route(re.compile(r'^https?://(?!localhost)'), lambda r: r.abort())
-    pg = cx.new_page(); pg.set_default_timeout(90000); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
+    pg = cx.new_page(); pg.set_default_timeout(90000); w = pg.wait_for_function; pg.wait_for_function = lambda js, **k: w(js, **{'polling': 60, **k})  # (looked at by the clock: on a slow machine the page hardly draws)
+    pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
     pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang&gg&novoegel'); pg.wait_for_function(DA); pg.evaluate(ZEICHNET, False); return pg
 def bild(pg, n): pg.evaluate(ZEICHNET, True); lib.page_shot(pg, OUT, n); pg.evaluate(ZEICHNET, False)
 # a thing built after this text, set down where there is room
