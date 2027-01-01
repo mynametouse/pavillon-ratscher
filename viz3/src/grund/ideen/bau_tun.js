@@ -3,6 +3,8 @@
 //   BAUTUN.nutzen(orte, was, [x, y, z]) → { nutzen, licht, daemmer }      was: a concept (id_worte.js), '' if nobody knows      [x, y, z]: so many times as broad, as deep and as high as it was made
 //     nutzen: what gg/gg_dinge_daten.js calls so, and with it all the rest goes by itself: „Hinsetzen“, the lamp at dusk, the fire (gg/gg_nutzen.js), the guests, „Genießen“
 //     licht: its flames and halos, as parts of a built thing (gg/gg_dinge.js lichter)      daemmer: it comes on by itself when it gets dark
+//   BAUTUN.gang(orte, was, [x, y, z]) → { fest, boeden, tueren } or null      one walks into it: what stops one there, what one stands on, and its doors as gbau/gb_3d.js hangs them:
+//     [{ key: its leaf's bodies, x, y: its hinge, dreh: the way the leaf lies, w, z0, z1, sign: +1 it turns counter-clockwise seen from above, schiebt: it slides so far }]
 export const BAUTUN = (() => {
   const { max, min, round, floor, hypot, PI } = Math,
     grenze = (v, a, b) => max(a, min(b, v)),
@@ -21,7 +23,8 @@ export const BAUTUN = (() => {
     if (!t) return { nutzen: N, licht: LI, daemmer: false };
     const sitzt = SITZT.has(was),
       gut = s => {
-        const h = s.at[2] * kz,
+        // (a bench in a wagon is as high as a bench over the wagon's floor)
+        const h = (s.at[2] - (s.fuss || 0)) * kz,
           [a, b] = [s.breit * min(kx, ky), s.tief * min(kx, ky)];
         if (h < 0.2 || h > 0.95) return false;
         if (t.gefragt) return true;
@@ -77,5 +80,20 @@ export const BAUTUN = (() => {
     if (t.wasser && t.wasser.liter * kx * ky * kz >= 100 && /^(brunnen|fass|pool|teich|miniteich|)$/.test(was)) N.push({ art: 'wasser', at: p3(t.wasser.at), liter: round(t.wasser.liter * kx * ky * kz) }); // prettier-ignore
     return { nutzen: N, licht: LI, daemmer: !!L.length };
   }
-  return { nutzen };
+  // (a panel of a fence hangs between two posts as a gate does; on a low table nobody climbs)
+  const FLACH = new Set(['bruecke', 'holzdeck', 'stufen', 'weg', 'trittsteine', 'naturstein', 'klinker', 'teich', 'bachlauf', 'miniteich', 'ding', '']); // prettier-ignore
+  function gang(t, was = '', [kx, ky, kz] = [1, 1, 1]) {
+    const g = t && t.gang;
+    if (!g || (g.tor && was !== 'gartentor') || (g.flach && !FLACH.has(was))) return null;
+    const recht = f => [f[0] * kx, f[1] * kx, f[2] * ky, f[3] * ky, f[4] * kz].map(r3),
+      tueren = g.tueren.map(q => {
+        const a = [q.a[0] * kx, q.a[1] * ky],
+          l = hypot(...a);
+        return { key: q.teil, x: r3(q.at[0] * kx), y: r3(q.at[1] * ky), dreh: r3((Math.atan2(a[1], a[0]) * 180) / PI), w: r3(q.b * l), z0: r3(q.at[2] * kz), z1: r3((q.at[2] + q.h) * kz), sign: a[0] * q.nach[1] - a[1] * q.nach[0] > 0 ? 1 : -1, ...(q.schiebt ? { schiebt: r3(q.schiebt * l) } : {}) }; // prettier-ignore
+      });
+    // (made so small that nobody fits through its door, or under its roof: a model on the lawn)
+    if (g.hoch * kz < 1.72 || tueren.some(q => q.w < 0.46 || q.z1 - q.z0 < 1.5)) return null;
+    return { fest: g.fest.map(recht), boeden: g.boeden.map(recht), tueren: g.tor || was === 'gartentor' ? tueren.map(q => ({ ...q, name: 'Tor' })) : tueren }; // prettier-ignore
+  }
+  return { nutzen, gang };
 })();

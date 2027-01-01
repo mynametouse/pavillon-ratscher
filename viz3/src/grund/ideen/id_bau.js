@@ -201,8 +201,9 @@ export const IDBAU = (() => {
     R.mass = R.mass || K.mass;
     BAUSCHAU.merke(R.nr, K);
     BAUMIT.leg(R.nr, { plan: K.plan, name: R.name, view: R.view });
-    IDEIGEN.orte(R.nr, K.orte);
-    return BAUSTOFF.netze(K);
+    const G = await BAUSTOFF.netze(K);
+    IDEIGEN.orte(R.nr, K.orte, G);
+    return G;
   };
   // … of somebody else's garden: no picture, no record here, but the plan came with it
   IDEIGEN.S.mit = nr => {

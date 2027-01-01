@@ -6,6 +6,9 @@
 //     library has it (gg/gg_dinge_daten.js): x across, y deep with the front at +y, z up, the origin on the ground under its middle; metres
 //     sitze: [{ at: [x, y, z], yaw: where one looks (degrees clockwise from its front, from above), breit, tief, lehne: how much of a back it has, weich, liegt: room enough to lie }]
 //     lichter: [{ at, r, h, farbe }]      feuer: [{ at: its foot, r, h }]      wasser: { at, liter }      mitte: the highest level face in its middle
+//     gang: one can walk into it or through it (bau_haus.js sieh, H): { fest: [[x0, x1, y0, y1, top] …] what stops one, boeden: [[x0, x1, y0, y1, height] …] what one stands on,
+//       tueren: [{ teil: the name of its leaf's bodies, at: the foot of its hinge, a: along the leaf, nach: where it opens to, b: broad, h: high, schiebt: so far along a }],
+//       innen: m² under its roof, hoch: how high it is where it is lowest, tor: it is a gate if it is anything, flach: one can stand on it }
 import { BAUFORM } from './bau_form.js';
 import { BAUPLAN } from './bau_plan.js';
 export const BAUORTE = (() => {
@@ -85,7 +88,7 @@ export const BAUORTE = (() => {
   // a level face, as high as a seat, air above it. Slats lie apart: a gap as narrow as that belongs to it
   const HOCH = [0.26, 0.68],
     LUFT = 0.72;
-  function flaechen(R) {
+  function flaechen(R, unten = null) {
     const [nx, , nz] = R.n,
       H = new Float32Array(nx * nz).fill(NaN),
       A = new Array(nx * nz);
@@ -96,7 +99,7 @@ export const BAUORTE = (() => {
         k = (c / nx) | 0;
       // (the highest one that has air above: on the cushion, not on the board below it)
       for (let q = L.length - 1; q >= 0; q--) {
-        const h = L[q][0] - R.box[1];
+        const h = L[q][0] - (unten ? unten[c] : R.box[1]);
         if (h < HOCH[0] || h > HOCH[1] || !frei(R, i, k, L[q][0] + 0.09, L[q][0] + LUFT)) continue;
         H[c] = L[q][0];
         A[c] = L[q][1];
@@ -184,10 +187,10 @@ export const BAUORTE = (() => {
   // (a quarter turn is a quarter turn: what stands nearly straight stands straight)
   const gerade = ([x, z]) => (abs(x) < 0.28 ? [0, z < 0 ? -1 : 1] : abs(z) < 0.28 ? [x < 0 ? -1 : 1, 0] : [x, z]);
   // [{ m: the middle, r: where one looks, breit, tief, c: its back edge before the middle, y, lehne, weich, voll: how much of its rectangle it fills, Q: its cells }]
-  function sitzflaechen(R) {
-    const T = tische(R),
+  function sitzflaechen(R, unten = null) {
+    const T = tische(R, unten),
       TZ = new Set(T.flatMap(t => t.Q));
-    return flaechen(R).map(f => {
+    return flaechen(R, unten).map(f => {
       const L = lehne(R, f, TZ);
       let r = L && gerade([-L.r[0], -L.r[1]]);
       if (!r) {
@@ -214,12 +217,13 @@ export const BAUORTE = (() => {
     });
   }
   // level faces as high as a table: [{ m, b, t, Q }]
-  function tische(R) {
+  function tische(R, unten = null) {
     const [nx, , nz] = R.n,
       da = new Uint8Array(nx * nz),
       L = [],
-      hoch = c => ((R.auf[c] || []).find(h => h[0] - R.box[1] > 0.6 && h[0] - R.box[1] < 0.95) || [0])[0],
-      hat = c => hoch(c) > 0;
+      fuss = c => (unten ? unten[c] : R.box[1]),
+      hoch = c => ((R.auf[c] || []).find(h => h[0] - fuss(c) > 0.6 && h[0] - fuss(c) < 0.95) || [NaN])[0],
+      hat = c => hoch(c) === hoch(c);
     for (let c0 = 0; c0 < nx * nz; c0++) {
       if (da[c0] || !hat(c0)) continue;
       const S = [c0],
@@ -277,13 +281,164 @@ export const BAUORTE = (() => {
     return L.map(({ mat, b }) => ({ mat, m: [0, 1, 2].map(e => (b[e] + b[3 + e]) / 2), r: max(b[3] - b[0], b[5] - b[2]) / 2, h: b[4] - b[1], von: b[1] })); // prettier-ignore
   }
 
+  // ---------------- where one walks ----------------
+  // A grown person (game/walkable.js): so broad, from so high above his feet to so high nothing may stand in his way, and so high he steps
+  const LEIB = { r: 0.215, von: 0.27, bis: 1.74, stufe: 0.4 };
+  // what stands over each spot of the ground, ready to be asked:
+  //   { mat(c, a, b): is there matter between these two heights, geht(c, h): somebody can stand here with his feet at h, A: per cell the heights of all level faces, L: those one would stand at }
+  function wege(R) {
+    const [nx, ny, nz] = R.n,
+      N = nx * nz,
+      r = LEIB.r / R.v,
+      O = [],
+      REIHE = new Map(),
+      S = new Uint16Array((ny + 1) * N),
+      zeile = y => max(0, min(ny, y));
+    for (let b = -ceil(r); b <= r; b++) for (let a = -ceil(r); a <= r; a++) if (a * a + b * b <= r * r) O.push([a, b]);
+    for (let j = 0; j < ny; j++) for (let c = 0; c < N; c++) S[(j + 1) * N + c] = S[j * N + c] + R.M[j * N + c];
+    const mat = (c, a, b) => S[zeile(ceil((b - R.o[1]) / R.v)) * N + c] > S[zeile(floor((a - R.o[1]) / R.v)) * N + c],
+      // (who is so broad is stopped by all that stands nearer than that: worked out once for every height that is asked for)
+      eng = h => {
+        const [a, b] = [zeile(floor((h + LEIB.von - R.o[1]) / R.v)), zeile(ceil((h + LEIB.bis - R.o[1]) / R.v))],
+          k = a * 9999 + b;
+        if (!REIHE.has(k)) {
+          const D = new Uint8Array(N);
+          for (let c = 0; c < N; c++) {
+            if (S[b * N + c] === S[a * N + c]) continue;
+            const i = c % nx,
+              z = (c / nx) | 0;
+            for (const [p, q] of O) if (i + p >= 0 && i + p < nx && z + q >= 0 && z + q < nz) D[c + q * nx + p] = 1;
+          }
+          REIHE.set(k, D);
+        }
+        return REIHE.get(k);
+      },
+      // the heights in each column one could stand at, the ground first. Over a gap as narrow as a foot is long one steps without looking: between a stair and the sill, between two boards
+      A = Array.from({ length: N }, (_, c) => [
+        R.box[1],
+        ...(R.auf[c] || []).map(h => h[0]).filter(h => h > R.box[1] + 0.015),
+      ]),
+      weit = round(0.17 / R.v);
+    for (const [s, n, p] of [
+      [1, nx, c => c % nx],
+      [nx, nz, c => (c / nx) | 0],
+    ])
+      for (let c = 0; c < N; c++) {
+        for (const h of A[c].slice(1))
+          if (h > R.box[1] + 0.1 && p(c) + 1 < n && !A[c + s].some(g => abs(g - h) < 0.32 && g > R.box[1] + 0.05))
+            for (let e = 2; e <= weit && p(c) + e < n; e++) {
+              const g = A[c + e * s].find(g => abs(g - h) < 0.32 && g > R.box[1] + 0.05);
+              if (g === undefined) continue;
+              for (let q = 1; q < e; q++) A[c + q * s] = [...A[c + q * s], min(g, h)].sort((a, b) => a - b);
+              break;
+            }
+      }
+    // (what lies less than a step under the next is not stood on)
+    const L = A.map(H =>
+      (H = H.filter(h => h < R.box[1] + 1.6)).filter((h, i) => !(i + 1 < H.length && H[i + 1] - h <= 0.3))
+    );
+    return { mat, A, L, geht: (c, h) => !eng(h)[c] };
+  }
+  // from the free ground all round, step by step, to wherever one gets: per cell the height one stands at there (NaN: one does not)
+  function gang(R, W, stufe = LEIB.stufe) {
+    const [nx, , nz] = R.n,
+      N = nx * nz,
+      H = new Float32Array(N).fill(NaN),
+      da = new Uint16Array(N), // (bit by bit: which of its heights were reached)
+      Z = [];
+    const an = (c, h, i) => {
+      if (da[c] & (1 << i) || !W.geht(c, h)) return;
+      da[c] |= 1 << i;
+      if (!(H[c] >= h)) H[c] = h;
+      Z.push([c, h]);
+    };
+    for (let c = 0; c < N; c++) if (c < nx || c >= N - nx || c % nx === 0 || c % nx === nx - 1) an(c, W.L[c][0], 0);
+    while (Z.length) {
+      const [c, h] = Z.pop(),
+        i = c % nx;
+      for (const d of [i ? c - 1 : -1, i < nx - 1 ? c + 1 : -1, c - nx, c + nx])
+        if (d >= 0 && d < N) W.L[d].forEach((g, e) => abs(g - h) <= stufe && an(d, g, e));
+    }
+    return H;
+  }
+  // is there something over one's head
+  const dach = (W, c, h) => W.mat(c, h + 1.8, h + 3.8);
+  // the rooms nobody gets into: free to stand in, under a roof, never reached → [{ Q: cells, h: its floor, q: square metres one can stand on }], the largest first
+  function zu(R, W, H) {
+    const [nx, , nz] = R.n,
+      da = new Uint8Array(nx * nz),
+      L = [],
+      B = Float32Array.from(H, (h, c) => h === h ? NaN : (W.L[c].find(g => W.geht(c, g) && dach(W, c, g)) ?? NaN)); // prettier-ignore
+    for (let c0 = 0; c0 < nx * nz; c0++) {
+      if (da[c0] || B[c0] !== B[c0]) continue;
+      const S = [c0],
+        Q = [];
+      da[c0] = 1;
+      while (S.length) {
+        const c = S.pop();
+        Q.push(c);
+        for (const d of [c - 1, c + 1, c - nx, c + nx]) {
+          if (d < 0 || d >= nx * nz || da[d] || !(abs(B[d] - B[c]) < 0.3)) continue;
+          da[d] = 1;
+          S.push(d);
+        }
+      }
+      if (Q.length * R.v * R.v > 0.12) L.push({ Q, h: Q.map(c => B[c]).sort((a, b) => a - b)[Q.length >> 1], q: Q.length * R.v * R.v }); // prettier-ignore
+    }
+    return L.sort((a, b) => b.q - a.q);
+  }
+  // as few rectangles as cover these cells, each of one kind: [{ i, k, b, t, a }]      A: per cell its kind, 0: none
+  function rechtecke(A, nx, nz) {
+    const L = [],
+      F = A.slice();
+    for (let k = 0; k < nz; k++)
+      for (let i = 0; i < nx; i++) {
+        const a = F[k * nx + i];
+        if (!a) continue;
+        const gut = (x, z) => x < nx && z < nz && F[z * nx + x] === a;
+        let best = null;
+        // (first as broad as it goes and then as deep, or the other way round: whichever covers more)
+        for (const quer of [0, 1]) {
+          let [b, t] = [1, 1];
+          if (quer) {
+            while (gut(i, k + t)) t++;
+            while (Array.from({ length: t }, (_, e) => gut(i + b, k + e)).every(Boolean)) b++;
+          } else {
+            while (gut(i + b, k)) b++;
+            while (Array.from({ length: b }, (_, e) => gut(i + e, k + t)).every(Boolean)) t++;
+          }
+          if (!best || b * t > best.b * best.t) best = { i, k, b, t, a };
+        }
+        for (let z = k; z < k + best.t; z++) for (let x = i; x < i + best.b; x++) F[z * nx + x] = 0;
+        L.push(best);
+      }
+    return L;
+  }
+
+  // the floor each cell stands on: where one walks nearest to it      H: gang()
+  function unterlage(R, H) {
+    const [nx, , nz] = R.n,
+      F = Float32Array.from(H),
+      weit = ceil(1 / R.v);
+    let Z = [];
+    for (let c = 0; c < nx * nz; c++) if (F[c] === F[c]) Z.push(c);
+    for (let q = 0; q < weit && Z.length; q++) {
+      const N = [];
+      for (const c of Z)
+        for (const d of [c % nx ? c - 1 : -1, c % nx < nx - 1 ? c + 1 : -1, c - nx, c + nx])
+          if (d >= 0 && d < nx * nz && F[d] !== F[d]) ((F[d] = F[c]), N.push(d));
+      Z = N;
+    }
+    return F.map(h => (h === h ? h : R.box[1]));
+  }
+
   // ---------------- all of it ----------------
   const r3 = v => round(v * 1000) / 1000;
-  function tut(plan) {
-    const K = koerper(plan);
+  // (H: what of it one walks into and through, bau_haus.js sieh)
+  function tut(plan, K = koerper(plan), R = raster(K), H = null) {
     if (!K.K.some(k => k.T.length)) return null;
-    const R = raster(K),
-      B = K.box,
+    const B = K.box,
+      unten = H && unterlage(R, H.H),
       M = [(B[0] + B[3]) / 2, B[1], (B[2] + B[5]) / 2],
       // into the thing's own frame: its front at +y, and so its right is its left
       her = (x, y, z) => [r3(M[0] - x), r3(z - M[2]), r3(y - M[1])],
@@ -302,12 +457,13 @@ export const BAUORTE = (() => {
         setze(u.at[0], h, u.at[2], r, { breit: r3(u.wide), tief: u.do === 'lie' ? 1.9 : 0.5, lehne: 1, ...(u.do === 'lie' ? { liegt: 1 } : {}) }); // prettier-ignore
       }
     else
-      for (const s of sitzflaechen(R)) {
+      for (const s of sitzflaechen(R, unten)) {
         if (s.breit < 0.3 || s.tief < 0.17 || s.voll < 0.55 || /soil|water|gravel|leaves|glow/.test(s.art)) continue;
         // (one sits a hand before the back, not in the middle of a deep sofa)
         const vor = s.lehne ? s.c + min(0.55 * s.tief, 0.42) : (s.c + s.d) / 2,
           liegt = s.tief > 1.45 && s.breit > 0.42;
-        setze(s.m[0] + s.r[0] * (liegt ? (s.c + s.d) / 2 : vor), s.y, s.m[1] + s.r[1] * (liegt ? (s.c + s.d) / 2 : vor), s.r, { breit: r3(s.breit), tief: r3(s.tief), lehne: r3(s.lehne), ...(s.weich ? { weich: 1 } : {}), ...(liegt ? { liegt: 1 } : {}) }); // prettier-ignore
+        const fuss = unten ? unten[s.Q[0]] - B[1] : 0;
+        setze(s.m[0] + s.r[0] * (liegt ? (s.c + s.d) / 2 : vor), s.y, s.m[1] + s.r[1] * (liegt ? (s.c + s.d) / 2 : vor), s.r, { breit: r3(s.breit), tief: r3(s.tief), lehne: r3(s.lehne), ...(s.weich ? { weich: 1 } : {}), ...(liegt ? { liegt: 1 } : {}), ...(fuss > 0.02 ? { fuss: r3(fuss) } : {}) }); // prettier-ignore
       }
     const gl = k => (mats[k.s.mat] || {}).kind === 'glow',
       brennt = k => gl(k) && mats[k.s.mat].color2;
@@ -329,10 +485,23 @@ export const BAUORTE = (() => {
     // the highest level face in its middle: where a bowl without a flame would burn, a nest without a level seat would be sat in
     const nah = dort(R, [M[0], B[1] + 0.45, M[2]], 0.45);
     if (nah !== null) aus.mitte = her(M[0], nah, M[2]);
+    if (H) {
+      const { gang: g } = H,
+        recht = ([x0, x1, z0, z1, h]) => [r3(M[0] - x1), r3(M[0] - x0), r3(z0 - M[2]), r3(z1 - M[2]), r3(h - M[1])];
+      aus.gang = {
+        fest: g.fest.map(recht),
+        boeden: g.boeden.map(recht),
+        innen: r3(g.innen),
+        hoch: r3(g.hoch),
+        ...(g.tor ? { tor: true } : {}),
+        ...(g.flach ? { flach: true } : {}),
+        tueren: g.tueren.map(t => ({ teil: t.teil, at: her(t.x, t.y0, t.z), a: [r3(-t.a[0]), r3(t.a[1])], nach: [r3(-t.nach[0]), r3(t.nach[1])], b: r3(t.b), h: r3(t.y1 - t.y0), ...(t.schiebt ? { schiebt: r3(t.schiebt) } : {}) })), // prettier-ignore
+      };
+    }
     if (w[0] * R.v * R.v > 0.02) aus.wasser = { at: her(w[1] / w[0], w[2] / w[0], w[3] / w[0]), liter: round(w[0] * R.v * R.v * 300) }; // prettier-ignore
     return aus;
   }
   const grenze = (v, a, b) => max(a, min(b, v));
 
-  return { tut, koerper, raster, sitzflaechen, tische, flaechen, frei };
+  return { tut, koerper, raster, sitzflaechen, tische, flaechen, frei, LEIB, wege, gang, dach, zu, rechtecke };
 })();

@@ -7,7 +7,8 @@
 //     made: 'built' (out of parts, where it stands) | 'kit' (a box full of parts) | 'bought' (comes whole: its one step is to unpack it and put it down, id 'hin'; then what one fills in)
 //     art: 'haus' | 'offen' (posts and a roof) | 'steg' | 'beet' | 'mauer' | 'sitz' | 'tisch' | 'ding'
 //     name, why: German, as the garden speaks (grund_text.js T), or whatever language the plan is written in (eigen: true)
-//   BAUSCHRITTE.film(plan) → the same and S: [{ art: what it is made of, in, k: koerper }], piece by piece: all that bau_film.js has to know (lazy/bauen.js works it out beside the page)
+//   BAUSCHRITTE.film(plan, H, L) → the same and S: [{ art: what it is made of, in, k: koerper }], piece by piece: all that bau_film.js has to know (lazy/bauen.js works it out beside the page)
+//     H: what bau_haus.js has seen of a house one can walk into: the leaf of a door comes with the windows, in one piece with its handle. L: its bodies: a floor that was laid for it there is a piece of its own
 //   BAUSCHRITTE.made(plan)            the first of these by itself
 //   BAUSCHRITTE.koerper(s, fit) → { b: [x0, y0, z0, x1, y1, z1], c, l: [its three measures, the longest first], d: along the longest, n: along the thinnest, kern: may it be turned about, voll: a solid body, no bent bar, seil: a chain, form: its measures whichever way it is turned, lauf, quer: of a tube: from one end to the other, across the plane it lies in (null: it lies in none) }   one piece
 // Heights in metres from the ground, x to the right, z to the front, as the plan has it.
@@ -634,14 +635,16 @@ export const BAUSCHRITTE = (() => {
     FUELLT = new Set(['erde', 'kies', 'wasser', 'pflanze', 'holz', 'licht']),
     // (too little for a step of its own: it goes with this one)
     ZU = { klein: ['ausbau', 'fenster', 'gitter', 'gelaender', 'dach', 'lehne', 'platte', 'sitz', 'wand', 'oben', 'mitte'], pfosten: 'wand', balken: 'wand', geruest: 'wand', dachstuhl: 'dach', ausbau: 'klein', aufsatz: 'klein', gestell: 'beine', arme: 'lehne', rand: 'wand', abdeckung: 'oben', stoff: 'klein' }; // prettier-ignore
-  function von(plan) {
+  function von(plan, H = null) {
     const S = BAUPLAN.stuecke(plan),
       K = S.map(s => koerper(s, plan.fit)),
       A = S.map(s => artDes(plan, s)),
       m = made(plan, K, S);
     if (!S.length) return { made: m, art: 'ding', steps: [] };
     const F = gestalt(K, A),
-      art = artVon(plan, F, K, A),
+      art0 = artVon(plan, F, K, A),
+      // (walls that are one block: whoever can go in through a door is in a house)
+      art = art0 === 'offen' && H && H.T.some(t => !t.tor) ? 'haus' : art0,
       N = nachbarn(K),
       tief = F.B[1],
       // (nothing of wood or metal stands there to carry it: a tree does)
@@ -674,6 +677,9 @@ export const BAUSCHRITTE = (() => {
       const r = [...Z].sort((a, b) => b[1] - a[1] || FOLGE.indexOf(a[0]) - FOLGE.indexOf(b[0]))[0][0];
       for (const i of L) if (schraeg(K[i])) R[i] = r;
     }
+    // the leaf of a door, whatever it looks like: bau_haus.js knows
+    if (H && /^(haus|offen|fass)$/.test(art))
+      R.forEach((r, i) => !FUELLT.has(r) && H.trenne(S[i], i) && (R[i] = 'fenster'));
     // what comes whole stands there in one go; only what one fills in oneself comes after it
     if (m === 'bought') R.forEach((r, i) => !FUELLT.has(r) && (R[i] = 'hin'));
     R.forEach((r, i) => je.set(r, [...(je.get(r) || []), i]));
@@ -795,7 +801,29 @@ export const BAUSCHRITTE = (() => {
       return { id: g.id, name, why, eigen: true, stuecke: R };
     });
   }
-  const artDes = (plan, s) => (s.is === 'plant' ? 'plant' : (plan.mats[s.mat] || {}).kind || 'wood'),
-    film = plan => ({ ...von(plan), S: BAUPLAN.stuecke(plan).map(s => ({ art: artDes(plan, s), ...(s.in ? { in: s.in } : {}), k: koerper(s, plan.fit) })) }); // prettier-ignore
+  const artDes = (plan, s) => (s.is === 'plant' ? 'plant' : (plan.mats[s.mat] || {}).kind || 'wood');
+  function film(plan, H = null, L = []) {
+    const Q = von(plan, H),
+      S = BAUPLAN.stuecke(plan).map((s, i) => {
+        const tuer = H && H.trenne(s, i),
+          in_ = tuer ? [{ use: 'blatt', k: tuer }] : s.in;
+        return { art: artDes(plan, s), ...(in_ ? { in: in_ } : {}), k: koerper(s, plan.fit) };
+      });
+    for (const { st, pos } of L.filter(t => t.mat === '·boden' && t.st && t.st.length)) {
+      const b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity],
+        nr = S.length;
+      for (let i = 0; i < st.length; i += 3) {
+        for (let v = st[i + 1] * 3; v < (st[i + 1] + st[i + 2]) * 3; v++) ((b[v % 3] = min(b[v % 3], pos[v])), (b[3 + (v % 3)] = max(b[3 + (v % 3)], pos[v]))); // prettier-ignore
+        st[i] = nr;
+      }
+      const [w, t] = [b[3] - b[0], b[5] - b[2]];
+      S.push({ art: 'wood', k: { b, c: [0, 1, 2].map(e => (b[e] + b[3 + e]) / 2), l: [max(w, t), min(w, t), 0], d: ACHSEN[w > t ? 0 : 2], n: ACHSEN[1], kern: true, voll: false, seil: false } }); // prettier-ignore
+      // (the first thing one walks on)
+      const da = Q.steps.find(s => s.id === 'hin' || s.id === 'boden');
+      if (da || Q.steps.length >= VIELE || Q.steps[0].eigen) (da || Q.steps[0]).stuecke.unshift(nr);
+      else Q.steps.splice(Q.steps[0].id === 'fundament' ? 1 : 0, 0, { id: 'boden', name: WORTE.boden[0], why: WORTE.boden[1], stuecke: [nr] }); // prettier-ignore
+    }
+    return { ...Q, S };
+  }
   return { von, film, made: plan => made(plan), koerper, WORTE, ANDERS };
 })();
