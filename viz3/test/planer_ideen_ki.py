@@ -8,7 +8,7 @@ import sys, os, re, json, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 port = sys.argv[1]; HIER = os.path.dirname(os.path.abspath(__file__)); TEILE = lib.parts(['laptop', 'nein', 'handy']); OUT = lib.out('planer_ideen_ki'); ck = lib.Checks('planer_ideen_ki'); errs = []; NETZ = []; DURCH = []
-BILD = open(os.path.join(HIER, '..', 'planer', 'beispiele', 'bilder', 'ecke-abendbank-tag.webp'), 'rb').read(); BANK = (.5, .6) # (where the bench is, as the window crops it)
+BILD = open(os.path.join(HIER, '..', 'planer', 'beispiele', 'bilder', 'ecke-abendbank-tag.webp'), 'rb').read(); BANK = (.5, .6) # (where the bench is in it)
 def antwort(n):
     with open(os.path.join(HIER, '..', 'extra', 'planer-ideen-ki', 'antworten', n + '.json'), encoding='utf8') as f: return f.read()
 
@@ -23,7 +23,7 @@ def seite(b, w=1280, h=720, sprache='', darf=True, vorher='', **kw):
 def ding(pg):
     """the picture into the window and a tap on the bench"""
     pg.evaluate("b => { const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], 'bild.webp', { type: 'image/webp' })); document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }", base64.b64encode(BILD).decode())
-    pg.wait_for_function("IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!document.querySelector('#gpideen .gp-id-bild canvas.b')"); DURCH.extend(pg.evaluate(HINDURCH)); r = pg.evaluate("(r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideen .gp-id-bild').getBoundingClientRect())"); (pg.touchscreen.tap if finger(pg) else pg.mouse.click)(r[0] + r[2] * BANK[0], r[1] + r[3] * BANK[1])
+    pg.wait_for_function("IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!document.querySelector('#gpideengross canvas.b')"); DURCH.extend(pg.evaluate(HINDURCH)); r = pg.evaluate("(r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideengross canvas.b').getBoundingClientRect())"); (pg.touchscreen.tap if finger(pg) else pg.mouse.click)(r[0] + r[2] * BANK[0], r[1] + r[3] * BANK[1])
     pg.wait_for_function("!IDEEN.ding.S.laeuft && !!IDEEN.ding.S.M"); pg.wait_for_selector('#gpideen [data-id=kiauf]')
 finger = lambda pg: pg.evaluate("matchMedia('(pointer: coarse)').matches")
 text = lambda pg: pg.inner_text('#gpideen')
@@ -31,8 +31,8 @@ bild = lambda pg, n: lib.page_shot(pg, OUT, n)
 fremd = lambda: [u for u in NETZ if not re.match(rf'(https?://localhost:{port}|data:|blob:)', u)]
 STEHT = "GBAU.state.items.flatMap(i => (i.o && i.o.moebel) || []).map(m => m.d)"
 ABLAGE = """async () => { const q = {}; for (const i of await navigator.clipboard.read()) for (const t of i.types) q[t] = t.startsWith('text') ? await (await i.getType(t)).text() : await new Promise(async ja => { const r = new FileReader(); r.onload = () => ja(r.result.split(',')[1]); r.readAsDataURL(await i.getType(t)); }); return q; }"""
-# what of the garden answers when one taps the picture in the window, at 25 places (the press alone: the window itself waits for the click)
-HINDURCH = """async () => { const c = document.querySelector('#gpideen .gp-id-bild canvas.b'), r = c.getBoundingClientRect(), aus = []; GG.waehle(null);
+# what of the garden answers when one taps the picture over it, at 25 places (the press alone: the picture itself waits for the click)
+HINDURCH = """async () => { const c = document.querySelector('#gpideengross canvas.b'), r = c.getBoundingClientRect(), aus = []; GG.waehle(null);
   for (let i = 0; i < 25; i++) { for (const k of ['pointerdown', 'pointerup']) c.dispatchEvent(new PointerEvent(k, { bubbles: true, cancelable: true, composed: true, button: 0, pointerId: 1, isPrimary: true, clientX: r.x + r.width * (.1 + .2 * (i % 5)), clientY: r.y + r.height * (.1 + .2 * Math.floor(i / 5)) }));
     await new Promise(q => setTimeout(q, 0)); if (GG.sel) { aus.push(GG.sel.art + ' ' + GG.sel.id); GG.waehle(null); } } return aus; }"""
 # what the picture shows: its size, how grey it is at its edge and how strong its colours are where the bench stands

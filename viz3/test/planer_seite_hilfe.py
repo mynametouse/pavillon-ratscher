@@ -72,8 +72,9 @@ class Mensch:
             self.ruhe(700)
             if not self.E("document.querySelector('.mm-karte').hidden"): return
     def idee(self, baut=False):
-        """a picture is brought along, as somebody does who has one from Pinterest: it is looked at in the browser, with files of this website only"""
+        """a picture is brought along, as somebody does who has one from Pinterest: it stands there large, and asked for it is looked at in the browser, with files of this website only"""
         self.E("(async () => IDEEN.nimm({ dateien: [new File([await (await fetch('beispiele/bilder/ecke-haengematte-tag.webp')).blob()], 'bild.webp', { type: 'image/webp' })] }))().then(() => 0)")
+        gross = self.bis("!!document.querySelector('#gpideengross canvas.b') && !IDEEN.U.warte", 60); self.ruhe(600); self.bild('gross'); self.ck(f'{self.teil}: a picture that is brought stands there large, and nothing of it has begun', gross and self.E("!IDEEN.ding.S.I && !Object.keys(IDEEN.U.I.b).length"), self.E("IDEEN.U.seite")); self.tipp('#gpideen [data-id=ganzeidee]')
         ok = self.bis("/Hängematte/.test((document.querySelector('#gpideen .gp-id-bild') ? document.querySelector('#gpideen') : document.body.firstElementChild).innerText)", 150); self.ruhe(600); self.bild('idee')
         self.ck(f'{self.teil}: what a picture shows is known on this website too', ok, self.E("(e => e ? e.innerText.slice(0, 200) : 'no window')(document.querySelector('#gpideen')) + ' ' + JSON.stringify([IDEEN.auge.da, IDEEN.auge.fehler])"))
         if baut: self.nachbau()
@@ -87,7 +88,7 @@ class Mensch:
         ck(f'{self.teil}: a thing in the picture: one button, and it says who gets the picture', ok and 'Genau nachbauen' in t and 'dafür an Anthropic geschickt' in t and 'Schlüssel' not in t, t[:400])
         if not ok: return
         self.tipp('#gpideen [data-id=dilos]'); ok = self.bis("IDEEN.ding.S.bau === 'da' && !IDEEN.ding.S.denkt", 150); self.ruhe(900); self.bild('nachgebaut'); t = self.E("document.querySelector('#gpideen').innerText")
-        ck(f'{self.teil}: … and it stands there, built part by part', ok and 'Von Claude nachgebaut' in t and 'baut Claude es ab jetzt sofort nach' in t, t[:400])
+        ck(f'{self.teil}: … and it stands there, built part by part', ok and 'Von Claude nachgebaut' in t, t[:400])
     def id(self): return self.E('MITMACHEN.P.da().id')
     def note(self, n, text=''):
         """answers the question that stands in the card"""

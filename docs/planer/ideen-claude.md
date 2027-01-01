@@ -8,7 +8,7 @@ geschrieben wird.
 
 | | wer | wessen Schlüssel | was man sieht |
 |---|---|---|---|
-| **Tür der Testseite** („Genau nachbauen“) | wer beim Test mitmacht; Falko mit seinem Link auch im eigenen Garten und im Planer auf GitHub | Falkos, er liegt nur bei Cloudflare | ein Knopf; wer ihn einmal gedrückt hat, tippt das nächste Ding nur noch an |
+| **Tür der Testseite** („Genau nachbauen“) | wer beim Test mitmacht; Falko mit seinem Link auch im eigenen Garten und im Planer auf GitHub | Falkos, er liegt nur bei Cloudflare | ein Knopf, für jedes Ding neu |
 | **eigener Schlüssel** („Von Claude nachbauen lassen“) | wo der Schalter `claude` offen ist und es keine Tür gibt | der eigene, im eigenen Browser | drei Schritte zum Einrichten, Kosten je Ding |
 
 ## Die Tür der Testseite
@@ -16,8 +16,8 @@ geschrieben wird.
 Anlass: Falko zog ein Foto einer Gartensauna in den Planer. Heraus kam eine zerrissene Hülle, an der die ganze Terrasse hing („sehr sehr schlecht“). Der Planer allein kann so etwas nicht, Claude
 traf in neun von neun Fällen (`ideen-verstehen.md`). Also fragt jetzt der Planer selbst.
 
-- **Ein Klick, dann keiner mehr.** Beim ersten Mal steht am Knopf, was geschieht und dass das Bild an Anthropic geht. Wer ihn drückt, hat zugestimmt: Tippt er danach auf etwas anderes im Bild, baut Claude es sofort nach (`gp-nachbau` = `ja`), bis er
-  „Lieber vorher fragen“ wählt. Wo man Claude fragen kann, macht der Planer aus dem bloßen Bild nichts mehr: bis zum Klick steht da das Ausgeschnittene.
+- **Jedes Ding ein Klick.** Am Knopf steht, was geschieht, wie lange es dauert und dass das Bild an Anthropic geht. Bis dahin steht nur das Ausgeschnittene da. Bis zum Abend des 1.1.2027 genügte nach dem ersten Mal das Antippen;
+  Falko, 19:20: „Also ich will, bevor irgendwas nachgebaut wird, auch mit Claude, möchte ich das erst bestätigen.“
 - **Der Auftrag entsteht hinter der Tür,** nicht im Browser (`erprobung/dienst/nachbau.js`, `IDAUFTRAG.text({ wo })`). Herein kommen nur das Bild, die Stelle des Tipps, die Sprache und ein selbst
   geschriebener Name. Für etwas anderes als Bauanleitungen ist sie also nicht zu gebrauchen.
 - **Claude bekommt das Foto, wie es ist,** mit einem dünnen Ring an der getippten Stelle. Vorher war abgedunkelt, was der Planer nicht ausgeschnitten hatte, und die Blätter eines Baums hinter dem
@@ -35,7 +35,7 @@ traf in neun von neun Fällen (`ideen-verstehen.md`). Also fragt jetzt der Plane
   | Wo | Was steht da |
   |---|---|
   | GitHub, Browser noch nicht freigeschaltet, oder die Nummer gilt nicht mehr | der Knopf „Genau nachbauen“ mit „Auf diesem Gerät noch nicht freigeschaltet“. Er öffnet `auswertung#nachbau` in einem zweiten Fenster: anmelden, „Hier freischalten“, und die leichte Seite `planer/frei.html` auf GitHub legt die Nummer ab und schließt sich. Der Garten hört davon über das `storage`-Ereignis und macht weiter, das Bild bleibt stehen |
-  | dort auch bei einem Bild, das der Planer nur zeigen darf (Pinterest) | „Bild selbst holen lassen“, derselbe Weg; danach holt er es von selbst und sieht es sich an (`IDDIREKT.frei`, `beiTuer`) |
+  | dort auch bei einem Bild, das der Planer nur zeigen darf (Pinterest) | „Bild selbst holen lassen“, derselbe Weg; danach holt er es von selbst, und es steht groß da (`IDDIREKT.frei`, `beiTuer`) |
   | Testseite, ohne mitzumachen | wer darf, und „Mitmachen“ |
   | Dienst antwortet nicht oder ist angehalten | „geht gerade nicht“ und „Noch einmal versuchen“ |
   | Menge aufgebraucht | wie bisher |
