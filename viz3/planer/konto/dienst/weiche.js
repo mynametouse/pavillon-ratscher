@@ -2,6 +2,7 @@
 // What stands around them: env.KONTEN the database of the accounts · env.DB that of the test · env.SEITE 'test' | 'offen' · env.FASSUNG which version this is
 import { FUNKTIONEN } from '../../../src/grund/funktionen.js';
 import { darf, dienst } from '../../erprobung/dienst/dienst.js';
+import { bildholer } from '../../erprobung/dienst/bildholer.js';
 import { nachbau } from '../../erprobung/dienst/nachbau.js';
 import { konten, merkeImpressum } from './konten.js';
 import { antwort, nein } from './kleines.js';
@@ -18,6 +19,8 @@ export async function weiche(req, env, jetzt = Date.now()) {
   if (!test) return nein(404, 'Das gibt es hier nicht.');
   // (things out of pictures, built after Claude's plan: its answer is a stream and a picture comes in, so it goes its own way)
   if (weg === '/api/nachbau') return nachbau(req, env, jetzt);
+  // (… and a picture of another website goes out)
+  if (weg === '/api/bild') return bildholer(req, env, jetzt);
   // the imprint is one for both sites: Falko writes it into the evaluation of the test, the public one shows the same
   const r = await dienst(req.clone(), env, jetzt);
   if (env.KONTEN && r.ok && /^\/api\/(auswertung|einstellung)$/.test(weg) && (req.headers.get('authorization') || '').startsWith('Bearer '))

@@ -16,6 +16,7 @@ import { toast } from '../../audio/audio.js';
 import { FUNKTIONEN } from '../funktionen.js';
 import { T } from '../grund_text.js';
 import { IDAUFTRAG } from './id_auftrag.js';
+import { IDBILD } from './id_bild.js';
 import { IDCLAUDE } from './id_claude.js';
 import { IDWERK } from './id_werk.js';
 export const IDDIREKT = (() => {
@@ -56,6 +57,8 @@ export const IDDIREKT = (() => {
       setTimeout(() => toast(T('Freigeschaltet: „Genau nachbauen“ gibt es jetzt auch auf diesem Gerät.'), 7000, true), 4000); // prettier-ignore
     }
   }
+  // (behind the same door another website's picture is fetched: id_bild.js netz)
+  IDBILD.TUER.von = () => tuerAdr().replace('/api/nachbau?', '/api/bild?');
   async function frag() {
     const a = tuerAdr();
     if (!a || (N.offen !== null && Date.now() - N.wann < 9e4)) return;
