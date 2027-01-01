@@ -46,17 +46,18 @@ function farbe(L, mats) {
   }
   return g > 1e-6 ? Q.map(v => Math.min(255, Math.round(v / g)).toString(16).padStart(2, '0')).join('') : '9a9a90'; // prettier-ignore
 }
-// as broad, as deep and as coloured as the photograph has it
+// seen from where the photograph was taken, and as coloured as it has it. How broad and how deep it is the plan says: whoever wrote it has seen the whole photograph, and what was cut out of it
+// may end at a bush that hangs over the hut, or be its roof alone (19 plans after real photographs, 1.1.2027: laid over it freely seven of them came out a fifth to a third too narrow, too
+// broad or oval, and none came out better)
 function passe(plan, foto) {
   const E = BAUFORM.baue(plan, { ziel: 4000, schatten: false });
   if (!E.dreiecke) return null;
-  const q = BAUPASST.passe(E, foto.M, plan.view, foto);
+  const q = BAUPASST.passe(E, foto.M, plan.view, foto, { frei: false });
   // (another thing than the one in the picture, or a cut that took half of it: then the plan is right as it is)
   if (!BAUPASST.gilt(q, plan.view)) return null;
   for (const [k, f] of Object.entries(BAUPASST.farben(E, q, foto.M, plan.mats, foto))) plan.mats[k].color = f;
-  plan.fit = [q.sx, 1, q.sz].map((v, e) => v * (plan.fit ? plan.fit[e] : 1));
   plan.view = { turn: q.turn, tilt: q.tilt };
-  return { ...q, sx: 1, sz: 1 };
+  return q;
 }
 function baue({ plan: roh, ziel, foto, halb }) {
   const t = performance.now(),

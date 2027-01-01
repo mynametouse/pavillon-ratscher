@@ -28,6 +28,7 @@ import { IDLAGER } from './id_lager.js';
 import { IDWERK } from './id_werk.js';
 import { IDSTIL } from './id_stil.js';
 import { IDBAU } from './id_bau.js';
+import { IDBLATT } from './id_blatt.js';
 import { IDDING } from './id_ding.js';
 import { IDEIGEN } from './id_eigen.js';
 import { IDDIREKT } from './id_direkt.js';
@@ -104,6 +105,10 @@ export const IDEEN = (() => {
     U.kurz = '';
     zeige(true);
     if (modelle.length) return modell(modelle[0]);
+    if (IDBLATT.meint(d.text)) return IDBLATT.nimm(d.text);
+    const viele = !IDKI.offen() && IDBLATT.ohne(d.text);
+    if (viele)
+      return durch({ name: T('Von deiner KI gebaut'), wort: '', eigen: true, pins: viele }).then(IDBLATT.fuelle);
     if (IDKI.meint(d.text)) return IDKI.nimm(d.text);
     if (IDBAU.kennt(d.text)) return bauplan(d.text);
     if (!q) {
@@ -736,6 +741,7 @@ export const IDEEN = (() => {
       el('div', { class: 'gp-id-name' }, el('h3', {}, B.name), F.sagt),
       F.balken,
       F.darf,
+      IDBLATT.feld(B, { el, knopf }),
       F.ul,
       fertig && B.eigen && el('p', { class: 'leise' }, ...(finger() ? [T('Noch mehr Bilder? Sie kommen dazu:') + ' ', knopf('waehle', { class: 'gg-btn sm' }, T('Bild auswählen'))] : mitTaste('Passt nicht alles auf den Bildschirm? Der nächste Ausschnitt kommt mit {t} dazu.'))), // prettier-ignore
       fertig && V.length > 0 && el('h4', {}, T('Was auf den Bildern ist')),
@@ -888,6 +894,12 @@ export const IDEEN = (() => {
   }
   // the idea that is open came out of the board that is open
   const vomBrett = () => U.seite === 'idee' && U.brett && U.I && (U.I.brett || U.I.id === U.her);
+  function zumBrett() {
+    IDSAMMLUNG.uebernimm(U.brett, U.I);
+    IDDING.weg();
+    U.seite = 'brett';
+    male();
+  }
   let bild = 0;
   function male() {
     if (!U.an || !U.el || bild) return;
@@ -928,11 +940,10 @@ export const IDEEN = (() => {
     if (!b) return void (f && insBild(ev, f));
     const w = b.dataset.id,
       v = b.dataset.w;
-    if (IDSAMMLUNG.klick(w, v) || IDDING.klick(w, b)) return;
+    if (IDSAMMLUNG.klick(w, v) || IDBLATT.klick(w) || IDDING.klick(w, b)) return;
     if (w !== 'weg') U.weg = '';
     if (w === 'zu') zeige(false);
-    else if (w === 'liste')
-      vomBrett() ? (IDSAMMLUNG.uebernimm(U.brett, U.I), IDDING.weg(), (U.seite = 'brett'), male()) : oeffne(null);
+    else if (w === 'liste') vomBrett() ? zumBrett() : oeffne(null);
     else if (w === 'waehle') waehle();
     else if (w === 'auf') oeffne(U.L.find(e => e.id === v));
     else if (w === 'weg') loesche(v);
@@ -954,6 +965,8 @@ export const IDEEN = (() => {
     else if (w === 'pin') {
       const B = U.brett,
         p = B.pins[+v];
+      // (built after a plan that came without its picture: the thing itself)
+      if (!p.bild && p.d && p.d.R) return stueck(p.d.R);
       if (p.I && U.L.includes(p.I)) oeffne(p.I);
       else {
         p.I = IDWERK.neu(p.adr ? 'netz' : 'eigen', { url: p.url || B.url, adr: p.adr || '' });
@@ -993,6 +1006,7 @@ export const IDEEN = (() => {
     return U.an;
   }
   IDDING.hoer(male);
+  IDBLATT.haenge({ hier: () => U.an && U.seite === 'brett', hin: () => (vomBrett() ? zumBrett() : ((U.brett = IDSAMMLUNG.S.B), (U.seite = 'brett'), male())) }); // prettier-ignore
   // (the file that sees how far away things are is waited for where the thing is: id_ding.js)
   IDAUGE.hoer((t, was) => {
     if (was === 'tiefe') return;
@@ -1150,6 +1164,7 @@ export const IDEEN = (() => {
     werk: IDWERK,
     ding: IDDING,
     sammlung: IDSAMMLUNG,
+    blatt: IDBLATT,
     bau: IDBAU,
     eigen: IDEIGEN,
     STIL: IDSTIL,

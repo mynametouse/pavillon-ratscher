@@ -578,20 +578,29 @@ test('a part that lies only roughly where it belongs keeps its colour: what stan
 });
 test('asked with a picture, the program beside the page lays the thing over it and says so', async () => {
   const F = foto(BAUPLAN.lies(tisch(1.5, 1)).plan, LAGE, TON),
-    P = JSON.stringify({ ...tisch(1.15, 1), view: { turn: 12, tilt: 20 } }),
-    K = await frage({ plan: P, foto: F }),
-    ohne = await frage({ plan: P });
+    P = JSON.stringify({ ...tisch(1.5, 1), view: { turn: 12, tilt: 20 } }),
+    K = await frage({ plan: P, foto: F });
   assert.ok(K.passt.deckt > 0.9, JSON.stringify(K.passt));
-  nah(K.mass[0] / K.mass[1], 1.5 / 0.8, 0.16, 'broad');
-  nah(ohne.mass[0] / ohne.mass[1], 1.15 / 0.8, 0.02, 'without a picture as the plan says');
   nah(K.plan.view.turn, LAGE.turn, 7, 'seen from there');
   // (the text that is kept says the same)
-  BAUPLAN.lies(K.text).plan.fit.forEach((v, e) => nah(v, K.plan.fit[e], 1e-4, 'kept'));
+  nah(BAUPLAN.lies(K.text).plan.view.turn, K.plan.view.turn, 1, 'kept');
   // what was cut out is something else altogether: nothing of it is taken over
   const stab = { ...F, M: { ...F.M, a: F.M.a.map((_, i) => (i % F.M.b < 4 ? 255 : 0)) } },
     anders = await frage({ plan: P, foto: stab });
   assert.equal(anders.passt, null);
-  nah(anders.mass[0] / anders.mass[1], 1.15 / 0.8, 0.02, 'as the plan says');
+  nah(anders.mass[0] / anders.mass[1], 1.5 / 0.8, 0.02, 'as the plan says');
+});
+test('a bush hangs over half of a hut: it stays as broad as the one says who saw the whole photograph', async () => {
+  const huette = { name: 'Hütte', size: [2.4, 2.6, 2], mats: { platte: { kind: 'wood', color: '#a8643c' }, bein: { kind: 'felt', color: '#55585c' } }, parts: [{ is: 'box', at: [0, 1.1, 0], size: [2.2, 2.2, 1.8], mat: 'platte' }, { is: 'box', at: [0, 2.4, 0], size: [2.4, 0.4, 2], mat: 'bein' }] }, // prettier-ignore
+    F = foto(BAUPLAN.lies(huette).plan, { ...LAGE, turn: 9, tilt: 6 }, TON),
+    { b, h, a, x0, x1, ...rest } = F.M,
+    // (what was cut out ends where the leaves begin)
+    n = Math.round(b * 0.62),
+    halb = (L, k, Art) => Art.from({ length: n * h * k }, (_, i) => L[((i / (n * k)) | 0) * b * k + (i % (n * k))]),
+    M = { ...rest, b: n, h, a: halb(a, 1, Uint8Array), x0, x1: x0 + ((x1 - x0) * n) / b },
+    K = await frage({ plan: JSON.stringify({ ...huette, view: { turn: 8, tilt: 6 } }), foto: { ...F, M, px: halb(F.px, 4, Uint8ClampedArray) } }); // prettier-ignore
+  nah(K.mass[0] / K.mass[1], 2.4 / 2.6, 0.05, 'broad, ' + JSON.stringify(K.passt));
+  nah(K.mass[2] / K.mass[1], 2 / 2.6, 0.05, 'deep');
 });
 test('whoever saw that only a part was cut out says so: then the whole thing is not pressed into it', async () => {
   const F = foto(BAUPLAN.lies(tisch(1.5, 1)).plan, LAGE, TON),

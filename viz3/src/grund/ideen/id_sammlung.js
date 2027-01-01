@@ -12,9 +12,10 @@
 //   IDSAMMLUNG.frisch()              what stands in the garden may have changed
 //   IDSAMMLUNG.klick(what, tile)     → true when the click was one of its own
 //   IDSAMMLUNG.uebernimm(B, I)       somebody made another thing of this picture by hand: the tile shows that one
+//   await IDSAMMLUNG.nachPlan(p, plan) → true: the tile's thing is now what somebody's own AI wrote a plan for (id_blatt.js)      S.ki: that is being asked, so no bodies meanwhile
 //   a pin's d: { stand: 'wartet' | 'sucht' | 'gefunden' | 'baut' | 'rechnet' | 'da' | 'nichts', L (the pieces of IDFINDEN), was, name, hoehe, M (as IDFORM.schneide), R (the record of
 //              id_eigen.js, art: 'bau' when it was built after a pattern), ohne: the book has nothing for the outline the scissors made, film, haelt: 0 … 1 how well one sees from its
-//              sides what it is, schief: in doubt, so it is not put there with the others }
+//              sides what it is, schief: in doubt, so it is not put there with the others, wo: where somebody tapped in it, nach: it is being built after a plan, ki: it was }
 // The program beside the page knows one picture at a time (id_auge.js): while somebody has a thing of their own open, everything here waits, and goes on afterwards.
 import { GBAU } from '../../gbau/gb_modus.js';
 import { GBSZENEN } from '../../gbau/gb_szenen.js';
@@ -34,6 +35,7 @@ import { IDRAUM } from './id_raum.js';
 import { IDBAU } from './id_bau.js';
 import { IDDING } from './id_ding.js';
 import { IDFINDEN } from './id_finden.js';
+import { IDPREIS } from './id_preis.js';
 import { IDREIHEN } from './id_reihen.js';
 import { IDALTGLAS } from './id_altglas_bau.js';
 import { BAUBUEHNE } from './bau_buehne.js';
@@ -45,6 +47,7 @@ export const IDSAMMLUNG = (() => {
       baut: new Set(),
       fragt: false,
       darf: false,
+      ki: false,
       zu: false,
       klein: false,
       teil: 0,
@@ -63,12 +66,12 @@ export const IDSAMMLUNG = (() => {
     DREHT = 170,
     STEHT = 420;
   const pause = ms => new Promise(gut => setTimeout(gut, ms));
-  const geht = B => !!B && !B.nurWorte && B.pins.some(p => p.bild && p.bild.lesbar);
+  const geht = B => !!B && !B.nurWorte && B.pins.some(p => (p.bild ? p.bild.lesbar : p.plan));
 
   // ---------------- one after the other ----------------
   // (whoever taps a thing themselves comes first, and the program beside the page holds their picture as long as they look at it)
   async function dran(B, baut) {
-    while (S.B === B && (IDDING.S.I || S.zu || (baut && S.fragt))) await pause(250);
+    while (S.B === B && (IDDING.S.I || S.zu || (baut && (S.fragt || S.ki)))) await pause(250);
     return S.B === B;
   }
   async function suche(B) {
@@ -150,14 +153,28 @@ export const IDSAMMLUNG = (() => {
     const d = p.d,
       film = await rundum(...vonAllen(K));
     if (!film) return false;
-    // (the sentences for single things know better what it is than the concepts for whole pictures)
-    const was = D.was in K.kinds ? D.was : Object.keys(K.kinds)[0],
-      name = K.plan.name ? T(K.plan.name) : heisst(was);
-    Object.assign(d, { was, name, hoehe: K.mass[1], M: D.M, film, schief: halt(K) < 0.82, seite: IDBAU.seite(K) });
+    // (the sentences for single things know better what it is than the concepts for whole pictures; somebody's plan says it itself, and there is nothing in doubt about it)
+    const was = !K.muster ? IDPREIS.art(K.plan) || D.was || '' : D.was in K.kinds ? D.was : Object.keys(K.kinds)[0],
+      name = K.plan.name ? (K.muster ? T(K.plan.name) : K.plan.name) : heisst(was);
+    Object.assign(d, { was, name, hoehe: K.mass[1], M: D.M, film, schief: !!K.muster && halt(K) < 0.82, seite: IDBAU.seite(K) }); // prettier-ignore
     d.R = await IDEIGEN.dazu(await IDBAU.stueck(K, { was, name, hoehe: d.hoehe, url: p.url || S.B.url || '' }));
     raeum(K);
     stand(p, 'da');
     return true;
+  }
+  // ---------------- built after the plan somebody's own AI wrote for it (id_blatt.js) ----------------
+  // (that comes before all the queue makes of it, and the queue is let finish what it has in its hands. What was cut out of the picture says how broad and how coloured it is)
+  async function nachPlan(p, plan) {
+    while (!p.d.nach && ['sucht', 'baut', 'rechnet'].includes(p.d.stand)) await pause(80);
+    const vor = p.d.nach ? 'nichts' : p.d.stand;
+    p.d.nach = true;
+    stand(p, 'baut');
+    const K = await IDBAU.baue(plan, p.d.M ? { c: p.bild.c, M: p.d.M } : null),
+      da = !K.fehler && (await gebaut(p, K, p.d).catch(e => (console.warn('ideen/sammlung', 'nachPlan', e), false)));
+    p.d.nach = false;
+    if (da) p.d.ki = true;
+    stand(p, da ? 'da' : vor);
+    return da;
   }
   // (wer: 's' or 'z', whose pictures have a program of their own each, id_auge.js)
   async function baue(B, wer) {
@@ -471,7 +488,7 @@ export const IDSAMMLUNG = (() => {
       D = IDDING.S;
     const baut = D.art === 'bau' && D.B;
     if (!p || !p.d || D.I !== I || D.wahl !== 'form' || !(baut || (D.art === 'raum' && D.K))) return;
-    const q = { was: D.was, name: D.name, hoehe: D.hoehe, M: D.M, R: baut ? D.RB : D.R3 },
+    const q = { was: D.was, name: D.name, hoehe: D.hoehe, M: D.M, R: baut ? D.RB : D.R3, wo: (D.punkte || []).slice(), ki: !!(baut && !baut.muster) }, // prettier-ignore
       K = D.K,
       c = p.bild.c;
     S.zu = true; // (the program beside the page still holds its picture: the queue waits)
@@ -608,6 +625,7 @@ export const IDSAMMLUNG = (() => {
       schwinge(E);
     }
     if (E.stand !== d.stand) E.li.className = E.stand = d.stand;
+    E.li.classList.toggle('nach', !!d.nach);
     E.li.classList.toggle('steht', hier);
     const text = da ? was : d.stand === 'nichts' ? T('Hier hebt sich nichts gut ab, tippe selbst.') : T(SAGT[d.stand]);
     if (E.text.textContent !== text) E.text.textContent = text;
@@ -673,7 +691,7 @@ export const IDSAMMLUNG = (() => {
           : T('{a} von {n} sind in 3D fertig …', { a: da, n });
     F.balken.firstChild.style.width = `${(100 * (da + leer)) / (n || 1)}%`;
     F.balken.hidden = fertig || fragt;
-    F.darf.hidden = !fragt;
+    F.darf.hidden = !fragt || S.ki;
     F.darf.textContent = da ? T('Die anderen auch, lädt einmal 20 MB') : T('Alle in 3D machen, lädt einmal 20 MB');
     const stehen = B.pins.filter(p => p.d && steht(p.d)).length;
     // (all of it taken back: the pictures again)
@@ -696,5 +714,5 @@ export const IDSAMMLUNG = (() => {
     else return false;
     return true;
   }
-  return { S, geht, los, feld, frisch, klick, uebernimm };
+  return { S, geht, los, feld, frisch, klick, uebernimm, nachPlan };
 })();
