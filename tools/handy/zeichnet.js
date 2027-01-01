@@ -24,7 +24,7 @@
           let schlecht = '';
           try { return d.value.apply(this, a); } catch (e) { schlecht = String(e).slice(0, 120); throw e; } finally {
             const ms = performance.now() - t;
-            if ((schlecht || ms > 900) && SP.gemeldet++ < 12) sag('wartet', { was: merk, ms: Math.round(ms), schlecht, seit: SP.gut, davor: SP.zuletzt.slice(-45), zahl: { ...SP.zahl } });
+            if ((schlecht || ms > 900) && SP.gemeldet++ < 5) sag('wartet', { was: merk, ms: Math.round(ms), schlecht, seit: SP.gut, davor: SP.zuletzt.slice(-9), ...(SP.gemeldet < 2 ? { zahl: { ...SP.zahl } } : {}) });
             else if (wartet && !schlecht) { SP.gut = Math.round(performance.now()); SP.zuletzt.length = 0; }
           }
         };

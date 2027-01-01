@@ -297,6 +297,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: planer-bau
+      # (1.1.2027: on GitHub's pretended graphics card Safari cannot even fill a flat canvas of 64 points and read one back, on a page with nothing else: every picture a garden paints for
+      # itself stayed empty, and so did the garden. With the flat canvases left to the processor Safari can be tested there)
+      - run: |
+          defaults write -g WebKitDebugUseGPUProcessForCanvasRenderingEnabled -bool false
+          defaults write -g WebKitDebugCanvasUsesAcceleratedDrawing -bool false
       - run: |
           mkdir -p out && tar -xzf planer.tgz
           ZUGANG=out/zugang KONTEN=out/konten.db SEITE=test node --no-warnings tools/erprobung/server.mjs projekt 9362 out/test.db > out/seite.log 2>&1 & S=$!
