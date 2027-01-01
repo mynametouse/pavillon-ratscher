@@ -8,6 +8,7 @@
 //       schneide({ punkte, kasten }) → three of [p: probabilities on a small grid of b × h fields, gut: how good the scissors think it is], from small to large
 //       blicke([outline, …, or null for the whole picture]) → what the eye has of each of them alone, 768 numbers each
 //       w, h: how large the picture was for the scissors; a field of the grid is 4 × 4 of that
+//   IDGANZ.passt({ b, h, m }, outline) → 0 … 1: how much a sharp outline of the whole picture (m: 0 … 255) is still that one
 //   IDGANZ.platz(k, W, H, N) → { K, b, h, x, y }: a piece with this box alone in a picture of N × N: which part of the picture (W × H) goes where
 //   IDGANZ.ruhig(A, o, N, outline, Q, w, h)   A: three planes of N × N from o on, the picture already in them (−1 … 1): all but the piece becomes plain ground
 //   IDGANZ.lies(bytes) → the head out of its file
@@ -44,6 +45,17 @@ export const IDGANZ = (() => {
     let [u, v] = [0, 1e-6];
     for (let i = 0; i < a.length; i++) ((u += min(a[i], b[i])), (v += max(a[i], b[i])));
     return u / v;
+  }
+  // how much an outline of the whole picture (m: 0 … 255) is the one that was chosen
+  function passt({ b, h, m }, o) {
+    let [u, v] = [0, 0];
+    for (let y = 0; y < o.h; y++)
+      for (let x = 0; x < o.b; x++) {
+        const a = m[floor(((y + 0.5) / o.h) * h) * b + floor(((x + 0.5) / o.b) * b)] > 127,
+          c = o.p[y * o.b + x] > 0.5;
+        ((u += a && c), (v += a || c));
+      }
+    return u / max(1, v);
   }
   function umriss(wie, { p, b, h, gut }, W, H, [x, y]) {
     let [n, innen, aussen] = [0, 0, 0];
@@ -152,5 +164,5 @@ export const IDGANZ = (() => {
   }
   // (the grid the scissors answer with is square; the picture fills its upper left)
   const gitter = (w, h) => [ceil(w / FELD), ceil(h / FELD)];
-  return { finde, kasten, gleich, platz, ruhig, lies, wert, gitter };
+  return { finde, kasten, gleich, passt, platz, ruhig, lies, wert, gitter };
 })();

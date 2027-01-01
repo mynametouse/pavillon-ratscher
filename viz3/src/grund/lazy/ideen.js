@@ -469,14 +469,30 @@ async function dasGanze({ bild, px, b, h, punkt, spur }) {
     [best] = await IDGANZ.finde({ schneide, blicke, kopf, tipp: punkt, w: G.w, h: G.h, spur }),
     t2 = performance.now();
   if (!best) return { m: null };
-  // (what fills the picture is as sharp as it gets)
+  // Once more from close by. That is another look, and now and then it takes something else for the thing: then the outline stays what was chosen, a little coarser
   const k = best.k,
     [u, v] = [0.12 * (k[2] - k[0]), 0.12 * (k[3] - k[1])],
     um = [Math.max(0, k[0] - u), Math.max(0, k[1] - v), Math.min(1, k[2] + u), Math.min(1, k[3] + v)],
-    nah = Math.max(um[2] - um[0], um[3] - um[1]) < 0.9,
-    { U } = await umrisse({ bild, px, b, h, um: nah ? um : null, kasten: k, punkte: best.drin > 0.5 ? [punkt] : [] }),
-    { n: _, ...M } = U.reduce((p, r) => (r.gut > p.gut ? r : p));
-  return { ...M, ganz: 1 / (1 + Math.exp(-best.s)), kasten: k, spur, ms: [t1 - t0, t2 - t1, performance.now() - t2].map(Math.round) };
+    nah = Math.max(um[2] - um[0], um[3] - um[1]) < 0.9, // (what fills the picture is as sharp as it gets)
+    wert = o => o.p + 0.15 * o.gut;
+  let aus = null;
+  for (const q of [nah && um, null].filter((q, i) => q || i)) {
+    for (const punkte of best.drin > 0.5 ? [[punkt], []] : [[]])
+      for (const U of (await umrisse({ bild, px, b, h, um: q, kasten: k, punkte })).U) {
+        const o = { ...U, p: IDGANZ.passt(U, best) };
+        if (!aus || wert(o) > wert(aus)) aus = o;
+      }
+    if (aus.p > 0.75) break;
+  }
+  const { n: _, p: passt, ...M } = aus;
+  return {
+    ...M,
+    ganz: 1 / (1 + Math.exp(-best.s)),
+    kasten: k,
+    passt,
+    spur,
+    ms: [t1 - t0, t2 - t1, performance.now() - t2].map(Math.round),
+  };
 }
 
 // ---------------- the thing in three dimensions ----------------
