@@ -33,8 +33,9 @@ with lib.browser() as b:
     pg.wait_for_function("GAME.loaded && GAME.loaded()", timeout=600000, polling=1000); E("OHNE3D.S.fertig -= 600000; window.verloren = GAME.R.getContext().getExtension('WEBGL_lose_context'); sessionStorage.setItem('kein3d', '1'); verloren.loseContext(); 0")
     pg.wait_for_function("document.querySelector('.o3 button')", timeout=60000, polling=500)
     ck('lost while one plans: the same message, after a quarter of a minute', E("document.querySelector('.o3 h2').textContent") == 'Gerade kommt kein 3D-Bild' and E("document.body.classList.contains('ohne-3d')")); pg.screenshot(path=os.path.join(OUT, 'verloren.png'))
-    E("sessionStorage.setItem('kein3d', '0'); verloren.restoreContext(); 0"); pg.wait_for_function("!document.querySelector('.o3')", timeout=30000, polling=300)
-    ck('it comes back: the message goes, the garden is there', E("document.getElementById('loading').hidden && !document.body.classList.contains('ohne-3d') && !GAME.R.getContext().isContextLost()"))
+    # (the page loads anew for that: the light of the sky and what was drawn once lay on the card alone, the lawn stayed black without it)
+    E("sessionStorage.setItem('kein3d', '0'); window.alt = 1; verloren.restoreContext(); 0"); pg.wait_for_function("!window.alt && window.GAME && GAME.loaded && GAME.loaded()", timeout=600000, polling=1000); pg.wait_for_function("!document.querySelector('.o3') && document.getElementById('loading').hidden", timeout=60000, polling=300)
+    ck('it comes back: the page loads anew, the message is gone, the garden is there', E("document.getElementById('loading').hidden && !document.body.classList.contains('ohne-3d') && !GAME.R.getContext().isContextLost()"))
     errs[:] = [e for e in errs if 'WebGL' not in e and 'context' not in e.lower()]
     ck.errors(errs)
 ck.done()
