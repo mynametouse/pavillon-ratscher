@@ -1,7 +1,5 @@
 #website
-# the joined state of several packages (F17) together with the loading screen that waits for a yes: here only what changed since 43cbba5fe (15 of 16 green there); the full check runs on planer/stand-…
-planer_hang:hang,wiese
-planer_klein
-planer_vorschlaege:regal
-planer_ideen:raum
-planer_ideen:handy
+# the joined state of several packages (F17): here only the checks that were put right after the full run of planer/haupt 9f9b7080a (the same program); the full check runs on planer/haupt
+planer_hang:wiese
+planer_worte
+planer_rundgang:handy

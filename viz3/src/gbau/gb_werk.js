@@ -787,7 +787,7 @@ export const GBWERK = (() => {
           c: [r3(S[0]), r3(S[1]), 0],
           r: r3(Math.cbrt((v * 1.25) / ((2 / 3) * Math.PI * 0.55))),
           sz: 0.55,
-          det: 2,
+          schuett: 1 + (Math.round(v * 100) % 40), // (a heap, not a ball: gb_3d.js)
         },
       ],
       { hilf: 'grube', kg: v * 1500, mass: null, lager: 'schuett' }

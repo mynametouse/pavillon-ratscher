@@ -119,6 +119,9 @@ def main():
         i = t.index('window.PAV_RAUM'); a = t.rindex('<script>', 0, i); e = t.index('</script>', i)
         t = t[:a] + re.sub(r'^\s*//.*\n', '', t[a:e], flags=re.M) + t[e:]
         if VORSCHAU and f == 'garten':
+            # (what vorholen.js fetches ahead lies one floor higher, too)
+            q = os.path.join(ziel, 'planer', 'vorrat.json'); hoeher = lambda u: '../' + u if u.startswith('../') else u
+            schreib(q, json.dumps([[hoeher(v[0]), *v[1:]] if isinstance(v, list) else hoeher(v) for v in json.loads(lies(q))], indent=0))
             for alt, neu in (("ASSET_BASE='../'", "ASSET_BASE='../../'"), ("EZ_TREE_BASE='../tree/'", "EZ_TREE_BASE='../../tree/'")):
                 if t.count(alt) != 1: ende(f'planer/garten.html: {alt} is not there once')
                 t = t.replace(alt, neu)
