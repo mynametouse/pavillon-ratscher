@@ -321,6 +321,26 @@ export const ABTAST = (() => {
       const t = (ecke[0] - g.m[0]) * g.d[0] + (ecke[1] - g.m[1]) * g.d[1];
       return [g.m[0] + g.d[0] * t, g.m[1] + g.d[1] * t];
     });
+    // where a jog is no longer than a few pixels, the long sides beside it may meet before they reach it: it came out backwards and the border would cross itself. Then it is no side,
+    // and its two corners are the one where those two meet
+    for (let s = 0; s < ring.length && ring.length > 3; s++) {
+      const z = ring.length,
+        t = (s + 1) % z,
+        g = G[s],
+        a = ring[s],
+        e = ring[t];
+      if ((e[0] - a[0]) * (g.e[0] - g.a[0]) + (e[1] - a[1]) * (g.e[1] - g.a[1]) > 0) continue;
+      const v = G[(s + z - 1) % z],
+        w = G[t],
+        k = v.d[0] * w.d[1] - v.d[1] * w.d[0],
+        u = k && ((w.m[0] - v.m[0]) * w.d[1] - (w.m[1] - v.m[1]) * w.d[0]) / k,
+        mitte = [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2],
+        p = [v.m[0] + v.d[0] * u, v.m[1] + v.d[1] * u];
+      ring[t] = Math.abs(k) > 0.12 && Math.hypot(p[0] - mitte[0], p[1] - mitte[1]) < 5 ? p : mitte;
+      ring.splice(s, 1);
+      G.splice(s, 1);
+      s = Math.max(-1, s - 2);
+    }
     return ring;
   }
   // the map of lines alone (black on nothing), to be laid over the photo: its writing, symbols and dashes are taken out, what hangs together over more than `lang` pixels stays

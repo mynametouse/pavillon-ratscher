@@ -141,15 +141,40 @@ test('a net of any other build: its file says what each layer is fed, sums and m
   ['kante', 'innen', 'laube', 'mein'].forEach((name, i) => nah(ist[name] || [], soll.slice(400 * i, 400 * i + 400), name)); // prettier-ignore
 });
 
+test('a net that is told more than the photo: known maps go to the layers that ask for them; its last layer says which one of its classes it is', () => {
+  const B = buchnetz([['eins', 4, 3, 3, 2, 1, ['bild']], ['zwei', 5, 6, 3, 1, 1, ['eins', 'karte']], ['z', 3, 7, 1, 1, 1, ['zwei', 'karte']]], 9), // prettier-ignore
+    n = 24,
+    x = Float32Array.from({ length: 3 * n * n }, () => B.z() * 2 - 1),
+    karte = Float32Array.from({ length: (2 * n * n) / 4 }, () => B.z() * 2 - 1),
+    soll = B.falte('z', B.samt(B.falte('zwei', B.samt(B.falte('eins', x, n), karte), 12), karte), 12, false),
+    namen = ['pflaster', 'dach', 'rasen'],
+    lagen = B.lagen.map(l => (l.name === 'z' ? { ...l, namen, eine: true } : l));
+  for (const ist of [
+    SCHREBERNETZ.rechne(x, n, lagen, B.bytes, karte),
+    ohneKern(() => SCHREBERNETZ.rechne(x, n, lagen, B.bytes, karte)),
+  ]) {
+    assert.equal(ist.karten.length, 3);
+    for (let q = 0; q < 144; q++) {
+      const e = [0, 1, 2].map(c => Math.exp(soll[c * 144 + q])),
+        s = e[0] + e[1] + e[2];
+      namen.forEach((name, c) => assert.ok(Math.abs(ist[name][q] - e[c] / s) < 1e-4, `${name} ${q}: ${ist[name][q]} ${e[c] / s}`)); // prettier-ignore
+    }
+  }
+});
+
 test('where the browser can, the small kernel reckons several times as fast as plain JavaScript', () => {
   const B = buchnetz([['a', 8, 3, 3, 1, 1], ['b', 24, 8, 3, 2, 1], ['c', 32, 24, 3, 1, 1], ['d', 40, 32, 3, 2, 1], ['e', 40, 40, 3, 1, 2], ['f', 40, 40, 3, 1, 4], ['g', 40, 40, 3, 1, 8], ['h', 40, 40, 3, 1, 2], ['i', 24, 72, 3, 1, 1], ['z', 2, 24, 1, 1, 1]], 9), // prettier-ignore
     n = 96,
     x = Float32Array.from({ length: 3 * n * n }, () => B.z() * 2 - 1),
     rechne = () => SCHREBERNETZ.rechne(x, n, B.lagen, B.bytes),
-    // (the best of three: the machine has other things to do as well)
-    dauer = fn => Math.min(...[0, 1, 2].map(() => { const t = performance.now(); fn(); return performance.now() - t; })), // prettier-ignore
-    schnell = dauer(rechne),
-    langsam = dauer(() => ohneKern(rechne));
+    dauer = fn => {
+      const t = performance.now();
+      fn();
+      return performance.now() - t;
+    },
+    // (the best of five, in turns: the machine has other things to do as well, and they slow down both)
+    L = [0, 1, 2, 3, 4].map(() => [dauer(rechne), dauer(() => ohneKern(rechne))]),
+    [schnell, langsam] = [0, 1].map(k => Math.min(...L.map(l => l[k])));
   assert.ok(schnell * 2.5 < langsam, `${schnell.toFixed(0)} ms, without ${langsam.toFixed(0)} ms`);
 });
 
