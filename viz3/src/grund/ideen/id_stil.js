@@ -158,7 +158,9 @@ const TEXT = `
 #gpideengross iframe{width:100%;height:100%;border:0;border-radius:14px;background:#fff}
 #gpideengross.sucht .f::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.26) 50%,transparent 65%);background-size:260% 100%;animation:gp-id-licht 1.1s linear infinite}
 #gpideengross .zu{position:absolute;top:14px;right:14px;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.94);color:#231d10;font:400 23px/1 var(--f-body);cursor:pointer}
-#gpideengross .wink{margin:0;padding:9px 18px 10px;border-radius:999px;background:rgba(255,255,255,.94);color:#231d10;font:500 14px/1.3 var(--f-body)}
+#gpideengross .wink{display:flex;align-items:center;gap:6px 12px;margin:0;padding:9px 18px 10px;border-radius:999px;background:rgba(255,255,255,.94);color:#231d10;font:500 14px/1.3 var(--f-body)}
+#gpideengross .teil{flex:none;margin:-4px -11px -4px 0;padding:6px 12px 7px;border:0;border-radius:999px;background:#231d10;color:#fff;font:500 13px/1.2 var(--f-body);cursor:pointer}
+#gpideengross .teil[hidden]{display:none}
 @keyframes gp-id-auf{from{opacity:0}}
 @keyframes gp-id-licht{from{background-position:130% 0}to{background-position:-130% 0}}
 @media (prefers-reduced-motion:reduce){#gpideengross,#gpideengross.sucht .f::after{animation:none}}

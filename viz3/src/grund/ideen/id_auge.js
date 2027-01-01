@@ -93,6 +93,8 @@ export const IDAUGE = (() => {
       A = S.w && (await frage(q)),
       R = A && !A.leer ? A : await (() => { const px = IDBILD.px(c); return frage({ ...q, px: px.buffer }, [px.buffer]); })(); // prettier-ignore
     if (R) S.msUmriss = [R.ms, R.msHand];
+    // (how long this device takes for a look: what is known already takes no time)
+    if (R && R.ms > 50) S.msSehen = R.ms;
     return R && !R.leer ? R.U : null;
   }
   async function ganz(c, bild, punkt) {

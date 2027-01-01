@@ -414,6 +414,15 @@ test('RAUMART: what one looks through stays open, what grows is taken from the l
   assert.ok(!RAUMART.zuerst('rosen', 'pflanze'));
   assert.ok(!RAUMART.zuerst('teich', 'wasser'));
 });
+test('RAUMART: a building is known for one, also when its kind is not sure', () => {
+  for (const c of ['gartenhaus', 'sauna', 'gewaechshaus', 'pavillon', 'wagen']) assert.ok(RAUMART.bau(c), c);
+  for (const c of ['bank', 'grill', 'vogelhaus', 'rosen', '']) assert.ok(!RAUMART.bau(c), c);
+  assert.ok(RAUMART.istBau([['sauna', 'bau', 0.8], ['bank', 'sitzen', 0.2]])); // prettier-ignore
+  assert.ok(RAUMART.istBau([['holzlager', 'bau', 0.6], ['gartenhaus', 'bau', 0.5]])); // prettier-ignore
+  assert.ok(!RAUMART.istBau([['bank', 'sitzen', 0.9], ['pavillon', 'bau', 0.4]])); // prettier-ignore
+  assert.ok(!RAUMART.istBau([['ding', 'sonst', 0.2], ['pavillon', 'bau', 0.2]])); // prettier-ignore
+  assert.ok(!RAUMART.istBau([]));
+});
 test('RAUMART: its measures say what it cannot be', () => {
   const Q = (...L) => L.map(([c, g, v]) => [c, g, v]),
     SESSEL = [0.9, 1, 0.8];

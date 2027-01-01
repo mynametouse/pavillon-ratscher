@@ -12,7 +12,7 @@
 //   IDDING.S  { I, M, was, name, wahl, art, hoehe, karten, fertig … }      IDDING.hoer(fn): something changed
 //      gesagt: its kind is not guessed: somebody tapped its dot, or wrote a name      benannt: they wrote it. Only that goes along to somebody else, and stays when a plan brings a name of its own
 //      muster: '' | 'sucht' (is it one of our own patterns? IDBAU.muster) | 'da' | 'nichts'      then it is built at once, without anybody who understands pictures (B.muster)
-//      lang: cutting it out takes longer than it should; tipp: that tap, mal: how often it was tried again (with the smaller scissors, and a program of its own)
+//      U: the outlines at the last tap, from a part to the whole: „Nur dieses Teil“ takes the next smaller one      lang: cutting it out takes longer than it should; tipp: that tap, mal: how often it was tried again (with the smaller scissors, and a program of its own)
 //      genommen: somebody has it in the hand, or put it down: from then on nothing about it changes by itself
 //      bau: '' | 'denkt' (somebody who understands pictures looks at it; denkt: what comes of it, halb: what stands of it so far) | 'baut' | 'da' | 'nichts' (no plan one can build after)      B: what was built
 //      raum: '' | 'fragt' (its network has to come first, 20 MB, on a telephone that is asked) | 'rechnet' | 'da' | 'nichts' (none could be made of it)      K: that body
@@ -41,7 +41,7 @@ import { IDRAUM } from './id_raum.js';
 import { IDWERK } from './id_werk.js';
 import { RAUMART } from './raum_art.js';
 export const IDDING = (() => {
-  const LEER = { I: null, punkte: [], maske: null, M: null, was: '', name: '', wahl: 'form', art: '', hoehe: 0, karten: [], toene: {}, laeuft: false, leer: '', sicher: true, gesagt: false, benannt: false, gewaehlt: false, dazu: false, fertig: false, R: null, Z: null, raum: '', K: null, dort: null, darf: false, teil: 0, eilt: false, R3: null, el: null, kennt: [], bau: '', B: null, RB: null, elB: null, vor: '', foto: false, muster: '', such: null, form: false, genommen: false, denkt: null, halb: null, lang: false, tipp: null, mal: 0 }; // prettier-ignore
+  const LEER = { I: null, punkte: [], maske: null, M: null, was: '', name: '', wahl: 'form', art: '', hoehe: 0, karten: [], toene: {}, laeuft: false, leer: '', sicher: true, gesagt: false, benannt: false, gewaehlt: false, dazu: false, fertig: false, R: null, Z: null, raum: '', K: null, dort: null, darf: false, teil: 0, eilt: false, R3: null, el: null, kennt: [], bau: '', B: null, RB: null, elB: null, vor: '', foto: false, muster: '', such: null, form: false, genommen: false, denkt: null, halb: null, lang: false, tipp: null, mal: 0, U: [] }; // prettier-ignore
   const S = { ...LEER, v: 0 },
     // what one had better take from the library than have flat or turned out of a picture: things one looks through, plants, buildings
     REGAL = new Set(['sitzen', 'bau', 'pflanze', 'boden']),
@@ -151,14 +151,19 @@ export const IDDING = (() => {
   const haus = () => RAUMART.bau(S.was) || (!S.gesagt && RAUMART.istBau(S.kennt || []));
 
   // ---------------- a tap ----------------
-  // the outline of what lies there, in bytes of the whole picture: the better scissors, and who knows which of their outlines is the thing (id_auge.js ganz), else the whole that this point
-  // belongs to. The small scissors take over where those do not come, and at once when they have been stuck before
-  async function schnitt(c, bild, p, mal) {
+  // the outline of what lies there, in bytes of the whole picture. The better scissors give a part, the thing and the whole this point belongs to: the whole is shown at once (zeigt), and a
+  // few seconds later it is known which of many more outlines is the complete thing (id_auge.js ganz). Somebody who adds a missing part means what is about as large as the rest at most.
+  // The small scissors take over where those do not come, and at once when they have been stuck before
+  async function schnitt(c, bild, p, { mal, alt, zeigt }) {
     if (!mal) {
-      const G = IDAUGE.ganz && (await IDAUGE.ganz(c, bild, p));
-      if (G && G.m) return { ...G, teile: 0.04 };
-      const U = await IDAUGE.umrisse(c, bild, { punkte: [p] });
-      if (U && U.length) return { ...U[U.length - 1], teile: 0.04 };
+      const U = (await IDAUGE.umrisse(c, bild, { punkte: [p] })) || [],
+        viele = r => ({ ...r, teile: 0.08 });
+      if (alt && U.length) return viele(U.filter(u => u.n / u.m.length <= 2.5 * alt).pop() || U[0]);
+      if (U.length) {
+        zeigt(viele(U[U.length - 1]), U);
+        // (a device that took long for its one look would need half a minute for the fifteen that are to come)
+        return viele(((IDAUGE.S.msSehen || 0) < 6000 && (await IDAUGE.ganz(c, bild, p))) || U[U.length - 1]);
+      }
     }
     return IDAUGE.tipp(c, ...p);
   }
@@ -183,14 +188,22 @@ export const IDDING = (() => {
     if (!S.tipp) return;
     const [I, x, y, was] = S.tipp;
     IDAUGE.vonVorn();
-    return tippe(I, x, y, was, S.mal + 1);
+    return tippe(I, x, y, was, { mal: S.mal + 1 });
   }
-  async function tippe(I, x, y, was = '', mal = 0) {
+  // the door without its house: the next smaller outline at the same point, and once more the next
+  const kleiner = () => (S.M ? S.U.filter(u => u.n / u.m.length < 0.7 * gross(S.M)).pop() : null);
+  function nurTeil() {
+    const r = kleiner();
+    if (!r) return;
+    const [I, x, y] = S.tipp;
+    return tippe(I, x, y, '', { fest: { ...r, teile: 0.08 } });
+  }
+  async function tippe(I, x, y, was = '', { mal = 0, fest = null } = {}) {
     const c = (IDWERK.lauf(I).bild || {}).c,
       dazu = S.dazu && S.I === I && S.M && !was,
       v = S.v + 1;
     if (!c) return;
-    if (!dazu) setze({ ...LEER, I, was, gesagt: !!was });
+    if (!dazu) setze({ ...LEER, I, was, gesagt: !!was, U: fest ? S.U : [] });
     setze({ v, laeuft: true, lang: false, tipp: [I, x, y, was], mal, teil: 0, leer: '', R: null, raum: '', K: null, dort: null, R3: null, el: null, eilt: false, bau: '', B: null, RB: null, elB: null, muster: '', such: null, genommen: false, denkt: null, halb: null }); // prettier-ignore
     auf(I);
     wache();
@@ -198,17 +211,29 @@ export const IDDING = (() => {
     const hakt = e => (console.warn('ideen/id_ding', e), null);
     if (RAUMART.zuerst(was, (IDWORTE.von(was) || {}).g) && !RAUMART.bau(was) && !IDDIREKT.bietet())
       IDRAUM.bereit(c, I.id);
-    const r = await schnitt(c, I.id, [x, y], mal).catch(hakt);
+    const nimm = r => {
+        const punkte = [...S.punkte, [x, y]],
+          maske = dazu && S.maske ? vereint(r, S.maske) : r,
+          M = IDFORM.schneide(maske, punkte, c.width, c.height, 360, r.teile);
+        return M && { punkte, maske, M };
+      },
+      zeigt = (r, U) => {
+        const q = S.v === v && nimm(r);
+        if (q) ((S.M = q.M), (S.U = U), wache(), male());
+      },
+      alt = dazu ? gross(S.M) + 0.01 : 0,
+      r = fest || (await schnitt(c, I.id, [x, y], { mal, alt, zeigt }).catch(hakt));
     if (S.v !== v) return;
     // (once more by itself with the smaller ones; then it is said, with a button)
     if (!r && !mal) return nochmal();
-    if (!r) return void (setze({ laeuft: false, leer: 'auge' }), male(), neu());
-    const punkte = [...S.punkte, [x, y]],
-      maske = dazu && S.maske ? vereint(r, S.maske) : r,
-      M = IDFORM.schneide(maske, punkte, c.width, c.height, 360, r.teile);
+    if (!r) return void (setze({ laeuft: false, leer: 'auge', ...(dazu ? {} : { M: null }) }), male(), neu());
+    const q = nimm(r),
+      M = q && q.M;
+    if (!M && !dazu) S.M = null;
     if (!M) return void (setze({ laeuft: false, leer: S.M ? '' : 'nichts', dazu: false }), male(), neu());
-    setze({ punkte, maske, M });
+    setze(q);
     male();
+    wache();
     if (!S.was) {
       const w = await wasIst(c, M, x, y, IDWERK.lauf(I).blick).catch(hakt);
       if (S.v !== v) return;
@@ -357,7 +382,7 @@ export const IDDING = (() => {
         const e = IDWORTE.von(S.was);
         setze({ raum: 'nichts' });
         if (S.art === 'raum') S.art = IDFORM.art(S.M, S.was);
-        if (S.art !== 'bau' && S.wahl === 'form' && S.karten.length && e && REGAL.has(e.g)) S.wahl = S.karten[0].id;
+        if (S.art !== 'bau' && !S.gewaehlt && !S.form && S.wahl === 'form' && S.karten.length && e && REGAL.has(e.g)) S.wahl = S.karten[0].id; // prettier-ignore
       }
       neu();
       return K;
@@ -533,19 +558,23 @@ export const IDDING = (() => {
       k = D('canvas', 'k'),
       f = D('div', 'f', c, k),
       x = D('button', 'zu', '×'),
-      e = D('div', '', f, x, D('p', 'wink', T('Tippe an, was du haben möchtest.')));
+      teil = D('button', 'teil', T('Nur dieses Teil')),
+      wink = D('span', ''),
+      e = D('div', '', f, x, D('div', 'wink', wink, teil));
     e.id = 'gpideengross';
     c.className = 'b';
     x.type = 'button';
     x.setAttribute('aria-label', T('Bild schließen'));
     x.addEventListener('click', () => (zu(), neu()));
+    teil.type = 'button';
+    teil.addEventListener('click', nurTeil);
     for (const t of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart']) e.addEventListener(t, ev => ev.stopPropagation(), { passive: true }); // prettier-ignore
     f.addEventListener('click', ev => {
       const r = c.getBoundingClientRect();
       tippe(I, (ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height);
     });
     e.addEventListener('click', ev => ev.target === e && (zu(), neu()));
-    G = { I, e, c, k, wink: e.lastChild };
+    G = { I, e, c, k, wink, teil };
     ($('p-3d') || stage).append(e);
     groesse();
     male();
@@ -614,6 +643,7 @@ export const IDDING = (() => {
     k.height = Math.max(1, Math.round(r.height * n));
     const g = k.getContext('2d');
     G.e.classList.toggle('sucht', S.laeuft);
+    G.teil.hidden = !M || S.laeuft || S.dazu || !kleiner();
     G.wink.textContent = S.laeuft ? T(S.lang ? 'Das dauert länger als sonst.' : 'Schneidet es aus …') : S.dazu ? T('Tippe an, was noch dazugehört.') : M ? T('Tippe etwas anderes an, oder nimm dieses.') : T('Tippe an, was du haben möchtest.'); // prettier-ignore
     if (!M) return;
     const B = maskenbild(M),
