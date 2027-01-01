@@ -287,7 +287,20 @@ test('every drawn surface goes on without a seam and has the colour of the plan'
   assert.equal(BAUBILD.male({ kind: 'wood', color: '80786a' }), null);
 });
 
-test('uneven stripes are as broad as the plan says, from the bottom up; light has no shade on it', () => {
+test('thatch hangs down a roof, boards lie along it', () => {
+  for (const [kind, gerade] of [
+    ['straw', 1],
+    ['wood', 0],
+  ]) {
+    const t = BAUFORM.baue(BAUPLAN.lies({ parts: [{ is: 'panel', corners: [[-2, 1, 1], [2, 1, 1], [2, 2, 0], [-2, 2, 0]], thick: 0.03, mat: 'a' }], mats: { a: { kind } } }).plan).L[0], // prettier-ignore
+      oben = Array.from({ length: t.pos.length / 3 }, (_, i) => i).filter(i => t.nor[i * 3 + 1] > 0.6),
+      // (v runs along stalks and grain: how far is it from corner to corner, up the slope and along the eaves?)
+      weg = (x, y) => t.uv[oben.find(i => t.pos[i * 3] * x > 1.9 && t.pos[i * 3 + 1] > 1.5 === y) * 2 + 1];
+    nah(abs(weg(1, true) - weg(1, false)), gerade ? Math.SQRT2 : 0, 1e-3, kind + ' up the slope');
+    nah(abs(weg(1, true) - weg(-1, true)), gerade ? 0 : 4, 1e-3, kind + ' along the eaves');
+  }
+});
+test('uneven stripes are as broad as the plan says, from the bottom up; light has no shade on it, a flame two colours', () => {
   const { plan: P } = BAUPLAN.lies({
       parts: [{ is: 'box', at: [0, 0.3, 0], size: [0.5, 0.6, 0.1], mat: 'k' }, { is: 'ball', at: [0, 0.8, 0], size: 0.1, mat: 'l' }], // prettier-ignore
       mats: { k: { kind: 'fabric', bands: [['#204080', 0.3], ['white', '10 cm'], ['#d8a036', 0.2], ['nichts', 0.1], ['#fff', 0]] }, l: { kind: 'flame' } }, // prettier-ignore
@@ -307,6 +320,11 @@ test('uneven stripes are as broad as the plan says, from the bottom up; light ha
   assert.equal(P.mats.l.kind, 'glow');
   const l = BAUFORM.baue(P).L.find(q => q.mat === 'l');
   assert.ok(l.far.every(v => v === 1));
+  // (a flame has two colours: where it is fed, and where it ends)
+  const f = BAUFORM.baue(BAUPLAN.lies({ parts: [{ is: 'lathe', at: [0, 0.2, 0], profile: [[0, 0], [0.05, 0.02], [0, 0.3]], mat: 'f' }], mats: { f: { kind: 'fire', color: '#ffee00', color2: '#ff0000' } } }).plan).L[0]; // prettier-ignore
+  let [u, o] = [0, 0];
+  for (let i = 1; i < f.pos.length; i += 3) ((u = f.pos[i] < f.pos[u * 3 + 1] ? (i - 1) / 3 : u), (o = f.pos[i] > f.pos[o * 3 + 1] ? (i - 1) / 3 : o)); // prettier-ignore
+  assert.ok(f.far[u * 3 + 1] > 0.8 && f.far[o * 3 + 1] < 0.01 && f.far[o * 3] > 0.99, [u, o].map(i => f.far.slice(i * 3, i * 3 + 3)).join(' | ')); // prettier-ignore
 });
 
 // ---------------- into the garden, and along with it ----------------

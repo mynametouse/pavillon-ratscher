@@ -1,0 +1,59 @@
+{
+ "v": 1,
+ "name": "Sandkasten",
+ "looks": "a wooden sandbox|a sandpit with a wooden frame|a sandbox with a canopy",
+ "give": [0.3, 0.3],
+ "kind": "sandkasten",
+ "kinds": {"sandkasten": 1},
+ "turns": 90,
+ "vary": {"roof": ["none", "canopy"], "walls": ["boards", "logs"], "toys": ["yes", "no"]},
+ "knots": {"y": [0.22, 0.12, 0.35]},
+ "size": [1.58, 0.4, 1.58],
+ "view": {"turn": -32, "tilt": 24},
+ "guess": "Alle vier Seiten sind gleich gebaut, oben liegt ringsum ein Sitzbrett.",
+ "mats": {
+  "bretter": {"kind": "wood", "color": "#b2875a"},
+  "sitz": {"kind": "wood", "color": "#b98f61"},
+  "sand": {"kind": "soil", "color": "#dcc496"},
+  "eimer": {"kind": "plastic", "color": "#c8412f", "gloss": 0.4},
+  "henkel": {"kind": "plastic", "color": "#e2b33a", "gloss": 0.4},
+  "schaufel": {"kind": "plastic", "color": "#2f78b4", "gloss": 0.4},
+  "plane": {"kind": "cloth", "color": "#5b8f86", "color2": "#efe9dc", "pattern": "stripes", "joint": [0.13]}
+ },
+ "groups": {
+  "schaufel": [
+   {"is": "bar", "from": [0, 0.008, -0.02], "to": [0, 0.012, 0.15], "thick": 0.018, "mat": "henkel", "round": true},
+   {"is": "ball", "at": [0, 0.013, 0.155], "size": [0.05, 0.018, 0.024], "mat": "henkel"},
+   {"is": "loft", "rings": [[0, 0.01, -0.155, 0.03, 0.005, 0.3], [0, 0.006, -0.13, 0.07, 0.007, 0.3], [0, 0.004, -0.07, 0.076, 0.009, 0.3], [0, 0.01, -0.02, 0.05, 0.014, 0.2], [0, 0.011, -0.005, 0.02, 0.016, 0]], "mat": "schaufel", "axis": "z"}
+  ]
+ },
+ "parts": [
+  {"is": "box", "at": [0, 0.065, 0.764], "size": [1.56, 0.125, 0.032], "mat": "bretter", "mirror": "z", "if": "walls=boards"},
+  {"is": "box", "at": [0.764, 0.065, 0], "size": [0.032, 0.125, 1.496], "mat": "bretter", "mirror": "x", "if": "walls=boards"},
+  {"is": "box", "at": [0, 0.193, 0.764], "size": [1.56, 0.125, 0.032], "mat": "bretter", "mirror": "z", "if": "walls=boards"},
+  {"is": "box", "at": [0.764, 0.193, 0], "size": [0.032, 0.125, 1.496], "mat": "bretter", "mirror": "x", "if": "walls=boards"},
+  {"is": "box", "at": [0.718, 0.13, 0.718], "size": [0.06, 0.26, 0.06], "mat": "bretter", "mirror": "xz", "if": "walls=boards"},
+  {"is": "bar", "from": [-0.73, 0, 0.73], "to": [-0.73, 0.27, 0.73], "thick": 0.1, "mat": "bretter", "round": true, "repeat": {"n": 15, "step": [0.1043, 0, 0]}, "mirror": "z", "if": "walls=logs"},
+  {"is": "bar", "from": [0.73, 0, -0.6257], "to": [0.73, 0.27, -0.6257], "thick": 0.1, "mat": "bretter", "round": true, "repeat": {"n": 13, "step": [0, 0, 0.1043]}, "mirror": "x", "if": "walls=logs"},
+  {"is": "box", "at": [0, 0.274, 0.705], "size": [1.58, 0.028, 0.17], "mat": "sitz", "mirror": "z", "round": 0.006},
+  {"is": "box", "at": [0.705, 0.274, 0], "size": [0.17, 0.028, 1.24], "mat": "sitz", "mirror": "x", "round": 0.006},
+  {"is": "box", "at": [0, 0.07, 0], "size": [1.486, 0.14, 1.486], "mat": "sand", "seen": false},
+  {"is": "panel", "corners": [[-0.748, 0.155, 0.748], [0.748, 0.155, 0.748], [0.748, 0.155, -0.748], [-0.748, 0.155, -0.748]], "thick": 0.02, "mat": "sand", "sag": -0.03},
+  {"is": "ball", "at": [-0.26, 0.15, -0.24], "size": [0.95, 0.2, 0.8], "mat": "sand"},
+  {"is": "ball", "at": [0.36, 0.16, 0.26], "size": [0.66, 0.13, 0.66], "mat": "sand"},
+  {"is": "ball", "at": [0.3, 0.15, -0.42], "size": [0.6, 0.17, 0.5], "mat": "sand"},
+  {"is": "lathe", "at": [0.34, 0.205, 0.3], "profile": [[0, 0], [0.085, 0], [0.06, 0.095], [0.055, 0.1], [0.001, 0.1]], "mat": "sand", "if": "toys=yes"},
+  {"is": "lathe", "at": [0.51, 0.195, 0.17], "profile": [[0, 0], [0.068, 0], [0.048, 0.076], [0.044, 0.08], [0.001, 0.08]], "mat": "sand", "if": "toys=yes"},
+  {"is": "lathe", "at": [-0.34, 0.176, 0.16], "profile": [[0, 0.004], [0.068, 0.004], [0.07, 0.0], [0.072, 0.004], [0.094, 0.155], [0.1, 0.157], [0.1, 0.163], [0.091, 0.163], [0.066, 0.012], [0, 0.012]], "mat": "eimer", "rot": [0, 0, 0], "if": "toys=yes"},
+  {"is": "tube", "path": [[-0.437, 0.336, 0.16], [-0.428, 0.281, 0.235], [-0.34, 0.256, 0.268], [-0.252, 0.281, 0.235], [-0.243, 0.336, 0.16]], "thick": 0.007, "mat": "henkel", "if": "toys=yes"},
+  {"is": "group", "use": "schaufel", "at": [0.0, 0.184, 0.44], "rot": [0, 38, 0], "if": "toys=yes"},
+  {"is": "group", "use": "schaufel", "at": [-0.02, 0.315, -0.14], "rot": [-62, -30, 0], "if": "toys=yes"},
+  {"is": "box", "at": [0.725, 0.71, 0.725], "size": [0.06, 1.42, 0.06], "mat": "bretter", "mirror": "xz", "if": "roof=canopy"},
+  {"is": "box", "at": [0, 1.39, 0.725], "size": [1.45, 0.06, 0.035], "mat": "bretter", "mirror": "z", "if": "roof=canopy"},
+  {"is": "box", "at": [0.725, 1.39, 0], "size": [0.035, 0.06, 1.45], "mat": "bretter", "mirror": "x", "if": "roof=canopy"},
+  {"is": "box", "at": [0, 1.72, 0], "size": [1.55, 0.05, 0.035], "mat": "bretter", "if": "roof=canopy"},
+  {"is": "box", "at": [0.725, 1.56, 0], "size": [0.035, 0.3, 0.05], "mat": "bretter", "mirror": "x", "if": "roof=canopy"},
+  {"is": "panel", "corners": [[-0.81, 1.4, 0.85], [0.81, 1.4, 0.85], [0.81, 1.755, 0], [-0.81, 1.755, 0]], "thick": 0.005, "mat": "plane", "sag": 0.03, "mirror": "z", "if": "roof=canopy"},
+  {"is": "plate", "plane": "front", "at": 0.85, "thick": 0.004, "outline": [[-0.81, 1.4], [0.81, 1.4], [0.81, 1.31], [0.7594, 1.3041], [0.7087, 1.29], [0.6581, 1.3041], [0.6075, 1.31], [0.5569, 1.3041], [0.5063, 1.29], [0.4556, 1.3041], [0.405, 1.31], [0.3544, 1.3041], [0.3037, 1.29], [0.2531, 1.3041], [0.2025, 1.31], [0.1519, 1.3041], [0.1013, 1.29], [0.0506, 1.3041], [0.0, 1.31], [-0.0506, 1.3041], [-0.1013, 1.29], [-0.1519, 1.3041], [-0.2025, 1.31], [-0.2531, 1.3041], [-0.3037, 1.29], [-0.3544, 1.3041], [-0.405, 1.31], [-0.4556, 1.3041], [-0.5063, 1.29], [-0.5569, 1.3041], [-0.6075, 1.31], [-0.6581, 1.3041], [-0.7087, 1.29], [-0.7594, 1.3041], [-0.81, 1.31]], "mat": "plane", "mirror": "z", "if": "roof=canopy"}
+ ]
+}
