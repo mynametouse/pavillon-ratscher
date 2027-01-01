@@ -26,7 +26,7 @@ Die Haustür gehört oft zu einem Haus, das hinter der Grenze steht (wer nur den
 
 Unter 130 m² trägt ein Garten **eine** Idee. Sie bekommt den besten Platz, alles andere tritt zurück.
 
-1. **Terrasse von Wand zu Wand**, 2,60 bis 3,40 m tief. Ein Streifen von 40 cm neben der Terrasse ist verlorener Boden.
+1. **Terrasse von Wand zu Wand**, 2,60 bis 3,40 m tief. Ein Streifen von 40 cm neben der Terrasse ist verlorener Boden. Auf beiden Seiten steht an den ersten 3 bis 4 m ein Sichtschutz, 1,60 bis 1,80 m hoch: Leisten, Flechtzaun oder eine berankte Wand. Ohne ihn sitzt man am Tisch der Nachbarn. Weiter hinten genügt Pflanzung, sonst wird der Garten zum Schlauch. Die Höhe erlaubt jedes Land anders, und mit den Nachbarn redet man vorher.
 2. **Ein Weg, an der Seite**, auf der die Tür liegt, 0,90 m breit. In der Mitte nur, wenn der Garten davon lebt (Bauerngarten). Gerade oder ein einziger weicher Schwung. Kein Weg, wo man ohnehin über Rasen oder Kies geht.
 3. **Teile hintereinander, nicht nebeneinander:** vorn das Thema, dann Pflanzung quer, dahinter der Sitzplatz. Ab 10 m Länge zwei Räume, ab 14 m drei. Eine Hecke oder ein Strauchband quer macht aus einem Schlauch zwei Zimmer.
 4. **Der Blick von der Terrasse bleibt frei.** Der Baum steht 3,50 m oder mehr entfernt, im hinteren Drittel oder am Rand. Direkt vor dem Tisch wächst nichts über Kniehöhe.
@@ -90,6 +90,7 @@ Unter 130 m² trägt ein Garten **eine** Idee. Sie bekommt den besten Platz, all
 
 - Sechs Stunden Sonne, Wasser in zehn Metern, kurzer Weg zur Küche. Fehlt eins davon, wird es nichts.
 - Anfangen mit 8 bis 12 m²: vier Beete von 1,2 × 2 m und 40 cm Weg dazwischen. Für einen Menschen rund 20 m² im Lauf der Jahre.
+- Hochbeete liegen von Nord nach Süd, dann haben beide Längsseiten Sonne. Passt nur Ost nach West, sind zwei kurze besser als ein langes.
 - Hochbeet dort, wo der Rücken es verlangt oder der Boden nichts taugt. Sonst trägt ebene Erde genauso, kostet nichts und trocknet langsamer aus.
 
 ## Rasen ersetzen

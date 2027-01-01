@@ -928,6 +928,8 @@
 "Hohe Wiese": "Tall meadow",
 "Bleichwiese": "Bleaching green",
 "Feuchte Wiese": "Damp meadow",
-"Mauer hinter dem Feuer": "Wall behind the fire",
-"Sichtschutz mit Kletterrosen": "Screen with climbing roses"
+"Sichtschutz mit Kletterrosen": "Screen with climbing roses",
+"Zum Nachbarn steht ein Sichtschutz, {h} m hoch.": "Towards the neighbour stands a screen, {h} m high.",
+"Sprich ihn vorher mit ihm ab.": "Talk to them about it first.",
+"Efeuwand hinter dem Feuer": "Wall of ivy behind the fire"
 }
