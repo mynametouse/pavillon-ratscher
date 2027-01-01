@@ -44,7 +44,13 @@ Für die Gestaltung selbst zusätzlich den Skill `frontend-design` lesen, für b
 Falko will einen Namen, der auf Deutsch, Englisch und in anderen Sprachen funktioniert, als Akronym oder als gut klingendes Wort (1.1.2027). Gut gehen Silben, die alle kennen (flora, eden, paradiso, viva, mira, vista, live), und Laute, die überall gleich sind. Heikel: J, W, H am Anfang, G vor e und i, Umlaute.
 
 Sechs Proben: in Deutsch, Englisch, Französisch, Spanisch und Italienisch gesprochen und ohne peinlichen Nebensinn · am Telefon gesagt und richtig getippt (Doppelsinn, Autokorrektur) · man ahnt den Garten · eigen genug für eine Marke, also nicht nur beschreibend · passt noch in drei Jahren und nach dem Test · Adresse frei.
-Prüfen: die Adresse bei den Registern selbst (`.de`, `.com`, `.garden`; die drei Fragen stehen in `docs/planer/landingpage.md`, „Der Name“, mit allem, was schon verworfen ist), ähnlich geschriebene bekannte Marken, gleichnamige Firmen und Apps, Markenregister (DPMA, EUIPO, Klassen 9, 42, 44). Was nur eine Websuche war, heißt auch so; vor dem Anmelden einer Marke sieht ein Mensch vom Fach darauf.
+Prüfen, in dieser Reihenfolge und **bevor** jemand den Namen zu sehen bekommt:
+1. `python3 .claude/skills/landingpage/nah.py <Name> …` vergleicht Schreibweise und Klang mit rund 700 bekannten Marken. Eine Suche nach genau dem Wort findet Ähnliches nicht: So lag „Miradiso“ zur Wahl, einen Buchstaben neben Lidls „Meradiso“. Abstand 0 bis 2: weg damit, wenn die Marke bekannt ist oder etwas mit Garten, Haus oder Software macht.
+2. Websuche nach dem Wort und nach zwei, drei ähnlichen Schreibweisen, mit „Marke“, „app“, „trademark“.
+3. Adressen bei den Registern selbst (`.de`, `.com`; wie, steht in `docs/planer/landingpage.md`, „Der Name“, mit allem, was schon verworfen ist).
+4. Die Markenregister (Klassen 9, 42, 44) sieht ein Mensch an, Programme dürfen dort nicht lesen: Link, Feld und Suchwort fertig mitschicken, um ein Bild der Treffer bitten. Erst danach die Domain kaufen.
+
+Was nur eine Websuche war, heißt auch so; vor dem Anmelden einer Marke sieht jemand vom Fach darauf.
 
 ## Bevor sie hinausgeht
 
