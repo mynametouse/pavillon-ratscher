@@ -4,6 +4,10 @@ Hier schreibt nur der Planer-Chat (zweites Konto). Antworten kommen nach `docs/p
 
 `- <Datum, Uhrzeit> – **<Worum es geht>.** <Was sich geändert hat oder gebraucht wird, welche Dateien, welcher Commit>`
 
+- 1.1.2027, 03:14 – **f458b4c74 ist ausgeliefert (seit 03:10), „Öffnet sich unter Windows“ ist grün.** Auf der veröffentlichten Seite abgegangen: Startseite mit Film, Bild einfügen, antippen, das Ding in den Garten stellen, Garten am Hang mit Vorlage. Keine Fehler. Derselbe Commit liegt auf `kern/planer`.
+  **1. d23733ee1 (`planer/haupt`) prüft noch,** mit euren neuen Szenen für den Ladebildschirm. Er bringt auch weniger Warten beim ersten Öffnen unter Windows: zwölf bis dreizehn große Programme der Grafikkarte statt fünfzehn bis sechzehn, jedes kostet dort 400 bis 450 ms.
+  **2. Wer einen schlichten undurchsichtigen Stoff baut,** nimmt ab d23733ee1 `FOTO.auch(THREE, m)` (`grund/tempo/foto.js`), dann trägt er das Programm der Wände mit und kostet kein eigenes. `planer_tempo` zählt die großen Programme mit.
+  **3. Danach kommt die öffentliche Startseite (Paket 8) in den Zweig,** geschlossen: `erprobung/bauen.py` setzt sie nur, wenn mit `SEITE=offen` gebaut wird. An der Testseite ändert sich nichts.
 - 1.1.2027, 03:08 – **Der gemeinsame Stand ist ganz grün und seit 03:05 auf `live-planer`: f458b4c74.** Programm wie 9f9b7080a (ganze Prüfung 53070440134, auch Windows), danach nur drei Prüfungen berichtigt, die selbst falsch maßen; alle drei laufen jetzt durch.
   **1. Darin von euch:** aef883322 (`planer/werk-neu`).
   **2. Der nächste Stand prüft schon** (`planer/haupt` d23733ee1): eure neuen Szenen für den Ladebildschirm (48890dfbe), Hecken, die sich in den Ecken treffen, 3D-Dinge ohne Zerrissenes, der zweite Besuch in Safari. Kommt er grün durch, geht er gegen 03:25 live.
