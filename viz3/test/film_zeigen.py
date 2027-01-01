@@ -86,9 +86,12 @@ class Dreh:
             if bild: self.bild()
     def ab(self): self.Z['druck'] = True; self.pg.mouse.down()
     def los(self): self.Z['druck'] = False; self.pg.mouse.up()
-    def klick(self, n=3):
-        """pressed for a moment, as it looks; the click itself at once (between two pictures a window may draw itself anew, and a button that is another one by then hears nothing)"""
-        self.Z['druck'] = True; self.ring = 1; self.warte(n); self.pg.mouse.move(self.Z['x'], self.Z['y']); self.pg.mouse.down(); self.pg.mouse.up(); self.Z['druck'] = False; self.warte(3)
+    def klick(self, n=3, danach=0):
+        """pressed for a moment, as it looks; the click itself at once (between two pictures a window may draw itself anew, and a button that is another one by then hears nothing). danach: so many
+        milliseconds until the next picture, where what is set down is gone from the hand before it stands"""
+        self.Z['druck'] = True; self.ring = 1; self.warte(n); self.pg.mouse.move(self.Z['x'], self.Z['y']); self.pg.mouse.down(); self.pg.mouse.up(); self.Z['druck'] = False
+        if danach: self.pg.wait_for_timeout(danach); self.steh(2)
+        self.warte(3)
     def pad(self, dx, dy, n, weg):
         """two fingers on the trackpad: the wheel of every picture, and the two dots that go along; weg: how far they go over it"""
         for i in range(1, n + 1):
@@ -235,7 +238,7 @@ def bild(b, j):
     E("window.UHR = performance.now(); 0"); Tuer.BIS[0] = len(Tuer.TEXT); pg.wait_for_function("IDEEN.ding.S.bau === 'da' && !IDEEN.ding.S.denkt", timeout=240000); pg.wait_for_timeout(900); D.marke('built: ' + E("JSON.stringify([IDEEN.ding.S.name, IDEEN.ding.S.B && IDEEN.ding.S.B.mass])")); D.warte(5)
     for i in range(42): E("window.UHR += 300; 0"); pg.wait_for_timeout(90); D.bild()
     D.marke('it has turned'); E("window.UHR = 0"); D.geh(*D.mitte('#gpideen [data-id=dhin]'), 13); D.klick(); pg.wait_for_function("window.GGSZENEN && GGSZENEN.faengt()", timeout=120000); pg.wait_for_timeout(900); D.marke('the garden'); D.warte(28)
-    D.geh(*D.mitte('#gpideen [data-id=dhin]'), 9); D.klick(); pg.wait_for_function("!GGSZENEN.faengt()", timeout=60000); pg.wait_for_timeout(900); D.marke('it stands'); D.warte(30); D.fertig()
+    D.geh(*D.mitte('#gpideen [data-id=dhin]'), 9); D.klick(danach=1500); pg.wait_for_function("!GGSZENEN.faengt()", timeout=60000); pg.wait_for_timeout(900); D.marke('it stands'); D.warte(30); D.fertig()
 
 
 SZENEN = {f.__name__: f for f in (umsehen, umstellen, setzen, zufuss, heute, behalten, foto, bild)}

@@ -47,7 +47,7 @@ export const ZEIGREIN = (() => {
     },
     {
       id: 'heute',
-      name: T('Richtigstellen, was da ist'),
+      name: T('Etwas stimmt nicht'), // (as the first card in the garden calls it: pruefer/ankunft.js)
       wozu: T('Ein Baum fehlt, oder der Schuppen hat ein anderes Dach? Stell es richtig.'),
       wie: T('Links auf „Heute“ klicken, den Baum aussuchen und dorthin setzen, wo er steht. Ein Haus oder einen Schuppen einfach im Garten anklicken.'), // prettier-ignore
       finger: T('In der Bibliothek auf „Heute“ tippen, den Baum aussuchen und dorthin setzen, wo er steht. Ein Haus oder einen Schuppen einfach im Garten antippen.'), // prettier-ignore

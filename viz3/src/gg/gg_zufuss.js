@@ -1474,8 +1474,8 @@ export const GGZUFUSS = (() => {
       !GGGRIFF.armiert() &&
       !PLAY.seated() &&
       !(window.GGFENSTER && window.GGFENSTER.offen().length) &&
-      // (… nor over the button that switches off what is on)
-      (document.getElementById('ggwerk') || { hidden: true }).hidden;
+      // (… nor over the button that switches off what is on, nor under the card with a tip)
+      ['ggwerk', 'ggtipp'].every(n => (document.getElementById(n) || { hidden: true }).hidden);
     if (an && !Q.an) Object.assign(Q, { x: P.x, y: P.y, yaw: P.yaw });
     if (an !== Q.an) ((Q.an = an), male());
     if (!an) return;
