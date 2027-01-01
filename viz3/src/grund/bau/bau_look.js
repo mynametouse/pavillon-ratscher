@@ -161,7 +161,7 @@ export const BAULOOK = (() => {
       else if (!halle && ((stadt && t > 4.4) || t > 11)) a = 'oeffentlich';
     }
     if (/^laden|^tankstelle/.test(w)) a = w[0] === 't' && t > 3.9 ? 'dach' : F > 260 ? 'gewerbe' : 'wohnhaus';
-    if (a === 'schuppen' && F > 95) a = 'scheune';
+    if (a === 'schuppen' && F > 95 && d.funktion !== 'laube') a = 'scheune';
     if (a === 'scheune' && F < 20 && t < 3) a = 'schuppen';
     if (a === 'technik' && F > 120) a = 'gewerbe';
     if (a === 'wohnhaus' && F < 16 && t < 3) a = 'schuppen';
@@ -170,6 +170,30 @@ export const BAULOOK = (() => {
   }
 
   // ---------------- the look ----------------
+  // the hut of an allotment (karte/schreber_laube.js) is no tool shed: somebody spends the summer there, stains or paints its boards or has it plastered, and looks out of a window
+  const LASUR = ['#8b6b4f', '#6d523e', '#9c7b5a', '#7b5d48', '#8b7763', '#805a42', '#6c7a60', '#86453a', '#d6d1c3', '#71828c']; // prettier-ignore
+  function laube(L, d, r, eins) {
+    const k = Math.floor(r[2] * LASUR.length);
+    if (r[1] < 0.62) {
+      L.wand = { stoff: 'holz', farbe: f(LASUR[k]) };
+      // (white corners on green, red and blue boards, the same brown a little darker on brown ones)
+      L.eck = k > 5 && k !== 8 ? f('#dedace') : L.wand.farbe.map(v => v * 0.72);
+      L.tuer = r[8] < 0.5 ? L.wand.farbe.map(v => v * 0.75) : f('#dedace');
+    } else {
+      L.wand = { stoff: 'putz', farbe: eins([PASTEL[4], PASTEL[9], PASTEL[0], PASTEL[9], PASTEL[3], PASTEL[5], PASTEL[1]], r[12]) }; // prettier-ignore
+      L.eck = null;
+      if (r[20] < 0.5) L.giebel = { stoff: 'holz', farbe: f(LASUR[k % 6]) };
+      L.tuer = f(LASUR[k % 6]);
+    }
+    L.laeden = r[17] < 0.28 ? (L.eck && k > 5 ? L.eck : eins(LADEN, r[18])) : null;
+    if (L.laeden) L.tuer = L.laeden;
+    L.tor = L.tuer;
+    L.rahmen = f(r[7] < 0.75 ? '#eceae4' : '#5a4232');
+    L.fenster = { b: 1.0, h: 0.95, bruestung: 0.95, achse: 2.7 };
+    L.laube = true;
+    L.ueberstand = [0.3, 0.25];
+    if (L.dach.stoff === 'ziegel' && /flach|pult/.test(d.dach)) L.dach = { stoff: 'bitumen', farbe: f('#54534f') };
+  }
   function von(d, { land = '', fern = false, stadt = false } = {}) {
     const s = saat(d),
       z = zufall(s),
@@ -306,6 +330,7 @@ export const BAULOOK = (() => {
       L.ueberstand = [0.22, 0.18];
       if (d.dach === 'pult' || d.dach === 'flach' || t < 2.4)
         L.dach = r[4] < 0.55 ? { stoff: 'bitumen', farbe: f('#54534f') } : r[4] < 0.8 ? { stoff: 'eternit', farbe: f('#807b74') } : L.dach; // prettier-ignore
+      if (d.funktion === 'laube') laube(L, d, r, eins);
     } else if (a === 'scheune') {
       L.wand = r[1] < 0.5 ? { stoff: 'holz', farbe: eins(BRETT, r[2]) } : r[1] < 0.5 + 0.3 + G.klinker ? { stoff: 'klinker', farbe: eins(KLINKER, r[2]) } : { stoff: 'putz', farbe: eins(PASTEL, r[2]).map(v => v * 0.8) }; // prettier-ignore
       L.sockel = { stoff: 'stein', farbe: f('#94846c'), hoehe: 0.5 };
@@ -367,7 +392,7 @@ export const BAULOOK = (() => {
     if (d.dachfarbe && !(neubau && d.dachfarbeGeschaetzt) && /^(ziegel|schiefer)$/.test(L.dach.stoff)) {
       const c = f(d.dachfarbe);
       L.dach = { stoff: c[0] > 1.6 * c[2] ? 'ziegel' : L.dach.stoff, farbe: c };
-    }
+    } else if (d.dachfarbe && d.funktion === 'laube') L.dach = { ...L.dach, farbe: f(d.dachfarbe) };
     if (fern) L.fern = true;
     // … and what somebody knows of the house before all of it (bau_aussehen.js)
     return d.aussehen ? AUSSEHEN.auf(L, d.aussehen) : L;
