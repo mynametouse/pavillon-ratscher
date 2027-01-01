@@ -59,6 +59,8 @@ cp -r "$hier/beispiele" "$ziel/beispiele"
 cp -r "$hier/schrift" "$ziel/schrift"
 # the short film of the loading screen and a picture of each of its chapters (schau.js, tools/planer/schau_schneiden.py)
 if [ -d "$hier/schau" ]; then cp -r "$hier/schau" "$ziel/schau"; fi
+# the clips of „So geht's“ (src/grund/zeigen/, tools/planer/zeigen_schneiden.py); the other garden shows the same files
+cp -r "$hier/zeigen" "$ziel/zeigen"
 # what looks at the pictures of „Ideen“ (docs/planer/ideen.md): its files, and the frame a public board of Pinterest is read in
 if [ -d "$hier/blick" ]; then cp -r "$hier/blick" "$ziel/blick"; fi
 # the small net that sees where one allotment ends and the next begins (docs/planer/schreber.md)

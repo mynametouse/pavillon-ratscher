@@ -10,6 +10,7 @@
 //     → the same, and muster: which one it is, auswahl: with which details, deckt, kanten, z, p; einig: how sure it is that it is such a thing (0 … 1, bau_sicher.js)
 //     gegen: how likely something of another kind is beside it, hat: the concepts that have patterns of their own
 //     or { nr, keins: true, hat }: none of them (bau_wahl.js)      vorher: { id, wahl, deckt }: what was built of it from a poorer cut; bleibt: true: it is that one still
+//     auf: in which order it is put together, and why (bau_schritte.js film): for whoever wants to watch it (bau_schau.js)
 //     text: the plan as short as it goes, to be kept      farbe: the colour of it all together      geraten: how much of it no picture showed (0 … 1)
 import { BAUBILD } from '../ideen/bau_bild.js';
 import { BAUFORM } from '../ideen/bau_form.js';
@@ -18,6 +19,7 @@ import { BAUORTE } from '../ideen/bau_orte.js';
 import { BAUPASST } from '../ideen/bau_passt.js';
 import { BAUPLAN } from '../ideen/bau_plan.js';
 import { BAUPROFIL } from '../ideen/bau_profil.js';
+import { BAUSCHRITTE } from '../ideen/bau_schritte.js';
 import { BAUSICHER } from '../ideen/bau_sicher.js';
 import { BAUWAHL } from '../ideen/bau_wahl.js';
 
@@ -77,7 +79,7 @@ function baue({ plan: roh, ziel, foto, halb }) {
     ms: Math.round(performance.now() - t),
   };
 }
-// what one does with it, and where one walks in      (a thing that cannot be looked through stands there all the same)
+// (a thing that cannot be looked through, or taken apart, stands there all the same)
 function versuch(f) {
   try {
     return f();
@@ -85,6 +87,7 @@ function versuch(f) {
     return void console.warn('lazy/bauen', e);
   }
 }
+// what one does with it, and where one walks in
 function schau(plan) {
   const K = BAUORTE.koerper(plan),
     R = BAUORTE.raster(K);
@@ -97,13 +100,15 @@ function fertig(plan, ziel, passt, halb) {
   if (!E.dreiecke) return { fehler: 'keine Teile' };
   const orte = K ? versuch(() => BAUORTE.tut(plan, K, R, H, E.box)) || null : null,
     mats = H ? BAUHAUS.mach(plan, E, H) : {},
+    // how it is put together, step by step (looked at as long as its bodies lie where the plan has them)
+    auf = halb ? null : versuch(() => BAUSCHRITTE.film(plan, H, E.L)) || null,
     B = {};
   for (const { mat, idx } of E.L) {
     const m = mat === '·k' ? BAUBILD.LAUB : mats[mat] || plan.mats[mat],
       b = idx.length && m && !B[mat] && !(halb && halb.includes(mat)) && BAUBILD.male(m);
     if (b) B[mat] = b;
   }
-  return { plan, text: BAUPLAN.kurz(plan), L: E.L, B, mats, mass: stelle(E, halb && plan.size), farbe: farbe(E.L, plan.mats), dreiecke: E.dreiecke, stuecke: E.stuecke, geraten: E.geraten, passt, orte }; // prettier-ignore
+  return { plan, text: BAUPLAN.kurz(plan), L: E.L, B, mats, mass: stelle(E, halb && plan.size), farbe: farbe(E.L, plan.mats), dreiecke: E.dreiecke, stuecke: E.stuecke, geraten: E.geraten, passt, auf, orte }; // prettier-ignore
 }
 // nobody has written a plan: which of our own is it?
 let BUCH = null;

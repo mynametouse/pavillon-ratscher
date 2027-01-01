@@ -1,7 +1,8 @@
 # The pictures of the product film (docs/planer/produktfilm.md), drawn by the general planner itself on GitHub's machines. No test. A public place only: a museum's garden in Murnau.
 #   film_produkt:karte            the way from the address to the plot; everything the official services answered is kept beside it (out/film_produkt/murnau.zip), so that it can be drawn again anywhere
 #   film_produkt:probe/<garden>,<garden>      stills of whole gardens from every place somebody may stand, by day, in the low sun, in the evening
-#   film_produkt:<scene>[/from-to]            a scene of tools/film/szenen/produkt_szenen.js
+#   film_produkt:<scene>[/from-to[-step]]     a scene of tools/film/szenen/produkt_szenen.js
+#   film_produkt:p<n>[/from-to[-step]]        a scene of the short film „Wozu Pflöcke?“ (pflock.js), in the example garden `eben`: nothing of the offices is needed
 import base64, json, os, re, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
@@ -64,8 +65,16 @@ def paket(pg, port, datei, tier='hoch'):
     kit(pg); sag('garden open', pg.evaluate("JSON.stringify([PF.leinwand().width, PF.leinwand().height, GAME.RENDER.tier, SITE.start, SITE.garden.length])")); sag('drawn by', pg.evaluate("(() => { const g = GAME.R.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '?'; })()"))
 
 
+def beispiel(pg, port, id='eben', tier='hoch'):
+    """one of the planner's own examples: an invented plot"""
+    pg.add_init_script(f"try {{ localStorage.setItem('gp-beispiel-{id}-tier', '{tier}'); }} catch (e) {{}}"); pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel={id}'); bis(pg, "window.PAV_LOADED && window.GG && GG.on", 420); pg.wait_for_timeout(3000)
+    try: pg.locator('#gpankunft [data-an=selbst]').click(timeout=20000)
+    except Exception: sag('note no greeting')
+    kit(pg); sag('garden open', pg.evaluate("JSON.stringify([PF.leinwand().width, PF.leinwand().height, GAME.RENDER.tier])"))
+
+
 def kit(pg):
-    for f in ('produkt.js', 'produkt_szenen.js'):
+    for f in ('produkt.js', 'produkt_szenen.js', 'pflock.js'):
         if os.path.exists(os.path.join(SZENEN, f)): pg.evaluate(open(os.path.join(SZENEN, f), encoding='utf-8').read() + '\n;0')
 
 
@@ -162,12 +171,13 @@ def held(b, port, L, datei):
 
 
 def szenen(b, port, L, datei):
-    c, pg = seite(b, int(os.environ.get('BREIT', 1600)), int(os.environ.get('BREIT', 1600)) * 9 // 16); paket(pg, port, datei); pg.evaluate("window.FREEZE = true"); pg.evaluate("PF.sommer()"); pg.evaluate(f"PF.mal = {float(os.environ.get('MAL', 1))}")
+    c, pg = seite(b, int(os.environ.get('BREIT', 1600)), int(os.environ.get('BREIT', 1600)) * 9 // 16); beispiel(pg, port) if datei == 'eben' else paket(pg, port, datei); pg.evaluate("window.FREEZE = true"); pg.evaluate("PF.sommer()"); pg.evaluate(f"PF.mal = {float(os.environ.get('MAL', 1))}")
     for q in L:
-        name, _, teil = q.partition('/'); N = pg.evaluate(f"PF.zahl('{name}')"); von, bis_ = [int(v) for v in teil.split('-')] if teil else (0, N - 1); t0 = time.time(); pg.evaluate(f"PF.oeffne('{name}', {von})"); sag('scene', name, von, bis_, 'open after', round(time.time() - t0), 's'); t0 = time.time()
-        for i, n in enumerate(range(von, min(bis_, N - 1) + 1)):
+        name, _, teil = q.partition('/'); N = pg.evaluate(f"PF.zahl('{name}')"); von, bis_, je = [int(v) for v in (teil.split('-') + ['1'])[:3]] if teil else (0, N - 1, 1); t0 = time.time(); pg.evaluate(f"PF.oeffne('{name}', {von})"); sag('scene', name, von, bis_, 'open after', round(time.time() - t0), 's'); t0 = time.time()
+        for i, n in enumerate(range(von, min(bis_, N - 1) + 1, je)):
             jpg(pg, f'{name}/{n:04d}', f'PF.bild({n})')
-            if pg.evaluate('!!PF.offen.fern'): d = pg.evaluate(f"PF.ferne(PF.offen.kam({n} / {max(1, N - 1)}).slice(0, 7), 0, -4, 60)"); os.makedirs(os.path.join(OUT, name + '_m'), exist_ok=True); open(os.path.join(OUT, name + '_m', f'{n:04d}.png'), 'wb').write(base64.b64decode(d.split(',')[1]))
+            if pg.evaluate('!!PF.offen.marken'): M = pg.evaluate(f"(() => {{ const k = {n} / {max(1, N - 1)}; PF.stell(...PF.offen.kam(k).slice(0, 7)); return PF.offen.marken(k); }})()"); open(os.path.join(OUT, name, f'{n:04d}.json'), 'w').write(json.dumps(M))
+            if pg.evaluate('!!PF.offen.fern'): d = pg.evaluate(f"PF.ferne(PF.offen.kam({n} / {max(1, N - 1)}).slice(0, 7), ...(Array.isArray(PF.offen.fern) ? PF.offen.fern : [0, -4, 60]))"); os.makedirs(os.path.join(OUT, name + '_m'), exist_ok=True); open(os.path.join(OUT, name + '_m', f'{n:04d}.png'), 'wb').write(base64.b64decode(d.split(',')[1]))
             if i in (0, 4) or i % 25 == 24: sag(name, n, round((time.time() - t0) / (i + 1), 1), 's a picture')
         if pg.evaluate('!!PF.offen.punkt'): json.dump([(pg.evaluate(f"(PF.frei(...PF.offen.kam({j} / {max(1, N - 1)}).slice(0, 7)), PF.offen.punkt({j} / {max(1, N - 1)}))")) for j in range(N)], open(os.path.join(OUT, f'{name}_punkt.json'), 'w'))
         if name == 'd':
@@ -184,7 +194,7 @@ def main():
         elif was == 'flug': flug(b, port)
         elif was.startswith('probe/'): probe(b, port, was[6:].split(','))
         else:
-            datei = os.environ.get('PAKET') or hole(b, port)
+            datei = 'eben' if re.match(r'p\d', was) else os.environ.get('PAKET') or hole(b, port)
             if was.startswith('held/'): held(b, port, was[5:].split(','), datei)
             else: szenen(b, port, was.split(','), datei)
     print('RESULT film_produkt: fertig nach', round(time.time() - T0), 's', flush=True)

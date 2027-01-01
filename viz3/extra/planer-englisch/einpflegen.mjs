@@ -13,8 +13,9 @@ import { sammle, tabelle, OHNE, EN, ohne } from './sammeln.mjs';
 export const TAFELN = ['klein', 'garten', 'gg', 'gbau', 'gplan', 'vs', 'pflege', 'tiere', 'klima', 'daten', 'woerter'];
 export const tafel = q => {
   if (!q || !q.wo.length) return 'woerter';
-  // (the ideas are shown in the 3D garden alone, all but their entrance on the first page: whoever else says the word decides, and what only they say stands with the garden's windows)
-  const wo = q.wo.filter(w => !/^grund\/(?:ideen\/(?!id_eingang)|lazy\/ideen\.js)/.test(w));
+  // (the ideas are shown in the 3D garden alone, all but their entrance on the first page, and so is „So geht's“: whoever else says the word decides, and what only they say stands with the
+  // garden's windows)
+  const wo = q.wo.filter(w => !/^grund\/(?:ideen\/(?!id_eingang)|zeigen\/|lazy\/ideen\.js)/.test(w));
   if (!wo.length) return 'gg';
   // (the words of the pegs are said on paper and on the phone's own page: planer/abstecken.js)
   if (wo.some(w => /^(?:planer|grund\/(?!klima\/)|gg\/gg_papier_absteck_liste\.js)/.test(w))) return 'klein';

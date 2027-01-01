@@ -28,6 +28,7 @@ import { GGSZENEN } from '../../gg/gg_szenen.js';
 import { T } from '../grund_text.js';
 import { IDALTGLAS } from './id_altglas_bau.js';
 import { BAUBUEHNE } from './bau_buehne.js';
+import { BAUSCHAU } from './bau_schau.js';
 import { IDBAU } from './id_bau.js';
 import { IDDIREKT } from './id_direkt.js';
 import { IDWORTE } from './id_worte.js';
@@ -899,7 +900,12 @@ export const IDDING = (() => {
       : FORMEN;
     return S.B || IDBAU.S.wer ? [GEBAUT, ...L] : L;
   };
-  const baufeld = ({ el, knopf }) =>
+  // (F23: under it a button: how it comes to be, step by step – bau_schau.js)
+  const baufeld = q => {
+    const auf = S.bau === 'da' && !entsteht() && S.elB && BAUSCHAU.klein(S.B);
+    return auf ? q.el('div', { class: 'gp-id-mitbau' }, buehne(q), auf) : buehne(q);
+  };
+  const buehne = ({ el, knopf }) =>
     entsteht() ? el('div', { class: 'gp-id-stueck gebaut' }, entsteht())
     : S.bau === 'da'
       ? el('div', { class: 'gp-id-stueck gebaut' + (S.foto ? ' zeigt' : '') }, S.elB || (S.R && vorschau(S.R)), S.B.foto, S.B.foto && knopf('dfoto', { class: 'gg-chip', 'aria-pressed': String(S.foto), title: T('Foto und Nachbau liegen genau übereinander') }, T('Foto'))) // prettier-ignore

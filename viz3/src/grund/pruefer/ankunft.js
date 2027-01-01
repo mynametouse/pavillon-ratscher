@@ -32,6 +32,14 @@ export const ANKUNFT = (() => {
 #gpankunft .pri{border-color:var(--ink);background:var(--ink);color:var(--paper);font-weight:600}
 #gpankunft .leise{margin-left:auto;padding:0 4px;border:0;color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
 #gpankunft .leise:hover{color:var(--ink);text-decoration-color:currentColor}
+#gpankunft .film{display:flex;align-items:center;gap:11px;min-height:0;margin:0 0 14px;padding:0;border:0;border-radius:9px;font-weight:600;text-align:left}
+#gpankunft .film span{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+#gpankunft .film:hover span{text-decoration-color:currentColor}
+#gpankunft .film i{position:relative;flex:none;width:78px;height:44px;border-radius:9px;overflow:hidden;background:#2b2d26}
+#gpankunft .film img{display:block;width:100%;height:100%;object-fit:cover}
+#gpankunft .film i::before,#gpankunft .film i::after{content:"";position:absolute;left:50%;top:50%}
+#gpankunft .film i::before{width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:rgb(24 24 22/.8)}
+#gpankunft .film i::after{width:9px;height:12px;margin:-6px 0 0 -3px;background:#fffaf0;clip-path:polygon(0 0,100% 50%,0 100%)}
 #gpankunft .zu{position:absolute;top:8px;right:8px;min-height:0;width:36px;height:36px;padding:0;border:0;font-size:20px;color:var(--muted)}
 #gpankunft :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion:no-preference){#gpankunft{animation:gp-ankunft .45s ease-out}@keyframes gp-ankunft{from{transform:translateY(14px);opacity:0}}}
@@ -88,7 +96,14 @@ export const ANKUNFT = (() => {
       'section',
       { id: 'gpankunft', role: 'region', 'aria-label': T('Dein Garten') },
       E('h3', {}, eigen ? T('Das ist dein Garten, wie er heute ist.') : T('So sieht dieser Garten heute aus.')),
-      E('p', {}, GGFINGER.an() ? T('Ein Finger dreht ihn, zwei Finger holen ihn näher.') : T('Mit gedrückter Maustaste drehst du ihn, das Mausrad holt ihn näher.')), // prettier-ignore
+      E('p', {}, GGFINGER.an() ? T('Ein Finger dreht ihn, zwei Finger holen ihn näher.') : T('Ziehen dreht ihn, das Mausrad oder zwei Finger holen ihn näher.')), // prettier-ignore
+      // (the one hint there is, and it looks like what it leads to, a short clip: how everything else is done, grund/zeigen/zeigen.js. The card waits behind that window)
+      E(
+        'button',
+        { type: 'button', class: 'film', 'data-an': 'zeigen', onclick: () => safe(() => window.GGZEIG.auf()) },
+        E('i', { 'aria-hidden': 'true' }, E('img', { src: safe(() => window.GGZEIG.pfad('zeigen/umsehen.webp'), ''), alt: '', onerror: e => e.target.remove() })), // prettier-ignore
+        E('span', {}, T('Kurz zeigen, wie es geht'))
+      ),
       E(
         'div',
         {},
@@ -109,11 +124,13 @@ export const ANKUNFT = (() => {
     platz();
     addEventListener('resize', platz);
     safe(() => SAVE.set(KEY, { v: 1 }));
-    // somebody has begun, in whatever way: it is not needed any more
-    S.uhr = setInterval(
-      () => (geplant() || safe(() => ENTEIN.wird || GG.fenster || GG.sel || !GG.on, false) ? zu() : platz()),
-      400
-    );
+    // somebody has begun, in whatever way: it is not needed any more. (Who is being shown how things are done finds it again afterwards, unless he tries one of them at once)
+    const zeigt = () => !!(window.GGZEIG && window.GGZEIG.offen);
+    S.uhr = setInterval(() => {
+      if (geplant() || safe(() => ENTEIN.wird || (GG.fenster && !zeigt()) || window.GGZEIG.S.hin || GG.sel || !GG.on, false)) return zu(); // prettier-ignore
+      S.el.style.visibility = zeigt() ? 'hidden' : '';
+      platz();
+    }, 400);
     return true;
   }
   (window.GGQ = window.GGQ || []).push(GG => {

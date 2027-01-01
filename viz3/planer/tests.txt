@@ -75,6 +75,9 @@ natur_pflaster:planer
 natur_zufuss:planer
 planer_ankunft:laptop
 planer_ankunft:handy
+planer_zeigen:laptop
+planer_zeigen:handy
+planer_zeigen:sparsam,englisch
 planer_ideen_start
 planer_ideen:bau
 planer_ideen_nutzen:bank
@@ -92,6 +95,9 @@ planer_ideen_ki:laptop
 planer_ideen_ki:nein,handy
 planer_ideen:frage
 planer_ideen_claude:tuer
+planer_ideen_aufbau:garten
+planer_ideen_aufbau:fertig,ideen
+planer_ideen_aufbau:handy
 planer_ideen_blatt:laptop
 planer_ideen_blatt:nein,handy
 planer_ideen_quellen:pinnwand

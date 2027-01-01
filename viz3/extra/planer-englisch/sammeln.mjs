@@ -57,7 +57,7 @@ export function sammle() {
     nimm([P.name, ...(P.quellen || []).map(q => q.was)].filter(Boolean).map(de => ({ de, wo, zeile: 0, art: 'text', luecken: [] })));
   }
   // (the list of pegs on the phone)
-  nimm(saetzeAus(lies(path.join(VIZ, 'planer/abstecken.js')), 'planer/abstecken.js'));
+  for (const f of ['abstecken.js', 'abstecken_film.js']) nimm(saetzeAus(lies(path.join(VIZ, 'planer', f)), 'planer/' + f));
   nimm(saetzeAusHtml(lies(path.join(VIZ, 'planer/abstecken.html')), 'planer/abstecken.html'));
   for (const f of alle(path.join(SRC, 'grund'), '.js').filter(f => !/\/ersatz\//.test(f) && !STUMM.test(path.relative(SRC, f))).sort()) nimm(saetzeAus(lies(f), path.relative(SRC, f)));
   if (fs.existsSync(path.join(DIST, 'garten.html'))) nimm(saetzeAusHtml(lies(path.join(DIST, 'garten.html')), 'garten.html'));

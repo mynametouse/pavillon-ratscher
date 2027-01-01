@@ -1,7 +1,7 @@
 // ===================== planer: a thing built after its plan (BAUFORM, pure) =====================
 // The parts of a building plan (bau_plan.js) as geometry: boards with broken edges, posts, turned pots, cushions, stones, leaves. What a plan does not say, a hand that builds does: no edge is
 // quite sharp, no board quite like the next, in the corners it is darker. Worked out beside the page (grund/lazy/ideen.js op 'baue'); bau_stoff.js gives it its surfaces.
-//   BAUFORM.baue(plan, { ziel }) → { L: [{ mat, pos, nor, uv, far, idx }], box: [x0, y0, z0, x1, y1, z1], dreiecke, stuecke, geraten: how much of it was concluded (0 … 1) }
+//   BAUFORM.baue(plan, { ziel }) → { L: [{ mat, pos, nor, uv, far, idx, st: [number of a piece, its first point, how many, …] }], box: [x0, y0, z0, x1, y1, z1], dreiecke, stuecke, geraten: how much of it was concluded (0 … 1) }
 //     { trenne: (piece (BAUPLAN.stuecke), its number there) → a word }: what has another word stays a body of its own, L: { mat, teil: that word, … }: the leaf of a door, what comes in one step of the building
 //     { grob: as simple as it goes, nur: (piece) → is it wanted, schatten: false }: for whoever only wants to measure it (bau_orte.js)
 //     metres, x to the right, y up, z to the front; on the ground      far: shade at every point, linear (a plant: its colour)      uv: metres; along the grain is v      ziel: triangles at most
@@ -1065,8 +1065,9 @@ export const BAUFORM = (() => {
         : [[K, mat]]) {
         // prettier-ignore
         const fach = teil ? wo + '\n' + teil : wo,
-          T = Z.get(fach) || Z.set(fach, { mat: wo, teil, pos: [], nor: [], uv: [], far: [], idx: [] }).get(fach),
+          T = Z.get(fach) || Z.set(fach, { mat: wo, teil, pos: [], nor: [], uv: [], far: [], idx: [], st: [] }).get(fach),
           o = T.pos.length / 3;
+        T.st.push(nr, o, N.pos.length / 3);
         for (let i = 0; i < N.pos.length; i += 3) {
           const [x, y, z] = [N.pos[i], N.pos[i + 1], N.pos[i + 2]],
             [u, v, w] = [N.nor[i], N.nor[i + 1], N.nor[i + 2]],
@@ -1142,7 +1143,7 @@ export const BAUFORM = (() => {
       }
     if (schatten) dunkel(E.L, box, plan);
     return {
-      L: E.L.map(t => ({ mat: t.mat, ...(t.teil ? { teil: t.teil } : {}), pos: Float32Array.from(t.pos), nor: Float32Array.from(t.nor), uv: Float32Array.from(t.uv), far: Float32Array.from(t.far), idx: Uint32Array.from(t.idx) })), // prettier-ignore
+      L: E.L.map(t => ({ mat: t.mat, ...(t.teil ? { teil: t.teil } : {}), pos: Float32Array.from(t.pos), nor: Float32Array.from(t.nor), uv: Float32Array.from(t.uv), far: Float32Array.from(t.far), idx: Uint32Array.from(t.idx), st: Uint32Array.from(t.st) })), // prettier-ignore
       box,
       dreiecke: E.n,
       stuecke: S.length,

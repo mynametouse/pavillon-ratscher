@@ -12,9 +12,11 @@ from planer_seite_hilfe import RAUS, WORT, baue
 OUT = lib.out('planer_landung'); ck = lib.Checks('planer_landung'); errs = []; haus = SEITE.Haus(OUT, int(sys.argv[1]) + 44); W = haus.W; O = f'http://localhost:{haus.port + 1}/'
 L = lambda was='mail': [r[0] if len(r) == 1 else r for r in haus.sql(f'SELECT {was} FROM liste ORDER BY seit, rowid', wo='KONTEN')]
 if not ck('both websites are built', baue(os.path.join(OUT, 'test')) and baue(os.path.join(OUT, 'offen'), SEITE='offen')): ck.done()
-NAME = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../planer/erprobung/startseite/marke.json'), encoding='utf8'))['name']
+NAME, EIGEN = (json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../planer/erprobung/startseite/marke.json'), encoding='utf8'))[k] for k in ('name', 'adresse'))
 K = {os.path.relpath(f, OUT): set(re.findall(r'class="marke"[^>]*>([^<]*)<', open(f, encoding='utf8').read())) for f in glob.glob(OUT + '/*/**/*.html', recursive=True)}
 ck('every page of both websites carries the name', sum(NAME in k for k in K.values()) > 10 and not (q := {f: k for f, k in K.items() if k - {NAME, 'Auswertung'}}), str(q or len(K))[:300])
+T = {s: re.findall(r'^ADRESSE = "(.*)"$', open(f'{OUT}/{s}/wrangler.toml', encoding='utf8').read(), re.M) for s in ('test', 'offen')}; ck('the service of the public site is told its own address, the one of the test is not', T == {'test': [], 'offen': [EIGEN] if EIGEN else []}, T)
+os.environ['EIGEN'] = O2 = f'http://127.0.0.1:{haus.port + 1}'  # (this machine has two names: the second one plays our own domain)
 haus.auf(os.path.join(OUT, 'test')); haus.auf(os.path.join(OUT, 'offen'), haus.port + 1, 'offen'); marke = haus.oeffne_test()
 def Mensch(b, teil, handy=False, **kw):
     M = SEITE.Mensch(b, teil, ck, errs, OUT, O, handy, **kw); M.pg.set_default_timeout(20000); return M
@@ -56,6 +58,9 @@ try:
 
         # closed again while somebody has the page open
         Z = Mensch(b, 'zu'); Z.pg.goto(O, wait_until='load'); stell('nein'); Z.pg.fill('#mail', 'spaet@example.org'); Z.tipp(M + ' button'); ck('closed meanwhile: the page says so, and nobody is put on the list', Z.bis("document.querySelector('.sagt').textContent.includes('öffnet in den nächsten Tagen')", 20) and len(L()) == 1, sagt(Z)); Z.pg.reload(wait_until='load'); ck('… and the next visitor does not see it', 'bald los' in Z.pg.inner_text('main'))
+
+        # the domain arrives: from its first visitor on everybody lands there
+        D = Mensch(b, 'domain'); D.pg.goto(O + '?von=verein', wait_until='load'); vorher = D.pg.url; D.pg.goto(O2 + '/', wait_until='load'); D.pg.goto(O + 'mittesten?von=verein', wait_until='load'); ck('once our own domain leads here, every other name leads there', (vorher, D.pg.url) == (O + '?von=verein', O2 + '/mittesten?von=verein'), (vorher, D.pg.url))
 except Exception as e: ck('the walk came to its end', False, repr(e)[:400])
 finally: haus.zu()
 ck.errors(errs); ck.done()

@@ -375,6 +375,8 @@ R.domElement.addEventListener(
   () => {
     if (OHNE3D.S.sturz) return;
     glLost = 0;
+    // (the light of the sky and whatever else was drawn once lay on the card alone: without it the lawn stays black)
+    if (LOAD.ready && OHNE3D.neu()) return;
     OHNE3D.weg(); // V55
     LOADLOG.note('Grafik wiederhergestellt', true);
     const ld = $('loading');
