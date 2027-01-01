@@ -394,7 +394,6 @@ export const IDKI = (() => {
       foto,
       daneben,
       zweite,
-      wartet: () => !!h.S.M && !h.S.laeuft && !h.S.leer && !h.S.B && !h.S.denkt && !h.S.genommen,
     });
   };
   return { S: U, haenge, feld, klick, meint, nimm, offen };

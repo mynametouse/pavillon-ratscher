@@ -100,7 +100,7 @@ def setz(pg, n):
 def ding(pg):
     """the picture into the window „Ideen“, and a tap on the bench"""
     pg.evaluate("b => { const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], 'bild.webp', { type: 'image/webp' })); document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }", base64.b64encode(BILD).decode())
-    pg.wait_for_function("IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!document.querySelector('#gpideen .gp-id-bild canvas.b')"); r = pg.evaluate("(r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideen .gp-id-bild').getBoundingClientRect())")
+    pg.wait_for_function("IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!document.querySelector('#gpideengross canvas.b')"); r = pg.evaluate("(r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideengross canvas.b').getBoundingClientRect())")
     pg.mouse.click(r[0] + r[2] * BANK[0], r[1] + r[3] * BANK[1]); pg.wait_for_function("!IDEEN.ding.S.laeuft && !!IDEEN.ding.S.M"); pg.wait_for_selector('#gpideen [data-id=dilos]')
 GEBAUT = lambda pg, name: pg.wait_for_function("n => IDEEN.ding.S.bau === 'da' && IDEEN.ding.S.name === n && !IDEEN.ding.S.denkt", arg=name)
 SAGT = lambda pg, w: pg.wait_for_function("w => document.querySelector('#gpideen')?.innerText.includes(w)", arg=w)
