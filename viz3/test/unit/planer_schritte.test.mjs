@@ -1,0 +1,193 @@
+// How a thing out of a picture comes to be (src/grund/ideen/bau_schritte.js, bau_film.js): every piece in one step, nothing in the air, each step with its reason; what one buys is only put down;
+// and the film ends with the thing exactly as it was.      node --test viz3/test/unit/planer_schritte.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as THREE from 'three';
+import { BAUFILM } from '../../src/grund/ideen/bau_film.js';
+import { BAUFORM } from '../../src/grund/ideen/bau_form.js';
+import { BAUMUSTER } from '../../src/grund/ideen/bau_muster.js';
+import { BAUPLAN } from '../../src/grund/ideen/bau_plan.js';
+import { BAUSCHRITTE } from '../../src/grund/ideen/bau_schritte.js';
+
+const { abs, max, min } = Math,
+  ORT = new URL('../../', import.meta.url),
+  lies = p => fs.readFileSync(new URL(p, ORT), 'utf8'),
+  BUCH = JSON.parse(lies('planer/blick/muster.json')),
+  P = new Map(BUCH.map(m => [m.id, BAUPLAN.lies(BAUMUSTER.plan(m, BAUMUSTER.vorgabe(m))).plan]));
+for (const n of ['brunnen', 'gartenhaus', 'bank']) P.set(n + '*', BAUPLAN.lies(lies(`extra/planer-ideen/plaene/${n}.json`)).plan); // prettier-ignore
+for (const n of ['insektenhotel', 'schaeferwagen', 'strandkorb']) P.set(n + '*', BAUPLAN.lies(lies(`extra/planer-ideen-ki/antworten/${n}.json`)).plan); // prettier-ignore
+const Q = new Map([...P].map(([id, plan]) => [id, BAUSCHRITTE.film(plan)])),
+  ids = id => Q.get(id).steps.map(s => s.id);
+
+test('every piece comes in exactly one step, in nine steps at most, each with a name and one short reason', () => {
+  assert.ok(P.size > 100);
+  for (const [id, q] of Q) {
+    const alle = q.steps.flatMap(s => s.stuecke);
+    assert.equal(alle.length, q.S.length, id);
+    assert.equal(new Set(alle).size, q.S.length, id + ': twice');
+    assert.ok(q.steps.length >= 1 && q.steps.length <= 9, `${id}: ${q.steps.length} steps`);
+    assert.equal(new Set(q.steps.map(s => s.name)).size, q.steps.length, `${id}: ${q.steps.map(s => s.name)}`);
+    for (const s of q.steps) assert.ok(s.name.length > 2 && s.name.length < 24 && /[.!]$/.test(s.why) && s.why.length < 130, `${id}: ${s.name} – ${s.why}`); // prettier-ignore
+  }
+});
+
+test('what carries comes before what is carried: no piece waits in the air for one that comes in a later step', () => {
+  const nah = (p, q) => [0, 1, 2].every(e => p[e] - 0.031 < q[3 + e] && q[e] - 0.031 < p[3 + e]);
+  for (const [id, { S, steps, made, art }] of Q) {
+    if (made === 'bought' || art === 'hang') continue;
+    const B = S.map(s => s.k.b),
+      tief = min(...B.map(b => b[1])),
+      boden = i => B[i][1] - tief < 0.045,
+      // (what hangs together with the ground at the end)
+      fest = new Set(B.map((_, i) => i).filter(boden));
+    for (const i of fest) for (let j = 0; j < B.length; j++) if (!fest.has(j) && nah(B[i], B[j])) fest.add(j);
+    const da = new Set();
+    let n = 0;
+    for (const s of steps) {
+      // (within a step several come at once: they hold each other)
+      const offen = new Set(s.stuecke.filter(i => fest.has(i)));
+      for (let neu = true; neu;) {
+        neu = false;
+        for (const i of offen) if (boden(i) || [...da].some(j => nah(B[i], B[j]))) (offen.delete(i), da.add(i), (neu = true)); // prettier-ignore
+      }
+      n += offen.size;
+      for (const i of offen) da.add(i);
+    }
+    assert.equal(n, 0, `${id}: ${n} pieces in the air`);
+  }
+});
+
+test('the order a builder would choose', () => {
+  const vor = (id, ...L) => {
+    const da = ids(id),
+      n = L.map(w => da.indexOf(w));
+    assert.ok(n.every((v, i) => v >= 0 && (!i || v > n[i - 1])), `${id}: ${da} – wanted ${L}`); // prettier-ignore
+  };
+  vor('gartenhaus*', 'fundament', 'wand', 'dachstuhl', 'dach', 'fenster');
+  vor('haus-giebel', 'boden', 'geruest', 'wand', 'dachstuhl', 'dach', 'fenster');
+  vor('schuppen-pult', 'boden', 'wand', 'dachstuhl', 'dach');
+  vor('pergola', 'pfosten', 'dachstuhl');
+  vor('pavillon-acht', 'boden', 'pfosten', 'balken', 'gelaender', 'dach');
+  vor('hochbeet', 'pfosten', 'wand', 'erde', 'pflanze');
+  vor('brunnen*', 'unten', 'mitte', 'aufsatz');
+  vor('kamin', 'unten', 'mitte', 'oben', 'holz', 'licht');
+  vor('bruecke', 'traeger', 'bohlen', 'gelaender');
+  vor('picknicktisch', 'beine', 'gestell', 'platte');
+  vor('zaun-latten', 'pfosten', 'riegel', 'latten');
+  vor('tor-holz', 'pfosten', 'fluegel');
+  vor('gabione', 'korb', 'steine');
+  vor('teich', 'ufer', 'wasser', 'pflanze');
+  vor('fasssauna', 'auflager', 'wand', 'reifen', 'fenster');
+  vor('trampolin', 'beine', 'haengt', 'netz');
+  vor('schaukelbank', 'beine', 'gestell', 'haengt');
+  vor('feuerring', 'sandbett', 'ring', 'holz', 'licht');
+  vor('huehnerstall', 'geruest', 'wand', 'dach', 'gitter');
+});
+
+test('what one builds, what comes as a kit, and what one buys', () => {
+  const made = (wie, ...L) => L.forEach(id => assert.equal(Q.get(id).made, wie, id));
+  made('built', 'gartenhaus*', 'brunnen*', 'hochbeet', 'pergola', 'kamin', 'zaun-latten', 'gabione', 'palettensofa', 'kubus-sauna', 'teich', 'insektenhotel*', 'picknicktisch'); // prettier-ignore
+  made('kit', 'trampolin', 'hollywood', 'gewaechshaus', 'tipi', 'haengesessel', 'pavillon-stoff', 'brunnen-schalen');
+  made('bought', 'strandkorb*', 'bank*', 'laterne', 'grill', 'topf-rund', 'liege', 'schirm', 'schaeferwagen*', 'vogelbad', 'stuhl-holz', 'tisch-rund'); // prettier-ignore
+  // (only one step, and then what one fills in oneself)
+  assert.deepEqual(ids('strandkorb*'), ['hin']);
+  assert.deepEqual(ids('topf-rund'), ['hin', 'erde', 'pflanze']);
+  for (const [id, q] of Q) assert.equal(q.steps[0].id === 'hin', q.made === 'bought', id);
+});
+
+test('a plan that says it itself is followed, and what it gives no step to goes with what it touches', () => {
+  const holz = { kind: 'wood', color: 'a98250' },
+    k = (x, y, z, w, h, d, step) => ({
+      is: 'box',
+      mat: 'holz',
+      at: [x, y, z],
+      size: [w, h, d],
+      ...(step ? { step } : {}),
+    }),
+    { plan } = BAUPLAN.lies({ v: 1, name: 'Regal', size: [1, 1.5, 0.4], made: 'built', mats: { holz }, steps: [{ name: 'Seiten', why: 'Sie tragen die Böden.' }, { name: 'Böden', why: 'Jetzt halten die Seiten sie.' }], // prettier-ignore
+      parts: [k(-0.48, 0.75, 0, 0.04, 1.5, 0.4, 1), k(0.48, 0.75, 0, 0.04, 1.5, 0.4, 1), k(0, 0.5, 0, 0.92, 0.03, 0.4, 2), k(0, 1, 0, 0.92, 0.03, 0.4), k(0, 1.03, 0, 0.1, 0.03, 0.1)] }), // prettier-ignore
+    q = BAUSCHRITTE.film(plan);
+  assert.deepEqual(q.steps.map(s => s.name), ['Seiten', 'Böden']); // prettier-ignore
+  assert.ok(q.steps.every(s => s.eigen));
+  assert.equal(q.steps.flatMap(s => s.stuecke).length, 5);
+  // (bought is bought, whatever steps somebody wrote)
+  const { plan: p2 } = BAUPLAN.lies({ ...plan, made: 'bought' });
+  assert.deepEqual(BAUSCHRITTE.von(p2).steps.map(s => s.id), ['hin']); // prettier-ignore
+});
+
+// ---------------- the film ----------------
+function koerper(plan) {
+  const E = BAUFORM.baue(plan, { ziel: 6000, schatten: false }),
+    [x, y, z] = [(E.box[0] + E.box[3]) / 2, E.box[1], (E.box[2] + E.box[5]) / 2],
+    G = new THREE.Group();
+  for (const t of E.L) {
+    // (as lazy/bauen.js puts it: its front to −z)
+    for (let i = 0; i < t.pos.length; i += 3) ((t.pos[i] = x - t.pos[i]), (t.pos[i + 1] -= y), (t.pos[i + 2] = z - t.pos[i + 2]), (t.nor[i] *= -1), (t.nor[i + 2] *= -1)); // prettier-ignore
+    const g = new THREE.BufferGeometry();
+    for (const [n, a, k] of [['position', t.pos, 3], ['normal', t.nor, 3], ['uv', t.uv, 2], ['color', t.far, 3]]) g.setAttribute(n, new THREE.BufferAttribute(a, k)); // prettier-ignore
+    g.setIndex(new THREE.BufferAttribute(t.idx, 1));
+    g.userData.st = t.st;
+    G.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial()));
+  }
+  return G;
+}
+test('the film: everything lies beside its place first, moves without a jump, and at the end the thing stands as it was', () => {
+  const stoff = new THREE.MeshBasicMaterial();
+  for (const id of [
+    'gartenhaus*',
+    'pavillon-acht',
+    'hochbeet',
+    'picknicktisch',
+    'strandkorb*',
+    'topf-rund',
+    'trampolin',
+    'gabione',
+  ]) {
+    const G = koerper(P.get(id)),
+      war = G.children.map(n => [...n.geometry.attributes.position.array]),
+      F = BAUFILM.neu(G, { ...Q.get(id), kiste: stoff, karton: stoff });
+    assert.ok(F, id);
+    assert.equal(F.N, Q.get(id).steps.length);
+    const lang = F.dauer.reduce((a, v) => a + v, 0);
+    assert.ok(lang >= 3 && lang < 60 && F.dauer.every(v => v >= 3 && v <= 9), `${id}: ${F.dauer}`);
+    assert.ok(
+      G.children.filter(n => n.name !== 'bau-film' && n.isMesh).every(n => !n.visible),
+      id + ': the thing itself rests'
+    );
+    const punkte = () => F.netze.map(n => n.geometry.attributes.position.array.slice());
+    // (nothing of the first step is at its place yet, and nothing has gone to where nobody sees it)
+    F.zeit(0, 0);
+    assert.equal(F.da, 0, id);
+    const K = F.kasten(0);
+    let vor = punkte();
+    for (const a of vor) for (let i = 0; i < a.length; i += 3) assert.ok(a[i] > K[0] - 0.3 && a[i] < K[3] + 0.3 && a[i + 1] > -0.4 && a[i + 1] < 4.6 && a[i + 2] > K[2] - 0.3 && a[i + 2] < K[5] + 0.3, `${id}: ${a.slice(i, i + 3)}`); // prettier-ignore
+    for (let k = 0; k < F.N; k++)
+      for (let t = 0; t <= F.dauer[k] + 1e-6; t += 1 / 30) {
+        F.zeit(k, t);
+        const nun = punkte();
+        let weit = 0;
+        // (what is poured in rises where it is going to be; its heap beside it gets smaller)
+        for (const t of F.teile)
+          if (!t.fest)
+            for (const [N, v0, m] of t.W) {
+              const e = F.netze.indexOf(N.netz);
+              for (let i = v0 * 3; i < (v0 + m) * 3; i++) weit = max(weit, abs(nun[e][i] - vor[e][i]));
+            }
+        assert.ok(weit < 0.9, `${id}: step ${k} at ${t.toFixed(2)} s jumps ${weit.toFixed(2)} m`);
+        vor = nun;
+      }
+    for (const ende of [() => F.zeit(F.N, 0), () => F.stelle(F.N)]) {
+      ende();
+      punkte().forEach((a, n) => a.forEach((v, i) => assert.ok(abs(v - war[n][i]) < 1e-5, id)));
+    }
+    // (the slider: the first step alone, the rest is not there)
+    F.stelle(1);
+    F.weg();
+    assert.equal(G.children.length, war.length, id + ': nothing of the film stays');
+    assert.ok(
+      G.children.every(n => n.visible),
+      id
+    );
+  }
+});

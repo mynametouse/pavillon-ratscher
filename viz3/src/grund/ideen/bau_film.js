@@ -1,6 +1,7 @@
 // ===================== planer: a thing out of a picture comes to be, piece by piece (BAUFILM) =====================
 // Falko, 1.1.2027 (F23): „… um zu sehen wie es stück um stück sinnvoll entsteht und warum.“ bau_schritte.js says what comes when. Here it is shown: all its pieces lie beside the site, sorted –
-// what is long on one stack, what is broad on another, pots and plants in rows, screws in a crate –, and step by step each one goes to its place in a small arc. Nothing comes out of nowhere.
+// what is long on one stack, what is broad on another, pots and plants in rows, screws in a crate –, and step by step each one goes to its place in a small arc. Nothing comes out of nowhere:
+// earth, sand and concrete are taken from a heap that gets smaller, water from a bucket.
 //   BAUFILM.neu(G, { S, steps, art, kiste, karton, boden, seite, nebenan }) → F or null (its bodies do not say which piece is where: geometry.userData.st, bau_form.js)
 //     G: the group it stands in, its front to −z (bau_stoff.js netze)      S, steps, art: as BAUSCHRITTE.film says them (a house: what comes late goes in at the front)
 //     kiste, karton: materials for the crate, and for the box of what was bought      boden(x, z) → how high the ground is there, in G's own measures      seite: 1 or -1: on which side
@@ -10,9 +11,10 @@
 // One body per material as the finished thing has it, the same materials, no program more for the graphics card: a piece that moves has only its own few points written anew (as gg_schau_kern.js).
 import * as THREE from 'three';
 export const BAUFILM = (() => {
-  const { abs, max, min, hypot, sqrt, ceil, floor } = Math,
+  const { abs, max, min, hypot, sin, sqrt, ceil, floor } = Math,
     LESEN = 0.27, // seconds for every word of the sentence that says why
     // (a hut's doors, a chair, a lamp: what is a thing of its own comes in one piece)
+    STEIN = new Set(['stone', 'brick', 'concrete', 'gravel']),
     GANZ = new Set(['fenster', 'ausbau', 'klein', 'aufsatz', 'dazu', 'licht', 'kissen']);
   const weich = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t)),
     grenze = (v, a, b) => max(a, min(b, v)),
@@ -319,6 +321,70 @@ export const BAUFILM = (() => {
     return { G, h: h + 0.15, auf: s => K.forEach(([k, e]) => (k.rotation.z = -e * s * 4)) };
   }
 
+  // what is poured in: a heap of it, a bucket of water, and lumps of it on their way. One for each step and stuff, as large as what goes in
+  function haufen(T, S) {
+    const M = new Map();
+    for (const t of T)
+      if (t.fest === 'fuellt') {
+        const n = t.k + '|' + S[t.L[0]].art;
+        M.set(n, [...(M.get(n) || []), t]);
+      }
+    return [...M].map(([n, F]) => {
+      const k = F[0].k,
+        nass = n.endsWith('|water'),
+        V = F.reduce((a, t) => a + (t.b[3] - t.b[0]) * (t.b[5] - t.b[2]) * grenze(t.b[4] - t.b[1], 0.04, 0.3), 0),
+        r = nass ? 0.17 : grenze((3.6 * V) ** (1 / 3), 0.2, 0.85),
+        h = nass ? 0.3 : 0.62 * r,
+        t = { k, W: [], l: [2 * r, 2 * r, h], b: [-r, 0, -r, r, h, r], kern: false };
+      // (the surfaces of a built thing take their shade from every point)
+      const weiss = g => (g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)), g), // prettier-ignore
+        netz = (g, m) => {
+          const e = new THREE.Mesh(weiss(g), m);
+          e.castShadow = e.receiveShadow = !m.transparent;
+          return e;
+        },
+        rund = L => new THREE.LatheGeometry(L.map(p => new THREE.Vector2(...p)), 20); // prettier-ignore
+      let berg = null,
+        K = [];
+      t.auf = eimer => {
+        const stoff = F[0].W[0][0].alt.material;
+        t.G = new THREE.Group();
+        t.G.name = 'bau-haufen';
+        if (nass && eimer) t.G.add(netz(rund([[0.001, 0.01], [0.12, 0.01], [0.17, h], [0.155, h], [0.11, 0.03]]), eimer)); // prettier-ignore
+        berg = netz(nass ? rund([[0.15, h - 0.05], [0.001, h - 0.05]]) : rund([[r, 0], [0.72 * r, 0.3 * h], [0.38 * r, 0.72 * h], [0.14 * r, 0.96 * h], [0.001, h]]), stoff); // prettier-ignore
+        K = Array.from({ length: 7 }, (_, j) => netz(new THREE.IcosahedronGeometry(nass ? 0.035 : 0.045 + 0.012 * (j % 3), 1), stoff)); // prettier-ignore
+        t.G.add(berg, ...K);
+        t.G.position.set(t.p0[0], t.p0[1] - h / 2, t.p0[2]);
+        return t.G;
+      };
+      // (step k at t seconds) → is some of it on its way
+      t.stand = (jetzt, zeit) => {
+        const s = jetzt < k ? 0 : jetzt > k ? 1 : grenze((zeit - F[0].ab) / F[0].flug, 0, 1),
+          rest = nass ? 1 : (1 - 0.999 * s) ** (1 / 3),
+          fliegt = jetzt === k && s > 0 && s < 1;
+        t.G.visible = true;
+        berg.visible = s < 1;
+        berg.scale.setScalar(rest);
+        K.forEach((e, j) => {
+          const u = fliegt ? (zeit * 0.9 + j / 7) % 1 : 0,
+            // (what starts late would not arrive in time)
+            an = fliegt && zeit - u / 0.9 >= F[0].ab && zeit + (1 - u) / 0.9 <= F[0].ab + F[0].flug + 0.25;
+          e.visible = an;
+          if (!an) return;
+          const z = F[j % F.length],
+            w = [0.5 + 0.38 * sin(j * 2.4), 0.5 + 0.38 * sin(j * 4.1 + 1)],
+            a = [0, h * rest, 0],
+            b = [z.b[0] + (z.b[3] - z.b[0]) * w[0], z.b[1] + (z.b[4] - z.b[1]) * s, z.b[2] + (z.b[5] - z.b[2]) * w[1]].map((v, i) => v - t.G.position.getComponent(i)), // prettier-ignore
+            hoch = 0.45 + 0.16 * hypot(b[0], b[2]);
+          e.position.set(...[0, 1, 2].map(i => a[i] + (b[i] - a[i]) * u + (i === 1 ? 4 * hoch * u * (1 - u) : 0)));
+          e.rotation.set(u * 7 + j, u * 5, 0);
+        });
+        return fliegt;
+      };
+      return t;
+    });
+  }
+
   // ---------------- the film ----------------
   function neu(G, { S, steps, art = '', kiste = null, karton = null, boden = () => 0, seite = 1, nebenan = true }) {
     const L = netze(G),
@@ -330,17 +396,20 @@ export const BAUFILM = (() => {
     for (const t of T) {
       const a = t.L.length > 1 ? '' : S[t.L[0]].art,
         gross = (t.b[3] - t.b[0]) * (t.b[5] - t.b[2]);
-      // (poured in: earth, water, a slab of concrete as large as the thing. Lit: a flame, a lamp)
+      // (poured in: earth, water, a slab of concrete as large as the thing, the stones of a wire basket. Lit: a flame, a lamp; and the jets of a fountain rise)
+      const id = steps[t.k].id;
       if (
         a === 'soil' ||
         a === 'water' ||
         (a === 'gravel' && gross > 0.05) ||
-        (a === 'concrete' && gross > 1.4 && t.b[1] < B[1] + 0.05)
+        (a === 'concrete' && gross > 1.4 && t.b[1] < B[1] + 0.05) ||
+        (id === 'steine' && STEIN.has(a) && gross > 0.2)
       )
         t.fest = 'fuellt'; // prettier-ignore
-      else if (a === 'glow') t.fest = 'leuchtet';
+      else if (a === 'glow' || (id === 'wasser' && a === 'glass')) t.fest = 'leuchtet';
     }
-    const wo = stapel(T, B, seite, nebenan, boden),
+    const H = haufen(T, S);
+    const wo = stapel([...T, ...H], B, seite, nebenan, boden),
       K = wo && kiste ? kistchen(wo, kiste) : null,
       ganz = T.find(t => t.hin && !t.fest),
       // (as tall as somebody is it still comes in a box; a cart stands there as it is)
@@ -348,6 +417,7 @@ export const BAUFILM = (() => {
       vorn = B[2]; // (its front)
     for (const N of L) ((N.sah = N.alt.visible), (N.alt.visible = false), G.add(N.netz));
     for (const k of [K, P && P.G]) if (k) G.add(k);
+    for (const h of H) G.add(h.auf(kiste));
     if (P) ((ganz.ab0 = 1), (ganz.hoch = P.h), (ganz.flug = 2.4));
     // each step: as long as its pieces need one after the other, and as it takes to read why
     const je = steps.map((_, k) => T.filter(t => t.k === k)),
@@ -358,6 +428,8 @@ export const BAUFILM = (() => {
       });
     // (one of them: when it starts within its step)
     je.forEach((F, k) => F.forEach((t, n) => (t.ab = (t.ab0 || 0.2) + (F.length > 1 ? (n / (F.length - 1)) * (D[k] - t.flug - 0.55) : 0)))); // prettier-ignore
+    // (what is poured takes the whole of it)
+    for (const t of T) if (t.fest === 'fuellt') ((t.ab = 0.35), (t.flug = max(1.4, D[t.k] - 1.1)));
     const _q = new THREE.Quaternion(),
       EINS = new THREE.Quaternion();
     // one piece: s 0 on its stack … 1 at its place; -1: not to be seen
@@ -452,10 +524,12 @@ export const BAUFILM = (() => {
           if (s === 1) F.da++;
           setz(q, s);
         }
-        return schick();
+        let giesst = false;
+        for (const h of H) giesst = h.stand(k, t) || giesst;
+        return schick() || giesst;
       },
       stelle(n) {
-        for (const k of [K, P && P.G]) if (k) k.visible = false;
+        for (const k of [K, P && P.G, ...H.map(h => h.G)]) if (k) k.visible = false;
         for (const q of T) setz(q, q.k < n ? 1 : -1);
         return schick();
       },
@@ -468,10 +542,11 @@ export const BAUFILM = (() => {
           N.netz.geometry.dispose();
           N.alt.visible = N.sah;
         }
-        for (const k of [K, P && P.G]) if (k) (G.remove(k), k.traverse(n => n.isMesh && n.geometry.dispose()));
+        for (const k of [K, P && P.G, ...H.map(h => h.G)]) if (k) (G.remove(k), k.traverse(n => n.isMesh && n.geometry.dispose())); // prettier-ignore
       },
+      teile: T,
       kasten: k =>
-        T.reduce((a, t) => {
+        [...T, ...H].reduce((a, t) => {
           if (!t.p0 || t.k < k) return a;
           // (lying: along z, as gelegt has it; what stands: as it is)
           const r = t.kern ? [t.l[1] / 2, t.l[2], t.l[0] / 2] : [0, 1, 2].map(e => (t.b[3 + e] - t.b[e]) / 2);
