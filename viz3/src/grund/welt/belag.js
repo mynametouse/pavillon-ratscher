@@ -6,7 +6,8 @@
 // On the property always; round about only where no aerial photo lies on the land (an invented garden). Grass and meadows stay what the ground draws. Where the ground is shaped
 // (grund/formen/) it is laid again.
 //   BELAG.netz    the mesh or null       BELAG.neu()   lays everything again       BELAG.zahl   { dinge, dreiecke, ms }
-//   BELAG.ohne(W) without what a plan has taken up (belag_weg.js, W as belag_weg_rein.js works it out; null: all of it)
+//   BELAG.ohne(W, S) without what a plan has taken up (belag_weg.js, W as belag_weg_rein.js works it out; null: all of it); S: cut already, by
+//   BELAG.schnitt(W) a generator that cuts the net in small steps
 import * as THREE from 'three';
 import { scene } from '../../core/head.js';
 import { markDirty } from '../../core/assets.js';
@@ -38,9 +39,13 @@ export const BELAG = (() => {
     ganz = null;
     zeige();
   }
-  function zeige() {
+  function* schnitt(w) {
+    const von = (ganz ||= lege());
+    return { von, N: yield* BELAGWEGREIN.schneideS(von, w) };
+  }
+  function zeige(S) {
     const t0 = performance.now(),
-      N = BELAGWEGREIN.schneide((ganz ||= lege()), W),
+      N = S && S.von === ganz ? S.N : BELAGWEGREIN.schneide((ganz ||= lege()), W),
       alt = M;
     if (N) {
       const g = new THREE.BufferGeometry();
@@ -67,13 +72,14 @@ export const BELAG = (() => {
       if (NACHHER.los && L.some(q => BELAGREIN.trifft(q, kasten))) neu();
     });
   }
-  function ohne(w) {
+  function ohne(w, S) {
     W = w;
-    if (L.length && NACHHER.los) zeige();
+    if (L.length && NACHHER.los) zeige(S);
   }
   return {
     neu,
     ohne,
+    schnitt,
     zahl,
     get netz() {
       return M;
