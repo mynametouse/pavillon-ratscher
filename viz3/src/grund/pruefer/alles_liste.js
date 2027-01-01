@@ -465,6 +465,21 @@ export const ALLES = (() => {
           braucht: 'garten',
         },
         {
+          id: 'grundblatt',
+          name: T('Dein Grundstück auf einem Blatt'),
+          satz: T('Sonne, Boden, Zufahrt und Abstände auf einer Seite, auch bevor etwas geplant ist.'),
+          tu: T(
+            'Klick rechts auf „Gartenplan drucken“ und blättere zum Blatt „Das Grundstück“. Der Knopf oben auf dem Blatt druckt nur diese Seite.'
+          ),
+          finger: T(
+            'Tipp auf „Gartenplan drucken“ und blättere zum Blatt „Das Grundstück“. Der Knopf oben auf dem Blatt druckt nur diese Seite.'
+          ),
+          weg: T('oben „Plan & Listen“, „Gartenplan drucken“, Blatt „Das Grundstück“'),
+          auf: ['fenster', 'listen'],
+          da: '#ggpop [data-akt="gartenplan"]',
+          braucht: 'garten',
+        },
+        {
           id: 'abstecken',
           name: T('Den Garten abstecken'),
           satz: T('Wo kommt was hin? Zu jedem Beet, Weg und Baum zwei Maße von zwei Hausecken.'),
