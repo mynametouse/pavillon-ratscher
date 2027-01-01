@@ -965,6 +965,11 @@ export const IDEEN = (() => {
   }
   function zeige(v) {
     v = !!v;
+    if (v) {
+      // (on foot the menus are away, and the mouse may belong to the walk: a picture pasted there was large on the screen, and its window nowhere to be seen – whoever asks for it gets both back)
+      if (window.GGNUR && window.GGNUR.an) window.GGNUR.setze(false);
+      if (document.pointerLockElement) document.exitPointerLock();
+    }
     if (v === U.an) return U.an;
     U.an = v;
     if (!U.el) mache();
