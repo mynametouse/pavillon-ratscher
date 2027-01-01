@@ -102,6 +102,9 @@ export const IDKI = (() => {
     H.neu();
   }
 
+  // (what comes next is seen without looking for it: the window of a telephone is low. It is drawn in the next frame)
+  const rueck = s => requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector('#gpideen ' + s)?.scrollIntoView({ block: 'nearest' }))); // prettier-ignore
+
   // ---------------- there ----------------
   const schreibe = async was => {
     const C = navigator.clipboard;
@@ -129,8 +132,10 @@ export const IDKI = (() => {
       if (was === 'beides') await schreibe('text');
       toast(T('Das Bild liegt in deinen Downloads. Zieh es in den Chat, der Auftrag ist kopiert.'), 6000, true);
     } else if (!da) return void toast(T('Kopieren geht in diesem Browser nicht.'), 4000, true);
-    U.weg = U.weg && was !== 'beides' ? U.weg : was;
+    else if (was !== 'beides') toast(T('Kopiert'), 1800);
+    U.weg = U.weg || was;
     H.neu();
+    rueck('.gp-id-ki li:last-child');
   }
   // (what is asked lies in the clipboard before the sheet „Teilen“ covers the page)
   async function teile() {
@@ -143,6 +148,7 @@ export const IDKI = (() => {
     }
     U.weg = 'geteilt';
     H.neu();
+    rueck('.gp-id-ki li:last-child');
   }
 
   // ---------------- and back ----------------
@@ -156,6 +162,7 @@ export const IDKI = (() => {
       if (!offen()) return void toast(T('Das ist noch der Auftrag. Füge ihn in deinen Chat ein und kopiere dann die Antwort.'), 5200, true); // prettier-ignore
       U.fehler = text && !t.trim() ? 'frage' : /["“”„]parts/.test(t) ? 'halb' : t.trim() ? 'kein' : 'leer';
       H.neu();
+      rueck('.gp-id-ki .f');
       return null;
     }
     const war = offen();
@@ -170,6 +177,7 @@ export const IDKI = (() => {
     else if (war) U.fehler = 'halb';
     else toast(T('Diese Bauanleitung ist nicht vollständig. Kopiere die ganze Antwort und füge sie noch einmal ein.'), 5200, true); // prettier-ignore
     H.neu();
+    rueck(U.fehler && offen() ? '.gp-id-ki .f' : '.gp-id-stueck');
     return K;
   }
   async function hole() {
@@ -220,7 +228,7 @@ export const IDKI = (() => {
       schritt = (da, ...k) => el('li', { class: da ? 'da' : '' }, ...k);
     return el(
       'div',
-      { class: 'gp-id-ki', role: 'group', 'aria-label': T('Mit meiner KI nachbauen') },
+      { class: 'gp-id-ki' + (U.weg ? ' wartet' : ''), role: 'group', 'aria-label': T('Mit meiner KI nachbauen') },
       el('b', {}, nach ? T('Noch genauer') : T('Mit meiner KI nachbauen')),
       knopf('kizu', { class: 'zu', 'aria-label': T('Schließen') }, '×'),
       // (the very picture the chat gets to see)
@@ -230,10 +238,10 @@ export const IDKI = (() => {
         'ol',
         {},
         handy
-          ? schritt(U.weg, knopf('kiteil', { class: 'gg-btn' + (U.weg ? '' : ' pri') }, nach ? T('Vergleich an meine KI schicken') : T('Bild an meine KI schicken'))) // prettier-ignore
+          ? schritt(U.weg, knopf('kiteil', { class: 'gg-btn' + (U.weg ? '' : ' pri') }, nach ? T('Vergleich an meine KI schicken') : T('Bild an meine KI schicken')), !U.weg && !nach && el('small', {}, T('In der Liste deine KI wählen, etwa ChatGPT, Claude oder Gemini.'))) // prettier-ignore
           : schritt(U.weg, knopf('kikopie', { class: 'gg-btn' + (U.weg ? '' : ' pri'), 'aria-busy': String(!U.png) }, U.weg ? T('Kopiert') + ' ✓' : nach ? T('Vergleich kopieren') : T('Bild und Auftrag kopieren'))), // prettier-ignore
         handy
-          ? schritt(false, T('Im Chat den Auftrag einfügen, er liegt schon in der Zwischenablage, und abschicken.'))
+          ? schritt(false, T('Im Chat den Auftrag einfügen, er liegt schon in der Zwischenablage, und abschicken.'), U.weg && el('small', {}, knopf('kitext', {}, T('Auftrag noch einmal kopieren')))) // prettier-ignore
           : schritt(
               false,
               nach ? T('Im selben Chat einfügen ({t}) und abschicken.', { t: taste() }) : T('In deinem Chat einfügen ({t}) und abschicken:', { t: taste() }), // prettier-ignore
@@ -257,7 +265,7 @@ export const IDKI = (() => {
       Object.assign(U, LEER, { v: H.S.v, auf: true });
       H.neu();
       bereite();
-      requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector('#gpideen .gp-id-ki')?.scrollIntoView({ block: 'nearest' }))); // prettier-ignore
+      rueck('.gp-id-ki');
     } else if (w === 'kizu') ((U.auf = false), H.neu());
     else if (w === 'kikopie') kopiere('beides');
     else if (w === 'kibild') kopiere('bild');
@@ -301,7 +309,7 @@ export const IDKI = (() => {
 .gp-id-ki q{display:block;margin-top:3px;font-style:italic}
 #gpideen .gp-id-ki .leise{margin-top:12px;font-size:12px}
 .gp-id-ki .leise:empty{display:none}
-@media (max-width:900px){.gp-id-ki li .gg-btn{height:42px}}`;
+@media (max-width:900px){.gp-id-ki li .gg-btn{height:42px}.gp-id-ki .b{height:104px}#gpideen .gp-id-ki.wartet :is(.b,p){display:none}}`;
   document.head.append(stil);
   return { S: U, haenge: h => void (H = h), feld, klick, meint, nimm, offen };
 })();

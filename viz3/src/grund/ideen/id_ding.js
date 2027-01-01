@@ -642,6 +642,8 @@ export const IDDING = (() => {
           el('div', { class: 'gp-id-gr', role: 'group', 'aria-label': T('Form') }, (S.B || IDBAU.S.wer ? [GEBAUT, ...FORMEN] : FORMEN).map(([id, name, sagt]) => knopf('dart', { 'data-w': id, class: S.art === id ? 'on' : '', 'aria-pressed': String(S.art === id), title: T(sagt) }, T(name)))), // prettier-ignore
           el('label', {}, T('Höhe'), regler, el('output', {}, mass(S.hoehe)))
         ),
+      // (on a telephone this is as far as one sees without scrolling)
+      !raum && !bau && ki,
       bau
         ? sagtBau({ el })
         : form
@@ -652,7 +654,7 @@ export const IDDING = (() => {
               S.raum === 'nichts' ? nichts : '',
               T('Aus der Bibliothek, gleich in den Farben vom Bild.')
             ),
-      (!raum || wo) && ki,
+      (bau || (raum && wo)) && ki,
       wo && platz(wo === 'hand'),
       el(
         'div',

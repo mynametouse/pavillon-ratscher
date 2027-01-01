@@ -474,7 +474,8 @@ export const ENTVORLAGEN = (() => {
     const V = finde(id) || {},
       da = [...new Set(items.map(it => it.st).filter(Boolean))],
       echt = st => (da.includes(st) ? st : (teile && da.find(q => q.replace(/^ent-z\d+-/, 'ent-') === st)) || null);
-    return [...new Set([...(V.blick || []), ...(V.ecken || []).map(q => 'ent-ecke-' + q[0]), 'ent-ziel', 'terrasse'].map(echt).filter(Boolean))]; // prettier-ignore
+    // (in a small garden its middle, too: what the theme is about lies there. entwurf_klein.js)
+    return [...new Set([...(V.blick || []), ...(V.ecken || []).map(q => 'ent-ecke-' + q[0]), 'ent-ziel', ...(teile ? ['ent-wasser', 'ent-kueche', 'ent-parterre', 'ent-mulde', 'ent-spiel', 'ent-mitte'] : []), 'terrasse'].map(echt).filter(Boolean))]; // prettier-ignore
   }
   return { LISTE, LINIEN, fuer, finde, mitForm, blicke };
 })();

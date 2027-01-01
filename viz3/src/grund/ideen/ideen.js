@@ -10,11 +10,11 @@
 // Which ways the two services allow, and which not: docs/planer/ideen.md.
 import { $, stage } from '../../core/head.js';
 import { KERN } from '../../core/kern.js';
+import { SAVE } from '../../core/save.js';
 import { toast } from '../../audio/audio.js';
 import { GGORD } from '../../gg/gg_ordnung.js';
 import { GGSZENEN } from '../../gg/gg_szenen.js';
 import { GBSZENEN } from '../../gbau/gb_szenen.js';
-import { FOTOS } from '../fotos/fotos.js';
 import { T } from '../grund_text.js';
 import { IDWORTE } from './id_worte.js';
 import { IDQUELLE } from './id_quelle.js';
@@ -32,6 +32,7 @@ import { IDDING } from './id_ding.js';
 import { IDEIGEN } from './id_eigen.js';
 import { IDKI } from './id_ki.js';
 import { IDMODELL } from './id_modell.js';
+import { IDORT } from './id_ort.js';
 import { IDSAMMLUNG } from './id_sammlung.js';
 export const IDEEN = (() => {
   const U = {
@@ -615,11 +616,7 @@ export const IDEEN = (() => {
           { class: 'leise gp-id-womit' },
           el('summary', {}, T('Womit erkannt wird')),
           T('Mit einem kleinen Bildmodell, gelernt an 21.792 freien Gartenfotos aus Open Images (CC BY). Grundlage und Lehrer sind Vision Transformer und SigLIP 2, ausgeschnitten wird mit MediaPipe, alle von Google (Apache 2.0). Dazu ONNX Runtime von Microsoft, three.js und meshoptimizer (MIT).') + ' ', // prettier-ignore
-          el(
-            'a',
-            { href: new URL('blick/LIZENZEN.txt', document.baseURI).href, target: '_blank', rel: 'noopener' },
-            T('Alle Lizenzen')
-          )
+          el('a', { href: IDORT.zu('blick/LIZENZEN.txt'), target: '_blank', rel: 'noopener' }, T('Alle Lizenzen'))
         ),
       ];
     },
@@ -1001,7 +998,7 @@ export const IDEEN = (() => {
     // out of a page comes an idea; a bare file may be a photo of one's own garden as well (grund/fotos)
     ausSeite = e => arten(e).some(t => t === 'text/uri-list' || t === 'text/html'),
     nurDatei = e => arten(e).includes('Files') && !ausSeite(e),
-    nimmt = e => garten() && !innen && !FOTOS.belegt && (ausSeite(e) || nurDatei(e));
+    nimmt = e => garten() && !innen && !(window.FOTOS && window.FOTOS.belegt) && (ausSeite(e) || nurDatei(e));
   let ziel = null;
   function zeigeZiel(e) {
     if (!ziel) {
@@ -1039,11 +1036,14 @@ export const IDEEN = (() => {
     e => {
       zeigeZiel(null);
       if (!nimmt(e)) return;
+      const d = e.dataTransfer,
+        dateien = [...d.files],
+        foto = nurDatei(e) && !U.an && links(e);
+      // (a photo of one's own garden: where grund/fotos is not, in Falko's garden, the notebook takes it – gg/gg_tagebuch.js)
+      if (foto && !window.FOTOS) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      const d = e.dataTransfer,
-        dateien = [...d.files];
-      if (nurDatei(e) && !U.an && links(e)) return void FOTOS.nimm(dateien);
+      if (foto) return void window.FOTOS.nimm(dateien);
       nimm({ dateien, html: d.getData('text/html'), uri: d.getData('text/uri-list'), text: d.getData('text/plain') });
     },
     true
@@ -1092,9 +1092,14 @@ export const IDEEN = (() => {
     const bib = $('ggbib'),
       kopf = bib && bib.querySelector('.gg-bh');
     if (!kopf || bib.querySelector('.gp-id-tuer')) return;
-    const b = el('button', { type: 'button', class: 'gp-id-tuer', title: T('Bild herüberziehen oder mit Strg + V einfügen') }, zeichen(Z.idee, 20), el('span', {}, T('Idee aus Pinterest, Instagram, Foto'))); // prettier-ignore
+    // (Falko's library begins with the photos of whole gardens, two rows of them in sight at once: there it is a short key beside the search, not a line of its own)
+    const kurz = !SAVE.raum,
+      name = T('Idee aus Pinterest, Instagram, Foto'),
+      wie = T('Bild herüberziehen oder mit Strg + V einfügen'),
+      b = el('button', { type: 'button', class: 'gp-id-tuer' + (kurz ? ' kurz' : ''), title: kurz ? `${name}: ${wie}` : wie, 'aria-label': kurz && name }, zeichen(Z.idee, 20), el('span', {}, kurz ? 'Bild' : name)); // prettier-ignore
     b.addEventListener('click', () => zeige(!U.an));
-    kopf.after(b);
+    if (kurz) kopf.insertBefore(b, kopf.lastElementChild);
+    else kopf.after(b);
   }
   (window.GGQ = window.GGQ || []).push(GG => {
     if (!GG) return;

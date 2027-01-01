@@ -28,7 +28,7 @@ export const IDPIN = (() => {
       });
       setTimeout(() => gut(false), 8000);
     });
-    rahmen.src = new URL('pinnwand.html', document.baseURI).href;
+    rahmen.src = IDORT.zu('pinnwand.html');
     document.body.append(rahmen);
     return da;
   }
