@@ -38,6 +38,13 @@ export const FUNKTIONEN = (() => {
       seit: '2026-12-31',
       stand: 'test',
     },
+    {
+      id: 'claude',
+      name: 'Claude direkt im Planer',
+      was: 'Ein Ding in einem Bild antippen, und Claude schreibt die Bauanleitung ohne Kopieren. Jeder nimmt dafür einen eigenen Schlüssel von Anthropic und zahlt dort selbst, geschätzt 10 Cent je Ding. Das Bild geht an Anthropic.',
+      seit: '2027-01-01',
+      stand: 'test',
+    },
   ];
   const da = id => LISTE.find(f => f.id === id);
   // how a function stands now: as switched, else as the list says

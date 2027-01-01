@@ -7,11 +7,13 @@
 //   IDDING.zeig(R)                        one that was made before, or came as a file (id_modell.js): no picture behind it, everything else the same
 //   IDDING.ersetze(R)                     a model of this very thing with all its sides takes the place of the body made here
 //   await IDDING.plan(text)               a building plan of it (bau_plan.js), from whoever understands pictures: the planner builds it. Without a picture at hand it is a thing by itself
+//   await IDDING.denke(wer)                somebody who understands pictures is asked for its plan (as IDBAU.S.wer; id_direkt.js names itself at a click), and one sees it grow
 //   IDDING.feld({ el, knopf, platz })     the window's part about it       IDDING.klick(what, button) → true when the click was one of its own
 //   IDDING.S  { I, M, was, name, wahl, art, hoehe, karten, fertig … }      IDDING.hoer(fn): something changed
+//      gesagt: its kind is not guessed: somebody tapped its dot, or wrote a name      benannt: they wrote it. Only that goes along to somebody else, and stays when a plan brings a name of its own
 //      muster: '' | 'sucht' (is it one of our own patterns? IDBAU.muster) | 'da' | 'nichts'      then it is built at once, without anybody who understands pictures (B.muster)
 //      genommen: somebody has it in the hand, or put it down: from then on nothing about it changes by itself
-//      bau: '' | 'denkt' (somebody who understands pictures looks at it: IDBAU.S.wer) | 'baut' | 'da' | 'nichts' (no plan one can build after)      B: what was built
+//      bau: '' | 'denkt' (somebody who understands pictures looks at it; denkt: what comes of it, halb: what stands of it so far) | 'baut' | 'da' | 'nichts' (no plan one can build after)      B: what was built
 //      raum: '' | 'fragt' (its network has to come first, 20 MB, on a telephone that is asked) | 'rechnet' | 'da' | 'nichts' (none could be made of it)      K: that body
 // What a picture does not show of a thing is said, not hidden. Plants and paving are better taken from the library, and are offered first from there.
 import { $, stage } from '../../core/head.js';
@@ -22,6 +24,7 @@ import { T } from '../grund_text.js';
 import { IDALTGLAS } from './id_altglas_bau.js';
 import { BAUBUEHNE } from './bau_buehne.js';
 import { IDBAU } from './id_bau.js';
+import { IDDIREKT } from './id_direkt.js';
 import { IDWORTE } from './id_worte.js';
 import { IDBILD } from './id_bild.js';
 import { IDAUGE } from './id_auge.js';
@@ -35,7 +38,7 @@ import { IDRAUM } from './id_raum.js';
 import { IDWERK } from './id_werk.js';
 import { RAUMART } from './raum_art.js';
 export const IDDING = (() => {
-  const LEER = { I: null, punkte: [], maske: null, M: null, was: '', name: '', wahl: 'form', art: '', hoehe: 0, karten: [], toene: {}, laeuft: false, leer: '', sicher: true, gesagt: false, gewaehlt: false, dazu: false, fertig: false, R: null, Z: null, raum: '', K: null, dort: null, darf: false, teil: 0, eilt: false, R3: null, el: null, kennt: [], bau: '', B: null, RB: null, elB: null, vor: '', foto: false, muster: '', such: null, form: false, genommen: false }; // prettier-ignore
+  const LEER = { I: null, punkte: [], maske: null, M: null, was: '', name: '', wahl: 'form', art: '', hoehe: 0, karten: [], toene: {}, laeuft: false, leer: '', sicher: true, gesagt: false, benannt: false, gewaehlt: false, dazu: false, fertig: false, R: null, Z: null, raum: '', K: null, dort: null, darf: false, teil: 0, eilt: false, R3: null, el: null, kennt: [], bau: '', B: null, RB: null, elB: null, vor: '', foto: false, muster: '', such: null, form: false, genommen: false, denkt: null, halb: null }; // prettier-ignore
   const S = { ...LEER, v: 0 },
     // what one had better take from the library than have flat or turned out of a picture: things one looks through, plants, buildings
     REGAL = new Set(['sitzen', 'bau', 'pflanze', 'boden']),
@@ -147,7 +150,7 @@ export const IDDING = (() => {
       v = S.v + 1;
     if (!c) return;
     if (!dazu) setze({ ...LEER, I, was, gesagt: !!was });
-    setze({ v, laeuft: true, leer: '', R: null, raum: '', K: null, dort: null, R3: null, el: null, eilt: false, bau: '', B: null, RB: null, elB: null, muster: '', such: null, genommen: false }); // prettier-ignore
+    setze({ v, laeuft: true, leer: '', R: null, raum: '', K: null, dort: null, R3: null, el: null, eilt: false, bau: '', B: null, RB: null, elB: null, muster: '', such: null, genommen: false, denkt: null, halb: null }); // prettier-ignore
     auf(I);
     neu();
     if (RAUMART.zuerst(was, (IDWORTE.von(was) || {}).g)) IDRAUM.bereit(c, I.id);
@@ -186,7 +189,7 @@ export const IDDING = (() => {
   // (what somebody said, chose or set by hand stays, and so does what was built after a plan; where somebody is who understands pictures, they are asked. Asked again with a better cut,
   // what is shown already stays that thing and gets its measures from there: bau_wahl.js)
   function nachMuster() {
-    if ((S.B && !S.B.muster) || IDBAU.S.wer || S.genommen) return;
+    if ((S.B && !S.B.muster) || IDBAU.S.wer || S.genommen || S.denkt) return;
     const { v, I, M } = S,
       war = S.art === 'bau' ? S.B : null,
       c = IDWERK.lauf(I).bild.c,
@@ -324,13 +327,15 @@ export const IDDING = (() => {
     neu();
     return K.fehler ? null : K;
   }
+  // (it is called what its plan calls it, unless somebody has given it a name)
+  const nach = K => ({ RB: null, art: 'bau', wahl: 'form', hoehe: K.mass[1], ...(S.benannt || !K.plan.name ? {} : { name: K.plan.name }) }); // prettier-ignore
   async function plan(text) {
     // (with a thing of a picture at hand it is the plan of that thing)
     if (S.I && S.M && !S.fertig) {
       const art = S.art,
         K = await gebaut(text, S.v);
       if (!K) return null;
-      setze({ RB: null, art: 'bau', wahl: 'form', hoehe: K.mass[1], ...(S.gesagt || !K.plan.name ? {} : { name: K.plan.name }) }); // prettier-ignore
+      setze(nach(K));
       neu();
       if (art !== 'bau' || hand()) anders();
       return K;
@@ -374,22 +379,78 @@ export const IDDING = (() => {
       umriss: male(g => g.drawImage(maskenbild(M), M.x0 * c.width, M.y0 * c.height, (M.x1 - M.x0) * c.width, (M.y1 - M.y0) * c.height), '#000'), // prettier-ignore
     };
   }
-  async function denke() {
+  // ---------------- somebody who understands pictures is asked for its plan ----------------
+  // (meanwhile nothing else gets in between: no pattern, no better cut. When nothing comes of it, what stood there before is back)
+  function denke(wer = IDBAU.S.wer) {
+    if (S.denkt || !wer || S.bau === 'baut') return S.denkt || Promise.resolve(null);
+    const { v, art, wahl, B, RB, vor, muster } = S;
+    setze({ bau: 'denkt', such: null, halb: null, art: 'bau', wahl: 'form', vor: art === 'bau' ? vor : art });
+    S.denkt = (async () => {
+      const text = await Promise.resolve()
+          .then(() =>
+            wer({
+              ...gezeigt(),
+              was: S.was,
+              name: S.name,
+              sprache: document.documentElement.lang || 'de',
+              halb: waechst,
+            })
+          )
+          .catch(e => (console.warn('ideen/id_ding', e), null)),
+        K = S.v === v && text ? await plan(text) : null;
+      if (S.v !== v) return null;
+      const war = art === 'bau' && !B ? vor : art,
+        elB = !K && B ? await IDBAU.buehne(B) : S.elB;
+      IDBAU.weg(S.halb);
+      setze({ denkt: null, halb: null });
+      if (!K) {
+        setze({ wahl, B, RB, elB, vor, bau: B ? 'da' : text ? 'nichts' : '', muster: muster === 'sucht' ? '' : muster, art: war && !(war === 'raum' && S.raum === 'nichts') ? war : S.K ? 'raum' : IDFORM.art(S.M, S.was) }); // prettier-ignore
+        if (muster === 'sucht') nachMuster();
+      }
+      neu();
+      return K;
+    })();
+    neu();
+    return S.denkt;
+  }
+  // what is written of it so far stands there already, and grows: one sees what is being made, and that it goes on. One step after the other, and no more than a third of the time; what came in
+  // during a step is the next one
+  let schritt = false,
+    neuestes = '';
+  async function waechst(text) {
+    neuestes = text;
+    if (schritt) return;
+    schritt = true;
+    while (neuestes) {
+      const { denkt } = S,
+        gilt = () => !!denkt && S.denkt === denkt && S.bau === 'denkt' && (!S.B || S.B.muster),
+        ab = performance.now(),
+        t = neuestes;
+      neuestes = '';
+      if (!gilt()) continue;
+      const K = await IDBAU.waechst(t, S.halb, gilt).catch(e => console.warn('ideen/id_ding', e));
+      if (K && K.el) {
+        const erst = !S.halb;
+        S.halb = K;
+        if (erst) neu();
+      }
+      await new Promise(r => setTimeout(r, Math.max(700, 2 * (performance.now() - ab))));
+    }
+    schritt = false;
+  }
+  // a plan for a thing that is not at hand any more: it lies among the ones made before
+  async function behalte(text, da, q) {
+    const K = await IDBAU.baue(text, da);
+    return K.fehler ? null : IDEIGEN.dazu(await IDBAU.stueck(K, q));
+  }
+  // one of two that were built
+  async function nimm(K) {
     const { v } = S,
-      wer = IDBAU.S.wer;
-    if (!wer || S.bau === 'denkt' || S.bau === 'baut') return null;
-    setze({ bau: 'denkt' });
+      elB = await IDBAU.buehne(K);
+    if (S.v !== v) return;
+    setze({ ...nach(K), B: K, elB, bau: 'da' });
     neu();
-    const text = await Promise.resolve()
-      .then(() => wer({ ...gezeigt(), was: S.was, name: S.name, sprache: document.documentElement.lang || 'de' }))
-      .catch(e => (console.warn('ideen/id_ding', e), null));
-    if (S.v !== v) return null;
-    if (text && (await plan(text))) return S.B;
-    if (S.v !== v) return null;
-    // (then as it was before)
-    setze({ bau: text ? 'nichts' : '', art: S.vor || (S.K ? 'raum' : IDFORM.art(S.M, S.was)) });
-    neu();
-    return null;
+    anders();
   }
 
   // ---------------- the picture large ----------------
@@ -666,10 +727,14 @@ export const IDDING = (() => {
     );
   }
   // what was built turns; what was concluded about its other sides is said
+  // (and while somebody writes its plan: what stands of it so far, or what was built before)
+  const direkt = () => !!S.denkt && IDDIREKT.laeuft(), // (then it is said below, with how far it is)
+    entsteht = () => (S.halb ? S.halb.el : S.denkt && S.B && !S.B.muster ? S.elB : null);
   const baufeld = ({ el, knopf }) =>
-    S.bau === 'da'
+    entsteht() ? el('div', { class: 'gp-id-stueck gebaut' }, entsteht())
+    : S.bau === 'da'
       ? el('div', { class: 'gp-id-stueck gebaut' + (S.foto ? ' zeigt' : '') }, S.elB || (S.R && vorschau(S.R)), S.B.foto, S.B.foto && knopf('dfoto', { class: 'gg-chip', 'aria-pressed': String(S.foto), title: T('Foto und Nachbau liegen genau übereinander') }, T('Foto'))) // prettier-ignore
-      : el('div', { class: 'gp-id-stueck wird' }, S.I && S.M ? ausgeschnitten(IDWERK.lauf(S.I).bild.c, S.M, 360) : S.R && vorschau(S.R), el('div', { class: 'gp-id-warte laeuft', role: 'status' }, S.bau === 'denkt' ? T('Sieht es sich genau an …') : T('Baut es …'))); // prettier-ignore
+      : el('div', { class: 'gp-id-stueck wird' }, S.I && S.M ? ausgeschnitten(IDWERK.lauf(S.I).bild.c, S.M, 360) : S.R && vorschau(S.R), !direkt() && el('div', { class: 'gp-id-warte laeuft', role: 'status' }, S.bau === 'denkt' ? T('Sieht es sich genau an …') : T('Baut es …'))); // prettier-ignore
   const sagtBau = ({ el }) =>
     el('p', { class: 'leise' }, S.B && S.B.muster ? T(S.B.sicher > 1 ? 'Ähnlich nachgebaut, in Maßen und Farben vom Bild. Ganz genau wird es mit deiner KI.' : 'Am ehesten ist es so etwas. Passt es nicht, nimm „Räumlich“.') : S.B && S.B.plan.guess ? S.B.plan.guess : T('Teil für Teil nachgebaut. Was das Bild nicht zeigt, ist ergänzt, wie man so etwas baut.'), kostet({ el })); // prettier-ignore
   // what such a thing costs, estimated after its kind and as large as it is now
@@ -703,16 +768,19 @@ export const IDDING = (() => {
     const regler = el('input', { type: 'range', min: '0', max: '1000', step: '5', value: String(zuS(S.hoehe)), 'data-dhoehe': '', 'aria-label': T('Höhe') }); // prettier-ignore
     const kopf = el('div', { class: 'gp-id-name' }, el('input', { type: 'text', 'data-dname': '', value: S.name, placeholder: T('Wie heißt es?'), 'aria-label': T('Name'), maxlength: '60', autocomplete: 'off', spellcheck: 'false' })); // prettier-ignore
     // (whatever is built of boards, tubes and cloth; plants and paving are better taken from the library)
+    // (while it is being made, nothing but that)
+    if (direkt()) return [kopf, baufeld({ el, knopf }), IDDIREKT.feld({ el, knopf })];
     const ki =
       wo !== 'hand' &&
       (form || !/^(pflanze|boden)$/.test((IDWORTE.von(S.was) || {}).g)) &&
       (!bau || S.bau === 'da') &&
       IDKI.feld({ el, knopf });
-    if (ki && IDKI.offen()) return [kopf, ki];
+    if (ki && (IDKI.offen() || IDDIREKT.offen())) return [kopf, ki];
     return [
       kopf,
       raum && raumfeld({ el, knopf }),
       bau && baufeld({ el, knopf }),
+      IDDIREKT.sagt({ el, knopf }),
       // (what understands the picture makes exactly this thing: right below what the planner could make of it alone)
       (raum || selbst) && !wo && ki,
       el(
@@ -784,7 +852,7 @@ export const IDDING = (() => {
       ),
     ];
   }
-  IDKI.haenge({ S, neu: () => neu(), gezeigt, plan });
+  IDKI.haenge({ S, neu: () => neu(), gezeigt, plan, denke, behalte, nimm });
   function klick(w, b) {
     const v = b.dataset.w;
     if (IDKI.klick(w)) return true;
@@ -823,7 +891,7 @@ export const IDDING = (() => {
   }
   function nenne(name) {
     S.name = name.trim();
-    S.gesagt = true;
+    S.gesagt = S.benannt = true;
     for (const R of [S.R, S.R3, S.RB]) if (R) ((R.name = S.name), IDEIGEN.merke(R));
   }
   function weg() {
@@ -840,6 +908,7 @@ export const IDDING = (() => {
     zeig,
     ersetze,
     plan,
+    denke,
     feld,
     klick,
     regle,

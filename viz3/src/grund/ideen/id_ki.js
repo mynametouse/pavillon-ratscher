@@ -3,7 +3,8 @@
 // picture and what is asked of it (id_auftrag.js) go into the clipboard, somebody puts both into their own chat, and the answer comes back the same way (Ctrl + V, or a button). It costs
 // nothing, needs no key and no account here, and the planner itself sends nothing anywhere: who the picture is shown to is decided by whoever puts it in.
 // On a telephone the picture goes by „Teilen“, and what is asked lies in the clipboard.
-//   IDKI.haenge({ S, neu, gezeigt, plan })   the thing at hand (id_ding.js): its state, „draw the window anew“, the piece and its outline, build after this text
+// Whoever has a key of their own does not copy at all: then this part of the window belongs to id_direkt.js, and this way is one line there.
+//   IDKI.haenge({ S, neu, gezeigt, plan … })   the thing at hand (id_ding.js): its state, „draw the window anew“, the piece and its outline, build after this text; the rest is for id_direkt.js
 //   IDKI.feld({ el, knopf })                 its part of the window: a button, then three steps; when it stands built, a second round („Noch genauer?“)
 //   IDKI.klick(what) → true                  when the click was one of its own
 //   IDKI.meint(text) → true                  is what was put in meant for here: an answer while one waits for it, or our own question by mistake
@@ -13,6 +14,7 @@ import { T } from '../grund_text.js';
 import { IDAUFTRAG } from './id_auftrag.js';
 import { IDBAU } from './id_bau.js';
 import { IDBILD } from './id_bild.js';
+import { IDDIREKT } from './id_direkt.js';
 import { IDWERK } from './id_werk.js';
 export const IDKI = (() => {
   const LEER = {
@@ -40,7 +42,7 @@ export const IDKI = (() => {
     teilbar = () => !!(finger() && U.datei && navigator.canShare && navigator.canShare({ files: [U.datei] })),
     // (the second round needs the photograph as well as what was built, and a chat that wrote the plan: for what came out of our own pattern book it is the first)
     zweite = () => !!(H.S.bau === 'da' && H.S.B && !H.S.B.muster && H.S.I && H.S.M && H.S.art === 'bau'),
-    frage = () => (zweite() ? IDAUFTRAG.besser({ sprache: sprache() }) : IDAUFTRAG.text({ sprache: sprache(), name: H.S.gesagt ? H.S.name : '' })); // prettier-ignore
+    frage = () => (zweite() ? IDAUFTRAG.besser({ sprache: sprache() }) : IDAUFTRAG.text({ sprache: sprache(), name: H.S.benannt ? H.S.name : '' })); // prettier-ignore
 
   // ---------------- the picture that goes along ----------------
   // the piece in full colour and what is round it, faded: so nobody has to be told which one is meant, and what the tap left out – the frame of a swing, a wheel, a post – is still seen. The chat
@@ -248,6 +250,8 @@ export const IDKI = (() => {
     if (U.v !== S.v) Object.assign(U, LEER, { v: S.v });
     // (the depth of the picture, worked out a few seconds after the tap, often cuts better: as long as nothing was sent, the picture follows)
     else if (U.auf && !U.weg && U.M && S.M && U.M !== S.M) bereite();
+    const direkt = !U.auf && IDDIREKT.feld({ el, knopf, nach });
+    if (direkt) return direkt;
     if (!U.auf)
       return nach
         ? knopf('kiauf', { class: 'gp-id-mehr' }, T('Noch genauer? Zeig deiner KI den Nachbau.'))
@@ -287,10 +291,13 @@ export const IDKI = (() => {
         )
       ),
       U.fehler && el('div', { class: 'f', role: 'status' }, T(SAGT[U.fehler]), satz && el('q', {}, satz), satz && knopf('kisatz', {}, T('Satz kopieren'))), // prettier-ignore
-      el('p', { class: 'leise' }, nach ? '' : T('Das Bild sieht nur der Chat, in den du es einfügst.') + ' ' + T('Hast du schon ein 3D-Modell davon (GLB)? Zieh es hier herein.')) // prettier-ignore
+      el('p', { class: 'leise' }, nach ? '' : T('Das Bild sieht nur der Chat, in den du es einfügst.') + ' ' + T('Hast du schon ein 3D-Modell davon (GLB)? Zieh es hier herein.')), // prettier-ignore
+      !nach && IDDIREKT.tuer({ el, knopf })
     );
   }
   function klick(w) {
+    if (w === 'diauf') U.auf = false;
+    if (IDDIREKT.klick(w)) return true;
     if (w === 'kiauf') {
       Object.assign(U, LEER, { v: H.S.v, auf: true });
       H.neu();
@@ -333,7 +340,7 @@ export const IDKI = (() => {
 .gp-id-ki .l{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:3px}
 .gp-id-ki a{color:inherit;font-weight:500;text-underline-offset:3px}
 .gp-id-ki small{display:block;margin-top:5px;color:var(--muted);font-size:12px}
-.gp-id-ki :is(small,.f) button{padding:0;border:0;background:none;color:inherit;font:500 12px/1.5 var(--f-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.gp-id-ki :is(small,.f,.leise) button{padding:0;border:0;background:none;color:inherit;font:500 12px/1.5 var(--f-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .gp-id-ki textarea{display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font:400 16px/1.35 var(--f-body);resize:none}
 .gp-id-ki .f{margin-top:10px;padding:8px 10px 9px;border-radius:9px;background:color-mix(in srgb,#b4552f 14%,var(--paper))}
 .gp-id-ki .f button{display:block;margin-top:4px;font-size:12.5px}
@@ -342,5 +349,9 @@ export const IDKI = (() => {
 .gp-id-ki .leise:empty{display:none}
 @media (max-width:900px){.gp-id-ki li .gg-btn{height:42px}.gp-id-ki .b{height:104px}#gpideen .gp-id-ki.wartet :is(.b,p){display:none}}`;
   document.head.append(stil);
-  return { S: U, haenge: h => void (H = h), feld, klick, meint, nimm, offen };
+  const haenge = h => {
+    H = h;
+    IDDIREKT.haenge({ ...h, foto, daneben, zweite });
+  };
+  return { S: U, haenge, feld, klick, meint, nimm, offen };
 })();

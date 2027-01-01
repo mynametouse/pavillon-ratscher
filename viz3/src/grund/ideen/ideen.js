@@ -30,6 +30,7 @@ import { IDSTIL } from './id_stil.js';
 import { IDBAU } from './id_bau.js';
 import { IDDING } from './id_ding.js';
 import { IDEIGEN } from './id_eigen.js';
+import { IDDIREKT } from './id_direkt.js';
 import { IDKI } from './id_ki.js';
 import { IDMODELL } from './id_modell.js';
 import { IDORT } from './id_ort.js';
@@ -611,6 +612,7 @@ export const IDEEN = (() => {
             )
           ),
         el('p', { class: 'leise' }, T('Bilder bleiben in diesem Browser und werden auf deinem Gerät erkannt. Sie reisen nie in geteilten Gärten mit. Nur nach einem Link von Pinterest fragt der Planer dort nach.')), // prettier-ignore
+        IDDIREKT.fuss({ el, knopf }),
         el(
           'details',
           { class: 'leise gp-id-womit' },
@@ -895,7 +897,7 @@ export const IDEEN = (() => {
           document.activeElement &&
           document.activeElement.closest &&
           document.activeElement.closest('#gpideen input[type="text"]'),
-        schreibt = feld && (feld.matches('[data-wort]') ? '[data-wort]' : '[data-dname]'),
+        schreibt = feld && ['[data-wort]', '[data-dname]', '[data-dkey]'].find(s => feld.matches(s)),
         stelle = feld && feld.selectionStart;
       const ding = U.seite === 'idee' && IDDING.S.I === U.I,
         zur = U.seite === 'liste' ? '' : `<button type="button" class="gg-btn sm" data-id="${ding ? 'ganz' : 'liste'}">${ding ? T('Ganze Idee') : vomBrett() ? T('Alle Bilder') : T('Alle Ideen')}</button>`; // prettier-ignore

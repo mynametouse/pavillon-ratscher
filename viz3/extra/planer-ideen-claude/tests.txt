@@ -1,0 +1,10 @@
+# „Claude direkt im Planer“ (docs/planer/ideen-claude.md): on planer/ideen-claude only these run. Claude is played, the real one is never asked. „#website“ fetches the pictures and models of the website first.
+#website
+planer_ideen_claude:hin
+planer_ideen_claude:nein
+planer_ideen_claude:handy
+planer_ideen_ki:laptop
+planer_ideen_ki:nein
+planer_ideen_ki:handy
+planer_ideen:bau
+planer_ideen:raum
