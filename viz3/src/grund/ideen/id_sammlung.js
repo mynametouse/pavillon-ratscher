@@ -5,6 +5,8 @@
 // to tap anything. A tile begins as the photo, the thing stays where it is while the photo round it goes, then it stands there and turns – what was built all the way round. One click puts
 // it into the garden, one puts all of them there, one „Rückgängig“ takes them back. Whoever wants something else out of a picture taps the tile: then it opens as every picture does
 // (id_ding.js). What nobody would recognise from its side is shown, and said so, but „Alle in den Garten“ leaves it out.
+// A building is built after the book or not at all: of a house a photograph shows two walls at most, and the body that came of them was a torn, bulging shell (the person's garden sauna,
+// 1.1.2027). What the book does not know of them stays the clean cut, and „Nachbauen“ leads to where it is built.
 //   IDSAMMLUNG.geht(B)               is this board one whose pictures can be read? (B of ideen.js: { pins: [{ bild, b, text … }], laeuft })
 //   IDSAMMLUNG.los(B)                begins, or goes on when more came
 //   IDSAMMLUNG.feld(B, { el, knopf, male })   its part of the window: elements that stay the same ones and follow by themselves (a click must not fall between two drawings)
@@ -12,9 +14,9 @@
 //   IDSAMMLUNG.frisch()              what stands in the garden may have changed
 //   IDSAMMLUNG.klick(what, tile)     → true when the click was one of its own
 //   IDSAMMLUNG.uebernimm(B, I)       somebody made another thing of this picture by hand: the tile shows that one
-//   a pin's d: { stand: 'wartet' | 'sucht' | 'gefunden' | 'baut' | 'rechnet' | 'da' | 'nichts', L (the pieces of IDFINDEN), was, name, hoehe, M (as IDFORM.schneide), R (the record of
-//              id_eigen.js, art: 'bau' when it was built after a pattern), ohne: the book has nothing for the outline the scissors made, film, haelt: 0 … 1 how well one sees from its
-//              sides what it is, schief: in doubt, so it is not put there with the others }
+//   a pin's d: { stand: 'wartet' | 'sucht' | 'gefunden' | 'baut' | 'rechnet' | 'da' | 'schnitt' (a building, cut out) | 'nichts', L (the pieces of IDFINDEN), was, name, hoehe, M (as
+//              IDFORM.schneide), R (the record of id_eigen.js, art: 'bau' when it was built after a pattern), ohne: the book has nothing for the outline the scissors made, film, haelt:
+//              0 … 1 how well one sees from its sides what it is, schief: in doubt, so it is not put there with the others, punkt: where the thing lies in its picture }
 // The program beside the page knows one picture at a time (id_auge.js): while somebody has a thing of their own open, everything here waits, and goes on afterwards.
 import { GBAU } from '../../gbau/gb_modus.js';
 import { GBSZENEN } from '../../gbau/gb_szenen.js';
@@ -31,12 +33,14 @@ import { IDFORM } from './id_form.js';
 import { IDECKE } from './id_ecke.js';
 import { IDEIGEN } from './id_eigen.js';
 import { IDRAUM } from './id_raum.js';
+import { IDWERK } from './id_werk.js';
 import { IDBAU } from './id_bau.js';
 import { IDDING } from './id_ding.js';
 import { IDFINDEN } from './id_finden.js';
 import { IDREIHEN } from './id_reihen.js';
 import { IDALTGLAS } from './id_altglas_bau.js';
 import { BAUBUEHNE } from './bau_buehne.js';
+import { RAUMART } from './raum_art.js';
 export const IDSAMMLUNG = (() => {
   const S = {
       B: null,
@@ -89,7 +93,7 @@ export const IDSAMMLUNG = (() => {
         }
         if (await selbst(p)) continue;
         stand(p, 'sucht');
-        const L = await IDFINDEN.finde(p.bild.c, p.b || {}, IDAUGE).catch(e => (console.warn('ideen/sammlung', e), []));
+        const L = await IDFINDEN.finde(p.bild.c, p.b || {}, IDAUGE, { bild: 'k' + ++S.nr }).catch(e => (console.warn('ideen/sammlung', e), [])); // prettier-ignore
         if (L.length) Object.assign(p.d, { L, M: L[0].M });
         stand(p, L.length ? 'gefunden' : 'nichts');
       }
@@ -125,9 +129,13 @@ export const IDSAMMLUNG = (() => {
       while (await dran(B)) {
         const p = B.pins.find(q => q.d.stand === 'gefunden' && !q.d.ohne);
         if (p) {
+          const D = p.d.L[0];
           stand(p, 'baut');
-          const K = await muster(p, p.d.L[0].M);
-          if (!K || !(await gebaut(p, K, p.d.L[0]))) ((p.d.ohne = true), stand(p, 'gefunden'));
+          const K = await muster(p, D.M, D.ganz > 0);
+          if (K && (await gebaut(p, K, D))) continue;
+          p.d.ohne = true;
+          if (D.bau || RAUMART.bau(D.was)) schnitt(p, D);
+          else stand(p, 'gefunden');
         } else if (B.laeuft || B.pins.some(q => ['wartet', 'sucht'].includes(q.d.stand))) await pause(60);
         else break;
       }
@@ -136,14 +144,15 @@ export const IDSAMMLUNG = (() => {
     }
     if (S.B && S.B !== B) los(S.B);
   }
-  // one that convinces, or null. Nobody has pointed at anything here and nobody looks at each picture before it goes into the garden, so more is asked than for a single one: how far its
-  // outline lies over the one in the picture, how much of the colours and edges it explains and how clearly the eye sees such a thing count together (32 photographs: what was the right
-  // thing had .86 and more, a bird bath for a statue .67, a brick fireplace for a round oven .74). What is full of air, a pergola, an arch, never lies over its picture that well, and its
-  // body out of one photograph would be ragged: with its final outline (fest) less is enough, and it is said to be in doubt
-  const halt = K => K.deckt + 0.4 * K.passt.erklaert + 0.45 * K.kanten + 0.1 * (K.z + 3 * K.p);
+  // one that convinces, or null. Nobody has pointed at anything here and nobody looks at each picture before it goes into the garden, so only what the book knows for sure is put there with
+  // the others (bau_sicher.js: sicher 2, and nothing of another kind as likely beside it. 86 photographs, 1.1.2027: 23 of them, all 23 the right thing). What may be one is offered as soon as
+  // its outline is the final one (fest): in doubt, and still good from all sides, where a body out of one photograph is ragged (11 more, 9 of them clearly right). What is full of air, a pergola, an
+  // arch, lies over its picture least well, whatever else is likely there
+  const klar = K => K.p > K.gegen + 0.05,
+    halt = K => K.sicher > 1 && klar(K);
   async function muster(p, M, fest) {
     const K = await IDBAU.muster({ c: p.bild.c, M }).catch(e => (console.warn('ideen/sammlung', 'muster', e), null));
-    return K && K.sicher && (halt(K) > 0.82 || (fest && K.luftig > 0.25)) ? K : null;
+    return K && (halt(K) || (fest && K.sicher && (klar(K) || K.luftig > 0.25))) ? K : null;
   }
   // D: the piece it was built after, { was, M }
   async function gebaut(p, K, D) {
@@ -153,11 +162,25 @@ export const IDSAMMLUNG = (() => {
     // (the sentences for single things know better what it is than the concepts for whole pictures)
     const was = D.was in K.kinds ? D.was : Object.keys(K.kinds)[0],
       name = K.plan.name ? T(K.plan.name) : heisst(was);
-    Object.assign(d, { was, name, hoehe: K.mass[1], M: D.M, film, schief: halt(K) < 0.82, seite: IDBAU.seite(K) });
+    Object.assign(d, { was, name, hoehe: K.mass[1], M: D.M, film, schief: !halt(K), seite: IDBAU.seite(K) });
     d.R = await IDEIGEN.dazu(await IDBAU.stueck(K, { was, name, hoehe: d.hoehe, url: p.url || S.B.url || '' }));
     raeum(K);
     stand(p, 'da');
     return true;
+  }
+  // a building the book does not know (its name may be that of the bench in it: then the likeliest building)
+  function schnitt(p, D) {
+    const was = RAUMART.bau(D.was)
+      ? D.was
+      : Object.keys(D.s).filter(RAUMART.bau).sort((a, b) => D.s[b] - D.s[a])[0] || D.was; // prettier-ignore
+    Object.assign(p.d, { was, name: heisst(was), M: D.M, punkt: D.punkte[0] });
+    stand(p, 'schnitt');
+  }
+  // … its picture opens, and the thing in it is tapped for them: there it is built (a picture out of the net may take a moment)
+  async function nachbauen(p) {
+    KACHELN.get(p).bild.click();
+    for (let i = 0; i < 60 && p.I && !(IDWERK.lauf(p.I).bild || {}).c; i++) await pause(150);
+    if (p.I && !IDDING.S.I) IDDING.tippe(p.I, ...p.d.punkt);
   }
   // (wer: 's' or 'z', whose pictures have a program of their own each, id_auge.js)
   async function baue(B, wer) {
@@ -205,7 +228,8 @@ export const IDSAMMLUNG = (() => {
     const L = (await IDFINDEN.reihe(c, p.b || {}, d.L, IDAUGE, k => IDAUGE.raum(c, bild, k.punkte, k.maske, true)).catch(geht('reihe'))) || []; // prettier-ignore
     let D = null,
       K = null,
-      N = null;
+      N = null,
+      haus = false;
     for (const k of L.slice(0, 2)) {
       // (its final outline comes before the body: what that is not any more needs no body, then it is the next one's turn)
       K = await IDRAUM.mache(
@@ -217,13 +241,15 @@ export const IDSAMMLUNG = (() => {
           stand(p, 'rechnet');
           // (with its legs and its roof in the outline the book may know it after all: then no body is needed)
           N = await muster(p, M, true);
-          if (N) throw KEINS;
+          haus = RAUMART.bau(D.was);
+          if (N || haus) throw KEINS;
           return { was: d.was, hoehe: d.hoehe };
         }
       ).catch(e => (e === KEINS ? null : geht('mache')(e)));
-      if (K || N) break;
+      if (K || N || haus) break;
     }
     if (N && (await gebaut(p, N, D))) return void S.ms.push(performance.now() - t);
+    if (haus) return schnitt(p, D);
     const was = K ? IDFINDEN.mitMass(D, K.mass) : '';
     if (was && was !== d.was) Object.assign(d, { was, name: heisst(was) });
     const Q = K && (await IDRAUM.stueck(K, { was: d.was, name: d.name, hoehe: d.hoehe, farbe: farbe(c, K.M), url: p.url || S.B.url || '' })), // prettier-ignore
@@ -233,7 +259,8 @@ export const IDSAMMLUNG = (() => {
     d.haelt = await IDFINDEN.haelt(D, seiten.map(flaeche), IDAUGE);
     const guete = IDREIHEN.guete(D.sicher, d.haelt);
     if (!guete) return nichts();
-    d.schief = guete < 2;
+    // (the book knows such things and says this outline is none of them: then its name is a guess)
+    d.schief = guete < 2 || IDBAU.hat(d.was);
     Object.assign(d, { M: K.M, film, seite: IDRAUM.seite(K), R: await IDEIGEN.dazu(Q) });
     S.ms.push(performance.now() - t);
     stand(p, 'da');
@@ -497,13 +524,14 @@ export const IDSAMMLUNG = (() => {
   // ---------------- its part of the window ----------------
   let H = null; // { el, knopf, male } of ideen.js
   const KACHELN = new WeakMap();
-  // (as object-fit: cover shows it; with M only the thing, at the same place)
-  function foto(c, M) {
-    const k = IDBILD.flaeche(328, 264),
+  // (as object-fit: cover shows it; with M only the thing, at the same place, or by itself and as large as it stands there)
+  function foto(c, M, allein) {
+    const [u, v, b, h] = allein ? [M.x0 * c.width, M.y0 * c.height, (M.x1 - M.x0) * c.width, (M.y1 - M.y0) * c.height] : [0, 0, c.width, c.height], // prettier-ignore
+      f = allein ? STEHT / Math.max(b, h) : Math.max(328 / b, 264 / h),
+      k = allein ? IDBILD.flaeche(b * f, h * f) : IDBILD.flaeche(328, 264),
       g = k.getContext('2d'),
-      f = Math.max(k.width / c.width, k.height / c.height),
-      x = (k.width - c.width * f) / 2,
-      y = (k.height - c.height * f) / 2;
+      x = (k.width - b * f) / 2 - u * f,
+      y = (k.height - h * f) / 2 - v * f;
     g.imageSmoothingQuality = 'high';
     if (M) {
       const m = IDBILD.flaeche(M.b, M.h),
@@ -527,8 +555,10 @@ export const IDSAMMLUNG = (() => {
       { hidden: '' },
       T('Hier ist sich der Planer unsicher. Tippe aufs Bild und zeig selbst, was du meinst.')
     );
+    E.haus = el('small', { hidden: '' }, T('Bisher nur ausgeschnitten. Beim Nachbauen wird es ganz, auch von hinten.'));
     E.hin = knopf('shin', { class: 'gg-btn', 'data-w': String(i) });
-    E.li = el('li', {}, E.bild, E.text, E.dazu, E.hin);
+    E.bau = knopf('sbau', { class: 'gg-btn', 'data-w': String(i), hidden: '' }, T('Nachbauen'));
+    E.li = el('li', {}, E.bild, E.text, E.dazu, E.haus, E.hin, E.bau);
     // the pointer goes from one edge of the tile to the other, the thing turns with it
     E.bild.addEventListener('pointermove', e => {
       if (!E.zeig) return;
@@ -585,6 +615,7 @@ export const IDSAMMLUNG = (() => {
     if (!KACHELN.has(p)) KACHELN.set(p, kachel(p, i));
     const E = KACHELN.get(p),
       da = d.stand === 'da',
+      haus = d.stand === 'schnitt',
       hier = da && steht(d),
       lesbar = !!p.bild && p.bild.lesbar,
       was = d.name || T('Ding aus einem Bild');
@@ -595,7 +626,14 @@ export const IDSAMMLUNG = (() => {
       E.f.classList.add('f');
       E.bild.prepend(E.f);
     }
-    if (d.M && E.M !== d.M && !da && d.stand !== 'nichts') {
+    if (haus && E.film !== d.M) {
+      if (E.d) E.d.remove();
+      E.d = foto(p.bild.c, (E.film = d.M), true);
+      E.d.className = 'd';
+      E.zeig = null;
+      E.bild.append(E.d);
+    }
+    if (d.M && E.M !== d.M && !da && !haus && d.stand !== 'nichts') {
       if (E.s) E.s.remove();
       E.s = foto(p.bild.c, (E.M = d.M));
       E.s.className = 's';
@@ -609,10 +647,11 @@ export const IDSAMMLUNG = (() => {
     }
     if (E.stand !== d.stand) E.li.className = E.stand = d.stand;
     E.li.classList.toggle('steht', hier);
-    const text = da ? was : d.stand === 'nichts' ? T('Hier hebt sich nichts gut ab, tippe selbst.') : T(SAGT[d.stand]);
+    const text = da || haus ? was : d.stand === 'nichts' ? T('Hier hebt sich nichts gut ab, tippe selbst.') : T(SAGT[d.stand]); // prettier-ignore
     if (E.text.textContent !== text) E.text.textContent = text;
     E.dazu.hidden = !da || !d.schief;
-    const sagt = da ? T('{n}: etwas anderes aus diesem Bild nehmen', { n: was }) : T('Diese Idee ansehen');
+    E.haus.hidden = E.bau.hidden = !haus;
+    const sagt = da || haus ? T('{n}: etwas anderes aus diesem Bild nehmen', { n: was }) : T('Diese Idee ansehen');
     if (E.bild.title !== sagt) ((E.bild.title = sagt), E.bild.setAttribute('aria-label', sagt));
     const tut = hier ? T('Steht, hingehen') : d.schief ? T('Trotzdem hinstellen') : T('In den Garten');
     E.hin.hidden = !da;
@@ -626,7 +665,8 @@ export const IDSAMMLUNG = (() => {
   function zahlen(B) {
     const n = B.pins.length,
       da = B.pins.filter(p => p.d && p.d.stand === 'da').length,
-      leer = B.pins.filter(p => p.d && p.d.stand === 'nichts').length;
+      // (nothing found, or a building that waits for somebody to have it built)
+      leer = B.pins.filter(p => p.d && ['nichts', 'schnitt'].includes(p.d.stand)).length;
     return {
       n,
       da,
@@ -634,7 +674,7 @@ export const IDSAMMLUNG = (() => {
       fertig: da + leer === n,
       gut: B.pins.filter(p => p.d && p.d.stand === 'da' && !p.d.schief).length,
       // (these need the network that sees in three dimensions; as long as something is being looked for or built nobody is asked about it)
-      rest: !B.laeuft && B.pins.every(p => !p.d || p.d.ohne || ['da', 'nichts'].includes(p.d.stand)) ? n - da - leer : 0, // prettier-ignore
+      rest: !B.laeuft && B.pins.every(p => !p.d || p.d.ohne || ['da', 'schnitt', 'nichts'].includes(p.d.stand)) ? n - da - leer : 0, // prettier-ignore
     };
   }
   // what stays the same elements for as long as the board is open
@@ -690,6 +730,7 @@ export const IDSAMMLUNG = (() => {
     const B = S.B,
       p = B && v !== undefined && B.pins[+v];
     if (w === 'shin') p && (steht(p.d) ? zeig([p.d.R], p.d.seite) : einer(p));
+    else if (w === 'sbau') p && nachbauen(p);
     else if (w === 'salle') B && alle(B);
     else if (w === 'sbilder') platz(false);
     else if (w === 'sdarf') ((S.darf = true), (S.fragt = false), frisch());

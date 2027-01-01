@@ -1,11 +1,13 @@
 // ===================== planer: the thing in a picture, found without a tap (IDFINDEN) =====================
 // Whoever collects pictures wants what they show, and does not want to point at it in every one of thirty. The small model says what is in a picture and where it sees it (id_auge.js wo),
 // the scissors cut out what lies under a point (tipp). But the middle of an arbour is the hedge behind it, and the middle of a chair a gap between two slats. So several points are tried,
-// and every piece that comes out is laid on a plain ground and looked at alone: only what the model recognises there as well, without anything around it, is that thing. The best three are
-// cut out once more by how far away everything is (raum), which finds the legs and the roof the scissors left behind; and when the closer look has drawn the final outline, it is asked a last
-// time. At the end the finished body is turned to both sides: what nobody would recognise there any more is not put into a garden by itself.
-//   await IDFINDEN.finde(c, b, A, { spur })   c: the picture (canvas), b: what it shows { concept: 0 … 1 } (id_sicht.js zusammen), A: { wo, tipp, schau } as IDAUGE has them
-//                                             → up to three pieces, the best first: [{ was, sicher: 0 … 1, punkte, maske, M (as IDFORM.schneide) }]; spur: a list for every piece that was tried
+// and every piece that comes out is laid on a plain ground and looked at alone: only what the model recognises there as well, without anything around it, is that thing. Of the best one the
+// whole is then cut out, whatever part of it the point lay on (ganz: that takes seconds, so it is done once and not at every point). What no pattern fits is cut out once more by how far away
+// everything is (raum), which finds the legs and the roof the scissors left behind; and when the closer look has drawn the final outline, it is asked a last time. At the end the finished body
+// is turned to both sides: what nobody would recognise there any more is not put into a garden by itself.
+//   await IDFINDEN.finde(c, b, A, { bild, spur })   c: the picture (canvas), b: what it shows { concept: 0 … 1 } (id_sicht.js zusammen), A: { wo, tipp, schau, ganz } as IDAUGE has them, bild:
+//                                             what this picture is called there, without it there is no last cut → up to three pieces, the best first: [{ was, sicher: 0 … 1, punkte, maske, M (as
+//                                             IDFORM.schneide), ganz: how complete it seems, bau: whether it is a building }]; spur: a list for every piece that was tried
 //   await IDFINDEN.reihe(c, b, L, A, raum)    L: these pieces, raum(piece) → its outline by depth ({ b, h, m } as IDAUGE.raum), a quick one → the same pieces, compared once more, the best first
 //   await IDFINDEN.wie(c, b, M, piece, A)     M: the final outline of this piece → { was, sicher, hoehe, M }: what it is now that one sees all of it, how tall in metres, or null: nothing
 //                                             one would want
@@ -114,7 +116,8 @@ export const IDFINDEN = (() => {
       weit = Math.hypot(mitte(k => k % N) - 0.5, mitte(k => (k / N) | 0) - 0.54) / 0.5;
     return { was: '', sicher: 0, M, R, s: {}, teil: n / (N * N), weit: Math.min(1, weit), rand: raender(M) };
   }
-  const teilt = (q, o) => q.R.reduce((s, r, k) => s + Math.min(r, o.R[k]), 0);
+  const teilt = (q, o) => q.R.reduce((s, r, k) => s + Math.min(r, o.R[k]), 0),
+    gleich = (q, o) => teilt(q, o) > 0.85 * Math.max(summe(q.R), summe(o.R));
   // the best of them; of a part and the whole the whole, as long as it does not run into the edge of the picture (the same thing may, a little: the pot with all its flowers)
   function bestes(V) {
     const L = V.slice().sort((p, q) => q.sicher - p.sicher);
@@ -129,7 +132,25 @@ export const IDFINDEN = (() => {
   // ---------------- the pieces ----------------
   // (where it is mostly: in the middle, a little above and below it, to its sides)
   const MITTE = [[0.5, 0.56], [0.5, 0.38], [0.5, 0.74], [0.34, 0.56], [0.66, 0.56]]; // prettier-ignore
-  async function finde(c, b, A, { spur } = {}) {
+  // the best piece once more, and now all of it, whatever part of it the point lay on (id_ganz.js). Of the two names it takes the surer one: a hut up to its eaves may look like a gate, and the
+  // whole of it like a bridge. (Where that takes long, and there may be thirty pictures, the piece stays what it is)
+  const LANG = 12e3;
+  async function ganz(c, b, q, A, bild) {
+    if (!bild || !A.ganz || (A.S && A.S.msGanz > LANG)) return null;
+    const p = q.punkte[0],
+      G = await A.ganz(c, bild, p),
+      aus = p => IDFORM.schneide(G, p, c.width, c.height, 360, 0.08),
+      M = G && G.m && (aus(p) || aus(null));
+    if (!M) return null;
+    const n = { ...stueck(M), punkte: q.punkte, maske: G, karten: q.karten, ganz: G.ganz, bau: !!G.bau };
+    // (through the legs of a table they slip onto the lawn: then that is the whole of something else)
+    if (teilt(q, n) < 0.5 * Math.min(summe(q.R), summe(n.R))) return null;
+    n.s = await kennt(c, M, A);
+    [n.was, n.sicher] = wert(n.s, b, n);
+    if (q.sicher > n.sicher) [n.was, n.sicher] = [q.was, q.sicher];
+    return n;
+  }
+  async function finde(c, b, A, { spur, bild } = {}) {
     const zu = new Float32Array(N * N), // where nothing new is to be found
       V = [],
       // (a sure small piece may be the seat of a bench)
@@ -143,9 +164,10 @@ export const IDFINDEN = (() => {
         M = maske && IDFORM.schneide(maske, [[x, y]], c.width, c.height, 360);
       if (!M) return null;
       const q = { ...stueck(M), punkte: [[x, y]], maske };
-      for (let k = 0; k < q.R.length; k++) zu[k] = Math.max(zu[k], q.R[k]);
+      // (what is nearly the whole picture hides nothing)
+      if (q.teil < 0.8) for (let k = 0; k < q.R.length; k++) zu[k] = Math.max(zu[k], q.R[k]);
       // (the same piece once more)
-      if (V.some(o => teilt(q, o) > 0.85 * Math.max(summe(q.R), summe(o.R)))) return null;
+      if (V.some(o => gleich(q, o))) return null;
       if (q.teil < 0.012 || q.teil > 0.92) return null;
       q.s = await kennt(c, M, A);
       [q.was, q.sicher] = wert(q.s, b, q);
@@ -183,8 +205,23 @@ export const IDFINDEN = (() => {
       }
     })();
     for (const q of V) q.karten = W && W.karten;
-    const D = bestes(V);
-    return D ? [D, ...V.filter(q => q !== D && !gruen(q)).sort((p, q) => q.sicher - p.sicher)].slice(0, fertig(D) ? 2 : 3) : []; // prettier-ignore
+    let D = bestes(V);
+    if (!D) return [];
+    const nach = fertig(D) ? 1 : 2,
+      L = V.filter(q => q !== D && !gruen(q)).sort((p, q) => q.sicher - p.sicher),
+      halb = q => q.sicher < 0.25 && !(q.ganz >= 0.55);
+    let G = await ganz(c, b, D, A, bild);
+    if (G && spur) spur.push(G);
+    // (neither known for sure nor whole: then that was hardly the thing. The next ones have their turn, and the most complete of them is it)
+    if (halb(G || D))
+      for (const q of L.slice(0, 2)) {
+        const H = await ganz(c, b, q, A, bild);
+        if (H && spur) spur.push(H);
+        if (H && H.ganz > (G ? G.ganz : 0) + 0.05) [G, D] = [H, q];
+        if (!halb(G || D)) break;
+      }
+    const andere = V.filter(q => q !== D && !gruen(q) && (!G || !gleich(q, G)));
+    return [G || D, ...andere.sort((p, q) => q.sicher - p.sicher).slice(0, nach)];
   }
   // hedge, lawn and fence: never the thing when nobody said so
   const GRUEN = ['pflanze', 'boden', 'beet', 'grenze'],
@@ -285,5 +322,5 @@ export const IDFINDEN = (() => {
     }
     return v;
   }
-  return { finde, reihe, wie, mitMass, haelt, stellbar, allein };
+  return { finde, ganz, reihe, wie, mitMass, haelt, stellbar, allein };
 })();
