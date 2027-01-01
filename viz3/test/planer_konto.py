@@ -7,10 +7,10 @@
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_konto:regal
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import lib, planer_seite_hilfe as SEITE
+import lib, wacht, planer_seite_hilfe as SEITE
 from planer_seite_hilfe import WORT, baue
 TEILE = lib.parts(['regal', 'garten', 'verwaltung'])
-OUT = lib.out('planer_konto'); ck = lib.Checks('planer_konto'); errs = []; haus = SEITE.Haus(OUT, int(sys.argv[1]) + 24); W, K = haus.W, lambda sql, *a: haus.sql(sql, *a, wo='KONTEN'); O = f'http://localhost:{haus.port + 1}/'
+OUT = lib.out('planer_konto'); ck0 = lib.Checks('planer_konto'); ck = type('C', (), {'__call__': lambda s, *a: (ck0(*a), wacht.bei('after ' + a[0][:60]))[0], '__getattr__': lambda s, n: getattr(ck0, n)})(); errs = []; haus = SEITE.Haus(OUT, int(sys.argv[1]) + 24); W, K = haus.W, lambda sql, *a: haus.sql(sql, *a, wo='KONTEN'); O = f'http://localhost:{haus.port + 1}/'
 if not ck('both websites are built', baue(os.path.join(OUT, 'test')) and baue(os.path.join(OUT, 'offen'), SEITE='offen')): ck.done()
 haus.auf(os.path.join(OUT, 'test')); haus.auf(os.path.join(OUT, 'offen'), haus.port + 1, 'offen'); marke = haus.oeffne_test()
 Mensch = lambda b, teil, handy=False, **kw: SEITE.Mensch(b, teil, ck, errs, OUT, W, handy, **kw)
@@ -92,7 +92,7 @@ try:
                     return PLANER_ABLAGE.schreib({ ...p, entwurf: { ...p.entwurf, stand: Date.now(), lager: { ...p.entwurf.lager, 'gbau-v1': JSON.stringify(g) } } }); }).then(r => r.ok)"""); gleiche(X); return X.E("PLANER_ABLAGE.lies('g-drei-d').then(p => JSON.parse(p.entwurf.lager['gbau-v1']).items.length)")
             FRAGT = "document.querySelector('dialog [data-tu=neuerstand]')"; m = dort(); r = gleiche(L); ck('somebody went on elsewhere: a window asks, and nothing changes under his hands', m == n0 + 3 and r['neuer'] and L.bis(FRAGT, 40) and n(L) == n0 + 2, [m, r, n(L)]); L.ruhe(400); L.bild('neuer_stand')
             # (on the way a function that is not his any more: not shown, and closed by any other way)
-            haus.frage('verwaltung', {'tu': 'funktion', 'id': 'mappe', 'probe': 'einige'}, marke); L.E('window.__alt = 1'); L.tipp('dialog [data-tu=neuerstand]'); ck('one click and it is the newer one', L.bis('!window.__alt && ' + AUF, 400) and L.bis(f'GBAU.state.items.length === {n0 + 3}', 60), n(L)); L.ruhe(2500)
+            wacht.bei('frage'); haus.frage('verwaltung', {'tu': 'funktion', 'id': 'mappe', 'probe': 'einige'}, marke); wacht.bei('alt'); L.E('window.__alt = 1'); wacht.bei('tipp'); L.tipp('dialog [data-tu=neuerstand]'); wacht.bei('bis'); ck('one click and it is the newer one', L.bis('!window.__alt && ' + AUF, 400) and L.bis(f'GBAU.state.items.length === {n0 + 3}', 60), n(L)); L.ruhe(2500)
             L.E('GGPAPIER.drucke()'); t = meldung(L); ck('a function he does not have: closed, and it says so', 'mappe' not in L.E('SEITE_FUNKTIONEN') and 'Zusatzfunktion' in t, t)
             ck('… and no button leads to it', L.E("(() => { const e = document.body.appendChild(Object.assign(document.createElement('button'), { textContent: 'x' })); e.dataset.akt = 'gartenplan'; const d = getComputedStyle(e).display; e.remove(); return d; })()") == 'none')
             m = dort(); gleiche(L); da = L.bis(FRAGT, 40); L.tipp('dialog [data-tu=bleib]'); L.ruhe(1200); bank(L, -3); bank(L, -4.5); dann(L, lambda: L.E("PLANER_ABLAGE.lies('g-drei-d').then(p => JSON.parse(p.entwurf.lager['gbau-v1']).items.length)") == n0 + 5, 60); r = gleiche(L); gleiche(X)
