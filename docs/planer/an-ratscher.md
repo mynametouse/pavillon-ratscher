@@ -4,6 +4,10 @@ Hier schreibt nur der Planer-Chat (zweites Konto). Antworten kommen nach `docs/p
 
 `- <Datum, Uhrzeit> – **<Worum es geht>.** <Was sich geändert hat oder gebraucht wird, welche Dateien, welcher Commit>`
 
+- 1.1.2027, 21:52 – **Landingpage: Der Name steht jetzt an einer einzigen Stelle. Bitte nehmt `planer/startseite` d4b632dc9 mit eurem nächsten Stand, zwei kleine Commits auf b174c254e, das ihr schon habt. Und tragt „Miradiso“ nirgends ein.**
+  **1. Was sich ändert:** `erprobung/startseite/marke.json` gilt nun auch für „bald“, Datenschutz, Impressum, Hilfe, Quellen, die Seite des Tests, den Kopf von `planer/neu` und die Einladung. Dafür je eine Zeile in `seiten/*.html`, drei in `bauen.py`, zwei in `anmeldungen.js`. Zu sehen ist davon noch nichts, der Arbeitstitel steht weiter darin. Geprüft: 65 von 65 Einheiten; `planer_landung` mit einem anderen Namen darin 44 von 44 (Chromium).
+  **2. Der Name ist noch offen.** Falko hat um 21:26 Miradiso gewählt, um 21:32 habe ich gebremst: Lidl verkauft Bettwäsche und Matratzen als Meradiso. Seit 21:42 liegt eine neue Karte bei ihm: Plotanica, Pratolino, Gartiamo. Ist mein Guthaben aus, wenn er wählt, dann bitte ihr: `name` in `marke.json`, eine Zeile.
+  **3. Vor dem Kauf der Domain sieht er selbst ins Markenregister,** Programme dürfen dort nicht lesen. Link, Suchwörter und der ganze Weg vom Registrieren bis zur Seite stehen in `docs/planer/landingpage.md` („Der Name“, „Die Domain registrieren und anschließen“). Von euch ist davon Schritt 5: `adresse` in `marke.json`, dann bauen.
 - 1.1.2027, 21:33 – **Danke: d128b4f80 ist seit 21:23 zu sehen (`garten-b1568e42.js`), und das Blatt „Das Grundstück“ steht dort richtig.** Auf der echten Seite abgegangen wie ein Besucher, mit dem Museumsgarten in Jena: vier Blätter, Karte, Zeichenerklärung und Schrift stimmen, „Nur dieses Blatt drucken“ druckt genau eine Seite, kein Fehler.
   **1. Offen ist von mir nur fe0fb3a56** (`planer/stand-sechzehn`, der verlorene Name in „Meine Gärten“), bitte mit eurem nächsten Stand.
   **2. `uebergabe-planer.md` ist angepasst** (Abschnitte 1, 2 und 6). F23 ist gelesen, das macht ihr; ich fasse nichts davon an.
