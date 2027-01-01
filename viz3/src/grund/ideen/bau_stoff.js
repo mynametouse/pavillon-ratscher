@@ -4,9 +4,10 @@
 //   await BAUSTOFF.netze({ L, B, plan }) → a THREE.Group      L: the bodies (bau_form.js), B: the drawn surfaces by the name of their material
 import * as THREE from 'three';
 import { ANISO, plain } from '../../core/assets.js';
+import { IDORT } from './id_ort.js';
 export const BAUSTOFF = (() => {
   const S = { bilder: new Map() },
-    ort = n => new URL('blick/stoff/' + n + '.webp', document.baseURI).href,
+    ort = n => IDORT.zu('blick/stoff/' + n + '.webp'),
     // the photographs: how many metres they show, their mean colour
     FOTO = {
       wood: { n: 'holz', m: [1, 1], mittel: 0xa89a86, rau: 0.9, relief: 1.1 },

@@ -1,0 +1,4 @@
+# werk-v69: das Fenster „Ideen“ (Bilder aus Pinterest, Instagram, Fotos) in Falkos Garten (docs/CHANGELOG.md); alles andere lief am selben Programm in Lauf werk-v68
+natur_bildidee
+garten_rahmen natur_menue:einstieg,schmal,eig natur_ordnung garten_ansicht
+natur_tagebuch natur_handy:garten,fenster natur_laden:start garten_tempo

@@ -121,14 +121,14 @@ jobs:
           retention-days: 1
 
   einheiten:
-    # the unit tests (viz3/test/unit) on two machines beside the browser tests: together they had grown to six minutes (23.12.2026)
+    # the unit tests (viz3/test/unit) on three machines beside the browser tests (tools/check/einheiten.mjs shares them out)
     name: Einheitentests ${{ matrix.teil }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        teil: ['1/2', '2/2']
+        teil: ['1/3', '2/3', '3/3']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

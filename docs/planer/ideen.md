@@ -68,7 +68,7 @@ Das erste Bild, das Falko wirklich eingefügt hat, zeigte ein kleines Haus aus a
 | `id_modell.js`, `id_teile.js` | fertige 3D-Modelle, auf höchstens 45.000 Dreiecke und 1.024 Punkte je Bild gebracht |
 | `id_lager.js` | Bilder und Dinge bleiben in diesem Browser (IndexedDB `gp-ideen`, bei Falko `pav-ideen`) |
 
-Der Ordner hängt an keinem Ort und kann in Falkos Garten übernommen werden. Für andere Fenster: `IDSICHT.wuensche([b …])` sagt, welche Antworten auf die Fragen des Entwurfs-Motors die Bilder geben, `IDSICHT.gaerten([b …], karten)`, welche Vorlage dazu passt.
+Der Ordner hängt an keinem Ort. **Seit V69 (1.1.2027) hat auch Falkos Garten das Fenster**: Die drei Einstiege stehen in `viz3/src/modules.txt`, seine Dateien leiht er sich aus dem Ordner des Planers (`id_ort.js`, `IDORT.zu`), der Speicher der Modelle (`gp-blick`) ist für beide derselbe. Ohne `grund/fotos/` nimmt das Tagebuch eine Datei, die links auf den Garten gezogen wird. Test: `natur_bildidee`. Für andere Fenster: `IDSICHT.wuensche([b …])` sagt, welche Antworten auf die Fragen des Entwurfs-Motors die Bilder geben, `IDSICHT.gaerten([b …], karten)`, welche Vorlage dazu passt.
 
 ## Entscheidungen
 
