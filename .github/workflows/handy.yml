@@ -190,11 +190,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      # (handy/probe-netz…: the picture model; every other one: the database)
       - run: |
-          mkdir -p out; python tools/handy/probe_idb.py 9361 out & S=$!
-          sleep 2; bash tools/handy/simulator.sh "http://localhost:9361/a.html?n=0" out "iPhone 12 mini" 420 || true
+          if [[ "$GITHUB_REF_NAME" == handy/probe-netz* ]]; then P=probe_netz; A="c.html?k=0"; npm ci --prefix viz3 --no-audit --no-fund; else P=probe_idb; A="a.html?n=0"; fi
+          mkdir -p out; python tools/handy/$P.py 9361 out & S=$!
+          sleep 2; KURZ=ja bash tools/handy/simulator.sh "http://localhost:9361/$A" out "iPhone 12 mini" 480 || true
           kill $S; cat out/probe.jsonl
-          python -c "import json; [print('::notice title=Weg %d::%s' % (z['n'], json.dumps(z))) for z in map(json.loads, open('out/probe.jsonl'))]"
+          python -c "import json; [print('::notice title=Weg %d::%s' % (z['n'], json.dumps(z)[:900])) for z in map(json.loads, open('out/probe.jsonl'))]"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
