@@ -41,7 +41,7 @@ def besuch(p, profil, was, mehr=''):
         pg.add_init_script(HORCHER); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:160]))
         pg.add_init_script("if (!/garten/.test(location.pathname)) { let a = 0; window.__G = []; const f = t => { if (a) __G.push(t - a); a = t; requestAnimationFrame(f); }; requestAnimationFrame(f); }")
         pg.goto(f'http://127.0.0.1:{PORT}/planer/index.html?' + ('programme=an' if was.startswith('mit') else 'ohneprogramme'), wait_until='load')
-        if 'kurz' in was: pg.wait_for_timeout(4000)
+        if 'kurz' in was: pg.wait_for_timeout(2000 if 'eilig' in was else 4000)
         else: pg.wait_for_function('window.PROGRAMMEVOR && PROGRAMMEVOR.stand.fertig', timeout=120000, polling=100)
         if was.startswith('ohne'): pg.wait_for_timeout(6000)
         print('   first page:', pg.evaluate('JSON.stringify(PROGRAMMEVOR.stand) + " at " + Math.round(performance.now()) + ", frames " + __G.length + ", the longest (ms): " + __G.slice().sort((a, b) => b - a).slice(0, 6).map(Math.round)'), flush=True)

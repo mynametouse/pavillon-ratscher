@@ -121,8 +121,9 @@ export const PROGRAMMEVOR = (() => {
       Object.assign(S, { fertig: true, warum: String(e) });
     }
   }
+  // (soon: whoever knows his garden opens it after two seconds)
   function bald() {
-    const ruhe = () => setTimeout(() => (window.requestIdleCallback || (f => f()))(los, { timeout: 4000 }), 1200);
+    const ruhe = () => setTimeout(() => (window.requestIdleCallback || (f => f()))(los, { timeout: 4000 }), 300);
     if (document.readyState === 'complete') ruhe();
     else addEventListener('load', ruhe, { once: true });
   }
