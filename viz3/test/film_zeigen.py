@@ -34,13 +34,17 @@ sanft = lambda k: (lambda k: k * k * k * (k * (6 * k - 15) + 10))(max(0.0, min(1
 
 class Dreh:
     """one clip: what the hands do, a picture after every twenty-fifth of a second"""
-    def __init__(self, b, name, jedes=1, garten='rosengarten', tier='hoch'):
+    def __init__(self, b, name, jedes=1, garten='rosengarten', tier='hoch', regal=False):
         self.name, self.jedes, self.n, self.vor = name, jedes, 0, 0; self.ordner = os.path.join(OUT, name); os.makedirs(self.ordner, exist_ok=True)
         self.Z = dict(maus=0, x=W * 0.72, y=H * 0.6, druck=False, klick=0, pad=0, finger=[], tasten=0, an='', pfeil=''); self.ring = 0; self.spur = []
-        c = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=1.5, locale='de-DE', timezone_id='Europe/Berlin', service_workers='block'); c.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url or r.request.url.startswith(('data:', 'blob:')) else r.abort())
+        c = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=1.5, locale='de-DE', timezone_id='Europe/Berlin', service_workers='block', permissions=['clipboard-read', 'clipboard-write']); c.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url or r.request.url.startswith(('data:', 'blob:')) else r.abort())
         c.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false }); try { localStorage.setItem('gp-beispiel-eben-tier', '%s'); localStorage.setItem('pav-tier', '%s'); } catch (e) {}" % (tier, tier)); c.add_init_script(ZUFALL)
         self.pg = pg = c.new_page(); self.E = pg.evaluate; pg.set_default_timeout(180000); pg.on('pageerror', lambda e: sag('PAGEERR', str(e)[:300]))
-        pg.goto(f'http://localhost:{PORT}/planer/garten.html?beispiel=eben', wait_until='load'); pg.wait_for_function("window.PAV_LOADED && window.GG && GG.on && window.ENTEIN", timeout=600000); pg.wait_for_timeout(3000); self.E("document.querySelector('#gpankunft [data-an=selbst]')?.click(); 0")
+        wo = f'http://localhost:{PORT}/planer/garten.html?beispiel=eben'
+        if regal:  # (opened from the first page it lies on the shelf of „Meine Gärten“, and only such a one can be shared)
+            pg.goto(f'http://localhost:{PORT}/planer/', wait_until='load'); pg.click('.gp-beispiel[data-b=eben] .gp-auf', timeout=60000); pg.wait_for_url('**/garten.html?g=*', timeout=60000); wo = pg.url
+            pg.evaluate("t => localStorage.setItem('gp-' + new URLSearchParams(location.search).get('g') + '-tier', t)", tier); pg.goto('about:blank')
+        pg.goto(wo, wait_until='load'); pg.wait_for_function("window.PAV_LOADED && window.GG && GG.on && window.ENTEIN", timeout=600000); pg.wait_for_timeout(3000); self.E("document.querySelector('#gpankunft [data-an=selbst]')?.click(); 0")
         sag('garden open', self.E("JSON.stringify([GAME.RENDER.tier, SITE.garden.length])"))
         if garten: self.lege(garten)
         self.E("(() => { try { GGSONNE.jahreszeit('sommer'); } catch (e) {} WETTER.preset('sonnig'); WETTER.snap(); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 16 * 60 + 20; DN.update(true); })()"); self.E("window.FREEZE = true; 0"); self.steh(40)
@@ -150,13 +154,12 @@ def zufuss(b, j):
 
 def behalten(b, j):
     """the plus beside the draft, and the link to the garden"""
-    D = Dreh(b, 'behalten', j); D.bibliothek(False); D.blick([-0.3, 0], 22, 205, 36); D.hin(700, 400); D.warte(4); D.geh(*D.mitte('#ggtop [data-gg=entwplus]'), 18); D.klick(); D.pg.wait_for_timeout(900); D.warte(12)
+    D = Dreh(b, 'behalten', j, regal=True); D.bibliothek(False); D.blick([-0.3, 0], 22, 205, 36); D.hin(700, 400); D.warte(4); D.geh(*D.mitte('#ggtop [data-gg=entwplus]'), 18); D.klick(); D.pg.wait_for_timeout(900); D.warte(12)
     D.geh(*D.mitte('#ggpop [data-akt=teilen]'), 15); D.Z['druck'] = True; D.ring = 1; D.warte(3); D.Z['druck'] = False; D.E("window.FREEZE = false; 0"); D.pg.wait_for_timeout(600); D.pg.click('#ggpop [data-akt=teilen]')
     try: D.pg.wait_for_selector('dialog[open] [data-tu=link]:not([disabled])', timeout=20000)
     except Exception as e: sag('note no window for the link', str(e)[:200])
     D.E("window.FREEZE = true; ZG.oben(); 0"); D.warte(9)
-    if D.E("!!document.querySelector('dialog[open] [data-tu=link]')"): D.geh(*D.mitte('dialog[open] [data-tu=link]'), 16)
-    D.warte(24); D.fertig()
+    D.geh(*D.mitte('dialog[open] [data-tu=link]'), 14); D.Z['druck'] = True; D.ring = 1; D.warte(3); D.Z['druck'] = False; D.pg.mouse.down(); D.pg.mouse.up(); D.pg.wait_for_timeout(700); D.warte(42); D.fertig()
 
 
 SZENEN = {f.__name__: f for f in (umsehen, umstellen, setzen, zufuss, behalten)}
