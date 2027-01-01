@@ -72,3 +72,16 @@ test('work that fails is over as well, and two at a time are two', async () => {
   await 0;
   assert.equal(HAEPPCHEN.an, false);
 });
+
+test('a held picture (render/blende.js) is to dissolve: what lies under it is drawn as always, or it would show the garden of before', async () => {
+  let fertig;
+  const p = HAEPPCHEN.arbeit(new Promise(r => (fertig = r)));
+  lauf(4, 200);
+  window.BLENDE = { kommt: false };
+  assert.equal(HAEPPCHEN.ruht(), 600);
+  window.BLENDE = { kommt: true };
+  assert.equal(HAEPPCHEN.ruht(), 0);
+  delete window.BLENDE;
+  fertig();
+  await p;
+});

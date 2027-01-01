@@ -7,6 +7,7 @@
 // minutes without a graphics card, seven seconds of them work; the rest was the same still picture, drawn again for every leaf that moved (1 January 2027).
 //   HAEPPCHEN.arbeit(promise)   this is being worked out: until it is settled a view that stands still is drawn for a third of the time at most → the same promise
 //   HAEPPCHEN.an    is anything?      HAEPPCHEN.ruht()   ms a still view waits from one picture to the next meanwhile (0: as always)      .gemalt()   one was drawn (game/game.js)
+// Once a held picture is to dissolve (render/blende.js) every picture counts again: what lies under it has to be there.
 import { KERN } from './kern.js';
 export const HAEPPCHEN = (() => {
   const L = [0, 0, 0], // ms between the last pictures; the shortest of them counts – one long gap is a rest of the page
@@ -36,7 +37,7 @@ export const HAEPPCHEN = (() => {
       return dran > 0;
     },
     gemalt: () => void (neu = true),
-    ruht: () => (z => (dran && z > LANG ? 3 * z : 0))(Math.min(...Z)),
+    ruht: () => (z => (dran && z > LANG && !(window.BLENDE && window.BLENDE.kommt) ? 3 * z : 0))(Math.min(...Z)),
   };
 })();
 // ===================== planer/tempo-gross: how far is it, how long will it still take? (FORTSCHRITT) =====================
