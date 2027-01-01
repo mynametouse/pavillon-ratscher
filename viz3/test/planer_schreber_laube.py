@@ -33,11 +33,13 @@ with lib.browser() as b:
     ck('the huts of the whole colony stand round it, each where the photo has one', len(N) >= 80 and sorted(w)[int(len(w) * .95)] < 1.5, [len(N), [round(v, 1) for v in sorted(w)[-9:]]])
     A = [h for h in N if math.dist(um(mitte(h['grundriss'])), mitte(LAUBEN[AMT])) < 1.5]; ck('… the one the federal map takes for a dwelling among them, as low as a hut', len(A) == 1 and A[0]['quelle'] == 'basemap' and A[0]['funktion'] == 'laube' and A[0]['traufe'] < 2.6, A)
     L = json.loads(pg.evaluate('JSON.stringify((GRUNDSTUECK.umgebung || {}).linien || [])')); ck('… and the hedges between the neighbours', len([d for d in L if d['typ'] == 'hecke']) >= 6 and all(d['hoehe'] <= 1.25 for d in L if d['typ'] == 'hecke'), [len(L), L[:3]])
+    T = pg.evaluate('GRUNDSTUECK.tor') or [99, 99]; g = GAERTEN[ich]; weg = ((g[0][0] + g[1][0]) / 2, (g[0][1] + g[1][1]) / 2); ck('one comes in from the way of the colony, in the middle of that side', math.dist(um(T), weg) < 2, [T, [round(v, 1) for v in um(T)], weg])
     ck('… and it is said where they are from', any('Lauben' in q['was'] for q in pg.evaluate('GRUNDSTUECK.quellen')), pg.evaluate('GRUNDSTUECK.quellen.map(q => q.was)'))
     # ---- „Haus, Bäume, Wege ändern“ later on: still the one hut, and nobody is asked to draw another ----
     da = pg.url; pg.goto(da.replace('garten.html', 'neu.html')); pg.wait_for_function('window.PLANER && PLANER.teil && PLANER.teil.funde && !PLANER.teil.funde.zustand().sucht'); pg.wait_for_timeout(1500)
     P = json.loads(pg.evaluate('JSON.stringify(PLANER.teil.paket())')); t = pg.inner_text('#tafel')
     ck('later on it is still the one hut, among as many neighbours', len([d for d in P['bestand'] if d['typ'] == 'haus']) == 1 and len(P['umgebung']['haeuser']) == len(N) and 'Meine Laube einzeichnen' not in t, [len(P['bestand']), len(P['umgebung']['haeuser']), t[:400]])
     pg.goto(da + '&gg&novoegel'); pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on", timeout=150000); pg.wait_for_timeout(2500); bild(pg, '3-in-3d')
+    A = pg.evaluate('SITE.ankunft'); ck('… in 3D as well, and steps out on it', math.dist(A['tor'], T) < .6 and math.dist(um(A['vor']), weg) < 3 and math.dist(um(A['vor']), mitte(g)) > math.dist(um(A['tor']), mitte(g)), [A['tor'], A['vor'], T])
     ck('nothing of the other garden in the store', pg.evaluate('GP_WACHE.verstoesse.length') == 0); ctx.close()
 ck.errors(errs); ck.done()

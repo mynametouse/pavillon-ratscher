@@ -2,17 +2,19 @@
 // Nearly every allotment has its hut, and hardly any office has it on its map. The small net that finds the borders (schreber_netz.js) also says of every half metre how much it looks like the roof of a
 // hut; here such a piece becomes a rectangle: place, size and turn, pushed about until it covers the piece as well as it can. The hut of the garden is a find like the trees on the photo (step 3: yes, no,
 // put right by hand), those of the neighbours stand round it in 3D, so that a colony looks like one. What is as likely a bed or a shadow is left out. How often it is right: docs/planer/schreber.md
-//   await SCHREBERLAUBE.hole({ ort, grenze }, { bild, netz, holen, wo, abbruch, sparsam }) → { eigene: [house …], andere: [house …], quelle, wo, fern } | null        houses as in grund_schema.js, the
-//       largest first; null: no photo, no net. At once those of the 72 m round the garden; `andere` grows by all the others of the colony (schreber_anlage.js) until the promise `fern` is through (never fails).
+//   await SCHREBERLAUBE.hole({ ort, grenze }, { bild, netz, holen, wo, abbruch, sparsam }) → { eigene: [house …], andere: [house …], rand, quelle, wo, fern } | null        houses as in grund_schema.js,
+//       the largest first; rand: what lies beyond each side (schreber_tor.js); null: no photo, no net. At once those of the 72 m round the garden; `andere` grows by all the others of the colony (schreber_anlage.js) until the promise `fern` is through (never fails).
 //       wo: the answer of SCHREBERANLAGE.wo or a promise of it, where somebody has asked already
 //   SCHREBERLAUBE.samt(promise of that | null, finder, seconds) → a finder for step 3 (karte/hochfund.js, FUNDE’s `finde`) that brings the garden’s own huts as well and looks for no tree on a roof
-//   SCHREBERLAUBE.trageEin(paket, that | null) → the packet with the neighbours’ huts in umgebung.haeuser, where no map has a house already; what small houses a map has there are huts as well
+//   SCHREBERLAUBE.trageEin(paket, that | null) → the packet with the neighbours’ huts in umgebung.haeuser, where no map has a house already; what small houses a map has there are huts as well;
+//       and with the gate of the garden
 //   SCHREBERLAUBE.daecher(map, n, { ab }) → [{ P: four corners in cells, sicher }] all roofs of the net’s map, n × n numbers from 0 to 1 (pure)
 import { GBFORM } from '../../gbau/gb_form.js';
 import { LUFTBILD } from './luftbild.js';
 import { SCHREBERANLAGE } from './schreber_anlage.js';
 import { SCHREBERBILD } from './schreber_bild.js';
 import { SCHREBERHAUS } from './schreber_haus.js';
+import { SCHREBERTOR } from './schreber_tor.js';
 import { SCHREBERUMRISS } from './schreber_umriss.js';
 export const SCHREBERLAUBE = (() => {
   const { min, max, abs, floor, hypot, cos, sin, sqrt, round, atan2, PI } = Math,
@@ -183,12 +185,14 @@ export const SCHREBERLAUBE = (() => {
       if (!a.laube) return null;
       // huts stand parallel to a side of their garden, its longest ones say how (nine of ten that people have drawn do so within two degrees)
       const seiten = grenze.map((p, i) => [grenze[(i + 1) % grenze.length][0] - p[0], grenze[(i + 1) % grenze.length][1] - p[1]]).filter(s => hypot(...s) > 6).sort((p, q) => hypot(...q) - hypot(...p)), // prettier-ignore
-        H = await haeuser({ ...a, z: (2 * WEITE) / a.n, x0: x - WEITE, y0: y + WEITE }, seiten.slice(0, 5).map(([u, v]) => atan2(-v, u))), // prettier-ignore
+        K = { ...a, z: (2 * WEITE) / a.n, x0: x - WEITE, y0: y + WEITE },
+        H = await haeuser(K, seiten.slice(0, 5).map(([u, v]) => atan2(-v, u))), // prettier-ignore
         wo = await gebiet,
         hier = h => GBFORM.drin(grenze, ...GBFORM.mitte(h.grundriss)),
         r = {
           eigene: H.filter(hier),
           andere: H.filter(h => !hier(h) && steht(h, wo)),
+          rand: SCHREBERTOR.rand(grenze, K),
           quelle: { ...F.quelle, was: 'Lauben, abgelesen vom Luftbild' },
           wo,
         };
@@ -226,12 +230,13 @@ export const SCHREBERLAUBE = (() => {
     const U = paket.umgebung || { radius: WEITE },
       da = [...(paket.bestand || []).filter(d => d.typ === 'haus'), ...(U.haeuser || [])].filter(h => h.grundriss),
       neue = r.andere.filter(h => !da.some(d => gleich(h, d)));
-    if (!neue.length) return paket;
-    return {
-      ...paket,
-      umgebung: { ...U, haeuser: [...(U.haeuser || []), ...neue] },
-      quellen: [...(paket.quellen || []).filter(q => q.was !== r.quelle.was), r.quelle],
-    };
+    if (neue.length)
+      paket = {
+        ...paket,
+        umgebung: { ...U, haeuser: [...(U.haeuser || []), ...neue] },
+        quellen: [...(paket.quellen || []).filter(q => q.was !== r.quelle.was), r.quelle],
+      };
+    return SCHREBERTOR.trageEin(paket, r.rand);
   }
   return { hole, samt, trageEin, daecher };
 })();
