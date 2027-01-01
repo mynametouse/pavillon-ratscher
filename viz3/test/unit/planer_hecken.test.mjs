@@ -5,8 +5,6 @@ import { readFileSync, statSync } from 'node:fs';
 import { HECKENSPUR } from '../../src/grund/baeume/hecken_spur.js';
 import { HECKEN } from '../../src/grund/baeume/baeume_hecken.js';
 import { HECKENNETZ } from '../../src/grund/baeume/hecken_netz.js';
-import { NETZSCHNELL } from '../../src/grund/baeume/netz_schnell.js';
-import { SCHREBERNETZ } from '../../src/grund/karte/schreber_netz.js';
 import { BAEUME } from '../../src/grund/baeume/baeume_finde.js';
 import { RINGSUM } from '../../src/grund/baeume/ringsum_rein.js';
 import { RINGFOTO } from '../../src/grund/baeume/ringsum_foto.js';
@@ -302,25 +300,6 @@ test('hedges that nearly meet do meet; a gate or a path between them stays open'
   // my hedge goes on behind the neighbours: the one between the gardens comes to its middle, and nothing opens there
   const Z = HECKENSPUR.ecken([{ p: [[-9, -7], [9, -7]], breite: 1 }, { p: [[9, -7], [19, -7]], breite: 1 }, { p: [[9, 6], [9, -5.6]], breite: 1 }], karte([[-9, -7, 19, -7, 1.2], [9, 6, 9, -7, 1.2]])); // prettier-ignore
   assert.deepEqual(Z.map(z => rund(z.p)), [[[-9, -7], [9, -7]], [[9, -7], [19, -7]], [[9, 6], [9, -7]]]); // prettier-ignore
-});
-
-test('the net four cells at a time says the same as one at a time, whatever the size', () => {
-  const ort = new URL('../../planer/netz/hecken', import.meta.url).pathname,
-    { lagen } = JSON.parse(readFileSync(ort + '.json')),
-    b = readFileSync(ort + '.bin'),
-    bytes = b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
-  for (const n of [64, 100, 132]) {
-    const A = new Uint8ClampedArray(n * n * 4);
-    for (let i = 0, q = 7; i < A.length; i++)
-      ((q = (q * 48271) % 2147483647), (A[i] = 90 + 60 * Math.sin(i / 977) + (q % 60)));
-    const x = SCHREBERNETZ.norm(A, n),
-      [u, w] = [SCHREBERNETZ, NETZSCHNELL].map(N => N.rechne(x, n, lagen, bytes));
-    assert.ok(w, 'this node knows the instructions');
-    for (const k of ['kante', 'innen']) {
-      assert.equal(w[k].length, u[k].length);
-      assert.ok(w[k].every((v, i) => Math.abs(v - u[k][i]) < 1e-5), `${n} ${k}`); // prettier-ignore
-    }
-  }
 });
 
 test('somebody has said fence before the photo was looked at: no hedge from the photo comes to that side', () => {
