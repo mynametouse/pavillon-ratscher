@@ -556,8 +556,7 @@ export const ENTPFLANZ = (() => {
     // the strip outside the hedge belongs to it
     const zurHecke = klar && kranz && R.weite(heck),
       rest = maske(
-        k =>
-          D.rest[k] && !heck[k] && !(L.dG[k] < 0.62 && kranz && !(zurHecke && zurHecke[k] > 0.7)) && L.dH[k] >= 0.32
+        k => D.rest[k] && !heck[k] && !(L.dG[k] < 0.62 && kranz && !(zurHecke && zurHecke[k] > 0.7)) && L.dH[k] >= 0.32
       ), // (a hand and a half along the walls stays bare: splash water)
       offen = R.weite(maske(k => art[k] > 0)),
       halb = R.weite(rest.map(v => 1 - v)),
