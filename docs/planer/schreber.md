@@ -90,6 +90,17 @@ An Gärten, die Menschen in OpenStreetMap eingezeichnet haben (8.139 Gärten, 1.
 
 **Echte Gärten bleiben draußen:** Bilder und Umrisse liegen nur auf dem Rechner, der gerade lernt, und nie im Repo.
 
+**Noch einmal lernen** (`tools/planer/schreber/`, braucht node und Python mit numpy, pillow und torch):
+
+```
+python lernen.py holen        # Gärten, Lauben und Anlagen aus OpenStreetMap, Flurstücke der Ämter, die Luftbilder
+python lernen.py lehren       # jede Zeichnung auf ihr Foto rücken, weglassen, was niemand sehen kann
+python lernen.py lernen 4.5   # so viele Stunden, auf vier Kernen; nach einer Unterbrechung mit --weiter
+python lernen.py messen --netz /tmp/schreber/netz   # wie oft damit die Vorschläge treffen, und die Zahlen GUT dazu (ohne --netz: das Netz der Seite)
+```
+
+Alles liegt in `/tmp/schreber` (`--ort`), auch das neue Netz. Ist es besser, kommen seine zwei Dateien nach `viz3/planer/netz/schreber.*` und die Zahlen nach `schreber_wahl.js`. Mit `--land SL,BE --je 20` läuft eine kleine Probe. Gemessen wird in Anlagen, die beim Lernen nicht dabei waren: die eine Hälfte zum Auswählen (`waehlen`), die andere nur für die letzte Zahl (`pruefen`).
+
 ## Offen
 
 - Die zweite, lange Lernrunde mit allen Gärten und einem größeren Netz (871.000 statt 331.000 Gewichte) läuft in der Nacht zum 1. Januar. Sie soll vor allem schräge Ecken und Gärten mit mehr als vier Ecken besser treffen. Danach kommen die Werkzeuge dazu nach `tools/planer/schreber/`.
