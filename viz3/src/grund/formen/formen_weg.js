@@ -33,6 +33,8 @@ export const FORMENWEG = (() => {
     UNTER: 0.06, // so far the ground lies below the treads that are stone
     WEIT: 0.12, // a metre more of dug or filled ground counts as much as one stride lost by that
   };
+  // a landing in full, or so many metres shorter before and behind
+  const KNAPPER = [[0, 0], [0.15, 0], [0, 0.15], [0.3, 0], [0, 0.3], [0.15, 0.15], [0.3, 0.3]]; // prettier-ignore
   // the land without its bumps, but untouched where it is level already and at both ends of the way
   function glatt(H, fest, ds) {
     const n = H.length,
@@ -75,7 +77,8 @@ export const FORMENWEG = (() => {
     const n = H.length,
       W = glatt(H, fest, ds),
       art = new Uint8Array(n); // 1: beside a level place, off the land
-    let eng = false;
+    let eng = false,
+      fehlt = 0; // so many metres of way its steps lack between two level places, for treads one stands on with the whole foot
     for (let a = 0; a < n;) {
       if (fest[a]) {
         a++;
@@ -86,6 +89,8 @@ export const FORMENWEG = (() => {
       const vor = a > 0 ? H[a - 1] : null,
         nach = b < n - 1 ? H[b + 1] : null,
         l = (b - a + 2) * ds;
+      if (vor !== null && nach !== null && abs(vor - nach) > M.KLEIN)
+        fehlt += max(0, M.ENG * ceil(abs(vor - nach) / M.HOCH - 0.06) - l);
       if (vor !== null && nach !== null && abs(vor - nach) > M.STEIL * l) {
         for (let j = a; j <= b; j++) {
           W[j] = vor + ((nach - vor) * (j - a + 1) * ds) / l;
@@ -116,7 +121,7 @@ export const FORMENWEG = (() => {
       }
       a = b + 1;
     }
-    return { W, art, eng };
+    return { W, art, eng, fehlt };
   }
   // the way in pieces as straight as a flight: [{ a, b, v }] samples, falling (1) or climbing (−1) all along
   function stuecke(W, art, fest, ds) {
@@ -242,19 +247,25 @@ export const FORMENWEG = (() => {
   function lege(H0, fest0, ds, ruhe = []) {
     let [H, fest] = [H0, fest0],
       L0 = linie(H, fest, ds);
-    for (const [a, b] of ruhe) {
-      const [i, j] = [max(0, ceil(a / ds)), min(H.length - 1, floor(b / ds))];
-      if (j <= i || fest.slice(i, j + 1).some(Boolean) || abs(L0.W[j] - L0.W[i]) < 0.03) continue;
-      // (it ends on open land: there it has to come down to it)
-      if ((i * ds < 0.6 && !fest[0]) || ((H.length - 1 - j) * ds < 0.6 && !fest[H.length - 1])) continue;
-      const z = L0.W[round((i + j) / 2)];
-      // (right beside a level place that lies higher or lower there is no way left for the steps between them)
-      if ([i - 1, j + 1].some(k => fest[k] && abs(H[k] - z) > 0.03)) continue;
-      const H1 = H.map((h, k) => (k >= i && k <= j ? z : h)),
-        fest1 = fest.map((f, k) => f || (k >= i && k <= j)),
-        L1 = linie(H1, fest1, ds);
-      if (!L1.eng || L0.eng) [H, fest, L0] = [H1, fest1, L1];
-    }
+    for (const [a0, b0] of ruhe)
+      // (it takes nothing of the way the steps beside it need: in full, or else so much shorter at the end where they stand)
+      for (const [v, h] of KNAPPER) {
+        const [a, b] = [a0 + v, b0 - h],
+          [i, j] = [max(0, ceil(a / ds)), min(H.length - 1, floor(b / ds))];
+        if (v + h > 0.45 * (b0 - a0)) continue;
+        if (j <= i || fest.slice(i, j + 1).some(Boolean) || abs(L0.W[j] - L0.W[i]) < 0.03) continue;
+        // (it ends on open land: there it has to come down to it)
+        if ((i * ds < 0.6 && !fest[0]) || ((H.length - 1 - j) * ds < 0.6 && !fest[H.length - 1])) continue;
+        const z = L0.W[round((i + j) / 2)];
+        // (right beside a level place that lies higher or lower there is no way left for the steps between them)
+        if ([i - 1, j + 1].some(k => fest[k] && abs(H[k] - z) > 0.03)) continue;
+        const H1 = H.map((h, k) => (k >= i && k <= j ? z : h)),
+          fest1 = fest.map((f, k) => f || (k >= i && k <= j)),
+          L1 = linie(H1, fest1, ds);
+        if ((L1.eng && !L0.eng) || L1.fehlt > L0.fehlt + 1e-6) continue;
+        [H, fest, L0] = [H1, fest1, L1];
+        break;
+      }
     const n = H.length,
       lang = (n - 1) * ds,
       { W, art, eng: zu } = L0,

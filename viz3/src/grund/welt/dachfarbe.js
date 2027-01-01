@@ -1,18 +1,19 @@
 // ===================== planer: the colours of the roofs round the garden, out of the aerial photo (DACHFARBE, pure) =====================
 // How a house looks is drawn by lot, as it is usual in its state (bau/bau_look.js). For roofs that was no better than a coin: red where the neighbour's is grey. The official photo shows
 // them. It is the one that lies on the ground of the 3D garden (luftboden.js) and comes once, while the program loads (planer/laden.js).
-//   DACHFARBE.hole(packet, { bild = LUFTBILD.bild }) → Promise of that photo, or null: abroad, an invented garden, trouble. Never throws
+//   DACHFARBE.hole(packet, { bild = LUFTBILD.bild }) → Promise of that photo, or null: abroad, an invented garden, trouble. Never throws. It stays in the browser (daten/dienstlager.js)
 //   DACHFARBE.lege(packet, photo) → a new packet: every steep roof has its dachfarbe ('#8f4a34'), and the photo stands among the sources. One in the shade or below a tree has the
 //       colour of the nearest roof that is seen well (dachfarbeGeschaetzt: true). The very same packet if the photo says nothing, or in trouble. To be shown, not kept.
 //       Of the huts of an allotment ('laube') also the flat ones
 // A roof is the median of the brighter half of its sunniest side, measured against the grey of the place: its streets in the sun. So neither the camera nor the light counts.
 // What comes out is always a colour roofs have (FAECHER). Measured against OpenStreetMap in twelve towns: docs/planer/karte.md, „Dachfarben“.
 import { GBFORM } from '../../gbau/gb_form.js';
+import { DIENSTLAGER } from '../daten/dienstlager.js';
+import { VORAB } from '../daten/frisch_vorab.js';
 import { HAEUSER } from '../daten/haeuser.js';
 import { ANTEIL } from '../karte/anteil.js';
 import { LAND } from '../karte/laender.js';
 import { LUFTBILD } from '../karte/luftbild.js';
-import { LUFTREIN } from './luftbild_rein.js';
 export const DACHFARBE = (() => {
   const { abs, max, min, round, floor, ceil, log2, sqrt, hypot } = Math,
     RAND = 0.6, // metres along a side's edge that do not count: map and photo differ by that much
@@ -174,12 +175,11 @@ export const DACHFARBE = (() => {
     }
   }
 
-  async function hole({ ort, grenze, quellen }, { bild = LUFTBILD.bild } = {}) {
+  async function hole({ ort, grenze, quellen }, { bild = w => LUFTBILD.bild(w, { holen: DIENSTLAGER.ueber() }) } = {}) {
     try {
       // (an invented garden lies in a public park: the photo there has nothing to do with it)
       if (!ort || (quellen || []).some(q => /^erfunden/.test(q.von || '')) || !LAND.bei(ort.lon, ort.lat, 1.5).length) return null; // prettier-ignore
-      const K = LUFTREIN.umland(grenze);
-      return await bild({ ort, kasten: [K.x0, K.y0, K.x1, K.y1], mProPx: K.mProPx });
+      return await bild(VORAB.umland({ ort, grenze }));
     } catch (e) {
       return null;
     }

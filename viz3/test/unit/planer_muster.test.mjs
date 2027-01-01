@@ -162,8 +162,46 @@ test('its colours are those of the picture, dark day or bright', () => {
     assert.ok(w[0] > 1.5 * w[1] && w[0] > 1.5 * w[2], `${wand}: ${w} (${hell})`);
   }
 });
+const rgb = f => [0, 2, 4].map(i => parseInt(f.replace('#', '').slice(i, i + 2), 16));
+test('a bush before a shed does not paint it green, and a green shed stays green', () => {
+  const stoffe = Object.keys(von('haus-giebel').mats),
+    // (leaves: each another light, half of them in the shade of the others; paint: nearly the same everywhere, a joint between the boards now and then)
+    laub = (i, j) => {
+      const z = Math.sin(((i / 3) | 0) * 127.1 + ((j / 3) | 0) * 311.7) * 43758.5453,
+        v = 0.2 + 0.8 * (z - Math.floor(z));
+      return [126 * v, 168 * v, 74 * v];
+    },
+    wand = f => {
+      const F = foto('haus-giebel', { toene: Object.fromEntries(stoffe.map(k => [k, f])) }),
+        P = BAUWAHL.fertig(BAUWAHL.waehle(BUCH, alle('haus-giebel'), F), F);
+      return rgb(P.mats.wall.color);
+    },
+    grau = wand((i, j) => (i > 45 ? laub(i, j) : [128, 112, 92]));
+  assert.ok(grau[1] < 0.92 * grau[0] && grau[1] > grau[2], 'weathered timber: ' + grau);
+  const gruen = wand(i => (i % 14 ? [82, 128, 86] : [58, 92, 60]));
+  assert.ok(gruen[1] > 1.25 * gruen[0] && gruen[1] > 1.25 * gruen[2], 'green paint: ' + gruen);
+});
+test('full sun takes no colour out of it: a turquoise chair is turquoise all over', () => {
+  // (its seat and its back gleam, burnt out to white in places)
+  const hell = (i, j) => ((i + j) % 5 < 2 ? [214, 255, 255] : [120, 232, 226]),
+    F = foto('holzsessel', { toene: { gestell: [64, 190, 184], armlehne: [84, 206, 200], sitz: hell, lehne: hell } }), // prettier-ignore
+    P = BAUWAHL.fertig(BAUWAHL.waehle(BUCH, alle('holzsessel'), F), F);
+  for (const k of ['gestell', 'armlehne', 'sitz', 'lehne']) {
+    const [r, g, b] = rgb(P.mats[k].color);
+    assert.ok(r < 0.72 * g && r < 0.72 * b, `${k}: ${[r, g, b]}`);
+  }
+});
+test('a cushion is there only where the picture has another colour', () => {
+  // (a moulded chair of one colour is as thick there as with a cushion on it)
+  const gruen = [96, 150, 104],
+    wie = auflage => {
+      const F = foto('holzsessel', { wahl: { cushion: 'yes' }, toene: { gestell: gruen, armlehne: gruen, sitz: gruen, lehne: gruen, auflage } }); // prettier-ignore
+      return BAUWAHL.waehle(BUCH, alle('holzsessel'), F).wahl.cushion;
+    };
+  assert.equal(wie(gruen), 'no');
+  assert.equal(wie([236, 232, 220]), 'yes');
+});
 test('what grows in a pot has the green and the blossoms of the picture, and none where it has none', () => {
-  const rgb = f => [0, 2, 4].map(i => parseInt(f.slice(i, i + 2), 16));
   for (const blueht of [true, false]) {
     const blatt = (i, j) => (blueht && (i >> 2) % 3 === 0 && (j >> 2) % 3 === 0 ? [236, 196, 40] : [86, 120, 52]),
       F = foto('topf-rund', { toene: { '·': blatt, '·k': blatt, topf: [176, 92, 62] } }),

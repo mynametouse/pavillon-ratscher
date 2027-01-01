@@ -85,3 +85,31 @@ test('a garage of today: what stands along the border is open in front of its ga
   assert.equal(DURCHGANG.wege.length, 0);
   DURCHGANG.tore([], G);
 });
+test('a bed of the draft where the open leaf of a gate stands: the fence is built again, its leaf on the other post', () => {
+  const G = [[-10, -8], [10, -8], [10, 8], [-10, 8]], // prettier-ignore
+    d = { id: 'vorn', typ: 'zaun', linie: [[-10, -8], [10, -8]], hoehe: 1.1, art: 'latten' }, // prettier-ignore
+    H = { hoehe: () => 0, fein: true, paket: { grenze: G, bestand: [d], umgebung: {} }, oeffnungen: [[2, -8, 1.2]], wege: DURCHGANG.wege, beete: DURCHGANG.beete }, // prettier-ignore
+    blatt = () => BAULINIE.tore(d, H)[0].fluegel[0],
+    leer = blatt(),
+    x = leer.bis[0];
+  let n = 0;
+  DURCHGANG.dazu(d, () => n++, () => JSON.stringify(blatt().bis)); // prettier-ignore
+  // (its own frame: round (x, −6.5), not turned)
+  const beet = { id: 9, typ: 'beet-frei', x, y: -6.5, az: 90, o: { f: { p: [[-0.5, -1.4], [0.3, -1.4], [0.3, 1.4], [-0.5, 1.4]] } } }, // prettier-ignore
+    woanders = { ...beet, id: 10, x: 7 };
+  assert.equal(DURCHGANG.setze([woanders]), false, 'a bed somewhere else changes nothing');
+  assert.equal(DURCHGANG.setze([woanders, beet]), true);
+  assert.equal(n, 1);
+  assert.ok((blatt().bis[0] - 2) * (x - 2) < 0, `${blatt().bis} instead of ${leer.bis}`);
+  assert.equal(DURCHGANG.beete.length, 2);
+  // (a bench is moved: no line is asked about ways and beds that are where they were)
+  let gefragt = 0;
+  DURCHGANG.dazu({ ...d, id: 'fragt' }, () => n++, () => (gefragt++, '')); // prettier-ignore
+  gefragt = 0;
+  assert.equal(DURCHGANG.setze([{ id: 3, typ: 'bank', x: 4, y: 0, az: 0, o: {} }, woanders, beet]), false);
+  assert.equal(gefragt, 0);
+  DURCHGANG.weg('fragt');
+  assert.equal(DURCHGANG.zeige(false), true, 'the garden as it is today has no such bed');
+  assert.equal(blatt().bis[0], x);
+  DURCHGANG.weg('vorn');
+});

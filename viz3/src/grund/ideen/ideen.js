@@ -1080,9 +1080,11 @@ export const IDEEN = (() => {
   );
 
   // ---------------- where one finds it: a line under the library's search, the window „Werkzeuge“ ----------------
+  // (in Falko's window nine names are nine: there it has the key beside the search, and the search knows all its words)
   GGORD.WERKZEUG.ideen = {
     s: 'machen',
     r: 5,
+    still: !SAVE.raum,
     name: T('Ideen'),
     satz: T('Aus Pinterest, Instagram oder einem Foto'),
     such: 'pinterest instagram insta pin pinnwand bild foto inspiration idee ideen moodboard link screenshot vorbild nachbauen',

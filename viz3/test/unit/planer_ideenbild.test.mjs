@@ -166,10 +166,14 @@ test('the sentences of the small model are those of the list', () => {
     B = fs.readFileSync(new URL(L.worte.datei, ort)),
     n = B.readUInt32LE(0),
     K = JSON.parse(B.subarray(4, 4 + n).toString('utf8'));
-  assert.deepEqual([...K.id].sort(), IDWORTE.LISTE.map(c => c.id).sort());
+  // (m:… are the plans of the pattern book, m:-… what is in no book: bau_wahl.js)
+  const buch = new Set(JSON.parse(fs.readFileSync(new URL('muster.json', ort), 'utf8')).map(m => m.id));
+  assert.deepEqual(K.id.filter(i => !i.startsWith('m:')).sort(), IDWORTE.LISTE.map(c => c.id).sort());
+  for (const i of K.id) if (/^m:[^-]/.test(i)) assert.ok(buch.has(i.slice(2)), `${i} is no plan of the book`);
   assert.equal(B.length, 4 + n + K.von.length * 768);
   assert.equal(K.f.length, K.von.length);
-  assert.equal(K.mehr.length, K.id.length);
+  assert.equal(K.mehr.length, K.id.filter(i => !i.startsWith('m:')).length);
+  assert.ok(K.id.slice(0, K.mehr.length).every(i => !i.startsWith('m:')), 'the concepts come first, then the plans');
   for (const q of Object.values(L)) assert.ok(fs.statSync(new URL(q.datei, ort)).size > 0.9e6 * q.mb && /-[0-9a-f]{8}\./.test(q.datei), q.datei); // prettier-ignore
 });
 

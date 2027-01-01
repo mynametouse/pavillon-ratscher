@@ -298,8 +298,22 @@ export const GBFORM = (() => {
       zuletzt = da;
       return e;
     }
+    // (nothing nearer than `bis`: then there is nothing some steps farther on either, which saves the middle of a lake the looking)
+    let [lx, ly, leer] = [0, 0, -1];
+    function weg(x, y) {
+      let w = Infinity;
+      for (let k = 0; k < K; k++) {
+        const dx = x < x0[k] ? x0[k] - x : x > x1[k] ? x - x1[k] : 0,
+          dy = y < y0[k] ? y0[k] - y : y > y1[k] ? y - y1[k] : 0;
+        w = Math.min(w, dx * dx + dy * dy);
+      }
+      [lx, ly, leer] = [x, y, Math.sqrt(w) * (1 - 1e-9)];
+    }
     function nah(x, y, bis = Infinity) {
+      const r = leer - bis;
+      if (r > 0 && (x - lx) ** 2 + (y - ly) ** 2 < r * r) return Infinity;
       quadrat(x, y, bis * bis);
+      if (!z) weg(x, y);
       let d = Infinity;
       for (let j = 0; j < z; j++) {
         const i = nahe[j],
@@ -308,19 +322,25 @@ export const GBFORM = (() => {
       }
       return d > bis ? Infinity : d;
     }
-    function drin(x, y, vorn) {
-      let c = false;
-      for (let k = 0; k < K; k++) {
-        if (y0[k] > y || y1[k] <= y || x1[k] < x - 1e-6) continue;
-        for (let i = k * BUND, l = Math.min(m, i + BUND); i < l; i++) {
-          const sy = ay[i],
-            j = i + 1 < m ? i + 1 : 0,
-            ey = ay[j];
-          if (sy > y === ey > y) continue;
-          if (x < (vorn ? (ux[i] * (y - sy)) / uy[i] + ax[i] : ((ax[i] - ax[j]) * (y - ey)) / (sy - ey) + ax[j]))
-            c = !c;
+    // (mostly asked row by row: where a row crosses the outline is reckoned once)
+    const X = new Float64Array(m);
+    let [zy, zv, zn] = [NaN, false, 0];
+    function drin(x, y, vorn = false) {
+      if (y !== zy || vorn !== zv) {
+        [zy, zv, zn] = [y, vorn, 0];
+        for (let k = 0; k < K; k++) {
+          if (y0[k] > y || y1[k] <= y) continue;
+          for (let i = k * BUND, l = Math.min(m, i + BUND); i < l; i++) {
+            const sy = ay[i],
+              j = i + 1 < m ? i + 1 : 0,
+              ey = ay[j];
+            if (sy > y === ey > y) continue;
+            X[zn++] = vorn ? (ux[i] * (y - sy)) / uy[i] + ax[i] : ((ax[i] - ax[j]) * (y - ey)) / (sy - ey) + ax[j];
+          }
         }
       }
+      let c = false;
+      for (let i = 0; i < zn; i++) if (x < X[i]) c = !c;
       return c;
     }
     return { quadrat, nah, drin, abstand: (x, y) => (drin(x, y) ? nah(x, y) : -nah(x, y)) };

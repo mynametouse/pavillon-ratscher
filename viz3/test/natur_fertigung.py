@@ -283,7 +283,12 @@ with lib.browser() as b:
             if not q[0] and q[2]: break
             if i % 20 == 19: time.sleep(0.2)
         steps(20); seite('durch_weiter'); ck('… and comes back from it: sanding, by itself', bool(L) and not L[-1][0] and L[-1][1:] == ['hand', True], json.dumps(L))
-        a = J("GGFBLOCK.wo.s.fahrt ? [GGFBLOCK.wo.s.fahrt.a, GGFBLOCK.wo.s.fahrt.zu] : null"); ck('V42: … with the boards on the trolley, planed', a == ['fraese', 'fein'], json.dumps(a))
+        # (V65: first the boards are laid on the trolley by hand, then it goes)
+        for _ in range(400):
+            a = J("GGFBLOCK.wo.s.fahrt ? [GGFBLOCK.wo.s.fahrt.a, GGFBLOCK.wo.s.fahrt.zu] : null")
+            if a: break
+            steps(1, 0.1)
+        ck('V42: … with the boards on the trolley, planed', a == ['fraese', 'fein'], json.dumps([a, J("GGFBLOCK.wo.s.id")]))
         E("GGFBLOCK.springe(GGFBLOCK.S.A.halt - 0.4); GGFBLOCK.lauf(true); 0")
         for i in range(80):
             steps(1, 0.1)

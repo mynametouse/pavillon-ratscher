@@ -55,34 +55,44 @@ export const BAUPLAN = (() => {
     }
     return null;
   }
-  // comments, commas too many, curly quotes: outside of strings
+  // what other chats, their pages and the clipboard make of it: remarks, commas too many, curly or single marks, names and words without any, hard spaces, fractions. What stands in
+  // marks stays as it is
+  const ZU = { '"': '"', '“': '”“"', '”': '”“"', '„': '“”"', "'": "'" },
+    WORT = { true: 'true', True: 'true', false: 'false', False: 'false', null: 'null', None: 'null', undefined: 'null', NaN: 'null' }, // prettier-ignore
+    HART = /[\u00a0\u1680\u2000-\u200d\u202f\u205f\u2060\u3000\ufeff]/g,
+    bloss = t =>
+      t
+        .replace(HART, ' ')
+        .replace(/…|\.{3}/g, '')
+        .replace(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/g, (_, a, b) => String(+(a / (+b || 1)).toFixed(6)))
+        .replace(/([{,]\s*)([A-Za-z_]\w*)(?=\s*:)/g, '$1"$2"')
+        .replace(/([:[,]\s*)([A-Za-z_]\w*)(?=\s*[,}\]])/g, (_, v, w) => v + (WORT[w] || `"${w}"`))
+        .replace(/,(\s*[}\]])/g, '$1')
+        .replace(/([[,:]\s*)\+(?=[\d.])/g, '$1')
+        .replace(/([[,:]\s*-?)\.(\d)/g, '$10.$2');
   function sauber(t) {
     let aus = '',
-      in_ = false;
+      da = ''; // (what stands outside of marks since the last ones)
     for (let i = 0; i < t.length; i++) {
-      const c = t[i];
-      if (in_) {
-        aus += c;
-        if (c === '\\') aus += t[++i] ?? '';
-        else if (c === '"') in_ = false;
-        continue;
-      }
-      if (c === '"') in_ = true;
-      if (c === '/' && t[i + 1] === '/') {
+      const c = t[i],
+        zu = ZU[c];
+      if (zu) {
+        let w = '';
+        // (an apostrophe in a word ends nothing: after the last mark comes a comma, a colon or a bracket)
+        for (i++; i < t.length && !(zu.includes(t[i]) && (c !== "'" || /^\s*([,:}\]]|$)/.test(t.slice(i + 1, i + 40)))); i++) // prettier-ignore
+          w += t[i] === '\\' ? (t[i + 1] === "'" ? t[++i] : t[i] + (t[++i] ?? '\\')) : t[i] === '"' ? '\\"' : t[i] === '\n' ? ' ' : t[i]; // prettier-ignore
+        aus += bloss(da) + `"${w.replace(HART, ' ')}"`;
+        da = '';
+      } else if (c === '/' && t[i + 1] === '/') {
         while (i < t.length && t[i] !== '\n') i++;
-        aus += '\n';
-        continue;
-      }
-      if (c === '/' && t[i + 1] === '*') {
+        da += '\n';
+      } else if (c === '/' && t[i + 1] === '*') {
         i = t.indexOf('*/', i + 2);
         if (i < 0) break;
         i++;
-        continue;
-      }
-      if (c === '…') continue;
-      aus += /[“”„]/.test(c) ? '"' : c;
+      } else da += c;
     }
-    return aus.replace(/,(\s*[}\]])/g, '$1').replace(/([[,:]\s*)\+(?=[\d.])/g, '$1').replace(/([[,:]\s*-?)\.(\d)/g, '$10.$2'); // prettier-ignore
+    return aus + bloss(da);
   }
   // an answer that broke off: what is complete of it
   function ergaenzt(t) {
