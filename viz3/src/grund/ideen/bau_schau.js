@@ -152,15 +152,16 @@ export const BAUSCHAU = (() => {
       // its own measures → the garden's: x to the east, y to the north, z up
       ort = (x, y, z) => (v.set(x, y, z).applyMatrix4(M), [v.x, -v.z, v.y]),
       boden = (x, z) => max(-1.5, min(1.5, U.boden(...ort(x, 0, z).slice(0, 2)) - y0)),
+      frei = (x, z) => U.frei(...ort(x, 0, z).slice(0, 2)),
       // where there is more room beside it lies most of it
       [b, , t] = g.userData.mass,
       luft = s => {
         let n = 0;
-        for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) if (U.frei(...ort(s * (b / 2 + 0.6 + 0.6 * i), 0, -t / 2 - 0.8 + ((t + 1.2) * j) / 4).slice(0, 2))) n++; // prettier-ignore
+        for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) if (frei(s * (b / 2 + 0.6 + 0.6 * i), -t / 2 - 0.8 + ((t + 1.2) * j) / 4)) n++; // prettier-ignore
         return n / 20;
       },
       [r, l] = [luft(1), luft(-1)],
-      F = (S.F = BAUFILM.neu(g, { ...q, kiste: stoff('kiste', 0x96744a), karton: stoff('karton', 0xa17a50), boden, seite: l > r + 0.15 ? -1 : 1, nebenan: min(l, r) > 0.7 })), // prettier-ignore
+      F = (S.F = BAUFILM.neu(g, { ...q, kiste: stoff('kiste', 0x96744a), karton: stoff('karton', 0xa17a50), boden, frei, seite: l > r + 0.15 ? -1 : 1, nebenan: min(l, r) > 0.7 })), // prettier-ignore
       N = F ? F.N : 0,
       zeigNeben = drumherum(D),
       HOERER = [],
@@ -191,7 +192,7 @@ export const BAUSCHAU = (() => {
         B.D = { dauer: B.fertig ? 1 : F.dauer[B.i], warten: 1 };
         F.zeit(B.i, 0);
         zeigNeben(B.fertig);
-        da = F.da;
+        da = F.wandel;
         schatten = 0;
         U.dirty(true);
         if (B.fertig && B.laeuft) ((B.laeuft = false), sag('spiel'));
@@ -226,7 +227,7 @@ export const BAUSCHAU = (() => {
             const bewegt = F.zeit(B.i, B.tf);
             schatten += dt;
             // (the shadow follows when something has come to its place, a few times a second at most)
-            if (F.da !== da && schatten > 0.3) ((da = F.da), (schatten = 0), U.dirty(true));
+            if (F.wandel !== da && schatten > 0.3) ((da = F.wandel), (schatten = 0), U.dirty(true));
             else if (bewegt) U.dirty();
           }
         }

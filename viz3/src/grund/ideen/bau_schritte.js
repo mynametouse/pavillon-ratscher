@@ -72,7 +72,7 @@ export const BAUSCHRITTE = (() => {
     } else if (is === 'tube' || is === 'chain') {
       const r = max(...[q.thick].flat()) / 2;
       P = q.path.flatMap(p => um(p, [r, r, r]));
-      if (is === 'tube') ((Z = zug(q.path)), (weg0 = q.path.reduce((a, p, i) => a + (i ? hypot(...p.map((v, k) => v - q.path[i - 1][k])) : 0), 2 * r))); // prettier-ignore
+      if (is === 'tube') ((Z = zug(q.path)), (weg0 = q.path.reduce((a, p, i) => a + (i || q.closed ? hypot(...p.map((v, k) => v - q.path.at(i - 1)[k])) : 0), 2 * r))); // prettier-ignore
     } else if (is === 'lathe') {
       const r = max(...q.profile.map(p => p[0])),
         Y = q.profile.map(p => p[1]);
@@ -172,6 +172,41 @@ export const BAUSCHRITTE = (() => {
     if (fest > 0.5) return max(w, h, d) > 1.2 ? 'built' : 'bought';
     if (fabrik > 0.6) return max(w, h, d) > 1.9 ? 'kit' : 'bought';
     return w * d > 1.2 || h > 1.5 ? 'built' : 'bought';
+  }
+
+  // … and how what was bought gets to its place: 'karton': it stands there in its box, which is opened round it; 'heben': small and light, taken out of it; 'rollen': on its wheels; 'tragen': too
+  // tall for a box, upright and close over the ground
+  function weise(K, L) {
+    const B = [0, 1, 2].map(e => max(...L.map(i => K[i].b[3 + e])) - min(...L.map(i => K[i].b[e]))),
+      g = max(...B);
+    if (raeder(K, L).length) return 'rollen';
+    if (B[1] > 2.3) return 'tragen';
+    return g < 0.6 || (g < 0.75 && B[0] * B[1] * B[2] < 0.05) ? 'heben' : 'karton';
+  }
+  // what it rolls on: round, upright, on the ground, and large enough to get over a lawn (a grill's two little ones are none) → [{ c: its middle, a: its axle, r, L: what turns with it }]
+  function raeder(K, L) {
+    const tief = min(...L.map(i => K[i].b[1])),
+      R = [];
+    for (const i of L) {
+      const k = K[i],
+        a = k.quer || k.n;
+      // (a hoop is three times as long as it is wide, a bent leg is not)
+      if (!(k.voll || (k.lauf && k.form[0] > 2.6 * k.l[0])) || k.b[1] - tief > 0.03 || abs(a[1]) > 0.2) continue;
+      if (k.l[0] < 0.28 || k.l[0] > 1.12 * k.l[1] || k.l[2] > 0.4 * k.l[1]) continue;
+      const da = R.find(q => hypot(...q.c.map((v, e) => v - k.c[e])) < 0.06);
+      if (!da) R.push({ c: k.c, a, r: k.l[0] / 2, L: [] });
+      else da.r = max(da.r, k.l[0] / 2);
+    }
+    // (its spokes, its hub: what lies within its rim; and what is round about the same axle)
+    for (const q of R) {
+      const [e, f] = abs(q.a[0]) > 0.5 ? [2, 0] : [0, 2];
+      q.L = L.filter(i => {
+        const { b, c } = K[i],
+          [m, n] = [max(q.c[e] - b[e], b[3 + e] - q.c[e]), max(q.c[1] - b[1], b[4] - q.c[1])];
+        return b[f] > q.c[f] - 0.14 && b[3 + f] < q.c[f] + 0.14 && (hypot(c[e] - q.c[e], c[1] - q.c[1]) < 0.02 ? max(m, n) : hypot(m, n)) < q.r + 0.02; // prettier-ignore
+      });
+    }
+    return R;
   }
 
   // ---------------- what kind of thing it is ----------------
@@ -489,6 +524,11 @@ export const BAUSCHRITTE = (() => {
       kissen: ['Kissen', 'Kissen zuletzt, dann bleiben sie sauber.'],
       dazu: ['Stühle und Bänke', 'Zum Schluss die Sitze. Sie stehen für sich und sind schnell dazugestellt.'],
       hin: ['Hinstellen', 'Kauft man fertig. Kommt mit der Lieferung und wird nur hingestellt.'],
+      karton: [
+        'Auspacken',
+        'Kauft man fertig. Der Karton steht gleich am richtigen Platz, so muss niemand schwer heben.',
+      ],
+      rollen: ['Hinrollen', 'Kauft man fertig. Auf seinen Rädern rollt es an den Platz, heben muss das niemand.'],
       sandbett: ['Sandbett', 'Ein Bett aus Sand schützt den Boden darunter vor der Hitze.'],
       ring: ['Feuerring', 'Der Ring steht eben auf dem Boden. Er hält Glut und Funken zusammen.'],
       steine: ['Steine', 'Jetzt die Steine, einer neben den anderen, bis nichts mehr wackelt.'],
@@ -762,7 +802,9 @@ export const BAUSCHRITTE = (() => {
     const brennt = FEUER.test(plan.name) || (art !== 'haus' && (je.has('holz') || A.some((a, i) => a === 'glow' && plan.mats[S[i].mat].color2))); // prettier-ignore
     if (je.has('licht'))
       wie.licht = brennt && !/leuchte|lampe|licht|\b(lamp|light)/i.test(plan.name) ? ANDERS.mauer.licht : WORTE.licht;
-    return { made: m, art, steps: G.map(g => ({ id: g.id, name: (wie[g.id] || WORTE[g.id])[0], why: (wie[g.id] || WORTE[g.id])[1], stuecke: g.L })) }; // prettier-ignore
+    const hin = G.find(g => g.id === 'hin');
+    if (hin) ((hin.weise = weise(K, hin.L)), (wie.hin = WORTE[hin.weise] || WORTE.hin));
+    return { made: m, art, steps: G.map(g => ({ id: g.id, name: (wie[g.id] || WORTE[g.id])[0], why: (wie[g.id] || WORTE[g.id])[1], stuecke: g.L, ...(g.weise ? { weise: g.weise } : {}) })) }; // prettier-ignore
   }
   // the plan says it itself. What it gives no step to goes with what it touches; else with what is as high
   function gesagt(plan, S, K, N, boden) {
@@ -809,6 +851,13 @@ export const BAUSCHRITTE = (() => {
           in_ = tuer ? [{ use: 'blatt', k: tuer }] : s.in;
         return { art: artDes(plan, s), ...(in_ ? { in: in_ } : {}), k: koerper(s, plan.fit) };
       });
+    // (each piece of a wheel knows which one it belongs to, and its axle; the slabs it is going to stand on lie there already)
+    for (const g of Q.steps)
+      if (g.weise === 'rollen') {
+        const tief = min(...g.stuecke.map(i => S[i].k.b[1]));
+        raeder(S.map(s => s.k), g.stuecke).forEach((q, nr) => q.L.forEach(i => (S[i].rad = { nr, a: q.a }))); // prettier-ignore
+        for (const i of g.stuecke) if (STEIN.has(S[i].art) && S[i].k.b[4] - tief < 0.12) S[i].liegt = true;
+      }
     for (const { st, pos } of L.filter(t => t.mat === '·boden' && t.st && t.st.length)) {
       const b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity],
         nr = S.length;
