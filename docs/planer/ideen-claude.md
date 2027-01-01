@@ -8,7 +8,7 @@ geschrieben wird.
 
 | | wer | wessen Schlüssel | was man sieht |
 |---|---|---|---|
-| **Tür der Testseite** („Genau nachbauen“) | wer beim Test mitmacht; Falko mit seinem Link auch im eigenen Garten und im Planer auf GitHub | Falkos, er liegt nur bei Cloudflare | ein Knopf, danach genügt das Antippen |
+| **Tür der Testseite** („Genau nachbauen“) | wer beim Test mitmacht; Falko mit seinem Link auch im eigenen Garten und im Planer auf GitHub | Falkos, er liegt nur bei Cloudflare | ein Knopf; wer ihn einmal gedrückt hat, tippt das nächste Ding nur noch an |
 | **eigener Schlüssel** („Von Claude nachbauen lassen“) | wo der Schalter `claude` offen ist und es keine Tür gibt | der eigene, im eigenen Browser | drei Schritte zum Einrichten, Kosten je Ding |
 
 ## Die Tür der Testseite
@@ -16,14 +16,14 @@ geschrieben wird.
 Anlass: Falko zog ein Foto einer Gartensauna in den Planer. Heraus kam eine zerrissene Hülle, an der die ganze Terrasse hing („sehr sehr schlecht“). Der Planer allein kann so etwas nicht, Claude
 traf in neun von neun Fällen (`ideen-verstehen.md`). Also fragt jetzt der Planer selbst.
 
-- **Ein Klick, dann keiner mehr.** Beim ersten Mal steht am Knopf, was geschieht und dass das Bild an Anthropic geht. Wer ihn drückt, für den genügt ab dann das Antippen (`gp-nachbau` = `ja`), bis er
-  „Lieber erst fragen“ wählt. Wo man Claude fragen kann, macht der Planer aus dem bloßen Bild nichts mehr: bis zum Klick steht da das Ausgeschnittene.
+- **Ein Klick, dann keiner mehr.** Beim ersten Mal steht am Knopf, was geschieht und dass das Bild an Anthropic geht. Wer ihn drückt, hat zugestimmt: Tippt er danach auf etwas anderes im Bild, baut Claude es sofort nach (`gp-nachbau` = `ja`), bis er
+  „Lieber vorher fragen“ wählt. Wo man Claude fragen kann, macht der Planer aus dem bloßen Bild nichts mehr: bis zum Klick steht da das Ausgeschnittene.
 - **Der Auftrag entsteht hinter der Tür,** nicht im Browser (`erprobung/dienst/nachbau.js`, `IDAUFTRAG.text({ wo })`). Herein kommen nur das Bild, die Stelle des Tipps, die Sprache und ein selbst
   geschriebener Name. Für etwas anderes als Bauanleitungen ist sie also nicht zu gebrauchen.
 - **Claude bekommt das Foto, wie es ist,** mit einem dünnen Ring an der getippten Stelle. Vorher war abgedunkelt, was der Planer nicht ausgeschnitten hatte, und die Blätter eines Baums hinter dem
   Haus waren es nicht: In zwei von zwei Anleitungen wuchsen sie dann auf dem Dach. Der Auftrag an den eigenen Chat ist unverändert.
 - **Gezählt und gedeckelt** (`NACHBAU`): 12 je Tester und Tag, 60 für Falko, zusammen 150 am Tag und 600 im Monat, geschätzt also höchstens rund 60 US-Dollar im Monat. Dazu gilt die Grenze, die
-  Falko bei Anthropic setzt. Was nicht begonnen hat, zählt nicht. In der Auswertung unter „Funktionen“ stehen die Zahlen, „Nachbauen anhalten“ und „Auch in meinem eigenen Garten“.
+  Falko bei Anthropic setzt. Was nicht begonnen hat, zählt nicht. In der Auswertung unter „Funktionen“ stehen die Zahlen, „Für alle anhalten“ und „Für meinen eigenen Garten freischalten“.
 - **Falkos eigener Garten und der Planer auf GitHub** haben keinen Dienst. Er öffnet je Gerät einmal den Link aus der Auswertung (`…/pavillon-ratscher/#nachbau=<Nummer>`), der Browser merkt sich die
   Nummer (`gp-tuer`) und fragt die Testseite. „Neuer Link“ macht den alten wertlos.
 - **Der Schlüssel** liegt als Secret `ANTHROPIC_API_KEY` bei GitHub; `tools/erprobung/cloudflare.sh` legt ihn beim Online-Stellen zur Testseite, zur öffentlichen nie. Keine Seite und kein Protokoll

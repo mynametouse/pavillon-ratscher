@@ -53,7 +53,7 @@ export const IDDIREKT = (() => {
         localStorage.setItem(HAUS, m[1]);
       } catch {}
       history.replaceState(null, '', location.pathname + location.search);
-      setTimeout(() => toast(T('Freigeschaltet: Dinge aus Bildern baut Claude ab jetzt auch hier genau nach.'), 7000, true), 4000); // prettier-ignore
+      setTimeout(() => toast(T('Freigeschaltet: „Genau nachbauen“ gibt es jetzt auch auf diesem Gerät.'), 7000, true), 4000); // prettier-ignore
     }
   }
   async function frag() {
@@ -253,10 +253,11 @@ export const IDDIREKT = (() => {
     ab: 'Abgebrochen. Was Claude bis dahin gerechnet hat, kann Anthropic berechnen.',
     plan: 'Daraus ließ sich nichts bauen. Versuch es noch einmal.',
     nichts: 'Claude konnte damit nichts anfangen. Versuch es noch einmal oder mit einem anderen Foto.',
-    zu: 'Das genaue Nachbauen ist gerade nicht zu erreichen. Mit deiner eigenen KI geht es.',
-    heute: 'Für heute sind deine Nachbauten verbraucht. Morgen geht es weiter, mit deiner eigenen KI sofort.',
-    alle: 'Für heute sind alle Nachbauten verbraucht. Mit deiner eigenen KI geht es sofort.',
-    wer: 'Das genaue Nachbauen gibt es hier für alle, die beim Test mitmachen.',
+    zu: '„Genau nachbauen“ geht gerade nicht. Mit deiner eigenen KI kannst du es trotzdem nachbauen.',
+    heute:
+      'Mehr Nachbauten gehen heute nicht, morgen geht es weiter. Mit deiner eigenen KI kannst du sofort weitermachen.',
+    alle: 'Für heute ist die gemeinsame Menge an Nachbauten aufgebraucht. Mit deiner eigenen KI kannst du sofort weitermachen.',
+    wer: '„Genau nachbauen“ gibt es hier für alle, die beim Test mitmachen.',
     bild: 'Dieses Bild ließ sich nicht schicken. Versuch es mit einem anderen.',
   };
   const DORT = {
@@ -274,9 +275,9 @@ export const IDDIREKT = (() => {
         'div',
         { class: 'gp-id-direkt' },
         nach
-          ? knopf('dilos', { class: 'gp-id-mehr' }, T('Noch genauer? Claude vergleicht Foto und Nachbau.'))
-          : knopf('dilos', { class: 'gp-id-kiauf' }, el('b', {}, T('Genau nachbauen')), el('span', {}, T('Claude sieht sich das Ding an, in etwa einer Minute steht es da. Das Bild geht dafür an Anthropic.'))), // prettier-ignore
-        el('p', { class: 'neben' }, knopf('kiauf', {}, T('Lieber im eigenen Chat')), N.rest < 4 && el('span', {}, T('Heute noch {n}', { n: N.rest }))) // prettier-ignore
+          ? knopf('dilos', { class: 'gp-id-mehr' }, T('Noch genauer? Claude vergleicht Foto und Nachbau und bessert nach.'))
+          : knopf('dilos', { class: 'gp-id-kiauf' }, el('b', {}, T('Genau nachbauen')), el('span', {}, T('Claude baut es nach diesem Bild in 3D, das dauert etwa eine Minute. Das Bild wird dafür an Anthropic geschickt, die Firma hinter Claude.'))), // prettier-ignore
+        el('p', { class: 'neben' }, knopf('kiauf', {}, T('Mit meiner KI nachbauen')), N.rest < 4 && el('span', {}, T('Heute noch {n} Mal möglich', { n: N.rest }))) // prettier-ignore
       );
     if (!lager().k) return null;
     return el(
@@ -314,7 +315,7 @@ export const IDDIREKT = (() => {
           ? T('Claude hat nachgebessert, für {x}.', x)
           : T('Von Claude nachgebaut, für {x}.', x),
       // (what the tap does from now on is said, and can be taken back)
-      frei && !H.davor && wille() === 'ja' && [' ' + T('Beim nächsten Ding genügt das Antippen.') + ' ', knopf('dierst', {}, T('Lieber erst fragen'))], // prettier-ignore
+      frei && !H.davor && wille() === 'ja' && [' ' + T('Tippst du im Bild auf etwas anderes, baut Claude es ab jetzt sofort nach.') + ' ', knopf('dierst', {}, T('Lieber vorher fragen'))], // prettier-ignore
       !H.ganz && ' ' + T('Die Antwort wurde zu lang und bricht ab, vielleicht fehlt etwas.'),
       H.davor && ' ',
       H.davor && knopf('ditausch', {}, B === H.B ? T('Lieber die Fassung davor') : T('Lieber die neue Fassung'))

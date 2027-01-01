@@ -84,10 +84,10 @@ class Mensch:
         ck = self.ck if os.environ.get('BROWSER', 'chromium') == 'chromium' else lambda was, ok, mehr='': print('DIENSTE', 'yes' if ok else 'NO', was, '' if ok else str(mehr)[:300], flush=True)
         r = self.E("(r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideen .gp-id-bild').getBoundingClientRect())"); p = (r[0] + r[2] * .5, r[1] + r[3] * .55); (self.pg.touchscreen.tap if self.handy else self.pg.mouse.click)(*p)
         ok = self.bis("!IDEEN.ding.S.laeuft && !!IDEEN.ding.S.M && !!document.querySelector('#gpideen [data-id=dilos]')", 200); t = self.E("(e => e ? e.innerText : '')(document.querySelector('#gpideen'))"); self.ruhe(500); self.bild('genau')
-        ck(f'{self.teil}: a thing in the picture: one button, and it says who gets the picture', ok and 'Genau nachbauen' in t and 'geht dafür an Anthropic' in t and 'Schlüssel' not in t, t[:400])
+        ck(f'{self.teil}: a thing in the picture: one button, and it says who gets the picture', ok and 'Genau nachbauen' in t and 'dafür an Anthropic geschickt' in t and 'Schlüssel' not in t, t[:400])
         if not ok: return
         self.tipp('#gpideen [data-id=dilos]'); ok = self.bis("IDEEN.ding.S.bau === 'da' && !IDEEN.ding.S.denkt", 150); self.ruhe(900); self.bild('nachgebaut'); t = self.E("document.querySelector('#gpideen').innerText")
-        ck(f'{self.teil}: … and it stands there, built part by part', ok and 'Von Claude nachgebaut' in t and 'Beim nächsten Ding genügt das Antippen' in t, t[:400])
+        ck(f'{self.teil}: … and it stands there, built part by part', ok and 'Von Claude nachgebaut' in t and 'baut Claude es ab jetzt sofort nach' in t, t[:400])
     def id(self): return self.E('MITMACHEN.P.da().id')
     def note(self, n, text=''):
         """answers the question that stands in the card"""
