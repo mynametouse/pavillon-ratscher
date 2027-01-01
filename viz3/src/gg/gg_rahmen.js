@@ -168,7 +168,7 @@ export const GG = (() => {
     },
   };
   // ---------------- garten-klar: the small „?“ – the handful of gestures and keys of the view shown, on demand ----------------
-  // (since V78 the second page of „So geht's“, grund/zeigen/zeigen.js: clips come first)
+  // (since 1.1.2027 the second page of „So geht's“, grund/zeigen/zeigen.js: clips come first)
   // A line: { id, order, ansicht: ['plan' | 'vogel' | 'fuss'] (none: every view), was: a word or two, wie: one short line (HTML of the
   // module itself – keys as <span class="gg-key">) }. A module that owns a gesture gives its own line with the same id (GG.hilfe.zeile).
   const HILFE = [],

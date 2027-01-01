@@ -41,7 +41,7 @@ def karten(M, handy, alle=True):
         if not E('GGZEIG.offen'): E(f"GGZEIG.auf('{id}'); 0")
         M.tipp(f'#gpzeig [data-zeig="karte:{id}"]'); M.bis("(v => !v || v.classList.contains('an') || !v.canPlayType('video/mp4; codecs=\"avc1.640028\"'))(document.querySelector('#gpzeig video:not([hidden])'))", 12); M.ruhe(900 if handy else 400); S = E(STAND); M.bild('karte_' + id)
         if S['id'] != id or not S['wozu'] or not S['wie'] or not S['bild'] or S['rollt'] or not (0 < S['los'][0] and S['los'][1] <= H): schlecht.append([id, S])
-        if handy and ('klick' in S['wie'].lower() or 'Maus' in S['wie']) and id not in ('bauen', 'licht', 'plan'): schlecht.append([id, 'speaks of a mouse', S['wie']])
+        if handy and ('klick' in S['wie'].lower() or 'Maus' in S['wie']) and id != 'bauen': schlecht.append([id, 'speaks of a mouse', S['wie']])
         if not alle: continue
         M.tipp('#gpzeig [data-zeig="los"]'); da = M.bis(HIN[id], 20); M.ruhe(1500 if handy else 900); D = E(DORT); M.bild('dort_' + id)
         if not da or E('GGZEIG.offen'): tot.append(id)

@@ -99,7 +99,7 @@ with lib.browser() as b:
         ck('on foot there is a circle to walk with', J("(q => q.width > 60 && q.left >= 0)(document.getElementById('joy').getBoundingClientRect())")); c.close()
     if 'fenster' in ARG:
         c, pg = seite(); E, J, steps, ruhe, bis, tap, bild = werk(pg); frei(pg)
-        KREUZ = "(() => { const k = [...document.querySelectorAll('#p-3d .gg-kopf-x, #p-3d .gg-tb-x, #p-3d .gg-fenster:not([hidden]) header .gg-sq, #ggpop .gg-popx')].filter(k => k.getClientRects().length).pop(); if (!k) return null; const r = k.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return { x, y, frei: k.contains(document.elementFromPoint(x, y)) }; })()"
+        KREUZ = "(() => { const k = [...document.querySelectorAll('#p-3d .gg-kopf-x, #p-3d .gg-tb-x, #p-3d .gg-fenster:not([hidden]) header .gg-sq, #ggpop .gg-popx, #gpzeig .gz-zu')].filter(k => k.getClientRects().length).pop(); if (!k) return null; const r = k.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return { x, y, frei: k.contains(document.elementFromPoint(x, y)) }; })()"
         eng, maus, zu, auf = {}, {}, {}, 0
         for id in ('werkzeuge', 'listen', 'hinweise', 'bluete', 'arbeiten', 'ernte', 'entwurf', 'luftbild', 'projekte', 'wochenende', 'tagebuch', 'jahre', 'sonne', 'zonen', 'pfade', 'pflege', 'versorgung', 'miteinander', 'essen', 'tiere', 'aufbau', 'gaeste', 'hilfe'):
             E("id => { GG.tue(id); }", id); ruhe(3); pg.wait_for_timeout(350); x = None

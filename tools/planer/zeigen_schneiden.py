@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """zeigen_schneiden.py <folder with scenes> [id …]: the short silent clips of „So geht's“ (viz3/src/grund/zeigen/; docs/planer/zeigen.md).
-The scenes are <nr>_<name>.mp4 or <name>.mp4 (1920 × 1080 or 1280 × 720, 25 a second): those of the product film (tools/film/produkt/film.py) and those of viz3/test/film_zeigen.py.
+The scenes are <nr>_<name>.mp4 or <name>.mp4 (1920 × 1080 or 1280 × 720, 25 a second), those of the product film (tools/film/produkt/film.py), or folders <name>/0001.jpg …, those of
+viz3/test/film_zeigen.py; a folder with every eighth picture only gives a rough cut of the same length.
 For each clip come out
     viz3/planer/zeigen/<id>.mp4      960 × 540, without sound, under 600 kB; its end runs into its beginning, so that it can go round and round
     viz3/planer/zeigen/<id>.webp     its picture, for the list, for a slow net and for who wants no moving pictures
@@ -10,7 +11,13 @@ import glob, os, subprocess, sys, tempfile
 HIER = os.path.dirname(os.path.abspath(__file__)); ZIEL = os.path.join(HIER, '..', '..', 'viz3', 'planer', 'zeigen')
 GROSS, WEICH = 560e3, 0.32  # bytes at most; seconds in which the end runs into the beginning
 # id: (the second its picture is taken from, [(scene, from, to, how many times as fast)])
+# a folder of pictures may be looked at from nearer: NAH[scene] = [(second, how many times larger, the middle of the cut-out in parts of the width and the height) …], softly from one to the next
+NAH = {}
 CLIPS = {
+    'umsehen': (1.9, [('umsehen', 0, 99, 1)]),
+    'umstellen': (2.4, [('umstellen', 0, 99, 1)]),
+    'setzen': (4.6, [('setzen', 0, 99, 1)]),
+    'behalten': (2.6, [('behalten', 0, 99, 1)]),
     'gaerten': (2.4, [('wahl', 0.9, 4.1, 1), ('rosen', 0.1, 1.6, 1), ('meer', 0.1, 1.7, 1)]),
     'gehen': (2.0, [('gehen', 0, 5.9, 1)]),
     'zeichnen': (3.5, [('weg', 0, 3.0, 0.66)]),
@@ -23,7 +30,22 @@ CLIPS = {
 
 
 def ff(*a): subprocess.run(['ffmpeg', '-v', 'error', '-y', *a], check=True)
-def szene(von, name): return next(iter(sorted(glob.glob(os.path.join(von, f'[0-9][0-9]_{name}.mp4')) + glob.glob(os.path.join(von, f'{name}.mp4')))), None)
+def szene(von, name): return next(iter(sorted(glob.glob(os.path.join(von, f'[0-9][0-9]_{name}.mp4')) + glob.glob(os.path.join(von, f'{name}.mp4')) + [os.path.dirname(f) for f in glob.glob(os.path.join(von, name, '0001.jpg'))])), None)
+def sanft(k): k = max(0.0, min(1.0, k)); return k * k * (3 - 2 * k)
+
+
+def bilder(ordner, ziel):
+    """a folder of pictures as a film of 960 × 540, cut out as NAH says"""
+    from PIL import Image
+    L = sorted(glob.glob(os.path.join(ordner, '[0-9]*.jpg'))); N = [int(os.path.basename(f)[:-4]) for f in L]; weit = N[1] - N[0] if len(N) > 1 else 1; nah = NAH.get(os.path.basename(ordner), [(0, 1, 0.5, 0.5)])
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '960x540', '-r', f'25/{weit}', '-i', '-', '-r', '25', '-c:v', 'libx264', '-crf', '8', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', ziel], stdin=subprocess.PIPE)
+    for f, n in zip(L, N):
+        t = (n - 1) / 25; i = max([j for j, q in enumerate(nah) if q[0] <= t] or [0]); a, b = nah[i], nah[min(i + 1, len(nah) - 1)]; k = sanft((t - a[0]) / (b[0] - a[0])) if b[0] > a[0] else 0
+        z, x, y = (u + (v - u) * k for u, v in zip(a[1:], b[1:])); im = Image.open(f).convert('RGB'); w, h = im.width / z, im.height / z; l, o = min(max(0, x * im.width - w / 2), im.width - w), min(max(0, y * im.height - h / 2), im.height - h)
+        p.stdin.write(im.resize((960, 540), Image.LANCZOS, box=(l, o, l + w, o + h)).tobytes())
+    p.stdin.close(); p.wait(); return ziel
+
+
 def lang(f): return float(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration', '-of', 'csv=p=0', f], capture_output=True, text=True, check=True).stdout.strip().strip(','))
 
 
@@ -32,6 +54,7 @@ def schneide(von, k):
     if not all(d[0] for d in da): return print(f'{k}: not there: {", ".join(n for (n, *_), d in zip(S, da) if not d[0])}')
     with tempfile.TemporaryDirectory() as tmp:
         for i, (f, a, e, v) in enumerate(da):
+            if os.path.isdir(f): f = bilder(f, f'{tmp}/b{i:02d}.mp4')
             e = min(e, lang(f) - 0.04)
             ff('-ss', f'{a}', '-t', f'{e - a:.3f}', '-i', f, '-vf', f'setpts=(PTS-STARTPTS)/{v},fps=25,scale=960:540:flags=lanczos,format=yuv420p', '-an', '-c:v', 'libx264', '-crf', '8', '-preset', 'veryfast', f'{tmp}/{i:02d}.mp4')
         open(f'{tmp}/l.txt', 'w').write(''.join(f"file '{tmp}/{i:02d}.mp4'\n" for i in range(len(da))))

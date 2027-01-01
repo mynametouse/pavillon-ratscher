@@ -351,22 +351,22 @@ with lib.browser() as b:
             druck('#ggeig section[data-teil=innen] summary'); settle(2)
             ck('and closed again by a click on its line', J(INNEN)[0] is False and E("GG.falt.offen('eig:innen')") is False)
 
-            # ---- E: the „?“ of every view – on demand, over the lever, gone with Esc
+            # ---- E: the „?“ of every view – on demand, behind the clips of „So geht's“ (planer_zeigen.py), gone with Esc
             hl = {}
             for v in ('plan', 'vogel', 'fuss'):
                 E("GG.waehle(null); GG.arm(null)"); ansicht(v)
                 if v == 'fuss':
                     E("document.exitPointerLock && document.exitPointerLock()"); settle(2)
-                druck('#gghebel [data-hilfe]')
-                hl[v] = J("""(() => { const p = document.getElementById('ggpop'), r = p.getBoundingClientRect(), b = document.getElementById('ggbib').getBoundingClientRect(), h = document.getElementById('gghebel').getBoundingClientRect();
-                  return { da: !p.hidden && p.dataset.k === 'hilfe', titel: (p.querySelector('h4') || {}).textContent || '', was: [...p.querySelectorAll('dt')].map(d => d.textContent), frei: r.left >= b.right - 1 && r.bottom <= h.top + 1 && r.top >= 60 && r.right <= innerWidth,
+                druck('#gghebel [data-hilfe]'); druck('#gpzeig [data-zeig="seite:tasten"]')
+                hl[v] = J("""(() => { const p = document.querySelector('#gpzeig .gz-tasten'), r = document.querySelector('#gpzeig .gz-k').getBoundingClientRect();
+                  return { da: GGZEIG.offen && !!p, titel: (p.querySelector('h4') || {}).textContent || '', was: [...p.querySelectorAll('dt')].map(d => d.textContent), frei: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
                     rollt: p.scrollHeight > p.clientHeight + 2, an: document.querySelector('#gghebel [data-hilfe]').getAttribute('aria-pressed'), tasten: p.querySelectorAll('.gg-key').length }; })()""")
                 if v == 'plan': bild('k03_hilfe_plan')
                 if v == 'fuss': bild('k04_hilfe_fuss')
                 pg.keyboard.press('Escape'); settle(2)
-                hl[v]['zu'] = E("document.getElementById('ggpop').hidden && GG.on && !HUD.open")
+                hl[v]['zu'] = E("!GGZEIG.offen && GG.on && !HUD.open")
             name = {'plan': 'Plan', 'vogel': 'Vogelblick', 'fuss': 'Zu Fuß'}
-            ck('the „?“ at the lever opens a small window over it for the view shown: its name, how to set, move, undo, change the view, see the cost, save – nothing to scroll; Esc closes it',
+            ck('the „?“ at the lever opens a window, its second page for the view shown: its name, how to set, move, undo, change the view, see the cost, save – nothing to scroll; Esc closes it',
                all(h['da'] and name[v] in h['titel'] and all(k in h['was'] for k in ('Setzen', 'Umstellen' if v == 'fuss' else 'Verschieben', 'Rückgängig', 'Ansicht', 'Kosten, Listen', 'Speichern')) and h['frei'] and not h['rollt'] and h['an'] == 'true' and h['tasten'] >= 6 and h['zu'] and 6 <= len(h['was']) <= 12 for v, h in hl.items()),
                json.dumps(hl, ensure_ascii=False))
             ck('each view has its own lines: turning and the cut-out in the plan, the look in the Vogelblick, walking and staking on foot',
@@ -374,11 +374,12 @@ with lib.browser() as b:
                json.dumps({v: h['was'] for v, h in hl.items()}, ensure_ascii=False))
             ansicht('plan')
             pg.keyboard.press('?'); settle(2)
-            k1 = E("!document.getElementById('ggpop').hidden && document.getElementById('ggpop').dataset.k === 'hilfe'")
+            k1 = E("GGZEIG.offen")
             E("GG.hilfe.zeile({ id: 'setzen', order: 10, ansicht: ['plan'], was: 'Setzen', wie: 'Probe: so setzt ein Modul seine eigene Zeile.' }); GG.hilfe.zeile({ id: 'probe', order: 12, ansicht: ['vogel'], was: 'Probe', wie: 'nur im Vogelblick' })"); settle(2)
-            k2 = J("[[...document.querySelectorAll('#ggpop dd')].map(d => d.textContent).filter(t => t.startsWith('Probe')).length, [...document.querySelectorAll('#ggpop dt')].filter(d => d.textContent === 'Setzen').length, [...document.querySelectorAll('#ggpop dt')].filter(d => d.textContent === 'Probe').length]")
+            druck('#gpzeig [data-zeig="seite:tasten"]')
+            k2 = J("[[...document.querySelectorAll('#gpzeig dd')].map(d => d.textContent).filter(t => t.startsWith('Probe')).length, [...document.querySelectorAll('#gpzeig dt')].filter(d => d.textContent === 'Setzen').length, [...document.querySelectorAll('#gpzeig dt')].filter(d => d.textContent === 'Probe').length]")
             pg.keyboard.press('?'); settle(2)
-            k3 = E("document.getElementById('ggpop').hidden")
+            k3 = E("!GGZEIG.offen")
             ck('the key „?“ opens and closes it; a module gives its own line for a gesture it owns (same id: replaced; another view: not shown here)', k1 and k2 == [1, 1, 0] and k3, f'{k1} {k2} {k3}')
 
             # ---- F: the bar at other widths – never cut off; what goes first is the least needed
