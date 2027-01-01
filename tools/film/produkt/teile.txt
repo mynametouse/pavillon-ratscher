@@ -1,7 +1,4 @@
-@
+@-
 #
-film_zeigen:umsehen
-film_zeigen:gehen
-film_zeigen:umstellen
-film_zeigen:setzen
-film_zeigen:behalten/6
+film_zeigen:foto/2
+film_zeigen:bild/8

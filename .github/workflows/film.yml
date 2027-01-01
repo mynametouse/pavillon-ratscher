@@ -1,6 +1,6 @@
 # The pictures of the product film (docs/planer/produktfilm.md), drawn by the planner itself on many machines at once: branch film/<name>, one machine for each line of
-# tools/film/produkt/teile.txt („<scene>/<from>-<to>“; „@<artifact>“ in its first line: what the official services answered, kept by a run of film_produkt:karte). A line with a colon names
-# another script („film_zeigen:umsehen“: a clip of „So geht's“, docs/planer/zeigen.md); those need no answers, a mere „@“ stands in the first line. Nothing is published from here.
+# tools/film/produkt/teile.txt („<scene>/<from>-<to>[-<step>]“; „@<artifact>“ in its first line: what the official services answered, kept by a run of film_produkt:karte; „@-“: nothing of that is
+# needed, the scenes play in one of the planner's examples). Nothing is published from here.
 name: Produktfilm
 
 on:
@@ -41,7 +41,7 @@ jobs:
     timeout-minutes: 50
     strategy:
       fail-fast: false
-      max-parallel: 12
+      max-parallel: 4
       matrix:
         teil: ${{ fromJSON(needs.liste.outputs.teile) }}
     steps:
@@ -73,7 +73,7 @@ jobs:
           bash viz3/planer/bauen.sh viz3/dist/planer
           case "$TEIL" in *falko*|natur_*|garten_*) python3 viz3/build.py --fast ;; esac
       - name: Was die Ämter antworteten
-        if: needs.liste.outputs.fundus != ''
+        if: needs.liste.outputs.fundus != '-'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -84,11 +84,12 @@ jobs:
           # the last version: larger, and more pictures of the lens for each picture of the film (tools/film/produkt/teile.txt, second line „# BREIT=1920 MAL=1.5“)
           FEIN: ${{ needs.liste.outputs.fein }}
           TEIL: ${{ matrix.teil }}
+        # (a line with a colon names another script, „film_zeigen:umsehen“: a clip of „So geht's“, docs/planer/zeigen.md; so does one that is the name of a test)
         run: |
           [ -n "$FEIN" ] && export $FEIN
           set -o pipefail
           export HAR="$(find "$RUNNER_TEMP/fundus" -name murnau.zip | head -1)"
-          case "$TEIL" in *:*) was="$TEIL" ;; *) was="film_produkt:$TEIL" ;; esac
+          case "$TEIL" in *:*) was="$TEIL" ;; *) if [ -f "viz3/test/$TEIL.py" ]; then was="$TEIL"; else was="film_produkt:$TEIL"; fi ;; esac
           timeout 2700 python viz3/test/run.py --serve "$was" 2>&1 | grep -v '^$' | cut -c1-900
       - name: Name
         id: n

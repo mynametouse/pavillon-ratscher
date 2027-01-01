@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # cloudflare.sh <folder> [test|offen]: builds one of the planner's two websites into <folder> and puts it online at Cloudflare: the one of the product test (docs/planer/erprobung.md) or the
 # public one (docs/planer/konten.md). On the first time it makes the project and the databases, kept inside the EU: gartenprobe with the answers of the test, gartenkonten with the accounts,
-# which both sites share. The tables are made by the services themselves. Needs in the environment: CLOUDFLARE_API_TOKEN (Pages and D1, both „Edit“); FASSUNG which version this is
+# which both sites share, gartendinge with the things that were built after pictures (test only: dienst/dinge.js). The tables are made by the services themselves. Needs in the environment:
+# CLOUDFLARE_API_TOKEN (Pages and D1, both „Edit“); FASSUNG which version this is
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 P="${1:?folder}" SEITE="${2:-test}"
@@ -29,20 +30,24 @@ t = sys.stdin.read(); w = ' '.join(sorted(set(k + '=' + str(v) for k, v in re.fi
 sys.exit(0 if 'jurisdiction=eu' in w else 1)" || { echo "::error title=Cloudflare::Die Datenbank $1 liegt nicht nachweislich in der EU" >&2; return 1; }
   echo "$i"
 }
-DB_ID=''; if [ "$SEITE" = test ]; then DB_ID=$(datenbank gartenprobe); fi
+# (without the library of rebuilt things the site is what it was before: then it stays closed, and nothing waits for it)
+DB_ID='' DINGE_ID=ohne; if [ "$SEITE" = test ]; then DB_ID=$(datenbank gartenprobe); DINGE_ID=$(datenbank gartendinge) || { DINGE_ID=ohne; echo "::warning title=Bibliothek::Ohne die Datenbank gartendinge bleibt die Bibliothek der nachgebauten Dinge zu."; }; fi
 KONTEN_ID=$(datenbank gartenkonten)
 A=$(adresse)
 if [ -z "$A" ]; then $W pages project create "$N" --production-branch main --compatibility-date 2026-12-01 > /dev/null; A=$(adresse); fi
 [ -n "$A" ] || { echo "::error title=Cloudflare::Das Projekt $N lässt sich nicht anlegen"; exit 1; }
-ADRESSE="https://$A" DB_ID="$DB_ID" KONTEN_ID="$KONTEN_ID" python3 viz3/planer/erprobung/bauen.py "$P"
+ADRESSE="https://$A" DB_ID="$DB_ID" DINGE_ID="$DINGE_ID" KONTEN_ID="$KONTEN_ID" python3 viz3/planer/erprobung/bauen.py "$P"
 # the key for exact copies of things out of pictures (erprobung/dienst/nachbau.js): Falko lays it down as a secret of this repository, it goes to the test site only and nobody can read it there
 if [ "$SEITE" = test ] && [ -n "${ANTHROPIC_API_KEY:-}" ]; then
   printf '%s' "$ANTHROPIC_API_KEY" | tr -d '[:space:]' | $W pages secret put ANTHROPIC_API_KEY --project-name "$N" > /dev/null && echo "::notice title=Nachbau::Der Schlüssel für Claude liegt bei der Testseite." || echo "::warning title=Nachbau::Der Schlüssel für Claude ließ sich nicht ablegen."
 elif [ "$SEITE" = test ]; then echo "::warning title=Nachbau::Das Secret ANTHROPIC_API_KEY fehlt, „Genau nachbauen“ bleibt zu."; fi
-# the key for Pixabay's pictures (erprobung/dienst/bildsuche.js), the same way; without it the search asks the free collections only
-if [ "$SEITE" = test ] && [ -n "${PIXABAY_API_KEY:-}" ]; then
-  printf '%s' "$PIXABAY_API_KEY" | tr -d '[:space:]' | $W pages secret put PIXABAY_API_KEY --project-name "$N" > /dev/null && echo "::notice title=Bildsuche::Der Schlüssel für Pixabay liegt bei der Testseite." || echo "::warning title=Bildsuche::Der Schlüssel für Pixabay ließ sich nicht ablegen."
-fi
+# the keys for the pictures of Pixabay and Pexels (erprobung/dienst/bildsuche.js), the same way; the search asks whom it has a key for, and without any the free collections only
+for H in Pixabay Pexels; do
+  K="${H^^}_API_KEY"
+  if [ "$SEITE" = test ] && [ -n "${!K:-}" ]; then
+    printf '%s' "${!K}" | tr -d '[:space:]' | $W pages secret put "$K" --project-name "$N" > /dev/null && echo "::notice title=Bildsuche::Der Schlüssel für $H liegt bei der Testseite." || echo "::warning title=Bildsuche::Der Schlüssel für $H ließ sich nicht ablegen."
+  fi
+done
 (cd "$P" && $W pages deploy --project-name "$N" --branch main --commit-dirty=true | tail -3)
 # does it answer, with its databases?
 for i in $(seq 1 24); do

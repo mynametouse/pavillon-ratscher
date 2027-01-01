@@ -285,7 +285,7 @@ export const IDKI = (() => {
     const { S } = H,
       nach = zweite();
     if (U.v !== S.v) Object.assign(U, LEER, { v: S.v });
-    // (the depth of the picture, worked out a few seconds after the tap, often cuts better: as long as nothing was sent, the picture follows)
+    // (the depth of the picture often cuts better, a few seconds later: as long as nothing was sent, the picture follows)
     else if (U.auf && !U.weg && U.M && S.M && U.M !== S.M) bereite();
     const direkt = !U.auf && IDDIREKT.feld({ el, knopf, nach });
     if (direkt) return direkt;
@@ -329,6 +329,7 @@ export const IDKI = (() => {
       ),
       U.fehler && el('div', { class: 'f', role: 'status' }, T(SAGT[U.fehler]), satz && el('q', {}, satz), satz && knopf('kisatz', {}, T('Satz kopieren'))), // prettier-ignore
       el('p', { class: 'leise' }, nach ? '' : T('Das Bild sieht nur der Chat, in den du es einfügst.') + ' ' + T('Hast du schon ein 3D-Modell davon (GLB)? Zieh es hier herein.')), // prettier-ignore
+      !nach && IDDIREKT.teilt() && el('p', { class: 'leise' }, IDDIREKT.teilt()),
       !nach && IDDIREKT.tuer({ el, knopf })
     );
   }
@@ -339,6 +340,7 @@ export const IDKI = (() => {
       Object.assign(U, LEER, { v: H.S.v, auf: true });
       H.neu();
       bereite();
+      if (!zweite()) H.ganzer();
       // (taller than what a telephone shows of the window: from its beginning, so that the first step is in sight)
       rueck('.gp-id-ki', 'start');
     } else if (w === 'kizu') ((U.auf = false), H.neu());
@@ -393,7 +395,6 @@ export const IDKI = (() => {
       foto,
       daneben,
       zweite,
-      wartet: () => !!h.S.M && !h.S.laeuft && !h.S.leer && !h.S.B && !h.S.denkt && !h.S.genommen,
     });
   };
   return { S: U, haenge, feld, klick, meint, nimm, offen };

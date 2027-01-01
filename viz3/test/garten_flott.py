@@ -105,8 +105,10 @@ with lib.browser() as b:
         steps(1)
         pg.mouse.down()
         pg.mouse.move((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, steps=3)
+        # (asked at once: a machine without a graphics card takes longer than 400 ms for a frame)
+        zieht = E("GG.ziehtSeit < 400")
         steps(1)
-        mitten = J("({ zieht: GG.ziehtSeit < 400, bewegt: GG.bewegtSeit < 400 })")
+        mitten = {'zieht': zieht, 'bewegt': E("GG.bewegtSeit < 1500")}
         pg.mouse.move(p1[0], p1[1], steps=3)
         steps(1)
         pg.mouse.up()

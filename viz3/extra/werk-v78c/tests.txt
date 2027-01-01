@@ -1,0 +1,4 @@
+# werk-v78, letzte Runde: die ganze Liste steht in werk-v78/tests.txt (53186638939 auf d618f75ae); was dort rot war, ist auf d128b4f80 (53190267118) und 42dcd469e (53191999657) grün,
+# bis auf eine Stelle: die Zeile zum Gehen lag über dem Knopf „Verweilen“ (natur_menue:nur,fenster, 33 von 34)
+natur_menue:nur,fenster
+natur_zufuss:gefangen,eng,treffen

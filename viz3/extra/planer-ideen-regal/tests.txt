@@ -1,0 +1,8 @@
+# Nachgebautes in der Bibliothek (docs/planer/ideen-regal.md): on planer/ideen-regal only these run. The service is played. „#website“ fetches the pictures and models of the website first.
+#website
+planer_ideen_regal:regal
+planer_ideen_regal:hinauf
+planer_ideen_regal:stumm
+planer_ideen_regal:handy
+planer_ideen_claude:tuer
+planer_erprobung:seiten
