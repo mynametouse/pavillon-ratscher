@@ -21,10 +21,13 @@ GRAU = grau(BANK)
 
 class Dienst(http.server.BaseHTTPRequestHandler):
     """our own service: the door to Claude stands open, and what another website shows it fetches"""
-    RUFE = []
+    RUFE = []; PIXABAY = [False]
     def log_message(self, *a): pass
     def do_GET(self):
         q = urllib.parse.urlparse(self.path); a = urllib.parse.parse_qs(q.query); self.RUFE.append((q.path, a.get('u', [''])[0])); gut = a.get('id') == [ID]
+        if q.path == '/api/bildsuche': # (dienst/bildsuche.js: with a key behind it, or none)
+            j = {'ok': True, 'alle': 40, 'L': [{'nr': n, 'klein': f'https://pixabay.com/get/g{n}_340.jpg', 'gross': f'https://pixabay.com/get/g{n}_1280.jpg', 'b': 4000, 'h': 3000, 'worte': 'gartenhaus, garten, holz', 'von': f'Pia {n}', 'url': f'https://pixabay.com/photos/haus-{n}/'} for n in range(1, 25)]} if self.PIXABAY[0] else {'ok': False, 'grund': 'zu'}
+            self.send_response(200 if j['ok'] else 503); self.send_header('content-type', 'application/json'); self.send_header('access-control-allow-origin', '*'); self.end_headers(); return self.wfile.write(json.dumps(j).encode())
         d, art = (BANK, 'image/webp') if q.path == '/api/holebild' and gut else (json.dumps({'ok': gut, 'rest': 12}).encode(), 'application/json')
         if q.path == '/api/holebild' and 'weg' in a.get('u', [''])[0]: self.send_response(502); d, art = b'{"ok":false,"grund":"weg"}', 'application/json'
         else: self.send_response(200)
@@ -126,11 +129,16 @@ with lib.browser() as b:
         n = len(geholt()); pg.click('#gpideen [data-id=suchbild][data-w="2"]'); ok = da(pg, IDEE, 60); ck('one of them: in large, readable, straight from where it lies and not through our service', ok and lesbar(pg) and len(geholt()) == n and any(h == 'live.staticflickr.com' and p.endswith('_b.jpg') for h, p, a in GEFRAGT), GEFRAGT[-3:])
         ck('… and the way to its page, where its maker and its licence stand', pg.locator('#gpideen a[href="https://www.flickr.com/photos/erna4/4/"]').count() >= 1); bild(pg, '12-gewaehlt')
         r = pg.evaluate("(r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideen .gp-id-bild').getBoundingClientRect())"); pg.mouse.click(r[0] + r[2] * .5, r[1] + r[3] * .6); ck('a tap on the bench in it: it can be built', da(pg, "!!document.querySelector('#gpideen [data-id=dilos]')", 60))
-        SAMMLUNG['openverse'] = False; SAMMLUNG['zickt'] = True; GEFRAGT.clear(); pg.click('#gpideen .gg-kopf-d [data-id=neubild]'); quelle(pg, 'suche'); tippe(pg, 'Hängematte'); ck('one of them silent: the other one will do', da(pg, "document.querySelectorAll('#gpideen .gp-id-brett li').length > 8", 15) and all('Otto' in t for t in kacheln(pg)), kacheln(pg)[:3])
+        SAMMLUNG['openverse'] = False; SAMMLUNG['zickt'] = True; GEFRAGT.clear(); pg.click('#gpideen .gg-kopf-d [data-id=neubild]'); quelle(pg, 'suche'); tippe(pg, 'Hängematte'); ck('one of them silent: the other one will do', da(pg, "(L => L.length > 8 && L.every(e => e.title.includes('Otto')))([...document.querySelectorAll('#gpideen .gp-id-brett button')])", 15) and all('Otto' in t for t in kacheln(pg)), kacheln(pg)[:3])
         pg.evaluate("document.querySelectorAll('#gpideen .gp-id-brett img').forEach(m => (m.loading = 'eager')); 0"); ok = da(pg, "document.querySelectorAll('#gpideen .gp-id-brett li').length === 9", 15); L = pg.evaluate("[...document.querySelectorAll('#gpideen .gp-id-brett img')].map(m => [m.src.split('-').pop(), m.naturalWidth > 0])"); ck('a small picture that is refused for a moment is asked for again, one that never comes has no tile', ok and ['5.jpg', True] in L and all(v for _, v in L) and not any(n == '6.jpg' for n, _ in L), L); ck('… and neither has an old photograph without colour', not any(n == '7.jpg' for n, _ in L) and any(p.endswith('-7.jpg') for _, p, _ in GEFRAGT), L); SAMMLUNG['openverse'] = True; SAMMLUNG['zickt'] = False; pg.context.close()
         # on GitHub there is no service of our own; should Flickr let nobody read its pictures one day, Openverse hands them on
         SAMMLUNG['flickr'] = False; n = len(geholt()); pg = seite(b, tuer=False); sammlungen(pg); quelle(pg, 'suche'); tippe(pg, 'Pergola'); da(pg, "document.querySelectorAll('#gpideen .gp-id-brett li').length === 20", 15); pg.wait_for_timeout(900); i = next((i for i, t in enumerate(kacheln(pg)) if 'Erna' in t), 0); pg.click(f'#gpideen [data-id=suchbild][data-w="{i}"]')
         ok = da(pg, IDEE, 60); ck('without our service, and Flickr closed: the picture comes through Openverse and can be read', ok and lesbar(pg) and len(geholt()) == n and any(h == 'api.openverse.org' and '/thumb/' in p and a.get('full_size') == 'true' for h, p, a in GEFRAGT), GEFRAGT[-3:]); SAMMLUNG['flickr'] = True; pg.context.close()
+
+        # the door to Pixabay (Falko, 1.1.2027: „Pixabay, kostenlos“): asked first, named beside its pictures, and the chosen one is fetched by our service where it lies closed
+        Dienst.PIXABAY[0] = True; GEFRAGT.clear(); pg = seite(b); sammlungen(pg); pg.context.route('https://pixabay.com/**', lambda r: r.fulfill(headers={'content-type': 'image/webp', 'access-control-allow-origin': 'https://pixabay.com'}, body=BANK)); quelle(pg, 'suche'); tippe(pg, 'Gartenhaus'); ok = da(pg, "document.querySelectorAll('#gpideen .gp-id-brett li').length === 20", 15); pg.wait_for_timeout(700); L = kacheln(pg); bild(pg, '13-pixabay')
+        ck('with a key for Pixabay its pictures come, and nobody else is asked', ok and all('Pixabay' in t for t in L) and L[0].startswith('gartenhaus, garten · Pia 1 ·') and not [h for h, _, a in GEFRAGT if 'gsrsearch' in a or 'q' in a], L[:2]); ck('… it is named, with a way to it', 'Die Bilder kommen von Pixabay' in text(pg) and pg.locator('#gpideen a[href="https://pixabay.com/"]').count() == 1, text(pg)[-300:])
+        n = len(geholt()); pg.click('#gpideen [data-id=suchbild][data-w="0"]'); ok = da(pg, IDEE, 60); ck('one of them: in large, readable, fetched by our own service because Pixabay does not let a page read it', ok and lesbar(pg) and geholt()[n:] == ['https://pixabay.com/get/g1_1280.jpg'], geholt()[n:]); Dienst.PIXABAY[0] = False; pg.context.close()
 
     if 'ohne' in TEILE:
         n = len(Dienst.RUFE); pg = seite(b, tuer=False); quelle(pg, 'pinterest'); pg.fill('#gpideen [data-fpin]', '@gartenfee_erfunden'); pg.keyboard.press('Enter'); ck('without our service the boards are there all the same', da(pg, "document.querySelectorAll('#gpideen .gp-id-pinnwaende li').length === 2", 20))

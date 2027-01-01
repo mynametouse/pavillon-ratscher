@@ -7,10 +7,12 @@
 //                                          it throws where nobody answered
 // Two things make it a search for a garden:
 //   the words    they know English better than German: „Gartenbank aus Holz, weiß“ is asked as „white wooden garden bench“ and „garden bench“, and as „Gartenbank“ (DINGE, WIE)
-//   whom         first Commons, which answers everybody; Openverse, which gives a stranger a dozen answers a day, only where that is not enough
+//   whom         where this website has a door to Pixabay (erprobung/dienst/bildsuche.js, EIGEN): that one first, its photographs are of today; then Commons, which answers everybody;
+//                Openverse, which gives a stranger a dozen answers a day, only where that is not enough
 //   the order    a thing whose title or keyword says the word comes first; maps, museums, landscapes, rooms, parties and animals go back (HINTEN), what nobody wants to see in a
 //                garden planner does not come at all (NIE), and of one photographer there are two at most among twenty
-// Pure, for the tests: frage(wort), anfragen(F, seite), lies.openverse(json), lies.commons(json), wert(e, F), waehle(L, n).
+//   IDSUCHE.EIGEN.von()                  → the address of that door with everything but the question behind it, '' where there is none (ideen.js)          IDSUCHE.EIGEN.da  it has answered
+// Pure, for the tests: frage(wort), anfragen(F, seite), lies.openverse(json), lies.commons(json), lies.pixabay(json), wert(e, F), waehle(L, n).
 import { IDTEXT } from './id_text.js';
 export const IDSUCHE = (() => {
   const SEITE = 20,
@@ -19,7 +21,9 @@ export const IDSUCHE = (() => {
     NACHZUG = 1200,
     JE = 2,
     // (somebody put it into the drawer of that thing by hand: worth more than a word somewhere in its text, less than its title)
-    FACH = 1.5;
+    FACH = 1.5,
+    // (Pixabay's photographs are of today, and it has sorted them itself: what it puts first is mostly right, whatever words stand there)
+    HEUTE = 3;
 
   // ---------------- the words ----------------
   // what it is called there / what else one may ask for : the words people here use for it. Both services want every word of a question, so each has few of them.
@@ -496,6 +500,8 @@ kids : Kinder, Kind`;
       en = sache.length ? einmal([...wie, ...sache, ...fremd.map(w => w.toLowerCase())]).join(' ') : ''; // prettier-ignore
     return {
       wort: eben(wort),
+      // (everything that says something, as it was typed)
+      alles: nur(R),
       en,
       erst: ganz || !e ? en : e.en,
       zweit: ganz || !e ? '' : z ? z.en : '',
@@ -514,9 +520,13 @@ kids : Kinder, Kind`;
   const commons = (q, seite, sprache) =>
     'https://commons.wikimedia.org/w/api.php?' +
     new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', origin: '*', uselang: sprache, generator: 'search', gsrnamespace: '6', gsrlimit: '24', gsroffset: String((seite - 1) * 24), gsrsearch: q + ' filetype:bitmap', prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '330', iiextmetadatafilter: 'LicenseShortName|Artist|ObjectName|Categories|ImageDescription', iiextmetadatalanguage: sprache }); // prettier-ignore
+  // (shut: there is no key for it, or this browser is not let in. Then nobody knocks again as long as the page is open)
+  const EIGEN = { von: () => '', da: false, zu: false };
+  const pixabay = (q, seite, sprache) => EIGEN.von() + '&' + new URLSearchParams({ q, sprache, seite: String(seite) }); // prettier-ignore
   function anfragen(F, seite = 1) {
     const frei = F.en || F.de;
     return [
+      ...(EIGEN.zu || !EIGEN.von() ? [] : [[F.alles, 'de'], [F.en, 'en']]).filter(([q]) => q).map(([q, s]) => ({ bei: 'pixabay', q, adr: pixabay(q, seite, s) })), // prettier-ignore
       ...einmal([frei, frei === F.erst ? F.zweit : F.erst]).map(q => ({ bei: 'openverse', q, adr: openverse(q, seite) })), // prettier-ignore
       ...einmal([F.erst || frei, F.de]).filter((q, i, L) => !i || eben(q) !== eben(L[0])).map((q, i) => ({ bei: 'commons', q, adr: commons(q, seite, i || !F.en ? 'de' : 'en') })), // prettier-ignore
       ...(F.fach.length ? [`incategory:"${F.fach.join('|')}"`] : []).map(q => ({ bei: 'commons', q, fach: true, adr: commons(q, seite, 'en') })), // prettier-ignore
@@ -540,6 +550,28 @@ kids : Kinder, Kind`;
   };
   const LIZENZ = { cc0: 'CC0', pdm: 'Public Domain' };
   const lies = {
+    // (its words are no title: two of them stand below the picture, all of them are keywords. „Kostenlos“ as it is, it wants to be named)
+    pixabay: j =>
+      ((j && j.L) || []).map(r => ({
+        klein: sicher(r.klein, /(^|\.)pixabay\.com$/),
+        gross: sicher(r.gross, /(^|\.)pixabay\.com$/),
+        b: +r.b || 0,
+        h: +r.h || 0,
+        titel: '',
+        name: kurz(
+          klar(r.worte)
+            .split(/\s*,\s*/)
+            .slice(0, 2)
+            .join(', '),
+          60
+        ),
+        von: kurz(klar(r.von), 60),
+        lizenz: 'Pixabay',
+        url: sicher(r.url, /(^|\.)pixabay\.com$/),
+        nr: 'p' + r.nr,
+        schlag: klar(r.worte).replace(/,/g, ' | '),
+        heute: true,
+      })),
     openverse: j =>
       ((j && j.results) || []).map(r => {
         // Flickr keeps every picture in several sizes side by side: _n is 320 points long, _b 1024
@@ -631,7 +663,12 @@ kids : Kinder, Kind`;
       d = ` ${eben(e.text)} `;
     if (NIE.test(t) || NIE.test(s) || NIE.test(d)) return -99;
     // („gardenshed“ is one keyword)
-    let v = 3 * trifft(t, M) + 1.6 * trifft(s, M, s.replace(/ /g, '')) + (e.fach ? FACH : 0) - 0.04 * rang;
+    let v =
+      3 * trifft(t, M) +
+      1.6 * trifft(s, M, s.replace(/ /g, '')) +
+      (e.fach ? FACH : 0) +
+      (e.heute ? HEUTE : 0) -
+      0.04 * rang;
     if (v < 0.5) v -= trifft(d, M) ? 0.6 : 1.6;
     for (const w of F.wie) v += hat(t, w) ? 0.8 : hat(s, w) ? 0.5 : 0;
     const T = t.split(' '),
@@ -710,7 +747,10 @@ kids : Kinder, Kind`;
         const s = /in (\d+) second/.exec((await r.json().catch(() => ({}))).detail || '');
         pause = Date.now() + 1000 * Math.min(86400, s ? +s[1] : 600);
       }
+      const eigen = !!EIGEN.von() && adr.startsWith(EIGEN.von());
+      if (eigen && [403, 404, 429, 503].includes(r.status)) EIGEN.zu = true;
       if (!r.ok) throw new Error('Bildsuche: ' + r.status);
+      if (eigen) EIGEN.da = true;
       return await r.json();
     } finally {
       clearTimeout(t);
@@ -731,7 +771,7 @@ kids : Kinder, Kind`;
       }
       e.fach = fach;
       // (the same picture under two questions, or put there twice)
-      const doppelt = `${eben(e.titel)}|${eben(e.von)}|${e.b}x${e.h}`;
+      const doppelt = e.titel ? `${eben(e.titel)}|${eben(e.von)}|${e.b}x${e.h}` : e.nr;
       if (k.da.has(e.nr) || (e.b && k.da.has(doppelt))) return;
       k.da.add(e.nr).add(doppelt);
       neu++;
@@ -755,13 +795,16 @@ kids : Kinder, Kind`;
           () => void (ohne++, (stumm += q.bei === 'commons'))
         )
       );
+    // the door to Pixabay first, where there is one; what it brings is mostly enough
+    await Promise.all(Q.filter(q => q.bei === 'pixabay').map(eine));
     // Commons, its two questions and the drawer side by side; once there are enough, who is late is not waited for
-    await new Promise(gut => {
-      const C = Q.filter(q => q.bei === 'commons').map(eine);
-      let offen = C.length,
-        t = 0;
-      for (const p of C) p.then(() => (--offen ? !t && genug() && (t = setTimeout(gut, NACHZUG)) : (clearTimeout(t), gut()))); // prettier-ignore
-    });
+    if (!genug())
+      await new Promise(gut => {
+        const C = Q.filter(q => q.bei === 'commons').map(eine);
+        let offen = C.length,
+          t = 0;
+        for (const p of C) p.then(() => (--offen ? !t && genug() && (t = setTimeout(gut, NACHZUG)) : (clearTimeout(t), gut()))); // prettier-ignore
+      });
     for (const q of Q.filter(e => e.bei === 'openverse')) if (!genug() && Date.now() >= pause) await eine(q);
     k.leer = !neu && !ohne;
     // (nothing, and Commons did not answer one of them: whether there is something nobody knows then)
@@ -776,5 +819,5 @@ kids : Kinder, Kind`;
     if (gute(k) < SEITE && !k.leer) await frageMehr(k);
     return waehle(k.L);
   }
-  return { suche, frage, anfragen, lies, wert, waehle };
+  return { suche, frage, anfragen, lies, wert, waehle, EIGEN };
 })();

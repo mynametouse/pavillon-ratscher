@@ -3,6 +3,7 @@
 import { FUNKTIONEN } from '../../../src/grund/funktionen.js';
 import { darf, dienst } from '../../erprobung/dienst/dienst.js';
 import { bildholer } from '../../erprobung/dienst/bildholer.js';
+import { bildsuche } from '../../erprobung/dienst/bildsuche.js';
 import { nachbau } from '../../erprobung/dienst/nachbau.js';
 import { konten, merkeImpressum } from './konten.js';
 import { antwort, nein } from './kleines.js';
@@ -21,6 +22,8 @@ export async function weiche(req, env, jetzt = Date.now()) {
   if (weg === '/api/nachbau') return nachbau(req, env, jetzt);
   // (… and a picture of another website goes out. /api/bild is another thing: what a tester sent along with his answers)
   if (weg === '/api/holebild') return bildholer(req, env, jetzt);
+  // (… and words go to Pixabay, whose key no page knows)
+  if (weg === '/api/bildsuche') return bildsuche(req, env, jetzt);
   // the imprint is one for both sites: Falko writes it into the evaluation of the test, the public one shows the same
   const r = await dienst(req.clone(), env, jetzt);
   if (env.KONTEN && r.ok && /^\/api\/(auswertung|einstellung)$/.test(weg) && (req.headers.get('authorization') || '').startsWith('Bearer '))

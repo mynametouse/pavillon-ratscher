@@ -1069,6 +1069,9 @@ export const IDEEN = (() => {
   // (the three ways to a picture without leaving the garden: id_quellen.js)
   Object.assign(SEITEN, IDQUELLEN.SEITEN);
   IDQUELLEN.SUCHE.von = IDSUCHE.suche;
+  // (behind the door a foreign picture is fetched through, words go to Pixabay: erprobung/dienst/bildsuche.js)
+  IDSUCHE.EIGEN.von = () => IDBILD.TUER.von().replace('/api/holebild?', '/api/bildsuche?');
+  IDQUELLEN.SUCHE.pixabay = () => IDSUCHE.EIGEN.da;
   IDQUELLEN.haenge({
     el,
     knopf,
