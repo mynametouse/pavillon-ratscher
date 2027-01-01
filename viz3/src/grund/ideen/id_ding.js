@@ -354,7 +354,8 @@ export const IDDING = (() => {
           setze({ M, toene: farben(c, M) });
           male();
           neu();
-          if (neuer) nachMuster();
+          // (a piece of what is built already, and surely, says nothing new about it)
+          if (neuer && !(S.art === 'bau' && S.B && S.B.sicher > 1 && gross(M) < 0.7 * klein)) nachMuster();
           // (the first cut was a part of it, one pot in the greenhouse: what the whole is, is asked once more. What somebody said, chose or set by hand stays)
           if (S.gesagt || Math.abs(Math.log(gross(M) / klein)) < 0.3) return null;
           const w = await wasIst(c, M, ...punkte[punkte.length - 1], IDWERK.lauf(I).blick);

@@ -5,7 +5,10 @@
 // are one. What is told apart by its outline only (a hut with this roof or that one: bau_muster.js like) counts together: it is a hut, and the best of them is shown.
 //   BAUSICHER.wie(book, near, words, found) → 0 … 1: so sure is it that found (bau_wahl.js waehle, with its list) is the thing in the picture, or a close relative of it
 // The weights belong to the eye (viz3/planer/blick/auge-….onnx): fitted to 117 outlines of photographs named by hand, a tenth left out at a time (viz3/extra/planer-ideen/werkstatt/muster/
-// einig.py). Above 0.8 it was right in 43 of 45, above 0.5 in 60 of 75.
+// einig.py). Above 0.8 it was right in 38 of 38, above 0.5 in 57 of 65.
+//   BAUSICHER.gegen(book, words, pattern) → 0 … 1: what else the eye sees there, the likeliest concept that has patterns of its own, all of them of another kind than this one. A shepherd's
+//     wagon whose wheels are in the shade lies under a hut as well as a hut does, and the eye says „hut“ and „wagon“ alike
+//   BAUSICHER.hat(book) → the concepts that have patterns of their own: where the eye says one of those and the outline is none of them, its name is a guess
 export const BAUSICHER = (() => {
   const W = { z: 1.06, deckt: 7.43, erklaert: 2.65, kanten: 5.52, p: 1.55, nichts: 5.88, nein: 0.5 };
   // (edges that lie better than this are in no photograph: a lamp post on a plain ground is no bench because all three of its edges are where a bench has some)
@@ -37,5 +40,17 @@ export const BAUSICHER = (() => {
     }
     return gut / alle;
   }
-  return { W, wie };
+  const hat = buch => [...new Set(buch.flatMap(q => Object.keys(q.kinds).filter(c => q.kinds[c] >= 0.95)))];
+  function gegen(buch, wort, m) {
+    const wer = familien(buch),
+      sie = wer(m.id),
+      eigen = new Set(buch.filter(q => wer(q.id) === sie).flatMap(q => Object.keys(q.kinds)));
+    return Math.max(
+      0,
+      ...hat(buch)
+        .filter(c => !eigen.has(c))
+        .map(c => wort[c] || 0)
+    );
+  }
+  return { W, wie, gegen, hat };
 })();

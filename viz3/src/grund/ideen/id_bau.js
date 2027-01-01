@@ -8,6 +8,8 @@
 //   await IDBAU.muster({ c, M })         → K without anybody who understands pictures, or null: that one of our own patterns (bau_muster.js: benches, pergolas, sheds …) that looks like it and
 //                                        covers it, in the measures and colours of the picture; K.muster: which one, K.sicher: 2 it is such a thing, 1 it may be one; K.luftig: how much of it one sees through (0 … 1). Two or three seconds
 //                                        a second argument: the K somebody sees already, from a poorer cut: it stays that thing, null: as it is (bau_wahl.js vorher)
+//                                        K.p, K.gegen: how likely the eye says this kind of thing, and the likeliest of another kind
+//   IDBAU.hat(concept)                   are there patterns of its own for it? (known once the book was asked)
 //   await IDBAU.buehne(K, view)          → a canvas on which it turns (bau_buehne.js)      view: { turn, tilt }, from where the picture shows it
 //   await IDBAU.waechst(text, K0, gilt)  → K with K.el, that canvas: what stands so far in a plan that is still being written, or null. K0: the one before it, which goes; gilt(): is it still wanted
 //   await IDBAU.stueck(K, { was, name, hoehe, url, view })   → what IDEIGEN.dazu keeps of it: the plan, and a small picture
@@ -28,7 +30,7 @@ import { IDEIGEN } from './id_eigen.js';
 import { IDORT } from './id_ort.js';
 import { IDPREIS } from './id_preis.js';
 export const IDBAU = (() => {
-  const S = { w: null, nr: 0, offen: new Map(), fehler: '', ms: 0, gebaut: 0, wer: null, nah: null };
+  const S = { w: null, nr: 0, offen: new Map(), fehler: '', ms: 0, gebaut: 0, wer: null, nah: null, hat: new Set() };
   function arbeite(q) {
     if (!S.w) {
       S.w = new Worker(new URL('lazy/bauen.js', new URL(BASE, document.baseURI)).href, { type: 'module' });
@@ -99,6 +101,7 @@ export const IDBAU = (() => {
     if (!N) return null;
     const vorher = K0 && K0.muster ? { id: K0.muster, wahl: K0.auswahl, deckt: K0.deckt } : null,
       K = await frag({ op: 'waehle', buch: IDORT.zu('blick/muster.json'), ...N, vorher }, da);
+    if (K.hat) S.hat = new Set(K.hat);
     if (K.fehler) console.warn('ideen/id_bau', K.fehler);
     if (K.fehler || K.keins) return null;
     K.sicher = Math.max(sicher(K), K.bleibt ? K0.sicher : 0);
@@ -203,5 +206,6 @@ export const IDBAU = (() => {
   const plan = SAVE.keys().find(k => /-gbau-v1$/.test(k.key)),
     stehen = plan && SAVE.get(plan.key);
   if (stehen && Object.keys(SAVE.get(BAUMIT.K)).length) BAUMIT.raeum(JSON.stringify(stehen));
-  return { S, kennt, baue, muster, buehne, waechst, weg, bild, seite, stueck };
+  const hat = c => S.hat.has(c);
+  return { S, kennt, baue, muster, hat, buehne, waechst, weg, bild, seite, stueck };
 })();
