@@ -1,0 +1,2 @@
+# werk-v72b: natur_menue zählt eine Meldung, die inzwischen ging, nicht als Fenster
+natur_menue
