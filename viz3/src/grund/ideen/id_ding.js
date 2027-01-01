@@ -126,13 +126,14 @@ export const IDDING = (() => {
     }
     const e = IDWORTE.von(S.was),
       karten = regal(S.was, e && e.name),
-      genau = RAUMART.zuerst(S.was, e && e.g) && (await IDRAUM.gleich());
+      gleich = await IDRAUM.gleich(),
+      genau = gleich && RAUMART.zuerst(S.was, e && e.g);
     if (S.v !== v) return;
     setze({
       name: e && S.was !== 'ding' ? T(e.name) : '',
       karten,
       toene: farben(c, M),
-      art: genau ? 'raum' : IDFORM.art(M, S.was),
+      art: gleich ? 'raum' : IDFORM.art(M, S.was),
       hoehe: S.hoehe || IDFORM.hoehe(S.was),
       wahl: !genau && karten.length && e && REGAL.has(e.g) ? karten[0].id : 'form',
       laeuft: false,
@@ -141,7 +142,7 @@ export const IDDING = (() => {
     });
     male();
     neu();
-    if (genau) raeumlich();
+    if (S.wahl === 'form' && S.art === 'raum') raeumlich();
   }
 
   // ---------------- in three dimensions (id_raum.js) ----------------
@@ -343,7 +344,7 @@ export const IDDING = (() => {
   }
   async function hin() {
     const k = S.karten.find(e => e.id === S.wahl);
-    if (S.I && S.wahl === 'form' && S.art === 'raum' && !S.K) {
+    if (fehlt()) {
       // (whoever is quicker than the body has it in the hand as soon as it is there)
       const v = S.v;
       if (S.eilt) return;
@@ -366,9 +367,17 @@ export const IDDING = (() => {
     GGSZENEN.dorthin();
     neu();
   }
+  // another form, another card. In three dimensions it may have to be made first: in the garden it changes when it is there
+  const fehlt = () => S.wahl === 'form' && S.art === 'raum' && !!S.I && !S.K;
+  async function umgestellt() {
+    neu();
+    const { v, art, wahl } = S;
+    if (fehlt() && !(await raeumlich())) return;
+    if (S.v === v && S.art === art && S.wahl === wahl) anders();
+  }
   // form or height changed while it is in the hand or stands since a moment ago
   async function anders() {
-    if (!hand()) return;
+    if (!hand() || fehlt()) return;
     S.Z = await rezept();
     GGSZENEN.anders(S.Z.id);
     neu();
@@ -527,17 +536,10 @@ export const IDDING = (() => {
   }
   function klick(w, b) {
     const v = b.dataset.w;
-    if (w === 'dwahl') ((S.wahl = v), anders(), neu());
-    else if (w === 'dladen') ((S.darf = true), raeumlich());
-    else if (w === 'dart') {
-      S.art = v;
-      if (v === 'raum' && !S.K) {
-        // (in the garden it changes when the body is there)
-        const da = hand();
-        raeumlich().then(K => K && da && S.art === 'raum' && anders());
-      } else anders();
-      neu();
-    } else if (w === 'dhin') hin();
+    if (w === 'dwahl') ((S.wahl = v), umgestellt());
+    else if (w === 'dart') ((S.art = v), umgestellt());
+    else if (w === 'dladen') ((S.darf = true), umgestellt());
+    else if (w === 'dhin') hin();
     else if (w === 'dechter') {
       S.echter = true;
       neu();

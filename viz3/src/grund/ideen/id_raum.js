@@ -31,6 +31,7 @@ export const IDRAUM = (() => {
   async function mache({ c, bild, punkte, maske, was, hoehe }, umriss) {
     const t = performance.now(),
       U = await IDAUGE.raum(c, bild, punkte, maske);
+    if (U) S.hier = true;
     if (!U || !U.m) return null;
     const M = IDFORM.schneide(U, null, c.width, c.height, 360);
     if (!M) return null;
@@ -60,7 +61,8 @@ export const IDRAUM = (() => {
       if (fragt || w === zu) return;
       fragt = true;
       const v = w,
-        B = await IDAUGE.ansicht(K.bild, v, 240 * Math.min(1.5, window.devicePixelRatio || 1));
+        // (drawn larger than it is shown: soft edges)
+        B = await IDAUGE.ansicht(K.bild, v, 330 * Math.min(1.5, window.devicePixelRatio || 1));
       fragt = false;
       if (!B) return;
       if (c.width !== B.b || c.height !== B.h) [c.width, c.height] = [B.b, B.h];

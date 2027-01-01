@@ -10,7 +10,8 @@
 // Messages: { op: 'start', ort, blick, lager } · { nr, op: 'blick', px, b, h, eng } → { nr, w, ms }: what is in it · { nr, op: 'wo', px, b, h, ids } → { nr, orte, karten, ms }: where
 //           { nr, op: 'tipp', px, b, h, x, y } → { nr, b, h, m }: the thing there · { art: 'laedt', teil } while a file comes · { nr, fehler }
 //           { nr, op: 'raum', bild, px, b, h, punkte, schere } → { nr, b, h, m }: the whole outline of the thing at these points, its legs and posts too; bild: a name for the picture, its
-//             depth is reckoned once · { nr, op: 'koerper', bild, hoehe, hinten, tief, ziel } → { nr, pos, nor, uv, idx, tex: { b, h, px }, mass, dreh, hinten, runde }: that thing as a body
+//             depth is reckoned once · { nr, op: 'koerper', bild, hoehe, hinten, tief, ziel } → { nr, pos, nor, uv, idx, tex: { b, h, px }, mass, dreh, hinten }: that thing as a body
+//           { nr, op: 'ansicht', bild, winkel, kante } → { nr, b, h, px }: that body seen from there
 //           { nr, op: 'duenn', pos, nor, uv, far, idx, ziel } → the same with about so many triangles: a part of a 3D model out of a file (meshoptimizer's simplifier, MIT)
 import * as ort from 'onnxruntime-web/wasm';
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
@@ -306,12 +307,24 @@ async function raum({ bild, px, b, h, punkte, schere }) {
     const d = (await S.run({ bild: new ort.Tensor('float32', ein, [1, 3, N, N]) })).tiefe.data,
       L = RAUMLAGE.lage({ px: P, b, h, d, N }),
       B = RAUMLAGE.boden(L);
-    RAUM = { bild, px: P, b, h, L, B, E: RAUMLAGE.hoehen(L, B), R: null };
+    RAUM = { bild, px: P, b, h, L, B, E: RAUMLAGE.hoehen(L, B), R: null, K: null };
   }
+  RAUM.R = RAUM.K = null;
+  if (!punkte.length) return { b: 0, h: 0, m: null };
   const { L, B, E } = RAUM,
     q = RAUMUMRISS.finde(L, E, B, punkte, schere);
-  RAUM.R = q && q.R;
-  return { b: L.W, h: L.H, m: q && Uint8Array.from(q.R, v => v * 255), ms: Math.round(performance.now() - t0) };
+  // (where the depth shows no edge, a thing flat on a wall, the scissors have the last word)
+  RAUM.R = q ? q.R : schere && Uint8Array.from({ length: L.W * L.H }, (_, i) => (schere.m[((((i / L.W) | 0) + 0.5) * (schere.h / L.H) | 0) * schere.b + (((i % L.W) + 0.5) * (schere.b / L.W) | 0)] >= 128 ? 1 : 0)); // prettier-ignore
+  return { b: L.W, h: L.H, m: RAUM.R && weich(RAUM.R, L.W, L.H), ms: Math.round(performance.now() - t0) };
+}
+// an outline of whole pixels with a soft edge
+function weich(R, W, H) {
+  const Q = new Float32Array(W * H),
+    aus = new Uint8Array(W * H),
+    am = (A, x, y) => A[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) Q[y * W + x] = (am(R, x - 1, y) + 2 * am(R, x, y) + am(R, x + 1, y)) / 4; // prettier-ignore
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) aus[y * W + x] = Math.round((255 * (am(Q, x, y - 1) + 2 * am(Q, x, y) + am(Q, x, y + 1))) / 4); // prettier-ignore
+  return aus;
 }
 async function koerper({ bild, hoehe, hinten, tief, ziel = 20000 }) {
   const t0 = performance.now();
@@ -319,8 +332,10 @@ async function koerper({ bild, hoehe, hinten, tief, ziel = 20000 }) {
   const K = RAUMKOERPER.koerper(RAUM, { hoehe, hinten, tief }),
     D = K.idx.length > ziel * 3 ? await duenn({ ...K, far: null, ziel, genau: 0.02 }) : K,
     aus = { pos: D.pos, nor: D.nor, uv: D.uv, idx: D.idx, tex: K.bild, mass: K.mass, dreh: K.dreh, hinten: K.hinten, rund: K.rund }; // prettier-ignore
-  return { ...aus, runde: RAUMRUNDE.runde(aus), ms: Math.round(performance.now() - t0) };
+  RAUM.K = aus;
+  return { ...aus, ms: Math.round(performance.now() - t0) };
 }
+const ansicht = ({ bild, winkel, kante }) => (RAUM && RAUM.bild === bild && RAUM.K ? RAUMRUNDE.ansicht(RAUM.K, winkel, { kante }) : { leer: true }); // prettier-ignore
 
 // ---------------- a 3D model with fewer triangles ----------------
 async function duenn({ pos, nor, uv, far, idx, ziel, genau }) {
@@ -364,7 +379,7 @@ self.onmessage = async ({ data }) => {
   }
   const { nr, op } = data;
   try {
-    const tut = { tipp, blick, duenn, raum, koerper }[op];
+    const tut = { tipp, blick, duenn, raum, koerper, ansicht }[op];
     postMessage({ nr, ...(await (op === 'wo' ? wo(data) : dran(() => tut(data)))) });
   } catch (e) {
     postMessage({ nr, fehler: String((e && e.message) || e) });
