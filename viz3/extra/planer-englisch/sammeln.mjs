@@ -18,6 +18,8 @@ const HIER = path.dirname(fileURLToPath(import.meta.url)),
   DIST = path.join(VIZ, 'dist/planer');
 export const EN = path.join(SRC, 'grund/sprache/en'),
   OHNE = path.join(HIER, 'ohne.json'); // (sentences and words of the code nobody reads on the screen: looked at once, not asked for again)
+// modules whose words nobody reads on the screen: the rules of the languages, and the words in German and English the search for pictures asks with
+const STUMM = /^grund\/(?:sprache\/|ideen\/id_suche\.js$)/;
 const lies = p => fs.readFileSync(p, 'utf8');
 const alle = (d, e) => fs.readdirSync(d, { withFileTypes: true }).flatMap(q => (q.isDirectory() ? alle(path.join(d, q.name), e) : q.name.endsWith(e) ? [path.join(d, q.name)] : []));
 
@@ -57,7 +59,7 @@ export function sammle() {
   // (the list of pegs on the phone)
   nimm(saetzeAus(lies(path.join(VIZ, 'planer/abstecken.js')), 'planer/abstecken.js'));
   nimm(saetzeAusHtml(lies(path.join(VIZ, 'planer/abstecken.html')), 'planer/abstecken.html'));
-  for (const f of alle(path.join(SRC, 'grund'), '.js').filter(f => !/\/(?:ersatz|sprache)\//.test(f)).sort()) nimm(saetzeAus(lies(f), path.relative(SRC, f)));
+  for (const f of alle(path.join(SRC, 'grund'), '.js').filter(f => !/\/ersatz\//.test(f) && !STUMM.test(path.relative(SRC, f))).sort()) nimm(saetzeAus(lies(f), path.relative(SRC, f)));
   if (fs.existsSync(path.join(DIST, 'garten.html'))) nimm(saetzeAusHtml(lies(path.join(DIST, 'garten.html')), 'garten.html'));
   if (fs.existsSync(path.join(KOPIE, '_main.js'))) {
     const M = [...lies(path.join(KOPIE, '_main.js')).matchAll(/^import '\.\/(.+?)';$/gm)].map(m => m[1]);
@@ -68,7 +70,7 @@ export function sammle() {
       if (!L.includes(f) && fs.existsSync(path.join(KOPIE, f))) L.push(f);
     }
     // (V60: the finger words are in the list of modules since Falko's own garden uses them too; its rules are no sentences – as above)
-    for (const m of L) if (!m.startsWith('grund/sprache/')) nimm(saetzeAus(lies(path.join(KOPIE, m)), m));
+    for (const m of L) if (!STUMM.test(m)) nimm(saetzeAus(lies(path.join(KOPIE, m)), m));
   }
   nimm(pflanzensaetze());
   return S;

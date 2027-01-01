@@ -100,12 +100,14 @@ const KLASSEN = ['pflaster', 'dach', 'rasen', 'baum', 'erde', 'wasser'],
     const { spez, roh } = einfach();
     return /netz\/auge\./.test(url) ? { ok: true, json: async () => spez, arrayBuffer: async () => roh } : { ok: false, status: 404 }; // prettier-ignore
   },
+  // (grey, with the grain every photo has)
+  koernig = (x, y) => Array(3).fill(109 + ((Math.round(4 * x + 400) * 7 + Math.round(4 * y + 400) * 5) % 3)),
   // a plot of 24 × 36 m with a house, a drive east of it, a shed behind it that no map knows, lawn elsewhere
   haus = rechteck(-6, -6, 10, 9),
   hof = rechteck(4, -18, 4, 17),
   schuppen = rechteck(-10, 10, 4, 3),
   ort = {
-    bild: gemalt(44, 56, () => [110, 110, 110]),
+    bild: gemalt(44, 56, koernig),
     infrarot: gemalt(44, 56, (x, y) => ([haus, hof, schuppen].some(P => drin(P, x, y)) ? [110, 100, 90] : [200, 60, 50])).data, // prettier-ignore
     hoch: { m: 0.5, b: 88, h: 112, x0: -22, y1: 28, H: Float32Array.from({ length: 88 * 112 }, (_, q) => ([haus, schuppen].some(P => drin(P, -22 + ((q % 88) + 0.5) / 2, 28 - (Math.floor(q / 88) + 0.5) / 2)) ? 3 : 0)) }, // prettier-ignore
     grenze: rechteck(-12, -18, 24, 36),
@@ -136,7 +138,7 @@ test('the net looks at the plot and twelve metres round it, however far the phot
     hin = P => P.map(p => weit(...p)),
     L = [haus, hof, schuppen].map(hin),
     o = {
-      bild: gemalt(200, 130, () => [110, 110, 110]),
+      bild: gemalt(200, 130, koernig),
       infrarot: gemalt(200, 130, (x, y) => (L.some(P => drin(P, x, y)) ? [110, 100, 90] : [200, 60, 50])).data,
       hoch: { ...ort.hoch, x0: ort.hoch.x0 + 60, y1: ort.hoch.y1 - 25 },
       grenze: hin(ort.grenze),
@@ -158,6 +160,14 @@ test('without the net, without a photo, or when it takes too long there is simpl
   const { bild, ...o } = ort;
   assert.deepEqual(await AUGE.boden(bild, { ...o, ordner: 'netz/gibtsnicht', holen }), []);
   assert.deepEqual(await AUGE.boden(null, { ...o, holen }), []);
+  // a picture that shows nothing (a service without a photo here answers with one colour, or with a few words on it) is no photo: the net is not even fetched for it
+  const leer = { ...bild, data: { ...bild.data, width: bild.data.width, height: bild.data.height, data: new Uint8ClampedArray(bild.data.data.length) } }, // prettier-ignore
+    { width: w, height: h, data: D } = leer.data;
+  for (let v = 0, k = 0; v < h; v++) for (let u = 0; u < w; u++, k += 4) D.set(((u >> 6) ^ (v >> 6)) & 1 ? [110, 138, 86, 255] : [96, 124, 72, 255], k); // prettier-ignore
+  let gefragt = 0;
+  const zaehlt = (...a) => (gefragt++, holen(...a));
+  assert.ok((await AUGE.karte(leer, { ...o, ordner: 'netz/auge.leer', holen: zaehlt })) === null);
+  assert.deepEqual([await AUGE.boden(leer, { ...o, ordner: 'netz/auge.leer', holen: zaehlt }), gefragt], [[], 0]);
   const t = Date.now();
   assert.deepEqual(await AUGE.boden(bild, { ...o, ordner: 'netz/auge.nie', holen: () => new Promise(() => {}), geduld: 0.05 }), []); // prettier-ignore
   assert.ok(Date.now() - t < 2000);

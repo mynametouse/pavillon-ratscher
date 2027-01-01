@@ -19,6 +19,7 @@ import { T } from '../grund_text.js';
 import { IDWORTE } from './id_worte.js';
 import { IDQUELLE } from './id_quelle.js';
 import { IDQUELLEN } from './id_quellen.js';
+import { IDSUCHE } from './id_suche.js';
 import { IDBILD } from './id_bild.js';
 import { IDAUGE } from './id_auge.js';
 import { IDPIN } from './id_pinterest.js';
@@ -481,6 +482,8 @@ export const IDEEN = (() => {
     for (const k of ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'contextmenu', 'touchstart'])
       e.addEventListener(k, ev => ev.stopPropagation(), { passive: true });
     e.addEventListener('click', klick);
+    e.addEventListener('pointerdown', haelt, { capture: true, passive: true });
+    for (const k of ['pointerup', 'pointercancel']) addEventListener(k, laesstLos, { capture: true, passive: true });
     e.addEventListener('submit', ev => {
       ev.preventDefault();
       const f = ev.target.dataset.form;
@@ -923,12 +926,31 @@ export const IDEEN = (() => {
     U.seite = 'brett';
     male();
   }
+  // Nothing is drawn anew under a finger: what is exchanged between down and up hears no click. One taps a thing while the planner is still looking at the picture, and whenever a find
+  // arrived in that tenth of a second nothing happened (1.1.2027). So what there is to draw waits for the click, or until it is clear that none comes
+  let druck = 0, // 1: held down, 2: and there is something to draw
+    warten = 0;
+  const danach = ms => (clearTimeout(warten), (warten = setTimeout(frei, ms)));
+  function haelt() {
+    druck = druck || 1;
+    danach(8000); // (should „up“ never be heard)
+  }
+  // (a phone says „click“ a while after „up“)
+  const laesstLos = ev => druck && danach(ev.pointerType === 'mouse' ? 60 : 400);
+  function frei() {
+    clearTimeout(warten);
+    const d = druck;
+    druck = 0;
+    if (d > 1) male();
+  }
   let bild = 0;
   function male() {
     if (!U.an || !U.el || bild) return;
+    if (druck) return void (druck = 2);
     bild = requestAnimationFrame(() => {
       bild = 0;
       if (!U.an) return;
+      if (druck) return void (druck = 2);
       const alt = U.el.querySelector('.gg-inhalt'),
         oben = alt && U.el.dataset.seite === U.seite ? alt.scrollTop : 0,
         // (whoever is writing goes on writing)
@@ -960,6 +982,7 @@ export const IDEEN = (() => {
     });
   }
   function klick(ev) {
+    frei();
     if (GGSZENEN.klick(ev.target)) return void setTimeout(male, 30);
     const b = ev.target.closest('[data-id]'),
       f = ev.target.closest('.gp-id-bild');
@@ -1045,6 +1068,7 @@ export const IDEEN = (() => {
   IDBLATT.haenge({ hier: () => U.an && U.seite === 'brett', hin: () => (vomBrett() ? zumBrett() : ((U.brett = IDSAMMLUNG.S.B), (U.seite = 'brett'), male())) }); // prettier-ignore
   // (the three ways to a picture without leaving the garden: id_quellen.js)
   Object.assign(SEITEN, IDQUELLEN.SEITEN);
+  IDQUELLEN.SUCHE.von = IDSUCHE.suche;
   IDQUELLEN.haenge({
     el,
     knopf,

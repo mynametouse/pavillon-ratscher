@@ -4,7 +4,7 @@
 // it is told here what the page knows anyway: where the walls of the map are, and, where a state has them, how green it is in infrared and how high. Without these it goes by the photo.
 // How it was taught and how good it is: docs/planer/auge.md.
 //   await AUGE.boden(bild, { grenze, haeuser, infrarot, hoch, wege, bestand, holen, geduld }) → the yards, ways, terraces and sheds of a garden as things of the packet (boden_fund.js); [] when there is
-//                                     no photo, no net, or it takes too long: it never fails      bild as for BAEUME.finde, haeuser: everything with a grundriss that is known there or near by
+//                                     no photo, nothing on it, no net, or it takes too long: it never fails      bild as for BAEUME.finde, haeuser: everything with a grundriss that is known there or near by
 //   AUGE.samt(finder, (list) → { hoch, wege, bestand, haeuser }, { holen }) → a finder for step 3: the list of that one, as soon as before, and on it .spaeter: the promise of boden(), which begins when the
 //                                     trees and hedges are found (a photo is looked at by one net after the other), with the houses of the page, those of the answer and the sheds on the list
 //   await AUGE.karte(bild, { grenze, haeuser, infrarot, hoch, holen, geduld }) → { aus: [paved, roof, lawn, tree, soil, water] 0 … 1, R, G, B, b, h, m: 0.5, x0, y0, rot, hoch } | null      first row north;
@@ -19,6 +19,7 @@ export const AUGE = (() => {
   const { min, max, floor, ceil } = Math,
     ORDNER = 'netz/auge',
     GEDULD = 20, // s
+    LEER = 0.6, // so much of a picture without any grain, and it is no photo
     UMFELD = 12, // m: so much round the plot the net looks at too (the photo goes far beyond it, for the neighbours’ trees)
     klemme = (v, a, b) => max(a, min(b, v));
 
@@ -109,8 +110,22 @@ export const AUGE = (() => {
     return { bild: { ...bild, data: schneide(data), x0: x0 + i0 * m, y0: y0 - j0 * m }, infrarot: infrarot && schneide(infrarot) }; // prettier-ignore
   }
 
+  // Is there a photo at all? Where a service has none it answers with one colour, or with a few words on it, and out of that a net reads roofs. In a real photo next to no pixel is
+  // the same as the one beside and the one below it (at most 9 of 100, measured in seven states); in such a picture nearly all are
+  function koernig({ data: { data: D, width: w, height: h } }) {
+    let gleich = 0;
+    for (let v = 0; v < h - 1; v++)
+      for (let u = 0, k = v * w * 4; u < w - 1; u++, k += 4) {
+        let c = 0;
+        while (c < 3 && D[k + c] === D[k + 4 + c] && D[k + c] === D[k + w * 4 + c]) c++;
+        if (c > 2) gleich++;
+      }
+    return gleich < LEER * (w - 1) * (h - 1);
+  }
+
   async function lies(ganz, { ordner = ORDNER, holen, ...o }) {
     const { bild, infrarot } = ausschnitt(ganz, o);
+    if (!koernig(bild)) return null;
     o.infrarot = infrarot;
     const S = sinne(NETZBILD.gitter(bild), { mProPx: bild.mProPx, ...o }),
       meist = F => F.reduce((s, v) => s + v, 0) > 0.6 * F.length,

@@ -32,6 +32,7 @@ ERLAUBT = [
     (r'Laube:"an der Laube",Bungalow:"am Bungalow"', 'how the staking plan says beside which house: the grammar of the names people give their houses (gg/gg_papier_absteck_liste.js)'),
     (r'\.titel\|\|"Garten bei Ratscher"|\.bauamt\|\|"das Bauamt des Landkreises Hildburghausen"', 'a value of the garden and what it is where the garden has none (gbau/gb_blatt.js): the planner gives both to every garden, grund/grund_ort.js'),
     (r'Spielfigur \(m Falko, f Sarah, c Christoph\)', 'the note to a key in the store, in the program of the start page, which shows it nowhere'),
+    (r'garden office / garden studio : Gartenbüro|log cabin / wooden cabin : Blockhaus', 'words one may type into the search for pictures: looked up, never shown (grund/ideen/id_suche.js)'),
 ]
 # what the website has of the other garden: its ready gardens and corners, its films, its photo from above, its rooms, its houses and its brook
 BILDER = r'^(gaerten|gbau/szenen|film|luftbild|modus|laden|vor|pano|img)/|^gbau/bilder/(bestand-|heute-(?!jung-|pflanzloecher)|bau-(ufer|lichterkette)-|bau-vs-(modul|zentrale)|vorlage-bach-)'
