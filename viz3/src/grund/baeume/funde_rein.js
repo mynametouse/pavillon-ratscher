@@ -454,8 +454,8 @@ export const FUNDEREIN = (() => {
           ...(U.baeume || []).map(b => ({ typ: 'baum', x: b[0], y: b[1], krone: b[2] })),
         ].filter(d => weit({ typ: 'flaeche', umriss: G }, mitte(d)) < NAHE),
       // taken away once: it does not come back by itself
-      warWeg = d =>
-        stand.entfernt.some(
+      warWeg = (d, S = stand) =>
+        S.entfernt.some(
           e =>
             (pflanze(d) ? pflanze(e) : e.typ === d.typ) &&
             weit(d, [e.x, e.y]) < 0.3 &&
@@ -496,15 +496,17 @@ export const FUNDEREIN = (() => {
         Q = D.filter(d => gesucht(d) && unsicher(d) && (pflanze(d) || d.linie)).sort((a, b) => wert(b) - wert(a)); // prettier-ignore
       for (const d of Q.slice(viele)) D.splice(D.indexOf(d), 1);
     }
-    function finde(liste) {
+    // a state with them: one of the history gets them, too, so what somebody has done while the photo was looked at can still be undone
+    function mitFunden(S, F) {
       // what an earlier look at the photo suggested and nobody touched makes room for this one
-      const D = stand.dinge.filter(d => !gesucht(d) || d.sicher === 1);
-      const nachbarn = [];
+      const D = S.dinge.filter(d => !gesucht(d) || d.sicher === 1),
+        nachbarn = [],
+        // (nor is there a hedge from the photo where somebody has said already what stands along that side)
+        L = [...(S.gesagt.length ? RINGFOTO.antwort(G, F, 'nichts', S.gesagt).dinge : F)];
       // (the surest first: of two that are the same, that one stays; hedges before bushes, which may be part of them)
-      const L = (liste || []).map(heil).filter(Boolean);
       L.sort((a, b) => (b.typ === 'hecke') - (a.typ === 'hecke') || (b.sicher ?? 1) - (a.sicher ?? 1));
       for (const f of L) {
-        if (warWeg(f)) continue;
+        if (warWeg(f, S)) continue;
         if (!drinnen(G, f)) {
           nachbarn.push(f);
           continue;
@@ -525,18 +527,21 @@ export const FUNDEREIN = (() => {
         } else if (f.typ === 'hecke' && D.some(d => d.typ === 'hecke' && gleicheHecke(f, d))) continue;
         else if (f.typ === 'haus' && D.some(d => d.typ === 'haus' && (weit(d, mitte(f)) <= 0 || weit(f, mitte(d)) <= 0))) continue; // prettier-ignore
         const o = { ...f };
-        delete o.id;
         if (pflanze(o)) Object.assign(o, { x: r2(o.x), y: r2(o.y), krone: r1(o.krone), hoehe: r1(o.hoehe ?? hoehe(o.typ, o.krone)) }); // prettier-ignore
         if (o.linie) o.linie = o.linie.map(p2);
         if (o.quelle === 'luftbild' && o.hoehe && !o.gemessen) o.geschaetzt = true;
-        D.push(benannt(o));
+        D.push(o);
       }
       wenige(D);
-      stand = { ...stand, dinge: D };
-      aussen = nachbarn;
-      hin = [];
-      her = [];
-      if (anfang) anfang = stand; // (somebody is dragging something right now)
+      return [{ ...S, dinge: D }, nachbarn];
+    }
+    function finde(liste) {
+      const F = (liste || []).map(heil).filter(Boolean).map(f => benannt({ ...f, id: '' })), // prettier-ignore
+        mit = S => mitFunden(S, F)[0];
+      hin = hin.map(mit);
+      her = her.map(mit);
+      if (anfang) anfang = mit(anfang); // (somebody is dragging something right now)
+      [stand, aussen] = mitFunden(stand, F);
       return Z;
     }
 

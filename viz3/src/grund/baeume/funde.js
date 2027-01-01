@@ -419,7 +419,8 @@ export const FUNDE = (() => {
       for (const d of Z.aussen) male1(g, L, d, 'aussen');
       pfad(g, L, G);
       linie(g, GELB, 2.2);
-      if (!sucht && !wahl && !werkzeug) FRAGEN.male(g, (P, breite) => (pfad(g, L, P, false), linie(g, GELB, breite)));
+      if ((!sucht || FRAGEN.gewaehlt) && !wahl && !werkzeug)
+        FRAGEN.male(g, (P, breite) => (pfad(g, L, P, false), linie(g, GELB, breite)));
       const D = Z.dinge
         .filter(d => d.id !== wahl)
         .sort((a, b) => REIHE.indexOf(a.typ) - REIHE.indexOf(b.typ) || (b.krone || 0) - (a.krone || 0));
@@ -429,7 +430,7 @@ export const FUNDE = (() => {
       const d = wahl && Z.ding(wahl);
       // (the doors lie on the chosen house, too, but beneath its handles)
       if (d) (male1(g, L, d, 'wahl'), stiel(g, L, d));
-      if (!sucht) TUER.male(g, L);
+      TUER.male(g, L);
       if (strich) maleStrich(g, L);
       else if (geist && werkzeug) maleGeist(g, L);
       if (d) {
@@ -687,9 +688,9 @@ export const FUNDE = (() => {
       ];
     }
     function mitteKarte(n, naechste) {
-      if (sucht) return [h('div', { class: 'gp-fu-such', role: 'status' }, h('i'), h('span', {}, T('Ich suche Bäume und Hecken …')))]; // prettier-ignore
       const d = wahl && Z.ding(wahl);
       if (d) return eigenschaften(d);
+      if (sucht) return [h('div', { class: 'gp-fu-such', role: 'status' }, h('i'), h('span', {}, T('Ich suche Bäume und Hecken …')))]; // prettier-ignore
       // how to draw it is all that counts now (a measure stays on one line)
       if (werkzeug) return [h('p', {}, T(WERKZEUG.find(q => q[0] === werkzeug)[3]).replace(/([\d×]) (?=[\d×m])/g, '$1\u00a0'))]; // prettier-ignore
       if (ausfall) return [h('p', {}, ausfall), knopf('nochmal', T('Noch einmal versuchen'), '', suche)].filter(Boolean); // prettier-ignore
@@ -748,14 +749,15 @@ export const FUNDE = (() => {
       TUER.plane();
       const n = Z.zaehle(),
         w = WERKZEUG.find(q => q[0] === werkzeug);
-      kopf.lastChild.textContent = sucht ? '' : zaehlsatz(n);
+      kopf.lastChild.textContent = !sucht ? zaehlsatz(n) : wahl ? T('Ich suche Bäume und Hecken …') : '';
       // one question at a time, while nothing else is chosen: whether there is a house where no map knows one, what stands along the border (nachfrage.js), what the photo leaves uncertain (the card above, mitteKarte), where one goes
       // into the garden (karte/tueren.js), which roof. All at once they were taller than a laptop's window
-      const frei = !sucht && !wahl && !werkzeug,
+      // (while the photo is looked at, everything that does not hang on it can be done already: doors, roof, a side of the border, a thing by hand)
+      const frei = !wahl && !werkzeug,
         t = frei && !FRAGEN.gewaehlt && TUER.tafel(),
         { ring, dach } = frei ? FRAGEN.tafeln() : {},
-        zweifel = frei && !ausfall && !FRAGEN.gewaehlt && n.offen > 0 && karteEl,
-        Q = [frei && !FRAGEN.gewaehlt && keinHaus(n), ring, zweifel, t, dach].filter(Boolean);
+        zweifel = frei && !sucht && !ausfall && !FRAGEN.gewaehlt && n.offen > 0 && karteEl,
+        Q = [frei && !sucht && !FRAGEN.gewaehlt && keinHaus(n), (!sucht || FRAGEN.gewaehlt) && ring, zweifel, t, dach].filter(Boolean); // prettier-ignore
       dran = Q.length && !FRAGEN.gewaehlt ? dran % Q.length : 0;
       const q = Q[dran],
         naechste = () => h('button', { type: 'button', class: 'gp-fu-link', 'data-tu': 'frage', onclick: () => (dran++, neu()) }, T('Nächste Frage')); // prettier-ignore
@@ -765,7 +767,7 @@ export const FUNDE = (() => {
         karteEl.replaceChildren(...mitteKarte(n, Q.length > 1 && q === karteEl && naechste()));
         if (feld) karteEl.querySelector(`[data-feld=${feld}]`)?.focus();
       }
-      karteEl.hidden = !!q && q !== karteEl && !ausfall;
+      karteEl.hidden = !!q && q !== karteEl && !ausfall && !sucht;
       const N = [
         frei && FRAGEN.wort(),
         ...(q && q !== karteEl
@@ -773,7 +775,7 @@ export const FUNDE = (() => {
               q,
               Q.length > 1 && h('div', { class: 'gp-fr-n' }, T('Frage {n} von {alle}', { n: dran + 1, alle: Q.length }), naechste()), // prettier-ignore
               // (of when the photo is, and how high things were found to be: it stands in the card that is hidden now, and may be the only one there)
-              !zweifel && !ausfall && stand(),
+              !zweifel && !ausfall && !sucht && stand(),
             ]
           : []),
       ].filter(Boolean);
@@ -1106,7 +1108,7 @@ export const FUNDE = (() => {
       }
     }
     function maus(ev) {
-      if (aus || sucht) return false;
+      if (aus) return false;
       if (!ev || !ev.px) return false;
       const L = lage(),
         p = L.vom(ev.px);
@@ -1152,7 +1154,7 @@ export const FUNDE = (() => {
 
     // ---------------- keys ----------------
     function tasten(e) {
-      if (aus || sucht || !leiste.isConnected || !leiste.getClientRects().length) return;
+      if (aus || !leiste.isConnected || !leiste.getClientRects().length) return;
       const t = e.target;
       if (t && t.closest && t.closest('textarea, select, [contenteditable], input:not([type=range])')) return;
       const strg = e.ctrlKey || e.metaKey,

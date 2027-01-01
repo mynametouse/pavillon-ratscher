@@ -4,6 +4,7 @@
 #   python lernen.py holen                     windows of 96 m round hedges that somebody has drawn, in ten states: the photo, Saxony's laser heights, what OpenStreetMap has there
 #   python lernen.py lehren                    the lessons: for every half metre hedge | none | nobody knows. Every eighth cell of 2 km is kept for the test
 #   python lernen.py gaerten                   the test: gardens (parcels of 200 to 3,000 m² from the land register) in windows the net never sees; then node messen.mjs
+#   (--land SN,SL --je 30: a trial with a few windows)
 #   python lernen.py lernen MINUTES [--von X]  the net (four cores: about an hour in all), then viz3/planer/netz/hecken.json and .bin
 # Needs numpy, scipy, pillow and torch. Hesse is left out: its service does not want machines (robots.txt); the photos of Hamburg, Bremen, North Rhine-Westphalia, Saxony-Anhalt and
 # Schleswig-Holstein do not come to a machine in a data centre.
@@ -14,7 +15,7 @@ from scipy import ndimage as nd
 
 HIER = os.path.dirname(os.path.abspath(__file__)); ZIEL = os.path.join(HIER, '../../../viz3/planer/netz/hecken')
 ap = argparse.ArgumentParser(); ap.add_argument('was', choices=['holen', 'lehren', 'gaerten', 'lernen']); ap.add_argument('minuten', nargs='?', type=float, default=40); ap.add_argument('--ort', default='/tmp/hecken'); ap.add_argument('--von'); ap.add_argument('--name', default='hecken')
-O = ap.parse_args(); os.makedirs(O.ort, exist_ok=True); P = lambda n: os.path.join(O.ort, n)
+ap.add_argument('--land', help='only these states: SN,SL'); ap.add_argument('--je', type=int, help='windows a state, for a trial'); O = ap.parse_args(); os.makedirs(O.ort, exist_ok=True); P = lambda n: os.path.join(O.ort, n)
 W, M = 48, 0.25; N = int(2 * W / M); HALB = N // 2  # half a window in metres, a pixel, pixels, cells of half a metre
 
 # ---------------- the services (the same as the planner's: karte/luftbild.js, karte/oberflaeche.js) ----------------
@@ -25,6 +26,7 @@ FOTO = {
     'BY': ('https://geoservices.bayern.de/od/wms/dop/v1/dop20', 'by_dop20c'),
 }
 WIEVIEL = {'SN': 1000, 'TH': 300, 'BB': 350, 'BE': 250, 'MV': 250, 'SL': 200, 'RP': 300, 'NI': 350, 'BW': 300, 'BY': 350}
+if O.land: FOTO = {k: v for k, v in FOTO.items() if k in O.land.split(',')}
 HOEHE = ('https://geodienste.sachsen.de/wms_geosn_hoehe/guest', 'hoehendifferenz')  # surface less ground, 25 cm, as a ladder of colours from -1.5 to 15 m
 STUFEN = '0:0b2c7a 30:17708c 45:1d9495 49:1f9891 55:1f9e8a 65:1aab7b 77:13bb5f 87:0cc83f 98:04d613 102:00db00 118:48e600 137:a7f400 153:ffff00 176:f7d109 203:eea213 223:dd7b25 240:cf6232 255:c2523c'
 _S = [(int(s.split(':')[0]), *[int(s.split(':')[1][i:i + 2], 16) for i in (0, 2, 4)]) for s in STUFEN.split()]
@@ -83,7 +85,7 @@ def bild(f):
     return False
 def holen(land):
     if os.path.exists(P(land + '.pkl')): return
-    d = frage(f'[out:json][timeout:280];area["ISO3166-2"="DE-{land}"]->.a;way(area.a)["barrier"="hedge"];out tags geom qt;'); F = orte(land, [([(p['lat'], p['lon']) for p in e['geometry'] if p], e.get('tags', {}).get('area') == 'yes') for e in d['elements'] if e.get('geometry')], WIEVIEL[land])
+    d = frage(f'[out:json][timeout:280];area["ISO3166-2"="DE-{land}"]->.a;way(area.a)["barrier"="hedge"];out tags geom qt;'); F = orte(land, [([(p['lat'], p['lon']) for p in e['geometry'] if p], e.get('tags', {}).get('area') == 'yes') for e in d['elements'] if e.get('geometry')], O.je or WIEVIEL[land])
     if land != 'SN': [dazu(F[i:i + 40]) for i in range(0, len(F), 40)]
     with cf.ThreadPoolExecutor(6) as ex: F = [f for f, o in zip(F, ex.map(bild, F)) if o]
     pickle.dump(F, open(P(land + '.pkl'), 'wb')); print(land, len(F), 'windows', flush=True)
@@ -154,7 +156,7 @@ def lehren():
             F = pickle.load(open(P(l + '.pkl'), 'rb'))
             for f, y in zip(F, ex.map(aus_hoehen if l == 'SN' else aus_linien, F, chunksize=8)): q = D[('sn' if l == 'SN' else 'os') + ('_test' if getestet(f) else '')]; q['x'].append(f['bild']); q['y'].append(y); q['land'].append(l); q['wo'].append((f['lat'], f['lon']))
             print(l, len(F), flush=True)
-    for q in D.values(): q['x'], q['y'] = np.stack(q['x']), np.stack(q['y'])
+    for k, q in D.items(): q['x'], q['y'] = (np.stack(q['x']), np.stack(q['y'])) if q['x'] else (np.zeros((0, N, N, 3), np.uint8), np.zeros((0, 4 if k[:2] == 'sn' else 2, HALB, HALB), np.float32))  # (a trial may have none)
     pickle.dump(D, open(P('lektionen.pkl'), 'wb'), protocol=4); print({k: len(q['x']) for k, q in D.items()})
 
 # ---------------- the test: whole gardens, side by side ----------------
@@ -177,4 +179,4 @@ if O.was == 'holen':
     with cf.ThreadPoolExecutor(3) as ex: list(ex.map(holen, FOTO))
 elif O.was == 'lehren': lehren()
 elif O.was == 'gaerten': gaerten()
-else: import netz; netz.lerne(P, O.minuten, O.von, O.name, ZIEL)
+else: import netz; netz.lerne(P, O.minuten, O.von, O.name, P(O.name) if O.land or O.je else ZIEL)  # (a trial does not touch the net that is in use)

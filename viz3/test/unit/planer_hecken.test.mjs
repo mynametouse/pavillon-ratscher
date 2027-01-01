@@ -3,10 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { HECKENSPUR } from '../../src/grund/baeume/hecken_spur.js';
+import { HECKEN } from '../../src/grund/baeume/baeume_hecken.js';
 import { HECKENNETZ } from '../../src/grund/baeume/hecken_netz.js';
+import { NETZSCHNELL } from '../../src/grund/baeume/netz_schnell.js';
+import { SCHREBERNETZ } from '../../src/grund/karte/schreber_netz.js';
 import { BAEUME } from '../../src/grund/baeume/baeume_finde.js';
 import { RINGSUM } from '../../src/grund/baeume/ringsum_rein.js';
 import { RINGFOTO } from '../../src/grund/baeume/ringsum_foto.js';
+import { FUNDEREIN } from '../../src/grund/baeume/funde_rein.js';
 
 // a map of 40 × 40 m round the middle, hedges given as [ax, ay, bx, by, wide, how clear]
 function karte(L, b = 80, h = 80) {
@@ -57,6 +61,44 @@ test('what runs along the border runs exactly along it, the rest stays where it 
   assert.ok(neben(quer, -3, -5) < 0.4 && neben(quer, 4, 4) < 0.4);
 });
 
+test('a line a little askew still runs along the border, one that leaves it does not', () => {
+  const G = [[-15, -10], [15, -10], [15, 10], [-15, 10]], // prettier-ignore
+    an = (y0, y1) => HECKENSPUR.anGrenze(HECKENSPUR.suche(karte([[-13, y0, 13, y1, 1.4, 1]])), G)[0];
+  const q = an(-9.8, -7.1);
+  assert.ok(q.grenze && Math.abs(q.a[1] - q.b[1]) < 1e-9 && Math.abs(q.a[1] + 8.4) < 0.5, `at ${q.a[1]}`);
+  assert.ok(!an(-9.8, -3).grenze);
+});
+
+test('a border that bends a little: the hedge goes round with it, and on along the neighbour’s', () => {
+  // the side in the south bends twice by 15°; the net shows the hedge half a metre inside as one straight line, which goes on past the corner in the east
+  const G = [[-15, -8], [-5, -10.7], [5, -10.7], [15, -8], [15, 10], [-15, 10]], // prettier-ignore
+    [q] = HECKENSPUR.anGrenze([{ a: [-14, -9.3], b: [20, -9.3], breite: 1, l: 34, s: 0.8, z: Array(15).fill(0) }], G),
+    weg = (x, y) => Math.min(...G.map((g, i) => HECKEN.abst(g, G[(i + 1) % G.length], x, y)));
+  assert.ok(q.grenze && q.p.length >= 4, JSON.stringify(q.p));
+  const D = q.p
+    .slice(0, 4)
+    .map(p => weg(p[0], p[1]))
+    .sort((a, b) => a - b); // (as far off everywhere, whatever the line of the net did)
+  assert.ok(D[3] - D[0] < 0.25, JSON.stringify(D));
+  assert.ok(Math.abs(q.p.at(-1)[0] - 20) < 0.6, 'on past the corner'); // prettier-ignore
+  assert.deepEqual([q.a, q.b], [q.p[0], q.p.at(-1)]);
+});
+
+test('the shadow of a wall is no hedge: what lies along the line counts as well as the map', () => {
+  // the same line in the map twice: once woody and in the open, once bare and dark along a house
+  const linie = [[-12, 0, 12, 0, 1.6, 0.75]],
+    feld = (K, f) => Float32Array.from(K.P, (p, i) => f(K.x0 + ((i % K.b) + 0.5) / 2, K.y0 - (Math.floor(i / K.b) + 0.5) / 2, p)), // prettier-ignore
+    K = karte(linie),
+    leer = feld(K, () => 0),
+    hecke = { ...K, W: feld(K, (x, y, p) => p), L: feld(K, (x, y, p) => -0.5 * p), G: leer },
+    schatten = { ...K, W: leer, L: feld(K, (x, y, p) => -2 * p), G: leer },
+    haus = [{ grundriss: [[-14, 1.2], [14, 1.2], [14, 9], [-14, 9]] }], // prettier-ignore
+    [a] = HECKENSPUR.suche(hecke),
+    [b] = HECKENSPUR.suche(schatten, { haeuser: haus });
+  assert.equal(a.z.length, b.z.length);
+  assert.ok(a.s > b.s + 0.2, `hedge ${a.s}, shadow ${b.s}`);
+});
+
 test('every side of the border: how much of it has a hedge; one that only crosses it does not count', () => {
   const G = [[-10, -8], [10, -8], [10, 8], [-10, 8]], // prettier-ignore
     K = karte([[-10, -7.4, 10, -7.4, 1.2], [10.6, -8, 10.6, 0, 1.2], [-4, 8, -4, 2, 1.2]]), // prettier-ignore
@@ -75,21 +117,68 @@ test('the sides at which the photo shows a hedge are ticked; an answer keeps, re
     S = RINGSUM.seiten(G),
     seite = f => S.findIndex(s => s.linie.every(f)),
     [unten, rechts, oben, links] = [p => p[1] === -8, p => p[0] === 10, p => p[1] === 8, p => p[0] === -10].map(seite),
-    H = (id, linie, sicher, mehr) => ({ id, typ: 'hecke', breite: 1, hoehe: 1.8, linie, sicher, quelle: 'luftbild', ...mehr }),
-    ganz = H('ganz', [[-9.5, -7.4], [9.5, -7.4]], 0.7),
-    teil = H('teil', [[9.4, -7], [9.4, 1.5]], 0.55),
-    quer = H('quer', [[-4, -3], [-4, 4]], 0.6),
+    H = (id, linie, sicher, mehr) => ({
+      id,
+      typ: 'hecke',
+      breite: 1,
+      hoehe: 1.8,
+      linie,
+      sicher,
+      quelle: 'luftbild',
+      ...mehr,
+    }),
+    ganz = H(
+      'ganz',
+      [
+        [-9.5, -7.4],
+        [9.5, -7.4],
+      ],
+      0.7
+    ),
+    teil = H(
+      'teil',
+      [
+        [9.4, -7],
+        [9.4, 1.5],
+      ],
+      0.55
+    ),
+    quer = H(
+      'quer',
+      [
+        [-4, -3],
+        [-4, 4],
+      ],
+      0.6
+    ),
     baum = { id: 'baum', typ: 'baum', x: 0, y: 0, krone: 4, hoehe: 6, sicher: 0.3, quelle: 'luftbild' },
     D = [ganz, teil, quer, baum],
     sicher = A => Object.fromEntries(A.dinge.map(d => [d.id, d.sicher]));
   const g = RINGFOTO.gesehen(G, D);
   assert.deepEqual([g.seiten, g.dinge], [[unten, rechts].sort(), [ganz, teil]]);
-  assert.ok(g.haken.length === 2 && Math.abs(g.haken[g.seiten.indexOf(unten)][1] + 7.4) < 0.1 && Math.abs(g.haken[g.seiten.indexOf(rechts)][1] + 2.75) < 0.6, JSON.stringify(g.haken));
-  assert.deepEqual(RINGFOTO.gesehen(G, [{ ...ganz, sicher: 1 }, { ...teil, quelle: 'hand' }, { ...teil, sicher: 0.4 }]), { seiten: [], dinge: [], haken: [] }, 'judged, set by hand or not sure: nothing to tick');
+  assert.ok(
+    g.haken.length === 2 &&
+      Math.abs(g.haken[g.seiten.indexOf(unten)][1] + 7.4) < 0.1 &&
+      Math.abs(g.haken[g.seiten.indexOf(rechts)][1] + 2.75) < 0.6,
+    JSON.stringify(g.haken)
+  );
+  assert.deepEqual(
+    RINGFOTO.gesehen(G, [
+      { ...ganz, sicher: 1 },
+      { ...teil, quelle: 'hand' },
+      { ...teil, sicher: 0.4 },
+    ]),
+    { seiten: [], dinge: [], haken: [] },
+    'judged, set by hand or not sure: nothing to tick'
+  );
   // a fence at the others: what was ticked is right, what stands inside the garden stays a question
   let A = RINGFOTO.antwort(G, D, 'zaun', [oben, links], true);
   assert.deepEqual([sicher(A), A.weg, A.neu], [{ ganz: 1, teil: 1, quer: 0.6, baum: 0.3 }, [], [oben, links]]);
-  assert.deepEqual(sicher(RINGFOTO.antwort(G, D, 'zaun', [oben])), sicher({ dinge: D }), 'one side only: nothing is said about the others');
+  assert.deepEqual(
+    sicher(RINGFOTO.antwort(G, D, 'zaun', [oben])),
+    sicher({ dinge: D }),
+    'one side only: nothing is said about the others'
+  );
   // „a hedge“ at a side that has one all along: it stays as it is; at a side with half of one a whole one comes in its place
   A = RINGFOTO.antwort(G, D, 'hecke', [unten]);
   assert.deepEqual([sicher(A).ganz, A.weg, A.neu], [1, [], []]);
@@ -101,11 +190,34 @@ test('the sides at which the photo shows a hedge are ticked; an answer keeps, re
     assert.deepEqual([A.weg, A.neu, A.dinge.some(d => d.id === 'ganz')], [[ganz], [unten], false]);
   }
   // one hedge round the corner: a tick for each of its sides; a fence along one of them leaves the other
-  const winkel = H('winkel', [[-9, -7.4], [9.4, -7.4], [9.4, 7]], 0.8),
+  const winkel = H(
+      'winkel',
+      [
+        [-9, -7.4],
+        [9.4, -7.4],
+        [9.4, 7],
+      ],
+      0.8
+    ),
     w = RINGFOTO.gesehen(G, [winkel]);
   assert.ok(w.seiten.length === 2 && w.dinge.length === 1 && w.haken.length === 2, JSON.stringify(w));
   A = RINGFOTO.antwort(G, [winkel], 'zaun', [unten]);
-  assert.deepEqual([A.weg, A.neu, A.dinge.map(d => [d.linie, d.sicher])], [[], [unten], [[[[9.4, -7.4], [9.4, 7]], 0.8]]]);
+  assert.deepEqual(
+    [A.weg, A.neu, A.dinge.map(d => [d.linie, d.sicher])],
+    [
+      [],
+      [unten],
+      [
+        [
+          [
+            [9.4, -7.4],
+            [9.4, 7],
+          ],
+          0.8,
+        ],
+      ],
+    ]
+  );
   A = RINGFOTO.antwort(G, [winkel], 'hecke', [unten]);
   assert.deepEqual([A.weg, A.neu, A.dinge], [[], [], [{ ...winkel, sicher: 1 }]]);
 });
@@ -120,4 +232,43 @@ test('along the border every side has its own hedge, and two of them close the c
   assert.deepEqual(rund(Z[0].p), [[-9, -7.4], [10.2, -7.4]]); // prettier-ignore
   assert.deepEqual(rund(Z[1].p), [[9.5, 6], [9.5, -7.9]]); // prettier-ignore
   assert.deepEqual(rund(Z[2].p), [[-9, 7.4], [2, 7.4]], 'far from the others: as it was'); // prettier-ignore
+});
+
+test('the net four cells at a time says the same as one at a time, whatever the size', () => {
+  const ort = new URL('../../planer/netz/hecken', import.meta.url).pathname,
+    { lagen } = JSON.parse(readFileSync(ort + '.json')),
+    b = readFileSync(ort + '.bin'),
+    bytes = b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+  for (const n of [64, 100, 132]) {
+    const A = new Uint8ClampedArray(n * n * 4);
+    for (let i = 0, q = 7; i < A.length; i++)
+      ((q = (q * 48271) % 2147483647), (A[i] = 90 + 60 * Math.sin(i / 977) + (q % 60)));
+    const x = SCHREBERNETZ.norm(A, n),
+      [u, w] = [SCHREBERNETZ, NETZSCHNELL].map(N => N.rechne(x, n, lagen, bytes));
+    assert.ok(w, 'this node knows the instructions');
+    for (const k of ['kante', 'innen']) {
+      assert.equal(w[k].length, u[k].length);
+      assert.ok(w[k].every((v, i) => Math.abs(v - u[k][i]) < 1e-5), `${n} ${k}`); // prettier-ignore
+    }
+  }
+});
+
+test('somebody has said fence before the photo was looked at: no hedge from the photo comes to that side', () => {
+  const G = [[-10, -8], [10, -8], [10, 8], [-10, 8]], // prettier-ignore
+    Z = FUNDEREIN.neu({ v: 1, id: 'g', name: 'g', ort: { lat: 52, lon: 13 }, grenze: G, bestand: [], umgebung: {}, quellen: [] }), // prettier-ignore
+    seite = RINGSUM.seiten(G).findIndex(s => s.linie.every(p => p[1] === -8)),
+    H = linie => ({ typ: 'hecke', breite: 1, hoehe: 1.8, linie, sicher: 0.8, quelle: 'luftbild' });
+  Z.ringsum('zaun', [seite], false);
+  Z.finde([H([[-9, -7.4], [9.4, -7.4]]), H([[9.4, -7], [9.4, 7]])]); // prettier-ignore
+  assert.deepEqual(Z.dinge.map(d => [d.typ, d.linie[0][1] === d.linie[1][1]]).sort(), [['hecke', false], ['zaun', true]]); // prettier-ignore
+  // … and what was done meanwhile can still be undone: then the photo's hedge stands there
+  const [hecke] = Z.dinge.filter(d => d.typ === 'hecke');
+  Z.zurueck();
+  assert.deepEqual(
+    Z.dinge.map(d => d.typ),
+    ['hecke', 'hecke']
+  );
+  assert.ok(Z.ding(hecke.id), 'the same thing before and after');
+  Z.vor();
+  assert.deepEqual(Z.dinge.map(d => d.typ).sort(), ['hecke', 'zaun']);
 });

@@ -7,20 +7,23 @@ Es läuft im Browser neben der Seite, ohne Dienst und ohne Schlüssel. Fehlen di
 
 ```js
 HECKENNETZ.finde(bild, o);        // wie BAEUME.finde, die Hecken kommen vom Netz: HOCHFUND.finde(bild, f, hoch, { ort, sucht: HECKENNETZ.finde }) in viz3/planer/weiter.js
-HECKENNETZ.karte(bild);           // → { P, b, h, m: 0.5, x0, y0 } | null: für jeden halben Meter, wie sehr es nach Hecke aussieht
-HECKENSPUR.suche(K);              // Karte → [{ a, b, breite, s, l }], rein; .anGrenze .ecken .seite .ohne siehe Dateikopf
+HECKENNETZ.karte(bild);           // → { P, W, L, G, b, h, m: 0.5, x0, y0 } | null: für jeden halben Meter, wie sehr es nach Hecke und nach Gehölz aussieht, wie hell und wie grün es ist
+HECKENSPUR.suche(K, { haeuser }); // Karte → [{ a, b, breite, s, l }], rein; .anGrenze .ecken .seite .ohne siehe Dateikopf
+BAEUME.nebenbei(bild, o);         // wie BAEUME.finde, aber ein Schritt nach dem anderen: dazwischen kommt die Seite dran (Maus, Tasten, Bild)
+NETZSCHNELL.rechne(x, n, lagen, bytes); // wie SCHREBERNETZ.rechne, dieselben Zahlen, fünfmal so schnell; null, wo der Browser es nicht kann
 RINGFOTO.gesehen(G, dinge);       // → { seiten, dinge, haken }: welche Seiten der Grenze das Foto schon beantwortet
 RINGFOTO.antwort(G, dinge, art, seiten, alle); // was eine Antwort an den Hecken vom Foto ändert
 ```
 
 | Datei (`viz3/src/grund/baeume/`) | Was |
 |---|---|
-| `hecken_netz.js` | Foto auf 25 cm bringen, in Stücken durchs Netz (rechnen tut `SCHREBERNETZ.rechne` aus `karte/schreber_netz.js`, nichts doppelt), eigener Worker |
-| `hecken_spur.js` | aus der Karte werden Linien: Ein Gartentor beendet keine Hecke, eine Einfahrt schon; auf Dächern steht keine; an der Grenze läuft sie genau an der Grenze entlang, je Seite eine, und zwei schließen die Ecke |
+| `hecken_netz.js` | Foto auf 25 cm bringen, in Stücken durchs Netz, eigener Worker |
+| `netz_schnell.js` | die Faltung in WebAssembly, vier Zellen auf einmal (745 Bytes, aus `tools/planer/hecken/falte.wat`). Kann der Browser das nicht, rechnet `SCHREBERNETZ` aus `karte/schreber_netz.js` |
+| `hecken_spur.js` | aus der Karte werden Linien: Ein Gartentor beendet keine Hecke, eine Einfahrt schon; auf Dächern steht keine; an der Grenze läuft sie genau an der Grenze entlang, auch um ihre Biegungen (vier von zehn Grundstücken haben eine), je Seite eine, und zwei schließen die Ecke |
 | `ringsum_foto.js` | was angekreuzt ist und was eine Antwort daran ändert |
-| `baeume_finde.js` | nimmt mit `o.hecken` die Karte des Netzes, sonst wie bisher |
+| `baeume_finde.js` | nimmt mit `o.hecken` die Karte des Netzes, sonst wie bisher; `nebenbei` hält die Seite nicht auf |
 | `viz3/planer/netz/hecken.json`, `.bin` | die Gewichte (111 kB), Herkunft in `LIESMICH_hecken.txt` |
-| `tools/planer/hecken/` | holen, beschriften, lernen, messen |
+| `tools/planer/hecken/` | holen, beschriften, lernen, messen, eichen |
 
 ## Bedienung
 
@@ -29,6 +32,8 @@ RINGFOTO.antwort(G, dinge, art, seiten, alle); // was eine Antwort an den Hecken
 - Ein Klick auf eine angekreuzte Seite fragt nach dieser einen, „Hecke“ ist gedrückt. Zaun, Mauer oder Nichts nimmt die Hecke weg; die anderen Seiten werden weiter gefragt. Steht sie um eine Ecke, bleibt der Rest.
 - Ist nichts mehr offen, genügt „Stimmt“.
 - Angekreuzt wird nur, was sicher ist. Das Unsichere hat wie bisher sein Fragezeichen.
+- **Solange das Foto angesehen wird,** geht alles andere schon: Türen, Dach, von Hand zeichnen, eine Seite der Grenze anklicken. Wo jemand „Zaun“ gesagt hat, setzt das Foto danach keine Hecke mehr hin. Nur die Frage nach der
+  ganzen Grenze und die Fragezeichen warten. Was man dabei getan hat, nimmt Strg+Z auch danach noch zurück; Gefundenes bleibt.
 
 ## Wie gut
 
@@ -38,17 +43,37 @@ Wahrheit in Sachsen: die amtlichen Laserhöhen (25 cm). In den acht anderen Län
 | | Seiten mit Hecke | sicher gesehen | mit den unsicheren | Seiten ohne | dort fälschlich sicher |
 |---|---|---|---|---|---|
 | Sachsen, 600 Gärten, vorher | 284 | 10 % | 22 % | 683 | 2,5 % |
-| Sachsen, nachher | 284 | **71 %** | 85 % | 683 | 7,5 % |
+| Sachsen, erster Stand (netz allein) | 284 | 71 % | 85 % | 683 | 7,5 % |
+| Sachsen, jetzt (`GEWICHT` mit 16 Zahlen) | 284 | **70 %** | 83 % | 683 | **4,0 %** |
 | acht Länder, 266 Gärten, vorher | 187 | 17 % | 31 % | – | – |
-| acht Länder, nachher | 187 | **72 %** | 80 % | – | – |
+| acht Länder, erster Stand | 187 | 72 % | 80 % | – | – |
+| acht Länder, jetzt | 187 | **70 %** | 77 % | – | – |
 
-- **Was „fälschlich“ heißt:** 54 dieser Seiten habe ich im Bild angesehen. An knapp der Hälfte steht doch etwas, meist eine niedrige Hecke, die der Laser nicht kennt oder die erst später kam. Die übrigen sind Schatten an Wänden und
+- **Lieber eine Hecke zu wenig als eine, die es nicht gibt.** Wie streng geurteilt wird, ist eine Zahl (die erste in `GEWICHT`). Über Kreuz gemessen, jede Hälfte der sächsischen Gärten mit dem, was die andere gelehrt hat:
+
+  | Strenge | Sachsen gefunden | dort fälschlich | acht Länder gefunden |
+  |---|---|---|---|
+  | 0,75 | 74 % | 5,6 % | 73 % |
+  | **1,05** (jetzt) | 70 % | 3,7 % | 71 % |
+  | 1,35 | 61 % | 2,9 % | 67 % |
+
+- **Was „fälschlich“ heißt:** 54 solche Seiten des ersten Standes habe ich im Bild angesehen. An knapp der Hälfte steht doch etwas, meist eine niedrige Hecke, die der Laser nicht kennt oder die erst später kam. Die übrigen sind Schatten an Wänden und
   Schuppen, Grasränder an Straßen, Mauern mit Grün davor.
-- **Die alten Reihen** (`baeume.md`): Wohngärten in Thüringen 25 → 89 % sicher (mit den unsicheren 45 → 97 %), erfundene Gärten 91 → 90 % (91 → 94 %), obwohl das Netz nie einen gemalten gesehen hat. In Schlossgärten hält es die
+- **Die alten Reihen** (`baeume.md`): erfundene Gärten 91 → 90 % sicher (mit den unsicheren 91 → 96 %), obwohl das Netz nie einen gemalten gesehen hat. Wohngärten in Thüringen 25 → 60 % (45 → 96 %); dort kennt der Finder die
+  Grenze nicht. Kennt er sie wie im Planer, sind es 97 %. In Schlossgärten hält es die
   niedrigen Einfassungen der Beete für Hecken.
 - **Wo der Staat Höhen misst** (SN, NW, MV, BB, BE), prüft `hochfund.js` jede Hecke danach noch einmal: Steht dort nichts, fällt sie weg. Das ist in der Tabelle nicht mitgezählt.
 - **Breite:** Das Netz sieht jede Hecke rund 1,9 m breit. Der Laser misst an 402 davon in der Mitte 1,1 m, die mittlere Hälfte 0,9 bis 1,4 m; so breit werden sie jetzt eingezeichnet (0,8 bis 1,2 m).
-- **Zeit:** 60 × 60 m 1,0 s (vorher 0,3), 96 × 96 m 2,5 s (1,0), auf dem Chat-Rechner. Gewartet wird höchstens 15 s, dann sucht der Finder ohne Netz.
+- **Zeit,** gemessen mit vierfach gebremstem Prozessor in Chrome (ungefähr ein Handy der Mittelklasse; die zweite Zahl, wenn auch der Worker so langsam rechnet):
+
+  | | die ganze Suche | so lange steht die Seite höchstens still |
+  |---|---|---|
+  | 60 × 60 m, ohne Netz (vorher) | 2,8 s | 2,8 s |
+  | 60 × 60 m, jetzt | **1,8 bis 2,4 s** | **0,13 s** |
+  | 96 × 96 m, ohne Netz (vorher) | 8,5 s | 8,5 s |
+  | 96 × 96 m, jetzt | **4,1 bis 5,4 s** | **0,17 s** |
+
+  Ungebremst 0,5 statt 0,6 s und 1,0 statt 1,6 s. Gewartet wird auf das Netz höchstens 15 s, dann sucht der Finder ohne.
 
 **Offen und ehrlich**
 - Hecken im tiefen Schatten eines Hauses sieht es selten, sehr schmale (unter etwa 60 cm) auch.
@@ -63,12 +88,19 @@ Wahrheit in Sachsen: die amtlichen Laserhöhen (25 cm). In den acht anderen Län
 - **Neun andere Länder, OpenStreetMap:** Eine gezeichnete Linie liegt oft einen Meter daneben. Beim Lernen darf sie über ein paar Meter dorthin rücken, wo das Netz am meisten sieht. Nirgends eine Hecke ist nur auf Straßen, Dächern,
   Feldern und Wasser sicher, sonst zählt „keine“ nur ein Viertel, und was das Netz sicher sieht und niemand gezeichnet hat, fast nichts.
 
-`sicher` ist geeicht an 1.600 Linien aus zurückgehaltenen Ausschnitten: wie deutlich, wie breit, ob an der Grenze. Ab 0,5 stimmen dort mindestens sieben von zehn Metern nach dem strengen Laser, nach Augenmaß rund neun.
+**Wann eine Linie eine Hecke ist** (`sicher`, `zeichen` und `GEWICHT` in `hecken_spur.js`): Die Karte des Netzes allein hält manchen Mauerschatten und manchen Grasrand für eine Hecke. Darum zählt, was entlang der Linie sonst noch zu
+sehen ist: wie lang, wie breit und wie gleichmäßig sie ist, ob sie an der Grenze läuft, wie sehr es darauf und daneben nach Gehölz aussieht, wie nah ein Haus steht, wie hell sie ist und wie sehr sie sich auf beiden Seiten abhebt. Sechzehn
+Zahlen, geeicht an rund 1.600 Linien (850 davon Hecken) aus 210 zurückgehaltenen Ausschnitten Sachsens. Jede sagt wenig, zusammen weisen sie die Hälfte der falschen ab.
+- Die Länge zählt nur zwischen 8 und 25 m. Zählte sie immer, galten kurze Striche von 5 m als sicher und lange Hecken von 70 m als unsicher. Was kürzer als 8 m ist, muss umso deutlicher sein (`KURZ_KLAR`).
+- Wie grün die Linie ist, zählt nicht: Das hängt am Monat und an der Kamera des Landes, hilft in Sachsen und kostet in den acht anderen Ländern fünf Punkte.
+- Auf einem matten Foto läuft die Linie etwas schief. Sie gehört trotzdem zur Grenze, wenn sie im Mittel höchstens 2 m daneben liegt und an den Enden höchstens 3,2 m (bringt zwei bis drei Punkte).
 
-Neu lernen: `python tools/planer/hecken/lernen.py holen`, `lehren`, `gaerten`, `lernen 40`, dann `node tools/planer/hecken/messen.mjs /tmp/hecken`. Danach `GEWICHT` in `hecken_spur.js` neu eichen.
+Neu lernen: `python tools/planer/hecken/lernen.py holen`, `lehren`, `gaerten`, `lernen 40`. Danach `node tools/planer/hecken/eichen.mjs /tmp/hecken 1.05` (die Zahlen für `GEWICHT`; jedes Netz zögert anders) und `node tools/planer/hecken/messen.mjs /tmp/hecken`.
 
 ## Fallen
 
+- **Ein größeres Netz bringt nichts** (nachgemessen, 226.742 statt 109.064 Gewichte und 1.790 sächsische Ausschnitte mehr): bei gleich vielen falschen 70 % in Sachsen, aber nur 64 statt 70 % in den acht anderen Ländern. Auch zwei Blicke
+  auf dasselbe Foto (gespiegelt) oder beide Netze zusammen sind nicht besser. Die Grenze setzt die Wahrheit, an der gemessen wird: Knapp die Hälfte der „falschen“ ist gar nicht falsch.
 - „Eine gute Zelle in der Nähe genügt“ als Lernziel macht aus Hecken Punktmuster. Es muss das ganze Stück Linie rücken.
 - Baumkronen im Laserbild sehen in Streifen auch wie Hecken aus; erst Bänder in 24 Richtungen mit freiem Boden auf beiden Seiten trennen sie.
 - Infrarot und Farbe helfen einer einzelnen Linie nicht mehr, das Netz hat sie schon ausgewertet (nachgemessen, kein Unterschied).
