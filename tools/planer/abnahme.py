@@ -24,12 +24,13 @@ KAMERA = """art => { const S = GGIDEEN.site0(), P = S.boundary, X = P.map(p => p
   const it = GBAU.state.items, db = GPLAN.data.db, inP = (Q, x, y) => Q && Q.length > 2 && GBFORM.drin(Q, x, y),
     F = it.filter(q => q.o && q.o.f && q.o.f.zu !== false && /beet|hecke|teich|huegel|wald/.test(q.typ)).map(q => [GBFORM.welt(q, GBFORM.umriss(q.o.f, { q: 0.6 })), /hecke/.test(q.typ)]),
     B = [...S.buildings.map(b => [b.foot, true]), ...F],
-    G = [...(GPLAN.plannedGet ? GPLAN.plannedGet() : []).map(p => { const a = db.byId.get(p.id), g = a && window.GPMODEL && GPMODEL.finalSize ? GPMODEL.finalSize(a) : { w: 2, h: 2 }; return [p.x, p.y, Math.min(g.w / 2, g.h > 5 ? 0.8 : 9), g.h]; }), ...(S.trees || []).map(t => [t[0], t[1], 0.9, 6])];
+    G = [...(GPLAN.plannedGet ? GPLAN.plannedGet() : []).map(p => { const a = db.byId.get(p.id), g = a && window.GPMODEL && GPMODEL.finalSize ? GPMODEL.finalSize(a) : { w: 2, h: 2 }; return [p.x, p.y, Math.min(g.w / 2, g.h > 5 ? 0.8 : 9), g.h, g.h > 5 && g.h < 12 ? g.w / 2 : 0]; }), ...(S.trees || []).map(t => [t[0], t[1], 0.9, 6])];
   let q = null, best = -1e9;
   for (let i = 0; i < 2500; i++) {
     const x = Math.min(...X) + ((i % 50) / 49) * (Math.max(...X) - Math.min(...X)), y = Math.min(...Y) + (Math.floor(i / 50) / 49) * (Math.max(...Y) - Math.min(...Y)), t = Math.hypot(x - D.x, y - D.y), vor = ((x - D.x) * a[0] + (y - D.y) * a[1]) / (t || 1);
     if (t < 6 || vor < 0.35 || !GBFORM.drin(P, x, y) || B.some(b => inP(b[0], x, y)) || G.some(g => Math.hypot(g[0] - x, g[1] - y) < g[2] + 0.9)) continue;
     let w = -Math.abs(t - 14) * 0.25 + vor * 2;
+    if (G.some(g => g[4] && Math.hypot(g[0] - x, g[1] - y) < g[4])) w -= 4; // (in the crown of a small tree one sees leaves)
     for (let k = 1; k < 12; k++) { const u = x + ((D.x - x) * k) / 12.5, v = y + ((D.y - y) * k) / 12.5; if (B.some(b => b[1] && inP(b[0], u, v))) w -= 1.2; w -= G.filter(g => g[3] > 1.3 && Math.hypot(g[0] - u, g[1] - v) < g[2]).length * (k < 5 ? 1.5 : 0.5); }
     if (w > best) { best = w; q = [x, y]; } }
   // (a narrow garden: as far from the house as one gets)
@@ -53,7 +54,7 @@ def garten(b, wahl):
     pg.wait_for_function('BILDER.offen() === 0', timeout=120000, polling=300); E("GBAU.select && GBAU.select(null); window.FREEZE = true"); pg.wait_for_function('!window.HOCH || HOCH.S.wartet === 0', timeout=120000, polling=300)
     q = E(ZAHL); schief = E(SCHIEF); B = []
     for art in ('oben', 'plan', 'tuer', 'zurueck'):
-        E("a => GAME.view(...a)", E(KAMERA, art)); pg.wait_for_timeout(200)
+        E("a => { GAME.setView3 && GAME.setView3(false, true, true); GAME.view(...a); }", E(KAMERA, art)); pg.wait_for_timeout(200)
         d = E("(() => { GAME.shot(); GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.92); })()"); B.append(Image.open(io.BytesIO(base64.b64decode(d.split(',')[1]))).convert('RGB'))
     w, h = B[0].size; S = Image.new('RGB', (2 * w, 2 * h))
     for i, x in enumerate(B): S.paste(x, ((i % 2) * w, (i // 2) * h))
