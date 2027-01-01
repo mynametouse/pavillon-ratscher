@@ -16,7 +16,7 @@ import { MISCH } from './misch.js';
 export const PASSEND = (() => {
   const { inhalt, r2 } = GRUND,
     // what stands beside a house (some states know no garages, only small buildings for trade)
-    nebenbei = (funktion, a) => /garage|carport|schuppen|huette|stall|gartenhaus|ueberdachung|technik/.test(funktion || '') || (funktion === 'gewerbe' && a < 40), // prettier-ignore
+    nebenbei = (funktion, a) => /garage|carport|schuppen|huette|laube|stall|gartenhaus|ueberdachung|technik/.test(funktion || '') || (funktion === 'gewerbe' && a < 40), // prettier-ignore
     // how steep a roof is that nobody measured (degrees); a pent roof rises over its whole width
     NEIGUNG = { sattel: 40, walm: 34, krueppelwalm: 45, zelt: 28, mansard: 48, rund: 32, unbekannt: 38 },
     steil = g => Math.tan((g * Math.PI) / 180),
