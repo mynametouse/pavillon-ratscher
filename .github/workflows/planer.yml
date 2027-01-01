@@ -39,7 +39,7 @@ jobs:
     name: Seite im Browser
     if: github.ref != 'refs/heads/planer/browser'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     # the main branch and planer/naechster (what comes next, put together and checked before it becomes the main branch) share the tests among six machines, a helper's branch takes one
     strategy:
       fail-fast: false
@@ -72,7 +72,7 @@ jobs:
         run: |
           mkdir -p viz3/dist
           npm ci --prefix viz3 --no-audit --no-fund
-          pip install playwright
+          pip install playwright pillow
           timeout 300 python -m playwright install chromium
           # Mesas lavapipe zeichnet statt SwiftShader, zwei- bis viermal so schnell (docs/planer/ausprobieren.md)
           source tools/ci/lavapipe.sh
@@ -144,7 +144,7 @@ jobs:
       - name: Werkzeuge
         run: |
           npm ci --prefix viz3 --no-audit --no-fund
-          pip install playwright
+          pip install playwright pillow
           timeout --kill-after=30 900 python -m playwright install --with-deps ${{ matrix.welcher }} || echo "Systempakete nicht vollständig"
           python -m playwright install ${{ matrix.welcher }}
       - name: Bauen
@@ -194,7 +194,7 @@ jobs:
       - name: Werkzeuge
         run: |
           npm ci --prefix viz3 --no-audit --no-fund
-          pip install playwright
+          pip install playwright pillow
           timeout 300 python -m playwright install chromium
       - name: Bauen
         run: bash viz3/planer/bauen.sh viz3/dist/planer

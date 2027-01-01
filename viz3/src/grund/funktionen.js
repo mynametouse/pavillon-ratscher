@@ -31,6 +31,13 @@ export const FUNKTIONEN = (() => {
       weg: ['[data-akt="gartenplan"]'],
       tor: ['GGPAPIER.drucke'],
     },
+    {
+      id: 'abstecken',
+      name: 'Pflöcke am Handy abhaken',
+      was: 'Auf dem Blatt „Abstecken“ steht ein Code: Das Handy zeigt jeden Pflock mit seinen zwei Längen, zum Abhaken im Garten.',
+      seit: '2026-12-31',
+      stand: 'test',
+    },
   ];
   const da = id => LISTE.find(f => f.id === id);
   // how a function stands now: as switched, else as the list says

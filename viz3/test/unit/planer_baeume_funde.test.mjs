@@ -289,16 +289,42 @@ test('the doors of a house drawn by hand: they stay on their walls when it gets 
     }); // prettier-ignore
   const P = Z.ding(id).grundriss,
     an = (i, k) => ({ x: P[i][0] + (P[(i + 1) % 4][0] - P[i][0]) * k, y: P[i][1] + (P[(i + 1) % 4][1] - P[i][1]) * k });
-  Z.tueren(id, [{ ...an(0, 0.3), art: 'terrasse' }, { ...an(2, 0.5), art: 'haustuer' }]);
+  Z.tueren(id, [
+    { ...an(0, 0.3), art: 'terrasse' },
+    { ...an(2, 0.5), art: 'haustuer' },
+  ]);
   const soll = [['terrasse', 0, 0.3, true], ['haustuer', 2, 0.5, true]], // prettier-ignore
     d = Z.ding(id);
   assert.deepEqual(wo(d), soll);
-  for (const [was, q] of Object.entries({ masse: F.mitMassen(d, 13, 7), gedreht: F.gedreht(d, 70), ecke: F.mitEcke(d, 2, [9, 9]), verschoben: F.verschoben(d, 3, -4) })) // prettier-ignore
+  for (const [was, q] of Object.entries({
+    masse: F.mitMassen(d, 13, 7),
+    gedreht: F.gedreht(d, 70),
+    ecke: F.mitEcke(d, 2, [9, 9]),
+    verschoben: F.verschoben(d, 3, -4),
+  }))
+    // prettier-ignore
     assert.deepEqual(wo(q), soll, was);
   Z.aendere(id, { dach: 'walm' });
   assert.equal(Z.ding(id).tueren.length, 2);
   Z.aendere(id, { funktion: 'garage' });
   assert.ok(!('tueren' in Z.ding(id)));
+});
+
+test('what somebody has said is no guess any more: the height of a wall, the eaves and the roof of a house', () => {
+  const p = paket(),
+    mauer = { id: 'm1', typ: 'mauer', linie: [[-10, 0], [0, 0]], hoehe: 1.5, breite: 0.4, hoeheGeschaetzt: true, quelle: 'basemap', sicher: 0.9 }; // prettier-ignore
+  p.bestand = [{ ...p.bestand[0], quelle: 'lod2', dach: 'walm', dachGeschaetzt: true, hoeheGeschaetzt: true }, mauer];
+  const Z = F.neu(p);
+  Z.aendere('m1', { hoehe: 0.9 });
+  assert.equal(Z.ding('m1').hoehe, 0.9);
+  assert.ok(!('hoeheGeschaetzt' in Z.ding('m1')), 'the wall');
+  Z.aendere('haus1', { traufe: 5 });
+  assert.ok(
+    !('hoeheGeschaetzt' in Z.ding('haus1')) && Z.ding('haus1').dachGeschaetzt,
+    'the eaves say nothing about the roof'
+  );
+  Z.aendere('haus1', { dach: 'sattel' });
+  assert.ok(!('dachGeschaetzt' in Z.ding('haus1')) && Z.ding('haus1').geaendert, 'the roof');
 });
 
 test('what the photo shows where the new house stands is not there; it is again when the house moves on; a shed may stand below a crown', () => {
@@ -328,7 +354,13 @@ test('what the photo shows where the new house stands is not there; it is again 
   Z.lasse();
   assert.deepEqual(orte(), ['4,-5', '6,-7']);
   Z.zurueck();
-  assert.deepEqual([orte(), F.mitte(Z.ding(id))], [['-8,-8', '6,-7'], [4, -5]]);
+  assert.deepEqual(
+    [orte(), F.mitte(Z.ding(id))],
+    [
+      ['-8,-8', '6,-7'],
+      [4, -5],
+    ]
+  );
   Z.weg(id);
   assert.deepEqual(orte(), alle);
 });
@@ -368,6 +400,37 @@ test('what lies under the pointer: the smallest first, and the handles of the ch
   assert.equal(F.griff(Z.ding('zaun'), 5, -10, 0.4).teil, 'mitte');
 });
 
+test('the hut of an allotment, read from the photo: pulled about like one drawn by hand, and then it is theirs', () => {
+  const laube = { typ: 'haus', funktion: 'laube', grundriss: F.rechteck(4, -10, 6, 4, 10), dach: 'sattel', traufe: 2.2, first: 3, quelle: 'luftbild', sicher: 0.6 }, // prettier-ignore
+    baum = { typ: 'baum', x: 5, y: -10, krone: 5, hoehe: 6, sicher: 0.9, quelle: 'osm' },
+    Z = F.neu(paket({ bestand: [baum], grenze: F.rechteck(0, 0, 30, 40, 0) }));
+  Z.finde([laube]);
+  const d = von(Z, 'haus')[0];
+  assert.ok(F.formbar(d) && F.griff(d, 4, -10, 0.4).teil === 'mitte' && F.griff(d, ...d.grundriss[2], 0.4).teil === 'ecke'); // prettier-ignore
+  assert.equal(Z.zaehle().baum, 1, 'no newer than the photo: the tree above it has not gone');
+  // pulled across the lawn in one go: one step, and only its old place is remembered
+  Z.fasse();
+  for (let i = 1; i <= 8; i++) Z.ersetze(d.id, F.verschoben(d, -i, 0));
+  Z.lasse();
+  const steht = () => [Z.ding(d.id).quelle, Z.ding(d.id).sicher, Z.paket().entfernt];
+  assert.deepEqual(steht(), ['hand', 1, [{ typ: 'haus', x: 4, y: -10 }]]);
+  // taken back it is the find it was
+  Z.zurueck();
+  assert.deepEqual(steht(), ['luftbild', 0.6, undefined]);
+  Z.vor();
+  Z.finde([laube]);
+  assert.deepEqual(von(Z, 'haus').map(h => h.id), [d.id], 'another look at the photo sets no second one where it was'); // prettier-ignore
+  heil(Z.paket());
+  // another roof does not move it: it stays a find, one somebody has agreed to
+  const A = F.neu(paket({ bestand: [] }));
+  A.finde([laube]);
+  A.aendere(A.dinge[0].id, { dach: 'pult' });
+  A.finde([laube]);
+  assert.deepEqual(von(A, 'haus').map(h => [h.quelle, h.dach, h.sicher]), [['luftbild', 'pult', 1]]); // prettier-ignore
+  // what the offices have measured keeps its corners
+  assert.ok(!F.formbar({ ...d, quelle: 'lod2' }) && !F.formbar({ ...d, quelle: 'basemap' }));
+});
+
 test('a drag is one step; a step that changes nothing is none', () => {
   const Z = F.neu(paket());
   Z.finde(funde());
@@ -397,6 +460,9 @@ test('a search that ends in the middle of a drag: undoing takes back the drag, n
   const n = Z.dinge.length;
   Z.zurueck();
   assert.equal(Z.dinge.length, n);
+  // the tree was set while the photo was looked at: that can be taken back as well, and what was found stays
+  Z.zurueck();
+  assert.equal(Z.dinge.length, n - 1);
   assert.equal(Z.kann.zurueck, false);
 });
 
@@ -496,7 +562,15 @@ test('a hedge round a corner keeps its width there', () => {
 
 test('thirty doubtful finds: only the likeliest are asked about, sure ones all stay', () => {
   const Z = F.neu(paket()),
-    L = Array.from({ length: 30 }, (_, i) => ({ typ: 'baum', x: -12 + (i % 6) * 5, y: -8 + Math.floor(i / 6) * 4, krone: 1.5, hoehe: 4, sicher: 0.2 + i / 100, quelle: 'luftbild' }));
+    L = Array.from({ length: 30 }, (_, i) => ({
+      typ: 'baum',
+      x: -12 + (i % 6) * 5,
+      y: -8 + Math.floor(i / 6) * 4,
+      krone: 1.5,
+      hoehe: 4,
+      sicher: 0.2 + i / 100,
+      quelle: 'luftbild',
+    }));
   Z.finde([...L, { typ: 'baum', x: 0, y: 11, krone: 4, hoehe: 6, sicher: 0.9, quelle: 'luftbild' }]);
   const n = Z.offen().length;
   assert.ok(n >= 8 && n <= 20, String(n));

@@ -858,7 +858,7 @@ export const GRENZE = (() => {
       // the person has gone on to another place: begin anew, „undo“ brings the old border back
       woanders() {
         G.leere();
-        G.sag(T('Neu angefangen, weil die alte Grenze weit weg liegt. Mit „Rückgängig“ kommt sie zurück.'));
+        G.sag(T('Neu angefangen, die alte Grenze liegt woanders. Mit „Rückgängig“ kommt sie zurück.'));
       },
       setze({ o, P, zu = true, S: teile = [], hand = true, art: a }) {
         if (a) art = a;

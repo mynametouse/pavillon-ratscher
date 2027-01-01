@@ -181,6 +181,7 @@ export const GGGARTENPLAN = (() => {
   async function bilder(max = 4) {
     const out = [];
     if (!window.GAME || !GAME.shot || !GAME.R) return out;
+    await window.BILDER?.ruhig(); // (planer: every surface has its photo)
     const t0 = performance.now();
     for (const z of safe(() => ziele(max), [])) {
       const url = safe(() => bildEins(z), '');

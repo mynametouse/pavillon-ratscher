@@ -115,6 +115,7 @@ export const BAUSCHICHT = (() => {
         const U = paket.umgebung,
           N = BAUNETZ.neu(),
           lichter = [],
+          tueren = [],
           h = { ...H, fein: false, fern: true };
         for (const [k, typ] of [
           ['flaechen', 'flaeche'],
@@ -129,9 +130,11 @@ export const BAUSCHICHT = (() => {
             M = will(d.typ) ? netz(d, h) : null;
           if (M) N.dazu(M);
           if (M && M.daten && M.daten.lichter) lichter.push(...M.daten.lichter);
+          if (M && M.daten && M.daten.tueren) tueren.push(...M.daten.tueren);
         }
         umgebung = gruppeAus(THREE, S, N, 'umgebung');
         umgebung.userData.lichter = lichter;
+        umgebung.userData.tueren = tueren;
         const B = baeume && will('baum') && baeume.viele(U.baeume || []);
         if (B) umgebung.add(B);
         gruppe.add(umgebung);

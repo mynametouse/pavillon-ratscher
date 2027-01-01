@@ -2,11 +2,13 @@
 // Sheets of A4 with a fixed size: what one sees in the window is what comes out of the printer, and the scale is right. Drawings and pictures have sheets of their own;
 // tables and words are one long strip (.fluss), which gg_papier.js cuts into sheets where they end (umbruch: only a browser knows how high a line is).
 //   GGPAPIERBLATT.entwurf(D)         what goes on which sheet and at which scale, and which pictures that takes: { Z, K, plan, werk, bilder: [{ id, art, … px: [w, h] }], blicke(n): the frames of n views }
-//   GGPAPIERBLATT.heft(D, E, bilder, o)   the document; bilder: { id: address }; o: { schrift: address of the style sheet with the typefaces, tag: the date as text }
+//   GGPAPIERBLATT.heft(D, E, bilder, o)   the document; bilder: { id: address }; o: { schrift: address of the style sheet with the typefaces, tag: the date as text,
+//                                         handy: the pegs on the phone, { link, codes } (GGABSTECKLISTE.mappe) }
 //   GGPAPIERBLATT.warten(o)          the page that stands there until the pictures are taken
 //   GGPAPIERBLATT.umbruch(doc)       cuts the strips into sheets and numbers them all → how many there are
 import { GBEINKAUF } from '../gbau/gb_einkauf.js';
 import { GBFORM } from '../gbau/gb_form.js';
+import { GGABSTECK } from './gg_papier_absteck.js';
 import { GGPAPIERBAU as BAU } from './gg_papier_bau.js';
 import { GGPAPIERREIN as R } from './gg_papier_rein.js';
 import { GGPAPIERPLAN as P } from './gg_papier_plan.js';
@@ -402,12 +404,18 @@ b,th b{font-weight:600}tr{break-inside:avoid}.summe td,.summe th{font-weight:600
 .recht{font-size:8pt;color:#5f635a!important}
 .blicke .inhalt{display:grid;grid-template-columns:1fr 1fr;gap:5mm;align-content:start}.blicke figure{margin:0}.blicke figure.breit{grid-column:1/-1}.blicke img{display:block;width:100%;height:auto}figcaption{margin-top:1.4mm;font-size:8.4pt;color:#5f635a}
 .gp-leiste{position:fixed;z-index:9;top:0;left:0;right:0;display:flex;align-items:center;gap:16px;height:48px;padding:0 20px;background:#fff;border-bottom:1px solid #cfd3c8;font:400 14px/1.3 'IBM Plex Sans',system-ui,sans-serif}
-.gp-leiste span{color:#5f635a}.gp-leiste button{margin-left:auto;height:34px;padding:0 16px;border:0;border-radius:4px;background:#23241f;color:#fff;font:600 14px 'IBM Plex Sans',system-ui,sans-serif;cursor:pointer}.gp-leiste button:focus-visible{outline:3px solid #8fa76a;outline-offset:2px}
+.gp-leiste span{color:#5f635a}.gp-leiste button{margin-left:auto;height:34px;padding:0 16px;border:0;border-radius:4px;background:#23241f;color:#fff;font:600 14px 'IBM Plex Sans',system-ui,sans-serif;cursor:pointer}.gp-leiste a{margin-left:auto;color:inherit;font-weight:600;text-underline-offset:3px}.gp-leiste a+button{margin-left:0}.gp-leiste :is(a,button):focus-visible{outline:3px solid #8fa76a;outline-offset:2px}
 @media print{html{background:#fff}body{padding:0}.gp-leiste{display:none}.blatt{margin:0;box-shadow:none;break-after:page}.blatt:last-of-type{break-after:auto}}`;
   function heft(D, E, bilder = {}, o = {}) {
+    // staking out follows the timetable: a drawing with the pegs, then their lengths (gg_papier_absteck.js)
+    const pflock = leer(D) ? '' : GGABSTECK.blaetter(D, E, (titel, inhalt, klasse, m, klein) => blatt(D, o, titel, inhalt, klasse, massstabKopf(m), klein)); // prettier-ignore
+    const strip = L =>
+      L.filter(Boolean)
+        .map(h => `<section class="fluss">${h}</section>`)
+        .join('');
+    const vorn = [idee(D), ablauf(D, E)];
     const fluss = [
-      idee(D),
-      ablauf(D, E),
+      pflock && GGABSTECK.masse(D, E, o.handy),
       bauen(D, E),
       gehoelze(D, E),
       stauden(D, E),
@@ -415,12 +423,10 @@ b,th b{font-weight:600}tr{break-inside:avoid}.summe td,.summe th{font-weight:600
       jahre(D, E),
       pflege(D, E),
       wissen(D),
-    ]
-      .filter(Boolean)
-      .map(h => `<section class="fluss">${h}</section>`);
-    return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(D.name)} – Gartenplan</title>${o.schrift ? `<link rel="stylesheet" href="${esc(o.schrift)}">` : ''}<style>${CSS}</style></head><body>${P.muster()}
-<div class="gp-leiste"><b>${esc(D.name)}</b><span class="gp-zahl"></span><button type="button" class="gp-druck">Drucken / als PDF sichern</button></div>
-${titelblatt(D, E, bilder, o)}${planblatt(D, E, bilder, o)}${ansichten(D, bilder, o)}${werkblaetter(D, E, o)}${fluss.join('')}
+    ];
+    return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(D.name)} – Gartenplan</title>${o.schrift ? `<link rel="stylesheet" href="${esc(o.schrift)}">` : ''}<style>${CSS}${GGABSTECK.CSS}</style></head><body>${P.muster()}
+<div class="gp-leiste"><b>${esc(D.name)}</b><span class="gp-zahl"></span>${pflock && o.handy ? `<a class="gp-handy" href="${esc(o.handy.link)}" target="_blank" rel="noopener">Pflöcke abhaken</a>` : ''}<button type="button" class="gp-druck">Drucken / als PDF sichern</button></div>
+${titelblatt(D, E, bilder, o)}${planblatt(D, E, bilder, o)}${ansichten(D, bilder, o)}${werkblaetter(D, E, o)}${strip(vorn)}${pflock}${strip(fluss)}
 <template class="gp-folge"><section class="blatt folge"><div class="inhalt"></div>${FUSS(D, o)}</section></template></body></html>`; // prettier-ignore
   }
   // what stands in the window while the pictures are taken

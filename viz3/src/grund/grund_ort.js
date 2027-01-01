@@ -298,6 +298,7 @@ export function ortVon(p) {
     nurGarten: true, // no game around it: gg/gg_tageslicht.js
     kroneRuhig: true, // a wall's crown bridges a dip of the ground: gbau/gb_3d.js krone
     bodenGemalt: true, // what grund/welt/boden_bild.js paints round the property is meant for the eye close by as well (garden/env.js)
+    wieseHoch: true, // a planned meadow is drier and taller than the lawn, also seen from above; ways mown through it stay lawn (garden/boden_echt.js)
     planAufGrund: true, // the plan from above lies on the land as it is, not on the level of 0: world/siteplan.js, world/plan_grund.js
     eigenHolz: false, // no forest and no saw of one's own: what things cost is what one buys (gbau/gb_liste.js eigenes)
     titel: String(p.name || 'Mein Garten'), // over what is printed (gbau/gb_blatt.js)

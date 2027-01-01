@@ -8,7 +8,7 @@ import lib
 port = sys.argv[1]; T0 = time.time(); ENDE = T0 + 60 * float(os.environ.get('LERNZEIT', '40')) # (the machine is taken away after 45 minutes)
 OUT = lib.out('planer_schreber_lernen')
 SERVER = ['https://ovp.dresel.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
-LAENDER = ['BE', 'NI', 'SN', 'MV', 'BB', 'HE', 'BW', 'BY', 'TH'] # (Schleswig-Holstein’s photos do not come to GitHub)
+LAENDER = ['BE', 'NI', 'SN', 'MV', 'BB', 'BW', 'BY', 'TH'] # (Schleswig-Holstein’s photos do not come to GitHub, those of Hesse are not for machines: its robots.txt)
 W, M = 48, 0.25 # half a window and a pixel in metres
 PROBE = lambda f: (round(f['o'][0] * 110) * 31 + round(f['o'][1] * 70) * 17) % 7 == 0 # (whole square kilometres are kept for the test. A first run kept three whole states: 0.77 there after 16 minutes)
 

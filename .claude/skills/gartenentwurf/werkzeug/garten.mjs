@@ -22,6 +22,7 @@ import { GPMODEL } from '../../../../viz3/src/gplan/gplan_model.js';
 import { GPSUN } from '../../../../viz3/src/gplan/gplan_sun.js';
 import { GPGIFT } from '../../../../viz3/src/gplan/gp_gift.js';
 import { GGDATEN } from '../../../../viz3/src/gg/gg_dinge_daten.js';
+import '../../../../viz3/src/gg/gg_alltag_dinge.js'; // (bins, bicycles, letterbox: they join the same lists)
 import { GGTEILE } from '../../../../viz3/src/gg/gg_teile.js';
 import { GGPAPIERREIN } from '../../../../viz3/src/gg/gg_papier_rein.js';
 import { GGPAPIERBAU } from '../../../../viz3/src/gg/gg_papier_bau.js';
