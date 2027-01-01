@@ -17,7 +17,7 @@ export const BAUORTE = (() => {
   // a coarse build, every piece by itself: [{ s: the piece (BAUPLAN.stuecke), T: its triangles, nine numbers each, box }]      what grows is left out: nobody sits on leaves, and one walks through them
   function koerper(plan) {
     const S = BAUPLAN.stuecke(plan),
-      E = BAUFORM.baue(plan, { ziel: 9000, schatten: false, trenne: (_, i) => i }),
+      E = BAUFORM.baue(plan, { grob: true, schatten: false, nur: s => s.is !== 'plant', trenne: (_, i) => i }),
       K = S.map((s, i) => ({ s, i, T: [], box: [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity], art: s.is === 'plant' ? 'plant' : (plan.mats[s.mat] || {}).kind || 'wood' })); // prettier-ignore
     for (const t of E.L) {
       const k = K[+t.teil || 0];
@@ -56,7 +56,7 @@ export const BAUORTE = (() => {
         if (f < 1e-10) continue;
         const eben = nn[1] / f > 0.8,
           l = max(hypot(...u), hypot(...w), hypot(u[0] - w[0], u[1] - w[1], u[2] - w[2])),
-          m = min(400, ceil(l / (v * 0.7)));
+          m = min(400, ceil(l / (v * 0.9)));
         for (let p = 0; p <= m; p++)
           for (let q = 0; q <= m - p; q++) {
             const x = a[0] + (u[0] * p + w[0] * q) / m,
@@ -351,11 +351,15 @@ export const BAUORTE = (() => {
         const [a, b] = [zeile(floor((h + LEIB.von - R.o[1]) / R.v)), zeile(ceil((h + LEIB.bis - R.o[1]) / R.v))],
           k = a * 9999 + b;
         if (!REIHE.has(k)) {
-          const D = new Uint8Array(N);
-          for (let c = 0; c < N; c++) {
-            if (S[b * N + c] === S[a * N + c]) continue;
+          const F = new Uint8Array(N),
+            V = [];
+          for (let c = 0; c < N; c++) if (S[b * N + c] !== S[a * N + c]) ((F[c] = 1), V.push(c));
+          // (round its rim is enough: what lies within is in the way already)
+          const D = F.slice();
+          for (const c of V) {
             const i = c % nx,
               z = (c / nx) | 0;
+            if (i && i < nx - 1 && z && z < nz - 1 && F[c - 1] && F[c + 1] && F[c - nx] && F[c + nx]) continue;
             for (const [p, q] of O) if (i + p >= 0 && i + p < nx && z + q >= 0 && z + q < nz) D[c + q * nx + p] = 1;
           }
           REIHE.set(k, D);
@@ -363,16 +367,15 @@ export const BAUORTE = (() => {
         return REIHE.get(k);
       },
       // the heights in each column one could stand at, the ground first. Over a gap as narrow as a foot is long one steps without looking: between a stair and the sill, between two boards
-      A = Array.from({ length: N }, (_, c) => [
-        R.box[1],
-        ...(R.auf[c] || []).map(h => h[0]).filter(h => h > R.box[1] + 0.015),
-      ]),
+      G = [R.box[1]],
+      A = R.auf.map(L => (L ? [R.box[1], ...L.map(h => h[0]).filter(h => h > R.box[1] + 0.015)] : G)),
       weit = round(0.17 / R.v);
     for (const [s, n, p] of [
       [1, nx, c => c % nx],
       [nx, nz, c => (c / nx) | 0],
     ])
       for (let c = 0; c < N; c++) {
+        if (A[c].length < 2) continue;
         for (const h of A[c].slice(1))
           if (h > R.box[1] + 0.1 && p(c) + 1 < n && !A[c + s].some(g => abs(g - h) < 0.32 && g > R.box[1] + 0.05))
             for (let e = 2; e <= weit && p(c) + e < n; e++) {
@@ -383,9 +386,11 @@ export const BAUORTE = (() => {
             }
       }
     // (what lies less than a step under the next is not stood on)
-    const L = A.map(H =>
-      (H = H.filter(h => h < R.box[1] + 1.6)).filter((h, i) => !(i + 1 < H.length && H[i + 1] - h <= 0.3))
-    );
+    const L = A.map(H => {
+      if (H.length < 2) return H;
+      const Q = H.filter(h => h < R.box[1] + 1.6);
+      return Q.filter((h, i) => !(i + 1 < Q.length && Q[i + 1] - h <= 0.3));
+    });
     return { mat, A, L, geht: (c, h) => !eng(h)[c] };
   }
   // from the free ground all round, step by step, to wherever one gets: per cell the height one stands at there (NaN: one does not)
@@ -483,11 +488,10 @@ export const BAUORTE = (() => {
 
   // ---------------- all of it ----------------
   const r3 = v => round(v * 1000) / 1000;
-  // (H: what of it one walks into and through, bau_haus.js sieh)
-  function tut(plan, K = koerper(plan), R = raster(K), H = null) {
+  // (H: what of it one walks into and through, bau_haus.js sieh; B: how large it came out, with all that grows on it)
+  function tut(plan, K = koerper(plan), R = raster(K), H = null, B = K.box) {
     if (!K.K.some(k => k.T.length)) return null;
-    const B = K.box,
-      unten = H && unterlage(R, H.H),
+    const unten = H && unterlage(R, H.H),
       M = [(B[0] + B[3]) / 2, B[1], (B[2] + B[5]) / 2],
       // into the thing's own frame: its front at +y, and so its right is its left
       her = (x, y, z) => [r3(M[0] - x), r3(z - M[2]), r3(y - M[1])],

@@ -47,7 +47,9 @@ def stell(pg, t, tueren=0):
     id = pg.evaluate(STELL, t); pg.wait_for_function("([id, n]) => !!NU.g(id) && Object.values(DOORS).filter(d => d.gbau === id).length >= n", arg=[id, tueren]); return id
 def weg(pg, id): pg.evaluate("id => GBAU.remove(id)", id); pg.wait_for_function("id => !NU.L(id) && !Object.values(DOORS).some(d => d.gbau === id)", arg=id)
 geh = lambda pg, s, f=1: pg.evaluate("([s, f]) => GAME.step(s, f)", [s, f])
-def taste(pg, soll, was='e'): pg.keyboard.press(was); pg.wait_for_function(soll); geh(pg, 1, 0)
+def taste(pg, soll, was='e'): pg.keyboard.press(was); pg.wait_for_function("s => { GAME.step(.1); return !!(0, eval)(s); }", arg=soll)
+# E at its door: it turns until it is open, or shut
+tuer = lambda pg, id, auf=True: taste(pg, f"NU.tuer({id}).t === {1 if auf else 0}")
 best = lambda pg: pg.evaluate("PLAY.best ? PLAY.best.label() : ''")
 
 with lib.browser() as b:
@@ -61,19 +63,19 @@ with lib.browser() as b:
     if 'haus' in TEILE:
         pg = seite(b); id = stell(pg, HAUS, 6); fuss(pg); q = pg.evaluate("id => { let n = [0, 0]; NU.g(id).traverse(m => m.userData.blatt && n[m.visible ? 1 : 0]++); return n; }", id); ck('its six leaves hang on their hinges, and are not in the house a second time', q[0] >= 12 and q[1] == 0, q)
         pg.evaluate("id => NU.vor(id, 1.5)", id); t = best(pg); ck('before the door: open it', t == 'Tür öffnen', t); geh(pg, 2); q = pg.evaluate("id => NU.wo(id)", id); ck('closed, it stops one', .15 < q['vor'] < .45, q); bild(pg, '2-vor-der-tuer')
-        taste(pg, f"NU.tuer({id}).offen"); q = pg.evaluate("id => NU.tuer(id).t", id); ck('E opens it', q == 1, q); pg.evaluate("id => NU.vor(id, 1.5)", id); bild(pg, '3-offen'); geh(pg, 1.6); q = pg.evaluate("id => NU.wo(id)", id); ck('one goes in and stands on its floor', q['vor'] < -.5 and abs(q['neben']) < .2 and abs(q['hoch'] - .06) < .03, q); bild(pg, '4-drinnen')
+        tuer(pg, id); ck('E opens it', True); pg.evaluate("id => NU.vor(id, 1.5)", id); bild(pg, '3-offen'); geh(pg, 1.6); q = pg.evaluate("id => NU.wo(id)", id); ck('one goes in and stands on its floor', q['vor'] < -.5 and abs(q['neben']) < .2 and abs(q['hoch'] - .06) < .03, q); bild(pg, '4-drinnen')
         # every wall, from inside: turned round and round one never gets out
         pg.evaluate("id => { NU.vor(id, -.45); DOORS[NU.tuer(id).k].target = 0; GAME.step(1); }", id); w = []
         for k in range(8): w.append(pg.evaluate("([id, k]) => { NU.vor(id, -.8); GAME.P.yaw = GAME.P.body = (GAME.P.yaw + 45 * k) % 360; GAME.step(4, 1); const L = NU.L(id), d = [GAME.P.x - L.it.x, GAME.P.y - L.it.y], r = L.r; return [Math.abs(d[0] * r.c + d[1] * r.s), Math.abs(-d[0] * r.s + d[1] * r.c)]; }", [id, k]))
-        ck('no wall lets one through, whichever way one walks', all(x < 1.6 and y < 3.1 for x, y in w), w); pg.evaluate("id => NU.vor(id, -.8, 0, 0, .06)", id); t = best(pg); taste(pg, f"NU.tuer({id}).offen"); ck('from inside it opens too', t == 'Tür öffnen', t)
-        pg.evaluate("id => NU.vor(id, 1)", id); t = best(pg); taste(pg, f"!NU.tuer({id}).offen"); ck('… and closes', t == 'Tür schließen' and pg.evaluate("id => NU.tuer(id).t", id) == 0, t)
+        ck('no wall lets one through, whichever way one walks', all(x < 1.6 and y < 3.1 for x, y in w), w); pg.evaluate("id => NU.vor(id, -.8, 0, 0, .06)", id); t = best(pg); tuer(pg, id); ck('from inside it opens too', t == 'Tür öffnen', t)
+        pg.evaluate("id => NU.vor(id, 1)", id); t = best(pg); tuer(pg, id, False); ck('… and closes', t == 'Tür schließen', t)
         # moved and turned: the doors come along
         a = pg.evaluate("id => [NU.L(id).it.x, NU.L(id).it.y, NU.tuer(id).p]", id); pg.evaluate("id => GBAU.setze(id, { x: NU.L(id).it.x + 1, az: 180 })", id); pg.wait_for_function("id => NU.L(id).it.az === 180 && NU.L(id).doors.length === 6", arg=id); e = pg.evaluate("id => [NU.L(id).it.x, NU.L(id).it.y, NU.tuer(id).p]", id)
         d = [[p[2][i] - p[i] for i in (0, 1)] for p in (a, e)]; ck('moved and turned a quarter: its doors come along', abs(d[0][0] ** 2 + d[0][1] ** 2 - d[1][0] ** 2 - d[1][1] ** 2) < .01 and abs(d[0][0] * d[1][0] + d[0][1] * d[1][1]) < .05, [a, e])
         pg.evaluate("window.dispatchEvent(new Event('pagehide')); 0"); auf(pg); pg.wait_for_function("GBAU.state.items.some(i => i.typ === 'ding' && Object.values(DOORS).filter(d => d.gbau === i.id).length === 6)"); ck('the garden opened anew: they hang there again', True); pg.context.close()
 
     if 'klotz' in TEILE:
-        pg = seite(b); id = stell(pg, KLOTZ, 1); fuss(pg); pg.evaluate("id => NU.vor(id, 1.4)", id); taste(pg, f"NU.tuer({id}).offen"); pg.evaluate("id => NU.vor(id, 1.4)", id); geh(pg, 1.8); q = pg.evaluate("id => NU.wo(id)", id); ck('drawn as one block, and one goes in all the same', q['vor'] < -.5 and 0 < q['hoch'] < .1, q)
+        pg = seite(b); id = stell(pg, KLOTZ, 1); fuss(pg); pg.evaluate("id => NU.vor(id, 1.4)", id); tuer(pg, id); pg.evaluate("id => NU.vor(id, 1.4)", id); geh(pg, 1.8); q = pg.evaluate("id => NU.wo(id)", id); ck('drawn as one block, and one goes in all the same', q['vor'] < -.5 and 0 < q['hoch'] < .1, q)
         # what one sees from its middle: rays to all sides, down and up
         q = pg.evaluate("""id => { const L = NU.L(id), g = NU.g(id), R = new THREE.Raycaster(), o = new THREE.Vector3(L.it.x, L.gz + 1.3, -L.it.y), aus = []; g.updateMatrixWorld(true);
           const S = [...Array.from({ length: 24 }, (_, i) => [Math.cos(i * Math.PI / 12), 0, Math.sin(i * Math.PI / 12)]), [0, -1, 0], [0, 1, 0]];
@@ -82,9 +84,9 @@ with lib.browser() as b:
         pg.evaluate("id => GBAU.setze(id, {}, { f: .5 })", id); pg.wait_for_function("id => { let n = 0; if (NU.L(id).doors.length || !NU.g(id)) return false; NU.g(id).traverse(m => m.userData.blatt && m.visible && n++); return n > 0; }", arg=id); q = pg.evaluate("id => { let n = [0, 0]; NU.g(id).traverse(m => m.userData.blatt && n[m.visible ? 1 : 0]++); return [NU.L(id).B.cols.length, n]; }", id); ck('half as large it is a model on the lawn: a block, its door is part of it', q[0] == 1 and q[1][1] > 0 and q[1][0] == 0, q); pg.context.close()
 
     if 'wagen' in TEILE:
-        pg = seite(b); id = stell(pg, WAGEN, 1); fuss(pg); pg.evaluate("id => NU.vor(id, 1.9)", id); geh(pg, 4); q = pg.evaluate("id => NU.wo(id)", id); ck('up the stairs, and the door stops one', .1 < q['vor'] < .6 and q['hoch'] > .55, q); t = best(pg); taste(pg, f"NU.tuer({id}).offen"); ck('… it opens from the stairs', t == 'Tür öffnen', t)
+        pg = seite(b); id = stell(pg, WAGEN, 1); fuss(pg); pg.evaluate("id => NU.vor(id, 1.9)", id); geh(pg, 4); q = pg.evaluate("id => NU.wo(id)", id); ck('up the stairs, and the door stops one', .1 < q['vor'] < .6 and q['hoch'] > .55, q); t = best(pg); tuer(pg, id); ck('… it opens from the stairs', t == 'Tür öffnen', t)
         pg.evaluate("id => NU.vor(id, .9, 0, 0, .3)", id); pg.evaluate("id => { DOORS[NU.tuer(id).k].target = 0; GAME.step(1); }", id); t = [a['id'] for a in pg.evaluate("id => KERN.acts().filter(a => String(a.id).startsWith('gginnen:' + id + ':')).map(a => ({ id: a.label() }))", id)]; ck('its seats are not used through its closed door', not any(x and x.startswith('Hinsetzen') for x in t), t); pg.evaluate("id => { DOORS[NU.tuer(id).k].target = 1; GAME.step(1); }", id)
         pg.evaluate("id => NU.vor(id, 1.9)", id); bild(pg, '7-wagen'); geh(pg, 4); q = pg.evaluate("id => NU.wo(id)", id); ck('up and in, onto its floor', q['vor'] < -.4 and abs(q['hoch'] - .8) < .05, q); pg.evaluate("GAME.P.yaw = GAME.P.body = (GAME.P.yaw + 20) % 360"); geh(pg, .1, 0); bild(pg, '8-im-wagen'); weg(pg, id)
-        id = stell(pg, TOR, 1); pg.evaluate("id => NU.vor(id, 1.3)", id); t = best(pg); geh(pg, 2); q = pg.evaluate("id => NU.wo(id)", id); ck('a gate: closed, it stops one', t == 'Tor öffnen' and q['vor'] > .1, [t, q]); taste(pg, f"NU.tuer({id}).offen"); pg.evaluate("id => NU.vor(id, 1.3)", id); geh(pg, 2); q = pg.evaluate("id => NU.wo(id)", id); ck('… open, one goes through', q['vor'] < -.5, q); weg(pg, id)
+        id = stell(pg, TOR, 1); pg.evaluate("id => NU.vor(id, 1.3)", id); t = best(pg); geh(pg, 2); q = pg.evaluate("id => NU.wo(id)", id); ck('a gate: closed, it stops one', t == 'Tor öffnen' and q['vor'] > .1, [t, q]); tuer(pg, id); pg.evaluate("id => NU.vor(id, 1.3)", id); geh(pg, 2); q = pg.evaluate("id => NU.wo(id)", id); ck('… open, one goes through', q['vor'] < -.5, q); weg(pg, id)
         id = stell(pg, BRUECKE); pg.wait_for_function("id => NU.L(id).B.walks.length > 3", arg=id); q = pg.evaluate("id => { const L = NU.L(id), n = [-NU.front(id)[1], NU.front(id)[0]]; NU.steh([L.it.x, L.it.y], n, 1.9); let h = 0; for (let i = 0; i < 90; i++) h = Math.max(h, GAME.step(.05, 1).feet - L.gz); const d = (GAME.P.x - L.it.x) * n[0] + (GAME.P.y - L.it.y) * n[1]; return [+h.toFixed(2), +d.toFixed(2)]; }", id); ck('over a bridge, on its boards', q[0] > .3 and q[1] < -1.2, q); pg.context.close()
     ck.errors(errs); ck.done()

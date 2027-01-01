@@ -78,29 +78,32 @@ function baue({ plan: roh, ziel, foto, halb }) {
   };
 }
 // what one does with it, and where one walks in      (a thing that cannot be looked through stands there all the same)
-function orte(plan) {
+function versuch(f) {
   try {
-    const K = BAUORTE.koerper(plan),
-      R = BAUORTE.raster(K),
-      H = BAUHAUS.sieh(plan, K, R);
-    return { H, orte: BAUORTE.tut(plan, K, R, H) };
+    return f();
   } catch (e) {
     return void console.warn('lazy/bauen', e);
   }
 }
+function schau(plan) {
+  const K = BAUORTE.koerper(plan),
+    R = BAUORTE.raster(K);
+  return { K, R, H: versuch(() => BAUHAUS.sieh(plan, K, R)) };
+}
 // its bodies and its surfaces
 function fertig(plan, ziel, passt, halb) {
-  const { H, orte: O = null } = (!halb && orte(plan)) || {},
+  const { K, R, H = null } = (!halb && versuch(() => schau(plan))) || {},
     E = BAUFORM.baue(plan, { ...(ziel ? { ziel } : {}), ...(H ? { trenne: H.trenne } : {}) });
   if (!E.dreiecke) return { fehler: 'keine Teile' };
-  const mats = H ? BAUHAUS.mach(plan, E, H) : {},
+  const orte = K ? versuch(() => BAUORTE.tut(plan, K, R, H, E.box)) || null : null,
+    mats = H ? BAUHAUS.mach(plan, E, H) : {},
     B = {};
   for (const { mat, idx } of E.L) {
     const m = mat === '·k' ? BAUBILD.LAUB : mats[mat] || plan.mats[mat],
       b = idx.length && m && !B[mat] && !(halb && halb.includes(mat)) && BAUBILD.male(m);
     if (b) B[mat] = b;
   }
-  return { plan, text: BAUPLAN.kurz(plan), L: E.L, B, mats, mass: stelle(E, halb && plan.size), farbe: farbe(E.L, plan.mats), dreiecke: E.dreiecke, stuecke: E.stuecke, geraten: E.geraten, passt, orte: O }; // prettier-ignore
+  return { plan, text: BAUPLAN.kurz(plan), L: E.L, B, mats, mass: stelle(E, halb && plan.size), farbe: farbe(E.L, plan.mats), dreiecke: E.dreiecke, stuecke: E.stuecke, geraten: E.geraten, passt, orte }; // prettier-ignore
 }
 // nobody has written a plan: which of our own is it?
 let BUCH = null;
