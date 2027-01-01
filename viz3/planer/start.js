@@ -22,6 +22,7 @@ import { ABLAGE } from '../src/grund/ablage/ablage.js';
 import { RAUM } from '../src/grund/ablage/raum.js';
 import { VORHOLEN } from './vorholen.js';
 import { WEITER } from './weiter.js';
+import { PROGRAMMEVOR } from './programme_vor.js';
 
 document.title = T('Gartenplaner für dein Grundstück');
 const $ = id => document.getElementById(id);
@@ -554,6 +555,8 @@ function vonVorn() {
   suche();
 }
 vonVorn();
+// (what was not finished on the first page: what the garden has to be drawn with)
+PROGRAMMEVOR.bald();
 // for tests and for looking into it
 window.PLANER = {
   S,
