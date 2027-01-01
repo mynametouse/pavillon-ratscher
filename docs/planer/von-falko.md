@@ -16,7 +16,7 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 > 20:35: „Ok Fokus bitte zunächst auf das Intro Video auch mit passender Stimme es soll wirklich ein überzeugendes produotvideo werden das Lust macht das Tool und seine Features zu benutzen, auch auf auf richtige Sounds“
 > 20:37: „… wirklich die mächtigkeit rüberzubringen aber auch spannende und ästhetische Szenen rüberbringen die Lust machen das Tool zu nutzen“
 
-Baut der Ratscher-Chat. **Der Film ist fertig** (1.1.2027, 00:32, 2:14 Minuten; eine berichtigte Fassung folgt noch in derselben Nacht), alles dazu in `docs/planer/produktfilm.md` und im Skill `produktfilm`. Der Ladebildschirm zeigt erst das eigene Grundstück, dann kurze Szenen daraus (`docs/planer/tempo.md`). F16 ist damit abgelöst. „Film ansehen“ auf der Startseite ist gebaut und bleibt aus, bis Falko den Film freigibt.
+**Erledigt. Falko, 1.1.2027, 02:27: „ja bitte du hast alles freigabe und bitte mach schneller und besser!“** Film und Ladebildschirm sind seit 02:46 online, die letzte Fassung des Films seit 02:59 auf `filme-planer`. Alles dazu in `docs/planer/produktfilm.md` und im Skill `produktfilm`. Der Ladebildschirm zeigt erst das eigene Grundstück, dann kurze Szenen daraus (`docs/planer/tempo.md`). F16 ist damit abgelöst. „Film ansehen“ steht auf der Startseite des Planers und auf der ersten Seite der Gartenprobe.
 
 ## F17 · 31.12.2026, 19:30 · Woran du jetzt arbeitest
 
