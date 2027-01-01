@@ -28,7 +28,7 @@ test('one fence goes round, as low as the gardens next door may ask, with a gate
       // Berlin 1.25 m, Hannover 1.20 m, Frankfurt 0.80 m along the ways: nothing in it stands higher, and it is said that the rule of one's own site holds
       for (const l of (D.klein.linien || []).filter(l => l.o && l.o.h)) assert.ok(l.o.h <= 1.25, `${wo}: ${l.name} ${l.o.h} m`); // prettier-ignore
       const satz = D.text.warum.find(w => /zaun/i.test(w.was));
-      assert.ok(satz && /Üblich sind/.test(satz.satz) && /es gilt die eurer Anlage/.test(satz.satz), `${wo}: ${satz && satz.satz}`); // prettier-ignore
+      assert.ok(satz && /Üblich sind/.test(satz.satz) && /es gilt die deiner Anlage/.test(satz.satz), `${wo}: ${satz && satz.satz}`); // prettier-ignore
       assert.ok(
         D.hecken.every(h => h.art === 'beeren' || h.h < 0.6),
         `${wo}: ${D.hecken.map(h => h.art)}`
