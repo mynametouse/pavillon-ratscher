@@ -30,6 +30,7 @@ import { IDSTIL } from './id_stil.js';
 import { IDBAU } from './id_bau.js';
 import { IDDING } from './id_ding.js';
 import { IDEIGEN } from './id_eigen.js';
+import { IDKI } from './id_ki.js';
 import { IDMODELL } from './id_modell.js';
 import { IDSAMMLUNG } from './id_sammlung.js';
 export const IDEEN = (() => {
@@ -101,6 +102,7 @@ export const IDEEN = (() => {
     U.kurz = '';
     zeige(true);
     if (modelle.length) return modell(modelle[0]);
+    if (IDKI.meint(d.text)) return IDKI.nimm(d.text);
     if (IDBAU.kennt(d.text)) return bauplan(d.text);
     if (!q) {
       const w = (d.text || '').trim();

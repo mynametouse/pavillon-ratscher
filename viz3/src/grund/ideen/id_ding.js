@@ -26,11 +26,12 @@ import { IDFARBE } from './id_farbe.js';
 import { IDFORM } from './id_form.js';
 import { IDECKE } from './id_ecke.js';
 import { IDEIGEN } from './id_eigen.js';
+import { IDKI } from './id_ki.js';
 import { IDRAUM } from './id_raum.js';
 import { IDWERK } from './id_werk.js';
 import { RAUMART } from './raum_art.js';
 export const IDDING = (() => {
-  const LEER = { I: null, punkte: [], maske: null, M: null, was: '', name: '', wahl: 'form', art: '', hoehe: 0, karten: [], toene: {}, laeuft: false, leer: '', sicher: true, gesagt: false, gewaehlt: false, dazu: false, fertig: false, echter: false, R: null, Z: null, raum: '', K: null, dort: null, darf: false, teil: 0, eilt: false, R3: null, el: null, kennt: [], bau: '', B: null, RB: null, elB: null, vor: '' }; // prettier-ignore
+  const LEER = { I: null, punkte: [], maske: null, M: null, was: '', name: '', wahl: 'form', art: '', hoehe: 0, karten: [], toene: {}, laeuft: false, leer: '', sicher: true, gesagt: false, gewaehlt: false, dazu: false, fertig: false, R: null, Z: null, raum: '', K: null, dort: null, darf: false, teil: 0, eilt: false, R3: null, el: null, kennt: [], bau: '', B: null, RB: null, elB: null, vor: '' }; // prettier-ignore
   const S = { ...LEER, v: 0 },
     // what one had better take from the library than have flat or turned out of a picture: things one looks through, plants, buildings
     REGAL = new Set(['sitzen', 'bau', 'pflanze', 'boden']),
@@ -275,9 +276,9 @@ export const IDDING = (() => {
   }
 
   // the piece with a little around it, and where in it the thing is (white), for somebody who understands pictures
-  function gezeigt(n = 1024) {
+  // (c: the same picture, larger than the one kept here)
+  function gezeigt(n = 1024, c = IDWERK.lauf(S.I).bild.c) {
     const { M } = S,
-      c = IDWERK.lauf(S.I).bild.c,
       rx = (M.x1 - M.x0) * 0.1,
       ry = (M.y1 - M.y0) * 0.1,
       x0 = Math.max(0, M.x0 - rx) * c.width,
@@ -547,25 +548,11 @@ export const IDDING = (() => {
     }
     return VOR.get(R);
   }
-  // what this device cannot do: its other sides as they really are. A finished model has them, and it is taken from any file. Whether a service that makes one out of a picture is named
-  // here is for the owner of the planner to say, because the picture goes to others there (docs/planer/ideen.md): '' = none, or 'https://huggingface.co/spaces/microsoft/TRELLIS.2'
-  const DIENST = '';
-  function echter({ el, knopf }) {
-    if (!S.echter) return knopf('dechter', { class: 'gp-id-mehr' }, T('Noch echter, mit allen Seiten?'));
-    const sichern = knopf('dbild', {}, T('Ausschnitt speichern'));
-    if (!DIENST) return el('div', { class: 'gp-id-echter' }, el('p', {}, T('Dafür braucht es ein fertiges 3D-Modell. Hast du eine GLB-Datei davon, zieh sie hier herein.')), el('p', {}, sichern)); // prettier-ignore
-    return el(
-      'div',
-      { class: 'gp-id-echter' },
-      el('p', {}, T('Ein KI-Dienst macht aus dem Ausschnitt ein ganzes 3D-Modell. Das Bild geht an ihn, wenn du es dort hochlädst.')), // prettier-ignore
-      el('ol', {}, el('li', {}, sichern), el('li', {}, el('a', { href: DIENST, target: '_blank', rel: 'noopener noreferrer' }, 'TRELLIS.2 ↗'), ' ' + T('öffnen (offen, von Microsoft, ohne Konto) oder einen anderen Dienst, Bild hochladen, GLB laden')), el('li', {}, T('Die GLB-Datei hier hineinziehen'))) // prettier-ignore
-    );
-  }
   // the same thing with all its sides, from elsewhere: a record of id_modell.js takes the place of the body made here, in the window and in the garden
   function ersetze(R) {
     Object.assign(R, { name: S.name || R.name, was: S.was || R.was, hoehe: S.hoehe });
     IDEIGEN.merke(R);
-    setze({ R3: R, K: S.K || { fremd: true }, raum: 'da', art: 'raum', wahl: 'form', echter: false });
+    setze({ R3: R, K: S.K || { fremd: true }, raum: 'da', art: 'raum', wahl: 'form' });
     umgestellt();
   }
   // it turns; until then the piece itself and what is going on
@@ -605,10 +592,19 @@ export const IDDING = (() => {
     const karte = (id, name, bild) =>
       el('li', {}, knopf('dwahl', { 'data-w': id, class: S.wahl === id ? 'on' : '', 'aria-pressed': String(S.wahl === id), title: name }, bild, el('span', {}, name))); // prettier-ignore
     const regler = el('input', { type: 'range', min: '0', max: '1000', step: '5', value: String(zuS(S.hoehe)), 'data-dhoehe': '', 'aria-label': T('Höhe') }); // prettier-ignore
+    const kopf = el('div', { class: 'gp-id-name' }, el('input', { type: 'text', 'data-dname': '', value: S.name, placeholder: T('Wie heißt es?'), 'aria-label': T('Name'), maxlength: '60', autocomplete: 'off', spellcheck: 'false' })); // prettier-ignore
+    // (whatever is built of boards, tubes and cloth; plants and paving are better taken from the library)
+    const ki =
+      wo !== 'hand' &&
+      (form || !/^(pflanze|boden)$/.test((IDWORTE.von(S.was) || {}).g)) &&
+      (!bau || S.bau === 'da') &&
+      IDKI.feld({ el, knopf });
+    if (ki && IDKI.offen()) return [kopf, ki];
     return [
-      el('div', { class: 'gp-id-name' }, el('input', { type: 'text', 'data-dname': '', value: S.name, placeholder: T('Wie heißt es?'), 'aria-label': T('Name'), maxlength: '60', autocomplete: 'off', spellcheck: 'false' })), // prettier-ignore
+      kopf,
       raum && raumfeld({ el, knopf }),
       bau && baufeld({ el }),
+      raum && !wo && ki,
       el(
         'ul',
         { class: 'gp-id-wahl' },
@@ -633,7 +629,7 @@ export const IDDING = (() => {
               S.raum === 'nichts' ? nichts : '',
               T('Aus der Bibliothek, gleich in den Farben vom Bild.')
             ),
-      form && !bau && !wo && echter({ el, knopf }),
+      (!raum || wo) && ki,
       wo && platz(wo === 'hand'),
       el(
         'div',
@@ -674,35 +670,10 @@ export const IDDING = (() => {
       ),
     ];
   }
-  // the piece as a file of its own: large, square, clear around it – what such services like best
-  function speichere() {
-    const c = IDWERK.lauf(S.I).bild.c,
-      M = S.M,
-      b = (M.x1 - M.x0) * c.width,
-      h = (M.y1 - M.y0) * c.height,
-      n = 1024,
-      f = (n * 0.84) / Math.max(b, h),
-      k = IDBILD.flaeche(n, n),
-      g = k.getContext('2d'),
-      ort = [(n - b * f) / 2, (n - h * f) / 2, b * f, h * f];
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(maskenbild(M), ...ort);
-    g.globalCompositeOperation = 'source-in';
-    g.drawImage(c, M.x0 * c.width, M.y0 * c.height, b, h, ...ort);
-    IDBILD.blob(k, 'image/png').then(blob => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download =
-        (S.name || T('Ding aus einem Bild'))
-          .replace(/[^\p{L}\p{N} -]/gu, '')
-          .trim()
-          .replace(/ +/g, '-') + '.png';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    });
-  }
+  IDKI.haenge({ S, neu: () => neu(), gezeigt, plan });
   function klick(w, b) {
     const v = b.dataset.w;
+    if (IDKI.klick(w)) return true;
     if (w === 'dwahl') ((S.wahl = v), (S.gewaehlt = true), umgestellt());
     else if (w === 'dart') {
       if (v === 'bau' && S.art !== 'bau') S.vor = S.art;
@@ -711,15 +682,6 @@ export const IDDING = (() => {
     } else if (w === 'dbau') denke();
     else if (w === 'dladen') ((S.darf = true), umgestellt());
     else if (w === 'dhin') hin();
-    else if (w === 'dechter') {
-      S.echter = true;
-      neu();
-      // (all of it to be seen, above the buttons that stay at the foot)
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        const e = document.querySelector('#gpideen .gp-id-echter');
-        if (e) e.scrollIntoView({ block: 'end', behavior: 'smooth' });
-      })); // prettier-ignore
-    } else if (w === 'dbild') speichere();
     else if (w === 'ddazu') ((S.dazu = !S.dazu), auf(S.I), male(), neu());
     else if (w === 'dmehr') {
       const e = IDWORTE.von(S.was),
