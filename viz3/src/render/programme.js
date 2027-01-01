@@ -6,8 +6,10 @@
 //              passes; the others are made afterwards, a few at a time, behind the start screen and while one looks around (rest);
 //   later      a thing whose program is not ready is left out of the picture instead of holding it up; when the program is there the picture is
 //              drawn anew. A thing that only changed its material is drawn with the one before until then (a wall that is being painted does not vanish).
+//              Its shadow as well (1.1.2027, docs/planer/tempo.md): it throws none until that program is there, and then the shadows are drawn anew. Up to
+//              then a garden that was laid with a click stood still for two of them, those of the painted plants: half a second each on Windows.
 // Only the pictures of the page's own loop leave anything out (render/render.js renderFrame with a kind). GAME.shot(), the first pictures, every scene
-// but the garden's and all passes are complete, as before. The shadow's programs are waited for, as before.
+// but the garden's and all passes are complete, as before.
 // Off without that extension, on software graphics (their tests count programs right after the load), on phones, offline. ?noprogramme: off.
 import * as THREE from 'three';
 import { cam, COARSE, OFFLINE, QS, R, scene } from '../core/head.js';
@@ -51,7 +53,10 @@ export const PROGRAMME = (() => {
   }
   // three asks this between making a program and looking into it (viz3/build.py, the hook in WebGLRenderer setProgram): false → not in this picture
   function warte(p, m, o, sc) {
-    if (p._pavReady === true || !S.prueft || sc !== scene || bereit(p)) return true;
+    // (the shadow pass draws without a scene, with the depth material of each thing)
+    const schatten = sc !== scene && m.isMeshDepthMaterial === true;
+    if (p._pavReady === true || !S.prueft || (sc !== scene && !schatten) || bereit(p)) return true;
+    if (schatten) p._pavSchatten = true;
     if (!OFFEN.has(p)) {
       OFFEN.set(p, performance.now());
       p._pavOffen = true;
@@ -62,18 +67,24 @@ export const PROGRAMME = (() => {
     return false;
   }
   function nachsehen() {
-    let da = false;
+    let da = false,
+      schatten = false;
     const jetzt = performance.now();
     for (const [p, t] of OFFEN) {
-      if (!p.program || (!bereit(p) && jetzt - t < GRENZE)) continue;
+      if (!p.program) {
+        OFFEN.delete(p); // (the thing has gone again meanwhile: kept, whoever waits for „nothing is open“ – a garden that dissolves in, render/blende.js – waited in vain from then on)
+        continue;
+      }
+      if (!bereit(p) && jetzt - t < GRENZE) continue;
       p._pavReady = true;
       p._pavOffen = false;
       OFFEN.delete(p);
       S.langsam = Math.max(S.langsam, Math.round(jetzt - t));
       da = true;
+      schatten ||= p._pavSchatten === true;
     }
     S.offen = OFFEN.size;
-    if (da) markDirty();
+    if (da) markDirty(schatten);
   }
   // the programs nobody waits for: L = [object, material, geometry] each, or a function that makes its own; at most ZUGLEICH under way, asked for in small bites, hardly any while one moves
   const ZUGLEICH = Math.max(2, Math.min(4, Math.round((navigator.hardwareConcurrency || 4) / 3)));
