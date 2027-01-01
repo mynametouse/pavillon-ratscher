@@ -161,6 +161,8 @@ export const ENTWPRUEF = (() => {
           if (
             inP([t[0], t[1]], P) &&
             inP([t[0], t[1]], site.boundary) &&
+            // (gravel round an old trunk, with a bench: that is its place)
+            it.st !== 'ent-baumplatz' &&
             !(it.typ === 'ding' && /baumbank|rundbank/.test(JSON.stringify(it.o.moebel || '')))
           )
             sag('baum', `${it.typ} (${it.st}) steht auf einem Stamm`, i);

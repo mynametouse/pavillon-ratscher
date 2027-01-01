@@ -21,9 +21,29 @@ Beim Weitergehen steht im Paket, woher die Grenze kommt („vom Luftbild abgeles
 In keiner amtlichen Karte steht sie zuverlässig, auf dem Luftbild sieht man sie. Aus den Dachstücken des Netzes werden Rechtecke, parallel zu einer Seite des Gartens (neun von zehn eingezeichneten Lauben stehen so, auf zwei Grad genau), die Wände 25 cm hinter der Dachkante. Ab 8 m² heißt so ein Rechteck Laube, darunter Schuppen; Dach und Höhe sind die üblichen, nicht gemessen.
 
 - Die eigene Laube steht in Schritt 3 („Das habe ich gefunden“) schon da, wie ein Baum vom Luftbild: verschieben, ändern, wegnehmen. Bäume werden auf ihrem Dach nicht mehr gesucht. Der Knopf „Meine Laube einzeichnen“ erscheint nur noch, wenn keine gefunden wurde.
-- Die Lauben der Nachbarn stehen in 3D um den Garten, wo keine Karte schon ein Haus kennt. So sieht die Anlage aus wie eine Anlage.
-- Was ebenso gut ein Beet oder ein Schatten sein kann (unter 70 % sicher), bleibt weg.
+- Die Lauben der **ganzen Anlage** stehen in 3D um den Garten, wo keine Karte schon ein Haus kennt (in drei Anlagen 44, 56 und 19 statt 4, 9 und 5). Die nahen sind sofort da, die fernen kommen nach, während man Schritt 3 ansieht. Wie weit die Anlage reicht, sagt die Karte des Bundes (`schreber_anlage.js`).
+- Kleine Häuser der amtlichen Karte sind in der Anlage auch Lauben, selbst wenn ihr gemessenes Dach darüberkommt.
+- Was ebenso gut ein Beet oder ein Schatten sein kann (unter 70 % sicher), bleibt weg. Ebenso ein Dach, um das herum kaum Garten liegt: Von zwölf solchen war an 3.929 geprüften Dächern keins eine Laube, es waren Schatten auf der Straße. Von Nachbarn kommen nur Lauben ab 8 m², keine Schuppen.
+- In 3D sieht eine Laube aus wie eine: lasiertes oder gestrichenes Holz oder Putz, Fenster zum Hinaussehen, manche mit Läden oder einer Glastür, das Dach in der Farbe vom Foto, auch ein flaches. Die Tür liegt, wo davor Platz und möglichst Sonne ist, nie an der Hecke. Zwei Nachbarn haben nie dieselbe Wand. Anstrich, Fenster und Tür sind erfunden, wie bei jedem Haus (`bau/bau_look.js`, `bau_wand_plan.js`).
 - Wer später nur die Grenze ändert, bekommt keine zweite: Gesucht wird nur auf neu dazugekommenem Boden.
+
+## Das Tor
+
+Keine Karte sagt, wo man hereinkommt. Es ist die Seite am Weg der Anlage, und hinter der liegt kein anderer Garten. Genau das sieht das Netz: Es sagt für jeden halben Meter, wie sehr er nach dem Inneren eines Gartens aussieht. Gefragt wird 1 bis 2,5 m hinter jeder Seite. Kennt eine Karte den Weg, zählt er ebenso viel, eine Straße weniger. Auf der Seite sitzt das Tor in der Mitte, oder neben der Laube, wenn sie dort steht.
+
+An 443 eingezeichneten Gärten, deren Nachbarn auch eingezeichnet sind:
+
+| | bis V67 | jetzt |
+|---|---|---|
+| am Weg oder wenigstens an keinem Nachbarn, nicht in der Ecke | 79 % | 99 % |
+| in einer Ecke | 16 % | 0 % |
+| beim Nachbarn | 5 % | 1 % |
+
+Ohne jeden Weg aus der Karte sind es 98 %. Steht dort ein Zaun, bekommt er an der Stelle sein Tor, eine Hecke bleibt offen. Im Paket: `tor` (`karte.md`).
+
+## Die Hecke zwischen zwei Gärten
+
+Vom Foto kommen Hecken oft in einem Zug an der ganzen Gartenreihe entlang, 90 bis 140 m. Davon gehört das Stück an der eigenen Grenze zum Garten, der Rest zu den Nachbarn. Solche Hecken werden darum geteilt (`RINGSUM.teile`): Was in Schritt 3 angekreuzt ist, wird gezählt und steht in 3D, die Hecken der Nachbarn stehen ringsum mit. In einer Anlage sind sie 1,20 m hoch, solange niemand etwas anderes misst oder sagt.
 
 ## Wie sicher ist das?
 
@@ -54,11 +74,13 @@ Die Luftbilder von Nordrhein-Westfalen, Hamburg, Bremen, Sachsen-Anhalt und Schl
 - `viz3/src/grund/karte/schreber_rechteck.js` (`SCHREBERRECHTECK`): die Rechtecke aus den Grenzlinien, rund zwanzigtausend werden gewogen.
 - `viz3/src/grund/karte/schreber_wahl.js` (`SCHREBERWAHL`): alle Lesarten, ihre Merkmale und `GUT`, was jedes Merkmal wert ist (angepasst an 554 Gärten, geprüft an anderen).
 - `viz3/src/grund/karte/schreber_laube.js` (`SCHREBERLAUBE`): von den Dachstücken zu Häusern im Paket; `samt` bringt sie in die Funde von Schritt 3, `trageEin` die der Nachbarn in die Umgebung (`viz3/planer/weiter.js`).
+- `viz3/src/grund/karte/schreber_anlage.js` (`SCHREBERANLAGE`): wie weit die Anlage reicht, die Karten des Netzes für alles darin, und was von kleinen Häusern der Karte eine Laube ist.
+- `viz3/src/grund/karte/schreber_tor.js` (`SCHREBERTOR`): wo das Tor ist.
 - `viz3/src/grund/karte/schreber_netz.js` (`SCHREBERNETZ`): rechnet das Netz neben der Seite (Worker). Die Faltung läuft in einem WebAssembly-Kern von zwei Kilobyte (`tools/planer/schreber/falte.c`), siebenmal so schnell wie in JavaScript; ohne WebAssembly geht es langsamer genauso. Wie das Netz gebaut ist, darf seine Datei selbst sagen (`von`), ein besseres braucht also kein neues Programm.
 - `viz3/planer/netz/`: die Gewichte, erst beim ersten Klick in eine Anlage geladen, und woraus sie gelernt sind.
 - `viz3/src/grund/karte/grenze.js`: der Klick (`nimmHier`, `ob`, `suchGarten`, `ohneFlur`), `viz3/planer/start.js`: die Worte daneben.
 
-Prüfungen: `viz3/test/unit/schreber.test.mjs` (erfundene Anlagen, Netz gegen Rechnung nach Lehrbuch), `viz3/test/planer_schreber.py` (eine gemalte Anlage im Browser, Laptop und Handy), `viz3/test/planer_schreber_laube.py` (die Laube in Schritt 3, die der Nachbarn in 3D).
+Prüfungen: `viz3/test/unit/schreber.test.mjs` (erfundene Anlagen, Netz gegen Rechnung nach Lehrbuch), `viz3/test/planer_schreber.py` (eine gemalte Anlage im Browser, Laptop und Handy), `viz3/test/planer_schreber_laube.py` (die Laube und die Hecken in Schritt 3, die der Nachbarn und das Tor in 3D), `viz3/test/unit/schreber_tor.test.mjs` (das Tor), `viz3/test/unit/planer_bau3d_laube.test.mjs` (wie eine Laube aussieht).
 
 ## Woran es lernt
 

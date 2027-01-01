@@ -1,4 +1,5 @@
 {
+"dreht": "turns",
 "profile": "profiles",
 "kein JSON": "not JSON",
 "farbe": "paint",
@@ -61,7 +62,6 @@
 "asche": "ash",
 "eingang": "entrance",
 "profil": "profile",
-"dreht": "turns",
 "Wintergarten": "Conservatory",
 "Badezuber": "Hot tub",
 "Teehaus": "Tea house",

@@ -71,6 +71,7 @@ natur_zufuss:planer
 planer_ankunft:laptop
 planer_ankunft:handy
 planer_ideen_start
+planer_ideen:bau
 planer_leicht:laptop,handy
 planer_leicht:frisch,live,alt
 planer_absteck
@@ -81,4 +82,5 @@ planer_schau:film
 planer_zugang:seiten
 planer_zugang:garten
 planer_zugang:handy
-planer_ideen:haus
+planer_startseite:laptop
+planer_startseite:handy

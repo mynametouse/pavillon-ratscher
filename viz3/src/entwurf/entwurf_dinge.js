@@ -164,7 +164,7 @@ export const ENTDINGE = (() => {
       if (f.art === 'rasen')
         lege(
           'rasen-frei',
-          f.P,
+          f.ganz || f.P, // (with the corner the sandpit stands in: one lawn, no edging across it)
           { gras: D.W.natur || f.frei ? 'kraeuter' : 'kurz', rand: eckig ? 'stahl' : 'weich' },
           st
         );
@@ -175,7 +175,7 @@ export const ENTDINGE = (() => {
         const loch = f.belag === 'kies' ? null : f.loecher;
         lege('platz-frei', f.P, { belag: BELAG[f.belag] || 'splitt', rand: eckig && !loch ? 'stahl' : 'weich' }, st, true, 0, loch); // prettier-ignore
         eben.push({ P: f.P.map(p => [p[0], p[1]]), st });
-      } else if (f.art === 'spiel') lege('rasen-frei', f.P, { gras: 'kurz', rand: 'holz' }, st);
+      } else if (f.art === 'spiel') f.imRasen || lege('rasen-frei', f.P, { gras: 'kurz', rand: 'holz' }, st);
       else if (f.art === 'kueche') {
         lege('platz-frei', f.P, { belag: 'splitt', rand: 'holz' }, st);
         eben.push({ P: f.P.map(p => [p[0], p[1]]), st });

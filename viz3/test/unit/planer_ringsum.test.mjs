@@ -2,6 +2,7 @@
 //   node --test viz3/test/unit/planer_ringsum.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { GRUND } from '../../src/grund/grund_schema.js';
 import { RINGSUM as R } from '../../src/grund/baeume/ringsum_rein.js';
 import { FUNDEREIN } from '../../src/grund/baeume/funde_rein.js';
 import { BAULUECKE } from '../../src/grund/bau/bau_luecke.js';
@@ -83,6 +84,66 @@ test('the side under the pointer', () => {
   assert.equal(R.bei(QUADRAT, [10, 0.5], 1), 0);
   assert.equal(R.bei(QUADRAT, [19.6, 15], 1), 1);
   assert.equal(R.bei(QUADRAT, [10, 15], 1), null);
+});
+
+test('a hedge that runs on along the neighbours’ gardens: what of it stands at this one, and what does not', () => {
+  const teile = (L, breite = 1.2, G = QUADRAT) => R.teile(G, { typ: 'hecke', linie: L, breite }).map(([l, hier]) => [hier, ...[l[0], l.at(-1)].map(p => p.map(Math.round))]); // prettier-ignore
+  // 60 m along the lower side, half a metre beyond it: it is cut where the hedges of the two long sides begin
+  assert.deepEqual(teile([[-20, -0.5], [40, -0.5]]), [[false, [-20, -0], [-1, -0]], [true, [-1, -0], [21, -0]], [false, [21, -0], [40, -0]]]); // prettier-ignore
+  // (a notch in the border does not cut it, nor leave corners in it)
+  const kerbe = [[0, 0], [8, 0], [8, 5], [11, 5], [11, 0], [20, 0], [20, 30], [0, 30]], [, [mitte, da]] = R.teile(kerbe, { typ: 'hecke', linie: [[-20, -0.5], [40, -0.5]], breite: 1.2 }); // prettier-ignore
+  assert.deepEqual([da, mitte.map(p => p.map(Math.round))], [true, [[-1, -0], [21, -0]]]); // prettier-ignore
+  // one that ends at the border from outside is the neighbour’s, one that goes on through the garden is here as far as it is in it
+  assert.deepEqual(
+    teile([
+      [10, -14],
+      [10, -0.3],
+    ]),
+    [[false, [10, -14], [10, -0]]]
+  );
+  assert.deepEqual(teile([[10, -14], [10, 12]]), [[false, [10, -14], [10, -2]], [true, [10, -2], [10, 12]]]); // prettier-ignore
+  // round a corner of the garden: whole, in one piece. Farther out than the photo errs: the neighbour’s
+  const ums = [[0.4, 29], [0.4, 0.4], [19.5, 0.4]]; // prettier-ignore
+  assert.deepEqual(R.teile(QUADRAT, { typ: 'hecke', linie: ums, breite: 1 }), [[ums, true]]);
+  assert.deepEqual(teile([[-3, 0], [-3, 30]]), [[false, [-3, 0], [-3, 30]]]); // prettier-ignore
+  // a corner of the line stays where it is when it is cut
+  const [vor, hier] = R.teile(QUADRAT, { typ: 'hecke', linie: [[-0.4, 50], [-0.4, -0.4], [12, -0.4]], breite: 1 }); // prettier-ignore
+  assert.deepEqual([vor[1], hier[1], hier[0].slice(1)], [false, true, [[-0.4, -0.4], [12, -0.4]]]); // prettier-ignore
+});
+
+test('in a row of gardens the hedge along all of them is ticked, counted and stands in 3D: its piece here is this garden’s, the rest the neighbours’', () => {
+  const G = [[-6, -12], [6, -12], [6, 12], [-6, 12]], // prettier-ignore
+    h = (sicher, ...linie) => ({ typ: 'hecke', linie, breite: 1.2, hoehe: 1.8, sicher, quelle: 'luftbild' }),
+    L = [h(0.86, [-45, -12.4], [45, -12.2]), h(0.67, [-70, 13], [70, 12.6]), h(0.85, [-6.3, -11], [-6.2, 11.5]), h(0.84, [6.1, -11], [6.2, 12]), h(0.6, [-18, -11], [-18, 11.5]), h(0.3, [18, -11], [18, 11.5])], // prettier-ignore
+    vomAmt = { typ: 'zaun', linie: [[-30, -15], [30, -15]], quelle: 'osm' }, // prettier-ignore
+    p = paket(G, [], { kleingarten: { name: '' }, umgebung: { radius: 60, haeuser: [], baeume: [], linien: [vomAmt] } }), // prettier-ignore
+    Z = FUNDEREIN.neu(p).finde(L),
+    hecken = Q => Q.filter(d => d.typ === 'hecke'),
+    lang = Q => Math.round(Q.reduce((s, d) => s + laenge(d.linie), 0));
+  assert.equal(Z.zaehle().hecke, 4);
+  assert.deepEqual(hecken(Z.dinge).map(d => Math.round(laenge(d.linie))).sort((a, b) => a - b), [13, 14, 23, 23]); // prettier-ignore
+  // nobody has measured them: as high as they may be there
+  assert.deepEqual([...new Set(hecken(Z.dinge).map(d => d.hoehe))], [1.2]);
+  // in 3D the neighbours’ stand as well, those that are likely; what the maps know stays
+  const U = Z.paket().umgebung;
+  assert.deepEqual(U.linien[0], { ...vomAmt });
+  assert.equal(hecken(U.linien).length, 5);
+  assert.ok(Math.abs(lang(hecken(U.linien)) + lang(hecken(Z.dinge)) - (90 + 140 + 3 * 22.7)) < 2);
+  assert.equal(GRUND.lies(Z.paket()).hinweise.length, 0);
+  // „Stimmt“, and looked at again later on: the same ones, none twice
+  Z.ringsum('nichts', [], true);
+  const spaeter = FUNDEREIN.neu(Z.paket()).finde(L);
+  assert.deepEqual([hecken(spaeter.dinge).length, hecken(spaeter.paket().umgebung.linien).length], [4, 5]);
+  // without a photo this time nothing is lost either
+  assert.equal(hecken(FUNDEREIN.neu(Z.paket()).paket().umgebung.linien).length, 5);
+  // taken away it stays away, and the neighbours keep theirs
+  const vorn = hecken(Z.dinge).find(d => d.linie.every(q => q[1] < -11));
+  Z.weg(vorn.id);
+  Z.finde(L);
+  assert.deepEqual([hecken(Z.dinge).length, hecken(Z.paket().umgebung.linien).length], [3, 5]);
+  // (also one that was taken away as a whole, before hedges were cut at the garden)
+  const frueher = mehr => FUNDEREIN.neu(paket(QUADRAT, [], mehr)).finde([h(0.9, [0, -0.5], [28, -0.5])]);
+  assert.deepEqual([frueher({}), frueher({ entfernt: [{ typ: 'hecke', x: 14, y: -0.5 }] })].map(Q => hecken(Q.dinge).length), [1, 0]); // prettier-ignore
 });
 
 test('the answer: one step, a line for each side, and nobody is asked twice', () => {

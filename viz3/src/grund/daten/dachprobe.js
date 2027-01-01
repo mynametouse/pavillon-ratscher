@@ -10,9 +10,10 @@
 // hoch(house) → what the heights somebody measured from the air tell of it, DACHHOCH.mach(heights): these are younger than the official model in many places. Where they lie far beside it, or
 //       show a slope on a flat roof, the house is one nobody has measured (HAEUSER.unvermessen): NACHBARDACH gives it the roof and the heights it has by now
 // Small buildings are not judged here: PASSEND.huetten
-import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUND } from '../grund_schema.js';
+import { ANBAU } from './anbau.js';
 import { HAEUSER } from './haeuser.js';
+import { PASSEND } from './passend.js';
 export const DACHPROBE = (() => {
   const { abs, min, max, exp, log, hypot, atan2, floor } = Math,
     { inhalt, r2 } = GRUND,
@@ -117,8 +118,7 @@ export const DACHPROBE = (() => {
         return { h, i, m, a: abs(inhalt(G)), r: max(...G.map(p => hypot(p[0] - m[0], p[1] - m[1]))) };
       }),
       // measured houses: who may speak
-      gut = H.filter(q => zaehlt(q.h)),
-      wand = (P, Q) => P.some(p => abs(GBFORM.abstand(Q, p[0], p[1])) < 0.5) || Q.some(p => abs(GBFORM.abstand(P, p[0], p[1])) < 0.5); // prettier-ignore
+      gut = H.filter(q => zaehlt(q.h));
     return gut
       .filter(x => x.h.dach !== 'flach' && x.h.flaechen)
       .map(x => {
@@ -128,7 +128,7 @@ export const DACHPROBE = (() => {
           const d = hypot(q.m[0] - m[0], q.m[1] - m[1]);
           if (q === x || d > WEIT) continue;
           const gleich = q.a > 0.6 * a && q.a < 1.7 * a;
-          N.push([q.i, exp(-d / 25 - abs(log(q.a / a)) * 1.2), gleich, gleich && d < x.r + q.r + 0.5 && wand(h.grundriss, q.h.grundriss), d]); // prettier-ignore
+          N.push([q.i, exp(-d / 25 - abs(log(q.a / a)) * 1.2), gleich, gleich && d < x.r + q.r + 0.5 && PASSEND.wandAnWand(h.grundriss, q.h.grundriss), d]); // prettier-ignore
         }
         const rund = N.filter(q => q[2]).sort((p, q) => p[4] - q[4]).slice(0, 7), // prettier-ignore
           hoeher = rund.length ? grenzen(h.first - mitte(rund.map(q => L[q[0]].first)), -5, 8) : 0,
@@ -212,11 +212,25 @@ export const DACHPROBE = (() => {
     return !(S && S.leer < 0.5 && S.flach > 0.5);
   }
 
+  // a flat roof as the heights show it, when they show one: an official slab where a storey is set back or a terrace lies has its two levels, and one that was no flat roof until now (neu)
+  // is as high as it was measured
+  function gemessen(h, neu, { hoch }) {
+    const M = hoch && h.dach === 'flach' && !h.loecher && !NEBEN.test(h.funktion || '') && abs(inhalt(h.grundriss)) >= KLEIN ? hoch(h) : null; // prettier-ignore
+    if (!M || !(M.flach > 0.5) || !(M.mass && M.mass.flach) || M.neben > GETROFFEN) return h;
+    const Z = (h.flaechen || []).filter(P => eben(P) > 4).map(mittlere),
+      auf = z => r2(z + M.hang),
+      first = auf(M.mass.flach[1]),
+      { flaechen, hoeheGeschaetzt, ...o } = h; // eslint-disable-line no-unused-vars
+    if (!neu && (!M.teile || max(...Z) - min(...Z) > 1)) return h;
+    if (!M.teile) return { ...o, traufe: first, first };
+    const neben = M.teile.neben.map(q => ({ P: q.P, z: auf(q.z) }));
+    return { ...o, traufe: first, first, flaechen: ANBAU.dach({ dach: 'flach', first }, { haupt: M.teile.haupt, neben }) }; // prettier-ignore
+  }
+
   function pruefe(alle, o = {}) {
     const L = o.hoch ? alle.map(h => (anders(h, o) ? HAEUSER.unvermessen(h) : h)) : alle,
       Z = zeugen(L, o);
-    return L.map((h, i) => {
-      const z = Z[i];
+    const urteil = (h, z) => {
       if (!z) return h;
       const { licht, hoch } = z.zeuge,
         steil = h.neigung >= 14;
@@ -224,6 +238,10 @@ export const DACHPROBE = (() => {
       // nothing steep goes when the photo sees its slopes, unless the heights see none
       if (z.p > (hoch === undefined ? AB : AB_HOCH)[+steil] && !(licht < -1 && steil && !(hoch > 0))) return ohne(h, z);
       return z.p > ZWEIFEL ? { ...h, dachGeschaetzt: true } : h;
+    };
+    return L.map((h, i) => {
+      const q = urteil(h, Z[i]);
+      return gemessen(q, q.dach !== h.dach, o);
     });
   }
   return { pruefe, zeugen };

@@ -1,0 +1,6 @@
+# planer/startseite: the public start page (docs/planer/startseite.md). It is set into its own folder beside viz3/dist/planer; its unit test is planer_startseite.test.mjs
+# (the film has to play everywhere: also in Firefox and in Safari's engine)
+#browser firefox webkit
+#website
+# (the gardens the page leads to, planer/garten.html, are only built beside the website's models)
+planer_startseite

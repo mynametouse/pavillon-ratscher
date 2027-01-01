@@ -33,15 +33,16 @@ Alles Material dazu (Umrisse, Bilder, Höhen) liegt nicht im Repo; hier stehen n
 |---|---|---|
 | Kleine Gebäude unter 60 m² (11.617), denen ein Baum das Dach gab und die es zurückbekommen | 52 | 306 |
 | … davon solche, bei denen Menschen ein geneigtes Dach gesehen hatten | 0 | 0 |
-| **Flachdächer, die geneigt gezeigt werden:** 29 Städte (3.016) | 228 | 119 |
-| … in den neun davon, deren Land gemessene Höhen verschenkt (915) | 86 | 19 |
-| **Geneigte Dächer, die flach gezeigt werden:** 29 Städte (4.146) | 48 | 70 |
-| … in den neun mit Höhen (1.080) | 13 | 13 |
+| **Flachdächer, die geneigt gezeigt werden:** 29 Städte (3.016) | 228 | 93 |
+| … in den neun davon, deren Land gemessene Höhen verschenkt (915) | 86 | 16 |
+| **Geneigte Dächer, die flach gezeigt werden:** 29 Städte (4.146) | 48 | 67 |
+| … in den neun mit Höhen (1.080) | 13 | 12 |
+| Flachdächer in zwei Ebenen: so viel ihrer Fläche liegt in der falschen (1.184 Häuser in Brandenburg, Berlin und Mecklenburg-Vorpommern, nur nach den Höhen) | 8,1 % | 4,3 % |
 | Nie vermessene Häuser: flach oder geneigt richtig (7.130 vermessene, die so gefragt wurden, als wären sie es nicht) | 58 von 100 | 96 von 100 |
 | … so weit liegt die Traufe daneben (Mitte aller Häuser) | 2,0 m | 0,27 m |
 | Dächer unter 10° mit Ziegeln oder Schiefer (von 13.892 geneigten) | rund 560 | 0 |
 
-Von den 119 fallen 48 um weniger als 15°. Elf der 19 sind Reihenhäuser in Schwerin mit einem echten Giebel von 10 bis 12°, die Menschen flach nennen. Von den 22 Dächern, die neu zu Unrecht flach sind, fallen 20 um höchstens 13°; von den zwei steileren hat das eine keine bekannte Form, das andere ist ein Pultdach.
+Von den 93 fallen 40 um weniger als 15°. Elf der 16 sind Reihenhäuser in Schwerin mit einem echten Giebel von 7 bis 12°, die Menschen flach nennen. Von den 23 Dächern, die neu zu Unrecht flach sind, fallen 20 um höchstens 13°.
 
 ## Kleine Gebäude: `PASSEND.huetten` (`daten/passend.js`)
 
@@ -71,7 +72,7 @@ Zweimal hintereinander: Ein Haus, das sich als flach herausstellt, spricht danac
 - Gelernt an 4.326 geneigten amtlichen Dächern in 29 Städten (228 davon in Wirklichkeit flach), geprüft in Städten, die beim Lernen fehlten: 98 von 228 erkannt, 33 von 4.098 zu Unrecht flach, davon zwei über 14°. Den Rest erledigt die nächste Regel.
 - **Weniger als 8,5° nach mehr als einer Seite ist flach,** was auch ringsum steht: 39 von 50 solchen Dächern sind es nach dem Augenschein, und bei den übrigen fällt es kaum auf. Nur das Luftbild kann widersprechen. So wird das Haus am Horn flach. Ein Pultdach darf so wenig fallen (nur 27 von 100 heißen flach).
 - Es kostet 1 bis 5 ms. Das Luftbild wird in der Mitte der Viertel nach 7 Häusern gefragt (0,1 s), höchstens nach 39 (0,5 s).
-- Haus Schminke bleibt geneigt, aber mit Zweifel.
+- Haus Schminke bleibt ohne die Höhen geneigt, aber mit Zweifel; mit ihnen steht es richtig da („Zwei Ebenen“).
 
 ## Das Luftbild als Zeuge: `DACHLICHT` (`daten/dachlicht.js`, Zahlen in `dachlicht_netz.js`)
 
@@ -87,12 +88,23 @@ Die zwei Seiten eines Giebels liegen verschieden im Licht und treffen sich in ei
 
 Brandenburg, Berlin, Mecklenburg-Vorpommern, Nordrhein-Westfalen und Sachsen verschenken, wie hoch alles über dem Boden steht (`karte/oberflaeche.js`). Das ist oft jünger als das amtliche Modell.
 
-- Für jede Dachform wird gesucht, welche Traufe und welche Neigung den Messpunkten im Umriss am nächsten kommen: flach (auch auf zwei Ebenen, für ein zurückgesetztes Geschoss), Giebel längs und quer, Walm, Pult. Was herausragt (Schornstein, Baum über einer Ecke), zählt kaum. Wie nah die Form liegt und wie hoch sie steigt, sagt, wie wahrscheinlich sie ist.
+- Für jede Dachform wird gesucht, welche Traufe und welche Neigung den Messpunkten im Umriss am nächsten kommen: flach, Giebel längs und quer, Walm, Pult. Was herausragt (Schornstein, Baum über einer Ecke), zählt kaum. Wie nah die Form liegt und wie hoch sie steigt, sagt, wie wahrscheinlich sie ist.
 - `DACHHOCH.mach(R, boden)(haus)` → Anteile wie beim Luftbild, dazu `mass` (Traufe und First je Form), `neben` (so weit liegen die Punkte neben der besten Form: ab einem halben Meter ist es ein Dach aus mehreren Teilen, oder es sind Blätter), `mittel` und `hang`.
 - Geprüft in neun Städten (39 Viertel, 4.269 Häuser): Flachdächer liegen 0,17 m, Traufen 0,34 m, Firste 0,28 m neben dem amtlichen Modell (Mitte). Flach oder geneigt stimmt allein nach den Höhen bei 95 von 100.
 - **Steht dort ein anderes Haus,** als das amtliche Modell sagt, gilt es als nie vermessen: wenn die Höhen mehr als 2,5 m abweichen, im Mittel und an der Oberkante (höher nur, wenn die Punkte weniger als 0,35 m neben einem Dach liegen, sonst sind es Kronen), oder wenn auf einem Flachdach klar eine Neigung gemessen ist. 38 von 3.850 Häusern; bei den 20, die Menschen gesehen haben, stimmte die Form vorher zehnmal, jetzt immer.
-- Ein Pultdach erkennen nur die Höhen: 14 von 42, die tiefe Seite stimmt immer. Mehr als 35° steil gibt es keines, das wären ein halbes Haus und ein Baum.
-- 0,4 ms je Haus. Geholt werden sie neben dem amtlichen Modell her, so weit Häuser gezeigt werden (0,2 bis 0,5 MB, eine Sekunde); in Sachsen, wo sie viermal so fein sind, nur bis 45 m um die Grenze. Sind die amtlichen Dächer da, warten diese noch höchstens 1,5 s auf sie; kommen sie nicht, urteilen die übrigen Zeugen.
+- Ein Pultdach erkennen nur die Höhen: 22 von 42, die tiefe Seite stimmt immer. Mehr als 35° steil gibt es keines, das wären ein halbes Haus und ein Baum.
+- 1 ms je Haus. Geholt werden sie neben dem amtlichen Modell her, so weit Häuser gezeigt werden (0,2 bis 0,5 MB, eine Sekunde); in Sachsen, wo sie viermal so fein sind, nur bis 45 m um die Grenze. Sind die amtlichen Dächer da, warten diese noch höchstens 1,5 s auf sie; kommen sie nicht, urteilen die übrigen Zeugen.
+
+## Zwei Ebenen: `ANBAU` (`daten/anbau.js`)
+
+Fast jedes vierte Wohnhaus mit Flachdach (139 von 594) hat eine Dachterrasse, ein zurückgesetztes Geschoss oder einen niedrigen Anbau. Das amtliche Modell kennt das meist, in Sachsen selten: Dort ist es eine glatte Platte.
+
+- `ANBAU.teile` sucht in den gemessenen Punkten eine höhere und eine tiefere Ebene, mindestens 2,1 m auseinander, und schneidet den Umriss entlang seiner Wände in ein `haupt` und ein oder mehrere `neben`. Jeder Teil ist mindestens 1,2 m breit und 8 von 100 des Hauses groß; was weniger als 1 m vor einer Wand endet, geht bis zu ihr.
+- `DACHHOCH` glaubt an zwei Teile, wenn sie viel näher an den Punkten liegen als ein Dach über allem. Die Dachform, Traufe und First sind dann die des höheren Teils, auch bei Sattel, Walm und Pult. Bäume, Nachbarhäuser im Bild und die Streifen eines steilen Dachs trennen nichts.
+- `ANBAU.dach` macht daraus Flächen: die Form über dem höheren Teil, an seinen Wänden abgeschnitten, und ebene über den anderen. Die Wand dazwischen mit ihren Fenstern baut `bau_dach.js`. Die Geschosse zählen nach dem höheren Teil.
+- **Amtliche Flachdächer** aus einem Stück bekommen ihre zwei Ebenen (73 von 440 in drei Städten in Sachsen, 22 von 1.119 in den anderen sechs). Hat das Modell eigene Stufen, bleiben sie. Von je 32 angesehenen Häusern, flachen in Sachsen und geneigten mit Anbau, stimmten alle.
+- **Haus Schminke in Löbau,** amtlich ein Giebel von 9 m, steht jetzt flach da, 7 m hoch, mit seinem zurückgesetzten Obergeschoss.
+- Grenzen: Steht die Terrasse voll oder ist sie überdacht, bleibt es bei einer Ebene. Ein amtliches Dach, das geneigt bleibt, wird nie geteilt.
 
 ## Häuser, die niemand vermessen hat: `NACHBARDACH` (`daten/nachbardach.js`)
 
@@ -100,9 +112,10 @@ Brandenburg, Berlin, Mecklenburg-Vorpommern, Nordrhein-Westfalen und Sachsen ver
 - **Was ein Kasten ist** (`HAEUSER.ehrlich`): flach und auf den Zentimeter 3,00 m hoch, ab 25 m² auch 9,00 m. Stehen mehr als zwei Flachdächer fast gleicher Höhe ringsum, ist es ein echtes.
 - **Die Form** sagen das Luftbild, die gemessenen Höhen und die Straße zusammen, gewogen nach dem, was gerade da ist (`WIEGT`, gelernt in 29 Städten). Verdecken Bäume das Haus oder ist das Bild älter, spricht die Straße allein; steht ringsum nichts Vermessenes, das Bild allein.
 - **Die Straße:** die vermessenen Häuser im Umkreis von 70 m. Nahe und ähnlich große zählen mehr, ohne Bild müssen es mindestens drei sein. Andere nie Vermessene zählen mit dem, was die Höhen oder (halb so viel) das Bild von ihnen zeigen, sonst als „üblich“, damit ein Neubauviertel nicht einfach die alte Straße wiederholt.
+- **Die Reihe entscheidet gemeinsam:** Häuser Wand an Wand und ähnlicher Größe sind beide flach oder beide geneigt (6.466 von 6.548 solchen Paaren). Jedes hört darum auf bis zu vier Häuser nach jeder Seite. Vermessene zählen dabei weniger als neue, denn ein Neubau kann in einer alten Reihe stehen. In Reihen fällt damit jeder fünfte Fehler weg, und sie sehen aus wie eine.
 - **Die Höhe** ist gemessen, wo es Höhen gibt. Sonst haben sie sie von den Nachbarn mit derselben Dachart; ein Giebel zwischen lauter Flachdächern ähnlicher Größe beginnt, wo diese aufhören; ein Flachdach ohne flache Nachbarn ist 6,2 m hoch (zwei Geschosse).
 - Nebengebäude und alles unter 40 m² bleiben, wie sie sind; was jemand selbst eingestellt hat, auch. Große Nebengebäude (ein Heizwerk, eine Garagenzeile) bekommen ihre gemessene Höhe.
-- `dachGeschaetzt` fällt weg, wenn die Form zu mehr als 95 von 100 sicher ist (das sind zwei von drei Häusern, und 99 von 100 davon stimmen), `hoeheGeschaetzt`, wenn die Höhe gemessen ist. Sonst bleiben beide, und mit ihnen die Frage. Haben amtliche Nachbarn mitgesprochen, tragen sie `quelle: 'lod2'`: Was die verraten, wird gezeigt und nie gespeichert.
+- `dachGeschaetzt` fällt weg, wenn die Form zu mehr als 95 von 100 sicher ist (das sind sieben von zehn Häusern, und 99 von 100 davon stimmen), `hoeheGeschaetzt`, wenn die Höhe gemessen ist. Sonst bleiben beide, und mit ihnen die Frage. Haben amtliche Nachbarn mitgesprochen, tragen sie `quelle: 'lod2'`: Was die verraten, wird gezeigt und nie gespeichert.
 
 | Vermessene Häuser, die so gefragt wurden, als wären sie es nicht | flach oder geneigt richtig | First richtig herum | Walm erkannt | Traufe daneben, Mitte |
 |---|---|---|---|---|
@@ -110,10 +123,12 @@ Brandenburg, Berlin, Mecklenburg-Vorpommern, Nordrhein-Westfalen und Sachsen ver
 | nach der Straße | 93 | 85 | 20 | 0,27 m |
 | nach dem Luftbild | 89 | 95 | 38 | 1,8 m |
 | **nach beiden** | **96** | **96** | **52** | **0,27 m** |
-| nach beiden, wo es Höhen gibt (1.982 Häuser, neun Städte) | 95 | 93 | 63 | 0,34 m |
-| **… und den Höhen** | **96** | **97** | **68** | **0,27 m** |
-| ein ganzes Viertel, das niemand vermessen hat (2.867 Häuser) | 91 | 95 | 55 | 1,7 m |
-| **… mit Höhen** (873 Häuser) | **96** | **96** | **75** | **0,28 m** |
+| nach beiden, wo es Höhen gibt (1.982 Häuser, neun Städte) | 96 | 93 | 63 | 0,34 m |
+| **… und den Höhen** | **98** | **97** | **69** | **0,28 m** |
+| ein ganzes Viertel, das niemand vermessen hat (2.867 Häuser) | 92 | 95 | 55 | 1,7 m |
+| **… mit Höhen** (873 Häuser) | **97** | **96** | **75** | **0,28 m** |
+
+325 solche Häuser auf einmal (das amtliche Modell kam gar nicht) kosten 18 ms.
 
 Zu Unrecht ein Walm werden 1 bis 2 von 100.
 
@@ -124,6 +139,7 @@ Ziegel und Schiefer brauchen mindestens zehn Grad. Was flacher ist, bekommt eine
 ## Was andere Stellen davon wissen müssen
 
 - `FRISCH.hole(paket, { foto })`: `foto` ist das Bild der Umgebung oder ein Versprechen darauf. Ohne `foto` geht alles wie sonst, nur mit einem Zeugen weniger. Die Höhen holt es selbst.
+- Wer nur wissen will, ob ein Haus noch sein wahres Dach bekommt, oder die Dateien im Voraus holt, nimmt `VORAB` (`daten/frisch_vorab.js`) statt `FRISCH`. So laden die Seiten vor dem Garten das Netz und die übrigen Zeugen nicht mit (29 kB).
 - Kommt das amtliche Modell nicht, sagen Bild und Höhen allein, was sie können; kommt gar nichts, ist es dasselbe Paket wie vorher.
 - `dachGeschaetzt` steht jetzt auch an Häusern mit `quelle: 'lod2'`: „aus gutem Grund geändert oder im Zweifel“; `hoeheGeschaetzt` dort heißt „von den Nachbarn“. Wie alles Amtliche bleibt es im Speicher und kommt nie ins gespeicherte Paket.
 - Wo Höhen mitsprechen, steht eine Quelle mehr im Paket („Häuser und Dächer“, mit dem Amt, das sie misst).
