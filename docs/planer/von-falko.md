@@ -10,6 +10,14 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
 
+## F19 · 1.1.2027, 10:35 bis 10:46 · Dinge aus Bildern: genau dieses, mit Claude im Hintergrund
+
+> „schau mal, das ergebnis dieser gartensauna die ich hineingezogen haben um die in 3d darzustellen ist sehr serh schlecht“ · „Mir geht es darum dass es im Planer richtig nachgebaut wird als Feature !“
+
+**Entschieden (angeklickt):** „Ja, für mich und die Tester“. Der Planer fragt beim Antippen Claude im Hintergrund und baut danach, mit fester Obergrenze. Rund 10 Cent je Ding aus Falkos API-Guthaben; das Bild geht dafür an Anthropic, und das steht dort, wo man tippt.
+
+**Wer was macht:** Dienst, Obergrenzen, Datenschutz und Einbau macht der Straßen-Chat (Grundlage: `planer/ideen-claude`). Der Planer-Chat verbessert das Ausschneiden.
+
 ## F18 · 31.12.2026, 20:30 bis 22:57 · Produktfilm, und der Ladebildschirm aus echten Aufnahmen
 
 > 20:30: „Sorry aber das Lade Video ist nicht gerade aufschlussreich . Wieso sollte da ein Maulwurf vorkommen und warum zeigt du nicht die AdressEingabe und suche des Gartengrundstücks mit Pflanzen und Gebäude Grenz Erhellung und anschließender 3d Generierungen und dann autom Gestaltung aus Vorlagen ganzer Gärten und also die anderen tollen Features ? …“
