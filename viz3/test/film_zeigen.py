@@ -137,9 +137,9 @@ def setzen(b, j):
     D.geh(*D.pix(2.0, 0.2, 0), 32); D.warte(5); D.klick(); D.pg.wait_for_timeout(800); D.warte(56); D.fertig()
 
 
-def gehen(b, j):
+def zufuss(b, j):
     """„Zu Fuß“, the arrow keys walk, two fingers on the trackpad look round"""
-    D = Dreh(b, 'gehen', j); D.bibliothek(False); D.blick([-0.9, -3.2], 21, 180, 40); D.hin(790, 520); D.warte(5); D.geh(*D.mitte('#gghebel [data-v=fuss]'), 15)
+    D = Dreh(b, 'zufuss', j); D.bibliothek(False); D.blick([-0.9, -3.2], 21, 180, 40); D.hin(790, 520); D.warte(5); D.geh(*D.mitte('#gghebel [data-v=fuss]'), 15)
     # (the button puts one where one looks: here the place is said, between the two beds of roses, so that the way through the garden lies ahead)
     D.Z['druck'] = True; D.ring = 1; D.warte(3); D.E("GGANSICHT.geh('fuss', { x: -1, y: -11.9 }); 0"); D.Z['druck'] = False; D.warte(28); D.E("GAME.P.yaw = 0; 0"); sag('walking from', D.E("JSON.stringify([GAME.P.mode, GAME.P.x, GAME.P.y, GAME.P.yaw, GGANSICHT.fliegt])")); D.zeig('maus', False, 4)
     D.zeig('tasten', True, 5); D.Z['an'] = 'hoch'; D.vor = 1; D.warte(62); D.vor = 0; D.Z['an'] = ''; D.warte(3); D.zeig('tasten', False, 4); sag('walked to', D.E("JSON.stringify([GAME.P.x, GAME.P.y])"))
@@ -152,7 +152,7 @@ def behalten(b, j):
     D.geh(*D.mitte('#ggpop [data-akt=teilen]'), 15); D.klick(); D.pg.wait_for_timeout(2500); D.warte(36); D.fertig()
 
 
-SZENEN = {'umsehen': umsehen, 'umstellen': umstellen, 'setzen': setzen, 'gehen': gehen, 'behalten': behalten}
+SZENEN = {f.__name__: f for f in (umsehen, umstellen, setzen, zufuss, behalten)}
 def main():
     teil, _, rest = (sys.argv[2] if len(sys.argv) > 2 else 'probe').partition('/')
     with lib.browser() as b:

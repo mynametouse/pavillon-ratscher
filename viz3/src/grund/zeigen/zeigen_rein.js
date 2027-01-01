@@ -12,7 +12,6 @@ export const ZEIGREIN = (() => {
   const KARTEN = [
     {
       id: 'umsehen',
-      still: true,
       name: T('Umsehen'),
       wozu: T('Dein Garten von allen Seiten.'),
       wie: T('Ziehen dreht die Ansicht, auch über Beeten und Häusern. Mit einer Maus zoomt das Rad.'),

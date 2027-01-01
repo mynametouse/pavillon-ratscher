@@ -19,7 +19,7 @@ CLIPS = {
     'setzen': (4.6, [('setzen', 0, 99, 1)]),
     'behalten': (2.6, [('behalten', 0, 99, 1)]),
     'gaerten': (2.4, [('wahl', 0.9, 4.1, 1), ('rosen', 0.1, 1.6, 1), ('meer', 0.1, 1.7, 1)]),
-    'gehen': (2.0, [('gehen', 0, 5.9, 1)]),
+    'gehen': (3.0, [('zufuss', 0, 99, 1)]),
     'zeichnen': (3.5, [('weg', 0, 3.0, 0.66)]),
     'bild': (3.1, [('idee', 1.3, 5.7, 1.15), ('haengematte', 0, 2.2, 1)]),
     'licht': (4.6, [('jahre', 1.2, 8.0, 1.9), ('daemmerung', 1.2, 5.0, 1.3)]),

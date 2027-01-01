@@ -302,8 +302,11 @@ export const GGZEIG = (() => {
       b = zettel.e.offsetWidth / 2;
     if (klein && h.feld) return z ? `top:${Math.round(z.getBoundingClientRect().bottom - w.top + 16)}px` : null;
     if (!v || (klein && !h.ring) || (klein && h.oben)) return '';
-    const mitte = klein ? w.width / 2 : Math.max(b + 12, Math.min(w.width - b - 12, v.left - w.left + v.width / 2));
-    return `top:auto;left:${Math.round(mitte)}px;bottom:${Math.round(w.bottom - v.top + 12)}px`;
+    // (the quiet line of walking or of the hand may stand there already: gg/gg_zufuss.js, gg/gg_griff.js)
+    const still = klein ? null : q('.gg-zf-zeile,.gg-griff-hin'),
+      kante = still ? Math.min(v.top, still.getBoundingClientRect().top) : v.top,
+      mitte = klein ? w.width / 2 : Math.max(b + 12, Math.min(w.width - b - 12, v.left - w.left + v.width / 2));
+    return `top:auto;left:${Math.round(mitte)}px;bottom:${Math.round(w.bottom - kante + 12)}px`;
   }
   function zeige(k, h, wort) {
     weg(true);

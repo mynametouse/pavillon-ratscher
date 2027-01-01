@@ -39,7 +39,7 @@ Die Clips werden einzeln und erst beim Ansehen geholt, als Ganzes: So spielt sie
 python3 tools/planer/zeigen_schneiden.py <Ordner mit den Szenen> licht plan
 ```
 
-**Mit Händen.** Umsehen, Hindurchgehen, Umstellen, Dazusetzen und Behalten sind im Planer selbst aufgenommen, mit echtem Zeiger, auf einem erfundenen Grundstück. Jede Szene ist eine Funktion in `film_zeigen.py`. So ändert man eine:
+**Mit Händen.** Umsehen, Hindurchgehen, Umstellen, Dazusetzen und Behalten sind im Planer selbst aufgenommen, mit echtem Zeiger, auf einem erfundenen Grundstück. Jede Szene ist eine Funktion in `film_zeigen.py` (`umsehen`, `zufuss`, `umstellen`, `setzen`, `behalten`). So ändert man eine:
 
 1. Die Szene anpassen und die Zeilen in `tools/film/produkt/teile.txt` setzen: erste Zeile `@`, zweite `#`, dann je Clip `film_zeigen:umstellen/8` (jedes achte Bild, in ein paar Minuten zu sehen) oder `film_zeigen:umstellen` (alle).
 2. Auf einen Zweig `film/<name>` schieben; GitHub zeichnet, die Bilder liegen drei Tage als Artefakt bereit (`.github/workflows/film.yml`).
