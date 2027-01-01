@@ -182,7 +182,8 @@ const TEXT = `
 .gp-id-samm .sucht .b::after,.gp-id-samm .rechnet .b::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.3) 50%,transparent 65%);background-size:260% 100%;animation:gp-id-licht 1.3s linear infinite}
 .gp-id-samm b{min-height:17px;font:500 12.5px/1.35 var(--f-body);color:var(--muted)}
 .gp-id-samm .da b{overflow:hidden;color:var(--ink);font-weight:600;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
-.gp-id-samm .gg-btn{width:100%;height:34px;font-size:13px}
+.gp-id-samm small{font:400 12px/1.4 var(--f-body);color:var(--muted)}
+.gp-id-samm .gg-btn{width:100%;height:34px;margin-top:auto;font-size:13px}
 .gp-id-samm .steht .gg-btn{border-color:transparent;background:none;color:var(--muted)}
 .gp-id-samm .steht .gg-btn::before{content:"✓";margin-right:6px;color:var(--larch);font-weight:700}
 @media (prefers-reduced-motion:reduce){.gp-id-samm .b>*,.gp-id-samm .b .d{transition:none;animation:none}.gp-id-samm .b::after{animation:none!important}}

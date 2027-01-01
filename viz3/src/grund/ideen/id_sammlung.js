@@ -1,9 +1,9 @@
 // ===================== planer: gathered pictures, the thing out of each of them (IDSAMMLUNG) =====================
 // The person, 1.1.2027: „es muss auch sichergestellt sein dass man gesammelte fotos von insta oder pinterest sehr einfach analysieren und in den garten holen kann in 3d“.
-// A screenshot of a whole board, or several photos at once, lie as tiles on one page (ideen.js, 'brett'). In each the planner finds the thing by itself – the surest of what was recognised
-// that one can put somewhere –, cuts it out and makes its body (id_raum.js), one after the other; nobody has to tap anything. A tile begins as the photo, the thing stays where it is while
-// the photo round it goes, then it stands there and turns. One click puts it into the garden, one puts all of them there, one „Rückgängig“ takes them back. Whoever wants something else
-// out of a picture taps the tile: then it opens as every picture does (id_ding.js).
+// A screenshot of a whole board, or several photos at once, lie as tiles on one page (ideen.js, 'brett'). In each the planner finds the thing by itself (id_finden.js), cuts it out and
+// makes its body (id_raum.js), one after the other; nobody has to tap anything. A tile begins as the photo, the thing stays where it is while the photo round it goes, then it stands
+// there and turns. One click puts it into the garden, one puts all of them there, one „Rückgängig“ takes them back. Whoever wants something else out of a picture taps the tile: then it
+// opens as every picture does (id_ding.js). What nobody would recognise from its side is shown, and said so, but „Alle in den Garten“ leaves it out.
 //   IDSAMMLUNG.geht(B)               is this board one whose pictures can be read? (B of ideen.js: { pins: [{ bild, b, text … }], laeuft })
 //   IDSAMMLUNG.los(B)                begins, or goes on when more came
 //   IDSAMMLUNG.feld(B, { el, knopf, zahl })   its part of the window: elements that stay the same ones and follow by themselves (a click must not fall between two drawings)
@@ -11,7 +11,8 @@
 //   IDSAMMLUNG.klick(what, tile)     → true when the click was one of its own
 //   IDSAMMLUNG.uebernimm(B, I)       somebody made another thing of this picture by hand: the tile shows that one
 //   IDSAMMLUNG.reihen(L)             (pure) [{ w, h, d }] → [{ x, y }]: side by side, the tall ones behind, seen from y → ∞; x to the right, metres
-//   a pin's d: { stand: 'wartet' | 'sucht' | 'gefunden' | 'rechnet' | 'da' | 'nichts', was, name, hoehe, M (as IDFORM.schneide), R (the record of id_eigen.js), film }
+//   a pin's d: { stand: 'wartet' | 'sucht' | 'gefunden' | 'rechnet' | 'da' | 'nichts', L (the pieces of IDFINDEN), was, name, hoehe, M (as IDFORM.schneide), R (the record of
+//              id_eigen.js), film, haelt: 0 … 1 how well one sees from its sides what it is, schief: too badly to be put there with the others }
 // The program beside the page knows one picture at a time (id_auge.js): while somebody has a thing of their own open, everything here waits, and goes on afterwards.
 import { GBAU } from '../../gbau/gb_modus.js';
 import { GBSZENEN } from '../../gbau/gb_szenen.js';
@@ -27,62 +28,15 @@ import { IDECKE } from './id_ecke.js';
 import { IDEIGEN } from './id_eigen.js';
 import { IDRAUM } from './id_raum.js';
 import { IDDING } from './id_ding.js';
-import { RAUMART } from './raum_art.js';
+import { IDFINDEN } from './id_finden.js';
 export const IDSAMMLUNG = (() => {
   const S = { B: null, sucht: false, baut: false, fragt: false, darf: false, zu: false, teil: 0, ms: [], nr: 0 },
-    OHNE = new Set(['stil', 'zeit', 'stoff', 'sonst']),
+    HAELT = 0.13, // less recognised than that from its sides and it is a crooked one
     // the angles a tile knows, from its left side to its right one; it rests at the third part, as its picture in the list shows it
     WINKEL = Array.from({ length: 16 }, (_, i) => -1.2 + i * 0.15),
     RUHT = 5;
   const pause = ms => new Promise(gut => setTimeout(gut, ms));
   const geht = B => !!B && !B.nurWorte && B.pins.some(p => p.bild && p.bild.lesbar);
-
-  // ---------------- the thing in a picture ----------------
-  const stellbar = id => !!IDWORTE.von(id) && !OHNE.has(IDWORTE.von(id).g) && RAUMART.zuerst(id, IDWORTE.von(id).g);
-  // how well what was cut out lies where the model sees such a thing (K: 28 × 28 bytes): so much of it is there, so much of the place it fills, so much of the picture
-  function deckung(M, K) {
-    const n = Math.round(Math.sqrt(K.length));
-    let drin = 0,
-      ich = 0,
-      alle = 0;
-    for (let y = 0; y < n; y++)
-      for (let x = 0; x < n; x++) {
-        const u = ((x + 0.5) / n - M.x0) / (M.x1 - M.x0),
-          v = ((y + 0.5) / n - M.y0) / (M.y1 - M.y0),
-          a = u >= 0 && v >= 0 && u < 1 && v < 1 ? M.a[((v * M.h) | 0) * M.b + ((u * M.b) | 0)] / 255 : 0,
-          k = K[y * n + x] / 255;
-        drin += a * k;
-        ich += a;
-        alle += k;
-      }
-    return { genau: drin / (ich || 1), ganz: drin / (alle || 1), teil: ich / (n * n) };
-  }
-  const raender = M => [M.x0 < 0.012, M.x1 > 0.988, M.y0 < 0.012, M.y1 > 0.988].filter(Boolean).length;
-  async function schnitt(c, [x, y], was, K, jemand) {
-    const maske = await IDAUGE.tipp(c, x, y),
-      M = maske && IDFORM.schneide(maske, [[x, y]], c.width, c.height, 360);
-    if (!M) return null;
-    const D = deckung(M, K || new Uint8Array(784).fill(255));
-    // (somebody is in the way: people never come along as a thing)
-    if (jemand && deckung(M, jemand).genau > Math.max(0.5, D.genau)) return null;
-    return { was, punkte: [[x, y]], maske, M, ...D, wert: (D.genau * Math.min(1, D.ganz * 1.6)) / (1 + 0.5 * Math.max(0, raender(M) - 1)) }; // prettier-ignore
-  }
-  async function finde(p) {
-    const c = p.bild.c,
-      b = p.b || {},
-      L = Object.keys(b).filter(id => stellbar(id) && b[id] >= 0.3).sort((q, r) => b[r] - b[q]).slice(0, 3), // prettier-ignore
-      q = L.length ? await IDAUGE.wo(c, b.mensch >= 0.3 ? [...L, 'mensch'] : L) : null,
-      V = [];
-    for (const id of q ? L : []) {
-      const v = await schnitt(c, q.orte[id], id, q.karten[id], q.karten.mensch);
-      if (v && v.teil > 0.012 && v.teil < 0.9) V.push({ ...v, wert: v.wert * (0.5 + 0.5 * b[id]) });
-      if (v && v.wert > 0.72) break;
-    }
-    if (V.length) return V.sort((v, w) => w.wert - v.wert)[0];
-    // nothing it knows: what stands in the middle, where one puts what one takes a picture of
-    const v = b.mensch >= 0.5 ? null : await schnitt(c, [0.5, 0.58], '', null, null);
-    return v && v.teil > 0.03 && v.teil < 0.8 && raender(v.M) < 3 ? v : null;
-  }
 
   // ---------------- one after the other ----------------
   // (whoever taps a thing themselves comes first, and the program beside the page holds their picture as long as they look at it)
@@ -107,12 +61,9 @@ export const IDSAMMLUNG = (() => {
           continue;
         }
         stand(p, 'sucht');
-        const v = await finde(p).catch(e => (console.warn('ideen/sammlung', e), null));
-        if (v) {
-          const e = IDWORTE.von(v.was);
-          Object.assign(p.d, { was: v.was, name: e ? T(e.name) : '', hoehe: IDFORM.hoehe(v.was), punkte: v.punkte, maske: v.maske, M: v.M, wert: v.wert }); // prettier-ignore
-        }
-        stand(p, v ? 'gefunden' : 'nichts');
+        const L = await IDFINDEN.finde(p.bild.c, p.b || {}, IDAUGE).catch(e => (console.warn('ideen/sammlung', e), []));
+        if (L.length) Object.assign(p.d, { L, M: L[0].M });
+        stand(p, L.length ? 'gefunden' : 'nichts');
         baue(B);
       }
     } finally {
@@ -137,21 +88,32 @@ export const IDSAMMLUNG = (() => {
       t = performance.now(),
       v = IDDING.S.v,
       bild = 's' + ++S.nr,
-      gestoert = () => IDDING.S.v !== v || !!IDDING.S.I;
+      // (its picture was taken away by somebody's own tap: once more, later)
+      nichts = () => stand(p, IDDING.S.v !== v || !!IDDING.S.I ? 'gefunden' : 'nichts'),
+      geht = was => e => (console.warn('ideen/sammlung', was, e), null);
     stand(p, 'rechnet');
-    const K = await IDRAUM.mache({ c, bild, punkte: d.punkte, maske: d.maske, was: d.was, hoehe: d.hoehe }, M => {
-      d.M = M;
-      stand(p, 'rechnet');
-    }).catch(e => (console.warn('ideen/sammlung', e), null));
-    const Q = K && (await IDRAUM.stueck(K, { was: d.was, name: d.name, hoehe: d.hoehe, farbe: farbe(c, K.M), url: p.url || S.B.url || '' })), // prettier-ignore
-      film = Q && Q.bild && (await drehe(bild));
-    // (its picture was taken away by somebody's own tap: once more, later)
-    if (!film) return void stand(p, gestoert() ? 'gefunden' : 'nichts');
+    const D = await IDFINDEN.genau(c, p.b || {}, d.L, IDAUGE, k => IDAUGE.raum(c, bild, k.punkte, k.maske)).catch(geht('genau')); // prettier-ignore
+    if (!D) return nichts();
+    const e = IDWORTE.von(D.was);
+    Object.assign(d, { was: D.was, name: e ? T(e.name) : '', hoehe: IDFORM.hoehe(D.was), M: D.M });
+    stand(p, 'rechnet');
+    const K = await IDRAUM.mache({ c, bild, punkte: D.punkte, maske: D.maske, was: d.was, hoehe: d.hoehe }).catch(geht('mache')), // prettier-ignore
+      Q = K && (await IDRAUM.stueck(K, { was: d.was, name: d.name, hoehe: d.hoehe, farbe: farbe(c, K.M), url: p.url || S.B.url || '' })), // prettier-ignore
+      film = Q && Q.bild && (await drehe(bild)),
+      seiten = film && [await IDAUGE.ansicht(bild, -0.5, 260), await IDAUGE.ansicht(bild, 0.6, 260)];
+    if (!film || !seiten[0] || !seiten[1]) return nichts();
+    d.haelt = await IDFINDEN.haelt(D, seiten.map(flaeche), IDAUGE);
+    d.schief = d.haelt < HAELT;
     d.M = K.M;
     d.film = film;
     d.R = await IDEIGEN.dazu(Q);
     S.ms.push(performance.now() - t);
     stand(p, 'da');
+  }
+  function flaeche(B) {
+    const k = IDBILD.flaeche(B.b, B.h);
+    k.getContext('2d').putImageData(new ImageData(B.px, B.b, B.h), 0, 0);
+    return k;
   }
   // the colour of it all together: what a garden that is shared shows of it
   function farbe(c, M) {
@@ -161,13 +123,31 @@ export const IDSAMMLUNG = (() => {
   }
   // all its views side by side on one strip: the tile turns at once, long after the program beside the page has gone on to the next picture
   async function drehe(bild) {
-    let F = null;
-    for (const [i, w] of WINKEL.entries()) {
-      const B = await IDAUGE.ansicht(bild, w, 190);
+    const L = [];
+    for (const w of WINKEL) {
+      const B = await IDAUGE.ansicht(bild, w, 210);
       if (!B) return null;
-      if (!F) F = { c: IDBILD.flaeche(B.b * WINKEL.length, B.h), b: B.b, h: B.h };
-      F.c.getContext('2d', { willReadFrequently: true }).putImageData(new ImageData(B.px, B.b, B.h), i * F.b, 0);
+      L.push(B);
     }
+    // (every view has the same size, with room for the widest and the tallest: what stays empty in all of them goes, so that it stands on the ground and not above it)
+    const { b, h } = L[0],
+      X = [b, 0],
+      Y = [h, 0];
+    for (const { px } of L)
+      for (let i = 3, n = b * h * 4; i < n; i += 4)
+        if (px[i] > 40) {
+          const k = i >> 2,
+            x = k % b,
+            y = (k / b) | 0;
+          if (x < X[0]) X[0] = x;
+          if (x > X[1]) X[1] = x;
+          if (y < Y[0]) Y[0] = y;
+          if (y > Y[1]) Y[1] = y;
+        }
+    if (X[1] <= X[0] || Y[1] <= Y[0]) return null;
+    const F = { b: X[1] - X[0] + 1, h: Y[1] - Y[0] + 1 };
+    F.c = IDBILD.flaeche(F.b * L.length, F.h);
+    L.forEach((B, i) => F.c.getContext('2d').drawImage(flaeche(B), X[0], Y[0], F.b, F.h, i * F.b, 0, F.b, F.h));
     return F;
   }
   function los(B) {
@@ -271,7 +251,7 @@ export const IDSAMMLUNG = (() => {
     toast(da < L.length ? T('{n} von {m} stehen, für mehr ist kein Platz frei. „Rückgängig“ nimmt alle zurück.', { n: da, m: L.length }) : T('Alle {n} stehen im Garten. Ziehen verschiebt, „Rückgängig“ nimmt alle zurück.', { n: da }), 5600); // prettier-ignore
     frisch();
   }
-  const offen = B => B.pins.filter(p => p.d && p.d.stand === 'da' && !p.aus && !steht(p.d));
+  const offen = B => B.pins.filter(p => p.d && p.d.stand === 'da' && !p.d.schief && !steht(p.d));
   function hingehen(R) {
     const it = GBAU.state.items.find(i => i.typ === 'ding' && (i.o.moebel || []).some(m => String(m.d).endsWith('-' + R.nr))), // prettier-ignore
       G = window.GG;
@@ -292,7 +272,7 @@ export const IDSAMMLUNG = (() => {
         q.R = await IDEIGEN.dazu(await IDRAUM.stueck(K, { ...q, farbe: farbe(c, q.M), url: p.url || B.url || '' }));
       const film = K.bild && (await drehe(K.bild));
       if (q.R && film) {
-        Object.assign(p.d, q, { film, neu: true });
+        Object.assign(p.d, q, { film, schief: false });
         stand(p, 'da');
       }
     } finally {
@@ -328,8 +308,13 @@ export const IDSAMMLUNG = (() => {
       E = { stand: '', M: null, film: null };
     E.bild = knopf('pin', { class: 'b', 'data-w': String(i) });
     E.text = el('b', {});
+    E.dazu = el(
+      'small',
+      { hidden: '' },
+      T('Noch nicht gut getroffen. Ein Klick aufs Bild, und du zeigst selbst, was du meinst.')
+    );
     E.hin = knopf('shin', { class: 'gg-btn', 'data-w': String(i) });
-    E.li = el('li', {}, E.bild, E.text, E.hin);
+    E.li = el('li', {}, E.bild, E.text, E.dazu, E.hin);
     // the pointer goes from one edge of the tile to the other, the thing turns with it
     E.bild.addEventListener('pointermove', e => {
       if (!E.zeig) return;
@@ -408,9 +393,10 @@ export const IDSAMMLUNG = (() => {
     if (E.li.className !== (hier ? 'da steht' : d.stand)) E.li.className = hier ? 'da steht' : d.stand;
     const text = da ? was : d.stand === 'nichts' ? T('Hier hebt sich nichts gut ab, tippe selbst.') : T(SAGT[d.stand]);
     if (E.text.textContent !== text) E.text.textContent = text;
+    E.dazu.hidden = !da || !d.schief;
     const sagt = da ? T('{n}: etwas anderes aus diesem Bild nehmen', { n: was }) : T('Diese Idee ansehen');
     if (E.bild.title !== sagt) ((E.bild.title = sagt), E.bild.setAttribute('aria-label', sagt));
-    const tut = hier ? T('Steht, hingehen') : T('In den Garten');
+    const tut = hier ? T('Steht, hingehen') : d.schief ? T('Trotzdem hinstellen') : T('In den Garten');
     E.hin.hidden = !da;
     if (E.hin.textContent !== tut) ((E.hin.textContent = tut), E.hin.setAttribute('aria-label', `${was}: ${tut}`));
     return E.li;
@@ -423,7 +409,13 @@ export const IDSAMMLUNG = (() => {
     const n = B.pins.length,
       da = B.pins.filter(p => p.d && p.d.stand === 'da').length,
       leer = B.pins.filter(p => p.d && p.d.stand === 'nichts').length;
-    return { n, da, leer, fertig: da + leer === n };
+    return {
+      n,
+      da,
+      leer,
+      fertig: da + leer === n,
+      gut: B.pins.filter(p => p.d && p.d.stand === 'da' && !p.d.schief).length,
+    };
   }
   // what stays the same elements for as long as the board is open
   function feld(B, h) {
@@ -444,7 +436,7 @@ export const IDSAMMLUNG = (() => {
   function frisch(B = S.B) {
     const F = B && B.feld;
     if (!F || !H) return;
-    const { n, da, leer, fertig } = zahlen(B),
+    const { n, da, leer, fertig, gut } = zahlen(B),
       L = offen(B),
       fragt = S.fragt && !S.darf;
     F.sagt.textContent = fragt
@@ -452,8 +444,8 @@ export const IDSAMMLUNG = (() => {
       : S.teil > 0 && S.teil < 1
         ? T('Lernt einmal räumlich sehen … {p} %', { p: Math.round(S.teil * 100) })
         : fertig
-          ? leer
-            ? T('{a} von {n} sind in 3D fertig', { a: da, n })
+          ? gut < n
+            ? T('{a} von {n} sind in 3D gut geworden. Bei den anderen hilft ein Klick aufs Bild.', { a: gut, n })
             : T('Alle {n} sind in 3D fertig', { n })
           : T('{a} von {n} sind in 3D fertig …', { a: da, n });
     F.balken.firstChild.style.width = `${(100 * (da + leer)) / (n || 1)}%`;
@@ -475,5 +467,5 @@ export const IDSAMMLUNG = (() => {
     else return false;
     return true;
   }
-  return { S, geht, los, feld, frisch, klick, uebernimm, reihen, finde, deckung };
+  return { S, geht, los, feld, frisch, klick, uebernimm, reihen };
 })();
