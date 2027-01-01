@@ -5,13 +5,16 @@
 #   handy    the button goes along while no field is to be seen, and leads to it; the sign-up at the foot of the page
 #   falko    the tab „Anmeldungen“: who waits, a mail for all of them with the link in it, the day is remembered, taken back, deleted
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_landung
-import os, sys, urllib.parse
+import glob, json, os, re, sys, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_seite_hilfe as SEITE
 from planer_seite_hilfe import RAUS, WORT, baue
 OUT = lib.out('planer_landung'); ck = lib.Checks('planer_landung'); errs = []; haus = SEITE.Haus(OUT, int(sys.argv[1]) + 44); W = haus.W; O = f'http://localhost:{haus.port + 1}/'
 L = lambda was='mail': [r[0] if len(r) == 1 else r for r in haus.sql(f'SELECT {was} FROM liste ORDER BY seit, rowid', wo='KONTEN')]
 if not ck('both websites are built', baue(os.path.join(OUT, 'test')) and baue(os.path.join(OUT, 'offen'), SEITE='offen')): ck.done()
+NAME = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../planer/erprobung/startseite/marke.json'), encoding='utf8'))['name']
+K = {os.path.relpath(f, OUT): set(re.findall(r'class="marke"[^>]*>([^<]*)<', open(f, encoding='utf8').read())) for f in glob.glob(OUT + '/*/**/*.html', recursive=True)}
+ck('every page of both websites carries the name', sum(NAME in k for k in K.values()) > 10 and not (q := {f: k for f, k in K.items() if k - {NAME, 'Auswertung'}}), str(q or len(K))[:300])
 haus.auf(os.path.join(OUT, 'test')); haus.auf(os.path.join(OUT, 'offen'), haus.port + 1, 'offen'); marke = haus.oeffne_test()
 def Mensch(b, teil, handy=False, **kw):
     M = SEITE.Mensch(b, teil, ck, errs, OUT, O, handy, **kw); M.pg.set_default_timeout(20000); return M

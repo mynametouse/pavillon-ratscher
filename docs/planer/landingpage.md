@@ -51,27 +51,49 @@ Am Handy bleibt nach dem ersten Bildschirm unten ein schmaler Knopf „Mittesten
 
 **Was Tester davon haben** (stimmt heute schon): Der Garten gehört ihnen, mit einem Konto planen sie nach dem Test weiter. Sie drucken ihren Plan. Und sie bestimmen mit, was als Nächstes besser wird. Vorschlag, den nur Falko machen kann: Wer mittestet, nutzt den Planer auch später kostenlos.
 
-## Der Name
+## Der Name: Plotanica
 
-Warum nicht „Gartenplaner“: So heißen alle. In der Suche stehen davor Zeitschriften und Baumärkte, und ein Wort, das nur beschreibt, lässt sich als Marke kaum schützen. Gut ist ein eigener Name mit „der Gartenplaner“ dahinter, dann findet man beides.
+**Von Falko am 1.1.2027 um 21:48 auf einer Karte gewählt, seitdem in `marke.json`.** Gesprochen plo-**ta**-ni-ka. Es fehlen noch der Blick ins amtliche Register (unten, zwei Minuten) und danach die Domain. Bis dahin lässt er sich mit einer Zeile tauschen.
 
-| | Name | Warum | Was dagegen spricht | .de-Adresse |
-|---|---|---|---|---|
-| **1** | **Spatenreif** | Wie druckreif: Der Plan ist so weit, dass man graben kann. Ein eigenes Wort ohne Umlaut, am Telefon gesagt und richtig getippt. Passt zum Zollstock und zu „Erst hindurchgehen, dann graben.“ Dazu der Satz: „Von der Adresse bis spatenreif“ | Klingt zuerst nach Arbeit | spatenreif.de ist frei |
-| 2 | Gartenprobe | Wie Anprobe oder Probefahrt. Die Testseite heißt schon so | Klingt nach Test, auch wenn er vorbei ist, und ein wenig nach Bodenprobe | gartenprobe.de ist frei |
-| 3 | Garten in Sicht | Wie „Land in Sicht“. Sagt, was man bekommt | Drei Wörter, als Marke schwächer | garten-in-sicht.de ist frei |
-| 4 | Beetfertig | Bettfertig, nur fürs Beet. Bleibt hängen, man lächelt | Scherzhaft, und das Handy macht „bettfertig“ daraus | beetfertig.de ist frei |
-| 5 | Gartenvorschau | Sagt genau, was es tut | Beschreibt nur, darum als Marke kaum zu schützen | gartenvorschau.de ist frei |
+Was er sich wünschte, 20:37, zu den ersten, rein deutschen Vorschlägen: „sollte ein Name sein, der auf Deutsch, Englisch und auch in anderen Sprachen irgendwie funktioniert, als Akronym zum Beispiel oder als einfach gut klingendes Wort.“
 
-**Empfehlung: Spatenreif.** Am schönsten klingt „Morgengarten“ (der Garten von morgen, und der Morgen ist ein altes Maß für Land), aber morgengarten.de ist vergeben, frei ist nur meinmorgengarten.de. Auch vergeben: gruenstueck.de, gartenreif.de, umgraben.de, luftgarten.de, gartengang.de. Verworfen: Fleckchen Erde (unter fleckchenerde.de verkauft jemand Kartenposter), Grünriss (klingt nach Riss, wird zu „Grundriss“), Gartenzwilling (nah an einer bekannten Messermarke).
+**21:26 gewählt: Miradiso. 21:32 zurückgenommen:** Lidl verkauft Bettwäsche, Matratzen und Stoffe als [Meradiso](https://trademarks.justia.com/owners/lidl-stiftung-co-kg-3356620/page3), international eingetragen seit 2011. Ein Buchstabe Unterschied, gesprochen fast gleich, und schon die Websuche nach „Miradiso“ brachte Matratzen. Die Suche nach genau dem Wort hatte das nicht gezeigt. Seitdem wird jeder Vorschlag zuerst mit den Marken verglichen, die man kennt (`python3 .claude/skills/landingpage/nah.py <Name> …`).
 
-**Geprüft, alles am 1.1.2027:**
+**Die zweite Auswahl**, 21:42 (Bild: Projektdateien, `planer/landingpage/namen-neu.jpg`):
 
-- **.de-Adressen** bei der DENIC selbst (`rdap.denic.de`, gegen 19:50 Uhr), nachsehen geht unter [denic.de](https://www.denic.de/webwhois/). Eine freie Adresse kann morgen weg sein. Ebenfalls frei waren gartenvonmorgen, garteninsicht, gartenvoraus, gartenbrille, probegarten, gartenanprobe.
-- **Gleichnamige Produkte:** nur eine Websuche. Sie fand zu keinem der fünf ein Gartenprodukt oder eine Firma dieses Namens. Ein erster Blick, kein Beweis.
-- **Marken:** noch nicht. Vor der Registrierung den Namen bei [DPMAregister](https://register.dpma.de/DPMAregister/marke/basis) und bei der [EUIPO](https://www.tmdn.org/tmview/) eingeben (Klassen 9, 42, 44). Bevor Geld in den Namen fließt, sollte jemand vom Fach darauf sehen.
+| | Name | Woraus | Was dagegen spricht |
+|---|---|---|---|
+| **gewählt** | **Plotanica** | *plot*, englisch für Grundstück und Beet, in Tschechien und der Slowakei der Zaun, und Botanica. Man „plottet“ auch Pläne | „Plot“ sagt auf Deutsch nicht jedem etwas. Ähnlich: Botanica (Raumdüfte von Air Wick), Plantonica (Sportgetränke, USA), Plotera (kleine Garten-App aus Australien) |
+| 2 | Pratolino (pra-to-**li**-no) | der [Garten der Medici](https://www.visittuscany.com/en/attractions/pratolino-medici-park/) bei Florenz, Welterbe, berühmt für Grotten und Brunnen | Ein Ort: Im Netz kommt zuerst der Park |
+| 3 | Gartiamo (gar-ti-**a**-mo) | Garten und *ti amo* | Außerhalb des Deutschen hört man den Garten nur halb. Ähnlich: Giardimo (Gartenmöbel, Hausmarke von Galaxus), Italiamo (Lebensmittel von Lidl) |
 
-**Wo er eingetragen wird:** `viz3/planer/erprobung/startseite/marke.json`, zwei Zeilen: `name` und `adresse` (die eigene Domain mit `https://`, leer heißt: die Adresse, für die gebaut wird). Landingpage und Startseite lesen nur dort. In den übrigen Seiten (`seiten/*.html`, `viz3/planer/*.html`) steht „Gartenplaner“ noch als Wort im Text; dort ist es meist die Sache, nicht der Name.
+Dahinter steht immer „der Gartenplaner“, dann findet man beides. „Gartenplaner“ allein heißen alle, und ein Wort, das nur beschreibt, lässt sich als Marke kaum schützen.
+
+**Geprüft am 1.1.2027 zwischen 21:30 und 21:42 Uhr:** Alle drei waren als .de und .com frei (`rdap.denic.de/domain/…`, `rdap.verisign.com/com/v1/domain/…`; 404 heißt frei, 200 vergeben), plotanika.de auch; plotanica.de und .com noch einmal nach der Wahl, 21:49. Eine freie Adresse kann morgen weg sein. Gleichnamige Firmen, Apps und Marken: je ein bis drei Websuchen, keine gefunden. Ein erster Blick, kein Beweis. Nebenbedeutungen nur nach eigenem Wissen, gern noch einen Muttersprachler fragen.
+
+**Die amtlichen Register muss ein Mensch ansehen, bevor die Domain gekauft wird:** DPMAregister verbietet Programmen das Lesen, die EUIPO verlangt dafür ein Konto. Es dauert zwei Minuten: [DPMAregister](https://register.dpma.de/DPMAregister/marke/basis) öffnen, Feld „Marke“, „Recherche starten“, zweimal: erst `Plotanica`, dann mit Platzhaltern für Ähnliches `?lotani?a`. Falko schickt ein Bild der Treffer, gelesen wird es hier. Dort stehen deutsche Marken, Marken der EU und internationale, die hier gelten ([DPMA](https://dpma.de/docs/dpma/veroeffentlichungen/flyer/recherchemarken_dt.pdf)). Gefährlich ist, was gleich oder ähnlich klingt **und** Software, Gartenplanung oder Gartenbau schützt (Klassen 9, 42, 44), dazu alles sehr Bekannte. Ob ähnliche Marken da sind, prüft das Amt bei einer Anmeldung [nicht selbst](https://dpma.de/marken/markenrecherche/index.html). Bevor Geld in den Namen fließt, sollte jemand vom Fach darauf sehen. Eine eigene deutsche Marke kostet [290 €](https://www.dpma.de/en/service/fees/trade-mark-fees) für drei Klassen; das ist Falkos Entscheidung und eilt nicht.
+
+**Noch in Reserve** (.de und .com frei, 1.1.2027): Botaniamo (Botanik und *ti amo*), Edenorama.
+
+**Verworfen, damit es niemand noch einmal vorschlägt:**
+
+- zu nah an etwas Bekanntem: Miradiso (Meradiso, Lidl), Vivardino (Piardino, Pflanzen bei Bauhaus), Galivea (endet wie Nivea), Floradiso (Floradix), Edenico (Edenic, Programm für Pflanzenzucht), Planiamo (Planimo, Programm), Planadiso (Planado, Programm), Verdavista (VerdiVista, Pflanzen-App), Planolia (Planoly), Plavera (Lavera), Vivardi (Vivaldi), Verdolia (Veolia), Vigaro (Viagra), alles mit Garden- oder Gard- (Gardena). Mit „Eden“ heißen im Gartenbereich schon viele (Edn, Edenic, EdenVatika).
+- Nebensinn: Orto- (spanisch derb), Hortera- (spanisch „geschmacklos“), Verdam- (verdammt), Giardia- (ein Darmparasit).
+- .com vergeben: Bosketo, Garvista, Floriamo, Floranica, Verdanica, Pratolina, Verdiamo, Floravio, Galivo, Galavio, Verdivo, Planeden. .de vergeben: Plantiamo, Gartopia, Malvarosa, Mirasole.
+- rein deutsch und darum nicht gewollt: Spatenreif, Gartenprobe, Garten in Sicht, Beetfertig, Gartenvorschau.
+
+**Wo er eingetragen wird:** `viz3/planer/erprobung/startseite/marke.json`, eine Zeile, `name`. Daraus nehmen ihn beide Startseiten, die Seite des Tests, „bald“, Datenschutz, Impressum, Hilfe, Quellen, der Kopf von `planer/neu` und die Mail an die Tester (`bauen.py`, `anmeldungen.js`). Wo „Gartenplaner“ sonst im Text steht, ist es die Sache und bleibt.
+
+## Die Domain registrieren und anschließen
+
+Erst nach dem Blick ins Register. Registrieren kann nur Falko, es kostet Geld und geht auf seinen Namen. Gelesen am 1.1.2027.
+
+1. **Registrieren.** `.de` gibt es nicht bei Cloudflare ([Liste](https://www.cloudflare.com/tld-policies)), sondern zum Beispiel bei [INWX](https://www.inwx.de/en/de-domain) oder [netcup](https://www.netcup.com/de/domain/domain-kaufen); beide lassen fremde Nameserver zu, darauf kommt es an. INWX nennt für `.de` rund 6 und für `.com` rund 16 Dollar im Jahr, dazu die Mehrwertsteuer ([Preisliste](https://www.inwx.com/en/domain/pricelist)). Gefragt werden Name, Anschrift, E-Mail und Telefon; bei Privatpersonen steht davon [nichts öffentlich](https://blog.denic.de/neue-gesetzgebung-was-andert-sich-bei-der-registrierung-von-de-domains/). Kein Webhosting dazu buchen, das wird nicht gebraucht.
+2. **Bei Cloudflare**, im selben Konto wie das Projekt `mein-gartenplaner`: „Domains“, „Onboard a domain“, Name eingeben, freier Tarif. Cloudflare nennt zwei Nameserver ([Anleitung](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/)).
+3. **Diese zwei beim Registrar eintragen.** INWX: Domainliste, Aktionsmenü der Domain, „Externe Nameserver“ ([Anleitung](https://kb.inwx.com/de-de/3-nameserver/100-wie-kann-ich-externe-nameserver-eintragen)). DNSSEC bleibt dort aus. Es dauert Stunden, manchmal bis zu zwei Tage; Cloudflare schreibt eine Mail, wenn es so weit ist.
+4. **An die Seite hängen:** Cloudflare, „Workers & Pages“, Projekt `mein-gartenplaner`, „Custom domains“, „Set up a custom domain“, Name eingeben; noch einmal mit `www.` davor. Den Eintrag im DNS macht Cloudflare selbst ([Anleitung](https://developers.cloudflare.com/pages/platform/custom-domains/)). Zu sehen ist dann „bald“, bis Falko öffnet.
+5. **`marke.json`:** `"adresse": "https://<name>.de"`, dann bauen und wie jeden Stand hinausbringen (Ratscher-Chat). Davon hängen die Vorschau in Messengern und die feste Adresse für Suchmaschinen ab.
+6. `.com` ist der Schutz davor, dass ein anderer sie nimmt: genauso bei Cloudflare anmelden und mit einer Weiterleitungsregel auf `.de` schicken. Das Weiterleiten eilt nicht, das Registrieren schon.
 
 ## Was noch nötig ist, bevor sie hinausgeht
 
@@ -79,9 +101,9 @@ Gebaut und geprüft ist alles auf `planer/startseite`. Es ist zu, bis Falko es �
 
 | | Was | Wer |
 |---|---|---|
-| 1 | Name und Domain wählen, Marke nachsehen, Domain registrieren | Falko |
-| 2 | Den Zweig `planer/startseite` hereinnehmen; Name und Domain in `marke.json` eintragen; wie jeden Stand erst auf die Testseite, dann nach `live-offen` | Ratscher-Chat |
-| 3 | Die Domain bei Cloudflare an das Projekt `mein-gartenplaner` hängen (eigene Domain eines Pages-Projekts) | Falko mit Ratscher-Chat |
+| 1 | Im Register nach „Plotanica“ sehen, dann die Domain registrieren (die zwei Abschnitte darüber) | Falko |
+| 2 | Den Zweig `planer/startseite` hereinnehmen, der Name steht darin schon; `adresse` in `marke.json` eintragen, sobald die Domain da ist; wie jeden Stand erst auf die Testseite, dann nach `live-offen` | Ratscher-Chat |
+| 3 | Die Domain bei Cloudflare an das Projekt `mein-gartenplaner` hängen (Schritte 2 bis 4 darüber) | Falko, der Ratscher-Chat hilft |
 | 4 | Impressum und den neuen Absatz der Datenschutzseite lesen und gutheißen | Falko |
 | 5 | In der Auswertung, Reiter „Funktionen“: **„Nur die Landingpage öffnen“**. Erst ab da kann sich jemand eintragen | Falko |
 
@@ -98,7 +120,7 @@ Gern dazu, wenn Falko mag: ein Satz und vielleicht ein Foto, wer das baut und wa
 - **Wo:** `konto/dienst/liste.js`, Tabelle `liste` in der Datenbank der Konten. Falko liest sie in der Auswertung (`erprobung/anmeldungen.js`), Claude bekommt nur die Zahl. Keine IP-Adresse, kein Name des Browsers. Am Tag nach `ENDE` (`erprobung/dienst/schema.js`, 31. März 2027) leert der Dienst sie mit der ersten Frage, die irgendwer stellt.
 - **Das Tor** (`konto/dienst/tor.js`) hat drei Stellungen, ein Schalter in der Auswertung: `nein` zu · `liste` nur die Landingpage, man kann sich eintragen, der Planer zeigt weiter „bald“ · `ja` alles offen, vorn steht die Startseite, und `/mittesten` führt dorthin. Zum Wechsel braucht es keinen neuen Stand: Gebaut werden immer beide Seiten (`index.html`, `mittesten.html`).
 - **Antwortet niemand** oder ist zu, sagt die Seite „Die Anmeldung öffnet in den nächsten Tagen“ und behält nichts.
-- **Prüfen:** `node --test viz3/test/unit/planer_landung.test.mjs viz3/test/unit/planer_liste.test.mjs`, im Browser `planer_landung` (Laptop, Handy, Falkos Reiter; 43 Prüfungen, eine halbe Minute).
+- **Prüfen:** `node --test viz3/test/unit/planer_landung.test.mjs viz3/test/unit/planer_liste.test.mjs`, im Browser `planer_landung` (Laptop, Handy, Falkos Reiter; 44 Prüfungen, eine halbe Minute).
 
 ## Weitersagen: drei Texte
 

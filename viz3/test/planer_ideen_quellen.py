@@ -142,7 +142,7 @@ with lib.browser() as b:
 
     if 'ohne' in TEILE:
         n = len(Dienst.RUFE); pg = seite(b, tuer=False); quelle(pg, 'pinterest'); pg.fill('#gpideen [data-fpin]', '@gartenfee_erfunden'); pg.keyboard.press('Enter'); ck('without our service the boards are there all the same', da(pg, "document.querySelectorAll('#gpideen .gp-id-pinnwaende li').length === 2", 20))
-        pg.click('#gpideen [data-id=pinbild]'); ok = da(pg, IDEE, 60); ck('a picture is shown, and it says how it comes in so that it can be looked at', ok and not lesbar(pg) and 'Bild kopieren' in text(pg), text(pg)[:300]); bild(pg, '09-ohne'); ck('… and our service was never asked', len(Dienst.RUFE) == n); pg.context.close()
+        pg.click('#gpideen [data-id=pinbild]'); ok = da(pg, IDEE, 60) and da(pg, "document.querySelector('#gpideen').innerText.includes('Bild kopieren')", 15); ck('a picture is shown, and it says how it comes in so that it can be looked at', ok and not lesbar(pg) and 'Bild kopieren' in text(pg), text(pg)[:300]); bild(pg, '09-ohne'); ck('… and our service was never asked', len(Dienst.RUFE) == n); pg.context.close()
         # (Falko, 1.1.2027, 17:54, with a picture of Pinterest in a browser that was not let in) the way to it stands first; once it is open the planner fetches the picture by itself
         DRAUSSEN = []
         def dort(r):
