@@ -201,14 +201,29 @@ const HAUS = {
   gewaechshaus: ['Gewächshaus', 'n', 'des Gewächshauses'], anbau: ['Anbau', 'm', 'des Anbaus'], stall: ['Stall', 'm', 'des Stalls'], werkstatt: ['Werkstatt', 'f', 'der Werkstatt'],
 }; // prettier-ignore
 const NAH = 30; // a neighbour's house within this distance of the border stands in the shade map and in the view
+// a name of one's own („Halle“, „Atelier“) brings its own article; one nobody can bend stands in quotes behind the building's word („der Garage „Omas Reich““)
+const ARTIKEL = {
+  f: /(halle|scheune|garage|laube|hütte|werkstatt|remise|sauna|kapelle|mühle|küche|bude|baracke|villa)$/i,
+  n: /(haus|häuschen|gebäude|atelier|studio|büro|lager|zimmer|zelt|heim|dach)$/i,
+  m: /(stall|schuppen|carport|bau|turm|pavillon|unterstand|keller|speicher|wagen|container|flügel|wintergarten|saal|raum)$/i,
+};
+function genannt(name, [wort, g, gen]) {
+  if (!name || name === wort) return [wort, g, gen];
+  const k = !/\s/.test(name) && ['f', 'n', 'm'].find(k => ARTIKEL[k].test(name));
+  if (!k) return [`${wort} „${name}“`, g, `${gen} „${name}“`];
+  return [name, k, k === 'f' ? `der ${name}` : `des ${name}${/haus$/i.test(name) ? 'es' : 's'}`];
+}
 function haeuserVon(p) {
   const eins = (d, key, nachbar) => {
     const [name, g, gen] = nachbar
       ? ['Nachbarhaus', 'n', 'des Nachbarhauses']
-      : HAUS[String(d.funktion || 'haus').toLowerCase()] || ['Gebäude', 'n', 'des Gebäudes'];
+      : genannt(
+          d.name,
+          HAUS[String(d.funktion || (d.name ? '' : 'haus')).toLowerCase()] || ['Gebäude', 'n', 'des Gebäudes']
+        );
     return {
       key,
-      name: (!nachbar && d.name) || name,
+      name,
       g,
       h: d.first || d.traufe || 4,
       gen,
