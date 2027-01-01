@@ -715,7 +715,7 @@ export const ENTPFLANZ = (() => {
       const p = R.welt(...m);
       if (raum.hof && raum.hof.schuppen && raum.hof.P && -GBFORM.abstand(raum.hof.P, p[0], p[1]) < 1.12 * r + 0.1)
         return false; // (cells are coarse: to the centimetre at last)
-      if (vomRand(p) < Math.max(abstand(h, 'baum', q.id) + (q.genau ? LUFT - 0.005 : RUHE), q.rand || 0) || vomHaus(p) < (q.wand || Math.max(2, r * 1.15 + 0.3))) return false; // prettier-ignore
+      if (vomRand(p) < Math.max(abstand(h, 'baum', q.id) + (q.genau ? -0.005 : RUHE), q.rand || 0) || vomHaus(p) < (q.wand || Math.max(2, r * 1.15 + 0.3))) return false; // prettier-ignore
       if (kuecheN && h > 3) {
         const kg = R.welt(...kuecheN.m),
           s = [Math.sin(sued * RAD), Math.cos(sued * RAD)],
