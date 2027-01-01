@@ -1,7 +1,8 @@
 // ===================== planer, map: which German state is this? (LAND, pure) =====================
 // The states keep the aerial photos, the parcels and the building law, each its own. Their outlines here are coarse (about 150 metres, VG250 of the BKG), so near a
 // border more than one state comes into question: who asks a service there tries them in this order.
-//   LAND.bei(lon, lat, km = 1.5) → ['TH', 'BY']   the state the place lies in first, then those whose border is nearer than km; [] abroad
+//   LAND.bei(lon, lat, km = 1.5) → ['TH', 'BY']   the state the place lies in first, then those whose border is nearer than km; [] abroad. All of Berlin: ['BE', 'BB']
+//   LAND.rund(lon, lat, km) → whose ground lies within km of the place: the same, but in the middle of Berlin that is Berlin's alone
 //   LAND.NAME['TH'] → 'Thüringen'     LAND.IN['TH'] → 'in Thüringen'     LAND.zone('SN') → 33 (UTM zone of its services)     LAND.vonName('Hessen') → 'HE'     LAND.QUELLE: whose outlines
 import { LAENDER_FORM, LAENDER_EINHEIT } from './laender_form.js';
 export const LAND = (() => {
@@ -67,7 +68,8 @@ export const LAND = (() => {
       }));
     return formen;
   }
-  function bei(lon, lat, km = 1.5) {
+  // → [[code, km to its border] …], in the order of bei()
+  function nahe(lon, lat, km) {
     const fy = 111.2,
       fx = fy * Math.cos((lat * Math.PI) / 180),
       drin = [],
@@ -93,12 +95,18 @@ export const LAND = (() => {
       else if (d <= km) nah.push([code, d]);
     }
     // (the outlines have no holes: Berlin lies inside Brandenburg, Bremen inside Lower Saxony – the city comes first)
-    const stadt = q => (q[0] === 'BE' || q[0] === 'HB' ? 0 : 1);
-    return [...drin.sort((a, b) => stadt(a) - stadt(b)), ...nah.sort((a, b) => a[1] - b[1])].map(q => q[0]);
+    return [...drin.sort((a, b) => stadt(b) - stadt(a)), ...nah.sort((a, b) => a[1] - b[1])];
+  }
+  const stadt = q => q[0] === 'BE' || q[0] === 'HB';
+  const bei = (lon, lat, km = 1.5) => nahe(lon, lat, km).map(q => q[0]);
+  // (the state round a city begins only behind the city's border)
+  function rund(lon, lat, km) {
+    const A = nahe(lon, lat, km);
+    return (A.length > 1 && stadt(A[0]) && A[0][1] > km ? A.slice(0, 1) : A).map(q => q[0]);
   }
   const zone = code => (['BB', 'BE', 'MV', 'SN'].includes(code) ? 33 : 32);
   const vonName = n => Object.keys(NAME).find(k => NAME[k] === n) || null;
   // (the licence wants the year the data were fetched in: the one of the last run of extra/planer-karte/laender.mjs)
   const QUELLE = { text: 'Landesgrenzen © BKG 2026, dl-de/by-2-0', link: 'https://sg.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf' }; // prettier-ignore
-  return { NAME, IN, bei, zone, vonName, alle, QUELLE };
+  return { NAME, IN, bei, rund, zone, vonName, alle, QUELLE };
 })();
