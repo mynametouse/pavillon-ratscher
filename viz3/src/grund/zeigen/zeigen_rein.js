@@ -2,7 +2,7 @@
 // Falko, 1.1.2027, after he had gone through the whole test himself: one does not know where to find things, nor what they are good for; an explanation as a film, a picture or an example for
 // each of them was missing, above all at the beginning. So each card here has a clip of a few seconds (planer/zeigen/<id>.mp4, tools/planer/zeigen_schneiden.py), says in one sentence what it is
 // good for and in one how it is done, and leads to the place where it can be tried (zeigen.js).
-//   ZEIGREIN.KARTEN      [{ id, name, wozu, wie, finger?, jetzt, jetztFinger?, hand?, handFinger? }]
+//   ZEIGREIN.KARTEN      [{ id, name, wozu, wie, finger?, jetzt, jetztFinger?, hand?, handFinger?, still? }]      still: a picture, no clip
 //     wie     how it is done at a laptop, finger on a phone; where the hands matter more than the words hand does it: [[sign, words] …], the signs are drawn by zeigen.js
 //     jetzt   said at the place itself once somebody wants to try it
 //   ZEIGREIN.erste({ ansicht, sel, gesehen }) → which card comes first: the one that fits what somebody is doing, else the first he has not seen
@@ -12,6 +12,7 @@ export const ZEIGREIN = (() => {
   const KARTEN = [
     {
       id: 'umsehen',
+      still: true,
       name: T('Umsehen'),
       wozu: T('Dein Garten von allen Seiten.'),
       wie: T('Ziehen dreht die Ansicht, auch über Beeten und Häusern. Mit einer Maus zoomt das Rad.'),
@@ -55,6 +56,7 @@ export const ZEIGREIN = (() => {
     },
     {
       id: 'umstellen',
+      still: true,
       name: T('Umstellen'),
       wozu: T('Rück alles dorthin, wo es dir gefällt.'),
       wie: T('Erst anklicken, dann ziehen. Was groß ist, hat dafür ein Kreuz in der Mitte.'),
@@ -74,6 +76,7 @@ export const ZEIGREIN = (() => {
     },
     {
       id: 'setzen',
+      still: true,
       name: T('Etwas dazusetzen'),
       wozu: T('Bank, Laube, Apfelbaum: Hol dir, was noch fehlt.'),
       wie: T('Links suchen oder blättern, auf eine Karte klicken, dann in den Garten klicken.'),
@@ -133,6 +136,7 @@ export const ZEIGREIN = (() => {
     },
     {
       id: 'behalten',
+      still: true,
       name: T('Behalten und zeigen'),
       wozu: T('Alles speichert sich von selbst, und ein Link zeigt ihn deinen Freunden.'),
       wie: T('Oben auf das Plus neben dem Entwurf klicken. Dort stehen der Link, die Datei und ein zweiter Entwurf zum Vergleichen.'), // prettier-ignore

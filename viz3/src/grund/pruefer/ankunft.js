@@ -27,6 +27,7 @@ export const ANKUNFT = (() => {
 #gpankunft{position:fixed;z-index:23;box-sizing:border-box;padding:15px 18px 16px;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);box-shadow:0 12px 34px rgb(0 0 0/.22);font:400 14.5px/1.45 var(--f-body)}
 #gpankunft h3{margin:0 34px 2px 0;font:600 18px/1.3 var(--f-body);text-wrap:balance}
 #gpankunft p{margin:0 0 13px;color:var(--muted)}
+#gpankunft p .leise{min-height:0;margin:0;padding:3px 0;font:inherit}
 #gpankunft div{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
 #gpankunft button{font:500 14.5px/1.2 var(--f-body);color:inherit;min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:none;cursor:pointer}
 #gpankunft .pri{border-color:var(--ink);background:var(--ink);color:var(--paper);font-weight:600}
@@ -88,7 +89,14 @@ export const ANKUNFT = (() => {
       'section',
       { id: 'gpankunft', role: 'region', 'aria-label': T('Dein Garten') },
       E('h3', {}, eigen ? T('Das ist dein Garten, wie er heute ist.') : T('So sieht dieser Garten heute aus.')),
-      E('p', {}, GGFINGER.an() ? T('Ein Finger dreht ihn, zwei Finger holen ihn näher.') : T('Mit gedrückter Maustaste drehst du ihn, das Mausrad holt ihn näher.')), // prettier-ignore
+      E(
+        'p',
+        {},
+        GGFINGER.an() ? T('Ein Finger dreht ihn, zwei Finger holen ihn näher.') : T('Ziehen dreht ihn, das Mausrad oder zwei Finger holen ihn näher.'), // prettier-ignore
+        ' ',
+        // (the one hint there is: how everything else is done, grund/zeigen/zeigen.js; the card waits behind that window)
+        E('button', { type: 'button', class: 'leise', 'data-an': 'zeigen', onclick: () => safe(() => window.GGZEIG.auf()) }, T('Kurz zeigen, wie es geht')) // prettier-ignore
+      ),
       E(
         'div',
         {},
@@ -109,11 +117,13 @@ export const ANKUNFT = (() => {
     platz();
     addEventListener('resize', platz);
     safe(() => SAVE.set(KEY, { v: 1 }));
-    // somebody has begun, in whatever way: it is not needed any more
-    S.uhr = setInterval(
-      () => (geplant() || safe(() => ENTEIN.wird || GG.fenster || GG.sel || !GG.on, false) ? zu() : platz()),
-      400
-    );
+    // somebody has begun, in whatever way: it is not needed any more. (Who is being shown how things are done finds it again afterwards, unless he tries one of them at once)
+    const zeigt = () => !!(window.GGZEIG && window.GGZEIG.offen);
+    S.uhr = setInterval(() => {
+      if (geplant() || safe(() => ENTEIN.wird || (GG.fenster && !zeigt()) || window.GGZEIG.S.hin || GG.sel || !GG.on, false)) return zu(); // prettier-ignore
+      S.el.style.visibility = zeigt() ? 'hidden' : '';
+      platz();
+    }, 400);
     return true;
   }
   (window.GGQ = window.GGQ || []).push(GG => {

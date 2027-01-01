@@ -159,6 +159,7 @@ export const GGZEIG = (() => {
     if (hand1) el.querySelector('.gz-k').scrollTop = 0;
     merke(id);
     if (F) filmDa(id, F);
+    else if (k.still) return;
     else if (ruhig()) el.querySelector('.gz-spiel').hidden = false;
     else spiele(id);
   }
@@ -219,8 +220,8 @@ export const GGZEIG = (() => {
       v.muted = true;
       await v.play();
     } catch (e) {
-      // (no net, or a browser that wants a hand first: the picture stays, with a key to start it)
-      if (hole === A && k.isConnected && e.name !== 'AbortError') k.hidden = false;
+      // (a browser that wants a hand first: a key to start it; no net, or a browser that plays no such film: the picture stays)
+      if (hole === A && k.isConnected && e.name === 'NotAllowedError') k.hidden = false;
     }
   }
   function auf(id) {

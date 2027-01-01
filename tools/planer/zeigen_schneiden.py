@@ -13,11 +13,11 @@ GROSS, WEICH = 560e3, 0.32  # bytes at most; seconds in which the end runs into 
 CLIPS = {
     'gaerten': (2.4, [('wahl', 0.9, 4.1, 1), ('rosen', 0.1, 1.6, 1), ('meer', 0.1, 1.7, 1)]),
     'gehen': (2.0, [('gehen', 0, 5.9, 1)]),
-    'zeichnen': (2.9, [('weg', 0, 3.0, 0.8)]),
+    'zeichnen': (3.5, [('weg', 0, 3.0, 0.66)]),
     'bild': (3.1, [('idee', 1.3, 5.7, 1.15), ('haengematte', 0, 2.2, 1)]),
     'licht': (4.6, [('jahre', 1.2, 8.0, 1.9), ('daemmerung', 1.2, 5.0, 1.3)]),
     'ernte': (1.5, [('ernte', 0, 2.2, 0.74), ('kosten', 0, 1.5, 0.75)]),
-    'plan': (2.6, [('plan', 0, 2.2, 0.55)]),
+    'plan': (2.9, [('plan', 0, 2.2, 0.5)]),
     'bauen': (2.9, [('laube', 0, 3.0, 0.85), ('sauna', 0, 1.5, 1), ('glas', 0, 1.5, 1)]),
 }
 
