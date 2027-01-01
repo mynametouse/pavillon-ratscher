@@ -47,7 +47,7 @@ test('the signs for the hands are drawn, and there are others for a finger', () 
 
 test('every card leads to a place', () => {
   const H = FENSTER.slice(FENSTER.indexOf('const HIN = {'), FENSTER.indexOf('let zettel = null'));
-  for (const id of R.IDS) assert.ok(new RegExp(`\\n\\s+${id}: \\{`).test(H), id);
+  for (const id of R.IDS) assert.ok(new RegExp(`\\n\\s+${id}: (?:\\{|fach\\()`).test(H), id);
 });
 
 test('each has its picture and a clip that Safari plays: 4 to 8 seconds, silent, under 600 kB, its table of contents in front', () => {
@@ -94,7 +94,7 @@ test('everything it says has its English', () => {
   const EN = {};
   for (const f of fs.readdirSync(VIZ + 'src/grund/sprache/en').filter(f => f.endsWith('.json'))) Object.assign(EN, JSON.parse(lies('src/grund/sprache/en/' + f)));
   // (a text of several sentences: each by itself, as sprache.js reads them)
-  const fehlt = [...new Set(R.KARTEN.flatMap(k => [k.name, k.wozu, k.wie, k.finger, k.jetzt, k.jetztFinger, ...(k.hand || []).map(h => h[1]), ...(k.handFinger || []).map(h => h[1])]))]
+  const fehlt = [...new Set(R.KARTEN.flatMap(k => [k.name, k.wozu, k.wie, k.finger, k.jetzt, k.jetztFinger, k.leer, ...(k.hand || []).map(h => h[1]), ...(k.handFinger || []).map(h => h[1])]))]
     .filter(Boolean)
     .filter(s => !EN[s] && !s.split(/(?<=[.!?])\s+(?=[„A-ZÄÖÜ])/).every(t => EN[t]));
   assert.deepEqual(fehlt, []);

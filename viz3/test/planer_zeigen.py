@@ -22,9 +22,9 @@ STAND = """() => { const w = document.querySelector('#gpzeig .gz-k'); if (!w || 
 DORT = """() => { const z = document.querySelector('.gz-zettel'), r = document.querySelector('.gz-ring'); if (!z) return null; const q = z.getBoundingClientRect(), k = r && !r.hidden ? r.getBoundingClientRect() : null, in1 = b => b.left >= -8 && b.top >= -8 && b.right <= innerWidth + 8 && b.bottom <= innerHeight + 8;
   return { text: z.querySelector('p').innerText, drin: in1(q), ring: k ? [k.left, k.top, k.width, k.height].map(Math.round) : null, ringDrin: !k || in1(k), deckt: !!k && !(q.right < k.left || q.left > k.right || q.bottom < k.top || q.top > k.bottom) }; }"""
 # what each „Ausprobieren“ has to have opened
-HIN = {'umsehen': "GG.ansichtNow() === 'vogel'", 'gehen': "GG.ansichtNow() === 'fuss'", 'gaerten': "document.getElementById('ggbib').dataset.fach === 'gaerten' && !document.getElementById('ggbib').classList.contains('zu')", 'umstellen': "GG.ansichtNow() === 'vogel'",
-       'setzen': "document.activeElement && !!document.activeElement.closest('#ggbib') && document.activeElement.tagName === 'INPUT'", 'zeichnen': "document.querySelectorAll('#ggbib .gg-card').length > 2 && !document.getElementById('ggbib').classList.contains('zu')",
-       'bild': "IDEEN.offen || IDEEN.S && IDEEN.S.offen || !!document.querySelector('#gpideen:not([hidden])')", 'licht': "!!document.querySelector('#ggzeit') && document.querySelector('#ggzeit').getClientRects().length > 0", 'ernte': "!!GG.fenster", 'bauen': "GG.ansichtNow() === 'vogel'",
+HIN = {'umsehen': "GG.ansichtNow() === 'vogel'", 'gehen': "GG.ansichtNow() === 'fuss'", 'gaerten': "document.getElementById('ggbib').dataset.fach === 'gaerten' && !document.getElementById('ggbib').classList.contains('zu')", 'umstellen': "GBAU.state.items.length ? GG.ansichtNow() === 'vogel' : document.getElementById('ggbib').dataset.fach === 'dinge'",
+       'setzen': "document.activeElement && !!document.activeElement.closest('#ggbib') && document.activeElement.tagName === 'INPUT'", 'zeichnen': "document.getElementById('ggbib').dataset.fach === 'wege' && !document.getElementById('ggbib').classList.contains('zu')",
+       'bild': "GG.gemeldet.some(m => m.id === 'gpideen' && m.offen())", 'licht': "!!document.querySelector('#ggzeit') && document.querySelector('#ggzeit').getClientRects().length > 0", 'ernte': "GG.gemeldet.some(m => m.platz === 'unten' && m.offen())", 'bauen': "GBAU.state.items.length ? GG.ansichtNow() === 'vogel' : document.getElementById('ggbib').dataset.fach === 'bauten'",
        'plan': "!document.getElementById('ggpop').hidden && document.getElementById('ggpop').dataset.k === 'listen'", 'pfloecke': "!document.getElementById('ggpop').hidden && document.getElementById('ggpop').dataset.k === 'listen'", 'behalten': "!document.getElementById('ggpop').hidden && document.getElementById('ggpop').dataset.k === 'entwplus'"}
 
 
@@ -47,7 +47,7 @@ def karten(M, handy, alle=True):
         if not da or E('GGZEIG.offen'): tot.append(id)
         if not D or not D['drin'] or not D['ringDrin'] or D['deckt']: dort.append([id, D])
         # (back to the bird's view with nothing open)
-        E("(() => { GGZEIG.zettelWeg(); for (let i = 0; i < 4 && GG.fenster; i++) GG.esc ? GG.esc() : 0; if (window.IDEEN && IDEEN.zeige) IDEEN.zeige(false); GG.ansicht('vogel'); })()"); M.pg.keyboard.press('Escape'); M.ruhe(500)
+        E("(() => { GGZEIG.zettelWeg(); GG.zuFenster(); for (const m of GG.gemeldet) if (m.offen()) m.zu(); const z = document.querySelector('#ggzeit'); if (z && z.getClientRects().length) document.querySelector('#ggtop [data-knopf=jahreszeit]').click(); GG.ansicht('vogel'); })()"); M.ruhe(700)
     ck(f'{M.teil}: each has its picture, says what for and how, and its buttons are in sight without scrolling', not schlecht, j(schlecht)[:900])
     if alle: ck(f'{M.teil}: „Ausprobieren“ leads to the place', not tot, j(tot)); ck(f'{M.teil}: a line says what to do there, and covers nothing it speaks of', not dort, j(dort)[:900])
 
@@ -61,7 +61,7 @@ with lib.browser() as b:
         M.tipp('#gpankunft [data-an=selbst]'); M.ruhe(600); M.tipp('#gghebel [data-hilfe]'); ck('„?“ opens it', M.bis('GGZEIG.offen', 20)); karten(M, False)
         M.tipp('#gghebel [data-hilfe]'); M.bis('GGZEIG.offen', 20); M.tipp('#gpzeig [data-zeig="seite:tasten"]'); M.ruhe(500); T = E("[...document.querySelectorAll('#gpzeig dt')].map(e => e.innerText)"); M.bild('tasten'); ck('the keys and gestures of the view stand under the second heading', len(T) >= 5 and 'Verschieben' in T, j(T))
         M.pg.keyboard.press('Escape'); M.ruhe(300); M.pg.keyboard.press('?'); ck('the key ? opens it too', M.bis('GGZEIG.offen', 10)); M.pg.keyboard.press('Escape'); M.ruhe(300)
-        M.tipp('[data-pop=werkzeuge], #ggtop [data-knopf=werkzeuge]'); M.ruhe(900); M.bild('werkzeuge'); M.tipp('#ggpop [data-akt=hilfe]'); ck('„Werkzeuge“ leads there', M.bis('GGZEIG.offen', 10)); M.pg.keyboard.press('Escape'); M.ctx.close()
+        M.tipp('#ggtop [data-gg=werkzeuge]'); M.ruhe(900); M.bild('werkzeuge'); M.tipp('#ggpop [data-akt=hilfe]'); ck('„Werkzeuge“ leads there', M.bis('GGZEIG.offen', 10)); M.pg.keyboard.press('Escape'); M.ctx.close()
     if 'handy' in TEILE:
         M = auf(b, 'handy', 'hang', True, viewport={'width': 375, 'height': 812}); E = M.E; ck('the garden is there', steht(M)); M.bis('window.ANKUNFT && ANKUNFT.offen', 60); M.ruhe(1200); M.bild('ankunft'); M.tipp('#gpankunft [data-an=zeigen]'); ck('the hint leads to „So geht’s“', M.bis('GGZEIG.offen', 20)); M.ruhe(1500)
         S = E(STAND); print('  ', j(S), flush=True); ck('it fills the screen', S['rect'][0] == 0 and S['rect'][1] == 0 and S['rect'][2] == 375, j(S['rect'])); karten(M, True)
@@ -75,7 +75,9 @@ with lib.browser() as b:
             M.tipp(f'#gpzeig [data-zeig="karte:{id}"]'); M.ruhe(350); t = M.pg.inner_text('#gpzeig .gz-karte'); DE += [[id, w] for w in (' der ', ' und ', ' dein', 'klicken', 'Garten ', ' den ', ' die ') if w in t]
         M.bild('fenster'); t = M.pg.inner_text('#gpzeig'); ck('the window speaks English', not DE and 'How it works' in t and 'Try it' in t, j([DE, t[:300]])); M.ctx.close()
     if 'falko' in TEILE:
-        M = Mensch(b, 'falko', ck, errs, OUT, W); M.geholt = []; M.pg.on('request', lambda r: '/zeigen/' in r.url and M.geholt.append(r.url)); lib.preset(M.ctx); M.pg.goto(W + 'index.html?lage=echt&gg&tag&nogeo=1', wait_until='commit'); E = M.E; ck('his garden is there', steht(M)); M.ruhe(2500)
+        # (as the other tests open it: nothing greets a driver there)
+        M = Mensch.__new__(Mensch); M.handy, M.teil, M.n, M.ck, M.errs, M.OUT, M.W, M.geholt = False, 'falko', 0, ck, errs, OUT, W, []; M.ctx = b.new_context(viewport={'width': 1280, 'height': 631}, locale='de-DE'); lib.preset(M.ctx); M.pg = M.ctx.new_page(); M.pg.set_default_timeout(150000); E = M.E = M.pg.evaluate
+        M.pg.on('request', lambda r: '/zeigen/' in r.url and M.geholt.append(r.url)); M.pg.on('pageerror', lambda e: errs.append('PAGEERR falko ' + str(e)[:300])); lib.garten(M.pg, sys.argv[1], '?gg&nogeo=1', freeze=False); ck('his garden is there', steht(M)); M.ruhe(2500)
         M.tipp('#gghebel [data-hilfe]'); ck('„?“ opens it', M.bis('GGZEIG.offen', 30)); M.ruhe(1500); S = E(STAND); print('  ', j(S), flush=True); M.bild('fenster'); ck('the pictures come from …/planer/zeigen/', S['bild'] and M.geholt and all('/planer/zeigen/' in q for q in M.geholt), j(M.geholt[:4]))
         ck('his own introduction is still one click away', E("!!document.querySelector('#gpzeig [data-zeig=einf]')")); karten(M, False); M.ctx.close()
 ck('no errors', not [e for e in errs if FILM or 'schau/pflock' not in e], errs[:4]); ck.done()

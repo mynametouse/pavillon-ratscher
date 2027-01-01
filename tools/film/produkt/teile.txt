@@ -1,4 +1,7 @@
 @
 #
-film_zeigen:probe/rosengarten
-film_zeigen:probe/familiengarten
+film_zeigen:umsehen/8
+film_zeigen:umstellen/8
+film_zeigen:setzen/8
+film_zeigen:gehen/8
+film_zeigen:behalten/8

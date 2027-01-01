@@ -4,7 +4,7 @@
 // good for and in one how it is done, and leads to the place where it can be tried (zeigen.js).
 //   ZEIGREIN.KARTEN      [{ id, name, wozu, wie, finger?, jetzt, jetztFinger?, hand?, handFinger?, still? }]      still: a picture, no clip
 //     wie     how it is done at a laptop, finger on a phone; where the hands matter more than the words hand does it: [[sign, words] …], the signs are drawn by zeigen.js
-//     jetzt   said at the place itself once somebody wants to try it
+//     jetzt   said at the place itself once somebody wants to try it; leer: in a garden where nothing is planned yet
 //   ZEIGREIN.erste({ ansicht, sel, gesehen }) → which card comes first: the one that fits what somebody is doing, else the first he has not seen
 //   ZEIGREIN.nach(id) → the next one, after the last the first again
 import { T } from '../grund_text.js';
@@ -20,7 +20,7 @@ export const ZEIGREIN = (() => {
       hand: [
         ['ziehen', T('Ziehen: drehen')],
         ['quer', T('Zwei Finger zur Seite: drehen')],
-        ['hoch', T('Zwei Finger auf und ab: näher, weiter')],
+        ['hoch', T('Zwei Finger auf und ab: zoomen')],
       ],
       handFinger: [
         ['f1', T('Ein Finger: drehen')],
@@ -73,6 +73,7 @@ export const ZEIGREIN = (() => {
         ['kreuz', T('Großes am Kreuz ziehen')],
       ],
       jetzt: T('Klick etwas im Garten an, dann zieh es an einen anderen Platz.'),
+      leer: T('Hol dir zuerst etwas in den Garten. Dann klick es an und zieh es an einen anderen Platz.'),
     },
     {
       id: 'setzen',
@@ -119,6 +120,7 @@ export const ZEIGREIN = (() => {
       wozu: T('Jeder Schritt, vom ersten Pfosten bis zum Dach.'),
       wie: T('Eine Laube oder ein Haus anklicken, dann auf „Zuschauen“.'),
       jetzt: T('Klick eine Laube, einen Schuppen oder ein Gewächshaus an. „Zuschauen“ steht dann auf seiner Karte.'),
+      leer: T('Hol dir zuerst eine Laube in den Garten. „Zuschauen“ steht dann auf ihrer Karte.'),
     },
     {
       id: 'plan',

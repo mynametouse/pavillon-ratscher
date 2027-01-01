@@ -49,14 +49,16 @@ class Dreh:
         try: self.pg.wait_for_function("!GGIDEEN.laeuft && !ENTEIN.stand.wird && ENTEIN.stand.gezeigt && GBAU.state.items.length > 5 && !(window.GB3D && GB3D.steigt())", timeout=400000, polling=400)
         except Exception as e: sag('note the garden does not stand', str(e)[:120])
         self.E("window.GBSTAUDE && GBSTAUDE.fertig && GBSTAUDE.fertig(); 0"); self.pg.wait_for_timeout(1500); sag('garden', id, self.E('GBAU.state.items.length'))
-    def steh(self, n=1, dt=0.04): self.E("([n, dt]) => { for (let i = 0; i < n; i++) GAME.step(dt); }", [n, dt])
+    def steh(self, n=1):
+        """n steps of the program's time (a fortieth of a second each), and the picture drawn: with FREEZE nothing draws by itself"""
+        self.E("n => { for (let i = 0; i < n; i++) GAME.step(0.025); GAME.shot(); }", n)
     def blick(self, tgt, r, az, el):
         """the bird's view as it begins: where it looks, from how far, from which side"""
-        self.E("([t, r, az, el]) => { P.tgt = [t[0], t[1], (KERN.ground(t[0], t[1]) || 0) + 0.6]; P.r = r; P.az = az; P.el = el; }", [tgt, r, az, el]); self.steh(6)
+        self.E("([t, r, az, el]) => GAME.orbit(az, el, r, [t[0], t[1], (KERN.ground(t[0], t[1]) || 0) + 0.6])", [tgt, r, az, el]); self.steh(8)
     def pix(self, x, y, z=0.3): return self.E(PIX, [x, y, z])
     def bild(self):
         """what has been done becomes a picture"""
-        self.steh(); self.Z['klick'] = self.ring / 11 if self.ring else 0; self.ring = (self.ring + 1) % 12 if self.ring else 0; self.E('z => ZG(z)', self.Z); self.n += 1
+        self.steh(int((self.n + 1) * 1.6) - int(self.n * 1.6)); self.Z['klick'] = self.ring / 11 if self.ring else 0; self.ring = (self.ring + 1) % 12 if self.ring else 0; self.E('z => ZG(z)', self.Z); self.n += 1
         self.spur.append([round(self.Z['x'], 1), round(self.Z['y'], 1)])
         if (self.n - 1) % self.jedes == 0: self.pg.screenshot(path=os.path.join(self.ordner, f'{self.n:04d}.jpg'), type='jpeg', quality=93, timeout=180000)
         if self.n % 25 == 0: sag(self.name, self.n)
@@ -78,6 +80,22 @@ class Dreh:
         for i in range(1, n + 1):
             k = sanft(i / n); d = (sanft(i / n) - sanft((i - 1) / n)) * n; self.Z['finger'] = [[-22 - dx * weg / 2 + dx * weg * k, -4 - dy * weg / 2 + dy * weg * k], [22 - dx * weg / 2 + dx * weg * k, 6 - dy * weg / 2 + dy * weg * k]]
             self.pg.mouse.wheel(round(-dx * 11 * d, 2), round(-dy * 11 * d, 2)); self.bild()
+    def hin(self, x, y): self.Z.update(x=x, y=y, maus=1); self.pg.mouse.move(x, y)
+    def mitte(self, wahl): r = self.pg.locator(wahl).first.bounding_box(); return r['x'] + r['width'] / 2, r['y'] + r['height'] / 2
+    def karte(self, *namen):
+        """the first card of the open shelf with one of these names, all of it in sight"""
+        L = self.E("() => [...document.querySelectorAll('#ggbib .gg-card, #ggbib .gg-gr')].map(e => { const r = e.getBoundingClientRect(); return [e.innerText.replace(/\\s+/g, ' ').trim(), r.left + r.width / 2, r.top + r.height / 2, r.bottom]; })"); print('    shelf:', [q[0][:24] for q in L][:14], flush=True)
+        for n in namen:
+            for t, x, y, u in L:
+                if t.startswith(n) and u < H - 20: return x, y
+        return L[0][1], L[0][2]
+    def knopf(self): return self.E('GGGRIFF.S.knopf')
+    def kreuz(self): return self.E('GGGRIFF.S.kreuz') or self.E('GGGRIFF.S.knopf') or [self.Z['x'], self.Z['y']]
+    def bogen(self, m, r, a0, da, n):
+        """round a middle, as the knob goes round its ring (seen from the side it is an ellipse: the knob follows the direction, not the pointer)"""
+        for i in range(1, n + 1): w = a0 + da * sanft(i / n); self.Z.update(x=m[0] + r * 1.18 * math.cos(w), y=m[1] + r * 0.82 * math.sin(w)); self.pg.mouse.move(self.Z['x'], self.Z['y']); self.bild()
+    def bibliothek(self, auf):
+        if self.E("!document.getElementById('ggbib').classList.contains('zu')") != auf: self.pg.click('#ggbib [data-bib=zu]' if not auf else 'button:has-text("Bibliothek")'); self.pg.wait_for_timeout(500)
     def fertig(self): json.dump(self.spur, open(os.path.join(self.ordner, 'spur.json'), 'w')); sag(self.name, 'done,', self.n, 'pictures'); self.pg.context.close()
 
 
@@ -87,11 +105,50 @@ def probe(b, L):
         D = Dreh(b, 'probe_' + g, garten=g); P = D.E("(() => { const X = SITE.garden.map(p => p[0]), Y = SITE.garden.map(p => p[1]); return [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)]; })()"); mx, my, w = (P[0] + P[1]) / 2, (P[2] + P[3]) / 2, max(P[1] - P[0], P[3] - P[2])
         print('   ', g, json.dumps(P), D.E("JSON.stringify(GBAU.state.items.map(i => [i.id, i.typ, +i.x.toFixed(1), +i.y.toFixed(1), Math.round(i.az || 0)]))"), flush=True)
         D.E("GG.bibliothek.zu && GG.bibliothek.zu(); 0")
-        for i, (r, az, el) in enumerate([(w * 1.25, 200, 38), (w * 1.25, 20, 38), (w * 0.8, 290, 30), (w * 0.8, 110, 30), (w * 1.3, 180, 75)]): D.blick([mx, my], r, az, el); D.pg.screenshot(path=os.path.join(OUT, f'probe_{g}_{i}.jpg'), type='jpeg', quality=88, timeout=180000); print('   ', g, i, D.E("JSON.stringify([P.az, P.el, P.r, P.tgt])"), flush=True)
+        for i, (r, az, el) in enumerate([(w * 1.25, 200, 38), (w * 1.25, 20, 38), (w * 0.8, 290, 30), (w * 0.8, 110, 30), (w * 1.3, 180, 75)]): D.blick([mx, my], r, az, el); D.pg.screenshot(path=os.path.join(OUT, f'probe_{g}_{i}.jpg'), type='jpeg', quality=88, timeout=180000); print('   ', g, i, D.E("JSON.stringify([GAME.P.az, GAME.P.el, GAME.P.r, GAME.P.tgt])"), flush=True)
         D.pg.context.close()
 
 
-SZENEN = {}
+# ---------------- the clips ----------------
+def umsehen(b, j):
+    """dragging turns the view; on a trackpad two fingers sideways turn it too, up and down bring it nearer"""
+    D = Dreh(b, 'umsehen', j); D.bibliothek(False); D.blick([0, -1.5], 25, 168, 36); D.hin(560, 420); D.warte(6)
+    D.ab(); D.warte(3); D.geh(840, 388, 44); D.warte(2); D.los(); D.warte(5); D.zeig('maus', False, 5)
+    D.Z['finger'] = [[53, -4], [97, 6]]; D.zeig('pad', True, 6); D.pad(-1, 0, 36, 150); D.warte(5); D.Z['finger'] = [[-22, -46], [22, -36]]; D.warte(3); D.pad(0, 1, 32, 84); D.warte(9); D.fertig()
+
+
+def umstellen(b, j):
+    """a click chooses the bench, dragging moves it, the round knob turns it; what is large hangs on its cross"""
+    D = Dreh(b, 'umstellen', j); D.bibliothek(False); E = D.E
+    E("(() => { GBAU.add('gartenbank', -3.9, -2.9, { az: 90, genau: true, o: {} }); GBAU.add('pergola', 2.1, -1.5, { az: 90, genau: true, o: {} }); GBAU.select(null); })()"); D.pg.wait_for_timeout(1500); D.steh(80); D.blick([-0.3, 0], 15.5, 200, 38)
+    D.hin(620, 560); D.warte(4); D.geh(*D.pix(-3.9, -2.9, 0.4), 15); D.klick(); D.warte(6); D.ab(); D.geh(*D.pix(-3.4, 1.9, 0.4), 34); D.los(); D.warte(5)
+    k, m = D.knopf(), D.pix(-3.4, 1.9, 0); D.geh(*k, 11); D.ab(); a0, r = math.atan2(k[1] - m[1], k[0] - m[0]), math.hypot(k[0] - m[0], (k[1] - m[1]))
+    D.bogen(m, r, a0, math.radians(100), 24); D.los(); D.warte(5)
+    D.geh(*D.pix(2.1, -1.5, 0.35), 16); D.klick(); D.warte(7); D.geh(*D.kreuz(), 9); D.ab(); D.geh(*D.pix(1.7, 1.3, 0.35), 32); D.los(); D.warte(9); D.fertig()
+
+
+def setzen(b, j):
+    """out of the library into the garden: the shelf, the card, a click on the lawn"""
+    D = Dreh(b, 'setzen', j); D.bibliothek(True); D.blick([-1.6, -1.2], 17, 200, 38); D.hin(700, 470); D.warte(4)
+    D.geh(*D.mitte('#ggbib button:has-text("Bauten")'), 17); D.klick(); D.pg.wait_for_timeout(1500); D.warte(6); k = D.karte('Pergola', 'Laube', 'Sitzpavillon', 'Gewächshaus'); D.geh(*k, 13); D.klick(); D.pg.wait_for_timeout(1500); D.warte(4)
+    D.geh(*D.pix(2.2, -0.6, 0), 32); D.warte(4); D.klick(); D.pg.wait_for_timeout(800); D.warte(50); D.fertig()
+
+
+def gehen(b, j):
+    """„Zu Fuß“, the arrow keys walk, two fingers on the trackpad look round"""
+    D = Dreh(b, 'gehen', j); D.bibliothek(False); D.E("GGANSICHT.geh('fuss', { x: -1, y: 4.4, sofort: true }); 0"); D.steh(20); D.E("(() => { const Q = GAME.P; Q.x = -1; Q.y = 4.4; Q.yaw = 180; })()"); D.steh(20); sag('on foot', D.E("JSON.stringify([GAME.P.mode, GAME.P.x, GAME.P.y, GAME.P.yaw])"))
+    D.E("GGANSICHT.geh('vogel', { sofort: true }); 0"); D.steh(20); D.blick([-0.5, 0], 17, 200, 38); D.hin(760, 560); D.warte(4); D.geh(*D.mitte('#gghebel [data-v=fuss]'), 14); D.klick(); D.warte(26); sag('walking from', D.E("JSON.stringify([GAME.P.mode, GAME.P.x, GAME.P.y, GAME.P.yaw])")); D.zeig('maus', False, 4)
+    D.zeig('tasten', True, 5); D.Z['an'] = 'hoch'; D.pg.keyboard.down('ArrowUp'); D.warte(52); D.pg.keyboard.up('ArrowUp'); D.Z['an'] = ''; D.warte(3); D.zeig('tasten', False, 4)
+    D.pg.mouse.move(640, 330); D.Z['finger'] = [[53, -4], [97, 6]]; D.zeig('pad', True, 5); D.pad(-1, 0, 40, 150); D.warte(9); D.fertig()
+
+
+def behalten(b, j):
+    """the plus beside the draft, and the link to the garden"""
+    D = Dreh(b, 'behalten', j); D.bibliothek(False); D.blick([-0.3, 0], 22, 205, 36); D.hin(700, 400); D.warte(4); D.geh(*D.mitte('#ggtop [data-gg=entwplus]'), 18); D.klick(); D.pg.wait_for_timeout(900); D.warte(12)
+    D.geh(*D.mitte('#ggpop [data-akt=teilen]'), 15); D.klick(); D.pg.wait_for_timeout(2500); D.warte(36); D.fertig()
+
+
+SZENEN = {'umsehen': umsehen, 'umstellen': umstellen, 'setzen': setzen, 'gehen': gehen, 'behalten': behalten}
 def main():
     teil, _, rest = (sys.argv[2] if len(sys.argv) > 2 else 'probe').partition('/')
     with lib.browser() as b:
