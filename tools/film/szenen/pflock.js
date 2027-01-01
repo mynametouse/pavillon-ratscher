@@ -26,7 +26,7 @@
     if (!nur) { let da = false; if (window.GBSTAUDE) GBSTAUDE.fertig().then(() => (da = true)); await P.warte(() => da && !GB3D.steigt(), 150); P.step(30, 0.05); await P.laden(); }
     P.step(8, 0.05); return I;
   };
-  P.STEHT = [['tafel', -1.6, -4.7, 90, 2.4, 1.75, 1.1], ['sonnenschirm', -3.3, -5.3, 0, 2.6, 2.6, 2.4], ['olive', 0.35, -3.05, 0, 0.9, 0.9, 1.7], ['olive', -3.55, -3.05, 60, 0.9, 0.9, 1.7]];
+  P.STEHT = [['tafel', -1.6, -4.8, 90, 2.4, 1.75, 1.1], ['olive', 0.35, -3.05, 0, 0.9, 0.9, 1.7], ['olive', -3.55, -3.05, 60, 0.9, 0.9, 1.7]];
 
   // ---------------- what is made here ----------------
   const alt = GAME.scene.getObjectByName('film-pflock'); if (alt) alt.removeFromParent();
@@ -93,7 +93,8 @@
     const g = gruppe(), q = gruppe(); g.add(q); ding(new THREE.CylinderGeometry(0.078, 0.078, 0.03, 30).rotateZ(PI / 2).translate(0, 0.145, 0), GELB, q); ding(new THREE.CylinderGeometry(0.034, 0.034, 0.037, 20).rotateZ(PI / 2).translate(0, 0.145, 0), DUNKEL, q); ding(new THREE.CylinderGeometry(0.0125, 0.0125, 0.15, 12).translate(0, -0.005, 0), DUNKEL, q);
     // upright in a hand at p, the disc along az
     g.hand = (p, az) => { g.position.set(p[0], p[2], -p[1]); g.rotation.set(0, -az * D2R, 0); q.rotation.set(0, 0, 0); g.visible = true; };
-    g.liegt = (x, y, az) => { g.position.set(x, z(x, y, 0.045), -y); g.rotation.set(0, -az * D2R, 0); q.rotation.set(0, 0, PI / 2); g.visible = true; };
+    // lying in the grass, the middle of the disc at (x, y)
+    g.liegt = (x, y, az) => { const a = az * D2R, hx = x + 0.145 * cos(a), hy = y - 0.145 * sin(a); g.position.set(hx, z(x, y, 0.045), -hy); g.rotation.set(0, -a, 0); q.rotation.set(0, 0, PI / 2); g.visible = true; };
     return g;
   };
   // the sheet: the planner's own sheet for staking out (GGABSTECK), A3 upright
@@ -123,10 +124,10 @@
 
   // ---------------- the people: two of the planner's helpers, nobody in particular ----------------
   const LEUTE = {};
-  const mensch = async w => { if (!LEUTE[w]) { LEUTE[w] = GGSCHAU.wer(w); await P.warte(() => LEUTE[w].da() || LEUTE[w].fehler, 90); GGSCHAU.wer(w); LEUTE[w].spur = false; LEUTE[w].g.visible = true; pflockgriff(LEUTE[w]); } LEUTE[w].g.visible = true; return LEUTE[w]; };
+  const mensch = async w => { if (!LEUTE[w]) { LEUTE[w] = GGSCHAU.wer(w); await P.warte(() => LEUTE[w].da() || LEUTE[w].fehler, 90); GGSCHAU.wer(w); LEUTE[w].spur = false; LEUTE[w].g.visible = true; LEUTE[w].g.traverse(o => { if (o.isMesh) o.castShadow = true; }); pflockgriff(LEUTE[w]); } LEUTE[w].g.visible = true; return LEUTE[w]; };
   // the mallet: of light wood, so that one sees it before a dark jacket (the planner's own is of black rubber); to the eye's camera only, as all tools (gg_werkzeug.js)
   const AUGEN = new THREE.Layers(); AUGEN.test = l => l === GAME.cam.layers; const KLOTZ = stoff(0xd9ad72);
-  GGWERKZEUG.BAU.gummihammer = g => { const teil = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.layers = AUGEN; m.receiveShadow = true; m.userData.noMerge = true; g.add(m); }; teil(new THREE.CylinderGeometry(0.046, 0.046, 0.135, 24).rotateX(PI / 2).translate(0, 0, -0.0675), KLOTZ); teil(new THREE.CylinderGeometry(0.0145, 0.0125, 0.34, 12).translate(0, -0.17, -0.0675), HOLZ); return { R: { p: [0, -0.27, -0.0675], t: [0, 1, 0], r: 0.0145, h: 'greif' } }; };
+  GGWERKZEUG.BAU.gummihammer = g => { const teil = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.layers = AUGEN; m.castShadow = m.receiveShadow = true; m.userData.noMerge = true; g.add(m); }; teil(new THREE.CylinderGeometry(0.046, 0.046, 0.135, 24).rotateX(PI / 2).translate(0, 0, -0.0675), KLOTZ); teil(new THREE.CylinderGeometry(0.0145, 0.0125, 0.34, 12).translate(0, -0.17, -0.0675), HOLZ); return { R: { p: [0, -0.27, -0.0675], t: [0, 1, 0], r: 0.0145, h: 'greif' } }; };
   // the grip for slabs and boards (gg_hand_griffe.js klopfen) for a peg: further away and more upright, a wider swing, the left hand on the knee
   const pflockgriff = F => {
     const g = z(0, -3); F.stelle(0, -3.5, g, 0); F.griff('klopfen', { an: [0, -3, g + 0.3], n: [0, -1], seite: 'oben', boden: g }, 0); F.takt(DT); const D = F._.K && F._.K.D; if (!D || D.pflock) return; D.pflock = true; const so = D.bewege, st = D.stand;
@@ -138,8 +139,8 @@
   const schlaegt = (F, x, y, hoch, n, t) => { const g = z(x, y), o = { an: [x, y, g + 0.27], n, seite: 'oben', boden: g, pflock: true }; F.griff('klopfen', o, t); const K = F._.K; if (K && K.o.pflock) K.o.an[2] = g + hoch; F.takt(DT); };
   // a sheet in both hands before the chest, the eyes on it or over it
   const liest = (F, Z, x, y, az, { vor = 0.34, h = 1.12, neig = 42, an = null, dreh = 0 } = {}) => {
-    const a = az * D2R, f = [sin(a), cos(a)], r = [cos(a), -sin(a)], g = z(x, y), s = sin(neig * D2R), c = cos(neig * D2R), M = [x + f[0] * vor, y + f[1] * vor, g + h], u = [f[0] * c, f[1] * c, s], nrm = [-f[0] * s, -f[1] * s, c];
-    Z.halt(M, az, neig); const ort = k => [0, 1, 2].map(i => M[i] + (r[i] || 0) * 0.1465 * k - u[i] * 0.11 - nrm[i] * 0.004);
+    const a0 = az * D2R, a = (az + dreh) * D2R, f = [sin(a), cos(a)], r = [cos(a), -sin(a)], g = z(x, y), s = sin(neig * D2R), c = cos(neig * D2R), M = [x + sin(a0) * vor, y + cos(a0) * vor, g + h], u = [f[0] * c, f[1] * c, s], nrm = [-f[0] * s, -f[1] * s, c];
+    Z.halt(M, az + dreh, neig); const ort = k => [0, 1, 2].map(i => M[i] + (r[i] || 0) * 0.1465 * k - u[i] * 0.11 - nrm[i] * 0.004);
     F.frei({ L: { p: ort(-1), art: 'brett', f: [r[0], r[1], 0], n: nrm, r: 0.001 }, R: { p: ort(1), art: 'brett', f: [-r[0], -r[1], 0], n: nrm, r: 0.001 }, an: an || M }); return M;
   };
 
@@ -148,6 +149,8 @@
   let OFFEN = null;
   const szene = (name, sek, f, o = {}) => P.szene(name, sek, async () => {
     for (const k of G.children) k.visible = false; for (const w in LEUTE) LEUTE[w].g.visible = false; P.sommer(); P.uhr(o.uhr || 600); P.linie(false);
+    // (the box of the sun's shadow map follows what one looks at: as fine as it gets, over this garden; a peg's shadow is four centimetres wide)
+    const W = GAME.P; W.tgt[0] = -1.5; W.tgt[1] = -3; W.r = 9; P.step(2, DT);
     const S = (OFFEN = await f()), kam = k => S.kam(k * sek); AUGE = kam(0).slice(0, 3); for (let t = -(S.vor ?? 1); t < -DT / 2; t += DT) { S.zeige(t, true); P.step(1, DT); }
     return Object.assign({ proben: 5, blende: 0.012 }, o, S.o || {}, { kam, je: (i, k) => { AUGE = kam(k).slice(0, 3); S.zeige(i * DT); P.schatten(); }, marken: S.marken ? k => S.marken(k * sek) : null });
   });
@@ -171,28 +174,28 @@
   // 1: the plan in the hand, the pegs at her feet: what are they for?
   szene('p1', 3.0, async () => {
     const F = await mensch('helferin'), Z = blatt(), x = -0.6, y = -8.4, az = 24, H = Array.from({ length: 11 }, pflock), R = [rolle(), rolle()];
-    const haufen = () => { H.forEach((p, i) => p.liegt(0.22 + 0.055 * (i % 5) + 0.02 * sin(i * 5), -7.35 + 0.02 * sin(i * 3.3), 0.035 + 0.036 * (i > 4 ? 1 : 0), 158 + 7 * sin(i * 2.1))); R[0].liegt(0.74, -7.72, 40); R[1].liegt(0.86, -7.42, 95); };
-    return { zeige: t => { haufen(); const ab = von(t, 0.9, 1.45); F.stelle(x, y, z(x, y), az); liest(F, Z, x, y, az, { h: 1.13 - 0.05 * ab, neig: 44 - 8 * ab, an: ab > 0.02 ? [mix(x + 0.14, 0.42, ab), mix(y + 0.3, -7.5, ab), z(x, y, mix(1.1, 0.05, ab))] : null }); F.takt(DT); }, kam: t => welt(fahrt([1.65, -5.0, 1.0, -0.16, -8.2, 0.66, 38, 3.8], [1.38, -5.3, 0.97, -0.13, -8.2, 0.66, 36.5, 3.45], P.ruhig(t / 3, 0.3))) };
+    const haufen = () => { H.forEach((p, i) => p.liegt(0.22 + 0.055 * (i % 5) + 0.02 * sin(i * 5), -7.45 + 0.02 * sin(i * 3.3), 0.035 + 0.036 * (i > 4 ? 1 : 0), 158 + 7 * sin(i * 2.1))); R[0].liegt(0.56, -7.86, 40); R[1].liegt(0.78, -7.62, 95); };
+    return { zeige: t => { haufen(); const ab = von(t, 0.9, 1.45); F.stelle(x, y, z(x, y), az); liest(F, Z, x, y, az, { h: 1.13 - 0.05 * ab, neig: 44 - 8 * ab, an: ab > 0.02 ? [mix(x + 0.14, 0.42, ab), mix(y + 0.3, -7.5, ab), z(x, y, mix(1.1, 0.05, ab))] : null }); F.takt(DT); }, kam: t => welt(fahrt([1.6, -5.05, 1.02, -0.12, -8.15, 0.7, 36.5, 3.8], [1.32, -5.35, 1.0, -0.1, -8.15, 0.7, 35, 3.4], P.ruhig(t / 3, 0.3))) };
   }, { blende: 0.018, proben: 7 });
 
   // 2: over her shoulder: on the sheet everything fits; she lowers it: the lawn, empty
   szene('p2', 4.6, async () => {
     await P.planblatt(); const F = await mensch('helferin'), Z = blatt(), x = -0.9, y = -8.9, K = (a, b, k) => { const q = fahrt(a, b, k); q[7] = 1 / mix(1 / a[7], 1 / b[7], k); return q; };
-    return { zeige: t => { const ab = von(t, 2.1, 3.0); F.stelle(x, y, z(x, y), 0); liest(F, Z, x, y, 0, { vor: 0.38 + 0.02 * ab, h: 1.2 - 0.34 * ab, neig: 48 - 34 * ab, an: ab > 0.05 ? [-1.2, 1, z(x, y, mix(1.1, 0.9, ab))] : null }); F.takt(DT); },
-      kam: t => { const k = von(t, 1.95, 3.2), h = 0.03 * P.ruhig(t / 2.2, 0.3); const q = K([-0.55, -8.98 + h, 1.83 - h, -0.845, -8.5, 1.175, 38, 0.86], [-0.45, -9.55, 1.68, -1.15, 0, 0.75, 46, 9], k); return welt(q); } };
+    return { zeige: t => { const ab = von(t, 2.1, 3.0); F.stelle(x, y, z(x, y), 0); liest(F, Z, x, y, 0, { vor: 0.38 + 0.02 * ab, h: 1.2 - 0.34 * ab, neig: 48 - 34 * ab, dreh: -15 * (1 - ab), an: ab > 0.05 ? [-1.2, 1, z(x, y, mix(1.1, 0.9, ab))] : null }); F.takt(DT); },
+      kam: t => { const k = von(t, 1.95, 3.2), h = 0.03 * P.ruhig(t / 2.2, 0.3); const q = K([-0.59, -9.0 + h, 1.84 - h, -0.875, -8.5, 1.175, 36, 0.87], [-0.45, -9.55, 1.68, -1.15, 0, 0.75, 46, 9], k); return welt(q); } };
   }, { blende: 0.01, proben: 10 });
 
   // 3: two tapes, two corners of the house; where they meet
   szene('p3', 4.0, async () => {
-    const F = await mensch('helferin'), R = [rolle(), rolle()], M = [massband(), massband()], X = [-1.52, 2.55], E = [ENG, Y0 + 0.56], L = [0, 0];
+    const F = await mensch('helferin'), R = [rolle(), rolle()], M = [massband(), massband()], X = [-1.52, 2.55], E = [ENG, Y0 + 0.56], L = [0, 0], O = [[0, 0, 0], [0, 0, 0]];
     return { vor: 1.0, zeige: t => {
       const k = P.ruhig((t + 0.9) / 3.75, 0.14), x = mix(X[0], E[0], k), y = mix(X[1] + 0.9, E[1], k), g = z(x, y), zu = von(t, 2.5, 3.1), az = 180; t < 2.86 ? F.geh([x, y, g, az], DT) : F.stelle(x, y, g, az);
       // (right hand: the corner in the west; the hands come together where the tapes meet)
       const hand = s => [mix(x - 0.275 * s, E[0] - 0.05 * s, zu), mix(y - 0.3, Y0 + 0.02, zu), mix(g + 0.98, g + 0.86, zu)], r = hand(1), l = hand(-1);
       F.frei({ R: { p: r, art: 'greif', r: 0.0135 }, L: { p: l, art: 'greif', r: 0.0135 }, an: zu > 0.05 ? [E[0], Y0, g + 0.5] : [x + 0.4 * sin(t), y - 6, g + 1.2] }); F.takt(DT);
-      [[r, A], [l, B]].forEach(([p, H], i) => { const d = atan2(H[0] - p[0], H[1] - p[1]) / D2R; R[i].hand(p, d); const a = d * D2R; L[i] = M[i].leg([H[0], H[1], z(H[0], H[1], 0.22)], [p[0] + sin(a) * 0.075, p[1] + cos(a) * 0.075, p[2] + 0.145], { durch: 0.34 + 0.02 * sin(t * 4) }); });
-    }, marken: () => ({ a: [...auf(-4.3, 3.6, 0.45), L[0]], b: [...auf(1.75, 3.6, 0.45), L[1]], A: auf(...A, 0.22), B: auf(...B, 0.22) }),
-      kam: t => welt(fahrt([1.5, -8.7, 3.0, -1.35, 1.6, 0.6, 43, 10.5], [0.75, -7.5, 3.05, -1.45, 0.1, 0.5, 42, 6.2], P.ruhig(t / 4, 0.25))) };
+      [[r, A], [l, B]].forEach(([p, H], i) => { const d = atan2(H[0] - p[0], H[1] - p[1]) / D2R; R[i].hand(p, d); const a = d * D2R; L[i] = M[i].leg([H[0], H[1], z(H[0], H[1], 0.22)], [p[0] + sin(a) * 0.075, p[1] + cos(a) * 0.075, p[2] + 0.145], { durch: 0.34 + 0.02 * sin(t * 4) }); L[i] = mix(L[i], weit(H, [ENG, Y0]), zu); O[i] = [mix(H[0], p[0], 0.52), mix(H[1], p[1], 0.52), mix(z(...H, 0.22), p[2], 0.52) - 0.05]; });
+    }, marken: () => ({ a: [...P.schirm3(...O[0]), L[0]], b: [...P.schirm3(...O[1]), L[1]] }),
+      kam: t => welt(fahrt([-1.35, -9.3, 3.3, -1.15, 1.9, 0.75, 42, 11], [-1.85, -7.7, 3.35, -1.4, 0.3, 0.6, 42, 6.3], P.ruhig(t / 4, 0.25))) };
   }, { blende: 0.006, proben: 5 });
 
   // 4: there a peg goes in: three blows
@@ -203,8 +206,8 @@
     const F = await mensch('helferin'), Q = pflock(), R = [rolle(), rolle()], M = [massband(), massband()], n = [-0.985, -0.17], p = [ENG, Y0];
     return { vor: 1.2, zeige: t => {
       const s = t - RUHT, hoch = sinkt(s, 0.345, 0.033); Q.setz(...p, hoch); F.stelle(p[0] + n[0] * 0.6, p[1] + n[1] * 0.6, z(...p), atan2(-n[0], -n[1]) / D2R); schlaegt(F, ...p, hoch, n, s < 0 ? 0.0001 : min(s, 2.3));
-      [A, B].forEach((H, i) => { const l = weit(H, p), u = [(p[0] - H[0]) / l, (p[1] - H[1]) / l], e = [p[0] + u[0] * 0.34, p[1] + u[1] * 0.34]; M[i].leg([H[0], H[1], z(H[0], H[1], 0.12)], [e[0], e[1], z(...e, 0.07 + 0.008 * i)], { durch: 0.3, tief: 0.07 + 0.008 * i, breit: 0.0125 }); R[i].liegt(e[0] + u[0] * 0.07, e[1] + u[1] * 0.07, atan2(u[0], u[1]) / D2R); });
-    }, kam: t => welt(fahrt([0.62, -4.3, 0.98, -1.74, -2.5, 0.42, 35, 2.9], [0.4, -4.12, 0.92, -1.74, -2.5, 0.42, 34, 2.65], P.ruhig(t / 2.8, 0.3))), marken: () => { const o = H => { const l = weit(H, p); return [...auf(p[0] + ((H[0] - p[0]) / l) * 1.5, p[1] + ((H[1] - p[1]) / l) * 1.5, 0.09), l]; }; return { a: o(A), b: o(B) }; } };
+      [A, B].forEach((H, i) => { const l = weit(H, p), u = [(p[0] - H[0]) / l, (p[1] - H[1]) / l], e = [p[0] + u[0] * 0.34, p[1] + u[1] * 0.34]; M[i].leg([H[0], H[1], z(H[0], H[1], 0.12)], [e[0], e[1], z(...e, 0.07 + 0.008 * i)], { durch: 0.3, tief: 0.07 + 0.008 * i, breit: 0.0125 }); R[i].liegt(e[0] - u[0] * 0.02, e[1] - u[1] * 0.02, atan2(u[0], u[1]) / D2R); });
+    }, kam: t => welt(fahrt([0.62, -4.3, 0.98, -1.74, -2.5, 0.42, 35, 2.9], [0.4, -4.12, 0.92, -1.74, -2.5, 0.42, 34, 2.65], P.ruhig(t / 2.8, 0.3))), marken: () => { const o = (H, d) => { const l = weit(H, p); return [...auf(p[0] + ((H[0] - p[0]) / l) * d, p[1] + ((H[1] - p[1]) / l) * d, 0.09), l]; }; return { a: o(A, 1.6), b: o(B, 1.05) }; } };
   }, { blende: 0.016, proben: 7 });
 
   // 5: the string from peg to peg; from above the garden lies there as large as it will be
@@ -219,10 +222,10 @@
   }, { blende: 0.004, proben: 4 });
 
   // 6: both come along the way: one of them walks in the bed
-  const ZWEI = [-1.27, -1.95], paar = (F, y, t, an, v = 1) => F.forEach((q, i) => { const x = ZWEI[i], h = y - 0.08 * i, g = z(x, h); v ? q.geh([x, h, g, 180], DT) : q.stelle(x, h, g, 180); if (!v || an[i]) q.ruhe(an[i]); q.takt(DT); });
+  const ZWEI = [-1.27, -1.95], paar = (F, y, t, an, v = 1, X = ZWEI) => F.forEach((q, i) => { const x = X[i], h = y - 0.08 * i, g = z(x, h); v ? q.geh([x, h, g, 180], DT) : q.stelle(x, h, g, 180); if (!v || an[i]) q.ruhe(an[i]); q.takt(DT); });
   szene('p6', 3.2, async () => {
     const F = [await mensch('helferin'), await mensch('helfer')], S = 2.1;
-    return { vor: 1.0, zeige: t => { stecke(ENG); const y = mix(3.6, 0.15, P.ruhig((t + 1) / (S + 1), 0.16)), g = z(-1.6, 0); paar(F, y, t, t > S - 0.5 ? [[-1.75, y - 0.9, g + 0.1], [-1.62, y - 0.8, g + 0.15]] : [null, null], t < S ? 1 : 0); }, kam: t => welt(fahrt([-1.28, -5.5, 1.02, -1.52, 0.6, 0.74, 37, 6], [-1.32, -4.75, 0.98, -1.54, 0.4, 0.7, 37, 4.9], P.ruhig(t / 3.2, 0.3))), marken: () => ({ a: auf(ENG, Y0 - 0.3), b: auf(RECHTS, Y0 - 0.3), m: RECHTS - ENG }) };
+    return { vor: 1.0, zeige: t => { stecke(ENG); const y = mix(3.6, 0.15, P.ruhig((t + 1) / (S + 1), 0.16)), g = z(-1.6, 0); paar(F, y, t, t > S - 0.5 ? [[-1.75, y - 0.9, g + 0.1], [-1.62, y - 0.8, g + 0.15]] : [null, null], t < S ? 1 : 0); }, kam: t => welt(fahrt([-1.28, -5.7, 1.08, -1.52, 0.6, 0.66, 37, 6.2], [-1.32, -5.0, 1.06, -1.54, 0.4, 0.6, 37, 5.2], P.ruhig(t / 3.2, 0.3))), marken: () => ({ a: auf(ENG, Y0 + 0.75), b: auf(RECHTS, Y0 + 0.75), m: RECHTS - ENG }) };
   }, { blende: 0.008, proben: 5 });
 
   // 7: the peg out, two feet further, in again: the string comes along. Seen from the way itself
@@ -232,7 +235,7 @@
       const hebt = von(t, 0.25, 0.6) * (1 - von(t, 1.2, 1.5)), g = z(x, Y0); px = mix(ENG, WEIT, von(t, 0.5, 1.3)); const hoch = (t < 0.6 ? STEHT : 0.3) + (t < 0.6 ? 0.3 : 0.24) * hebt;
       stecke(ENG, { nah: [px, Y0, g + hoch - 0.07] }); f.P[0].setz(px, Y0, hoch, 0.06 * hebt * sin(t * 5), 0); F.stelle(x, y, z(x, y), 4);
       F.frei({ R: { p: [px + 0.012, Y0 - 0.005, g + hoch - 0.05], art: 'greif', r: 0.019 }, L: { p: [px - 0.012, Y0 - 0.005, g + hoch - 0.14], art: 'greif', r: 0.019 }, an: [px, Y0, g + hoch] }); F.takt(DT);
-    }, marken: () => ({ a: auf(px, Y0 + 0.45), b: auf(RECHTS, Y0 + 0.45), m: RECHTS - px }), kam: t => welt(fahrt([-1.3, 0.55, 1.62, -1.72, -2.6, 0.3, 43, 3.6], [-1.42, 0.35, 1.55, -1.8, -2.6, 0.3, 42, 3.4], P.ruhig(t / 2.4, 0.3))) };
+    }, marken: () => ({ a: auf(px, Y0 + 0.45), b: auf(RECHTS, Y0 + 0.45), m: RECHTS - px }), kam: t => welt(fahrt([-1.25, -0.2, 1.36, -1.7, -2.62, 0.36, 43, 2.8], [-1.4, -0.35, 1.3, -1.82, -2.62, 0.36, 42, 2.6], P.ruhig(t / 2.4, 0.3))) };
   }, { blende: 0.012, proben: 6 });
   // … and knocked in where it stands now
   szene('p7b', 1.8, async () => {
@@ -244,6 +247,6 @@
   for (const [s, uhr] of [['a', 600], ['b', 600], ['c', 1095]])
     szene('p8' + s, 5.6, async () => {
       const F = [await mensch('helferin'), await mensch('helfer')]; if (s !== 'a' && !P.steht8) P.steht8 = await P.anlage(WEIT);
-      return { vor: 1.0, zeige: t => { if (s === 'a') stecke(WEIT); paar(F, mix(4.0, -2.2, P.ruhig((t + 1) / 6.8, 0.08)), t, [null, null]); }, marken: () => ({ a: auf(WEIT, Y0 - 0.3), b: auf(RECHTS, Y0 - 0.3), m: RECHTS - WEIT }), kam: t => welt(fahrt(HOCH, [0.1, -11.7, 3.6, -1.55, -1.2, 0.5, 40, 10.2], P.ruhig(t / 5.6, 0.3))) };
-    }, { blende: 0.004, proben: 4, fern: s !== 'a', uhr });
+      return { vor: 1.0, zeige: t => { if (s === 'a') stecke(WEIT); paar(F, mix(4.0, -2.2, P.ruhig((t + 1) / 6.8, 0.08)), t, [null, null], 1, [-1.29, -1.91]); }, marken: () => ({ a: auf(WEIT, Y0 - 0.3), b: auf(RECHTS, Y0 - 0.3), m: RECHTS - WEIT }), kam: t => welt(fahrt(HOCH, [0.1, -11.7, 3.6, -1.55, -1.2, 0.5, 40, 10.2], P.ruhig(t / 5.6, 0.3))) };
+    }, { blende: 0.004, proben: 4, fern: s !== 'a' && [-1.6, 5.2, 60], uhr });
 })();
