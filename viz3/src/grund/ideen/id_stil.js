@@ -167,6 +167,25 @@ const TEXT = `
 .gp-id-brett button.aus :is(img,canvas){opacity:.28}
 .gp-id-balken{height:4px;border-radius:9px;background:var(--line);overflow:hidden}
 .gp-id-balken i{display:block;height:100%;background:var(--larch);transition:width .25s}
+/* gathered pictures: out of each its thing. The photo round it goes, the thing stays where it is, then it stands there and turns with the pointer */
+#gpideen .wie{color:var(--ink);font-size:13.5px;line-height:1.4}
+.gp-id-samm{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;margin:0;padding:0;list-style:none}
+.gp-id-samm li{display:flex;flex-direction:column;gap:7px;min-width:0}
+.gp-id-samm .b{position:relative;display:block;width:100%;height:132px;padding:0;border:0;border-radius:12px;overflow:hidden;background:radial-gradient(ellipse 46% 9% at 50% 90%,rgba(20,18,14,.2),transparent),var(--plate);cursor:pointer;touch-action:pan-y}
+.gp-id-samm .b:hover{box-shadow:0 0 0 2px var(--larch)}
+.gp-id-samm .b>*{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;transition:opacity .5s}
+.gp-id-samm .b .d{inset:8px 6px 10px;width:calc(100% - 12px);height:calc(100% - 18px);object-fit:contain;object-position:50% 100%;animation:gp-id-auf .5s ease-out}
+.gp-id-samm :is(.gefunden,.rechnet) .f{opacity:.13}
+.gp-id-samm .da .s{opacity:0}
+/* (beside what was made of it: the photo it comes from) */
+.gp-id-samm .da .f{inset:6px auto auto 6px;width:42px;height:42px;border:1.5px solid var(--paper);border-radius:8px;box-sizing:border-box;transition:none}
+.gp-id-samm .sucht .b::after,.gp-id-samm .rechnet .b::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.3) 50%,transparent 65%);background-size:260% 100%;animation:gp-id-licht 1.3s linear infinite}
+.gp-id-samm b{min-height:17px;font:500 12.5px/1.35 var(--f-body);color:var(--muted)}
+.gp-id-samm .da b{overflow:hidden;color:var(--ink);font-weight:600;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+.gp-id-samm .gg-btn{width:100%;height:34px;font-size:13px}
+.gp-id-samm .steht .gg-btn{border-color:transparent;background:none;color:var(--muted)}
+.gp-id-samm .steht .gg-btn::before{content:"✓";margin-right:6px;color:var(--larch);font-weight:700}
+@media (prefers-reduced-motion:reduce){.gp-id-samm .b>*,.gp-id-samm .b .d{transition:none;animation:none}.gp-id-samm .b::after{animation:none!important}}
 /* the garden while something is held over it: the idea, or a photo of one's own garden */
 #gpideenziel{position:absolute;z-index:41;inset:14px;display:grid;grid-template-columns:1fr;gap:12px;pointer-events:none}
 #gpideenziel[hidden]{display:none}
