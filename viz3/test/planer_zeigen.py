@@ -77,7 +77,7 @@ with lib.browser() as b:
     if 'falko' in TEILE:
         # (as the other tests open it: nothing greets a driver there)
         M = Mensch.__new__(Mensch); M.handy, M.teil, M.n, M.ck, M.errs, M.OUT, M.W, M.geholt = False, 'falko', 0, ck, errs, OUT, W, []; M.ctx = b.new_context(viewport={'width': 1280, 'height': 631}, locale='de-DE'); lib.preset(M.ctx); M.pg = M.ctx.new_page(); M.pg.set_default_timeout(150000); E = M.E = M.pg.evaluate
-        M.pg.on('request', lambda r: '/zeigen/' in r.url and M.geholt.append(r.url)); M.pg.on('pageerror', lambda e: errs.append('PAGEERR falko ' + str(e)[:300])); lib.garten(M.pg, sys.argv[1], '?gg&nogeo=1', freeze=False); ck('his garden is there', steht(M)); M.ruhe(2500)
+        M.pg.on('request', lambda r: '/zeigen/' in r.url and M.geholt.append(r.url)); M.pg.on('pageerror', lambda e: errs.append('PAGEERR falko ' + str(e)[:300])); lib.garten(M.pg, sys.argv[1], '?gg&nogeo=1', freeze=False); E('GBAU.start(); 0'); ck('his garden is there', steht(M)); M.ruhe(2500)
         M.tipp('#gghebel [data-hilfe]'); ck('„?“ opens it', M.bis('GGZEIG.offen', 30)); M.ruhe(1500); S = E(STAND); print('  ', j(S), flush=True); M.bild('fenster'); ck('the pictures come from …/planer/zeigen/', S['bild'] and M.geholt and all('/planer/zeigen/' in q for q in M.geholt), j(M.geholt[:4]))
         ck('his own introduction is still one click away', E("!!document.querySelector('#gpzeig [data-zeig=einf]')")); karten(M, False); M.ctx.close()
 ck('no errors', not [e for e in errs if FILM or 'schau/pflock' not in e], errs[:4]); ck.done()
