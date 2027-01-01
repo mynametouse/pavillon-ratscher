@@ -4,6 +4,7 @@
 // must be behind. Tried with the planner's own things, photographed from the front and looked at from behind afterwards: docs/planer/ideen-eigene-ki.md.
 //   IDAUFTRAG.text({ sprache, name })   the whole of it; name: what somebody called the thing, if they did. Nothing about the garden or the person is in it
 //     … { wo: [x, y] or true }          asked by the planner itself (id_claude.js), where nobody counts the letters: what else is worth saying, and where in the picture it was tapped (0 … 1)
+//     … { wo, kurz: true }              put into a chat by hand, and nothing could be cut out: the photograph as it is with a ring where it was tapped, and only as many letters as a chat reads
 //   IDAUFTRAG.besser({ sprache })       the second round: the photograph on the left, what was built of it on the right
 //   IDAUFTRAG.nochmal(warum, sprache)   one sentence for the chat when its answer cannot be built: 'kein' (no plan in it) | 'halb' (it broke off)
 //   IDAUFTRAG.ist(text)                 our own question is in this text        IDAUFTRAG.danach(text) what comes after it: a whole conversation that was copied holds the example too
@@ -21,8 +22,9 @@ export const IDAUFTRAG = (() => {
   const GANZ = (
     L,
     was,
-    wo
-  ) => `${wo ? GETIPPT(was, wo) : `You see a photo of a thing for a garden${was}. Write the plan from which a program builds exactly this thing in 3D, whole, to be walked round: back, underside and inside too. In full colour is what a program took for it. It cuts roughly: what it missed (legs, wheels, a frame, a roof, ropes) belongs to it, and if it caught only a part or the contents (a seat, the shelves of a greenhouse), the whole thing is meant, never the ground or other things. A second picture, if any: the same, nearer.`}
+    wo,
+    kurz
+  ) => `${wo ? GETIPPT(was, wo, kurz) : `You see a photo of a thing for a garden${was}. Write the plan from which a program builds exactly this thing in 3D, whole, to be walked round: back, underside and inside too. In full colour is what a program took for it. It cuts roughly: what it missed (legs, wheels, a frame, a roof, ropes) belongs to it, and if it caught only a part or the contents (a seat, the shelves of a greenhouse), the whole thing is meant, never the ground or other things. A second picture, if any: the same, nearer.`}
 
 First think:
 1. What is it, what is it made of, how is such a thing built, how does it stand, what carries what?
@@ -56,8 +58,8 @@ Any part may have "repeat": {"n":5,"step":[x,y,z]} or {"n":8,"around":[x,y,z],"a
 20 to 90 entries. Example, a planter:
 ${MUSTER}`;
   // … asked by the planner itself: the photograph as it is, and where somebody tapped
-  const GETIPPT = (was, wo) =>
-    `You see a photo of a garden. Somebody tapped on one thing in it${was}${Array.isArray(wo) ? `, about ${Math.round(wo[0] * 100)} % from the left and ${Math.round(wo[1] * 100)} % from the top of this picture; the thin pink ring marks that place and is not part of the photo (more than one ring: all of them are on that same thing)` : ''}. Write the plan from which a program builds exactly that thing in 3D, whole, to be walked round: back, underside and inside too. The whole thing is meant, with all that belongs to it (legs, wheels, a frame, a roof, ropes, what stands in it), and nothing else of the photo. A second picture, if any: the same, nearer.`;
+  const GETIPPT = (was, wo, kurz) =>
+    `You see a photo of a garden. Somebody tapped on one thing in it${was}${Array.isArray(wo) ? `, about ${Math.round(wo[0] * 100)} % from the left and ${Math.round(wo[1] * 100)} % from the top of this picture; the thin pink ring marks that place and is not part of the photo${kurz ? '' : ' (more than one ring: all of them are on that same thing)'}` : ''}. Write the plan from which a program builds exactly that thing in 3D, whole, to be walked round: back, underside and inside too. The whole thing is meant, with all that belongs to it (legs, wheels, a frame, a roof, ropes, what stands in it), and nothing else of the photo. A second picture, if any: the same, nearer.`;
   // (1.1.2027, a garden house on a deck, photographed at dusk: the tree behind it grew on its roof, its dark grey came out navy blue, its paper lamp lost its corners)
   const MEHR = `
 
@@ -66,7 +68,9 @@ More about this:
 - A building: find its upright corners and where its level edges run to, and from that its real width, depth and height. Openings are openings: a pane with "clear" 0.85 or more, a room behind it with floor, walls and ceiling, and whatever one sees standing in it. A recess has its depth, a door its joints, hinges and handle. A post or wall is one whole body and its panels lie on it: in a joint one sees the dark of that body, never daylight. Smooth panels without a grain are "plastic", "gloss" 0.2.
 - "color" is the thing's own colour in plain daylight, not what the photo shows: dusk and shade make everything darker and bluer, lamps make it orange. Dark grey stays a grey, white stays white. Look at the lightest evenly lit place of a surface.
 - What shines in the photo is "glow". Walls lit by a lamp keep their own material and colour.
-- Shapes as they are: what has corners is a box, not a lathe.
+- Shapes as they are: what has corners is a box, not a lathe. What is round and smooth (a dome, the vault of an oven, a big ball) is one body, a "lathe" or "loft", never flat panels set round a circle; the mouth of an oven is a dark arch with its frame on the front of that body, the fire in it.
+- What is used together is one thing. Somebody who taps on a table wants it with all its chairs (one chair as a group, used as often as they stand there, the hidden ones too) and what lies on them; who taps on one chair wants that chair alone.
+- What leans on a wall or is carried by a wall (a pergola or a roof at a house, a wall fountain) gets a piece of that wall where the photo has it: 0.2 thick, a little wider than the thing, as high as it is needed, plain, in the wall's colour, without the rooms, windows and furniture there. No posts that the photo does not show.
 - Nothing lies in the same place twice: a cladding stands a little before its wall, a joint a little before the cladding. Joints, boards and cladding end where their wall ends, none sticks out at a corner.
 - Before you answer, walk round it in your mind: on every side, the hidden ones too, the cladding reaches from corner to corner and from the ground to the roof.
 - After "guess" add "price":[from,to]: what just such a thing costs new in Germany today, in euros, ready to use as in the photo. An honest span, no wish: a designer's garden house is not a tool shed.`;
@@ -82,14 +86,14 @@ More about this:
     MARKE = 'Write the plan from which a program builds',
     ENDE = MUSTER.slice(-24);
   return {
-    text({ sprache = 'de', name = '', wo = null } = {}) {
+    text({ sprache = 'de', name = '', wo = null, kurz = false } = {}) {
       // (only what somebody wrote as its name: a few words, no quotes, no line of its own)
       const n = String(name)
         .replace(/[^\p{L}\p{N} ,.&-]/gu, ' ')
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, 60);
-      return `${in_(VORN, sprache)}\n\n${GANZ(SPRACHE[welche(sprache)] || 'English', n ? ` (${n})` : '', wo)}${wo ? MEHR : ''}`;
+      return `${in_(VORN, sprache)}\n\n${GANZ(SPRACHE[welche(sprache)] || 'English', n ? ` (${n})` : '', wo, kurz)}${wo && !kurz ? MEHR : ''}`;
     },
     besser: ({ sprache = 'de' } = {}) => in_(BESSER, sprache),
     nochmal: (warum, sprache = 'de') => in_(NOCHMAL[warum] || NOCHMAL.kein, sprache),

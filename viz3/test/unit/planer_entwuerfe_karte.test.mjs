@@ -56,7 +56,7 @@ test('a card tells which wishes its garden meets, and which it has no room for',
   const eng = garten('reihe', 'klar', { wofuer: ['gemuese', 'feuer', 'wasser'], haus: ['pavillon'] }),
     satz = ENTWMOTOR.karte(eng.D, eng.site).wunsch,
     [mit, ohne2 = ''] = satz.split('Kein Platz für:');
-  for (const [w, r] of [['Gemüse', 'kueche'], ['Wasser', 'wasser'], ['Gartenhaus', 'haeuschen']]) assert.match(eng.D.raum[r] ? mit : ohne2, new RegExp(w), `${w}: ${satz}`); // prettier-ignore
+  for (const [w, r] of [['Gemüse', 'kueche'], ['Wasser', 'wasser'], ['Laube', 'haeuschen']]) assert.match(eng.D.raum[r] ? mit : ohne2, new RegExp(w), `${w}: ${satz}`); // prettier-ignore
   assert.ok(ohne2, 'the example has a wish without room: ' + satz);
   // nobody asked: nothing is said
   const ohne = garten('teich', 'klar');

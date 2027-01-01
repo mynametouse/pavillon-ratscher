@@ -36,6 +36,8 @@ export const ENTDINGE = (() => {
       loecher = new Map(), // thing → the outlines of what lies in the middle of it
       da = t => !q.kat || !!q.kat(t),
       eckig = D.form === 'gerade' || D.form === 'achse' || D.form === 'diagonal',
+      // (the lanes mown through a meadow: no high grass grows in them)
+      gassen = D.flaechen.filter(f => f.gasse).map(f => GBFORM.kurve(f.P, true, 0.3)),
       // (what is bigger than one thing can be becomes several) → the last of them
       lege = (typ, P, o, st, zu = true, b, loch) => {
         if (!P || P.length < (zu ? 3 : 2) || !da(typ)) return null;
@@ -214,26 +216,30 @@ export const ENTDINGE = (() => {
           f.ganz || f.P, // (with the corner the sandpit stands in: one lawn, no edging across it)
           {
             gras: D.W.natur || f.frei ? 'kraeuter' : 'kurz',
-            rand: eckig && !imGras(f.ganz || f.P) ? 'stahl' : 'weich',
+            rand: eckig && !f.gasse && !f.loecher && !imGras(f.ganz || f.P) ? 'stahl' : 'weich',
           },
-          st
+          st,
+          true,
+          0,
+          f.loecher // (the beds of a kitchen garden in grass)
         );
       else if (f.art === 'wiese' || f.art === 'obst' || f.art === 'hain')
-        lege('wiese-frei', f.P, { wiese: f.art === 'obst' ? 'margerite' : f.art === 'hain' ? 'hoch' : 'bunt' }, st, true, 0, f.loecher); // prettier-ignore
+        // (a lane mown through it is cut out)
+        lege('wiese-frei', f.P, { wiese: f.art === 'obst' ? 'margerite' : f.art === 'hain' ? 'hoch' : 'bunt' }, st, true, 0, [...(f.loecher || []), ...gassen]); // prettier-ignore
       else if (f.art === 'terrasse' || f.art === 'platz' || f.art === 'hof' || f.art === 'stell') {
-        // (the round of a court's tree is cut out of the slabs, and then no edging runs along the cut; islands of plants grow right in the gravel, it runs in between them)
-        const loch = f.belag === 'kies' ? null : f.loecher;
+        // (the round of a court's tree is cut out of the slabs, and then no edging runs along the cut; islands of plants grow right in the gravel, it runs in between them. fest: what is firm in it, a seat or a pond, is cut out of gravel too)
+        const loch = f.belag === 'kies' ? f.fest || null : f.loecher;
         lege('platz-frei', f.P, { belag: BELAG[f.belag] || 'splitt', rand: eckig && !loch ? 'stahl' : 'weich' }, st, true, 0, loch); // prettier-ignore
         eben.push({ P: f.P.map(p => [p[0], p[1]]), st });
       } else if (f.art === 'spiel') f.imRasen || lege('rasen-frei', f.P, { gras: 'kurz', rand: 'holz' }, st);
       else if (f.art === 'kueche') {
-        lege('platz-frei', f.P, { belag: 'splitt', rand: 'holz' }, st);
+        lege('platz-frei', f.P, { belag: 'splitt', rand: f.loecher ? 'weich' : 'holz' }, st, true, 0, f.loecher);
         eben.push({ P: f.P.map(p => [p[0], p[1]]), st });
       } else if (f.art === 'wasser') lege('teich-frei', f.P, { ufer: eckig ? 'kies' : 'natur' }, st);
       else if (f.art === 'beet') {
         // (the ground is dug out before anything grows in it)
         if (f.mulde) lege('boden-mulde', f.P, { sohle: 'eben', h: f.mulde }, st);
-        lege('beet-frei', f.P, { pflanzung: PFLANZUNG[f.pflanzung] || 'rosen', rand: 'weich' }, st);
+        lege('beet-frei', f.P, { pflanzung: PFLANZUNG[f.pflanzung] || 'rosen', rand: f.rand || 'weich' }, st, true, 0, f.loecher); // prettier-ignore
       }
     }
     for (const f of D.flaechen.filter(x => x.art === 'weg')) if (f.linie && f.m2 > 0.1 && !f.imBelag) lege('weg-frei', f.linie, { belag: WEGE.has(f.belag) ? f.belag : 'kies', rand: /^(pflaster|klinker)$/.test(f.belag) ? 'buendig' : f.belag === 'tritt' || !eckig ? 'weich' : 'stahl', ...(f.ton && { ton: f.ton }), ...(f.verband && { verband: f.verband }) }, 'ent-weg', false, f.b); // prettier-ignore
@@ -242,7 +248,7 @@ export const ENTDINGE = (() => {
     // (the brook from above into the pond: the pump stands in the pond)
     for (const f of D.flaechen) if (f.art === 'bach') lege('wasserlauf-frei', f.linie, { stein: f.stein || 'kalk', ende: 'teich' }, 'ent-bach', false, f.b); // prettier-ignore
     // (the shrubs stand in high grass, in ground cover or in bark: D.grund, a few large pieces – what D.beete calls 'gehoelz' only says where which shrubs go)
-    for (const b of D.grund || []) lege(b.art === 'saum' ? 'wiese-frei' : 'beet-frei', b.P, b.art === 'saum' ? { wiese: 'hoch' } : { pflanzung: PFLANZUNG[b.art] || 'leer', rand: 'weich' }, 'ent-gehoelz', true, 0, b.loecher); // prettier-ignore
+    for (const b of D.grund || []) lege(b.art === 'saum' ? 'wiese-frei' : 'beet-frei', b.P, b.art === 'saum' ? { wiese: 'hoch' } : { pflanzung: PFLANZUNG[b.art] || 'leer', rand: 'weich' }, 'ent-gehoelz', true, 0, [...(b.loecher || []), ...(b.art === 'saum' ? gassen : [])]); // prettier-ignore
     for (const b of D.beete || []) if (b.art !== 'gehoelz' && !b.flaeche) lege('beet-frei', b.P, { pflanzung: PFLANZUNG[b.pflanzung] || 'stauden', rand: b.rand || 'weich' }, 'ent-beet', true, 0, b.loecher); // prettier-ignore
     // beds of the kitchen garden in a frame of planks: knee-high ones, or at the height of a table where somebody wants it easy
     for (const r of D.beetreihen || []) {
@@ -258,6 +264,9 @@ export const ENTDINGE = (() => {
     for (const h of D.hecken || []) {
       if (h.art !== 'beeren') lege('hecke-frei', h.L, { hecke: h.art, h: h.h }, 'ent-hecke', false, h.b);
     }
+    // small children and a pond: a fence round the water, its slats close together, its gate towards the house (entwurf_teich.js)
+    for (const f of D.flaechen)
+      if (f.zaun) lege('zaun-frei', f.zaun.L.map(p => [p[0], p[1]]), { h: 1, zaun: 'kastanie', tor: f.zaun.tor, torw: 1 }, 'ent-teichzaun', false, 0.2); // prettier-ignore
     // a dog wants a fence all round: just inside the border, open where the gate is
     if (D.W.hund)
       for (const Z of D.zaun || [])
@@ -326,15 +335,14 @@ export const ENTDINGE = (() => {
       moebel('tisch-holz', tisch.x, tisch.y, tisch.az, 1.1, 0.7, 'terrasse', 0.75);
       for (const m of M.filter(x => x.was === 'stuhl')) moebel('bauernstuhl', m.x, m.y, m.az, 0.5, 0.55, 'terrasse', 1);
     } else if (tisch) moebel('gartengarnitur', tisch.x, tisch.y, tisch.az, 1.8, 0.8, 'terrasse');
-    for (const m of M.filter(x => x.was === 'liege').slice(0, 2))
-      moebel('sonnenliege', m.x, m.y, m.az, 0.72, 1.93, 'terrasse', 0.86); // (longer than wide, as the thing itself is: the two lay across each other)
+    for (const [i, m] of M.filter(x => x.was === 'liege').entries())
+      moebel('sonnenliege', m.x, m.y, m.az, 0.72, 1.93, i < 2 ? 'terrasse' : 'ent-ziel', 0.86); // (longer than wide, as the thing itself is: the two lay across each other)
     const pt = eins('plattentafel');
     if (pt) moebel('tafel', pt.x, pt.y, pt.az, 2.4, 1.75, 'ent-platte', 1.1);
-    const bank = eins('bank'),
-      rund = eins('tischrund');
-    if (bank)
+    // (at the place one goes to, and at the water where that is another one)
+    for (const bank of M.filter(m => m.was === 'bank'))
       stelle('gartenbank', bank.x, bank.y, bank.az, { w: Math.max(1.2, r2(bank.w)), d: 0.7, h: 0.9 }, 'ent-ziel');
-    if (rund) moebel('tisch-rund', rund.x, rund.y, 0, 0.8, 0.8, 'ent-ziel', 0.75);
+    for (const rund of M.filter(m => m.was === 'tischrund')) moebel('tisch-rund', rund.x, rund.y, 0, 0.8, 0.8, 'ent-ziel', 0.75); // prettier-ignore
     const umBaum = eins('baumbank');
     const hofbaum = D.K.licht && D.K.licht.kette && D.L.haus && (D.baeume || []).find(b => b.wozu === 'hof');
     // (two strings of lights from its crown to the wall of the house, over the table)

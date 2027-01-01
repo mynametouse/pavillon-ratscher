@@ -312,6 +312,7 @@ export function ortVon(p) {
       Math.max(60, Math.max(...p.grenze.map(q => Math.hypot(q[0] - mitte[0], q[1] - mitte[1]))) + 30)
     ),
     nurGarten: true, // no game around it: gg/gg_tageslicht.js
+    jahreszeiten: { fruehling: [5, 1], herbst: [10, 18] }, // the fruit trees in blossom, the leaves golden and red: gg/gg_sonne.js
     kroneRuhig: true, // a wall's crown bridges a dip of the ground: gbau/gb_3d.js krone
     bodenGemalt: true, // what grund/welt/boden_bild.js paints round the property is meant for the eye close by as well (garden/env.js)
     wieseHoch: true, // a planned meadow is drier and taller than the lawn, also seen from above; ways mown through it stay lawn (garden/boden_echt.js)

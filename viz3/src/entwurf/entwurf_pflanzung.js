@@ -122,6 +122,7 @@ export const ENTPFLANZ = (() => {
     feucht: ['#7a63a8', '#5f8f6a', '#b56fc0', '#8fb37a', '#e9d37a', '#4f7a62'],
     weiss: ['#f4f3ec', '#e4e8dc', '#cfd8c4', '#9db08a', '#fbfaf4', '#b9c6ad'],
     essbar: ['#7fae5c', '#9bbf62', '#d8605f', '#5f8f4f', '#b6c96a', '#e9b44c'],
+    gemuese: ['#5f9a4e', '#a6bf5c', '#7fb04a', '#c9705a', '#8fae6a', '#6d8f3f'],
     kraeuter: ['#8fae7c', '#a893cc', '#7f9f6c', '#c9d3b0', '#8f78b8', '#6f8f5c'],
     steingarten: ['#c9c2b2', '#a9b78a', '#d9a0b8', '#b8ae9c', '#8fa06f', '#e0c98a'],
     gehoelz: ['#4f7f45', '#5f8f4f', '#6f9f58', '#456f40', '#7fa862'],
@@ -192,7 +193,8 @@ export const ENTPFLANZ = (() => {
   // so many square metres of a design bear fruit and vegetables: beds by their ground, trees and bushes by their crown (as gbau/gb_kleingarten.js counts them)
   function ertrag(D) {
     const kreis = L => L.filter(p => OBST.has(p.id) || STRAUCH.beeren.some(w => w[0] === p.id)).reduce((s, p) => s + Math.PI * p.r * p.r, 0); // prettier-ignore
-    return (D.beetreihen || []).reduce((s, r) => s + r.w * r.d, 0) + (D.beete || []).filter(b => !b.flaeche && /^(essbar|kraeuter|lavendel|gemuese)$/.test(b.pflanzung)).reduce((s, b) => s + b.m2, 0) + kreis(D.baeume || []) + kreis(D.straeucher || []); // prettier-ignore
+    // (in a garden drawn to the centimetre a bed of herbs or strawberries is an area of its own, and counts as well)
+    return (D.beetreihen || []).reduce((s, r) => s + r.w * r.d, 0) + (D.beete || []).filter(b => (!b.flaeche || D.gezeichnet) && /^(essbar|kraeuter|lavendel|gemuese)$/.test(b.pflanzung)).reduce((s, b) => s + b.m2, 0) + kreis(D.baeume || []) + kreis(D.straeucher || []); // prettier-ignore
   }
   // what suits a garden → { boden, erlaubt, gern, von: of a list of woody plants those that suit it, those it likes first }
   function auswahl(L, o) {
@@ -886,7 +888,9 @@ export const ENTPFLANZ = (() => {
       kuecheN = raum.kueche;
     // a view stays open from the terrace outwards, and what is to stay free stays free
     const tm0 = [(D.tb.u0 + D.tb.u1) / 2, D.tb.v1 - 0.5],
-      offenerBlick = (m, r) => !(L.blick || []).some(b => ENTFORM.segD(m[0], m[1], tm0, [b[0] + (b[0] - tm0[0]) * 0.3, b[1] + (b[1] - tm0[1]) * 0.3]) < r * 0.8 + 0.6); // prettier-ignore
+      // (… and so does the one to the pond that has always been there)
+      blicke = [...(L.blick || []), ...(raum.wasser && raum.wasser.see ? [raum.wasser.m] : [])],
+      offenerBlick = (m, r) => !blicke.some(b => ENTFORM.segD(m[0], m[1], tm0, [b[0] + (b[0] - tm0[0]) * 0.3, b[1] + (b[1] - tm0[1]) * 0.3]) < r * 0.8 + 0.6); // prettier-ignore
     // no trunk within reach of a way or of what stands in a yard, no leaves over the pond
     const zumWeg = R.weite(
         maske(k => art[k] && ['weg', 'bach', 'bestand', 'terrasse', 'platz', 'hof', 'stell', 'spiel'].includes(flaechen[art[k] - 1].art)) // prettier-ignore
@@ -1611,12 +1615,20 @@ export const ENTPFLANZ = (() => {
     // (areas of the design that are beds: they grow what the template says; here as beds for the drawing, dinge.js lays the area itself)
     for (const f of flaechen.filter(q => q.P && (q.id === 'parterre' || q.insel || q.mulde || q.beet || q.band))) {
       f.pflanzung = f.pflanzung || GARTEN[0];
+      // (the flower bed of an allotment that lies mostly below a crown grows what likes the shade, at the edge of one the flowers of old cottage gardens)
+      if (W.schreber && f.beet && /^(stauden|rosen|bauern)$/.test(f.pflanzung)) {
+        const zahl = M => M.reduce((a, v) => a + (v ? 1 : 0), 0),
+          M = R.maske(f.P),
+          u = zahl(M.map((v, k) => v && unter[k])) / Math.max(1, zahl(M));
+        if (u > 0.4) f.pflanzung = 'schatten';
+        else if (u && f.pflanzung === 'stauden') f.pflanzung = 'bauern';
+      }
       // (a wave of clipped evergreens across a slope, as in the hillside gardens of Kyoto: bark lies under it)
       if (f.pflanzung === 'wolke') {
         D.hecken.push({ art: 'wolke', L: f.linie, dicht: GBFORM.kurve(f.linie, false, 0.35), b: r2(f.b * 0.82), h: 0.9, farbe: '#4f7a45' }); // prettier-ignore
         continue;
       }
-      D.beete.push({ id: 'beet' + nr, nr: 200 + nr, art: 'beet', P: f.P, m2: f.m2, pflanzung: f.pflanzung, name: f.name, flaeche: f.id }); // prettier-ignore
+      D.beete.push({ id: 'beet' + nr, nr: 200 + nr, art: 'beet', P: f.P, ...(W.schreber && f.loecher && { loecher: f.loecher }), m2: f.m2, pflanzung: f.pflanzung, name: f.name, flaeche: f.id }); // prettier-ignore
       nr++;
       if (f.id !== 'parterre' || f.rest) continue;
       const m = GBFORM.mitte(f.P),
@@ -1767,7 +1779,22 @@ export const ENTPFLANZ = (() => {
         frei = q => !(b.loecher || []).some(Q => GBFORM.abstand(Q, q[0], q[1]) > -0.1); // (not over the pool a bed lies round)
       if (b.art === 'gehoelz')
         for (const q of GBFORM.streu(P, 0.8, b.nr, 0.1).slice(0, 160).filter(frei)) D.tuffs.push([q[0], q[1], 0.3 + 0.16 * q[2], ton[Math.floor(q[2] * 97) % ton.length], 0.5]); // prettier-ignore
-      else {
+      else if (b.reihe); // (entwurf_bild.js draws its rows)
+      else if (b.pflanzung === 'gemuese') {
+        // vegetables stand in rows, along the longer side of their bed, each row of one kind
+        const Pk = GBFORM.kurve(P, true, 0.3),
+          Q = Pk.map(p => R.lok(p[0], p[1])),
+          K = GBFORM.kasten(Q),
+          laengs = K[3] - K[2] > K[1] - K[0],
+          [s0, s1, t0, t1] = laengs ? K : [K[2], K[3], K[0], K[1]],
+          n = Math.max(1, Math.round((s1 - s0) / 0.45));
+        for (let i = 0; i < n; i++)
+          for (let t = t0 + 0.2; t < t1; t += 0.3) {
+            const s = s0 + ((i + 0.5) * (s1 - s0)) / n,
+              q = R.welt(...(laengs ? [s, t] : [t, s]));
+            if (GBFORM.abstand(Pk, q[0], q[1]) > 0.14 && frei(q)) D.tuffs.push([r2(q[0]), r2(q[1]), 0.15, ton[(i + b.nr) % ton.length]]); // prettier-ignore
+          }
+      } else {
         const g = GBFORM.gruppen(P, ton.map((_, n) => (n < 3 ? 1.3 : 0.8)), b.nr); // prettier-ignore
         for (const q of GBFORM.streu(P, 0.46, b.nr, 0.14).slice(0, 420).filter(frei)) D.tuffs.push([q[0], q[1], 0.17 + 0.12 * q[2], ton[g(q[0], q[1])]]); // prettier-ignore
       }
@@ -2076,17 +2103,26 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
       return n ? [u / n, v / n] : [0, 5];
     }
     // (a ready-made corner brings its own seats, its own fire, its own sand)
-    if (ziel && !ziel.ecke && !ziel.fertig) {
+    for (const z of [ziel, raum.ufersitz]) if (z && !z.ecke && !z.fertig) bankHin(z);
+    function bankHin(z) {
       // (where the way comes in behind the bench, that turns aside: a little on a round place, to the next side on one with corners)
-      const g0 = blick(ziel.m, ziel.schau || (L.blick || [])[0] || mitteM || [0, 0]),
-        r = Math.min(ziel.w, ziel.d) / 2,
-        lang = ziel.bank ? 1.4 : Math.min(1.7, r * 1.3),
-        hin = g => [ziel.m[0] - Math.sin(g * RAD) * (r - 0.45), ziel.m[1] - Math.cos(g * RAD) * (r - 0.45)],
+      // (richt: a deck lies as its shore does, and the bench with it)
+      const g0 = z.richt ?? blick(z.m, z.schau || (L.blick || [])[0] || mitteM || [0, 0]),
+        r = Math.min(z.w, z.d) / 2,
+        lang = z.bank ? 1.4 : Math.min(1.7, r * 1.3),
+        hin = g => [z.m[0] - Math.sin(g * RAD) * (r - 0.45), z.m[1] - Math.cos(g * RAD) * (r - 0.45)],
         g = [0, ...(['gerade', 'achse', 'diagonal'].includes(D.form) ? [90, -90, 180] : [15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90, 120, -120])].map(v => g0 + v).reduce((b, v) => (Math.max(0.03, imWeg(hin(v), lang, 0.5, v)) < Math.max(0.03, imWeg(hin(b), lang, 0.5, b)) - 1e-6 ? v : b)), // prettier-ignore
         f = [Math.sin(g * RAD), Math.cos(g * RAD)];
+      // (at a pool one lies: two loungers, their feet to the water)
+      if (z.liegen) {
+        const a = g0 * RAD;
+        for (const e of [-0.75, 0.75])
+          ding('liege', [z.m[0] + e * Math.cos(a), z.m[1] - e * Math.sin(a)], 0.7, 1.9, g0, '#e9e2d2');
+        return;
+      }
       ding('bank', hin(g), lang, 0.5, g, '#8a6240');
-      if (ziel.feuerschale) rundes('feuerschale', [ziel.m[0] + f[0] * 0.45, ziel.m[1] + f[1] * 0.45], 0.36, '#d9662f');
-      else if (!ziel.bank) rundes('tischrund', [ziel.m[0] + f[0] * 0.25, ziel.m[1] + f[1] * 0.25], 0.42, '#a97c50');
+      if (z.feuerschale) rundes('feuerschale', [z.m[0] + f[0] * 0.45, z.m[1] + f[1] * 0.45], 0.36, '#d9662f');
+      else if (!z.bank) rundes('tischrund', [z.m[0] + f[0] * 0.25, z.m[1] + f[1] * 0.25], 0.42, '#a97c50');
     }
     // the sun goes down behind house and trees: where neither the terrace nor that seat has any of the evening, a bench at the edge of the lawn that has it
     if (!klar) abendbank();
@@ -2146,7 +2182,7 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
       }
       if (best) ding('haengematte', best.m, 3.32, 1, best.g, '#c96a5a');
     }
-    if (raum.feuer && !raum.feuer.ecke) {
+    if (raum.feuer && !raum.feuer.ecke && !raum.feuer.fertig) {
       // (three metres from the stones to the border keep the smoke here: a little out of the middle of its place, if need be)
       const m0 = raum.feuer.m,
         p0 = R.welt(m0[0], m0[1]),
@@ -2215,7 +2251,12 @@ rund8.every(s => drauf([m[0] + (s[0] * w) / 2, m[1] + (s[1] * d) / 2])) &&
       } else ding('sandkasten', f.m, sw, sw, q, '#efdca2');
     }
     // the kitchen garden: beds of 1.2 m, reached from both sides, along the longer side
-    if (raum.kueche) {
+    // (drawn to the centimetre, entwurf_schreber_plaene.js: in frames of planks, or rows in the earth)
+    (klein.reihen || []).forEach((r, i) => {
+      if (r.kasten) D.beetreihen.push({ P: r.P, m: r.m, w: r.w, d: r.d, farbe: r.farbe });
+      else D.beete.push({ id: 'reihe' + i, nr: 700 + i, art: 'beet', P: r.P, m2: r2(r.w * r.d), pflanzung: r.pflanzung, name: 'Gemüse', reihe: true, farbe: r.farbe }); // prettier-ignore
+    });
+    if (raum.kueche && !raum.kueche.fertig) {
       const f = raum.kueche,
         laengs = Math.abs(Math.cos(az0 * RAD)) > 0.7 ? f.d > 2.3 || f.d > f.w : f.w <= 2.3 && f.d > f.w, // beds run along v: north to south where the room lets them
         // (a hand's breadth to stand on all round, and half a metre where a way comes in: there the beds draw back on that side which costs the least)

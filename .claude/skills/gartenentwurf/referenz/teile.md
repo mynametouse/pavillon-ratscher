@@ -58,11 +58,23 @@ Unter 130 m² trägt ein Garten **eine** Idee. Sie bekommt den besten Platz, all
 - Ebene Fläche ist am Hang das Teuerste. Zuerst bekommt sie der Platz, um den es im Garten geht (die Tafel, die Feuerstelle, der Teich), dann der Rasen, und der nur so groß, wie ihn jemand braucht.
 - Bis 1 : 2 hält eine Böschung mit Pflanzen, steiler braucht sie Mauer, Steine oder Palisaden.
 - Zwei Mauern von 80 cm mit einem Beet dazwischen sehen besser aus als eine von 1,60 m und brauchen meist keinen Statiker.
+- Der Belag einer Terrasse reicht bis an die Mauer, die sie hält. Einen Streifen Rasen dazwischen erreicht kein Mäher, und die Mauer wird ohne ihn niedriger (E).
 - Mauern passen zum Garten: Naturstein trocken gesetzt zu weichen Formen, Kräutern und Rosen, glatter Beton zu klaren Kanten. Alle Mauern und Treppen eines Gartens sind aus einem Material.
 - Pflanzbänder quer zum Hang statt Flecken in der Wiese: 1,5 bis 2,5 m breit, jedes auf einer Höhe, etwa alle 5 m eines, höchstens vier. An einem Ende wachsen sie aus Hecke oder Beet heraus, am anderen bleibt Platz zum Durchgehen. Vom Haus und von unten sieht man sie von vorn, wie Bilder an einer Wand.
 - Wasser liegt unten, und einmal: ein Teich dort, wo es ohnehin zusammenläuft, nicht zwei kleine.
 - Geländer nur, wo oberhalb einer Kante von mehr als einem Meter jemand geht oder sitzt (in Bayern ab 50 cm, `masse.md`). Dann aber durchgehend, bis es wieder flach ist: Ein einzelnes Stück schützt niemanden und stört den Blick.
 - Wege quer zum Hang, Treppen dort, wo es sein muss. Bodendecker dicht setzen, 8 bis 10 je m², und das erste Jahr mulchen, sonst spült der Regen alles ins Tal.
+
+## Ein Teich, der schon da ist
+
+- Er ist die Mitte des Gartens, wovon der auch handelt. Kein zweiter in seiner Nähe: Zwei Wasser in einem Garten sind zwei Pfützen. Ein neues kommt nur, wenn das alte kleiner als 3 m² ist und niemand daran sitzen kann (E), und dann sagt der Entwurf, warum.
+- Jemand sitzt daran. Wovon der Garten handelt (Feuer, lange Tafel, Bank), steht dort, wenn es dort auch sonst gut steht. Sonst ein Deck, ab 11 m² Wasser 4,4 × 3 m, ab 6 m² 3,2 × 2,5 m, darunter eine Bank für zwei (E).
+- Zum Haus hin bleibt das Ufer offen: Rasen bis ans Wasser, kein Strauch und kein Baum in der Linie von der Terrasse. Liegt eine Blumenwiese davor, führt ein gemähter Streifen hindurch, an der Terrasse 2 m breit, am Wasser fast 4 m (E): Hohes Gras verdeckt jeden Teich. Läuft dort schon ein Weg, wird die Seite zum Wasser hin gemäht. Hinten und an den Seiten wachsen Uferpflanzen, 0,5 bis 1,5 m tief, sechs bis acht je m², zusammen ein Drittel bis zwei Drittel des Ufers.
+- In kleinen Teichen bleiben zwei Drittel der Wasserfläche frei. Schilf und Rohrkolben gehören dort nicht hinein, sie nehmen in wenigen Jahren alles ein.
+- Keine Krone über dem Wasser, ihr Laub muss im Herbst wieder heraus. Mindestens 2 m Abstand, besser mehr (E).
+- Mit kleinen Kindern steht rundum ein Zaun, mindestens 1 m hoch, mit engen senkrechten Latten und einem Tor, das ein kleines Kind nicht öffnen kann. Er läuft im hinteren Rand der Uferpflanzen, und zum Haus hin bleibt die Pflanzung niedrig, damit man das Wasser im Blick hat. Ein Gitter unter der Oberfläche schützt Kinder unter drei nicht.
+- Am Hang endet der Bach in ihm.
+- Ein Pool ist auch Wasser genug. Rundum Rasen oder Platten statt Stauden, am Rand ein Deck für zwei Liegen, im rechten Winkel zum Becken.
 
 ## Streifen neben dem Haus
 

@@ -6,6 +6,9 @@
 //     Z.dinge                    what stands on the property      .aussen   what the photo shows and the maps know beyond the border (to look at only)     .entfernt [{ typ, x, y }]
 //     Z.finde(list)              the finder's things put in: nothing twice, nothing that was taken away, what is confirmed stays as it is
 //     Z.dazu(paket2)             what a slow service brings later: new things only, nothing twice, nothing that was taken away; undoing does not take it out again
+//     Z.boden(list) → how many  what a second look at the photo finds on the ground, a moment later: yards, ways, terraces, sheds (boden_fund.js). Nothing else moves or is renamed, only a way
+//                                of the map that is part of such a yard goes; undoing does not take them out     .vomBoden() those of them nobody has touched     .ohneBoden() one step takes these away
+//     Z.haeuser()                the buildings one knows: what the next look at the photo is told (those the last one only suggested are looked for anew)
 //     Z.ding(id) .offen() .naechstes([x, y]) → id of the nearest uncertain one | null     .zaehle() → { haus, baum …, offen }
 //     Z.ja(id) .weg(id) .alle('ja' | 'weg') .setze(thing) → id .aendere(id, { art, hoehe, krone … }) .ersetze(id, thing)
 //     Z.andersrum(id)            a tree becomes a shrub, a shrub a tree      .hier({ x, y, krone }) → id of the plant that stands there already | null
@@ -26,6 +29,7 @@
 //   .streifen(line, width) → the outline of a hedge or way with square corners (GBFORM.band is made for soft curves)
 //   geschaetzt: true on a plant or hedge: its height is only an estimate (from crown, kind or shadow); a height set by hand takes it away
 //   gemessen: its height was measured from the air (the year, true or 'bild': karte/hochfund.js); quelle: 'hoehen': all of it is from there
+//   .belegt(d) → is it something laid on the ground: a yard, a terrace, a parking place, a way that is an outline?
 //   .ARTEN (the kinds to choose from)  .REGLER (from, to, step of every measure)  .baumart(art) → that kind's name in GBBESTREIN.ARTEN | null  .groesse(typ, art) → { h, k } usual height and crown  .hoehe(typ, krone, art): estimated
 import { GRUND } from '../grund_schema.js';
 import { GBFORM } from '../../gbau/gb_form.js';
@@ -45,7 +49,14 @@ export const FUNDEREIN = (() => {
     p2 = p => [r2(p[0]), r2(p[1])],
     pflanze = d => d.typ === 'baum' || d.typ === 'strauch',
     unsicher = d => d.sicher !== undefined && d.sicher < SICHER,
-    gesucht = d => d.quelle === 'luftbild' || d.quelle === 'hoehen'; // (found by looking, not known from a map)
+    gesucht = d => d.quelle === 'luftbild' || d.quelle === 'hoehen', // (found by looking, not known from a map)
+    fest = d => !gesucht(d) || d.sicher === 1, // (what the next look at the photo leaves as it is)
+    // (what is laid: beside that a meadow or a wood is an area as well)
+    belegt = d => (d.typ === 'weg' && !!d.umriss) || (d.typ === 'flaeche' && /^(hof|terrasse|parkplatz)$/.test(d.art)),
+    vomBoden = d =>
+      d.quelle === 'luftbild' &&
+      d.sicher !== 1 &&
+      (d.typ === 'weg' || belegt(d) || (d.typ === 'haus' && d.funktion !== 'laube'));
 
   // both edges of a line b wide, meeting in a point at every corner (at a very sharp one cut off)
   function streifen(L, b) {
@@ -109,6 +120,11 @@ export const FUNDEREIN = (() => {
       ['asphalt', 'Asphalt'],
       ['holz', 'Holz'],
     ],
+    belegt: [
+      ['hof', 'Hof oder Einfahrt'],
+      ['terrasse', 'Terrasse'],
+      ['parkplatz', 'Stellplatz'],
+    ],
     funktion: [
       ['wohnhaus', 'Wohnhaus'],
       ['garage', 'Garage'],
@@ -167,7 +183,23 @@ export const FUNDEREIN = (() => {
   }
   function mitte(d) {
     if (d.x !== undefined) return [d.x, d.y];
-    return zu(d) ? GBFORM.mitte(zug(d)) : auf(d.linie, GBFORM.laenge(d.linie) / 2);
+    if (!zu(d)) return auf(d.linie, GBFORM.laenge(d.linie) / 2);
+    const P = zug(d),
+      m = GBFORM.mitte(P);
+    return d.typ === 'haus' || GBFORM.drin(P, ...m) ? m : mittendrin(P);
+  }
+  // (the middle of a yard that goes round a corner lies beside it: there the place furthest from its edge)
+  function mittendrin(P) {
+    const [x0, x1, y0, y1] = GBFORM.kasten(P),
+      q = Math.max(x1 - x0, y1 - y0) / 24;
+    let best = P[0],
+      m = 0;
+    for (let x = x0 + q / 2; x < x1; x += q)
+      for (let y = y0 + q / 2; y < y1; y += q) {
+        const a = GBFORM.abstand(P, x, y);
+        if (a > m) ((m = a), (best = [r2(x), r2(y)]));
+      }
+    return best;
   }
   // across a line at its middle: a direction of length 1 that points up (north), along the page to the right where the line runs up and down
   function quer(d) {
@@ -209,6 +241,21 @@ export const FUNDEREIN = (() => {
   }
 
   // ---------------- the same thing twice? ----------------
+  // (half of it lies on the other one)
+  function gleicherBelag(a, b, teil = 0.5) {
+    const [x0, x1, y0, y1] = GBFORM.kasten(a.umriss),
+      q = Math.max(0.5, Math.max(x1 - x0, y1 - y0) / 40);
+    let [alle, da] = [0, 0];
+    for (let x = x0 + q / 2; x < x1; x += q)
+      for (let y = y0 + q / 2; y < y1; y += q) if (GBFORM.drin(a.umriss, x, y)) (alle++, (da += weit(b, [x, y]) <= 0));
+    return da >= teil * alle;
+  }
+  // (a way the map draws as a line, its parking places: much of it lies on a yard the photo shows, it is part of that)
+  const laeuftAuf = (L, D, um) => proben(L, 20).filter(p => D.some(b => weit(b, p) < um)).length >= 12,
+    teilDavon = (d, L) =>
+      d.quelle !== 'hand' &&
+      d.sicher !== 1 &&
+      (d.typ === 'weg' && d.linie ? laeuftAuf(d.linie, L, 0.3) : belegt(d) && L.some(b => gleicherBelag(d, b, 0.4)));
   const gleicherBaum = (a, b) => abst([a.x, a.y], [b.x, b.y]) < 0.35 * ((a.krone + b.krone) / 2) + 0.5;
   // (most of a runs along b, beside it. What goes on from its end, leaves it at a corner or only crosses it is another one)
   function gleicheHecke(a, b) {
@@ -482,7 +529,15 @@ export const FUNDEREIN = (() => {
         neue = [];
       for (const roh of spaeter.bestand || []) {
         const f = roh && roh.quelle === 'osm' && heil(roh);
-        if (!f || warWeg(f)) continue;
+        if (
+          !f ||
+          warWeg(f) ||
+          teilDavon(
+            f,
+            D.filter(d => belegt(d) && gesucht(d))
+          )
+        )
+          continue;
         const da = [...D, ...neue].some(d =>
           pflanze(f)
             ? (pflanze(d) && gleicherBaum(d, f)) || (d.typ === 'hecke' && f.krone < 3 * (d.breite || 1) && weit(d, [f.x, f.y]) < 0.3)
@@ -519,7 +574,7 @@ export const FUNDEREIN = (() => {
     // a state with them: one of the history gets them, too, so what somebody has done while the photo was looked at can still be undone
     function mitFunden(S, F) {
       // what an earlier look at the photo suggested and nobody touched makes room for this one
-      const D = S.dinge.filter(d => !gesucht(d) || d.sicher === 1),
+      const D = S.dinge.filter(fest),
         bleibt = F.filter(([f]) => !warWeg(f, S)),
         nachbarn = bleibt.flatMap(([f, da]) => (da ? [] : [f])),
         // (a hedge that was taken away in one piece, before it was cut: that holds for the piece here)
@@ -564,6 +619,36 @@ export const FUNDEREIN = (() => {
       if (anfang) anfang = mit(anfang); // (somebody is dragging something right now)
       [stand, aussen] = mitFunden(stand, F);
       return Z;
+    }
+
+    // ---------------- what lies on the ground ----------------
+    function boden(liste) {
+      const F = (liste || []).map(heil).filter(Boolean).map(f => benannt({ ...f, id: '' })), // prettier-ignore
+        mit = S => {
+          const D = S.dinge.filter(d => !vomBoden(d)),
+            neue = [];
+          for (const f of F) {
+            if (warWeg(f, S)) continue;
+            const da =
+              f.typ === 'haus'
+                ? D.some(d => d.typ === 'haus' && (weit(d, mitte(f)) <= 0 || weit(f, mitte(d)) <= 0))
+                : f.linie
+                  ? laeuftAuf(f.linie, D.filter(d => d.typ === 'weg' || belegt(d)), 0.8) // prettier-ignore
+                  : D.some(d => belegt(d) && gleicherBelag(f, d));
+            if (da) continue;
+            neue.push(f);
+          }
+          return { ...S, dinge: [...D.filter(d => !teilDavon(d, neue.filter(belegt))), ...neue] };
+        };
+      hin = hin.map(mit);
+      her = her.map(mit);
+      if (anfang) anfang = mit(anfang);
+      stand = mit(stand);
+      return stand.dinge.filter(vomBoden).length;
+    }
+    function ohneBoden() {
+      const B = stand.dinge.filter(vomBoden);
+      if (B.length) tu({ dinge: stand.dinge.filter(d => !vomBoden(d)), entfernt: [...stand.entfernt, ...B.flatMap(notiz)] }); // prettier-ignore
     }
 
     // ---------------- yes, no, by hand ----------------
@@ -701,8 +786,8 @@ export const FUNDEREIN = (() => {
     function treffer(x, y, tol = 0.4) {
       const T = [];
       for (const d of frei()) {
-        // (a meadow or a yard is only taken at its edge: it lies under everything)
-        const w = d.typ === 'flaeche' ? Math.abs(weit(d, [x, y])) : weit(d, [x, y]);
+        // (a meadow is only taken at its edge: it lies under everything)
+        const w = d.typ === 'flaeche' && !belegt(d) ? Math.abs(weit(d, [x, y])) : weit(d, [x, y]);
         if (w > tol) continue;
         const gross = d.x !== undefined ? (Math.PI * d.krone * d.krone) / 4 : d.linie ? GBFORM.laenge(d.linie) * Math.max(0.3, d.breite || 0) : GBFORM.inhalt(zug(d)); // prettier-ignore
         T.push({ id: d.id, vorbei: w > 0 && !(d.typ === 'zaun') ? 1 : 0, rang: RANG[d.typ], gross });
@@ -814,6 +899,10 @@ export const FUNDEREIN = (() => {
     const Z = {
       finde,
       dazu,
+      boden,
+      ohneBoden,
+      vomBoden: () => stand.dinge.filter(vomBoden),
+      haeuser: () => stand.dinge.filter(d => d.grundriss && fest(d)),
       ding,
       offen,
       naechstes,
@@ -884,6 +973,7 @@ export const FUNDEREIN = (() => {
     REGLER,
     neu,
     unsicher,
+    belegt,
     mitte,
     quer,
     kasten,

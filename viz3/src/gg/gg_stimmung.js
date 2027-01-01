@@ -60,13 +60,14 @@ export const GGSTIMMUNG = (() => {
     if (P.mode === 'top') toast('Das Licht siehst du im Vogelblick und zu Fuß – der Plan bleibt hell.', 5000);
     return true;
   }
-  // a mood shows its light: the clouds are pushed on until none stands before the sun
-  function freieSonne() {
+  // a mood shows its light: the clouds are pushed on until none stands before the sun (nurDann: nothing else is done if none does – gg/gg_jahrtag.js, picture by picture)
+  function freieSonne(nurDann) {
     const st = DN.state,
       T = WXSKY.U.wxT.value,
       d = DN.SU.sunD.value;
     if (!st || st.sunEl < 0.5 || WXSKY.W.cover < 0.03) return;
-    for (let k = 0; k < 60; k++) {
+    let k = 0;
+    for (; k < 60; k++) {
       const m = Math.max(
         WXSKY.deck(d.x, Math.max(d.y, 0.02), d.z),
         WXSKY.deck(d.x + 0.05, Math.max(d.y, 0.02), d.z + 0.05),
@@ -76,6 +77,7 @@ export const GGSTIMMUNG = (() => {
       T.x += 0.37;
       T.y += 0.21;
     }
+    if (nurDann && !k) return;
     WXSKY.S.maskT = 1;
     WXSKY.tick(0, false);
     DN.update(true);
@@ -122,6 +124,7 @@ export const GGSTIMMUNG = (() => {
   return {
     waehle,
     zurueck,
+    freieSonne,
     get cur() {
       return S.cur;
     },

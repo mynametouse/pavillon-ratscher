@@ -126,7 +126,7 @@ export const IDQUELLEN = (() => {
       SUCHE.von && form('suche', S.wort, T('Orangerie, Pergola aus Holz …'), T('Suchen'), T('Wonach suchst du?')),
       S.sucht && !S.L && wartet(T('Sucht Bilder …')),
       S.L && S.L.length > 0 && D.el('p', { class: 'leise' }, T('Tippe ein Bild an, dann auf das Ding darin, das du haben möchtest.')), // prettier-ignore
-      S.L && S.L.length > 0 && kacheln('suchbild', S.L.map(e => ({ klein: e.klein, text: [e.titel, e.von].filter(Boolean).join(' · ') }))), // prettier-ignore
+      S.L && S.L.length > 0 && kacheln('suchbild', S.L.map(e => ({ klein: e.klein, text: [e.titel, e.von, e.lizenz].filter(Boolean).join(' · ') }))), // prettier-ignore
       S.fehlt && D.el('p', { class: 'gp-id-hin', role: 'status' }, S.fehlt),
       S.L && S.mehr && D.knopf('suchmehr', { class: 'gg-btn', 'aria-busy': String(S.sucht) }, S.sucht ? T('Sucht Bilder …') : T('Mehr zeigen')), // prettier-ignore
       IDFENSTER.kann() && D.el('h4', {}, SUCHE.von ? T('Noch mehr Auswahl') : T('Bildsuche')),

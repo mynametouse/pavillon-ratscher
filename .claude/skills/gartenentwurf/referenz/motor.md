@@ -63,9 +63,15 @@ for (const a of ENTWURF.liste(L, antworten)) { const D = ENTWURF.zeichne(L, a.K,
 | `entwurf_lage.js` | ENTLAGE | Grundstück lesen: Richtung, Sonne, Einblick, Gefälle, Typ, Befunde |
 | `entwurf_form.js` | ENTFORM | bestes Rechteck, bester Kreis, weiche Fläche, bester Weg |
 | `entwurf_plan.js` | ENTPLAN | ein Entwurf: offene Flächen, Räume, Füllung, Wege, Vorgarten |
+| `entwurf_teich.js` | ENTTEICH | der Teich oder Pool, der schon da ist (`site.reserve`, `art: 'becken'` ist ein Pool): welcher zählt, Uferbeete, Zaun für kleine Kinder |
 | `entwurf_vorn.js` | ENTVORN | Vorgärten bis 80 m²: Weg, Vorplatz, Tonnen, ein Raum je Vorlage. `ENTVORN.nur(L)`: Das ganze Grundstück ist einer, das Haus steht oft hinter der Grenze (`site.nachbartueren`) |
 | `entwurf_klein.js` | ENTKLEIN | Gärten unter 135 m² (Reihenhaus, Hof, kleine Ecke): Räume suchen, Teile hintereinander legen, Weg, Baum, der Platz unter dem alten Baum |
 | `entwurf_klein_teile.js` | ENTTEILE | woraus sie bestehen: `TEIL` (Rasen, Becken, Beete, Kies, Sitzplatz, Arbeitsplatz …) und `THEMEN` (welche Vorlage welche Teile hat, was im Schatten an ihre Stelle tritt) |
+| `entwurf_schreber.js` | ENTSCHREBER | Schrebergärten im Planer (70 bis 620 m²): Terrasse an der Laube, Räume, alte Wege und Bäume, Wege bis zu jedem Platz |
+| `entwurf_schreber_plaene.js` | ENTPARZELLE | welche Vorlage wie gezeichnet wird (`THEMEN`), Nebenflächen, Kompost, Obstbäume |
+| `entwurf_schreber_beete.js`, `_wiese.js` | | die siebzehn Grundrisse, jeder eine Funktion `plan(E)` in seinem Rahmen |
+| `entwurf_schreber_teile.js` | ENTPARTEILE | woraus sie bestehen: Reihen, Kästen, Teich, Sitzplatz, Spielplatz, Gewächshaus, Hauptweg |
+| `entwurf_schreber_wunsch.js` | ENTPARWUNSCH | sucht Sand, Wasser, Feuer, Gewächshaus und Bank den besten Platz, notfalls weicht ein Beet |
 | `entwurf_zeichner.js` | ENTZEICHNER | Lineal und Stift für kleine Gärten: Flächen, Dinge, Bäume auf den Zentimeter in einem Rahmen (`D.klein`), Maße der losen Dinge |
 | `entwurf_vorlagen.js` | ENTVORLAGEN | **die Vorlagenbibliothek:** neunzehn Gärten, jedes Thema einmal, und welcher auf ein Grundstück am besten passt |
 | `entwurf_konzept.js` | ENTKONZEPT | die sieben Arten, wie die Linien eines Gartens laufen, und wie gut jede zum Grundstück passt |

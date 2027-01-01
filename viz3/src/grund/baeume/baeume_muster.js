@@ -3,7 +3,8 @@
 // 20 cm, made of heights (house, crowns as domes with clumps of leaves, hedges as boxes) lit by a sun, with cast shadows, lawn, beds, paving, noise and a slight blur.
 //   MUSTER.garten(nr, o) → { bild: { data: { width, height, data }, x0, y0, mProPx, stand, quelle, infrarot: { width, height, data } }, paket, wahrheit, sonne }
 //      nr 1: always the same well-ordered garden · 2, 3 …: drawn from the seed (size, sun, colours, number of trees, hedges, a dry or a lush lawn, trees that touch)
-//      o: { kahl: true } the broadleaved trees have no leaves (a flight in March), { rauschen } grey levels of noise
+//      o: { kahl: true } the broadleaved trees have no leaves (a flight in March), { rauschen } grey levels of noise, { boden: true } what no map knows is there as well (garden 1):
+//         a paved drive beside the house and a shed with a flat roof
 //   wahrheit: [{ typ: 'baum' | 'strauch' | 'hecke', x, y, krone, hoehe, art | linie, breite, hoehe }] all there is in the picture, inside and outside the border
 // x0, y0: the north-west corner of the first pixel in metres of the property, first row north – as karte.bild() gives it. Nothing here is a real place; only the
 // coordinates (for the sun) lie in a public park.
@@ -191,6 +192,8 @@ export const MUSTER = (() => {
     };
   }
 
+  const EINFAHRT = [-10.2, 15.8, 3.6, 15.6],
+    SCHUPPEN = [0.6, -6.4, 4.4, 3.2];
   // ---------------- the picture ----------------
   function garten(nr = 1, o = {}) {
     const S = nr === 1 ? fest() : gezogen(nr),
@@ -244,6 +247,12 @@ export const MUSTER = (() => {
         N = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5);
       for (let k = 0; k <= N; k++)
         flaeche(kasten(a[0] + ((b[0] - a[0]) * k) / N, a[1] + ((b[1] - a[1]) * k) / N, 1.2, 0.7), [174, 168, 156], 130, 0.05); // prettier-ignore
+    }
+    if (o.boden) {
+      flaeche(kasten(...EINFAHRT), [150, 146, 140], 118, 0.05);
+      flaeche(kasten(...SCHUPPEN), [158, 92, 70], 84, 0.05);
+      const [a, , b] = kasten(...SCHUPPEN);
+      for (let j = Math.ceil(py(b[1])); j <= py(a[1]); j++) for (let k = Math.ceil(px(a[0])); k <= px(b[0]); k++) ((hoch[j * W + k] = 2.6), (was[j * W + k] = 2)); // prettier-ignore
     }
     // houses: a roof with two sides, the ridge along the longer one
     for (const [x, y, w, d] of [S.haus, ...S.nachbarn]) {
@@ -395,6 +404,7 @@ export const MUSTER = (() => {
       ...S.baeume.map(([x, y, k, h, art]) => ({ typ: 'baum', x, y, krone: k, hoehe: h, art })),
       ...S.straeucher.map(([x, y, k, h]) => ({ typ: 'strauch', x, y, krone: k, hoehe: h })),
       ...S.hecken.map(q => ({ typ: 'hecke', linie: q.linie, breite: q.breite, hoehe: q.hoehe })),
+      ...(o.boden ? [{ typ: 'flaeche', art: 'hof', umriss: kasten(...EINFAHRT) }, { typ: 'haus', funktion: 'schuppen', grundriss: kasten(...SCHUPPEN) }] : []), // prettier-ignore
     ];
     const paket = {
       v: 1,

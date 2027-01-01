@@ -28,6 +28,7 @@ export const IDKI = (() => {
     datei: null,
     zeig: '',
     M: null, // (what was cut out when the picture was made)
+    wo: null, // (where the ring is in it)
   };
   const U = { ...LEER, letzter: '' };
   let H = null;
@@ -42,7 +43,9 @@ export const IDKI = (() => {
     teilbar = () => !!(finger() && U.datei && navigator.canShare && navigator.canShare({ files: [U.datei] })),
     // (the second round needs the photograph as well as what was built, and a chat that wrote the plan: for what came out of our own pattern book it is the first)
     zweite = () => !!(H.S.bau === 'da' && H.S.B && !H.S.B.muster && H.S.I && H.S.M && H.S.art === 'bau'),
-    frage = () => (zweite() ? IDAUFTRAG.besser({ sprache: sprache() }) : IDAUFTRAG.text({ sprache: sprache(), name: H.S.benannt ? H.S.name : '' })); // prettier-ignore
+    // (nothing could be cut out there: then the photograph goes as it is, with a ring where it was tapped)
+    frei = () => !!(H.S.M && H.S.M.frei),
+    frage = () => (zweite() ? IDAUFTRAG.besser({ sprache: sprache() }) : IDAUFTRAG.text({ sprache: sprache(), name: H.S.benannt ? H.S.name : '', ...(frei() ? { wo: U.wo || true, kurz: true } : {}) })); // prettier-ignore
 
   // ---------------- the picture that goes along ----------------
   // the piece in full colour and what is round it, faded: so nobody has to be told which one is meant, and what the tap left out – the frame of a swing, a wheel, a post – is still seen. The chat
@@ -143,7 +146,7 @@ export const IDKI = (() => {
   async function daneben() {
     const B = H.S.B,
       n = 900,
-      links = await foto(n, B.plan.cut === 'part' ? 9 : 1),
+      links = await foto(n, B.plan.cut === 'part' || frei() ? 9 : 1, frei()),
       bau = await IDBAU.bild(B, n),
       k = IDBILD.flaeche(2 * n + 20, n),
       g = k.getContext('2d');
@@ -158,11 +161,11 @@ export const IDKI = (() => {
     const { v } = U,
       { M } = H.S;
     U.M = M;
-    const k = zweite() ? await daneben() : await foto(1536),
+    const k = zweite() ? await daneben() : await foto(1536, 0, frei()),
       png = await IDBILD.blob(k, 'image/png'),
       jpg = finger() ? await IDBILD.blob(k, 'image/jpeg', 0.92) : null;
     if (U.v !== v || U.M !== M || !U.auf) return;
-    Object.assign(U, { png, zeig: IDBILD.klein(k, 640).toDataURL('image/jpeg', 0.85), datei: jpg && new File([jpg], 'bild.jpg', { type: 'image/jpeg' }) }); // prettier-ignore
+    Object.assign(U, { wo: k.wo, png, zeig: IDBILD.klein(k, 640).toDataURL('image/jpeg', 0.85), datei: jpg && new File([jpg], 'bild.jpg', { type: 'image/jpeg' }) }); // prettier-ignore
     H.neu();
   }
 

@@ -155,6 +155,11 @@ const TEXT = `
 .gp-id-stueck.wird canvas{opacity:.55}
 .gp-id-stueck.wird .gg-btn{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);white-space:nowrap}
 .gp-id-stueck .leer{color:var(--muted)}
+.gp-id-frage{display:grid;grid-template-columns:104px minmax(0,1fr);gap:3px 14px;align-items:center;padding:8px 12px 8px 8px;border:1.5px solid var(--line);border-radius:12px;background:var(--gg-feld)}
+.gp-id-frage canvas{grid-row:1/4;box-sizing:border-box;width:104px;height:92px;padding:4px;object-fit:contain;border-radius:8px;background:var(--plate)}
+.gp-id-frage b{align-self:end;font:600 14px/1.3 var(--f-body)}
+.gp-id-frage span{color:var(--muted);font:400 12.5px/1.4 var(--f-body)}
+.gp-id-frage .gg-btn{justify-self:start;margin-top:3px}
 .gp-id-form>span{flex:none;font-size:13px}
 #gpideen .gp-id-mehr,.gp-id-echter button{align-self:flex-start;margin:-4px 0 0;padding:0;border:0;background:none;color:var(--muted);font:400 12.5px/1.45 var(--f-body);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;cursor:pointer}
 #gpideen .gp-id-mehr:hover,.gp-id-echter button:hover{color:var(--ink)}
@@ -202,12 +207,12 @@ const TEXT = `
 .gp-id-samm .b>*{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;transition:opacity .5s}
 .gp-id-samm .b .d{inset:8px 6px 10px;width:calc(100% - 12px);height:calc(100% - 18px);object-fit:contain;object-position:50% 100%;animation:gp-id-auf .5s ease-out}
 .gp-id-samm :is(.gefunden,.baut,.rechnet) .f{opacity:.13}
-.gp-id-samm .da .s{opacity:0}
+.gp-id-samm :is(.da,.schnitt) .s{opacity:0}
 /* (beside what was made of it: the photo it comes from) */
-.gp-id-samm .da .f{inset:6px auto auto 6px;width:42px;height:42px;border:1.5px solid var(--paper);border-radius:8px;box-sizing:border-box;transition:none}
+.gp-id-samm :is(.da,.schnitt) .f{inset:6px auto auto 6px;width:42px;height:42px;border:1.5px solid var(--paper);border-radius:8px;box-sizing:border-box;transition:none}
 .gp-id-samm :is(.sucht,.baut,.rechnet) .b::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.3) 50%,transparent 65%);background-size:260% 100%;animation:gp-id-licht 1.3s linear infinite}
 .gp-id-samm b{min-height:17px;font:500 12.5px/1.35 var(--f-body);color:var(--muted)}
-.gp-id-samm .da b{overflow:hidden;color:var(--ink);font-weight:600;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+.gp-id-samm :is(.da,.schnitt) b{overflow:hidden;color:var(--ink);font-weight:600;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
 .gp-id-samm small{font:400 12px/1.4 var(--f-body);color:var(--muted)}
 .gp-id-samm .gg-btn{width:100%;height:34px;margin-top:auto;font-size:13px}
 .gp-id-samm .steht .gg-btn{border-color:transparent;background:none;color:var(--muted)}

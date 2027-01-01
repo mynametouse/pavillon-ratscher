@@ -81,11 +81,27 @@ export function rundum(D, site, I) {
 export function aufWegen(D) {
   const W = D.flaechen.filter(f => f.art === 'weg' && f.linie && f.b && !f.bestand && f.wart !== 'tritt');
   let [hecke, beet] = [0, 0];
-  for (const f of W)
-    for (const p of GBFORM.kurve(f.linie.map(q => q.slice()), false, 0.25)) if (D.hecken.some(h => strich(p, h.L) - h.b / 2 < f.b / 2 - 0.15)) hecke += 0.25; // prettier-ignore
+  for (const f of W) {
+    const L = GBFORM.kurve(f.linie.map(q => q.slice()), false, 0.25); // prettier-ignore
+    // (the last foot of a way counts for nothing: it ends bluntly, before the hedge)
+    for (const p of L) if (weit(p, L[0]) > 0.35 && weit(p, L[L.length - 1]) > 0.35 && D.hecken.some(h => zumBand(p, h.L, h.b / 2) < f.b / 2 - 0.15)) hecke += 0.25; // prettier-ignore
+  }
   for (const b of D.beete.filter(b => b.P && !b.flaeche))
     for (const p of punkte(b.P, true, 0.2)) if (W.some(f => tiefIn(f, p) > 0.1)) beet += 0.2;
   return { hecke, beet };
+}
+// metres from a place to a band along a line, h to both sides of it and cut off square at its ends
+function zumBand(p, L, h) {
+  let best = 1e9;
+  for (let i = 1; i < L.length; i++) {
+    const [a, b] = [L[i - 1], L[i]],
+      l = weit(a, b) || 1,
+      e = [(b[0] - a[0]) / l, (b[1] - a[1]) / l],
+      s = (p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1],
+      q = Math.abs((p[0] - a[0]) * e[1] - (p[1] - a[1]) * e[0]);
+    best = Math.min(best, Math.hypot(Math.max(0, -s, s - l), Math.max(0, q - h)));
+  }
+  return best;
 }
 // how far a place lies inside a way, whose ends are blunt
 function tiefIn(f, p) {

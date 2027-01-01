@@ -1,15 +1,15 @@
 // what the tests of the small plots share (planer_kleine_gaerten, planer_vorgaerten, planer_schrebergaerten): every garden of one plot, each drawn once
 import assert from 'node:assert/strict';
 import { DB, grundstueck, ideenOrt, motor } from './planer_entwuerfe_hilfe.mjs';
-import { KLEIN } from '../../extra/entwurf/klein.mjs';
+import { KLEIN, kolonie } from '../../extra/entwurf/klein.mjs';
 export const { ENTWURF, ENTVORLAGEN, ENTWMOTOR } = await motor();
 const GEMALT = {};
-// ort: one of extra/entwurf/klein.mjs, or beispiel:<a sample of the planner itself, just as its page hands it over>     o: { dazu } what the plot has besides
+// ort: one of extra/entwurf/klein.mjs, kolonie:<number>, a made-up allotment, or beispiel:<a sample of the planner itself, just as its page hands it over>     o: { dazu } what the plot has besides
 export function alle(ort, antworten = {}, o = {}) {
   const wer = ort + JSON.stringify([antworten, o]);
   if (GEMALT[wer]) return GEMALT[wer];
   const eigen = !ort.startsWith('beispiel:'),
-    site = eigen ? { ...KLEIN[ort](), land: 'BY', formen: true, ...o.dazu } : ideenOrt((globalThis.GRUNDSTUECK = grundstueck(ort.slice(9)))); // prettier-ignore
+    site = eigen ? { ...(KLEIN[ort] || (() => kolonie(+ort.slice(8))))(), land: 'BY', formen: true, ...o.dazu } : ideenOrt((globalThis.GRUNDSTUECK = grundstueck(ort.slice(9)))); // prettier-ignore
   if (eigen) {
     site.ort = { ...site.ort, bundesland: 'BY', boden: { art: 'lehm' } };
     globalThis.GRUNDSTUECK = { id: 'pruef-' + ort, ort: { land: 'DE', bundesland: 'BY' }, grenze: site.boundary };
