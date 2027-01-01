@@ -66,7 +66,10 @@ test('water: a brook is a line with its width, a pond is kept free, without wate
   assert.equal(teich.name, 'Teich');
   assert.ok(teich.foot.length > 12 && teich.foot.every(([x, y]) => x > -1 && x < 5 && y > -11 && y < -6));
   p.bestand.at(-1).art = 'becken';
-  assert.deepEqual(ideenOrt(p).reserve.map(r => r.foot.length), [4]);
+  assert.deepEqual(
+    ideenOrt(p).reserve.map(r => r.foot.length),
+    [4]
+  );
 });
 test('it can be sent to the worker: nothing in it is a function', () => {
   assert.deepEqual(structuredClone(ideenOrt(B('hang'))), ideenOrt(B('hang')));
