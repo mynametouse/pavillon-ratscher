@@ -32,14 +32,14 @@ export const ENTWSTUFEN = (() => {
     st: 'boden',
   });
   // gel: with a handrail of this ('stahl' | 'holz')
-  function lege(items, eben, site, land = ENTWLAGE.hoehe(site), gel = 'aus', wand = '') {
+  function lege(items, eben, site, land = ENTWLAGE.hoehe(site), gel = 'aus', wand = '', merke = FORMENREIN.merke()) {
     const W = site.boden ? items.filter(it => it.typ === 'weg-frei' && it.o && it.o.f) : [];
     if (!W.length) return [];
     const bleibt = site.buildings.map(b => b.foot),
       wege = FORMENREIN.linien(W),
       // the chain of all works, and the number of each step thing in it
       kette = S => {
-        const K = FORMENREIN.aus([...eben, ...S].map((it, i) => ({ ...it, id: i + 1 })), land, { bleibt, wege }); // prettier-ignore
+        const K = FORMENREIN.aus([...eben, ...S].map((it, i) => ({ ...it, id: i + 1 })), land, { bleibt, wege, merke }); // prettier-ignore
         return { K, nr: i => K.werke.findIndex(w => w.id === eben.length + i + 1) };
       },
       E = kette([]).K,

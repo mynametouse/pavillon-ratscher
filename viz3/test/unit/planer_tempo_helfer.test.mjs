@@ -18,6 +18,10 @@ registerHooks({
 });
 globalThis.window = globalThis;
 globalThis.document = { baseURI: 'http://garten/' };
+// (a small machine: one worker for everything; the shelf on a larger one further down)
+const kerne = n =>
+  Object.defineProperty(globalThis, 'navigator', { value: { hardwareConcurrency: n }, configurable: true });
+kerne(2);
 const HELFER = [];
 globalThis.Worker = class {
   constructor() {
@@ -88,6 +92,95 @@ test('a mistake in the drawing itself is no reason to ask again', async () => {
   assert.ok(!HELFER[1].tot);
 });
 
+test('the shelf on a larger machine: several workers share it, and all but the first one go as soon as they are done', async () => {
+  kerne(8);
+  const L = [],
+    vor = HELFER.length,
+    p = GBENTWURF.vorschlaege(ORT, { antworten: { wer: 'zwei' } }, z => L.push(z)),
+    w = [HELFER[1], ...HELFER.slice(vor)],
+    sagt = (i, m) => w[i].onmessage({ data: { nr: w[i].fragen(undefined).at(-1).nr, ...m } });
+  assert.equal(w.length, 3);
+  for (const [i, h] of w.entries()) {
+    const f = h.fragen(undefined).at(-1).vorschlaege;
+    assert.deepEqual([f.teil, f.antworten], [[i, 3], { wer: 'zwei' }]);
+    assert.ok(f.lauf && f.lauf === w[0].fragen(undefined).at(-1).vorschlaege.lauf, 'one shelf');
+    assert.ok(h.post.some(m => m.site) && h.post.some(m => m.daten), 'it got the plot and the plants first');
+  }
+  // seven gardens: the page counts down from seven, whoever is first
+  sagt(1, { mehr: true, rest: 2, von: 7 });
+  sagt(1, { mehr: true, karten: [{ id: 'b' }], rest: 1 });
+  sagt(0, { mehr: true, rest: 3, von: 7 });
+  sagt(2, { mehr: true, rest: 2, von: 7 });
+  sagt(0, { mehr: true, karten: [{ id: 'a' }], rest: 2 });
+  sagt(2, { mehr: true, karten: [{ id: 'c' }], rest: 1 });
+  assert.deepEqual(L.map(z => [z.karten[0].id, z.rest]), [['b', 6], ['a', 5], ['c', 4]]); // prettier-ignore
+  // all parts are drawn: each of them hears of all, so that they choose the same ones
+  const note = id => ({ id, platz: id.charCodeAt(0), punkte: 80, eignung: 1 });
+  sagt(0, { mehr: true, karten: [], rest: 0, noten: [note('a'), note('d')] });
+  sagt(1, { mehr: true, karten: [], rest: 0, noten: [note('b')] });
+  assert.ok(!w.some(h => h.post.some(m => m.noten)));
+  sagt(2, { mehr: true, karten: [], rest: 0, noten: [note('c')] });
+  for (const h of w) {
+    const m = h.post.at(-1);
+    assert.deepEqual([m.noten.map(q => q.id).sort(), m.zu], [['a', 'b', 'c', 'd'], h.fragen(undefined).at(-1).nr]);
+  }
+  for (const i of [1, 0, 2]) sagt(i, { mehr: true, reihe: ['a', 'c'] });
+  assert.equal(L.filter(z => z.reihe).length, 1, 'said once');
+  sagt(1, { ende: true });
+  assert.ok(w[1].tot && !w[2].tot);
+  sagt(2, { mehr: true, preise: { c: 900 } });
+  assert.deepEqual(L.at(-1).preise, { c: 900 });
+  sagt(0, { ende: true });
+  sagt(2, { ende: true });
+  assert.equal(await p, true);
+  assert.ok(!w[0].tot && w[2].tot, 'the first one stays for the next click');
+});
+
+test('a helper that fails: the first worker draws its part as well', async () => {
+  kerne(4);
+  const L = [],
+    vor = HELFER.length,
+    p = GBENTWURF.vorschlaege(ORT, {}, z => L.push(z)),
+    w = HELFER[1],
+    h = HELFER[vor],
+    teile = () => w.fragen(undefined).filter(m => m.vorschlaege.lauf === h.fragen(undefined)[0].vorschlaege.lauf);
+  assert.equal(HELFER.length, vor + 1);
+  w.onmessage({ data: { nr: teile()[0].nr, mehr: true, rest: 2, von: 3 } });
+  h.onerror({ message: 'no memory' });
+  await gleich();
+  assert.ok(h.tot);
+  assert.deepEqual(teile().map(m => m.vorschlaege.teil), [[0, 2], [1, 2]]); // prettier-ignore
+  for (const m of teile()) w.onmessage({ data: { nr: m.nr, mehr: true, karten: [], rest: 0, noten: [] } });
+  for (const m of teile()) w.onmessage({ data: { nr: m.nr, ende: true } });
+  assert.equal(await p, true);
+});
+
+test('another wish: the helpers of the shelf before are gone', async () => {
+  const vor = HELFER.length,
+    alt = GBENTWURF.vorschlaege(ORT, { antworten: { wer: 'zwei' } }, () => {}),
+    neu = GBENTWURF.vorschlaege(ORT, { antworten: { wer: 'kinder' } }, () => {}),
+    w = HELFER[1];
+  assert.ok(HELFER[vor].tot && !HELFER[vor + 1].tot);
+  // (the first worker gives the old one up by itself)
+  for (const m of w.fragen(undefined).slice(-2)) w.onmessage({ data: { nr: m.nr, [m.vorschlaege.antworten.wer === 'zwei' ? 'weg' : 'ende']: true } }); // prettier-ignore
+  assert.equal(await alt, false);
+  HELFER[vor + 1].onmessage({ data: { nr: HELFER[vor + 1].fragen(undefined)[0].nr, ende: true } });
+  assert.equal(await neu, true);
+});
+
+test('a phone draws them one after the other', async () => {
+  const vor = HELFER.length;
+  globalThis.GERAET = { leicht: true };
+  kerne(8);
+  const p = GBENTWURF.vorschlaege(ORT, {}, () => {});
+  assert.equal(HELFER.length, vor);
+  assert.equal(HELFER[1].fragen(undefined).at(-1).vorschlaege.teil, undefined);
+  HELFER[1].sagt(undefined, { ende: true });
+  assert.equal(await p, true);
+  delete globalThis.GERAET;
+  kerne(2);
+});
+
 test('three silent ones: from then on the page draws itself', async () => {
   const p = GBENTWURF.vorschlaege(ORT, { nur: 'abend' }, () => {});
   sekunden(12);
@@ -95,6 +188,6 @@ test('three silent ones: from then on the page draws itself', async () => {
   sekunden(12);
   await gleich();
   assert.equal(await p, null);
-  assert.equal(HELFER.length, 3);
+  assert.equal(GBENTWURF.stand.start, 3);
   assert.equal(await GBENTWURF.vorschlaege(ORT, {}, () => {}), null);
 });
