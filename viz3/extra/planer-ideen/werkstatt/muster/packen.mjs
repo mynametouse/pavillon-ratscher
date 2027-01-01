@@ -28,6 +28,10 @@ const LOOKS = {
   'schirm-ampel': 'a cantilever parasol with a side post|a hanging patio umbrella',
   'brunnen-schale': 'a stone fountain with one large bowl and falling water|a garden fountain in a water basin',
   grill: 'a kettle barbecue grill|a charcoal grill on legs',
+  nistkasten: 'a wooden nesting box with a round hole|a birdhouse on a pole',
+  'spielhaus-stelzen':
+    'a wooden playhouse for children on stilts|a kids playhouse on stilts|a playhouse on posts with a ladder',
+  'fass-halb': 'a half whiskey barrel planter|a half wooden barrel with plants or water',
 };
 // what it is called in the garden: nothing the picture may not show (English: viz3/src/grund/sprache/en/gg.json)
 const NAMEN = {
@@ -89,9 +93,27 @@ const NAMEN = {
   'laterne-pfosten': 'Gartenlaterne',
   holzlager: 'Holzlager',
   spielhaus: 'Spielhaus',
+  nistkasten: 'Nistkasten',
+  'spielhaus-stelzen': 'Stelzenhaus',
+  'fass-halb': 'Halbes Fass',
+  korbsessel: 'Korbsessel',
+  feuerring: 'Feuerstelle',
+  'schuppen-pult': 'Geräteschuppen',
+  haengematte: 'Hängematte',
+  bruecke: 'Gartenbrücke',
+  kompost: 'Komposter',
+  bienenstock: 'Bienenstock',
+  tipi: 'Tipi',
+  trampolin: 'Trampolin',
 };
 // a detail that makes another outline of it is a pattern of its own: { its id: [the pattern, the detail, its value] }
-const EIGEN = { 'schirm-ampel': ['schirm', 'mast', 'side'], 'brunnen-schale': ['brunnen-schalen', 'tiers', '1'] };
+const EIGEN = {
+  'schirm-ampel': ['schirm', 'mast', 'side'],
+  nistkasten: ['vogelhaus', 'form', 'nestbox'],
+  'spielhaus-stelzen': ['spielhaus', 'stand', 'stilts'],
+  'fass-halb': ['fass', 'cut', 'half'],
+  'brunnen-schale': ['brunnen-schalen', 'tiers', '1'],
+};
 // what stands in gardens too and has no pattern (yet): who is nearer to one of these is not built as something else. As soon as there is a pattern of that name the sentences are its own
 export const KEINS = {
   figur: 'a stone statue|a garden figurine|a garden gnome|an animal sculpture',
@@ -150,7 +172,9 @@ export const KEINS = {
 };
 // one family: what its sentences cannot tell apart its outline does (bau_muster.js like: { the other: so much further off })
 const FAMILIE = {
-  'haus-pult': { 'haus-giebel': 0.6 },
+  'haus-giebel': { 'schuppen-pult': 0.3, 'haus-pult': 0.5 },
+  'haus-traufe': { 'haus-giebel': 0, 'schuppen-pult': 0.3, 'haus-pult': 0.5 },
+  'haus-pult': { 'haus-giebel': 0.6, 'schuppen-pult': 0.6 },
   'pavillon-sechs': { 'pavillon-dach': 0.6, 'pavillon-acht': 0.3 },
   'pavillon-acht': { 'pavillon-dach': 0.6, 'pavillon-sechs': 0.3 },
   'brunnen-schale': { 'brunnen-schalen': 0.6, vogelbad: 1.2 },
@@ -160,6 +184,12 @@ const FAMILIE = {
   'tor-feld': { 'tor-holz': 0.8 },
   'lounge-holz': { 'lounge-sofa': 1 },
   'topf-eckig': { 'topf-rund': 1.2 },
+  'schuppen-pult': { 'haus-giebel': 0.4, 'haus-pult': 0.6 },
+  nistkasten: { vogelhaus: 0.5 },
+  'spielhaus-stelzen': { spielhaus: 0.5 },
+  'fass-halb': { fass: 0.8 },
+  korbsessel: { 'lounge-sessel': 0.6 },
+  feuerring: { feuerschale: 0.8 },
 };
 // how much such things differ in breadth and depth (bau_muster.js give); the others: 0.3 and 0.25
 const GIVE = {
