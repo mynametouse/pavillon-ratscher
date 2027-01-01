@@ -137,9 +137,9 @@ export const ENTPARTEILE = (() => {
       }
     return f;
   }
-  // laid into a lawn or a border: that one keeps clear of it
+  // laid into a lawn or a border: that one keeps clear of it (but not of a box of sand that stands in the grass)
   function stanze(E, f) {
-    if (!f || !f.P) return f;
+    if (!f || !f.P || f.imRasen) return f;
     const Q = E.z.dichtP(f.P).map(p => [p[0], p[1]]),
       m = GBFORM.mitte(Q);
     for (const g of E.Z.flaechen) {
@@ -163,7 +163,10 @@ export const ENTPARTEILE = (() => {
     if (W.kinder && !E.Z.raum.spiel && Math.min(a, b) >= 0.92 && Math.max(a, b) >= 1.05) {
       const [i, j] = [Math.min(a * (q.eckig ? 1 : 0.86), a > b ? 1.85 : 1.15), Math.min(b, a > b ? 1.15 : 1.85)],
         x = q.eckig ? xm - i : x0; // (a pond bends away from the way beside it, a box has to step back from it)
-      return stanze(E, spielplatz(E, x, ym - j, x + 2 * i, ym + j, { spaeter: true, imRasen: !!q.drin }));
+      return stanze(
+        E,
+        spielplatz(E, x, ym - j, x + 2 * i, ym + j, { spaeter: true, imRasen: !!q.drin && q.drin.art === 'rasen' })
+      );
     }
     if (W.kinder || W.ohneWasser) return quelle(E, xm, ym);
     const P = q.eckig ? kasten(x0, y0, x1, y1) : [[-1, 0.1], [-0.72, -0.72], [0, -1], [0.62, -0.82], [1, -0.18], [0.86, 0.55], [0.3, 0.8], [-0.2, 0.72], [-0.7, 0.86]].map(([i, j]) => [xm + a * i, ym + b * j]), // prettier-ignore

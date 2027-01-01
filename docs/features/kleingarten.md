@@ -29,6 +29,7 @@ Kleines eigenes Flurstück in einer Anlage (höchstens 1.000 m², amtliche Grenz
 
 Gilt das Gesetz (`KLEINGARTEN.gilt(site.kleingarten)`), zeichnet der Motor anders (`W.schreber`, `entwurf_fragen.js`):
 
+- **Jede der siebzehn Vorlagen hat dort ihren eigenen Grundriss**, im Planer und im Skill (seit 1.1.2027, `entwurf_schreber.js` und die Dateien daneben, beschrieben in `docs/features/entwurf.md`). Für Gärten von 70 bis 620 m². Was sie nicht fassen, etwa eine Parzelle, die ein alter Weg zerschneidet, geht den allgemeinen Weg, für den die nächsten vier Punkte gelten:
 - Der Gemüsegarten wählt seinen Platz zuerst und bekommt rund ein Fünftel des Gartens, die offene Mitte höchstens 15 % (`entwurf_plan.js`).
 - Beeren stehen am Rand statt einer Hecke, drei von fünf Beeten in der Sonne tragen Essbares oder Kräuter, und die Bäume sind Obstbäume, die klein bleiben (`ENTPFLANZ.fuerSchreber`).
 - Steht eine Laube, kommt kein Schuppen, keine Sauna und keine zweite Laube dazu. Ohne Laube ist es eine, unter 24 m².
@@ -43,7 +44,9 @@ Gilt das Gesetz (`KLEINGARTEN.gilt(site.kleingarten)`), zeichnet der Motor ander
 | Hannover | Zäune innen und Hecken an den Wegen bis 1,20 m; Trennwände bis 2 m auf einem Drittel der Länge | [Gartenordnung vom 15.8.2024, Ziffer 3.2 und 3.3](https://hannover.de/content/download/230159/file/Gartenordnung%20vom%2015.08.2024.pdf) |
 | Frankfurt am Main | an den Wegen höchstens 80 cm | [Kleingartenordnung, Abschnitt 8](https://frankfurt.de/-/media/frankfurtde/service-und-rathaus/verwaltung/aemter-und-institutionen/gruenflaechenamt/pdf/kleingartenordnung.pdf) |
 
-Gemessen an fünf erfundenen Gärten in allen Stilen: im Mittel 29 bis 37 % Obst und Gemüse, vorher 1 bis 9 % (nur der Selbstversorger hatte 23 %). Gezählt sind Beete nach ihrer Fläche, Bäume und Beeren nach der Krone, wie es der Berater tut. Geprüft in `viz3/test/unit/entwurf_schreber.test.mjs`; Zaun, Tor und freie Wege im Planer in `viz3/test/unit/planer_schrebergaerten.test.mjs`.
+**Was außerdem in die Pläne eingeht**, auch das „üblich“ und im Text so gesagt (dieselben drei Ordnungen): Teich höchstens 8 m² mit flachem Ufer, Gewächshaus höchstens 6 m², befestigte Fläche klein (die Terrasse an der Laube höchstens 15 m²), keine Schottergärten, Spielgeräte niedrig und wieder abzubauen. Zum Feuer heißt es: Ob es erlaubt ist, steht in der Gartenordnung, manche Anlagen lassen nur den Grill zu. Wer sich eine Sauna oder Werkstatt wünscht, liest, warum es keine gibt (§ 3 Abs. 2).
+
+Gemessen an fünf erfundenen Gärten in allen Stilen, vor den eigenen Grundrissen: im Mittel 29 bis 37 % Obst und Gemüse, vorher 1 bis 9 % (nur der Selbstversorger hatte 23 %). Gezählt sind Beete nach ihrer Fläche, Bäume und Beeren nach der Krone, wie es der Berater tut. Geprüft in `viz3/test/unit/entwurf_schreber.test.mjs`; Zaun, Tor und freie Wege im Planer in `viz3/test/unit/planer_schrebergaerten.test.mjs`.
 
 Zum Ausprobieren ohne eigenen Garten: das Beispiel „Schrebergarten mit Laube“ auf der Startseite (`tools/planer/beispiele.mjs`).
 
@@ -63,4 +66,4 @@ Zum Ausprobieren ohne eigenen Garten: das Beispiel „Schrebergarten mit Laube�
 ## Offen
 
 - Die Gartenordnungen selbst (Heckenhöhe, Baumarten, Pool, Abstände) sind je Verein und Land verschieden und nicht hinterlegt.
-- Ohne Laube zeichnet der Motor einen Schuppen. Eine richtige Laube mit überdachtem Sitzplatz (zusammen höchstens 24 m²) wäre schöner.
+- Steht noch keine Laube, liegt der Hauptplatz mitten im Garten, und gezeichnet wird keine. Ein Platz für eine Laube mit überdachtem Sitzplatz (zusammen höchstens 24 m²) wäre schöner.
