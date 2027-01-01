@@ -175,6 +175,8 @@ with lib.browser() as b:
                json.dumps([dl.value.suggested_filename, gr, g_, len(roh)]))
             pg.keyboard.press('g'); settle(5); time.sleep(0.4)
             nach = J("MN.teile()")
+            # (a message that stood there when it began may have gone meanwhile, as on a slow machine on 1.1.2027: it is no window)
+            for q in (vor, nach): q.pop('toast', None)
             ck('G again: every window is back where it was, the same thing is chosen', nach == vor and J("GG.sel") is not None, json.dumps([vor, nach]))
             pg.click('#gghebel [data-nur]'); settle(4)
             an1 = E("GGNUR.an"); pg.mouse.move(640, 300); pg.mouse.move(660, 310)

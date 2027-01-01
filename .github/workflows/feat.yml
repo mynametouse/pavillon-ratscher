@@ -110,6 +110,9 @@ jobs:
       - name: Bauen wie veröffentlicht
         run: python viz3/build.py --fast --min
       - name: Test ${{ matrix.test }}
+        # (a browser that says nothing for twelve minutes is ended and gets one more go: on 1.1.2027 one held V71 up for half an hour)
+        env:
+          STILLE: 12
         run: python viz3/test/run.py --serve ${{ matrix.test }}
       - name: Bilder und Protokolle aufheben
         if: always()

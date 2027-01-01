@@ -130,6 +130,6 @@ export const IDALTGLAS = (() => {
     }
     return { G, mass: q.mass };
   }
-  IDEIGEN.S.haus = { [NR]: { name: NAME, text: 'Fünfeckig, aus alten Fenstern und Balken, vorn offen, mit drei Borden voller Töpfe. Gebaut nach einem Bild, in seinen Farben.', baue } }; // prettier-ignore
+  IDEIGEN.S.haus = { [NR]: { name: NAME, text: 'Fünfeckig, aus alten Fenstern und Balken, vorn offen, mit drei Borden voller Töpfe. Gebaut nach einem Bild, in seinen Farben.', baue, mass: MASS } }; // prettier-ignore
   return { S, id, lies, aus, probe, NAME, MASS, NR, BILD: ort('altglas') };
 })();

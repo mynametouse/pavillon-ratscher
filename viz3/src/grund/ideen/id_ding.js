@@ -730,6 +730,11 @@ export const IDDING = (() => {
 
   // ---------------- into the garden ----------------
   const hand = () => (S.Z && GGSZENEN.faengt() && GGSZENEN.S.id === S.Z.id ? 'hand' : S.Z && !GGSZENEN.faengt() && GGSZENEN.frisch() && GGSZENEN.S.letzte.id === S.Z.id ? 'steht' : ''); // prettier-ignore
+  // it has been set down, in the form one sees, and stands there still
+  const steht = () => {
+    const R = S.wahl !== 'form' ? null : S.art === 'raum' ? S.R3 : S.art === 'bau' && !(S.R && S.R.plan) ? S.RB : S.R;
+    return !!R && IDEIGEN.steht(R.nr);
+  };
   let nr = 0;
   async function rezept() {
     const q = { id: `idee-ding-${S.I ? S.I.id : S.R.nr}-${++nr}`, name: S.name || T('Ding aus einem Bild') };
@@ -953,6 +958,7 @@ export const IDDING = (() => {
       bau = form && S.art === 'bau',
       selbst = bau && S.bau === 'da' && !!(S.B && S.B.muster),
       wo = hand(),
+      fertig = wo === 'steht' || (!wo && steht()),
       nichts = T('Räumlich wurde dieses Ding nicht gut, es hebt sich im Bild zu wenig ab.') + ' ',
       stueck = frei() && S.elF ? S.elF : ausgeschnitten(IDWERK.lauf(S.I).bild.c, S.M, 150);
     const karte = (id, name, bild) =>
@@ -1008,10 +1014,11 @@ export const IDDING = (() => {
       el(
         'div',
         { class: 'gp-id-tu' },
-        wo === 'steht'
-          ? knopf('ganz', { class: 'gg-btn' }, T('Noch etwas aus diesem Bild'))
+        // (F20: it stands – the next picture, or something else out of this one)
+        fertig
+          ? [knopf('neubild', { class: 'gg-btn pri' }, T('Nächstes Bild')), knopf('ganz', { class: 'gg-btn' }, T('Noch etwas aus diesem Bild'))]
           : knopf('dhin', { class: 'gg-btn pri', 'aria-busy': String(S.eilt) }, wo ? T('Hier hinstellen') : S.eilt ? T('Kommt gleich in die Hand …') : T('In meinen Garten')), // prettier-ignore
-        !wo && form && !frei() && knopf('ddazu', { class: 'gg-btn' + (S.dazu ? ' on' : ''), 'aria-pressed': String(S.dazu), title: T('Es fehlt ein Stück? Tippe es im Bild an.') }, T('Teil dazu')), // prettier-ignore
+        !wo && !fertig && form && !frei() && knopf('ddazu', { class: 'gg-btn' + (S.dazu ? ' on' : ''), 'aria-pressed': String(S.dazu), title: T('Es fehlt ein Stück? Tippe es im Bild an.') }, T('Teil dazu')), // prettier-ignore
         wo === 'hand' && knopf('leg', { class: 'gg-btn' }, T('Weglegen'))
       ),
     ];
@@ -1041,7 +1048,8 @@ export const IDDING = (() => {
       el(
         'div',
         { class: 'gp-id-tu' },
-        wo === 'steht' ? knopf('fertig', { class: 'gg-btn' }, T('Weitere Idee')) : knopf('dhin', { class: 'gg-btn pri' }, wo ? T('Hier hinstellen') : T('In meinen Garten')), // prettier-ignore
+        wo !== 'hand' && steht() && knopf('neubild', { class: 'gg-btn pri' }, T('Nächstes Bild')),
+        wo === 'steht' ? '' : knopf('dhin', { class: 'gg-btn' + (steht() ? '' : ' pri') }, wo ? T('Hier hinstellen') : steht() ? T('Noch einmal hinstellen') : T('In meinen Garten')), // prettier-ignore
         wo === 'hand' && knopf('leg', { class: 'gg-btn' }, T('Weglegen'))
       ),
     ];
@@ -1111,6 +1119,7 @@ export const IDDING = (() => {
     nenne,
     weg,
     hand,
+    steht,
     hin,
     hoer: fn => void (neu = fn),
     offen: () => !!G,

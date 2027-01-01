@@ -18,6 +18,8 @@ export const IDQUELLE = (() => {
     BILD_HOST = /(^|\.)pinimg\.com$/i,
     INSTA_HOST = /(^|\.)(instagram\.com|instagr\.am)$/i,
     ENDE = /\.(jpe?g|png|webp|avif|gif)$/i,
+    // (a photo of the iPhone as it is stored there: Windows gives it no type, and it was „kein Bild“)
+    DATEI = /\.(jpe?g|png|webp|avif|gif|hei[cf])$/i,
     // first parts of a Pinterest address that are no person
     KEINER = new Set(
       'pin search ideas idea today topics categories login signup settings resource oauth business about _tools videos explore email convert discover download privacy terms _ help source'.split(' ') // prettier-ignore
@@ -65,6 +67,9 @@ export const IDQUELLE = (() => {
         return { art: 'insta', code: teile[i + 1], url: `https://www.instagram.com/p/${teile[i + 1]}/` };
       return { art: 'seite', url: u.href };
     }
+    // (a picture out of Google's or Bing's search, dragged or copied: its own address stands in the link)
+    const w = (/(^|\.)google\.[a-z.]{2,6}$/.test(host) && u.pathname === '/imgres' && u.searchParams.get('imgurl')) || (/(^|\.)bing\.com$/.test(host) && u.searchParams.get('mediaurl')); // prettier-ignore
+    if (w && lies(w)) return { art: 'bild', url: w, gross: gross(w) };
     if (BILD_HOST.test(host) || ENDE.test(u.pathname)) return { art: 'bild', url: u.href, gross: gross(u.href) };
     return { art: 'seite', url: u.href };
   }
@@ -99,7 +104,7 @@ export const IDQUELLE = (() => {
   const saeubere = s =>
     entziffer(s).replace(VORN, '').replace(/\s*\.?\s*(sein|be)\.?$/i, '').replace(/\s+/g, ' ').trim().slice(0, 600); // prettier-ignore
   function bringt({ dateien = [], html = '', uri = '', text = '' } = {}) {
-    const bilder = Array.from(dateien).filter(f => f && (/^image\//.test(f.type || '') || ENDE.test(f.name || '')));
+    const bilder = Array.from(dateien).filter(f => f && (/^image\//.test(f.type || '') || DATEI.test(f.name || '')));
     const h = String(html || '').slice(0, 400000),
       img = /<img\b[^>]*>/i.exec(h),
       a = /<a\b[^>]*>/i.exec(h);

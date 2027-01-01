@@ -16,6 +16,8 @@ export const GGAMDING = (() => {
   const W = window,
     body = document.body;
   // which of the handles this kind of thing has: a plant is not turned, what stands today has no second one
+  // (F20: one made out of a picture can be smaller and larger)
+  const gross = () => GG.sel.art === 'bau' && !!GBAU.eigenMass(GBAU.state.items.find(q => q.id === GG.sel.id));
   const KANN = { bau: ['dreh', 'kopie', 'weg'], pflanze: ['weg'], bestand: ['weg'], heute: ['weg'], baum: ['weg'] };
   const da = () =>
     !!GG &&
@@ -40,6 +42,8 @@ export const GGAMDING = (() => {
     const k = (id, bild, wort, titel) =>
       `<button type="button" data-ad="${id}" title="${titel}" aria-label="${titel}">${GG.ic(bild, 15)}${wort ? `<span>${wort}</span>` : ''}</button>`;
     el.innerHTML =
+      k('klein', 'minus', '', 'Kleiner') +
+      k('gross', 'plus', '', 'Größer') +
       k('dreh', 'rotr', '', 'Drehen um 15° (R)') +
       k('kopie', 'copy', '', 'Kopie daneben (Strg+D)') +
       k('weg', 'trash', '', 'Löschen (Entf)') +
@@ -60,7 +64,8 @@ export const GGAMDING = (() => {
       } else if (a === 'dreh') {
         const it = GBAU.state.items.find(q => q.id === s.id);
         if (it) GBAU.setOpt(it.id, 'az', it.az + 15);
-      } else if (a === 'kopie') GBAU.duplicate(s.id);
+      } else if (a === 'klein' || a === 'gross') GBAU.setze(s.id, {}, { f: a === 'gross' ? 1.1 : 1 / 1.1 });
+      else if (a === 'kopie') GBAU.duplicate(s.id);
       else if (s.art === 'bau') GBAU.remove(s.id);
       else if (s.art === 'pflanze') GPLAN.remove(s.id);
       else if (W.GGBEST) W.GGBEST.entferne(s.art, s.id);
@@ -77,9 +82,11 @@ export const GGAMDING = (() => {
       return;
     }
     if (!el) mache();
-    if (zeigt !== GG.sel.art) {
-      zeigt = GG.sel.art;
-      for (const b of el.children) b.hidden = b.dataset.ad !== 'mehr' && !KANN[zeigt].includes(b.dataset.ad);
+    const art = GG.sel.art + (gross() ? '+' : '');
+    if (zeigt !== art) {
+      zeigt = art;
+      const K2 = [...KANN[GG.sel.art], 'mehr', ...(gross() ? ['klein', 'gross'] : [])];
+      for (const b of el.children) b.hidden = !K2.includes(b.dataset.ad);
     }
     const H = el.parentNode.getBoundingClientRect(),
       // the part of the picture no window stands over (without the menus all of it)

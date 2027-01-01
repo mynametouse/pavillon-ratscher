@@ -152,3 +152,5 @@ In Apples Simulator ging das 3D-Bild beim Laden und beim Losgehen immer wieder w
 **V62 online seit 30.12.2026, 12:09** (94998a584): Prüfpaket 52734876126, Prüfen 52734876195, Feature 52719000620, 52722298656.
 
 **V63 online seit 30.12.2026, 12:09** (94998a584): Prüfpaket 52734876126, Prüfen 52734876195, Feature 52731643537, 52734836433.
+
+**V70 online seit 01.01.2027, 09:44** (1a985edcf): Prüfpaket 53113086181, Prüfen 53113086258, Feature 53109543726 auf abc2f62e7 (dasselbe Programm, 12 von 13; eine Grenze war zu knapp) und 53113058973.

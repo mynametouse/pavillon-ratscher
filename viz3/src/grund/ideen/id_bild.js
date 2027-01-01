@@ -1,6 +1,7 @@
 // ===================== planer: the picture of an idea (IDBILD) =====================
 // A picture out of a file, the clipboard or another address, made small enough to be looked at. What lies at another address can always be shown; reading its colours needs that
 // address to agree (CORS) – where it does not, the idea lives from its words, and the window says how the picture itself comes along (copy it, Ctrl + V).
+//   await IDBILD.heic(blob)      → true: a photo as the iPhone stores it, which this browser cannot open
 //   await IDBILD.datei(blob)     → { c (canvas, long side ≤ 768), b, h, lesbar: true } or null: no picture
 //   await IDBILD.netz(url, { eng })   → { c, b, h, lesbar, url } or null; eng: the smaller one is enough
 //   await IDBILD.stuecke(blob)   → a screenshot of many pictures: each of them (as datei gives one), or [] when it is a single one (id_schnitt.js)
@@ -57,6 +58,11 @@ export const IDBILD = (() => {
       }
     }
   }
+  // the format of the iPhone's photos: Safari opens it, Chrome and Firefox do not
+  async function heic(f) {
+    const b = f && f.size > 12 ? new Uint8Array(await f.slice(4, 12).arrayBuffer()) : [];
+    return /^ftyp(hei[cfxms]|hev[cxms]|mif1|msf1)$/.test(String.fromCharCode(...b));
+  }
   // (at its full size: the gaps between the pictures are a few points wide)
   async function stuecke(f) {
     try {
@@ -96,7 +102,10 @@ export const IDBILD = (() => {
     });
   }
   // addresses that did not agree once are not asked again on this visit
-  const ZU = new Set();
+  const ZU = new Set(),
+    // F20: what another website shows to everybody and lets nobody read our own service fetches (planer/erprobung/dienst/bildholer.js). id_direkt.js knows where it is: von() → address or ''
+    TUER = { von: null },
+    tuer = () => (TUER.von && TUER.von()) || '';
   async function netz(url, { eng = false } = {}) {
     let u;
     try {
@@ -115,6 +124,13 @@ export const IDBILD = (() => {
         } catch {
           /* shown, not read */
         }
+    }
+    // (one picture somebody chose, not the fifty small ones of a board)
+    const t = !eng && u.protocol === 'https:' && tuer();
+    if (t) {
+      const b = await fetch(t + '&u=' + encodeURIComponent(u.href)).then(r => (r.ok ? r.blob() : null)).catch(() => null), // prettier-ignore
+        d = b && (await datei(b));
+      if (d) return d;
     }
     const m = await lade(u.href, false);
     if (!m) return null;
@@ -139,5 +155,17 @@ export const IDBILD = (() => {
     fn =>
     (...a) =>
       HAEPPCHEN.arbeit(fn(...a), true);
-  return { datei: vorn(datei), stuecke: vorn(stuecke), netz: vorn(netz), px, klein, blob, flaeche, zeichne };
+  return {
+    datei: vorn(datei),
+    stuecke: vorn(stuecke),
+    netz: vorn(netz),
+    heic,
+    TUER,
+    tuer,
+    px,
+    klein,
+    blob,
+    flaeche,
+    zeichne,
+  };
 })();

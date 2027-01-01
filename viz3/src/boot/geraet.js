@@ -7,6 +7,9 @@
 //                   closes a page on an iPhone at about 1.5 GB, the pictures and nets of the graphics card counted in (webkit.org, bug 268816); the garden stood at 1.4 while it loaded.
 //                   So: the largest pictures at half their size – a phone has a quarter of a laptop's points –, no village green with its lime trees 250 m away, and what is on the
 //                   graphics card does not lie in the page's own memory as well (core/netz_leicht.js). ?leicht=0|1 (docs/features/auf-dem-handy.md, „Die leichte Fassung“)
+//   GERAET.portion  V71: what is given to the graphics goes there in helpings, and nothing waits for it in a loop (boot/laden_portion.js): a phone, a tablet – and Safari on a Mac. Its process
+//                   that draws is ended as well when it does not answer for fifteen seconds. Asked on a Mac of GitHub (1.1.2027, tools/handy/zeichnet.js): Chrome drew the garden there, Safari
+//                   beside it an empty sky, and opened the page again and again. ?haeppchen=0|1
 import { FINGERWORT } from '../grund/sprache/finger.js';
 export const GERAET = (() => {
   const mq = q => !!(window.matchMedia && matchMedia(q).matches),
@@ -14,6 +17,8 @@ export const GERAET = (() => {
     handy = finger && Math.min(window.innerWidth, window.innerHeight) < 600,
     wahl = (location.search.match(/[?&]leicht=(\d)/) || [])[1],
     leicht = wahl ? wahl === '1' : finger,
+    haeppchen = (location.search.match(/[?&]haeppchen=(\d)/) || [])[1],
+    portion = haeppchen ? haeppchen === '1' : finger || /^Apple/.test(navigator.vendor || ''),
     D = document.documentElement.dataset;
   // (the general planner says it in its page's head for everybody: viz3/planer/bauen3d.py)
   // V64: here the calm windows and the free place to stand are for everybody, too – one base for both gardens (Falko, 28.12.2026, 9:18: „Verbesserungen, die der allgemeine Gartenplaner
@@ -29,6 +34,6 @@ export const GERAET = (() => {
   // names of its keys were gone there)
   if (finger) D.hand = 'finger';
   if (handy) D.handy = '1';
-  return { finger, handy, leicht };
+  return { finger, handy, leicht, portion };
 })();
 window.GERAET = GERAET;

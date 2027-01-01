@@ -1,0 +1,4 @@
+# „Ideen“, woher die Bilder kommen (F20, Falko, 1.1.2027, 13:17): eigene Pinnwände, ein Bild aus einem anderen Fenster, die Bildsuche, der eigene Dienst, der ein fremdes Bild holt
+planer_ideen_quellen:pinnwand
+planer_ideen_quellen:fenster,suche
+planer_ideen_quellen:ohne,handy

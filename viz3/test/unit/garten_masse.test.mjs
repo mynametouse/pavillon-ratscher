@@ -529,3 +529,27 @@ test('a plant, a building of today, the pavilion, as a pseudo thing, measure lik
   assert.ok(A2.bau.d > 0, 'another building, not itself');
   assert.equal(A2.bau.key, 'bungalow', 'the nearest other building');
 });
+
+test('a corner of a thing out of a picture: it keeps its shape, the corner opposite stays (F20, 1.1.2027)', () => {
+  const lim = { w: [0.3, 12.9], d: [0.3, 12.9] },
+    start = { x: 10, y: 20, az: 90, w: 2, d: 1, ver: 0 },
+    { u, v } = M.achsen(90),
+    an = (x, y) => [start.x + x * u[0] + y * v[0], start.y + x * u[1] + y * v[1]],
+    ecke = (r, sx, sy) => [r.x + (sx * r.w * u[0]) / 2 + (sy * r.d * v[0]) / 2, r.y + (sx * r.w * u[1]) / 2 + (sy * r.d * v[1]) / 2]; // prettier-ignore
+  // twice as large: the pointer one size further along the diagonal
+  const r = M.groesse(start, [1, 1], an(3, 1.5), lim, { gleich: true });
+  assert.deepEqual([r.w, r.d, r.f], [4, 2, 2]);
+  const fest = ecke(start, -1, -1),
+    jetzt = ecke(r, -1, -1);
+  assert.ok(Math.hypot(fest[0] - jetzt[0], fest[1] - jetzt[1]) < 1e-3, JSON.stringify([fest, jetzt]));
+  // beside the diagonal it still keeps its shape; a side changes one measure, as ever
+  const s = M.groesse(start, [1, 1], an(3, 0.2), lim, { gleich: true });
+  assert.ok(Math.abs(s.w / s.d - 2) < 1e-3 && s.f > 1);
+  const t = M.groesse(start, [1, 0], an(2, 0), lim, { gleich: true });
+  assert.deepEqual([t.w, t.d, t.f], [3, 1, undefined]);
+  // no smaller than its frame can be, no larger, never turned inside out
+  const k = M.groesse(start, [1, 1], an(-9, -9), lim, { gleich: true });
+  assert.ok(Math.abs(k.d - 0.3) < 1e-9 && Math.abs(k.w - 0.6) < 1e-9 && k.am[0] === -1, JSON.stringify(k));
+  const g = M.groesse(start, [1, 1], an(99, 99), lim, { gleich: true });
+  assert.ok(Math.abs(g.w - 12.9) < 0.051 && g.am[0] === 1, JSON.stringify(g));
+});

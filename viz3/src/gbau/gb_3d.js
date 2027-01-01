@@ -2041,7 +2041,7 @@ export const GB3D = (() => {
     const N = NACH,
       // (V69b: on a phone the next few things come when the last ones are drawn. A whole garden handed over at the pace of the page had piled up before the process that draws until Safari
       // ended it – Apple's simulator, 1.1.2027; the same as with the first picture, boot/laden_portion.js)
-      fertig = () => (GERAET.finger ? PORTION.abwarten(MALER.getContext()) : 0),
+      fertig = () => (GERAET.portion ? PORTION.abwarten(MALER.getContext()) : 0),
       bild = () =>
         new Promise(r => {
           requestAnimationFrame(() => r());

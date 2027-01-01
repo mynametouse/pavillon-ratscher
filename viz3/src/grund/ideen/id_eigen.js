@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { T } from '../grund_text.js';
 import { ANISO, plain } from '../../core/assets.js';
 import { GBAU } from '../../gbau/gb_modus.js';
+import { GBKAT } from '../../gbau/gb_katalog.js';
 import { GGDATEN } from '../../gg/gg_dinge_daten.js';
 import { IDBILD } from './id_bild.js';
 import { IDFORM } from './id_form.js';
@@ -87,8 +88,24 @@ export const IDEIGEN = (() => {
     m.name = 'eigen';
     return m;
   }
+  // (F20: pulled longer on one side it is that much longer; the centimetre its name rounds to is no stretching. M: as it was made, f: so many times as large as that)
+  const dehnt = (q, M, f = 1) => [0, 2].map(i => (Math.abs(q.mass[i] - M[i] * f) <= 0.0061 ? f : q.mass[i] / M[i]));
+  function gedehnt(G, q, M, f = 1) {
+    const [x, z] = dehnt(q, M, f);
+    if (x === 1 && f === 1 && z === 1) return G;
+    const A = new THREE.Group();
+    G.scale.set(x, f, z);
+    A.add(G);
+    return A;
+  }
   async function baue(q) {
-    if (q.art === 'haus') return (S.haus[q.nr] && (await S.haus[q.nr].baue(q).catch(() => null))) || schlicht(q);
+    if (q.art === 'haus') {
+      // (it is built to measure as far as its beams and panes allow, beyond that it is stretched)
+      const H = S.haus[q.nr],
+        M = H && H.mass.map((v, i) => Math.max(0.7 * v, Math.min(1.6 * v, q.mass[i]))),
+        G = H && (await H.baue({ ...q, mass: M }).catch(() => null));
+      return G ? gedehnt(G, q, M, q.mass[1] / M[1]) : schlicht(q);
+    }
     const t = performance.now(),
       E = await stoffe(q.nr);
     if (!E) return schlicht(q);
@@ -100,12 +117,8 @@ export const IDEIGEN = (() => {
       if (!E.modell && R.plan && S.bau) E.modell = S.bau(R);
       const G0 = await E.modell;
       if (!G0) return schlicht(q);
-      const A = new THREE.Group(),
-        G = G0.clone();
-      G.scale.setScalar(q.mass[1] / R.mass[1]);
-      A.add(G);
       S.ms = Math.round(performance.now() - t);
-      return A;
+      return gedehnt(G0.clone(), q, R.mass, q.mass[1] / R.mass[1]);
     }
     const M = { b: R.b, h: R.h, a: R.a },
       drin = IDFORM.fuellt(R.was),
@@ -134,7 +147,7 @@ export const IDEIGEN = (() => {
       G.add(new THREE.Mesh(c, drin === 'wasser' ? plain({ color: 0x2f3f42, roughness: 0.06 }) : plain({ color: drin === 'asche' ? 0x35322f : 0x33261b, roughness: 1 }))); // prettier-ignore
     }
     S.ms = Math.round(performance.now() - t);
-    return G;
+    return gedehnt(G, q, N.mass);
   }
   async function pixel(R) {
     const b = await createImageBitmap(R.bild),
@@ -213,6 +226,32 @@ export const IDEIGEN = (() => {
     const V = R.glb || R.plan ? { mass: R.mass.map(v => v / R.mass[1]), radien: null } : verhaeltnis(R, art);
     return IDFORM.kurz({ art, mass: V.mass.map(v => v * hoehe), radien: V.radien, farbe: R.farbe, nr: R.nr });
   }
+  // ---------------- smaller, larger, longer: in the plan, in the garden, typed (F20; gbau/gb_modus.js EIGEN) ----------------
+  // (alone on its frame: with something else on it, a table that was laid, it stays as it is)
+  const zehn = v => Math.round(v * 10) / 10;
+  GBAU.EIGEN.von = {
+    mass(it) {
+      const L = it.typ === 'ding' && it.o && it.o.moebel,
+        q = Array.isArray(L) && L.length === 1 && IDFORM.lies(L[0].d);
+      return q ? q.mass : null;
+    },
+    // vals: what its frame becomes – or, genau, what it measures itself; gleich: the other measures go along; f: all of it so many times as large → its options, null: nothing of its size changes
+    o(it, vals, { f = 0, genau = false, gleich = false } = {}) {
+      const M = this.mass(it);
+      if (!M) return null;
+      const o = GBKAT.opts(it.typ, it.o),
+        m = it.o.moebel[0];
+      let F = ['w', 'h', 'd'].map((k, i) => f || (vals[k] > 0 ? vals[k] / (genau ? M[i] : o[k]) : 0));
+      if (genau && gleich) F = F.map(() => F.find(v => v > 0) || 1);
+      F = F.map(v => v || 1);
+      // (as large as its name can say: what keeps its shape stops all together)
+      const zu = Math.max(1, ...M.map((v, i) => (v * F[i]) / 12.9));
+      if (F.every(v => v === F[0])) F = F.map(v => v / zu);
+      if (F.every(v => Math.abs(v - 1) < 1e-6)) return null;
+      const N = M.map((v, i) => Math.max(0.02, Math.min(12.9, v * F[i])));
+      return { w: Math.max(0.3, zehn(N[0])), d: Math.max(0.3, zehn(N[2])), h: Math.max(0.2, zehn(N[1])), moebel: [{ ...m, d: IDFORM.anders(m.d, N) }] }; // prettier-ignore
+    },
+  };
   // ---------------- those that are kept ----------------
   function lade() {
     return (S.da =

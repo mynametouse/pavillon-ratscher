@@ -27,6 +27,20 @@ Eine andere Seite von uns bekommt denselben Eingang mit drei Zeilen: `const e = 
 
 **Ein Ding im Bild antippen:** Es wird ausgeschnitten. Dann entweder „Genau dieses“ (ein Körper aus dem Bild: räumlich, rund, gewölbt oder flach) oder ein passendes aus der Bibliothek, gleich in den Farben des Bildes.
 
+## Woher die Bilder kommen, ohne den Garten zu verlassen
+
+Falko, 1.1.2027, 13:17 (F20): „ich würde natürlich gern direkt auf mein Instagram- oder Pinterest-Board zugreifen können, um dann auszuwählen, oder zumindest innerhalb des Planers dann die Google-Bildsuche aktivieren … Also das muss flüssiger gehen, als dass ich es erst irgendwo zwischenspeichern muss oder aus einem Browserfenster in dieses Browserfenster zu ziehen.“ Auf der ersten Seite des Fensters stehen dafür vier Tasten (`id_quellen.js`):
+
+| Taste | Was geschieht | Wie |
+|---|---|---|
+| **Pinterest** | einmal den eigenen Namen nennen oder den Link zum Profil einfügen: Die eigenen Pinnwände und die zuletzt gemerkten Bilder stehen im Fenster. Bild antippen, Ding antippen | `IDPIN.person`: Pinterest nennt für Einbettungen die letzten fünfzig öffentlichen Pins mit ihrer Pinnwand, ohne Konto. Der Name bleibt im Browser (`gp-pinterest`). Geheime Pinnwände fehlen |
+| **Bildsuche** | Wort eingeben, Bild wählen | `IDQUELLEN.SUCHE.von` (freie Sammlungen, `id_suche.js`). Daneben Google und Pinterest in einem neuen Tab, mit dem Wort schon darin |
+| **Instagram**, **Anderes Fenster** | dort das Bild öffnen, zurückkommen, „Bild von dort holen“ | `id_fenster.js` (`getDisplayMedia`): Der Browser fragt einmal, welches Fenster, danach genügt ein Klick je Bild. Geht mit allem, was man dort sehen kann, auch mit Gemerktem und geheimen Pinnwänden. Zeigt das Fenster viele Bilder, wird es in sie geteilt. Nicht am Handy |
+
+**Ein Bild einer anderen Seite lesen:** Der Browser darf es zeigen, aber nicht lesen (Pinterest seit Ende 2026 überall). Auf der Testseite, und mit Falkos Link auch in seinem Garten, holt unser eigener Dienst genau das eine gewählte Bild (`GET /api/holebild`, `viz3/planer/erprobung/dienst/bildholer.js`): nur öffentliche https-Adressen, nur Rasterbilder bis 15 MB, 400 je Tester und Tag, nichts wird aufgehoben, wer fragt, steht nicht dabei. Ist die Adresse eine Seite (ein Gartenhaus in einem Laden), nimmt er das Bild, das die Seite selbst als ihres nennt (`og:image`). Die fünfzig kleinen Bilder einer Pinnwand gehen nicht darüber. Wo es den Dienst nicht gibt (GitHub, öffentliche Seite), bleibt es beim Zeigen und den zwei Handgriffen.
+
+**Was nicht geht, geprüft am 1.1.2027:** Instagram gibt gespeicherte Beiträge an kein anderes Programm heraus (die letzte Schnittstelle für private Konten endete am 4.12.2024). Googles Bildsuche für andere Seiten wurde am 1.1.2027 abgeschaltet (Custom Search JSON API). Pinterests amtliche Schnittstelle (v5) gäbe auch geheime Pinnwände, braucht aber ein Firmenkonto, eine Prüfung und eine Anmeldung je Nutzer; **vor einem Verkauf gehört sie hierher**, weil unser Weg für einen privaten Test gedacht ist.
+
 ## Der Umriss: ein Tipp, das ganze Ding
 
 Wer eine Hütte antippt, meint die Hütte: nicht die Scheibe unter dem Finger und nicht den Steg davor. Die Schere (TinySAM) gibt zu jedem Tipp drei Umrisse, sagt aber nicht, welcher gemeint ist. Das entscheidet `id_ganz.js` mit dem Auge (`IDAUGE.ganz(canvas, name, [x, y])`, Aufgabe `ganz` in `lazy/ideen.js`):
@@ -99,6 +113,7 @@ Das erste Bild, das Falko wirklich eingefügt hat, zeigte ein kleines Haus aus a
 | `id_eingang.js` | der Eingang auf der Startseite; `id_lager.js` hebt auf, was von dort mitkommt |
 | `id_schnitt.js` | ein Bildschirmausschnitt mit vielen Bildern, an den gleichfarbigen Lücken geteilt |
 | `id_quelle.js`, `id_pinterest.js`, `viz3/planer/pinnwand.html` | Links lesen; öffentliche Pinnwände so, wie Pinterests eigene Einbettung sie holt, in einem Rahmen ohne Rechte |
+| `id_quellen.js`, `id_fenster.js` | die vier Tasten der ersten Seite: eigene Pinnwände, Bildsuche, ein Bild aus einem anderen Fenster |
 | `id_auge.js`, `viz3/src/grund/lazy/ideen.js`, `viz3/planer/blick/` | das kleine Bildmodell (6 MB) und das Ausschneiden (3 MB), neben der Seite; geladen erst mit dem ersten Bild. Die Tiefe (20 MB) kommt erst mit dem ersten Ding, das räumlich werden soll |
 | `id_worte.js`, `id_text.js`, `id_sicht.js`, `id_farbe.js` | 170 Begriffe, Texte, Urteil, Farben |
 | `id_werk.js`, `id_ecke.js`, `id_pflanzen.js` | aus der Idee wird ein Rezept für `GGSZENEN` |
@@ -114,7 +129,7 @@ Der Ordner hängt an keinem Ort. **Seit V69 (1.1.2027) hat auch Falkos Garten da
 ## Entscheidungen
 
 - **Fremde Bilder reisen nie mit.** In Link und Datei steht nur ein Kürzel mit Form, Maß und Farbe (`eigen-…`); auf einem anderen Gerät steht dort eine schlichte Form.
-- **Nichts verlässt den Browser von selbst.** Nur Pinterest wird gefragt, und nur nach einem Link, den jemand einfügt. Ein Instagram-Beitrag wird erst nach einem Klick gezeigt.
+- **Nichts verlässt den Browser von selbst.** Nur Pinterest wird gefragt, und nur nach einem Link oder Namen, den jemand nennt; unser eigener Dienst nur nach dem einen Bild, das jemand wählt. Ein Instagram-Beitrag wird erst nach einem Klick gezeigt.
 - **Bilder von Pinterest kann eine fremde Seite zeigen, aber nicht lesen** (gemessen am 28.12.2026: `i.pinimg.com` erlaubt es nur `www.pinterest.com`). Bei einem Link zählen deshalb nur die Worte, und die fehlen oft: Von den letzten Pins hatten bei `meinschoenergarten` 16 von 27 eine Beschreibung, bei `gardena` 18 von 50. Ein Umweg über fremde Zwischenserver kommt nicht in Frage. Beim Link eines einzelnen Bildes rät der Planer seit dem 31.12.2026 nicht mehr aus den Worten: Der erste echte Versuch, ein Gewächshaus aus alten Fenstern, wurde so zu einem „Gewächshaus mit bepflanzter Schubkarre“. Was jemand selbst kopiert oder vom eigenen Bildschirm ausschneidet, ist lesbar. Erlaubt Pinterest es eines Tages, schaut das Modell von selbst hin (`durch` in `ideen.js`).
 - **Instagram wird nicht ausgelesen:** Die Bedingungen von Meta verbieten es, und für Gemerktes gibt es keine Schnittstelle. Deshalb der eigene Bildausschnitt.
 - **Tests fragen Pinterest und Instagram nicht:** Beide sperren Programme in ihrer `robots.txt`. `planer_ideen` spielt ihre Antworten nach. Das Echte prüft ein Mensch.
@@ -135,7 +150,7 @@ Im Fenster unter „Womit erkannt wird“, ausführlich in `viz3/planer/blick/LI
 ```bash
 node --no-warnings --test viz3/test/unit/planer_ideenbild.test.mjs viz3/test/unit/planer_raum.test.mjs viz3/test/unit/planer_sammlung.test.mjs
 bash viz3/planer/bauen.sh viz3/dist/planer
-bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_ideen:bild planer_ideen:brett planer_ideen:insta planer_ideen:haus planer_ideen:raum planer_ideen:handy planer_ideen:sammlung
+bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_ideen:bild planer_ideen:brett planer_ideen:insta planer_ideen:haus planer_ideen:raum planer_ideen:handy planer_ideen:sammlung planer_ideen_quellen
 ```
 
 ## Fehlt

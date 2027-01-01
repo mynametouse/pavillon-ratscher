@@ -1,0 +1,105 @@
+# the general garden planner, where the pictures come from without leaving the garden (Falko, 1.1.2027, 13:17: „Also das muss flüssiger gehen, als dass ich es erst irgendwo zwischenspeichern
+# muss oder aus einem Browserfenster in dieses Browserfenster zu ziehen“; src/grund/ideen/id_quellen.js, id_fenster.js, planer/erprobung/dienst/bildholer.js). Nobody outside is asked:
+# Pinterest, its pictures, the other window and our own service are played here.
+#   pinnwand   one's own boards by one's name, kept in this browser; a pin comes through our own service, so it can be read and its thing cut out; a board; a name that is none
+#   fenster    a picture out of another window: the browser asks once which one, the next comes at a click; somebody says no; let go
+#   suche      words, pictures, one of them; nothing found; the other searches know the words
+#   ohne       on a website without such a service: the picture of a pin is shown and said what to do; no search of our own, no key for it
+#   handy      for a finger, in English: no other window to choose, the boards are there
+#   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_ideen_quellen:pinnwand
+import sys, os, re, json, threading, http.server, urllib.parse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+port = sys.argv[1]; HIER = os.path.dirname(os.path.abspath(__file__)); TEILE = lib.parts(['pinnwand', 'fenster', 'suche', 'ohne', 'handy']); OUT = lib.out('planer_ideen_quellen'); ck = lib.Checks('planer_ideen_quellen'); errs = []; NETZ = []
+foto = lambda n: open(os.path.join(HIER, '..', 'planer', 'beispiele', 'bilder', n + '.webp'), 'rb').read()
+BANK, MATTE = foto('ecke-abendbank-tag'), foto('ecke-haengematte-tag'); ID = 'b' * 24
+
+class Dienst(http.server.BaseHTTPRequestHandler):
+    """our own service: the door to Claude stands open, and what another website shows it fetches"""
+    RUFE = []
+    def log_message(self, *a): pass
+    def do_GET(self):
+        q = urllib.parse.urlparse(self.path); a = urllib.parse.parse_qs(q.query); self.RUFE.append((q.path, a.get('u', [''])[0])); gut = a.get('id') == [ID]
+        d, art = (BANK, 'image/webp') if q.path == '/api/holebild' and gut else (json.dumps({'ok': gut, 'rest': 12}).encode(), 'application/json')
+        if q.path == '/api/holebild' and 'weg' in a.get('u', [''])[0]: self.send_response(502); d, art = b'{"ok":false,"grund":"weg"}', 'application/json'
+        else: self.send_response(200)
+        self.send_header('content-type', art); self.send_header('access-control-allow-origin', '*'); self.end_headers(); self.wfile.write(d)
+dienst = http.server.ThreadingHTTPServer(('localhost', 0), Dienst); dienst.daemon_threads = True; threading.Thread(target=dienst.serve_forever, daemon=True).start(); DORT = f'http://localhost:{dienst.server_port}'
+geholt = lambda: [u for p, u in Dienst.RUFE if p == '/api/holebild']
+
+# ---- Pinterest, played: two boards of somebody who does not exist ----
+def pin(i, brett): a = f'{i:02x}/{i:02x}/{i:02x}/{i:032x}'; return {'id': str(10 ** 11 + i), 'is_video': False, 'description': f'Gartenidee {i}', 'dominant_color': '#8a9a6b', 'board': brett, 'images': {'236x': {'width': 236, 'height': 177, 'url': f'https://i.pinimg.com/236x/{a}.jpg'}}}
+LAUBE, BEET = [{'name': n, 'url': f'/gartenfee_erfunden/{u}/', 'pin_count': z} for n, u, z in (('Lauben und Glashäuser', 'lauben-und-glashaeuser', 45), ('Beete', 'beete', 7))]
+def pinterest(r):
+    u = r.request.url; cb = re.search(r'callback=(\w+)', u)[1]; P = [pin(i, LAUBE if i % 3 else BEET) for i in range(1, 15)]
+    d = {'status': 'success', 'data': {'user': {'full_name': 'Garten Fee'}, 'pins': P}} if '/users/gartenfee_erfunden/' in u else {'status': 'success', 'data': {'user': {'full_name': 'Garten Fee'}, 'board': LAUBE, 'pins': [p for p in P if p['board'] is LAUBE]}} if '/boards/gartenfee_erfunden/lauben-und-glashaeuser/' in u else {'status': 'failure', 'data': None}
+    r.fulfill(headers={'content-type': 'application/javascript'}, body=f'{cb}({json.dumps(d)})')
+
+def seite(b, w=1280, h=720, sprache='', tuer=True, vorher='', **kw):
+    cx = b.new_context(viewport={'width': w, 'height': h}, bypass_csp=True, **kw)
+    cx.add_init_script("try { localStorage.setItem('gp-beispiel-hang-tier', 'schnell'); " + (f"localStorage.setItem('gp-sprache', '{sprache}'); " if sprache else '') + '} catch (e) {}' + (f"window.PLANER_NACHBAU = () => '{DORT}/api/nachbau?id={ID}';" if tuer else '') + vorher)
+    cx.on('request', lambda r: NETZ.append(r.url)); cx.route(re.compile(r'^https?://(?!localhost)'), lambda r: r.abort()); cx.route('https://widgets.pinterest.com/**', pinterest)
+    # (shown to everybody, read by nobody but itself: as it is since the end of 2026)
+    cx.route('https://i.pinimg.com/**', lambda r: r.fulfill(headers={'content-type': 'image/webp', 'access-control-allow-origin': 'https://www.pinterest.com'}, body=MATTE))
+    pg = cx.new_page(); pg.set_default_timeout(40000); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); auf(pg); return pg
+def auf(pg):
+    pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang&gg&novoegel'); pg.wait_for_function("window.PAV_LOADED && document.body.dataset.gg === '1' && window.GBAU && GBAU.on && window.IDEEN && !!document.querySelector('.gp-id-tuer')")
+    # (nothing is drawn in the garden: this is about the window)
+    pg.evaluate("(() => { const g = GAME.R.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) g[k] = () => {}; })()"); pg.evaluate('IDEEN.zeige(true); 0'); pg.wait_for_selector('#gpideen .gp-id-quellen')
+text = lambda pg, s='#gpideen': pg.inner_text(s)
+quelle = lambda pg, w: pg.click(f'#gpideen [data-id=quelle][data-w={w}]')
+bild = lambda pg, n: lib.page_shot(pg, OUT, n)
+IDEE = "IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!IDEEN.werk.lauf(IDEEN.U.I).bild"
+lesbar = lambda pg: pg.evaluate("IDEEN.werk.lauf(IDEEN.U.I).bild.lesbar")
+def da(pg, js, sek=40):
+    try: pg.wait_for_function(js, timeout=sek * 1000); return True
+    except Exception: return False
+
+with lib.browser() as b:
+    if 'pinnwand' in TEILE:
+        pg = seite(b); L = pg.evaluate("[...document.querySelectorAll('#gpideen .gp-id-quellen button')].map(e => [e.dataset.w, e.innerText.trim(), (r => !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('[data-id=quelle]'))(e.getBoundingClientRect())])"); bild(pg, '01-erste')
+        ck('the first page has a key for each way, all in sight without scrolling', [q[0] for q in L] == ['pinterest', 'suche', 'instagram', 'fenster'] and all(q[2] for q in L), L)
+        quelle(pg, 'pinterest'); pg.wait_for_selector('#gpideen [data-fpin]'); ck('Pinterest is not asked before somebody has said who he is', not any('pinterest' in u for u in NETZ)); bild(pg, '02-name')
+        pg.fill('#gpideen [data-fpin]', 'gibt-es-nicht'); pg.keyboard.press('Enter'); ck('a name that is none: said, and where to find the right one', da(pg, "document.querySelector('#gpideen [role=alert]')?.innerText.includes('pinterest.de/')", 20))
+        pg.fill('#gpideen [data-fpin]', 'https://www.pinterest.de/gartenfee_erfunden/'); pg.keyboard.press('Enter'); ok = da(pg, "document.querySelectorAll('#gpideen .gp-id-pinnwaende li').length === 2 && document.querySelectorAll('#gpideen .gp-id-brett li').length === 14", 20)
+        ck('the link to the profile will do: boards with their names and how much is on them, and the newest pictures', ok and 'Lauben und Glashäuser' in text(pg) and '45 Bilder' in text(pg), text(pg)[:200]); pg.wait_for_timeout(500); bild(pg, '03-pinnwaende'); ck('nothing has been fetched through our service for that', not geholt())
+        pg.click('#gpideen [data-id=pinbild]'); ok = da(pg, IDEE, 60); ck('a click on a picture: fetched in large by our own service, and this browser may read it', ok and lesbar(pg) and [u for u in geholt()] == [f'https://i.pinimg.com/736x/01/01/01/{1:032x}.jpg'], geholt()); bild(pg, '04-bild')
+        r = pg.evaluate("(r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideen .gp-id-bild').getBoundingClientRect())"); pg.mouse.click(r[0] + r[2] * .5, r[1] + r[3] * .6); ck('a tap on the bench in it: „Genau nachbauen“ is there', da(pg, "!!document.querySelector('#gpideen [data-id=dilos]')", 60))
+        pg.click('#gpideen .gg-kopf-d [data-id=neubild]'); quelle(pg, 'pinterest'); ck('back to the boards they are there at once', da(pg, "document.querySelectorAll('#gpideen .gp-id-pinnwaende li').length === 2", 3))
+        pg.click('#gpideen [data-id=pinbrett][data-w="0"]'); ok = da(pg, "IDEEN.U.seite === 'brett' && !IDEEN.U.brett.laeuft", 60); t = text(pg); ck('a board: its pictures, and what to do is a tap, not a screenshot', ok and 'Lauben und Glashäuser' in t and 'Tippe ein Bild an' in t and 'rahme' not in t, t[:240]); bild(pg, '05-brett')
+        pg.click('#gpideen [data-id=pin]'); ck('… and one of them opens, readable as well', da(pg, IDEE, 60) and lesbar(pg) and len(geholt()) == 2, geholt())
+        auf(pg); quelle(pg, 'pinterest'); ck('the name is kept in this browser', da(pg, "document.querySelectorAll('#gpideen .gp-id-pinnwaende li').length === 2", 20)); pg.click('#gpideen [data-id=pinweg]'); ck('… until somebody takes it out', da(pg, "!!document.querySelector('#gpideen [data-fpin]')", 5) and not pg.evaluate("localStorage.getItem('gp-pinterest')"))
+        # a shop's page, copied as a link: the picture it names for itself
+        n = len(geholt()); pg.evaluate("IDEEN.nimm({ text: 'https://www.laden-beispiel.de/gartenhaus-glas' }); 0"); ck('the link of any page brings the picture that page names for itself', da(pg, IDEE, 60) and lesbar(pg) and geholt()[n:] == ['https://www.laden-beispiel.de/gartenhaus-glas'], geholt()[n:])
+        pg.evaluate("IDEEN.nimm({ text: 'https://www.laden-beispiel.de/weg/rosenbogen-mit-bank' }); 0"); ck('where there is none its address says what it is about, as before', da(pg, "IDEEN.U.I && IDEEN.U.I.art === 'worte' && IDEEN.U.seite === 'idee'", 30)); pg.context.close()
+
+    if 'fenster' in TEILE:
+        # the other window: a canvas with a picture on it, and who is asked how often. (the played browser says no the first time)
+        SPIEL = """{ window.__W = { ruf: 0, nein: true, was: null, C: null }; const c = document.createElement('canvas'); c.width = 1280; c.height = 800; W = window.__W; W.C = c; setInterval(() => { const k = c.getContext('2d'); k.fillStyle = '#fefefe'; k.fillRect(0, 0, 2, 2); }, 90); W.male = b => { const m = new Image(); return new Promise(g => { m.onload = () => { const k = c.getContext('2d'); k.fillStyle = '#fff'; k.fillRect(0, 0, 1280, 800); k.drawImage(m, 60, 40, 1160, 720); g(1); }; m.src = b; }); };
+          Object.defineProperty(navigator, 'mediaDevices', { value: { getDisplayMedia: async o => { W.ruf++; W.was = { selbst: o.selfBrowserSurface, ton: o.audio }; if (W.nein) throw new DOMException('nein', 'NotAllowedError'); W.S = c.captureStream(10); return W.S; } } }); } var W;"""
+        import base64; url = lambda d: 'data:image/webp;base64,' + base64.b64encode(d).decode()
+        pg = seite(b, vorher=SPIEL); pg.evaluate('b => __W.male(b)', url(BANK)); NETZ.clear(); quelle(pg, 'instagram'); pg.wait_for_selector('#gpideen [data-id=holen]'); t = text(pg); bild(pg, '06-instagram'); ck('Instagram: said honestly, and how it goes all the same, in three steps', 'kein anderes Programm' in t and pg.locator('#gpideen .gp-id-schritte li').count() == 3 and pg.get_attribute('#gpideen .gp-id-schritte a', 'href') == 'https://www.instagram.com/', t[:200])
+        pg.click('#gpideen [data-id=holen]'); pg.wait_for_timeout(900); ck('whoever chooses no window is where he was', pg.evaluate("[IDEEN.U.seite, __W.ruf, document.querySelector('#gpideen [data-id=holen]').getAttribute('aria-busy')]") == ['fenster', 1, 'false'])
+        pg.evaluate('__W.nein = false; 0'); pg.click('#gpideen [data-id=holen]'); ok = da(pg, IDEE, 60); ck('with one: what that window shows is the picture, and it can be read', ok and lesbar(pg) and pg.evaluate('IDEEN.werk.lauf(IDEEN.U.I).bild.b') >= 700, pg.evaluate('[IDEEN.U.seite, __W]')); ck('this page itself is not offered, and no sound', pg.evaluate('__W.was') == {'selbst': 'exclude', 'ton': False}); bild(pg, '07-geholt')
+        a = pg.evaluate('IDEEN.U.I.id'); pg.evaluate('b => __W.male(b)', url(MATTE)); pg.click('#gpideen .gg-kopf-d [data-id=neubild]'); quelle(pg, 'fenster'); pg.wait_for_selector('#gpideen [data-id=trennen]'); ck('it says that the window is connected', 'verbunden' in text(pg)); pg.click('#gpideen [data-id=holen]')
+        ck('the next picture comes at one click, nobody is asked again', da(pg, f"IDEEN.U.I && IDEEN.U.I.id !== '{a}' && " + IDEE, 60) and pg.evaluate('__W.ruf') == 2, pg.evaluate('__W.ruf'))
+        pg.click('#gpideen .gg-kopf-d [data-id=neubild]'); quelle(pg, 'fenster'); pg.click('#gpideen [data-id=trennen]'); ck('let go: the browser’s own sign goes away with it', da(pg, "!document.querySelector('#gpideen [data-id=trennen]')", 5) and pg.evaluate("__W.S.getTracks().every(t => t.readyState === 'ended')")); ck('nothing of it left this browser', not [u for u in NETZ if not re.match(rf'(https?://localhost:{port}|{DORT}/api/nachbau|data:|blob:)', u)]); pg.context.close()
+
+    if 'suche' in TEILE:
+        pg = seite(b); pg.evaluate("""() => { window.__S = []; IDEEN.quellen.SUCHE.von = async (w, { seite }) => (__S.push([w, seite]), w === 'nichts' ? [] : Array.from({ length: seite < 2 ? 12 : 4 }, (_, i) => ({ klein: `https://i.pinimg.com/236x/aa/aa/aa/${i + 20 * seite}.jpg`, gross: `https://bilder.beispiel-sammlung.org/${w}-${seite}-${i}.jpg`, titel: `${w} ${i}`, von: 'Erna Erfunden', lizenz: 'CC BY', url: 'https://beispiel-sammlung.org/' + i }))) ; }""")
+        quelle(pg, 'suche'); pg.fill('#gpideen [data-fsuche]', 'Orangerie'); pg.keyboard.press('Enter'); ck('words, and pictures to them', da(pg, "document.querySelectorAll('#gpideen .gp-id-brett li').length === 12", 10)); pg.wait_for_timeout(300); bild(pg, '08-suche')
+        ck('Google and Pinterest beside it know the words already', pg.evaluate("[...document.querySelectorAll('#gpideen .gp-id-tu a')].map(a => a.href)") == ['https://www.google.com/search?udm=2&q=Orangerie', 'https://www.pinterest.com/search/pins/?q=Orangerie'])
+        pg.click('#gpideen [data-id=suchmehr]'); ck('more of them below', da(pg, "document.querySelectorAll('#gpideen .gp-id-brett li').length === 16", 10) and pg.evaluate('__S') == [['Orangerie', 1], ['Orangerie', 2]], pg.evaluate('__S')); ck('… and no key for more where there is no more', pg.locator('#gpideen [data-id=suchmehr]').count() == 0)
+        n = len(geholt()); pg.click('#gpideen [data-id=suchbild][data-w="2"]'); ck('one of them: in large, readable', da(pg, IDEE, 60) and lesbar(pg) and geholt()[n:] == ['https://bilder.beispiel-sammlung.org/Orangerie-1-2.jpg'], geholt()[n:])
+        pg.click('#gpideen .gg-kopf-d [data-id=neubild]'); quelle(pg, 'suche'); pg.fill('#gpideen [data-fsuche]', 'nichts'); pg.keyboard.press('Enter'); ck('nothing found: said, with a hint that helps', da(pg, "document.querySelector('#gpideen .gp-id-hin')?.innerText.includes('anderes Wort')", 10), text(pg)[:200])
+        pg.evaluate("IDEEN.quellen.SUCHE.von = async () => { throw new Error('netz') }; 0"); pg.fill('#gpideen [data-fsuche]', 'Pergola'); pg.keyboard.press('Enter'); ck('no answer: said, and nothing hangs', da(pg, "document.querySelector('#gpideen .gp-id-hin')?.innerText.includes('gleich noch einmal') && !document.querySelector('#gpideen .laeuft')", 10)); pg.context.close()
+
+    if 'ohne' in TEILE:
+        n = len(Dienst.RUFE); pg = seite(b, tuer=False); quelle(pg, 'pinterest'); pg.fill('#gpideen [data-fpin]', '@gartenfee_erfunden'); pg.keyboard.press('Enter'); ck('without our service the boards are there all the same', da(pg, "document.querySelectorAll('#gpideen .gp-id-pinnwaende li').length === 2", 20))
+        pg.click('#gpideen [data-id=pinbild]'); ok = da(pg, IDEE, 60); ck('a picture is shown, and it says how it comes in so that it can be looked at', ok and not lesbar(pg) and 'Bild kopieren' in text(pg), text(pg)[:300]); bild(pg, '09-ohne'); ck('… and our service was never asked', len(Dienst.RUFE) == n); pg.context.close()
+
+    if 'handy' in TEILE:
+        pg = seite(b, 390, 780, sprache='en', has_touch=True, is_mobile=True, device_scale_factor=2); L = pg.evaluate("[...document.querySelectorAll('#gpideen .gp-id-quellen button')].map(e => [e.dataset.w, e.getBoundingClientRect().height])"); ck('a telephone has no other window to choose from, and keys a finger finds', [q[0] for q in L] == ['pinterest'] and all(q[1] >= 44 for q in L), L)
+        pg.tap('#gpideen [data-id=quelle][data-w=pinterest]'); pg.fill('#gpideen [data-fpin]', 'gartenfee_erfunden'); pg.keyboard.press('Enter'); ok = da(pg, "document.querySelectorAll('#gpideen .gp-id-pinnwaende li').length === 2", 20); t = text(pg); bild(pg, '10-handy'); ck('the boards, in English', ok and '45 pictures' in t and not re.search(r'\b(Bilder|Pinnwand|Tippe|Zuletzt)\b', t), t[:300])
+        ck('nothing is wider than the screen', pg.evaluate('document.documentElement.scrollWidth') <= 390); pg.context.close()
+    ck.errors([e for e in errs if 'Failed to load resource' not in e]); ck.done()

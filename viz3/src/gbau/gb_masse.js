@@ -473,6 +473,7 @@ export const GBMASSE = (() => {
   // the size and the place after the handle g went to the point p: start = { x, y, az, w, d, ver } is the thing when the drag began.
   // Steps of `schritt` (10 cm) within lim; the side opposite stays where it is (x, y to a tenth of a millimetre). am: [w, d] – −1 or 1
   // where the pointer asks for less or more than the type allows.
+  // opt.gleich (F20, a thing out of a picture): pulled at a corner it keeps its shape – f: so many times as large as when the drag began.
   function groesse(start, g, p, lim, opt = {}) {
     const { u, v } = achsen(start.az),
       st = opt.schritt || 0.1,
@@ -488,6 +489,22 @@ export const GBMASSE = (() => {
       dy = 0;
     const am = [0, 0],
       rand = (val, [a, b]) => (val < a - st / 2 ? -1 : val > b + st / 2 ? 1 : 0);
+    if (opt.gleich && g[0] && g[1]) {
+      // as far along its diagonal as the pointer is; the longer side goes in steps
+      const sw = g[0] > 0 ? lx + hx : hx - lx,
+        sd = g[1] > 0 ? ly + hy - ver : hy - ly,
+        lang = start.w >= start.d ? 'w' : 'd',
+        soll = (sw * start.w + sd * start.d) / (start.w ** 2 + start.d ** 2),
+        fa = Math.max(lim.w[0] / start.w, lim.d[0] / start.d),
+        fb = Math.min(lim.w[1] / start.w, lim.d[1] / start.d),
+        f = kl(Math.max(0, soll) * start[lang], [fa * start[lang], fb * start[lang]]) / start[lang];
+      w = Math.round(start.w * f * 1e3) / 1e3;
+      d = Math.round(start.d * f * 1e3) / 1e3;
+      am[0] = am[1] = rand(soll * start[lang], [fa * start[lang], fb * start[lang]]);
+      dx = (g[0] * (w - start.w)) / 2;
+      dy = (g[1] * (d - start.d)) / 2;
+      return { w, d, f, x: r4(start.x + dx * u[0] + dy * v[0]), y: r4(start.y + dx * u[1] + dy * v[1]), am };
+    }
     if (g[0]) {
       const soll = g[0] > 0 ? lx + hx : hx - lx;
       w = kl(soll, lim.w);

@@ -24,6 +24,24 @@ const TEXT = `
 .gp-id-ein span{color:var(--muted);font:400 13px/1.4 var(--f-body)}
 #gpideen kbd{padding:1px 6px 2px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--paper);font:500 12px/1.3 var(--f-body);white-space:nowrap}
 #gpideen .t{white-space:nowrap}
+.gp-id-quellen{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:6px}
+.gp-id-quellen button{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;padding:10px 4px 9px;border:1px solid var(--line);border-radius:12px;background:var(--gg-feld);color:var(--ink);font:600 11.5px/1.25 var(--f-body);text-align:center;cursor:pointer}
+.gp-id-quellen button:hover{border-color:var(--larch);background:var(--paper)}
+.gp-id-quellen svg{color:var(--larch)}
+.gp-id-zeile{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.gp-id-zeile h3{min-width:0}
+.gp-id-link{padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.gp-id-tu.frei{position:static;margin:6px 0 0;padding:0;background:none;flex-wrap:wrap}
+.gp-id-schritte{display:flex;flex-direction:column;gap:14px;margin:0;padding:0;list-style:none}
+.gp-id-schritte li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;font-size:13.5px;line-height:1.5}
+.gp-id-schritte li>b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--plate);font:600 12.5px/1 var(--f-body)}
+.gp-id-pinnwaende{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.gp-id-pinnwaende button{display:flex;flex-direction:column;width:100%;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--gg-feld);color:var(--ink);text-align:left;cursor:pointer}
+.gp-id-pinnwaende button:hover{border-color:var(--larch)}
+.gp-id-pinnwaende img{display:block;width:100%;height:84px;object-fit:cover;background:var(--plate)}
+.gp-id-pinnwaende span{display:block;padding:7px 10px 8px}
+.gp-id-pinnwaende b{display:block;overflow:hidden;font:600 12.5px/1.3 var(--f-body);text-overflow:ellipsis;white-space:nowrap}
+.gp-id-pinnwaende small{color:var(--muted);font-size:11.5px}
 .gp-id-wort{display:flex;gap:6px}
 .gp-id-wort input{flex:1;min-width:0;box-sizing:border-box;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--gg-feld);color:var(--ink);font:400 13.5px/1 var(--f-body)}
 .gp-id-wort input::placeholder{color:var(--muted)}
