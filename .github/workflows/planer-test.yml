@@ -1,0 +1,66 @@
+# A trial version of the general garden planner to click through, before it is checked as a whole (docs/planer/START.md): what is pushed to the branch planer/testversion is built and written
+# to a folder of its own, https://mynametouse.github.io/pavillon-ratscher/planer-test/ – beside the real planner, never into it. Nothing links there.
+# It keeps its gardens apart from the real ones (the four names below): whatever is tried there, the gardens of /planer/ are neither shown nor changed.
+name: Testversion des Planers
+
+on:
+  push:
+    branches: [planer/testversion]
+
+concurrency:
+  group: planer-test
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Ordner /planer-test/ aktualisieren
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Eigener Speicher für die Testversion
+        run: |
+          ersetze() { grep -q "$2" "$1" && sed -i "s/$2/$3/g" "$1" && ! grep -q "$2" "$1"; }
+          ersetze viz3/src/grund/ablage/ablage.js "'gp-gaerten'" "'gp-probe-gaerten'"
+          ersetze viz3/src/grund/ablage/raum.js "'gp-raum:'" "'gp-proberaum:'"
+          ersetze viz3/src/grund/ideen/id_lager.js "'gp-ideen'" "'gp-probe-ideen'"
+          ersetze viz3/planer/laden.js "'gp-beispiel-'" "'gp-probe-beispiel-'"
+      - name: Website holen (nur der Ordner planer-test)
+        run: |
+          git clone -q --depth 1 --filter=blob:none --no-checkout --branch gh-pages --single-branch "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site"
+          git sparse-checkout set planer-test
+          git checkout -q
+      - name: Bauen
+        run: |
+          if [ -f viz3/package-lock.json ]; then npm ci --prefix viz3 --no-audit --no-fund; fi
+          bash viz3/planer/bauen.sh "$RUNNER_TEMP/site/planer-test"
+          rm -rf "$RUNNER_TEMP/site/planer-test/probe"
+          python3 - "$RUNNER_TEMP/site/planer-test" "$(TZ=Europe/Berlin date '+%-d.%-m.%Y, %H:%M')" <<'P'
+          import os, re, sys
+          ziel, stand = sys.argv[1:]
+          satz = f'<p style="margin:0;padding:10px 16px;background:#8a5a2b;color:#fff;font:500 15px/1.4 system-ui,sans-serif;text-align:center">Testversion vom {stand} Uhr, zum Ausprobieren. Deine Gärten aus dem richtigen Planer sind hier nicht zu sehen und bleiben, wie sie sind. <a style="color:#fff" href="../planer/">Zum richtigen Planer</a></p>'
+          for name in ('index.html', 'garten.html', 'neu.html', 'alles.html'):
+              f = os.path.join(ziel, name); h = open(f, encoding='utf8').read()
+              h = re.sub(r'<head>', '<head><meta name="robots" content="noindex">', h, count=1)
+              if name == 'index.html': h, n = re.subn(r'(<body[^>]*>)', lambda m: m.group(1) + satz, h, count=1); assert n == 1
+              open(f, 'w', encoding='utf8').write(h)
+          P
+          test -s "$RUNNER_TEMP/site/planer-test/garten.html"
+      - name: Hochladen
+        run: |
+          cd "$RUNNER_TEMP/site"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A planer-test
+          git commit -q -m "planer, Testversion: $(git -C "$GITHUB_WORKSPACE" log -1 --format='%h %s' | cut -c1-100)" || { echo "nichts geändert"; exit 0; }
+          for i in 1 2 3 4; do git push -q origin HEAD:gh-pages && { echo "Testversion: https://mynametouse.github.io/pavillon-ratscher/planer-test/"; exit 0; }; git pull -q --rebase origin gh-pages; done
+          exit 1
