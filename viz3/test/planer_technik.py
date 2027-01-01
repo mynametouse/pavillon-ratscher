@@ -48,7 +48,10 @@ with lib.browser() as b:
         pg.goto(pg.url + '&gg&novoegel', wait_until='commit'); drin(pg); id = pg.evaluate('GRUNDSTUECK.id'); pflanz(pg); pg.wait_for_function('window.PLANER_GESICHERT', timeout=30000)
         # the shelf in a second window: the garden gets another name while it stands open in 3D
         zwei = ctx.new_page(); zwei.goto(U); blatt = f'.gp-blatt[data-id="{id}"]'; zwei.wait_for_selector(blatt, timeout=20000); zwei.click(blatt + ' .gp-mehr'); zwei.get_by_text('Umbenennen', exact=True).first.click()
-        zwei.wait_for_timeout(200); zwei.keyboard.press('Control+A'); zwei.keyboard.type('Hangwiese'); zwei.keyboard.press('Enter'); zwei.wait_for_timeout(600)
+        # (the field takes the keys as soon as it has been drawn – on a busy machine later than after 0.2 s)
+        zwei.wait_for_function("/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')", timeout=20000); zwei.keyboard.press('Control+A'); zwei.keyboard.type('Hangwiese'); zwei.keyboard.press('Enter')
+        try: zwei.wait_for_function("b => document.querySelector(b).innerText.includes('Hangwiese')", arg=blatt, timeout=20000)
+        except Exception: pass
         ck('renamed on the shelf', 'Hangwiese' in zwei.inner_text(blatt), zwei.inner_text(blatt))
         pg.bring_to_front(); s0 = pg.evaluate('window.PLANER_GESICHERT || 0'); n = pflanz(pg, 'sandkasten', 2, 6); pg.wait_for_function('s => (window.PLANER_GESICHERT || 0) !== s', arg=s0, timeout=30000)
         zwei.bring_to_front(); zwei.reload(); zwei.wait_for_selector(blatt, timeout=20000); zwei.wait_for_timeout(500)
