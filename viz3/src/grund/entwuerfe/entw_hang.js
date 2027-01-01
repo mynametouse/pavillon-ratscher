@@ -1,7 +1,8 @@
 // ===================== planer: level ground under what has to stand level (ENTWHANG, pure) =====================
 // A planned thing stands at the height of the ground under its middle (gbau/gb_3d.js). On a slope a terrace would float at one end and sink at the other, so every garden
-// brings its earthworks along: a level area under each place, hut, pond and bench, half a metre larger than what stands on it – in the words of the package that shapes the
-// ground (docs/planer/AUFTRAEGE.md K, src/grund/formen/): { typ: 'boden-eben', x, y, az, o: { f: { p, zu }, h, stufe, rand, boesch } }.
+// brings its earthworks along: a level area under each place, hut, pond and bench, larger than what stands on it by a foot's width of ground – only the paving that walls hold
+// reaches right up to them, no mower would get at a strip of grass in between (H18 in docs/planer/entwuerfe.md) – in the words of the package that shapes the ground
+// (docs/planer/AUFTRAEGE.md K, src/grund/formen/): { typ: 'boden-eben', x, y, az, o: { f: { p, zu }, h, stufe, rand, boesch } }.
 //   ENTWHANG.ebenen(items, site, bau, stufen?)  → those things, in the order they are dug (none on level ground); stufen: [{ P, eben: 'mauer' | 'boeschung' }] what else shall lie level (a lawn on a slope)
 //   ENTWHANG.anMauern(items, ebenen)       → the same items, every bed ended at the walls of these earthworks (measured: o.erd) and gone on with behind them
 //   ENTWHANG.mit(ebenen, hoehe)            → (x, y) → the height with them (.z: how high each of them lies): inside an outline level, cut as much as filled; a plain stand-in for formen_rein.js in the tests
