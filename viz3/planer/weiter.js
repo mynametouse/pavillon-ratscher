@@ -8,7 +8,7 @@
 //   hinein(paket) → a sentence, if it did not work                           step 4, „Hineingehen“: onto the shelf (src/grund/ablage/), then the garden in 3D
 import { ABLAGE } from '../src/grund/ablage/ablage.js';
 import { DATEN } from '../src/grund/daten/daten.js';
-import { FRISCH } from '../src/grund/daten/frisch.js';
+import { VORAB } from '../src/grund/daten/frisch_vorab.js';
 import { GRUND } from '../src/grund/grund_schema.js';
 import { T } from '../src/grund/grund_text.js';
 import { FUNDE } from '../src/grund/baeume/funde.js';
@@ -275,7 +275,7 @@ function funde(el, karte, paket, o) {
     while (!karte.fertig() && !stopp.signal.aborted) await new Promise(ok => setTimeout(ok, 400));
     if (stopp.signal.aborted || k === dachort) return;
     dachort = k;
-    if (!(await FRISCH.voraus(p, { abbruch: stopp.signal })) && dachort === k) dachort = '';
+    if (!(await VORAB.voraus(p, { abbruch: stopp.signal })) && dachort === k) dachort = '';
   }
   // what is missing, in one sentence: the service's own, or of several only what they would have brought
   const BRINGT = [[/Häuser|Gebäude/, 'Häuser'], [/Gelände|Höhen/, 'Gelände'], [/amtlichen? Karte/, 'Häuser, Wege und Straßen'], [/OpenStreetMap/, 'OpenStreetMap']]; // prettier-ignore

@@ -127,7 +127,12 @@ const TEXT = `
 .gp-id-stueck canvas{max-width:300px;max-height:180px}
 /* the thing out of the picture in three dimensions: it turns, a finger turns it on */
 .gp-id-stueck canvas.dreht{max-width:none;max-height:none;height:196px;cursor:grab;touch-action:none}
+.gp-id-stueck.gebaut{display:block}
+.gp-id-stueck.gebaut canvas{display:block;box-sizing:border-box;width:100%;height:200px;max-width:none;max-height:none;padding:0;object-fit:contain;border-radius:12px}
 .gp-id-stueck canvas.dreht:active{cursor:grabbing}
+.gp-id-stueck canvas.foto{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .35s}
+.gp-id-stueck.zeigt canvas.foto{opacity:1}
+.gp-id-stueck .gg-chip{position:absolute;right:8px;top:8px}
 .gp-id-stueck.wird canvas{opacity:.55}
 .gp-id-stueck.wird .gg-btn{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);white-space:nowrap}
 .gp-id-stueck .leer{color:var(--muted)}
@@ -167,6 +172,26 @@ const TEXT = `
 .gp-id-brett button.aus :is(img,canvas){opacity:.28}
 .gp-id-balken{height:4px;border-radius:9px;background:var(--line);overflow:hidden}
 .gp-id-balken i{display:block;height:100%;background:var(--larch);transition:width .25s}
+/* gathered pictures: out of each its thing. The photo round it goes, the thing stays where it is, then it stands there and turns with the pointer */
+#gpideen .wie{color:var(--ink);font-size:13.5px;line-height:1.4}
+.gp-id-samm{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;margin:0;padding:0;list-style:none}
+.gp-id-samm li{display:flex;flex-direction:column;gap:7px;min-width:0}
+.gp-id-samm .b{position:relative;display:block;width:100%;height:132px;padding:0;border:0;border-radius:12px;overflow:hidden;background:radial-gradient(ellipse 46% 9% at 50% 90%,rgba(20,18,14,.2),transparent),var(--plate);cursor:pointer;touch-action:pan-y}
+.gp-id-samm .b:hover{box-shadow:0 0 0 2px var(--larch)}
+.gp-id-samm .b>*{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;transition:opacity .5s}
+.gp-id-samm .b .d{inset:8px 6px 10px;width:calc(100% - 12px);height:calc(100% - 18px);object-fit:contain;object-position:50% 100%;animation:gp-id-auf .5s ease-out}
+.gp-id-samm :is(.gefunden,.rechnet) .f{opacity:.13}
+.gp-id-samm .da .s{opacity:0}
+/* (beside what was made of it: the photo it comes from) */
+.gp-id-samm .da .f{inset:6px auto auto 6px;width:42px;height:42px;border:1.5px solid var(--paper);border-radius:8px;box-sizing:border-box;transition:none}
+.gp-id-samm .sucht .b::after,.gp-id-samm .rechnet .b::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.3) 50%,transparent 65%);background-size:260% 100%;animation:gp-id-licht 1.3s linear infinite}
+.gp-id-samm b{min-height:17px;font:500 12.5px/1.35 var(--f-body);color:var(--muted)}
+.gp-id-samm .da b{overflow:hidden;color:var(--ink);font-weight:600;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+.gp-id-samm small{font:400 12px/1.4 var(--f-body);color:var(--muted)}
+.gp-id-samm .gg-btn{width:100%;height:34px;margin-top:auto;font-size:13px}
+.gp-id-samm .steht .gg-btn{border-color:transparent;background:none;color:var(--muted)}
+.gp-id-samm .steht .gg-btn::before{content:"✓";margin-right:6px;color:var(--larch);font-weight:700}
+@media (prefers-reduced-motion:reduce){.gp-id-samm .b>*,.gp-id-samm .b .d{transition:none;animation:none}.gp-id-samm .b::after{animation:none!important}}
 /* the garden while something is held over it: the idea, or a photo of one's own garden */
 #gpideenziel{position:absolute;z-index:41;inset:14px;display:grid;grid-template-columns:1fr;gap:12px;pointer-events:none}
 #gpideenziel[hidden]{display:none}
@@ -175,9 +200,13 @@ const TEXT = `
 #gpideenziel div.auf{border-color:#ffb52e;background:rgba(24,22,17,.24)}
 #gpideenziel b{padding:12px 24px;border-radius:999px;background:rgba(255,255,255,.94);color:#231d10;font:700 20px/1.2 var(--f-display)}
 #gpideenziel div.auf b{background:#ffb52e}
+.gp-id-steht{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
 @media (max-width:900px){#p-3d>#gpideen{width:auto;left:8px}#gpideengross{inset:0 0 52% 0}
 /* (no room beside each other: the picture above, what there is to choose below it) */
 #p-3d:has(>#gpideengross)>#gpideen{z-index:41;top:calc(48% + 8px)!important;bottom:8px!important;max-height:none!important}
+/* (what was just put there is to be seen: the window is one line at the foot until somebody wants the pictures again) */
+#p-3d>#gpideen[data-klein]{top:auto!important;bottom:72px!important;max-height:none!important}
+#gpideen[data-klein] .gg-kopf{display:none}
 /* (what is in the hand is to be seen: only what one does with it, at the foot) */
 #p-3d>#gpideen[data-hand]{top:auto!important;bottom:140px!important;max-height:40%!important}
 #gpideen[data-hand] :is(.gp-id-bild,.gp-id-wahl,.gp-id-stueck,.gp-id-marken,.gp-id-farben,.gp-id-ganze,.gp-id-form .gp-id-gr,.leise){display:none}}

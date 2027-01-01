@@ -27,9 +27,11 @@ import { IDTEXT } from './id_text.js';
 import { IDLAGER } from './id_lager.js';
 import { IDWERK } from './id_werk.js';
 import { IDSTIL } from './id_stil.js';
+import { IDBAU } from './id_bau.js';
 import { IDDING } from './id_ding.js';
 import { IDEIGEN } from './id_eigen.js';
 import { IDMODELL } from './id_modell.js';
+import { IDSAMMLUNG } from './id_sammlung.js';
 export const IDEEN = (() => {
   const U = {
     an: false,
@@ -50,6 +52,7 @@ export const IDEEN = (() => {
     wort: '',
     bilder: new Map(),
   };
+  const VIELE = 30; // so many files at once
   const garten = () => document.body.dataset.gg === '1' && !!window.PAV_LOADED;
   const el = (art, attr = {}, ...kinder) => {
     const e = document.createElement(art);
@@ -98,6 +101,7 @@ export const IDEEN = (() => {
     U.kurz = '';
     zeige(true);
     if (modelle.length) return modell(modelle[0]);
+    if (IDBAU.kennt(d.text)) return bauplan(d.text);
     if (!q) {
       const w = (d.text || '').trim();
       if (w && w.length < 400 && IDTEXT.finde(w).size) return worte(w);
@@ -123,20 +127,33 @@ export const IDEEN = (() => {
     U.insta = '';
     U.kopie = null;
     let I = null;
-    const F = q.dateien.slice(0, 12);
+    const F = q.dateien.slice(0, VIELE);
     if (F.length === 1 && !q.bild) {
       if (K && (await dasselbe(F[0], K.mass))) return nachgereicht(K, F[0]);
       const S = await IDBILD.stuecke(F[0]);
       if (S.length) return sammlung(S, von);
     }
-    if (F.length > 1) {
-      for (const f of F) I = await eine(IDWERK.neu('eigen', { url: von }), f, '');
-      if (F.length > 1) oeffne(null);
-      return I;
-    }
+    if (F.length > 1) return mehrere(F, von);
     // (a file that came along with an address is that picture: it is looked at, only the address is kept)
     I = q.bild ? IDWERK.neu('netz', { url: von || '', adr: q.bild }) : IDWERK.neu('eigen', { url: von || '' });
     return eine(I, F[0], q.alt);
+  }
+  // several photos at once are a collection like the screenshot of a board (and a screenshot among them is cut into its pictures)
+  async function mehrere(F, von) {
+    U.warte = T('Die Bilder kommen …');
+    male();
+    const S = [];
+    for (const f of F) {
+      const L = await IDBILD.stuecke(f),
+        b = L.length ? null : await IDBILD.datei(f);
+      S.push(...L, ...(b ? [b] : []));
+    }
+    U.warte = '';
+    if (S.length > 1) return sammlung(S.slice(0, 60), von, T('Deine Bilder'));
+    if (S.length) return eine(IDWERK.neu('eigen', { url: von }), F[0], '');
+    male();
+    toast(T('Diese Bilder ließen sich nicht öffnen.'), 5200, true);
+    return null;
   }
   // is this file the picture that was clicked with the right button in here?
   async function dasselbe(f, mass) {
@@ -198,6 +215,16 @@ export const IDEEN = (() => {
     male();
     if (R) stueck(R);
     return R;
+  }
+  // what a thing is made of, in the words bau_plan.js knows: from a chat that has seen the picture, or from a service
+  async function bauplan(text) {
+    if (!IDDING.S.I || !IDDING.S.M) {
+      U.I = null;
+      U.seite = 'ding';
+    }
+    const K = await IDDING.plan(text);
+    if (!K) toast(T('Diese Bauanleitung ist nicht vollständig. Kopiere die ganze Antwort und füge sie noch einmal ein.'), 5200, true); // prettier-ignore
+    return K;
   }
   // one of one's own things: its size, its name, into the garden
   function stueck(R) {
@@ -271,7 +298,7 @@ export const IDEEN = (() => {
     return durch({ ...r, name, wort: name });
   }
   // a screenshot with many pictures on it: that board, when one is open that could only be shown; more of it, when its first screenshot is open (a long board does not fit on one screen)
-  function sammlung(S, von) {
+  function sammlung(S, von, name = T('Dein Bildausschnitt')) {
     const A = U.seite === 'brett' ? U.brett : null,
       neu = S.map(bild => ({ bild, text: '', k: IDBILD.klein(bild.c, 160) }));
     if (A && A.eigen) {
@@ -281,7 +308,7 @@ export const IDEEN = (() => {
       A.pins.push(...neu.filter(p => !A.pins.some(q => gleich(p, q))));
       return A.laeuft ? A : durch(A);
     }
-    return durch({ name: A ? A.name : T('Dein Bildausschnitt'), wort: A ? A.wort : '', url: A ? A.url : von || '', eigen: true, pins: neu }); // prettier-ignore
+    return durch({ name: A ? A.name : name, wort: A ? A.wort : '', url: A ? A.url : von || '', eigen: true, pins: neu }); // prettier-ignore
   }
   // one after the other, the pictures one sees first
   async function durch(B) {
@@ -289,6 +316,7 @@ export const IDEEN = (() => {
     Object.assign(B, { n: 0, laeuft: true, nurWorte: false });
     U.brett = B;
     U.seite = 'brett';
+    if (IDSAMMLUNG.geht(B)) IDSAMMLUNG.los(B);
     male();
     for (const p of B.pins) {
       if (p.b && ++B.n) continue;
@@ -304,7 +332,9 @@ export const IDEEN = (() => {
       if (U.brett !== B) return null;
       p.b = IDSICHT.zusammen({ worte: IDTEXT.finde(p.text), brett: IDTEXT.finde(B.wort), blick: blick && blick.w }).b;
       B.n++;
-      if (U.seite === 'brett' && !B.nurWorte) male();
+      // (the tiles of a collection follow by themselves)
+      if (IDSAMMLUNG.geht(B)) IDSAMMLUNG.S.B === B || (IDSAMMLUNG.los(B), male());
+      else if (U.seite === 'brett' && !B.nurWorte) male();
     }
     B.laeuft = false;
     male();
@@ -649,8 +679,9 @@ export const IDEEN = (() => {
     brett() {
       const B = U.brett,
         V = IDSICHT.viele(B.pins.filter(p => !p.aus).map(p => p.b)),
-        n = B.pins.length,
-        zahl = B.eigen ? T('{n} Bilder aus deinem Ausschnitt', { n }) : T('{n} Bilder von Pinterest', { n });
+        n = B.pins.length;
+      if (IDSAMMLUNG.geht(B)) return gesammelt(B, V);
+      const zahl = B.eigen ? T('{n} Bilder aus deinem Ausschnitt', { n }) : T('{n} Bilder von Pinterest', { n });
       return [
         el('div', { class: 'gp-id-name' }, el('h3', {}, B.name), el('span', { class: 'leise' }, B.url ? el('a', { href: B.url, target: '_blank', rel: 'noopener noreferrer' }, zahl + ' ↗') : zahl)), // prettier-ignore
         B.laeuft && !B.nurWorte && el('div', { class: 'gp-id-balken', role: 'progressbar', 'aria-valuenow': String(B.n), 'aria-valuemax': String(n) }, el('i', { style: `width:${(100 * B.n) / n}%` })), // prettier-ignore
@@ -691,6 +722,24 @@ export const IDEEN = (() => {
       ];
     },
   };
+  // pictures that can be read: out of each its thing, in three dimensions (id_sammlung.js); what they have in common comes below that
+  function gesammelt(B, V) {
+    const F = IDSAMMLUNG.feld(B, { el, knopf, male }),
+      fertig = !B.laeuft;
+    if (IDSAMMLUNG.S.klein) return [F.klein];
+    return [
+      el('div', { class: 'gp-id-name' }, el('h3', {}, B.name), F.sagt),
+      F.balken,
+      F.darf,
+      F.ul,
+      fertig && B.eigen && el('p', { class: 'leise' }, ...(finger() ? [T('Noch mehr Bilder? Sie kommen dazu:') + ' ', knopf('waehle', { class: 'gg-btn sm' }, T('Bild auswählen'))] : mitTaste('Passt nicht alles auf den Bildschirm? Der nächste Ausschnitt kommt mit {t} dazu.'))), // prettier-ignore
+      fertig && V.length > 0 && el('h4', {}, T('Was auf den Bildern ist')),
+      fertig && V.length > 0 && el('div', { class: 'gp-id-marken' }, V.slice(0, 9).map(v => el('span', { class: 'gg-chip on' }, `${v.n} × ${T(v.name)}`))), // prettier-ignore
+      fertig && V.length > 0 && el('div', {}, knopf('ausbrett', { class: 'gg-btn' }, T('Ecke daraus bauen'))),
+      fertig && ganze(B.pins.filter(p => !p.aus).map(p => p.b)),
+      F.fuss,
+    ];
+  }
   // whole gardens of the same spirit, out of the one library of templates (grund/entwurf_ein.js): what each is about, its own search words say. A click lays it as one on the shelf does
   const WORTE = new Map();
   let wartet = 0;
@@ -853,6 +902,7 @@ export const IDEEN = (() => {
         zur = U.seite === 'liste' ? '' : `<button type="button" class="gg-btn sm" data-id="${ding ? 'ganz' : 'liste'}">${ding ? T('Ganze Idee') : vomBrett() ? T('Alle Bilder') : T('Alle Ideen')}</button>`; // prettier-ignore
       U.el.dataset.seite = U.seite;
       U.el.toggleAttribute('data-hand', GGSZENEN.faengt());
+      U.el.toggleAttribute('data-klein', U.seite === 'brett' && IDSAMMLUNG.S.klein);
       U.el.replaceChildren(
         html(GGORD.kopf('ideen', 'data-id="zu"', zur)),
         el('div', { class: 'gg-inhalt' }, ...SEITEN[U.seite]())
@@ -873,10 +923,11 @@ export const IDEEN = (() => {
     if (!b) return void (f && insBild(ev, f));
     const w = b.dataset.id,
       v = b.dataset.w;
-    if (IDDING.klick(w, b)) return;
+    if (IDSAMMLUNG.klick(w, v) || IDDING.klick(w, b)) return;
     if (w !== 'weg') U.weg = '';
     if (w === 'zu') zeige(false);
-    else if (w === 'liste') vomBrett() ? (IDDING.weg(), (U.seite = 'brett'), male()) : oeffne(null);
+    else if (w === 'liste')
+      vomBrett() ? (IDSAMMLUNG.uebernimm(U.brett, U.I), IDDING.weg(), (U.seite = 'brett'), male()) : oeffne(null);
     else if (w === 'waehle') waehle();
     else if (w === 'auf') oeffne(U.L.find(e => e.id === v));
     else if (w === 'weg') loesche(v);
@@ -937,7 +988,7 @@ export const IDEEN = (() => {
     U.teil = t;
     male();
   });
-  for (const k of ['gg:arm', 'gg:gesetzt', 'gbau:geaendert']) KERN.on(k, () => U.an && (U.seite === 'idee' || U.seite === 'ding') && male()); // prettier-ignore
+  for (const k of ['gg:arm', 'gg:gesetzt', 'gbau:geaendert']) KERN.on(k, () => U.an && (U.seite === 'brett' ? IDSAMMLUNG.frisch() : (U.seite === 'idee' || U.seite === 'ding') && male())); // prettier-ignore
 
   // ---------------- dragged over from another window, put in from the clipboard ----------------
   // (a drag that began in this page – a card of the library – is none of ours)
@@ -1002,11 +1053,17 @@ export const IDEEN = (() => {
       if (!garten() || !d) return;
       const t = e.target,
         feld = t && t.closest && t.closest('input,textarea,[contenteditable]'),
-        dateien = [...d.files].filter(f => /^image\//.test(f.type)),
+        dateien = [...d.files].filter(f => /^image\//.test(f.type) || IDMODELL.kennt(f)),
         text = d.getData('text/plain'),
         q = IDQUELLE.bringt({ dateien, html: d.getData('text/html'), text });
       // (words belong to the field one writes in; a picture or a link of the two services is meant for here wherever the pointer stands)
       if (feld && !dateien.length && !t.matches('[data-wort]')) return;
+      // (a 3D file copied in the Explorer, a building plan copied out of a chat)
+      if (dateien.some(IDMODELL.kennt) || IDBAU.kennt(text)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return void nimm({ dateien, text });
+      }
       if (!q) {
         // (words, while the window is open and nobody is writing)
         if (U.an && !feld && text.trim()) (e.preventDefault(), nimm({ text }));
@@ -1071,6 +1128,8 @@ export const IDEEN = (() => {
     auge: IDAUGE, // (for the tests)
     werk: IDWERK,
     ding: IDDING,
+    sammlung: IDSAMMLUNG,
+    bau: IDBAU,
     eigen: IDEIGEN,
     STIL: IDSTIL,
     get an() {

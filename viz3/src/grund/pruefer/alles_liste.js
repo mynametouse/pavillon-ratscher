@@ -24,9 +24,9 @@ export const ALLES = (() => {
         {
           id: 'finden',
           name: T('Grundstück finden'),
-          satz: T('Adresse eingeben: Grenze, Häuser, Gelände und Bäume kommen von selbst.'),
+          satz: T('Adresse eingeben: Grenze, Häuser, Gelände, Bäume und Hecken kommen von selbst.'),
           weg: T('Startseite, „Neuer Garten“'),
-          fehlt: T('Im Luftbild bleiben Hecken oft unentdeckt.'),
+          fehlt: T('Niedrige Hecken bleiben im Luftbild manchmal unentdeckt.'),
           seite: 'neu.html',
         },
         {
@@ -140,12 +140,12 @@ export const ALLES = (() => {
         {
           id: 'ideen',
           name: T('Ideen aus Pinterest & Instagram'),
-          satz: T('Ein Bild oder die ganze Pinnwand: Das Passende entsteht in 3D für deinen Garten.'),
+          satz: T('Genau das Ding aus dem Bild steht in 3D im Garten, auch aus vielen Fotos auf einmal.'),
           tu: T(
             'Rahm bei Pinterest oder Instagram mit Win+Umschalt+S ein Bild oder die ganze Pinnwand ein und drück hier Strg+V. Klick im Bild auf ein Ding, dann „In meinen Garten“.'
           ),
           finger: T(
-            'Mach ein Bildschirmfoto und wähl es hier aus. Tipp im Bild auf ein Ding, dann „In meinen Garten“.'
+            'Mach Bildschirmfotos und wähl sie hier aus, auch mehrere auf einmal. Tipp im Bild auf ein Ding, dann „In meinen Garten“.'
           ),
           weg: T('links oben „Idee aus Pinterest, Instagram, Foto“'),
           fehlt: T('Beim Link einer Pinnwand zählen nur die Worte: Pinterest gibt die Bilder nicht zum Erkennen frei.'),

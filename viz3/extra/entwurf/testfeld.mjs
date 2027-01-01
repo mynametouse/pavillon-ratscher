@@ -156,8 +156,11 @@ async function arbeiter() {
     './gelaende.mjs', './messen.mjs', '../../src/entwurf/entwurf.js', '../../src/entwurf/entwurf_vorlagen.js', '../../src/entwurf/entwurf_bild.js', '../../src/grund/entwuerfe/entw_motor.js',
     '../../src/grund/klima/passt.js', '../../src/gplan/gplan_model.js', '../../src/gbau/gb_liste.js', '../../src/gbau/gb_bau.js', '../../src/gbau/gb_katalog.js',
     '../../src/gbau/gb_ideen.js', '../../src/grund/entwuerfe/entw_pruef.js', '../../src/grund/entwuerfe/entw_lage.js', '../../src/grund/entwuerfe/entw_stufen.js', '../../src/gg/gg_dinge_daten.js'].map(f => import(f))), // prettier-ignore
+    { ARTENNEU } = await import('../../src/grund/klima/arten_neu.js'),
     J = f => JSON.parse(fs.readFileSync(path.join(workerData.daten, f), 'utf8')),
-    DB = GPMODEL.index({ pflanzen: J('pflanzen.json'), regeln: J('regeln.json'), gilden: J('gilden.json') }),
+    // (the plants as the page has them, with the sixty of grund/klima/arten_neu.js: a maple the data do not know would be planted in the deepest shade)
+    PFL = J('pflanzen.json'),
+    DB = GPMODEL.index({ pflanzen: { ...PFL, arten: [...PFL.arten, ...ARTENNEU.arten.filter(a => !PFL.arten.some(b => b.id === a.id))] }, regeln: J('regeln.json'), gilden: J('gilden.json') }), // prettier-ignore
     arten = id => DB.byId.get(id) || null,
     { aus, antworten, ohne3d } = workerData;
   // (the ground is shaped only where the planner's seams are in: without them every slope would pass as if it needed no wall)
