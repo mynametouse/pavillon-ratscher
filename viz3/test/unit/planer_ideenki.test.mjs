@@ -150,3 +150,15 @@ test('whoever wrote the plan may say what such a thing costs: that counts, and g
   // what is no span is none
   for (const p of [undefined, 9000, [9000], [0, 10], [500, 100], [1, 9000], ['viel', 'mehr'], [1e6, 2e6]]) assert.equal(lies(p).price, undefined, String(p)); // prettier-ignore
 });
+test('what nineteen photographs taught is said at the door only: a dome is one body, a table has its chairs, what a wall carries gets a piece of that wall', () => {
+  const tuer = IDAUFTRAG.text({ wo: [0.5, 0.4] });
+  for (const q of [
+    /a dome[^.]*one body/,
+    /table[^.]*all its chairs/,
+    /one chair[^.]*that chair alone/,
+    /carried by a wall[^.]*a piece of that wall/,
+  ]) {
+    assert.match(tuer, q);
+    assert.doesNotMatch(de, q); // (there every letter counts, and it was tried as it stands)
+  }
+});
