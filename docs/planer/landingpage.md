@@ -45,29 +45,33 @@ Am Handy bleibt nach dem ersten Bildschirm unten ein schmaler Knopf „Mittesten
 2. **An derselben Stelle:** „Danke, du stehst auf der Liste.“ Und drei Fragen, freiwillig, mit je einem Tipp: Welcher Garten? Womit planst du? Was hast du vor? Dann ein Knopf zum Weitersagen.
 3. **Die Einladung.** In der Auswertung steht ein dritter Reiter „Anmeldungen“: Adresse, Garten, Gerät, woher, seit wann. Ein Klick auf „Einladen“ öffnet das eigene Mailprogramm mit fertigem Text und Link und merkt sich das Datum. Das kostet nichts und reicht für fünfzig Leute.
 4. **Der Test** wie gehabt: Begrüßung mit Einwilligung, sieben kleine Aufgaben, acht Fragen am Schluss, rund 30 Minuten.
-5. **Die Rückmeldung** wie gehabt: an jeder Stelle ein Knopf, Claude fasst zusammen, Falko klickt „Verbessern“, und der Tester liest, was daraus wurde.
+5. **Die Rückmeldung** wie gehabt: an jeder Stelle ein Knopf, Claude fasst zusammen, Falko klickt „Verbessern“. Noch nicht gebaut, aber es lohnt sich: dass der Tester erfährt, was daraus wurde, etwa eine Liste „Was sich durch euch geändert hat“ auf der Testseite. Die Landingpage verspricht das darum nicht.
 
 **Später von selbst:** Cloudflare verschickt E-Mails an beliebige Empfänger nur mit „Workers Paid“, 3.000 im Monat sind dann enthalten ([Preise](https://developers.cloudflare.com/email-service/platform/pricing/), gelesen am 1.1.2027); dieser Tarif kostet nach meiner Kenntnis 5 $ im Monat. Nötig ist vorher die eigene Domain. Dann geht sofort eine Bestätigung hinaus und der Link auf Knopfdruck. Das kostet Geld, also entscheidet Falko.
 
-**Was Tester davon haben** (stimmt heute schon): Der Garten gehört ihnen, mit einem Konto planen sie nach dem Test weiter. Sie drucken ihren Plan. Und sie sehen, was ihre Rückmeldung geändert hat. Vorschlag, den nur Falko machen kann: Wer mittestet, nutzt den Planer auch später kostenlos.
+**Was Tester davon haben** (stimmt heute schon): Der Garten gehört ihnen, mit einem Konto planen sie nach dem Test weiter. Sie drucken ihren Plan. Und sie bestimmen mit, was als Nächstes besser wird. Vorschlag, den nur Falko machen kann: Wer mittestet, nutzt den Planer auch später kostenlos.
 
 ## Der Name
 
 Warum nicht „Gartenplaner“: So heißen alle. In der Suche stehen davor Zeitschriften und Baumärkte, und ein Wort, das nur beschreibt, lässt sich als Marke kaum schützen. Gut ist ein eigener Name mit „der Gartenplaner“ dahinter, dann findet man beides.
 
-| | Name | Warum | Was dagegen spricht |
-|---|---|---|---|
-| **1** | **Morgengarten** | Dein Garten von morgen, und der Morgen ist ein altes Maß für Land. Am Telefon gesagt und richtig getippt. Die Überschrift der Seite ergibt sich von selbst. Warm genug für Pinterest, ernst genug für den Verein | Sagt nicht von sich aus „Planer“ |
-| 2 | Spatenreif | Wie druckreif: Der Plan ist so weit, dass man graben kann. Gibt es als Wort kaum, bleibt hängen, passt zum Zollstock | Klingt nach Arbeit, weniger nach Lust |
-| 3 | Gartenprobe | Wie Anprobe oder Probefahrt. Die Testseite heißt schon so | Klingt nach Test, auch wenn er vorbei ist, und ein wenig nach Bodenprobe |
-| 4 | Garten in Sicht | Wie „Land in Sicht“. Sagt, was man bekommt | Drei Wörter, als Marke schwächer |
-| 5 | Grünstück | Aus dem Grundstück wird ein Grünstück | Zwei Umlaute, und Handy wie Suchmaschine machen daraus „Grundstück“ |
+| | Name | Warum | Was dagegen spricht | .de-Adresse |
+|---|---|---|---|---|
+| **1** | **Spatenreif** | Wie druckreif: Der Plan ist so weit, dass man graben kann. Ein eigenes Wort ohne Umlaut, am Telefon gesagt und richtig getippt. Passt zum Zollstock und zu „Erst hindurchgehen, dann graben.“ Dazu der Satz: „Von der Adresse bis spatenreif“ | Klingt zuerst nach Arbeit | spatenreif.de ist frei |
+| 2 | Gartenprobe | Wie Anprobe oder Probefahrt. Die Testseite heißt schon so | Klingt nach Test, auch wenn er vorbei ist, und ein wenig nach Bodenprobe | gartenprobe.de ist frei |
+| 3 | Garten in Sicht | Wie „Land in Sicht“. Sagt, was man bekommt | Drei Wörter, als Marke schwächer | garten-in-sicht.de ist frei |
+| 4 | Beetfertig | Bettfertig, nur fürs Beet. Bleibt hängen, man lächelt | Scherzhaft, und das Handy macht „bettfertig“ daraus | beetfertig.de ist frei |
+| 5 | Gartenvorschau | Sagt genau, was es tut | Beschreibt nur, darum als Marke kaum zu schützen | gartenvorschau.de ist frei |
 
-**Empfehlung: Morgengarten.** Verworfen: Fleckchen Erde (unter fleckchenerde.de verkauft jemand Kartenposter), Grünriss (klingt nach Riss, wird zu „Grundriss“), Gartenreif (so nennt man Tomaten), Umgraben, Gartenzwilling (nah an einer bekannten Messermarke).
+**Empfehlung: Spatenreif.** Am schönsten klingt „Morgengarten“ (der Garten von morgen, und der Morgen ist ein altes Maß für Land), aber morgengarten.de ist vergeben, frei ist nur meinmorgengarten.de. Auch vergeben: gruenstueck.de, gartenreif.de, umgraben.de, luftgarten.de, gartengang.de. Verworfen: Fleckchen Erde (unter fleckchenerde.de verkauft jemand Kartenposter), Grünriss (klingt nach Riss, wird zu „Grundriss“), Gartenzwilling (nah an einer bekannten Messermarke).
 
-**Geprüft ist bisher nur das:** eine Websuche am 1.1.2027, sie fand zu keinem der fünf ein gleichnamiges Gartenprodukt. Das ist ein erster Blick, kein Beweis. Es fehlen die Adressen bei der DENIC (siehe unten), das Markenregister von DPMA und EUIPO (Klassen 9, 42, 44) und, bevor Geld in den Namen fließt, jemand vom Fach.
+**Geprüft, alles am 1.1.2027:**
 
-**Adressen:** noch nicht abgefragt, der Rechner hier darf die DENIC nicht fragen.
+- **.de-Adressen** bei der DENIC selbst (`rdap.denic.de`, gegen 19:50 Uhr), nachsehen geht unter [denic.de](https://www.denic.de/webwhois/). Eine freie Adresse kann morgen weg sein. Ebenfalls frei waren gartenvonmorgen, garteninsicht, gartenvoraus, gartenbrille, probegarten, gartenanprobe.
+- **Gleichnamige Produkte:** nur eine Websuche. Sie fand zu keinem der fünf ein Gartenprodukt oder eine Firma dieses Namens. Ein erster Blick, kein Beweis.
+- **Marken:** noch nicht. Vor der Registrierung den Namen bei [DPMAregister](https://register.dpma.de/DPMAregister/marke/basis) und bei der [EUIPO](https://www.tmdn.org/tmview/) eingeben (Klassen 9, 42, 44). Bevor Geld in den Namen fließt, sollte jemand vom Fach darauf sehen.
+
+**Wo er eingetragen wird:** `viz3/planer/erprobung/startseite/marke.json`, drei Zeilen: `name`, `adresse` (die eigene Domain, leer heißt: die Adresse, für die gebaut wird) und `phase` (`test`: die Landingpage steht vorn; `offen`: die Startseite steht vorn, die Landingpage liegt daneben als `/mittesten`). Beide Seiten lesen nur dort.
 
 ## Was noch nötig ist, bevor sie hinausgeht
 
