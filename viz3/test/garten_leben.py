@@ -61,6 +61,11 @@ with lib.browser() as b:
         d = J("(() => { const st = GGLEBEN.stand().sagt; if (!st) return null; GGLEBEN.takt(0.3); const e = document.querySelector('.gle-blase:not([hidden])'), r = e.getBoundingClientRect(), k = GGSCHAU.B.kopf(st.w, [0, 0, 0]), v = GAME.cam.position.clone().set(k[0], k[2], -k[1]).project(GAME.cam), c = document.querySelector('#stage canvas').getBoundingClientRect(); return { x: r.left + r.width / 2, unten: r.bottom, hx: c.left + (v.x * 0.5 + 0.5) * c.width, hy: c.top + (0.5 - v.y * 0.5) * c.height, fern: e.classList.contains('fern') }; })()")
         ck('the bubble stands over that head (or at the edge, when its owner is out of the picture)', d and (d['fern'] or (abs(d['x'] - d['hx']) < 170 and -10 < d['hy'] - d['unten'] < 90)), json.dumps(d))
         page_shot('a_spruch')
+        # from far away (the Vogelblick stands 70 m off) teeth and lashes are left out, never a piece of anybody's clothes (the product film, 1.1.2027: Ronald stood there without trousers)
+        f = J("""(() => { const alt = GAME.cam.position.clone(), L = []; GAME.cam.position.set(alt.x + 90, alt.y + 40, alt.z); KERN.update(0.02);
+          GGSCHAU.B.LEUTE.forEach(q => q.fig.g.traverse(o => { if (o.isSkinnedMesh && o.layers.mask !== 1) L.push([q.fig.name, o.material.name, +((o.boundingSphere.radius / 1.6) * o.matrixWorld.getMaxScaleOnAxis()).toFixed(3)]); }));
+          GAME.cam.position.copy(alt); KERN.update(0.02); return L; })()""")
+        ck('far away teeth and lashes are left out, never a piece of clothing', f and all(q[2] < 0.13 for q in f), json.dumps(f))
         # the sounds of the work: the first step with each movement is played until it is heard
         t = J("""(L => L.map(([griff, toene]) => {
           const i = GGSCHAU.B.W.schritte.findIndex(s => (s.griffe || []).some(q => q.art === griff));

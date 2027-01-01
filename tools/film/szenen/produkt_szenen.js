@@ -70,8 +70,7 @@
   const BAUPLATZ = [12.5, 1.5], BAU = u => { const a = welt([21.6, -3.9, 2.1, 12.5, 1.5, 1.25, 47, 9.6]), b = welt([20.4, -5.0, 2.0, 12.5, 1.5, 1.3, 46, 9.6]); return a.map((v, i) => v + (b[i] - v) * u); };
   P.szene('h1', 3.6, async () => {
     await steht('rosengarten', 600); const id = await P.ding('laube', ...BAUPLATZ, 235); GGSCHAU.starte(id, { art: 'zuschauen', schritt: 0 }); await P.warte(() => GGSCHAU.an && GGSCHAU.B && GGSCHAU.B.LEUTE, 40); const B = GGSCHAU.B; await P.warte(() => B.LEUTE.every(q => q.fig && q.fig.da()), 40); B.folge(false); let war = -1;
-    const leer = () => { for (const q of B.LEUTE) if (q.fig && /Karl/.test(q.fig.name)) q.fig.g.visible = false; }; // (his trousers are missing under the boots)
-    return { proben: 2, blende: 0.002, dt: 0.001, kam: k => BAU(k * 0.5), je: (n, k) => { const f = Math.min(B.N - 0.01, k * 1.06 * B.N), i = Math.floor(f); if (i !== war) { B.zu(i); if (B.spiel) B.spiel(true); war = i; const D = B.D.dauer; for (let j = 0; j < 90 && B.i === i && B.tf < 0.9; j++) GAME.step(D / 60); } leer(); } };
+    return { proben: 2, blende: 0.002, dt: 0.001, kam: k => BAU(k * 0.5), je: (n, k) => { const f = Math.min(B.N - 0.01, k * 1.06 * B.N), i = Math.floor(f); if (i !== war) { B.zu(i); if (B.spiel) B.spiel(true); war = i; const D = B.D.dauer; for (let j = 0; j < 90 && B.i === i && B.tf < 0.9; j++) GAME.step(D / 60); } } };
   });
   // (sauna and greenhouse stand on level ground, as one would lay it first)
   for (const [n, typ, az, w, d] of [['h2', 'sauna', 200, 5.2, 4.6], ['h3', 'gewaechshaus', 150, 5.6, 4.8], ['h4', 'baumhaus', 100]])
