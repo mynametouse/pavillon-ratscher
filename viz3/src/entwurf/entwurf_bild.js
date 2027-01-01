@@ -131,6 +131,8 @@ export const ENTBILD = (() => {
       b = o.b || 640,
       pt = P => P.map(p => r2(p[0]) + ',' + r2(p[1])).join(' '),
       rundweg = P => (P.some(p => !p[2]) ? GBFORM.kurve(P, true, 0.35) : P),
+      // (an area as one path, with what lies in the middle of it left out)
+      ringe = f => [f.P, ...(f.loecher || [])].map(Q => 'M' + rundweg(Q).map(p => r2(p[0]) + ' ' + r2(p[1])).join('L') + 'Z').join(''), // prettier-ignore
       // the joints of slabs, bricks and setts run with the walls of the house, and begin at its garden door
       [ox, oy] = L.R.welt(0, 0),
       fuge = (n, bx, by, d, dick) => `<pattern id="${id}${n}" width="${bx}" height="${by}" patternUnits="userSpaceOnUse" patternTransform="translate(${r2(ox)} ${r2(oy)}) rotate(${r2((Math.atan2(L.R.U[1], L.R.U[0]) * 180) / Math.PI)})"><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="${dick}"/></pattern>`, // prettier-ignore
@@ -145,11 +147,12 @@ export const ENTBILD = (() => {
     // the ground, what lies lowest first
     const rang = { bleibt: 0, beet: 0, gehoelz: 0, vorgarten: 0, hain: 1, wiese: 1, obst: 1, rasen: 2, wasser: 3, weg: 4, bestand: 5, terrasse: 6, platz: 6, kueche: 6, spiel: 6, hof: 6, stell: 6 }, // prettier-ignore
       // (an island lies in its gravel, the round of a tree in the paving)
-      hoch = q => (q.insel || q.klein || q.band ? 7 : (rang[q.art] ?? 2)),
+      // (… and a round bed in its meadow)
+      hoch = q => (q.insel || q.klein || q.band || q.drin ? 7 : (rang[q.art] ?? 2)),
       F = [...(D.beete || []).filter(q => !q.flaeche || q.flaeche === 'parterre'), ...D.flaechen.filter(q => !q.imBelag), ...((D.klein || {}).belag || [])].sort((a, c) => hoch(a) - hoch(c)); // prettier-ignore
     for (const f of F) {
       const bel = f.belag && (TON[f.ton] || BELAG[f.belag]),
-        farbe = bel || (f.art === 'beet' && f.schatten ? FARBE.schatten : FARBE[f.art] || '#ccc');
+        farbe = bel || (f.art === 'beet' && f.schatten ? FARBE.schatten : f.art === 'beet' && f.pflanzung === 'gemuese' && !f.reihe ? '#a2835b' : FARBE[f.art] || '#ccc'); // prettier-ignore
       if (f.art === 'rinne') {
         s += `<polyline points="${pt(f.dicht)}" fill="none" stroke="#8f897d" stroke-width="${r2(f.b + 0.2)}" stroke-dasharray=".34 .1"/><polyline points="${pt(f.dicht)}" fill="none" stroke="#d9cfb9" stroke-width="${r2(f.b - 0.08)}"/>`; // prettier-ignore
         continue;
@@ -189,13 +192,15 @@ export const ENTBILD = (() => {
         rand = { rasen: '#8fb863', wasser: '#4f8fb5', terrasse: '#a89c8a', platz: '#b9a985', kueche: '#8f7550', hof: '#a99f8c', spiel: '#c9b278', stell: '#a39c8f', wiese: '#a9c26c', obst: '#a3bd70', hain: '#86a96f' }[f.art]; // prettier-ignore
       // (the ground of a part: with what lies in the middle of it left out, and a little wider, so that nothing shows between two of them)
       if (f.basis) {
-        const d = [f.P, ...(f.loecher || [])].map(Q => 'M' + rundweg(Q).map(p => r2(p[0]) + ' ' + r2(p[1])).join('L') + 'Z').join(''), // prettier-ignore
+        const d = ringe(f),
           z = D.ausbau.zonen[f.zone - 1],
           g = GRUND[{ teich: 'uferwiese', wild: 'wild', weide: 'weide' }[z.art] || f.art] || GRUND.rasen;
         s += `<path d="${d}" fill="${BODEN[z.art] || farbe}" fill-rule="evenodd" stroke="${BODEN[z.art] || farbe}" stroke-width=".5" stroke-linejoin="round"/><path d="${d}" fill="url(#${id}${g[0]})" fill-rule="evenodd"/>`; // prettier-ignore
         continue;
       }
-      s += `<polygon points="${P}" fill="${farbe}"${rand ? ` stroke="${rand}" stroke-width=".1"` : ''}/>`;
+      // (an island of an allotment that holds a fire place or a pool: one looks through to it)
+      if (f.insel && f.loecher && D.gezeichnet) s += `<path d="${ringe(f)}" fill="${farbe}" fill-rule="evenodd"/>`;
+      else s += `<polygon points="${P}" fill="${farbe}"${rand ? ` stroke="${rand}" stroke-width=".1"` : ''}/>`;
       if ((f.art === 'terrasse' || f.art === 'platz') && !/^(kies|splitt|mulch)$/.test(f.belag)) s += `<polygon points="${P}" fill="url(#${id}${{ holz: 'h', klinker: 'k', pflaster: 's' }[f.belag] || 'p'})"/>`; // prettier-ignore
       if (f.art === 'wiese' || f.art === 'obst' || f.art === 'hain')
         GBFORM.streu(rundweg(f.P), 0.9, f.nr || 1, 0.3)
@@ -218,8 +223,20 @@ export const ENTBILD = (() => {
       }
     // perennials and shrubs as clumps in the colours of their planting
     for (const q of D.tuffs || []) s += `<circle cx="${r2(q[0])}" cy="${r2(q[1])}" r="${r2(q[2])}" fill="${q[3]}"${q[4] ? ` fill-opacity="${q[4]}"` : ''}/>`; // prettier-ignore
-    for (const q of D.beete || []) if (q.reihe) s += `<polygon points="${pt(q.P)}" fill="#7a5a3a"/><polygon points="${pt(q.P)}" fill="${q.farbe}" fill-opacity=".72" stroke="#6d4f31" stroke-width=".09"/>`; // prettier-ignore
-    for (const q of D.beetreihen || []) s += `<polygon points="${pt(q.P)}" fill="#7a5a3a"/><polygon points="${pt(q.P)}" fill="${q.farbe}" fill-opacity=".75"/>`; // prettier-ignore
+    // (in a garden drawn to the centimetre one sees the rows: plant beside plant on dark ground, along the longer side)
+    const inReihen = (q, rand) => {
+      const [a, b, c, e] = q.P,
+        [A, B] = Math.hypot(b[0] - a[0], b[1] - a[1]) > Math.hypot(c[0] - b[0], c[1] - b[1]) ? [[a, e], [b, c]] : [[a, b], [e, c]], // prettier-ignore
+        l = Math.hypot(B[0][0] - A[0][0], B[0][1] - A[0][1]) || 1,
+        breit = Math.hypot(A[1][0] - A[0][0], A[1][1] - A[0][1]),
+        n = Math.max(2, Math.round(breit / 0.38)),
+        o = (E, t, d) => [0, 1].map(i => r2(E[0][i] + (E[1][i] - E[0][i]) * t + ((B[0][i] - A[0][i]) / l) * d));
+      let r = `<polygon points="${pt(q.P)}" fill="#8a6a47" stroke="${rand ? '#8a5f35' : '#6d4f31'}" stroke-width="${rand ? 0.1 : 0.06}"/><polygon points="${pt(q.P)}" fill="${q.farbe}" fill-opacity=".3"/>`; // prettier-ignore
+      for (let i = 0; i < n; i++) r += `<polyline points="${o(A, (i + 0.5) / n, 0.2).join(',')} ${o(B, (i + 0.5) / n, -0.2).join(',')}" fill="none" stroke="${q.farbe}" stroke-width=".27" stroke-linecap="round" stroke-dasharray=".01 .31"/>`; // prettier-ignore
+      return r;
+    };
+    for (const q of D.beete || []) if (q.reihe) s += D.gezeichnet ? inReihen(q) : `<polygon points="${pt(q.P)}" fill="#7a5a3a"/><polygon points="${pt(q.P)}" fill="${q.farbe}" fill-opacity=".72" stroke="#6d4f31" stroke-width=".09"/>`; // prettier-ignore
+    for (const q of D.beetreihen || []) s += D.gezeichnet && q.P.length === 4 ? inReihen(q, true) : `<polygon points="${pt(q.P)}" fill="#7a5a3a"/><polygon points="${pt(q.P)}" fill="${q.farbe}" fill-opacity=".75"/>`; // prettier-ignore
     for (const q of D.hecken || []) if (q.art !== 'beeren') s += `<polyline points="${pt(q.dicht || q.L)}" fill="none" stroke="${q.farbe || '#4f7a45'}" stroke-width="${r2(q.b)}" stroke-linejoin="round" stroke-linecap="round"/>`; // prettier-ignore
     // hedges, shrubs and walls of today
     for (const q of L.site.busch || []) s += `<circle cx="${r2(q[0])}" cy="${r2(q[1])}" r="${r2(Math.max(0.35, q[2]))}" fill="#8a9d7c"/>`; // prettier-ignore

@@ -170,7 +170,7 @@ Beobachtet auf der Seite: Neben dem Feuerplatz hatte die Hecke ein Loch von vier
 - **Zahlen** (`testfeld.mjs --klein --orte reihe,hof,ecke`, 328 Pläne auf achtzehn Grundstücken): schwere Fehler 30 → 0. Zwischen zwei Vorlagen liegt im Mittel auf 41 Prozent der Fläche etwas anderes.
 - **Das Prüffeld kennt jetzt alle Pflanzen der Seite** (`arten_neu.js`). Vorher galten ihm unbekannte als Schattenpflanzen, und es zeichnete Bäume, die der Planer nicht setzt.
 - **Sichtschutz neben der Terrasse** (`nebenan` in `entwurf_pflanzung.js`): wo keine Hecke ringsum läuft und die Grenze höchstens 1,6 m neben der Terrasse liegt, an den ersten 3 bis 3,8 m auf jeder Seite, in der Art der Vorlage (`schirm`). Nicht, wo dort schon eine Hauswand, eine Mauer oder eine Hecke von heute steht. Gemessen auf achtzehn Grundstücken: vorher an keiner Seite, jetzt an allen.
-- **Tests:** `unit/planer_kleine_gaerten.test.mjs`. Größere Eckgrundstücke und Schrebergärten legt weiter `entwurf_plan.js`.
+- **Tests:** `unit/planer_kleine_gaerten.test.mjs`. Größere Eckgrundstücke legt weiter `entwurf_plan.js`, Schrebergärten `entwurf_schreber.js` (unten).
 
 ### Rundum zu, und ein Weg, auf dem nichts liegt (1.1.2027)
 
@@ -183,6 +183,19 @@ Gemessen auf bis zu 466 Plänen: Ringsum geschlossen waren 148 Gärten, jetzt 44
 - **Drei Maße dafür** in `viz3/extra/entwurf/messen.mjs`: `rundum` (wie viel der Grenze an etwas endet), `aufWegen` (Meter Hecke und Beet auf neuen Wegen), `engstelle` (schmalste Stelle am Haus vorbei). Sie messen am fertigen Garten mit allen Dingen darin, nicht an dem, was der Motor glaubt.
 - **Nur im Planer** (`D.o.wand`): In Falkos Garten ändert sich davon nichts.
 - **Tests:** `unit/planer_kleine_gaerten.test.mjs`, `unit/planer_schrebergaerten.test.mjs`. Alle Gärten eines kleinen Grundstücks gibt `planer_kleine_hilfe.mjs`, jeden einmal gezeichnet.
+
+### Schrebergarten: siebzehn Vorlagen, siebzehn Pläne (1.1.2027)
+
+Vorher bekam jede Parzelle das Gemüse in die sonnigste Mitte und den Rest ringsum: Zehn von siebzehn Vorlagen waren derselbe Plan, der Wassergarten hatte kein Wasser. Jetzt ist der Gemüsegarten selbst das Bild, und jede Vorlage baut es anders: in Quadraten um ein Wegekreuz, in Reihen über die ganze Breite, im Kranz um die Hängematte, links und rechts einer langen Tafel.
+
+- **Ablauf in `ENTSCHREBER.lege`:** Terrasse an der Laube, höchstens 15 m², auf der Seite des Tors → Räume: die größten Rechtecke hinter, neben und vor der Laube, jedes mit eigenem Rahmen (x nach rechts, y von der Terrasse weg) → der Weg, den es schon gibt, und alte Bäume bleiben, der Plan geht um sie herum (`E.alt`, `E.staemme`) → die Vorlage zeichnet ihren Raum (`plan(E)`), die übrigen Räume bekommen Beete und Kompost → Wünsche (`ENTPARWUNSCH.erfuelle`) → Wege bis zu jedem Platz (`anschluss`) → Obstbäume dort, wo sie den Beeten keine Sonne nehmen.
+- **Dateien:** `entwurf_schreber.js` der Ablauf · `_plaene.js` welche Vorlage wo steht, Neben- und Arbeitsflächen, Bäume · `_beete.js` und `_wiese.js` die siebzehn Pläne (um Beete herum, um Wiese, Rasen oder Wasser herum) · `_teile.js` woraus sie bestehen (Reihen, Kästen, Teich, Sitzplatz, Spielplatz, Gewächshaus) · `_wunsch.js` was jemand sich dazu wünscht.
+- **Ein Wunsch findet seinen Platz** (Sand, Wasser, Feuer, Gewächshaus): das beste freie Rechteck aller Räume, mit eigener Bewertung je Wunsch. Findet sich keines, weicht ein Beet, solange ein Fünftel des Gartens Gemüse bleibt. Reicht auch das nicht, steht es im Text. Wo kleine Kinder sind, liegt der Sand dort, wo die Vorlage sonst ihren Teich hat.
+- **Regeln der Anlagen**, nach drei Gartenordnungen (`docs/features/kleingarten.md`): Teich bis 8 m², Gewächshaus bis 6 m², wenig Pflaster, kein Schotter ohne Pflanzen, Spielgeräte, die man an einem Nachmittag wieder abbaut, am Weg nichts über 1,25 m, kein zweites Haus.
+- **Hochbeete liegen in der Sonne:** lange Kästen laufen von Nord nach Süd; wo der Platz nur quer reicht, sind es zwei kurze.
+- **Zahlen vom 1.1.2027:** 40 erfundene Parzellen (`kolonie(n)` in `viz3/extra/entwurf/klein.mjs` erfindet beliebig viele), je siebzehn Vorlagen. 664 von 681 Gärten haben einen gezeichneten Plan (die übrigen macht der allgemeine Motor: Eine Parzelle ist von ihrem alten Weg in zwei Hälften geschnitten). Im Mittel 95 Punkte, 67 Prozent Obst und Gemüse, nirgends unter 20.
+  Je zwei Vorlagen unterscheiden sich auf derselben Parzelle auf mindestens 6, im Mittel über 20 Prozent der Fläche. Wünsche auf vier Parzellen (je 68 Gärten): einzeln findet Sand 67-mal Platz, Wasser 68-mal, Feuer 67-mal, das Gewächshaus 63-mal; alle vier zugleich 237 von 272. Was keinen Platz findet, steht im Text.
+- **Tests:** `unit/planer_schrebergaerten.test.mjs` (Zaun, freie Wege, Berater ohne Einwand, jede Vorlage auf erfundenen Parzellen, siebzehn verschiedene Gärten, Wünsche).
 
 ## Geprüft am 28.12.2026
 

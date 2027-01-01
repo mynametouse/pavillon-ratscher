@@ -216,27 +216,30 @@ export const ENTDINGE = (() => {
           f.ganz || f.P, // (with the corner the sandpit stands in: one lawn, no edging across it)
           {
             gras: D.W.natur || f.frei ? 'kraeuter' : 'kurz',
-            rand: eckig && !f.gasse && !imGras(f.ganz || f.P) ? 'stahl' : 'weich',
+            rand: eckig && !f.gasse && !f.loecher && !imGras(f.ganz || f.P) ? 'stahl' : 'weich',
           },
-          st
+          st,
+          true,
+          0,
+          f.loecher // (the beds of a kitchen garden in grass)
         );
       else if (f.art === 'wiese' || f.art === 'obst' || f.art === 'hain')
         // (a lane mown through it is cut out)
         lege('wiese-frei', f.P, { wiese: f.art === 'obst' ? 'margerite' : f.art === 'hain' ? 'hoch' : 'bunt' }, st, true, 0, [...(f.loecher || []), ...gassen]); // prettier-ignore
       else if (f.art === 'terrasse' || f.art === 'platz' || f.art === 'hof' || f.art === 'stell') {
-        // (the round of a court's tree is cut out of the slabs, and then no edging runs along the cut; islands of plants grow right in the gravel, it runs in between them)
-        const loch = f.belag === 'kies' ? null : f.loecher;
+        // (the round of a court's tree is cut out of the slabs, and then no edging runs along the cut; islands of plants grow right in the gravel, it runs in between them. fest: what is firm in it, a seat or a pond, is cut out of gravel too)
+        const loch = f.belag === 'kies' ? f.fest || null : f.loecher;
         lege('platz-frei', f.P, { belag: BELAG[f.belag] || 'splitt', rand: eckig && !loch ? 'stahl' : 'weich' }, st, true, 0, loch); // prettier-ignore
         eben.push({ P: f.P.map(p => [p[0], p[1]]), st });
       } else if (f.art === 'spiel') f.imRasen || lege('rasen-frei', f.P, { gras: 'kurz', rand: 'holz' }, st);
       else if (f.art === 'kueche') {
-        lege('platz-frei', f.P, { belag: 'splitt', rand: 'holz' }, st);
+        lege('platz-frei', f.P, { belag: 'splitt', rand: f.loecher ? 'weich' : 'holz' }, st, true, 0, f.loecher);
         eben.push({ P: f.P.map(p => [p[0], p[1]]), st });
       } else if (f.art === 'wasser') lege('teich-frei', f.P, { ufer: eckig ? 'kies' : 'natur' }, st);
       else if (f.art === 'beet') {
         // (the ground is dug out before anything grows in it)
         if (f.mulde) lege('boden-mulde', f.P, { sohle: 'eben', h: f.mulde }, st);
-        lege('beet-frei', f.P, { pflanzung: PFLANZUNG[f.pflanzung] || 'rosen', rand: 'weich' }, st);
+        lege('beet-frei', f.P, { pflanzung: PFLANZUNG[f.pflanzung] || 'rosen', rand: f.rand || 'weich' }, st, true, 0, f.loecher); // prettier-ignore
       }
     }
     for (const f of D.flaechen.filter(x => x.art === 'weg')) if (f.linie && f.m2 > 0.1 && !f.imBelag) lege('weg-frei', f.linie, { belag: WEGE.has(f.belag) ? f.belag : 'kies', rand: /^(pflaster|klinker)$/.test(f.belag) ? 'buendig' : f.belag === 'tritt' || !eckig ? 'weich' : 'stahl', ...(f.ton && { ton: f.ton }), ...(f.verband && { verband: f.verband }) }, 'ent-weg', false, f.b); // prettier-ignore

@@ -13,6 +13,7 @@ import { ENTFORM } from './entwurf_form.js';
 import { ENTHANG } from './entwurf_hang.js';
 import { ENTKLEIN } from './entwurf_klein.js';
 import { ENTPFLANZ } from './entwurf_pflanzung.js';
+import { ENTSCHREBER } from './entwurf_schreber.js';
 import { ENTTEICH } from './entwurf_teich.js';
 import { ENTVORN } from './entwurf_vorn.js';
 import { ENTWORTE } from './entwurf_worte.js';
@@ -94,13 +95,15 @@ export const ENTPLAN = (() => {
         return m;
       };
 
-    // a few metres before a front door, or a hundred square metres behind a terraced house, are drawn like a room, to the centimetre (entwurf_vorn.js, entwurf_klein.js): what lies there is an
-    // area like all others, what stands there is in klein
+    // a few metres before a front door, a hundred square metres behind a terraced house, a plot in a colony are drawn like a room, to the centimetre (entwurf_vorn.js, entwurf_klein.js,
+    // entwurf_schreber.js): what lies there is an area like all others, what stands there is in klein
     const raum = {},
       klein = ENTZEICHNER.leer(),
       Z0 = { L, K, W, o, R, G, frei, art, flaechen, wege, raum, nimm, inWelt, maske, klein },
       nurVorn = ENTVORN.nur(L),
-      gezeichnet = !nurVorn && ENTKLEIN.gilt(L, K, W, o);
+      // (who draws it: the small garden behind a house, or the plot in a colony)
+      zeichner = (!nurVorn && [ENTKLEIN, ENTSCHREBER].find(q => q.gilt(L, K, W, o))) || null,
+      gezeichnet = !!zeichner;
 
     // ---------------- 1 what is there and stays: hard ground, the terrace ----------------
     const ter = terrasse();
@@ -115,7 +118,7 @@ export const ENTPLAN = (() => {
         const P = L.terrasse.P.map(p => [p[0], p[1], 1]);
         return nimm({ id: 'terrasse', art: 'terrasse', name: 'Terrasse', bestand: true, grund: T('Die Terrasse von heute bleibt.') }, R.maske(P), P); // prettier-ignore
       }
-      const eng = gezeichnet && ENTKLEIN.terrasse(Z0),
+      const eng = zeichner && zeichner.terrasse(Z0),
         platz = t.breite < 7.5 ? [t.breite, 3.4] : W.personen > 7 && t.garten > 260 ? [7.6, 4.6] : W.personen > 5 ? [6.6, 4.2] : t.garten < 150 ? [5, 3.4] : t.garten > 900 ? [7.6, 4.6] : [6, 4], // prettier-ignore
         m = L.modul,
         // (cut into a steep slope it is less deep and a little wider: its wall stays below the shoulder)
@@ -277,7 +280,8 @@ export const ENTPLAN = (() => {
 
     // a terrace of today nobody can walk round a table on gets a strip more
     const zuTief = tb.v1 - tb.v0;
-    if (L.haus && L.terrasse && zuTief < 2.9 && tb.u1 - tb.u0 > 2.4) {
+    // (not in an allotment, where every square metre of paving counts: two and a half have to do there)
+    if (L.haus && L.terrasse && zuTief < (W.schreber ? 2.4 : 2.9) && tb.u1 - tb.u0 > 2.4) {
       const mehr = Math.min(3.4 - zuTief, t.laenge * 0.2),
         P = [[tb.u0, tb.v1 - 0.05], [tb.u1, tb.v1 - 0.05], [tb.u1, tb.v1 + mehr], [tb.u0, tb.v1 + mehr]]; // prettier-ignore
       if (
@@ -2697,9 +2701,14 @@ export const ENTPLAN = (() => {
 
     let steilHier = false; // (does a middle have to be dug out of a slope here? Asked once the house is on its ground)
     // ---------------- a small garden is drawn, not looked for ----------------
-    if (nurVorn ? klein.vorn : gezeichnet && ENTKLEIN.lege(Object.assign(Z0, { tb, ter }))) {
+    // (a plot in a colony has no front garden: from the gate past the hut onto the terrace, laid before the beds beside it)
+    const zumTor = () => {
+      const g = L.gate && R.lok(...L.gate);
+      return g ? fuehre({ m: tm, nr: ter.nr }, 'neben', 1, 'Weg zum Tor', { ...rein(g), grund: T('Vom Tor zur Laube, einen Meter breit für die Schubkarre.') }) : null; // prettier-ignore
+    };
+    if (nurVorn ? klein.vorn : zeichner && zeichner.lege(Object.assign(Z0, { tb, ter, zumTor }))) {
       yield;
-      if (!nurVorn && !W.nurGarten) vorgarten();
+      if (!nurVorn && !W.nurGarten && !klein.tor) vorgarten();
       // (the garden's own way leads on to the shed that stands at its end today, and is paved alike all the way)
       const ende = !nurVorn && klein.ende;
       for (const d of L.tueren) {
@@ -2715,9 +2724,10 @@ export const ENTPLAN = (() => {
       if (!nurVorn)
         for (const f of flaechen)
           if (f.art === 'weg' && !f.eigen && !f.bestand)
-            f.belag = ende && ende.tor && f.name === `Weg: ${ende.tor.name}` ? ende.belag : ENTKLEIN.belag(K);
+            f.belag =
+              ende && ende.tor && f.name === `Weg: ${ende.tor.name}` ? ende.belag : klein.wegbelag || ENTKLEIN.belag(K);
       hinein();
-      return fertig(null, {});
+      return fertig(null, klein.statt || {});
     }
 
     // ---------------- all together ----------------

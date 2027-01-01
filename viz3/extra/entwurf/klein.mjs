@@ -51,7 +51,7 @@ const hof = (b, t, o = {}) =>
 
 // a garden in a colony: the way in the north, 300 m²
 const schreber = (P, o = {}) => ({
-  ...ENTMUSTER.baue({ P, haus: o.laube ? { name: 'Laube', h: 3, ...o.laube } : null, tuer: o.tuer, tor: o.tor || [0, 0], strasse: [[-40, 1.6], [40, 1.6]], baeume: o.baeume, dreh: o.dreh }),
+  ...ENTMUSTER.baue({ P, haus: o.laube ? { name: 'Laube', h: 3, ...o.laube } : null, tuer: o.tuer, tor: o.tor || [0, 0], strasse: [[-40, 1.6], [40, 1.6]], baeume: o.baeume, wege: o.wege, dreh: o.dreh }),
   kleingarten: { name: '' },
 }); // prettier-ignore
 
@@ -95,3 +95,36 @@ export const KLEIN = {
   'hof-baum': () => hof(12, 11, { dreh: 15, baeume: [[2.6, -17.5, 3, 9]] }),
   'hof-allein': () => ({ ...ENTMUSTER.baue({ P: R4(9, 9), tor: [2.5, 0], strasse: [], nachbarn: [[0, 5, 21, 10], [-9.5, -4.5, 10, 9], [9.5, -4.5, 10, 9], [0, -14, 21, 10]] }), lane: null }), // prettier-ignore
 };
+
+// allotments by the number: 200 to 420 m², straight and crooked, the hut at the far end, at the side or near the gate, turned to every point of the compass, with and without a way and trees of today
+export function kolonie(n) {
+  let z = (n * 2654435761) >>> 0;
+  const w = () => {
+      z = (z + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(z ^ (z >>> 15), 1 | z);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    },
+    von = (a, b) => a + (b - a) * w(),
+    r1 = v => Math.round(v * 10) / 10,
+    b = r1(von(9, 18)),
+    t = r1(Math.min(38, Math.max(11, von(210, 410) / b))),
+    schief = w() < 0.3 ? 2 : 0,
+    ecke = ([x, y]) => [r1(x + von(-0.5, 0.5) * schief), y === 0 ? 0 : r1(y + von(-0.5, 0.5) * schief)],
+    P = R4(b, t).map(ecke),
+    tor = [r1(von(-b / 2 + 1.2, b / 2 - 1.2)), 0];
+  if (w() < 0.08) return schreber(P, { tor, dreh: Math.round(von(0, 360)) });
+  const quer = w() < 0.25, // (the hut's door to the side instead of to the gate)
+    [lb, lt] = [r1(von(3.6, 5.6)), r1(von(3.2, 4.3))],
+    [hb, ht] = quer ? [lt, lb] : [lb, lt],
+    links = w() < 0.5 ? -1 : 1,
+    x = r1(links * (b / 2 - 1.2 - hb / 2 - von(0, Math.max(0, Math.min(3, b / 2 - 1.5 - hb / 2))))),
+    ort = w(),
+    y = r1(-(ort < 0.62 ? t - 1.4 - ht / 2 - von(0, 2) : ort < 0.82 ? t / 2 : Math.min(t / 2, 5 + ht / 2))),
+    tuer = quer ? [r1(x - links * (hb / 2)), y] : [x, r1(y + ht / 2)],
+    vor = quer ? [r1(tuer[0] - links * 1.2), y] : [x, r1(tuer[1] + 1.2)], // (before the door)
+    weg = w() < 0.55 && Math.abs(vor[1]) > 5,
+    frei = (X, Y) => Math.hypot(X - x, Y - y) > 4.2 && Math.hypot(X - tor[0], Y) > 2.5,
+    baeume = Array.from({ length: Math.floor(w() * 2.6) }, () => [r1(von(-b / 2 + 2, b / 2 - 2)), r1(-von(2.5, t - 2)), r1(von(1.3, 2.4)), r1(von(3, 5))]).filter(q => frei(q[0], q[1])); // prettier-ignore
+  return schreber(P, { laube: { x, y, b: hb, t: ht }, tuer, tor, dreh: Math.round(von(0, 360)), baeume, wege: weg ? [{ L: [tor, [tor[0], r1(vor[1] + 1)], vor], b: r1(von(0.8, 1.2)) }] : [] }); // prettier-ignore
+}
