@@ -1,10 +1,10 @@
 """bild.py: what is done to the pictures of the product film before they are cut: light and colour as of a film, the pointer, words, a garden that unrolls over the lawn.
-All pictures are 1920 × 1080, BGR, 8 bit; 25 a second. docs/planer/produktfilm.md"""
+All pictures are 1920 × 1080 (FILMBREIT=1280: smaller), BGR, 8 bit; 25 a second. docs/planer/produktfilm.md"""
 import os, subprocess
 import cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-B, H, FPS = 1920, 1080, 25
+B = int(os.environ.get('FILMBREIT', 1920)); H, FPS = B * 9 // 16, 25
 SCHRIFT = os.environ.get('SCHRIFT', '/home/claude/work/film2/quellen/schrift.ttf')
 
 

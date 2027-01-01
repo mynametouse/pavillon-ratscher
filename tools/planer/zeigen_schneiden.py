@@ -15,12 +15,14 @@ GROSS, WEICH = 560e3, 0.32  # bytes at most; seconds in which the end runs into 
 NAH = {
     'umstellen': [(0, 1.34, 0.373, 0.53)],  # (without what opens on the right)
     'setzen': [(0, 1.45, 0.3, 0.44), (2.1, 1.45, 0.3, 0.44), (3.1, 1, 0.5, 0.5)],
+    # (the plus above, its window, the window for the link, what it says below)
+    'behalten': [(0, 1, 0.5, 0.5), (0.2, 1, 0.5, 0.5), (0.95, 1.7, 0.31, 0.294), (1.2, 1.7, 0.31, 0.294), (1.9, 1.7, 0.31, 0.47), (2.34, 1.7, 0.31, 0.47), (2.72, 1.7, 0.5, 0.53), (3.28, 1.7, 0.5, 0.53), (3.42, 1.55, 0.51, 0.677)],
 }
 CLIPS = {
     'umsehen': (1.9, [('umsehen', 0, 99, 1)]),
     'umstellen': (1.9, [('umstellen', 0.1, 99, 1.05)]),
     'setzen': (4.6, [('setzen', 0, 3.92, 1), ('setzen', 3.84, 3.96, 0.07)]),  # (the last one: what was set stands there for a moment, before the next one of its kind hangs on the pointer)
-    'behalten': (2.6, [('behalten', 0, 99, 1)]),
+    'behalten': (2.75, [('behalten', 0, 3.42, 1), ('behalten', 3.42, 3.58, 0.1)]),  # (the last one: what it says stands there long enough to be read)
     'gaerten': (2.4, [('wahl', 0.9, 4.1, 1), ('rosen', 0.1, 1.6, 1), ('meer', 0.1, 1.7, 1)]),
     'gehen': (3.2, [('zufuss', 0.12, 99, 1.08)]),
     'zeichnen': (3.5, [('weg', 0, 3.0, 0.66)]),

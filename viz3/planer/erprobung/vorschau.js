@@ -42,6 +42,7 @@
     if (was === 'stand') return gut({ frei: 'ja', eingerichtet: true });
     if (was === 'platz') return gut({ warte: 0 });
     if (was === 'neues') return gut({ themen: [] });
+    if (was === 'dinge') return gut({ ok: true, L: [] });
     if (was === 'anmelden' || was === 'passwort') return gut({ ok: true, marke: '0'.repeat(48) });
     if (was === 'auswertung') return gut(await beispiel());
     if (was === 'einstellung') Object.assign((await beispiel()).einstellung, q);

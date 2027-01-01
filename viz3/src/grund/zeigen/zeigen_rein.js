@@ -46,6 +46,15 @@ export const ZEIGREIN = (() => {
       jetztFinger: T('Zieh am Kreis unten links, dann läufst du los.'),
     },
     {
+      id: 'heute',
+      name: T('Richtigstellen, was da ist'),
+      wozu: T('Ein Baum fehlt, oder der Schuppen hat ein anderes Dach? Stell es richtig.'),
+      wie: T('Links auf „Heute“ klicken, den Baum aussuchen und dorthin setzen, wo er steht. Ein Haus oder einen Schuppen einfach im Garten anklicken.'), // prettier-ignore
+      finger: T('In der Bibliothek auf „Heute“ tippen, den Baum aussuchen und dorthin setzen, wo er steht. Ein Haus oder einen Schuppen einfach im Garten antippen.'), // prettier-ignore
+      jetzt: T('Fehlt ein Baum, such ihn hier aus und setz ihn an seinen Platz. Häuser klickst du im Garten an.'),
+      jetztFinger: T('Fehlt ein Baum, such ihn hier aus und setz ihn an seinen Platz. Häuser tippst du im Garten an.'),
+    },
+    {
       id: 'gaerten',
       name: T('Einen ganzen Garten aussuchen'),
       wozu: T('Ein Klick, und ein ganzer Garten liegt da, passend zu deinem Grundstück.'),
@@ -93,9 +102,10 @@ export const ZEIGREIN = (() => {
       id: 'bild',
       name: T('Etwas aus einem Bild'),
       wozu: T('Etwas Schönes gesehen? Bring das Bild mit, dann steht es in deinem Garten.'),
-      wie: T('Links bei der Suche auf das kleine Bild klicken, ein Foto einfügen und anklicken, was du davon haben möchtest.'), // prettier-ignore
-      finger: T('In der Bibliothek bei der Suche auf das kleine Bild tippen, ein Foto einfügen und antippen, was du davon haben möchtest.'), // prettier-ignore
-      jetzt: T('Füg hier ein Bild ein, oder such eines.'),
+      wie: T('Links bei der Suche auf das kleine Bild klicken. Ein Foto suchen oder einfügen, das Ding darauf anklicken, und der Planer baut es nach.'), // prettier-ignore
+      finger: T('In der Bibliothek auf das kleine Bild tippen. Ein Foto suchen oder hochladen, das Ding darauf antippen, und der Planer baut es nach.'), // prettier-ignore
+      jetzt: T('Such hier ein Bild, oder füg eines ein. Dann klick an, was du davon haben möchtest.'),
+      jetztFinger: T('Such hier ein Bild, oder lad eines hoch. Dann tipp an, was du davon haben möchtest.'),
     },
     {
       id: 'licht',
@@ -138,7 +148,6 @@ export const ZEIGREIN = (() => {
     },
     {
       id: 'behalten',
-      still: true,
       name: T('Behalten und zeigen'),
       wozu: T('Alles speichert sich von selbst, und ein Link zeigt ihn deinen Freunden.'),
       wie: T('Oben auf das Plus neben dem Entwurf klicken. Dort stehen der Link, die Datei und ein zweiter Entwurf zum Vergleichen.'), // prettier-ignore

@@ -123,6 +123,7 @@ jobs:
       # (only the test site gets it: tools/erprobung/cloudflare.sh)
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

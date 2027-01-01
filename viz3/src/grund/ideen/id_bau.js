@@ -182,6 +182,7 @@ export const IDBAU = (() => {
     return {
       art: 'bau',
       plan: K.text,
+      ...(K.muster ? { muster: K.muster } : {}),
       mass: K.mass,
       hoehe: hoehe || K.mass[1],
       was: (K.muster && was) || IDPREIS.art(K.plan),

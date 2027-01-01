@@ -27,12 +27,19 @@ export const ANKUNFT = (() => {
 #gpankunft{position:fixed;z-index:23;box-sizing:border-box;padding:15px 18px 16px;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);box-shadow:0 12px 34px rgb(0 0 0/.22);font:400 14.5px/1.45 var(--f-body)}
 #gpankunft h3{margin:0 34px 2px 0;font:600 18px/1.3 var(--f-body);text-wrap:balance}
 #gpankunft p{margin:0 0 13px;color:var(--muted)}
-#gpankunft p .leise{min-height:0;margin:0;padding:3px 0;font:inherit}
 #gpankunft div{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
 #gpankunft button{font:500 14.5px/1.2 var(--f-body);color:inherit;min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:none;cursor:pointer}
 #gpankunft .pri{border-color:var(--ink);background:var(--ink);color:var(--paper);font-weight:600}
 #gpankunft .leise{margin-left:auto;padding:0 4px;border:0;color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
 #gpankunft .leise:hover{color:var(--ink);text-decoration-color:currentColor}
+#gpankunft .film{display:flex;align-items:center;gap:11px;min-height:0;margin:0 0 14px;padding:0;border:0;border-radius:9px;font-weight:600;text-align:left}
+#gpankunft .film span{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+#gpankunft .film:hover span{text-decoration-color:currentColor}
+#gpankunft .film i{position:relative;flex:none;width:78px;height:44px;border-radius:9px;overflow:hidden;background:#2b2d26}
+#gpankunft .film img{display:block;width:100%;height:100%;object-fit:cover}
+#gpankunft .film i::before,#gpankunft .film i::after{content:"";position:absolute;left:50%;top:50%}
+#gpankunft .film i::before{width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:rgb(24 24 22/.8)}
+#gpankunft .film i::after{width:9px;height:12px;margin:-6px 0 0 -3px;background:#fffaf0;clip-path:polygon(0 0,100% 50%,0 100%)}
 #gpankunft .zu{position:absolute;top:8px;right:8px;min-height:0;width:36px;height:36px;padding:0;border:0;font-size:20px;color:var(--muted)}
 #gpankunft :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion:no-preference){#gpankunft{animation:gp-ankunft .45s ease-out}@keyframes gp-ankunft{from{transform:translateY(14px);opacity:0}}}
@@ -89,13 +96,13 @@ export const ANKUNFT = (() => {
       'section',
       { id: 'gpankunft', role: 'region', 'aria-label': T('Dein Garten') },
       E('h3', {}, eigen ? T('Das ist dein Garten, wie er heute ist.') : T('So sieht dieser Garten heute aus.')),
+      E('p', {}, GGFINGER.an() ? T('Ein Finger dreht ihn, zwei Finger holen ihn näher.') : T('Ziehen dreht ihn, das Mausrad oder zwei Finger holen ihn näher.')), // prettier-ignore
+      // (the one hint there is, and it looks like what it leads to, a short clip: how everything else is done, grund/zeigen/zeigen.js. The card waits behind that window)
       E(
-        'p',
-        {},
-        GGFINGER.an() ? T('Ein Finger dreht ihn, zwei Finger holen ihn näher.') : T('Ziehen dreht ihn, das Mausrad oder zwei Finger holen ihn näher.'), // prettier-ignore
-        ' ',
-        // (the one hint there is: how everything else is done, grund/zeigen/zeigen.js; the card waits behind that window)
-        E('button', { type: 'button', class: 'leise', 'data-an': 'zeigen', onclick: () => safe(() => window.GGZEIG.auf()) }, T('Kurz zeigen, wie es geht')) // prettier-ignore
+        'button',
+        { type: 'button', class: 'film', 'data-an': 'zeigen', onclick: () => safe(() => window.GGZEIG.auf()) },
+        E('i', { 'aria-hidden': 'true' }, E('img', { src: safe(() => window.GGZEIG.pfad('zeigen/umsehen.webp'), ''), alt: '', onerror: e => e.target.remove() })), // prettier-ignore
+        E('span', {}, T('Kurz zeigen, wie es geht'))
       ),
       E(
         'div',

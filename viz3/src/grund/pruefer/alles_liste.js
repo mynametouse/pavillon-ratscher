@@ -142,27 +142,27 @@ export const ALLES = (() => {
           name: T('Ideen aus Pinterest & Instagram'),
           satz: T('Das Ding aus dem Bild steht in 3D im Garten, so gut, wie ein einziges Foto es zeigt.'),
           tu: T(
-            'Klick auf „Pinterest“ und nenn deinen Namen dort: Deine Pinnwände stehen im Fenster. Oder drück Strg+V für ein kopiertes Bild. Klick darin auf ein Ding, dann „In meinen Garten“.'
+            'Klick auf „Deine Pinnwände bei Pinterest“ und nenn deinen Namen dort. Oder drück Strg+V für ein kopiertes Bild. Klick im Bild auf ein Ding und wähl, wie es in den Garten kommt.'
           ),
           finger: T(
-            'Tipp auf „Pinterest“ und nenn deinen Namen dort, oder wähl Bildschirmfotos aus, auch mehrere. Tipp im Bild auf ein Ding, dann „In meinen Garten“.'
+            'Tipp auf „Deine Pinnwände bei Pinterest“ und nenn deinen Namen dort, oder lade Bildschirmfotos hoch, auch mehrere. Tipp im Bild auf ein Ding und wähl, wie es in den Garten kommt.'
           ),
           weg: T('links oben „Idee aus Pinterest, Instagram, Foto“'),
-          fehlt: T('Geheime Pinnwände und Gemerktes bei Instagram gehen nur am Rechner, über „Anderes Fenster“.'),
+          fehlt: T('Geheime Pinnwände und Gemerktes bei Instagram kommen nur als Bildschirmfoto oder kopiert herein.'),
           auf: ['tu', 'ideen'],
           braucht: 'platz',
         },
         {
           id: 'bildsuche',
           name: T('Bilder suchen im Planer'),
-          satz: T('Freie Fotos zu einem Wort. Ein Klick auf ein Ding darin, und es steht in 3D im Garten.'),
+          satz: T('Freie Fotos zu einem Wort. Das Ding, das du darin wählst, kommt in 3D in den Garten.'),
           tu: T(
-            'Klick auf „Bildsuche“ und schreib, was du suchst, zum Beispiel Gartenbank aus Holz. Wähl ein Bild, klick darin auf ein Ding, dann „In meinen Garten“.'
+            'Schreib oben ins Feld, was du suchst, zum Beispiel Gartenbank aus Holz. Wähl ein Bild, klick darin auf ein Ding, dann auf „Schnell aus dem Foto“.'
           ),
-          weg: T('links oben „Idee aus Pinterest, Instagram, Foto“, „Bildsuche“'),
+          weg: T('links oben „Idee aus Pinterest, Instagram, Foto“'),
           fehlt: T('Gesucht wird in freien Sammlungen, nicht im ganzen Netz.'),
           auf: ['tu', 'ideen'],
-          da: '#gpideen [data-id=quelle][data-w=suche]',
+          da: '#gpideen [data-fsuche]',
           braucht: 'platz',
         },
         {

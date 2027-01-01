@@ -94,7 +94,7 @@ planer_ideen_claude:tuer
 planer_ideen_blatt:laptop
 planer_ideen_blatt:nein,handy
 planer_ideen_quellen:pinnwand
-planer_ideen_quellen:fenster,suche
+planer_ideen_quellen:suche
 planer_ideen_quellen:suchen
 planer_ideen_quellen:ohne,handy
 planer_absteck
