@@ -27,7 +27,7 @@ export const ENTBEREICH = (() => {
   const ARTEN = [
     {
       id: 'nutz', name: 'Küchengarten', kurz: 'Gemüse, Kräuter und Beeren in Beeten, mit Gewächshaus', farbe: '#c9b08a', m2: [130, 260, 640], dehnt: 0,
-      lage: f => 0.42 * clamp((f.so - 4) / 7, 0, 1) + 0.42 * glocke(f.dT, 15, 22) + 0.4 * nah(f.dT) + 0.08 * (1 - f.sicht) - 0.7 * f.nass - 0.55 * f.baum,
+      lage: f => 0.42 * clamp((f.so - 4) / 7, 0, 1) + 0.42 * glocke(f.dT, 15, 22) + 0.4 * nah(f.dT) + 0.08 * (1 - f.sicht) - 0.7 * f.nass - 0.55 * f.baum - 0.3 * f.bach,
       hang: [0.05, 0.16], sonn: 0.25, senke: -0.2,
       mag: { werk: 0.35, obst: 0.6, feld: 0.7, tiere: 0.4, stauden: 0.2 },
     },
@@ -57,13 +57,13 @@ export const ENTBEREICH = (() => {
     },
     {
       id: 'spiel', name: 'Spielwiese', kurz: 'Sand, Schaukel, Hügel und Platz zum Rennen, vom Haus zu sehen', farbe: '#ecd9a4', m2: [160, 360, 900], dehnt: 0.12,
-      lage: f => 0.38 * glocke(f.dT, 24, 18) + 0.4 * nah(f.dT) + 0.25 * f.sicht + 0.2 * glocke(f.so, 8, 5) + 0.1 * (1 - f.laut) - 0.3 * f.nass - 0.3 * f.tor,
+      lage: f => 0.38 * glocke(f.dT, 24, 18) + 0.4 * nah(f.dT) + 0.25 * f.sicht + 0.2 * glocke(f.so, 8, 5) + 0.1 * (1 - f.laut) - 0.3 * f.nass - 0.3 * f.tor - 0.6 * f.bach,
       hang: [0.06, 0.18], senke: -0.05,
       mag: { fest: 0.4, stauden: 0.1, teich: -1, werk: -0.8, ruhe: -0.8 },
     },
     {
       id: 'fest', name: 'Festwiese', kurz: 'Feuer, lange Tafel und Lichter für warme Abende', farbe: '#b7d37f', m2: [190, 380, 900], dehnt: 0.15,
-      lage: f => 0.35 * clamp(f.ab / 3.2, 0, 1) + 0.26 * glocke(f.dT, 30, 22) + 0.2 * nah(f.dT) + 0.25 * (1 - f.schau) + 0.1 * f.sicht - 0.3 * f.nass - 0.3 * f.laut,
+      lage: f => 0.35 * clamp(f.ab / 3.2, 0, 1) + 0.26 * glocke(f.dT, 30, 22) + 0.2 * nah(f.dT) + 0.25 * (1 - f.schau) + 0.1 * f.sicht - 0.3 * f.nass - 0.3 * f.laut - 0.4 * f.bach,
       hang: [0.05, 0.15], senke: -0.05,
       mag: { wiese: 0.4, spiel: 0.3, stauden: 0.3, teich: 0.3, werk: -0.7, tiere: -0.6 },
     },
@@ -75,7 +75,7 @@ export const ENTBEREICH = (() => {
     },
     {
       id: 'tiere', name: 'Hühnergarten', kurz: 'Stall, Auslauf unter Sträuchern, jeden Morgen frische Eier', farbe: '#cfd9a0', m2: [130, 260, 700], dehnt: 0.1,
-      lage: f => 0.32 * glocke(f.dT, 45, 28) + 0.2 * nah(f.dT) + 0.35 * (1 - f.schau) + 0.3 * (1 - f.sicht) - 0.3 * f.nass,
+      lage: f => 0.32 * glocke(f.dT, 45, 28) + 0.2 * nah(f.dT) + 0.35 * (1 - f.schau) + 0.3 * (1 - f.sicht) - 0.3 * f.nass - 0.5 * f.bach,
       hang: [0.12, 0.3],
       mag: { obst: 0.8, nutz: 0.4, werk: 0.5, feld: 0.4, ruhe: -1, fest: -0.6, gast: -0.5 },
     },
@@ -87,19 +87,19 @@ export const ENTBEREICH = (() => {
     },
     {
       id: 'ruhe', name: 'Saunagarten', kurz: 'Sauna, Badezuber und Liegen, vor Blicken geschützt', farbe: '#d2c2a4', m2: [120, 210, 420], dehnt: 0,
-      lage: f => 0.42 * (1 - f.schau) + 0.3 * clamp(f.ab / 3.2, 0, 1) + 0.2 * glocke(f.dT, 38, 24) + 0.08 * f.rand - 0.3 * f.laut - 0.4 * f.nass - 0.35 * f.baum,
+      lage: f => 0.42 * (1 - f.schau) + 0.3 * clamp(f.ab / 3.2, 0, 1) + 0.2 * glocke(f.dT, 38, 24) + 0.08 * f.rand - 0.3 * f.laut - 0.4 * f.nass - 0.35 * f.baum - 0.5 * f.bach,
       hang: [0.06, 0.2], hoch: 0.1, senke: -0.1,
       mag: { teich: 1, wald: 0.4, spiel: -0.9, werk: -0.9, tiere: -1 },
     },
     {
       id: 'gast', name: 'Gästeplatz', kurz: 'Ein Schäferwagen am Feuer: Schlafen zwischen Wiese und Bäumen', farbe: '#c9b79a', m2: [230, 320, 600], dehnt: 0,
-      lage: f => 0.42 * (1 - f.schau) + 0.3 * glocke(f.dT, 55, 30) + 0.18 * clamp(f.mo / 3.5, 0, 1) + 0.1 * f.rand - 0.3 * f.laut - 0.4 * f.nass,
+      lage: f => 0.42 * (1 - f.schau) + 0.3 * glocke(f.dT, 55, 30) + 0.18 * clamp(f.mo / 3.5, 0, 1) + 0.1 * f.rand - 0.3 * f.laut - 0.4 * f.nass - 0.4 * f.bach,
       hang: [0.07, 0.2], hoch: 0.12,
       mag: { wald: 0.6, teich: 0.5, wiese: 0.4, werk: -0.8, tiere: -0.4, spiel: -0.3 },
     },
     {
       id: 'werk', name: 'Werkhof', kurz: 'Schuppen, Holz, Kompost und Platz zum Arbeiten, nah am Tor', farbe: '#cfc6b4', m2: [90, 160, 360], dehnt: 0,
-      lage: f => 0.45 * f.tor + 0.3 * (1 - f.sicht) + 0.15 * (1 - clamp(f.so / 12, 0, 1)) + 0.1 * f.rand + 0.5 * f.torweit - 0.45 * f.baum - 0.5 * f.nass,
+      lage: f => 0.45 * f.tor + 0.3 * (1 - f.sicht) + 0.15 * (1 - clamp(f.so / 12, 0, 1)) + 0.1 * f.rand + 0.5 * f.torweit - 0.45 * f.baum - 0.5 * f.nass - 0.5 * f.bach,
       hang: [0.035, 0.12],
       mag: { nutz: 0.35, tiere: 0.4, feld: 0.4, ruhe: -1, stauden: -0.7, fest: -0.6 },
     },
@@ -275,6 +275,8 @@ export const ENTBEREICH = (() => {
     for (const a of A) {
       const k = finde(a.art);
       if (!a.will && aus.length >= n) continue;
+      // (open water and a place for small children want a fence between them: of the two a garden gets the one its idea likes better, unless somebody asked for the other as well)
+      if (!a.will && ((a.art === 'spiel' && aus.some(x => x.art === 'teich')) || (a.art === 'teich' && aus.some(x => x.art === 'spiel')))) continue; // prettier-ignore
       if (aus.length && voll + k.m2[0] > m2 * (a.will ? 1 : 0.92)) continue;
       aus.push(a);
       voll += k.m2[0];

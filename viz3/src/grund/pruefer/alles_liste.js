@@ -153,6 +153,21 @@ export const ALLES = (() => {
           braucht: 'platz',
         },
         {
+          id: 'nachbauen',
+          name: T('Ein Ding von allen Seiten'),
+          satz: T('Deine KI sieht sich das Bild an und schreibt den Bauplan, auch für die Rückseite.'),
+          tu: T(
+            'Klick im Bild auf ein Ding, dann „Mit meiner KI nachbauen“. Kopier den Auftrag in deinen Chat und die Antwort hierher zurück.'
+          ),
+          finger: T(
+            'Tipp im Bild auf ein Ding, dann „Mit meiner KI nachbauen“. Teil das Bild mit deinem Chat, füg den Auftrag ein und bring die Antwort zurück.'
+          ),
+          weg: T('links oben „Idee aus Pinterest, Instagram, Foto“'),
+          fehlt: T('Es geht mit einem Chat, den du schon hast, zum Beispiel ChatGPT, Claude oder Gemini.'),
+          auf: ['tu', 'ideen'],
+          braucht: 'platz',
+        },
+        {
           id: 'ecken',
           name: T('Fertige Ecken'),
           satz: T('Feuerplatz, Leseecke, Küche im Freien: eine Karte wählen und hinstellen.'),

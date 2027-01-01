@@ -65,6 +65,8 @@ Hamburg, Schleswig-Holstein und Sachsen-Anhalt antworten Rechenzentren nicht, Me
 kam das Skript mit einem Klick zuvor. Nominatim antwortete allen, die kleinen OpenStreetMap-Server brauchten länger als die eiligen Besucher warteten; Häuser, Bäume und Hecken kommen aus anderen Quellen.
 Von der Einwilligung bis zur Grenze vergingen auf einem freien Rechner 6 bis 20 Sekunden, bis der Garten steht 30 bis 55.
 
+**1.1.2027, auf dem iPhone** (Apples Simulator, `handy/planer-<n>` und `handy/tester-<n>`, `docs/features/auf-dem-handy.md`, „Prüfen“): Vier Fehler, die keine Prüfung in Chromium, Firefox und WebKit unter Linux gezeigt hatte. „Meine Gärten“ blieb nach dem ersten Garten weiß (ein Vorgang der Datenbank in `pagehide`), die Zeichnungen auf den Karten hielten die Grafik bis zu einer Minute an, die Bilderkennung bekam keinen Speicher, und auf der Testseite fehlte ihr Programm ganz (404, auch am Laptop). Vor jedem größeren Schritt des Tests lohnt ein Push auf `handy/tester-<n>`.
+
 ## Grenzen, die man kennen muss
 
 - Cloudflare kostenlos: 100.000 geschriebene Zeilen am Tag. Ein Tester braucht rund 150 bis 200, das reicht für mehrere hundert Leute am Tag.

@@ -42,7 +42,8 @@ export const IDWERK = (() => {
   async function lade(I, datei) {
     const R = lauf(I);
     if (R.bild && !datei) return true;
-    if (datei) R.bild = await IDBILD.datei(datei);
+    // (the file itself stays at hand as long as the page is open: somebody who understands pictures sees more in it, id_ki.js)
+    if (datei) ((R.roh = datei), (R.bild = await IDBILD.datei(datei)));
     if (!R.bild && I.adr) R.bild = await IDBILD.netz(I.adr);
     if (!R.bild && I.art === 'eigen') R.bild = await IDBILD.datei(await IDLAGER.bild(I.id));
     return !!R.bild;

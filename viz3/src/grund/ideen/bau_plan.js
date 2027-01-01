@@ -55,34 +55,44 @@ export const BAUPLAN = (() => {
     }
     return null;
   }
-  // comments, commas too many, curly quotes: outside of strings
+  // what other chats, their pages and the clipboard make of it: remarks, commas too many, curly or single marks, names and words without any, hard spaces, fractions. What stands in
+  // marks stays as it is
+  const ZU = { '"': '"', '“': '”“"', '”': '”“"', '„': '“”"', "'": "'" },
+    WORT = { true: 'true', True: 'true', false: 'false', False: 'false', null: 'null', None: 'null', undefined: 'null', NaN: 'null' }, // prettier-ignore
+    HART = /[\u00a0\u1680\u2000-\u200d\u202f\u205f\u2060\u3000\ufeff]/g,
+    bloss = t =>
+      t
+        .replace(HART, ' ')
+        .replace(/…|\.{3}/g, '')
+        .replace(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/g, (_, a, b) => String(+(a / (+b || 1)).toFixed(6)))
+        .replace(/([{,]\s*)([A-Za-z_]\w*)(?=\s*:)/g, '$1"$2"')
+        .replace(/([:[,]\s*)([A-Za-z_]\w*)(?=\s*[,}\]])/g, (_, v, w) => v + (WORT[w] || `"${w}"`))
+        .replace(/,(\s*[}\]])/g, '$1')
+        .replace(/([[,:]\s*)\+(?=[\d.])/g, '$1')
+        .replace(/([[,:]\s*-?)\.(\d)/g, '$10.$2');
   function sauber(t) {
     let aus = '',
-      in_ = false;
+      da = ''; // (what stands outside of marks since the last ones)
     for (let i = 0; i < t.length; i++) {
-      const c = t[i];
-      if (in_) {
-        aus += c;
-        if (c === '\\') aus += t[++i] ?? '';
-        else if (c === '"') in_ = false;
-        continue;
-      }
-      if (c === '"') in_ = true;
-      if (c === '/' && t[i + 1] === '/') {
+      const c = t[i],
+        zu = ZU[c];
+      if (zu) {
+        let w = '';
+        // (an apostrophe in a word ends nothing: after the last mark comes a comma, a colon or a bracket)
+        for (i++; i < t.length && !(zu.includes(t[i]) && (c !== "'" || /^\s*([,:}\]]|$)/.test(t.slice(i + 1, i + 40)))); i++) // prettier-ignore
+          w += t[i] === '\\' ? (t[i + 1] === "'" ? t[++i] : t[i] + (t[++i] ?? '\\')) : t[i] === '"' ? '\\"' : t[i] === '\n' ? ' ' : t[i]; // prettier-ignore
+        aus += bloss(da) + `"${w.replace(HART, ' ')}"`;
+        da = '';
+      } else if (c === '/' && t[i + 1] === '/') {
         while (i < t.length && t[i] !== '\n') i++;
-        aus += '\n';
-        continue;
-      }
-      if (c === '/' && t[i + 1] === '*') {
+        da += '\n';
+      } else if (c === '/' && t[i + 1] === '*') {
         i = t.indexOf('*/', i + 2);
         if (i < 0) break;
         i++;
-        continue;
-      }
-      if (c === '…') continue;
-      aus += /[“”„]/.test(c) ? '"' : c;
+      } else da += c;
     }
-    return aus.replace(/,(\s*[}\]])/g, '$1').replace(/([[,:]\s*)\+(?=[\d.])/g, '$1').replace(/([[,:]\s*-?)\.(\d)/g, '$10.$2'); // prettier-ignore
+    return aus + bloss(da);
   }
   // an answer that broke off: what is complete of it
   function ergaenzt(t) {
@@ -161,11 +171,25 @@ export const BAUPLAN = (() => {
     } else if (aus.pattern === 'bands') aus.pattern = 'stripes';
     return aus;
   }
+  // (an AI that took "is" for a name – "is": "Seitenwand", "outline": … – has still said what it is by what it has, 1.1.2027)
+  const hat = (q, n) => Array.isArray(q) && q.length >= n,
+    gestalt = p =>
+      typeof p.use === 'string' ? 'group'
+      : hat(p.outline, 3) ? 'plate'
+      : hat(p.profile, 2) ? 'lathe'
+      : hat(p.rings, 2) ? 'loft'
+      : hat(p.corners, 3) ? 'panel'
+      : hat(p.path, 2) ? (p.link !== undefined ? 'chain' : 'tube')
+      : hat(p.from, 3) && hat(p.to, 3) ? 'bar'
+      : PFLANZEN.includes(p.kind) && p.at ? 'plant'
+      : hat(p.at, 3) && hat(p.size, 3) ? 'box'
+      : ''; // prettier-ignore
   // one part: null when nothing can be made of it
   function teil(p, stoffe, gruppen, H) {
     if (!p || typeof p !== 'object') return null;
     let is = String(p.is || p.type || p.shape || '').toLowerCase();
     is = { cube: 'box', cuboid: 'box', cushion: 'box', beam: 'bar', cylinder: 'bar', rod: 'bar', post: 'bar', pipe: 'tube', curve: 'tube', revolve: 'lathe', turned: 'lathe', board: 'plate', extrude: 'plate', polygon: 'plate', quad: 'panel', sheet: 'panel', roof: 'panel', sphere: 'ball', ellipsoid: 'ball', skin: 'loft' }[is] || is; // prettier-ignore
+    if (!FORMEN.includes(is)) is = gestalt(p) || is;
     if (!FORMEN.includes(is)) return void H.add('form ' + (is || '?'));
     const q = { is },
       fehlt = was => void H.add(is + ': ' + was);

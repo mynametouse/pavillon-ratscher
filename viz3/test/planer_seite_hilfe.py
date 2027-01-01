@@ -71,6 +71,11 @@ class Mensch:
             if self.E("document.querySelector('.mm-karte').hidden"): self.tipp('.mm-knopf')
             self.ruhe(700)
             if not self.E("document.querySelector('.mm-karte').hidden"): return
+    def idee(self):
+        """a picture is brought along, as somebody does who has one from Pinterest: it is looked at in the browser, with files of this website only"""
+        self.E("(async () => IDEEN.nimm({ dateien: [new File([await (await fetch('beispiele/bilder/ecke-haengematte-tag.webp')).blob()], 'bild.webp', { type: 'image/webp' })] }))().then(() => 0)")
+        ok = self.bis("/Hängematte/.test((document.querySelector('#gpideen .gp-id-bild') ? document.querySelector('#gpideen') : document.body.firstElementChild).innerText)", 150); self.ruhe(600); self.bild('idee')
+        self.ck(f'{self.teil}: what a picture shows is known on this website too', ok, self.E("(e => e ? e.innerText.slice(0, 200) : 'no window')(document.querySelector('#gpideen')) + ' ' + JSON.stringify([IDEEN.auge.da, IDEEN.auge.fehler])")); self.E("IDEEN.zeige(false); 0"); self.ruhe(600)
     def id(self): return self.E('MITMACHEN.P.da().id')
     def note(self, n, text=''):
         """answers the question that stands in the card"""

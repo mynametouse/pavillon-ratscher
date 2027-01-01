@@ -272,7 +272,7 @@ Prüfungen: `planer_karte_tueren` (Teile `hand`, `finger`, `garten`; Probe `prob
 
 ## Tor: wo man hereinkommt
 
-Am Tor beginnt der Rundgang, dort bleiben Hecke und Zaun offen, und von dort führen Vorlagen ihre Wege. Bestimmt wird es in dieser Reihenfolge (`grund_ort.js` `torVon`):
+Am Tor beginnt der Rundgang, dort bleiben Hecke und Zaun offen (in der Lücke steht ein offenes Tor, `bau3d.md`), und von dort führen Vorlagen ihre Wege. Bestimmt wird es in dieser Reihenfolge (`grund_ort.js` `torVon`):
 
 1. das Tor eines Zauns (`zaun.tor`, Meter entlang der Linie),
 2. `tor` im Paket,
@@ -321,6 +321,8 @@ Prüfungen: `planer_karte_dachfarbe` (Einheiten, gemalte Fotos), `planer_karte_3
 Die echten Dächer (LoD2, 2 bis 5 MB) dürfen nicht gespeichert werden und kommen bei jedem Öffnen neu (`daten/frisch.js`). Der Dienst erlaubt dem Browser aber, die Dateien einen Tag zu behalten. Darum holt Schritt 3 sie schon vorab, genau dieselben Adressen (`FRISCH.voraus`, gerufen aus `planer/weiter.js`): erst wenn Karte und Luftbild stehen, mit niedrigem Vorrang, einmal je Ort, und nicht mehr, sobald jemand den Schritt verlässt oder Daten sparen will. Gelesen und behalten wird davon nichts.
 
 Nachgemessen mit dem echten Dienst (Weimar, 28.12.2026, 3,8 MB in fünf Dateien): Schritt 3 stand nach 2,3 s, die Dateien waren 8,2 s nach dem Klick da. Im Garten kamen alle fünf aus dem Browser, in 0,00 bis 0,02 s statt 2,9 bis 3,6 s. Prüfung: `planer_karte_dachform`.
+
+Seit 1.1.2027 kommen mit ihnen das Luftbild des Umlands und die gemessenen Höhen, 1 MB. Deren Dienste lassen den Browser nichts behalten, darum liegen sie in einem eigenen Lager (`daten/dienstlager.js`), auch für das nächste Öffnen: `docs/planer/tempo.md`, „Vom Klick bis zum ersten Bild“.
 
 ## Steckbrief: alles Bekannte auf einem Blatt
 

@@ -1,6 +1,6 @@
 # Paket H: flüssig auf einem Büro-Laptop
 
-Ordner `viz3/src/grund/tempo/`, seit dem 28.12.2026 ohne Naht: Es steht im gemeinsamen Programm hinter dem Wert `SITE.tempo`. Tests: `viz3/test/planer_tempo.py` (Grenzen je Garten: `hang` und das erfundene Dorf `dorf`), `viz3/test/unit/planer_tempo_*.test.mjs`, dazu `tempo_aus` (ohne den Wert bleibt alles, wie es war) und `tempo_gleich` (mit ihm steht alles, wo es stand).
+Ordner `viz3/src/grund/tempo/`, seit dem 28.12.2026 ohne Naht: Es steht im gemeinsamen Programm hinter dem Wert `SITE.tempo`. Tests: `viz3/test/planer_tempo.py` (Grenzen je Garten: `hang` und das erfundene Dorf `dorf`), `planer_leicht.py`, `planer_programme_vor.py`, `viz3/test/unit/planer_tempo_*.test.mjs`, dazu `tempo_aus` (ohne den Wert bleibt alles, wie es war) und `tempo_gleich` (mit ihm steht alles, wo es stand).
 
 ## Der Schalter `SITE.tempo`
 
@@ -120,7 +120,7 @@ Falko, 19:27: „Entwickle einen coolen, interessanten Ladebildschirm der die Us
 
 Gemessen mit `python3 tools/planer/tempo.py gross` und den Tests `planer_tempo_gross` (Browser und Modul), `planer_tempo_seite`, `planer_fortschritt`: 7900 m², Fluss daneben, erfunden (`tools/planer/tempo_dorf.py`).
 
-- **Abstand von vielen Punkten zu einem Umriss:** `GBFORM.randVon(P, offen)` → `.nah(x, y, bis)`, `.drin(x, y)`, `.quadrat(x, y, bis)`; in `gb_natuerlich.js` `aussenVon`, `randVon`. Dieselben Zahlen wie einzeln gefragt, 10 bis 30 Mal so schnell. Nie `edgeDist` oder `aussen` in einer Schleife über den ganzen Garten.
+- **Abstand von vielen Punkten zu einem Umriss:** `GBFORM.randVon(P, offen)` → `.nah(x, y, bis)`, `.drin(x, y)`, `.quadrat(x, y, bis)`; in `gb_natuerlich.js` `aussenVon`, `randVon`. Dieselben Zahlen wie einzeln gefragt, 10 bis 50 Mal so schnell, am schnellsten Zeile für Zeile und mit `bis`. Nie `edgeDist`, `aussen` oder `GBFORM.abstand` in einer Schleife über den ganzen Garten.
 - **Beste Stelle suchen** (`ENTFORM.rechteck`, `kreis`): erst das Billige, dann das Teure. `mal(q)` (nimmt etwas weg, 0 … 1), `hoch(w, d, m2)` (mehr kann diese Größe nicht wert sein), `lage(m)` (hängt nur an der Mitte). In `entwurf_pflanzung.js` `suche`: `wert` vor `passt`.
 - **Kein zweiter Versuch, wo er nichts ändert** (`entw_wahl.js` `WEIT`): Bedeckt ein Garten weniger als ein Viertel des Grundstücks, füllt ihn auch ein anderer Wurf nicht.
 - **Vergleichen:** Nach jedem Umbau müssen dieselben Gärten herauskommen, bis zum letzten Strauch.
@@ -130,6 +130,7 @@ Gemessen mit `python3 tools/planer/tempo.py gross` und den Tests `planer_tempo_g
 - **Vorausgebaut heißt: genauso, wie es im Entwurf liegt** (`GB3D.vorbau`, gesucht über Typ und Angaben). Ändert der Entwurf danach noch eine Angabe, baut die Seite alles ein zweites Mal, am Stück. So war es bei Hecken, die aneinanderstoßen (`GBSTOSS`): Das kommt jetzt vorher. `planer_tempo_gross` zählt, was nicht wiedergefunden wird.
 - **Wie viel ein Garten enthalten darf** (gezählt mit den fertigen Gärten bis V55 auf 7900 m², Vogelblick, ein bewegtes Bild): leer 0,67 Mio Dreiecke und 63 Aufrufe, „Waldgarten“ einmal 1,4 und 162, viermal 3,6 und 180, achtmal 6,7 und 204; am Boden bis zum 1,6-Fachen. Je Stück: Pflanze aus dem Pflanzplan 1100, Beet 2000, Möbel 3000, Weg 500 je Meter, Hecke 2900 je Meter (Stücke bis etwa 10 m, dann gedeckelt), Hügel 40000, Wiese 50000 bis 60000 je Fläche, egal wie groß. Vorschlag für einen Büro-Laptop, geschätzt: höchstens 2 Mio über dem leeren Grundstück.
 - **Die 15 Vorlagen (V56) auf 7900 m²:** alle einmal gezeichnet nach 19 Sekunden, die schwächeren besser nach 73, mit Preisen 107 (im Helfer, nebenher). Ein Klick auf eine, die schon da ist: 6 bis 9 Sekunden für 96 bis 148 Dinge; auf eine, die noch fehlt, 4 bis 7 mehr. Auf 25.500 m²: 8 bis 11 Sekunden und 15 mehr, auf 50.000 m² 27 mehr.
+- **Solange ein Garten gelegt wird, zeichnet ein stehendes Bild seltener** (`HAEPPCHEN.arbeit(promise)`, `core/haeppchen.js`, 1.1.2027): Ohne Grafikkarte gingen von 123 Sekunden 116 in immer dasselbe Bild, jedes bewegte Blatt verlangte ein neues. Kostet ein Bild mehr als 40 ms und bewegt sich niemand, bekommt das Bild höchstens ein Drittel der Zeit: 24 Sekunden auf 2500 m². Mit Grafikkarte ändert sich nichts. Soll ein festgehaltenes Bild sich auflösen (`BLENDE.kommt`), zählt wieder jedes Bild, sonst zeigte es den Garten von vorher.
 - **Offen:** Eine Blumenwiese bekommt höchstens 2100 Pflanzen (`ALLE` in `gb_pflanzung.js`), voll dicht ist sie bis etwa 75 m². Auf 1700 m² steht gut eine Blume je m².
 
 ## Fallen
@@ -153,6 +154,36 @@ Gemessen in Chrome 159 auf GitHubs Windows-Rechner (ohne Grafikkarte), jedes Pro
 - **Vor dem ersten Bild** wartet die Seite auf 12 bis 13 große (vorher 15 bis 16).
 - **Was ein gewöhnliches teuer macht** (weggelassen, in Prozent): Regen und Schnee 19, kleine Lampen 8, sechs Lampen 5, Schatten der Hügel 4. Gleiche Teile als echte Schleife zu schreiben bringt zusammen nur 12.
 - **Nächster Besuch:** Solange der Browser offen ist, 20 statt 400 ms. Nach dem Schließen macht Chrome dort alle neu, auch wenn es nur eines ist.
+
+### Schon auf der Startseite gemacht (1.1.2027)
+
+Chrome und Edge behalten ein übersetztes Programm, solange sie offen sind, für jede ihrer Seiten. Die großen Programme vor dem ersten Bild sind in allen Gärten Buchstabe für Buchstabe dieselben, bei jedem Fenster, jeder Karte, jeder Stunde. Darum macht sie ein Helfer schon, während jemand die Startseite liest oder auf der Karte zeichnet (`viz3/planer/programme_vor.js`, `PROGRAMMEVOR.bald()`).
+
+| Windows, 4 Kerne, Garten „hang“ | erster Besuch | nächster |
+|---|---|---|
+| ohne | 5,7 s | 4,0 s |
+| mit | 3,2 s | 2,9 s |
+| mit, aber nach 4 Sekunden weitergeklickt | 3,9 s | 2,9 s |
+
+Zeit bis zum ersten Bild, je zwei Läufe in Chrome auf GitHubs Windows-Rechner, hintereinander auf derselben Maschine (sie sind verschieden schnell: auf einer anderen 9,7 ohne und 4,9 mit). Nach 6,6 Sekunden sind alle fertig. Die Startseite bleibt dabei flüssig: das längste Bild stand 50 ms.
+
+- **Die Liste** `programme.json` (68 Programme, 77 kB über die Leitung) schreibt `python3 tools/planer/programme.py <gebauter Ordner>` nach jedem Bau: Es öffnet drei Gärten als Bürolaptop und schreibt mit, was sie verlangen, das Teuerste zuerst. Beim Veröffentlichen ist das ein eigener Schritt nach „Bauen“ (47 Sekunden). Fehlt die Liste, macht jeder Garten seine Programme selbst, wie vorher.
+- **Wiedergefunden wird nur, was gleich ist:** beide Texte, die Plätze der Attribute und die Erweiterungen, die der Kontext vorher angefordert hat (`WEBGL_clip_cull_distance`, `OVR_multiview2`, `WEBGL_multi_draw` zählen). Und jemand muss nach dem Übersetzen nach `LINK_STATUS` gefragt haben, sonst hebt Chrome es nicht auf.
+- **Darum nie eine Zahl des Gartens in einen Shadertext** (Größe, Anzahl, Stunde), immer als Uniform. `planer_programme_vor:weg` prüft es an drei Gärten, einer davon nicht in der Liste, einer bei Nacht.
+- **Wie viele zugleich:** zwei bei 4 Kernen, sonst drei. Alles, worauf das erste Bild wartet, ist auf 4 Kernen nach 3,4 Sekunden fertig, eines nach dem anderen nach 5,6.
+- **Nicht** am Handy, in Firefox und Safari (dort nicht gemessen), ohne Grafikkarte, im Datensparmodus, unter 4 Kernen und in der einfachen Ansicht (andere Texte). `?ohneprogramme` schaltet es ab, `?programme=an` erzwingt es.
+- **Bringt nichts:** die Programme erst am Anfang der Gartenseite anzustoßen (8,5 bis 9,6 statt 9,7 Sekunden). Sie nehmen der Seite die Kerne weg.
+
+## Vom Klick „Passt so, in 3D öffnen“ bis zum ersten Bild (1.1.2027)
+
+Abgegangen mit den echten Diensten an einem öffentlichen Ort am Wannsee (Museum, 7.900 m²): 3 Häuser, 36 Bäume, 19 Wege, ringsum 23 Häuser und 124 Bäume, daneben der See. Hier, ohne Zeichnen: **5,1 statt 13,4 Sekunden.** Die Beispiele zeigen davon nichts: Keines liegt an einem See, und für erfundene Orte fragt der Garten kein Luftbild.
+
+- **Der Grund eines Sees** (`bau/bau_bett.js`) fragte für 619.000 Punkte einzeln, wie weit das Ufer weg ist, und das Ufer hat ausgerundet 1.664 Ecken: 7,6 Sekunden, in denen die Seite stand. Jetzt 0,14. Das Ufer wird einmal vorbereitet (`GBFORM.randVon`), und ab 1,6 m vom Ufer fragt niemand mehr, weil der See dort nicht tiefer wird. Jede Höhe ist dieselbe Zahl.
+- **Wo der Grund eben ist, bleibt das Netz grob:** 91.000 statt 313.000 Dreiecke im Gelände, in jedem Bild, das die Grafikkarte zeichnet. Geteilt wird nur noch, wo der Grund von den zwei Dreiecken des Felds abweicht.
+- **`randVon` merkt sich** die letzte Zeile (wo sie den Umriss kreuzt) und den Kreis, in dem nichts in der Nähe war. Wer Punkte Zeile für Zeile fragt, bekommt sie noch einmal viermal so schnell.
+- **Luftbild und gemessene Höhen** (`daten/dienstlager.js` `DIENSTLAGER`): Ohne beides geht kein Garten auf, denn daraus liest er die Dächer. Die Dienste brauchen dafür 1 bis 4 Sekunden und verbieten dem Browser das Aufheben (`no-cache`) oder sagen nichts dazu, dann hebt er auch nichts auf. Darum liegen die Antworten jetzt in einem eigenen Lager, dem Cache `gp-dienste`: höchstens 24, 30 Tage lang, 1 MB je Garten. Schritt 3 füllt es, sobald Karte und Luftbild stehen (`VORAB.voraus`, zusammen mit den amtlichen Dächern), der Garten liest daraus, und **beim nächsten Öffnen ist es auch noch da**. Kommt eine Antwort zu spät für diesmal, ist sie das nächste Mal da. Die amtlichen 3D-Häuser kommen nie hinein, ihre Lizenz erlaubt das nicht.
+- **Dieselbe Adresse** entsteht nur aus derselben Rechnung: `VORAB.umland(paket)` und `VORAB.hoehen(paket)` sagen beiden Seiten, welches Stück Land gemeint ist.
+- **Messen:** `tempo_dorf.see()` in `tools/planer/` ist ein erfundener Garten dieser Größe an einem See. Geprüft in `planer_bau3d_bett`, `planer_dienstlager` (Einheiten) und `planer_karte_dachform` (Browser).
 
 ## Stand 27.12.2026 (Hang)
 

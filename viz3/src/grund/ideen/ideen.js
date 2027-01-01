@@ -30,6 +30,7 @@ import { IDSTIL } from './id_stil.js';
 import { IDBAU } from './id_bau.js';
 import { IDDING } from './id_ding.js';
 import { IDEIGEN } from './id_eigen.js';
+import { IDKI } from './id_ki.js';
 import { IDMODELL } from './id_modell.js';
 import { IDORT } from './id_ort.js';
 import { IDSAMMLUNG } from './id_sammlung.js';
@@ -102,6 +103,7 @@ export const IDEEN = (() => {
     U.kurz = '';
     zeige(true);
     if (modelle.length) return modell(modelle[0]);
+    if (IDKI.meint(d.text)) return IDKI.nimm(d.text);
     if (IDBAU.kennt(d.text)) return bauplan(d.text);
     if (!q) {
       const w = (d.text || '').trim();
@@ -1078,9 +1080,11 @@ export const IDEEN = (() => {
   );
 
   // ---------------- where one finds it: a line under the library's search, the window „Werkzeuge“ ----------------
+  // (in Falko's window nine names are nine: there it has the key beside the search, and the search knows all its words)
   GGORD.WERKZEUG.ideen = {
     s: 'machen',
     r: 5,
+    still: !SAVE.raum,
     name: T('Ideen'),
     satz: T('Aus Pinterest, Instagram oder einem Foto'),
     such: 'pinterest instagram insta pin pinnwand bild foto inspiration idee ideen moodboard link screenshot vorbild nachbauen',
