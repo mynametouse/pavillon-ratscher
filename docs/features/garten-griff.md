@@ -393,3 +393,5 @@ genaue Prüfung ist `GGGRIFFREIN.schnellOk`).
 - `GGGEIST.zeige(art, id, { x, y, az, lv, text, o, ohne, schild, spanne, rand, mass })` steht allen offen (z. B. dem Ziehen im Plan):
   `lv` weglassen = die Vorschau fragt selbst (GGZONEN, sonst Berater); `rand: true` = nur Umriss und Schild, nichts in der Szene;
   `GGGEIST.weg()` blendet aus. `GGGEIST.S` hat `lv`, `text`, `zeile`, `name`, `mass`, `preis`.
+
+**V78 online seit 01.01.2027, 21:51** (470b85a23): Prüfpaket 53195488497, Prüfen 53195488523, Feature 53186638939, 53190267118, 53191999657, 53195454079.
