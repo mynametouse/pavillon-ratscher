@@ -480,7 +480,8 @@ export const ENTPLAN = (() => {
       const m2 = zaehl(land) * q2;
       if (m2 < 500) return null;
       weiher = amWasser && weiherOrt(H, 5.4);
-      const Z = ENTBEREICH.programm(L, K, weiher ? { ...W, bereiche: { ...W.bereiche, teich: false } } : W, m2, o.bereiche && o.bereiche.map(z => ({ ...z, ort: z.ort && R.lok(...z.ort), fest: z.fest && R.maske(z.fest) })), land), // prettier-ignore
+      // (one pond is enough; and open water and a meadow for small children want a fence between them: here only where somebody asked for it)
+      const Z = ENTBEREICH.programm(L, K, weiher ? { ...W, bereiche: { ...(!W.fest.spiel && { spiel: false }), ...W.bereiche, teich: false } } : W, m2, o.bereiche && o.bereiche.map(z => ({ ...z, ort: z.ort && R.lok(...z.ort), fest: z.fest && R.maske(z.fest) })), land), // prettier-ignore
         // the edges of the house garden go on through the land
         kanten = form === 'gerade' || form === 'achse' ? [{ x: 0, d: u0 }, { x: 0, d: u1 }, { x: 1, d: tb.v0 + nah * tiefe }] : []; // prettier-ignore
       // (the part its main corner belongs into)
@@ -1251,9 +1252,9 @@ export const ENTPLAN = (() => {
             grund: () => T('Mit Abstand zu Haus, Kronen und Nachbarn, damit Funken und Rauch niemanden stören.'),
           });
         // three metres from its stones to the border, so that the smoke stays here; in a small garden a little less
-        // (on a steep one that is not small, where nobody asked for it, rather none)
+        // (on a steep one that is not small, or where the house garden is one part of a large plot, rather none, if nobody asked for it)
         const fest = W.fest && W.fest.feuer;
-        return platz(3.3) || (fest || t.garten < 450 || t.hang < 0.2 ? platz(2.4) : null) || (fest ? platz(2.4, [1.4, 1.7], [2.8, 3.4]) : null); // prettier-ignore
+        return platz(3.3) || (fest || (!teilung && (t.garten < 450 || t.hang < 0.2)) ? platz(2.4) : null) || (fest ? platz(2.4, [1.4, 1.7], [2.8, 3.4]) : null); // prettier-ignore
       },
       // nur: with this distance to the border and no other. nah: may a sauna stand nearer to the house than five metres (sparks)? true, 'nie', or only where there is no other place
       haeuschen(nur, nah) {

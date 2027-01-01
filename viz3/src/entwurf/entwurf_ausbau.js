@@ -226,11 +226,12 @@ export const ENTAUSBAU = (() => {
       // (in the depth of its part, not at the near edge: a place to walk to)
       hinten = (z, m) => clamp(0.5 + (feld(dT, m[0], m[1]) - feld(dT, z.mitte[0], z.mitte[1])) / (1.4 * Math.sqrt(z.m2)), 0, 1), // prettier-ignore
       mittig = (z, m) => glocke(weit(m, z.mitte), 0, 0.42 * Math.sqrt(z.m2)),
-      // is all of a figure free ground of its part?
+      STAEMME = (L.site.trees || []).map(t => R.lok(t[0], t[1])),
+      // is all of a figure free ground of its part? (one may walk under the crown of a tree of today, but nothing stands on its trunk)
       passt = (z, m, w, d, g, rand = 0.2) => {
         const F = rahmen(m, g);
         for (const a of [-0.5, -0.25, 0, 0.25, 0.5]) for (const b of [-0.5, -0.25, 0, 0.25, 0.5]) if (feld(z.tief, ...F(a * w, b * d)) <= rand) return false; // prettier-ignore
-        return true;
+        return !STAEMME.some(q => weit(q, m) < (w + d) / 2 + 0.3 && GBFORM.abstand(vier(m, w, d, g), q[0], q[1]) > -0.3); // prettier-ignore
       },
       bett = (P, pflanzung, name, q = {}) => {
         const Q = P.map(p => (p.length > 2 ? p : [...p]));
@@ -750,9 +751,19 @@ export const ENTAUSBAU = (() => {
           return { e, s, ws, vor, vorn, hinten, m, g: laengs ? e.g + 180 + s * 90 : e.g };
         },
         geht = c => c.vor === null || (c.e.B > 4.9 && c.e.T > 6 && (c.vorn > 1.8 || c.e.B > 7.2)),
-        innen = c => inWelt(vier(c.m, c.ws, 2.5, c.g)).every(p => GBFORM.abstand(L.site.boundary, p[0], p[1]) > 3.05),
+        amRand = p => GBFORM.abstand(L.site.boundary, p[0], p[1]) > 3.05,
+        innen = c => inWelt(vier(c.m, c.ws, 2.5, c.g)).every(amRand),
+        // (and one still gets to both walls with a brush)
+        HAEUSER = (L.site.buildings || []).filter(b => b.foot && b.foot.length > 2),
+        frei = c => {
+          const P = inWelt(vier(c.m, c.ws, 2.5, c.g)),
+            Q = P.flatMap((a, i) =>
+              [0, 0.25, 0.5, 0.75].map(t => [0, 1].map(j => a[j] + t * (P[(i + 1) % 4][j] - a[j])))
+            );
+          return !HAEUSER.some(b => Q.some(p => GBFORM.abstand(b.foot, p[0], p[1]) > -1.1));
+        },
         S = [5, 4, 3.2].flatMap(l => E.flatMap(e => [null, 0, 0.5, 1].flatMap(vor => [1, -1].map(s => platz({ e, s, l, vor }))))).filter(geht), // prettier-ignore
-        W = S.find(innen) || S[0],
+        W = S.find(c => innen(c) && frei(c)) || S.find(innen) || S[0],
         { e, s } = W;
       const P = eckig(q.P),
         F0 = rahmen(e.m, e.g + 180),
@@ -761,13 +772,22 @@ export const ENTAUSBAU = (() => {
         [Bq, Tq] = [e.B, e.T];
       z.garten = nimmIn(z, { id: z.id + '-hof', art: 'hof', name: 'Werkhof', still: true, m: q.m, w: q.w, d: q.d, quer: !!gw, hofInnen: true, grund: T('Fester Boden, auf dem ein Anhänger wenden kann, und alles Gerät an einem Ort.') }, R.maske(P), P); // prettier-ignore
       sache('werkschuppen', 'Werkschuppen', W.m, W.ws, 2.5, W.g, { bau: true, farbe: '#a8825a', o: { w: r2(W.ws), d: 2.5 } }); // prettier-ignore
-      // (a metre between the two to walk through)
+      // (a metre between the two to walk through; its roof counts at the border too, so it stands a step farther in where the yard reaches that near)
+      const lager = [1, 1.3, 1.6, 2].flatMap(b => [0, 0.2, 0.5, 1].filter(a => a <= Math.max(0, Bq - 4.7 - W.ws)).map(a => F(Bq / 2 - 1.9 - a, Tq - b))); // prettier-ignore
       if (Bq > 9.9)
-        sache('holzlager', 'Holzlager', F(Bq / 2 - 1.9, Tq - 1), 3, 1.1, g0 + 180, {
-          bau: true,
-          farbe: '#8a6240',
-          o: {},
-        });
+        sache(
+          'holzlager',
+          'Holzlager',
+          lager.find(m => inWelt(vier(m, 3, 1.1, g0)).every(amRand)) || lager[0],
+          3,
+          1.1,
+          g0 + 180,
+          {
+            bau: true,
+            farbe: '#8a6240',
+            o: {},
+          }
+        );
       // (the shed reaches over them where the yard is narrow: then they stand where more of it is free, before the shed or behind it)
       const eng = Bq < 7,
         dahinter = eng && W.hinten > W.vorn,

@@ -18,9 +18,9 @@ const DA = new Map(),
 function garten(ort, id) {
   const k = ort + '/' + id;
   if (!DA.has(k)) {
-    // (a plot of the test field, or one only the places of the acceptance know)
+    // (a plot of the test field, or one only the places of the acceptance know; a * before the name: as the planner gets it, with its trees)
     const s = FELD[ort] && FELD[ort](),
-      P = s ? null : grundstueck(JSON.parse(execFileSync(process.execPath, ['--no-warnings', ORTE, ort], { maxBuffer: 1 << 28 }))), // prettier-ignore
+      P = s ? null : grundstueck(JSON.parse(execFileSync(process.execPath, ['--no-warnings', ORTE, ort.replace('*', '')], { maxBuffer: 1 << 28 }))), // prettier-ignore
       site = s ? { ...s, land: 'BY', formen: true, ort: { ...s.ort, bundesland: 'BY', boden: BODEN.lehm } } : ideenOrt(P); // prettier-ignore
     globalThis.GRUNDSTUECK = P || { id: 'x', ort: { land: 'DE', bundesland: 'BY' }, grenze: site.boundary };
     const L = ENTWURF.lies(site, {}),
@@ -168,6 +168,36 @@ test('in a garden of middle size the pond is smaller, and neither it nor its dec
       let drin = 0;
       for (let k = 0; k < R.n; k++) if (D.art[k] === q.nr && L.dG[k] < D.o.hecke + 0.35) drin++; // (its leaves hang over its line)
       assert.ok(drin * R.q * R.q < 0.15, `${was}: ${(drin * R.q * R.q).toFixed(1)} m² of ${q.name} in the hedge`);
+    }
+  }
+});
+
+test('round a pond small children have no meadow to play on, unless somebody asks for one', () => {
+  const { D, K, L, site } = garten('gross', 'japanisch'),
+    spielt = d => d.flaechen.some(f => f.art === 'rasen' && f.name === 'Spielwiese');
+  assert.ok(D.raum.wasser.weiher, 'no pond');
+  assert.ok(!spielt(D), 'sand and a swing beside open water');
+  const W = ENTWURF.zeichne(L, K, { wofuer: ['spiel'] }, { ...ENTWMOTOR.haken(site, DB), versuche: 1, streng: true });
+  assert.ok(spielt(W), 'asked for, but not there');
+});
+
+test('what is built in the parts of a large plot stands clear of trunks, of houses and of the border', () => {
+  for (const [ort, id, typ] of [
+    ['*mulde7900', 'familiengarten', 'murmelbahn'],
+    ['*huegel25000', 'familiengarten', 'werkschuppen'],
+    ['*hang5000-auf25', 'mediterran', 'holzlager'],
+  ]) {
+    const { D, site } = garten(ort, id),
+      da = D.ausbau.sachen.filter(s => s.typ === typ);
+    assert.ok(da.length, `${ort} ${id}: no ${typ}`);
+    for (const s of da) {
+      // (points all along its four sides)
+      const P = s.P.flatMap((a, i) => [0, 0.25, 0.5, 0.75].map(t => [0, 1].map(j => a[j] + t * (s.P[(i + 1) % s.P.length][j] - a[j])))), // prettier-ignore
+        am = Math.min(...P.map(p => GBFORM.abstand(site.boundary, ...p))),
+        haus = Math.min(...site.buildings.filter(b => b.foot).flatMap(b => P.map(p => -GBFORM.abstand(b.foot, ...p))));
+      assert.ok(!(site.trees || []).some(t => GBFORM.abstand(s.P, t[0], t[1]) > -0.3), `${ort} ${id}: a trunk in the ${typ}`); // prettier-ignore
+      if (s.bau) assert.ok(am >= 3, `${ort} ${id}: ${typ} ${am.toFixed(2)} m from the border`);
+      if (s.bau) assert.ok(haus >= 1, `${ort} ${id}: ${typ} ${haus.toFixed(2)} m from a house`);
     }
   }
 });

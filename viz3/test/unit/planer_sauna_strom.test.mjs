@@ -125,7 +125,7 @@ test('in the garden one switches it on, and what it takes is known', () => {
   assert.equal(last(STROM).W, GBBAU.build('sauna', STROM).facts.strom * 1000);
 });
 
-test('the proposals take the electric one only where a wood stove would stand too near a house, and never in the garden that is not the planner’s', async () => {
+test('the proposals take the electric one only where a wood stove would stand too near a house or needs a permit, and never in the garden that is not the planner’s', async () => {
   const hilfe = await import('./planer_entwuerfe_hilfe.mjs'),
     { ENTWURF, ENTVORLAGEN, ENTWMOTOR } = await hilfe.motor(),
     // a house at the street, its garden behind it: tief metres of it, 18 wide
@@ -165,4 +165,7 @@ test('the proposals take the electric one only where a wood stove would stand to
   for (const s of [...nah, ...weit]) assert.equal(s.strom, s.m < 5, `${s.id}: ${s.m.toFixed(2)} m, strom ${s.strom}`);
   assert.ok(weit.some(s => !s.strom), JSON.stringify(weit)); // prettier-ignore
   assert.ok(eigen.length > 2 && eigen.every(s => !s.strom), JSON.stringify(eigen));
+  // (§ 62 BauO NRW: free without a permit are buildings without a fireplace; in Bavaria a stove changes nothing)
+  const nrw = saunen(20, { formen: true, land: 'NW', ort: { lat: 50, lon: 7, bundesland: 'NW' } });
+  assert.ok(nrw.length > 2 && nrw.every(s => s.strom), JSON.stringify(nrw));
 });
