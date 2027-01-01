@@ -42,9 +42,9 @@ export const WANDSTOFF = (() => {
     },
   });
   // a colour below zero at the corners: a light of that colour behind it in the evening. farbe: the corners' colour is that of the surface too
-  function glueht(S, m, k, farbe) {
+  function glueht(S, THREE, m, k, farbe) {
     const u = { value: 0 };
-    FOTO.abend(m, u, farbe ? 'zimmer' : 'scheibe');
+    FOTO.abend(THREE, m, u, farbe ? 'zimmer' : 'scheibe');
     m.userData.abend = u;
     if (S.beiZeit) S.beiZeit(z => (u.value = k * Math.max(0, ((z.nacht || 0) - 0.15) / 0.85)));
     return m;
@@ -125,7 +125,7 @@ export const WANDSTOFF = (() => {
         normalMap: T(Q.nrm),
       });
     M.color.setRGB(1 / Q.mittel[0], 1 / Q.mittel[1], 1 / Q.mittel[2]);
-    return FOTO.auch(FOTO.weiss(THREE, M));
+    return FOTO.auch(THREE, FOTO.weiss(THREE, M));
   }
 
   // (pushed back by its own slope: a side seen edge-on, thinner than a pixel, must not show through the wall in front of it)
@@ -145,11 +145,11 @@ export const WANDSTOFF = (() => {
     glas: {
       schatten: false,
       mach: (S, THREE) =>
-        glueht(S, new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(0.18, 0.205, 0.23), roughness: 0.06, metalness: 0.55, envMapIntensity: 1.1, ...VORN(8) }), 0.9), // prettier-ignore
+        glueht(S, THREE, new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(0.18, 0.205, 0.23), roughness: 0.06, metalness: 0.55, envMapIntensity: 1.1, ...VORN(8) }), 0.9), // prettier-ignore
     },
     // (it casts a shadow: no sunbeam comes in at one window and out at the other)
     zimmer: {
-      mach: (S, THREE) => glueht(S, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.35, ...HINTEN }), 3.8, true), // prettier-ignore
+      mach: (S, THREE) => glueht(S, THREE, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.35, ...HINTEN }), 3.8, true), // prettier-ignore
     },
     scheibe: {
       schatten: false,

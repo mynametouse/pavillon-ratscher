@@ -24,7 +24,7 @@ export const HAEUSER = (() => {
     S = BAUFEST.stoffe({
       THREE,
       basis: BASE,
-      nachher: m => patchSV(FOTO.auch(m)),
+      nachher: m => patchSV(FOTO.auch(THREE, m)),
       aussen: (file, o, k, dreh) => {
         const { t } = texUse(file, !!o.farbe, [1 / k[0], 1 / k[1]], dreh, true);
         t.anisotropy = 4;
