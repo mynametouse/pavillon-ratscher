@@ -355,7 +355,8 @@ function los() {
   }
 
   // ---------------- what the pages tell by themselves ----------------
-  const ruhig = () => performance.now() - klickte > 1800 && !document.hidden && !document.pointerLockElement && !document.querySelector('dialog[open]') && !document.body.dataset.ggarm && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '');
+  // (nor over the window with a picture: whoever sits before it wants to take something out of it, 1.1.2027)
+  const ruhig = () => performance.now() - klickte > 1800 && !document.hidden && !sichtbar('#gpideen') && !document.pointerLockElement && !document.querySelector('dialog[open]') && !document.body.dataset.ggarm && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '');
   const sichtbar = s => (e => !!e && e.getClientRects().length > 0)(document.querySelector(s));
   // (the garden greets with a window of its own, some seconds after it stands, on a slow machine many: nothing of ours comes before that is closed)
   let gruss = false;

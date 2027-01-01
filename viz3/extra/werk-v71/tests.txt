@@ -1,0 +1,12 @@
+# werk-v71: „Genau nachbauen“ mit Claude auch in Falkos Garten (sein Link, docs/planer/ideen-claude.md), und der Stand des allgemeinen Planers vom 1.1.2027, 9:31 (5aafaa69f) auf seinem Grundstück
+natur_bildidee
+# ganze Gärten: Hecken, Wege, Sichtschutz, Sonne und Schatten schneller gerechnet
+natur_vorlagen:naturgarten,familiengarten,wassergarten
+v25_stimmig:kurz,bauerngarten,japanisch,modern,mediterran
+natur_entwurf:regal garten_ideen garten_sonne
+natur_szenen
+natur_handy:vorlage,garten
+# die Sauna mit Elektro-Ofen: Haus, Innenraum, Liste, Strom
+gartenbau garten_listen
+garten_innen garten_innen_ein garten_innen_nutzen natur_drinnen
+garten_versorgung natur_strom natur_waerme
