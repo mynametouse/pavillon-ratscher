@@ -7,6 +7,7 @@
 //                                        to be laid over the stage
 //   await IDBAU.muster({ c, M })         → K without anybody who understands pictures, or null: that one of our own patterns (bau_muster.js: benches, pergolas, sheds …) that looks like it and
 //                                        covers it, in the measures and colours of the picture; K.muster: which one, K.sicher: 2 it is such a thing, 1 it may be one; K.luftig: how much of it one sees through (0 … 1). Two or three seconds
+//                                        a second argument: the K somebody sees already, from a poorer cut: it stays that thing, null: as it is (bau_wahl.js vorher)
 //   await IDBAU.buehne(K, view)          → a canvas on which it turns (bau_buehne.js)      view: { turn, tilt }, from where the picture shows it
 //   await IDBAU.stueck(K, { was, name, hoehe, url, view })   → what IDEIGEN.dazu keeps of it: the plan, and a small picture
 //   IDBAU.seite(K)                       the side the picture shows, in degrees from its front, as the garden counts them
@@ -87,16 +88,19 @@ export const IDBAU = (() => {
     if (!A || !B || !A.nah || !B.nah) return null;
     return { nah: Object.fromEntries(Object.entries(A.nah).map(([id, z]) => [id, (z + 0.5 * B.nah[id]) / 1.5])), wort: A.w }; // prettier-ignore
   }
-  // (the sentences for it, the concepts and the outline have to agree. Measured on cut-outs of 32 photographs: viz3/extra/planer-ideen/werkstatt/muster/)
+  // (the sentences for it, the concepts and the outline have to agree. Measured on cut-outs of 32 photographs: viz3/extra/planer-ideen/werkstatt/muster/. With 34 others, tapped by somebody
+  // who had not seen these, a lounger, a bird bath and a couch became something else: what is shown at once has to cover the outline, to have its edges where the picture has them, and to look
+  // like such a thing to the eye by itself)
   const sicher = ({ z, p, deckt, kanten, passt }) =>
-    deckt > 0.6 && deckt + 0.4 * passt.erklaert + 0.45 * kanten > 0.76 && z + 3 * p > -2.6 ? 2 : deckt > 0.55 && z + 3 * p > -4 ? 1 : 0; // prettier-ignore
-  async function muster(da) {
+    deckt > 0.7 && kanten > 0.12 && z > -4 && deckt + 0.4 * passt.erklaert + 0.45 * kanten > 0.76 && z + 3 * p > -2.6 ? 2 : deckt > 0.55 && z + 3 * p > -4 ? 1 : 0; // prettier-ignore
+  async function muster(da, K0 = null) {
     const N = (S.nah = await naehe(da));
     if (!N) return null;
-    const K = await frag({ op: 'waehle', buch: IDORT.zu('blick/muster.json'), ...N }, da);
+    const vorher = K0 && K0.muster ? { id: K0.muster, wahl: K0.auswahl, deckt: K0.deckt } : null,
+      K = await frag({ op: 'waehle', buch: IDORT.zu('blick/muster.json'), ...N, vorher }, da);
     if (K.fehler) console.warn('ideen/id_bau', K.fehler);
     if (K.fehler || K.keins) return null;
-    K.sicher = sicher(K);
+    K.sicher = Math.max(sicher(K), K.bleibt ? K0.sicher : 0);
     K.luftig = luftig(da.M);
     return K;
   }

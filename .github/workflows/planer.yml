@@ -201,7 +201,8 @@ jobs:
       - name: Bauen
         run: bash viz3/planer/bauen.sh viz3/dist/planer
       - name: Sammeln
-        run: python viz3/test/run.py --serve planer_programme
+        # (ten to eleven minutes; should the browser stand still, it is ended after sixteen and gets one more go)
+        run: python viz3/test/run.py --serve --limit 960 planer_programme
       - uses: actions/upload-artifact@v4
         with:
           name: programme
