@@ -39,7 +39,9 @@ export const BAUFILM = (() => {
         o = g.attributes.normal.clone();
       if (!gleich) (p.applyMatrix4(M), o.applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(M)));
       const N = { alt: n, bp: p.array.slice(), bn: o.array.slice(), pos: p, nor: o };
-      for (const a of [p, o]) a.setUsage(THREE.DynamicDrawUsage);
+      // (alles: the whole of it has to go over to the graphics card, not only a few ranges)
+      for (const a of [p, o])
+        (a.setUsage(THREE.DynamicDrawUsage), (a.alles = false), a.onUpload(() => (a.alles = false)));
       h.setAttribute('position', p);
       h.setAttribute('normal', o);
       for (const k of ['uv', 'color']) if (g.attributes[k]) h.setAttribute(k, g.attributes[k]);
@@ -118,8 +120,9 @@ export const BAUFILM = (() => {
             });
         return Q;
       };
-      t.kern = !t.hin && K.kern;
-      let [a, c] = t.kern ? [um(K.d), um(K.n)] : [[0, 0, 1], [0, 1, 0]], // prettier-ignore
+      // (a bent tube lies down on its side like any other bar)
+      t.kern = !t.hin && (K.kern || !!K.quer);
+      let [a, c] = t.kern ? [um(K.lauf || K.d), um(K.quer || K.n)] : [[0, 0, 1], [0, 1, 0]], // prettier-ignore
         b = kreuz(c, a),
         Q = misst([a, b, c]);
       // (a door, a window: flat, whatever its largest piece is. A chair, a lamp on its foot have a top and a bottom: they stay upright)
@@ -486,12 +489,11 @@ export const BAUFILM = (() => {
           Q[v + 1] = m;
           Q[v + 2] = o;
         }
-        N.pos.addUpdateRange(v0 * 3, n * 3);
-        N.nor.addUpdateRange(v0 * 3, n * 3);
+        for (const a of [N.pos, N.nor]) if (!a.alles) a.addUpdateRange(v0 * 3, n * 3);
         N.neu = true;
       }
     }
-    // (many at once: the whole of it goes over)
+    // (many at once, or a few pictures left out in between: the whole of it goes over, and until it has nothing less will do)
     function schick() {
       let bewegt = false;
       for (const N of L) {
@@ -499,7 +501,7 @@ export const BAUFILM = (() => {
         N.neu = false;
         bewegt = true;
         for (const a of [N.pos, N.nor]) {
-          if (a.updateRanges.length > 90) a.clearUpdateRanges();
+          if (a.updateRanges.length > 90) ((a.alles = true), a.clearUpdateRanges());
           a.needsUpdate = true;
         }
       }

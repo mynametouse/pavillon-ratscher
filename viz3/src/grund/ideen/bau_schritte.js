@@ -9,7 +9,7 @@
 //     name, why: German, as the garden speaks (grund_text.js T), or whatever language the plan is written in (eigen: true)
 //   BAUSCHRITTE.film(plan) → the same and S: [{ art: what it is made of, in, k: koerper }], piece by piece: all that bau_film.js has to know (lazy/bauen.js works it out beside the page)
 //   BAUSCHRITTE.made(plan)            the first of these by itself
-//   BAUSCHRITTE.koerper(s, fit) → { b: [x0, y0, z0, x1, y1, z1], c, l: [its three measures, the longest first], d: along the longest, n: along the thinnest, kern: may it be turned about, voll: a solid body, no bent bar, seil: a chain }   one piece
+//   BAUSCHRITTE.koerper(s, fit) → { b: [x0, y0, z0, x1, y1, z1], c, l: [its three measures, the longest first], d: along the longest, n: along the thinnest, kern: may it be turned about, voll: a solid body, no bent bar, seil: a chain, form: its measures whichever way it is turned, lauf, quer: of a tube: from one end to the other, across the plane it lies in (null: it lies in none) }   one piece
 // Heights in metres from the ground, x to the right, z to the front, as the plan has it.
 import { BAUPLAN } from './bau_plan.js';
 export const BAUSCHRITTE = (() => {
@@ -27,11 +27,30 @@ export const BAUSCHRITTE = (() => {
       [0, 0, 1],
     ];
 
+  // a bar along a path: [the way from one end of it to the other, across the plane it lies in – null: it is bent both ways]
+  function zug(L) {
+    let weit = 0,
+      d = [1, 0, 0];
+    for (const p of L)
+      for (const q of L) {
+        const v = q.map((w, i) => w - p[i]);
+        if (hypot(...v) > weit) ((weit = hypot(...v)), (d = v));
+      }
+    d = eins(d);
+    const n = [0, 1, 2].map(i => L.reduce((a, p, k) => a + kreuz(p, L[(k + 1) % L.length])[i], 0));
+    if (hypot(...n) < 0.01 * weit * weit) return [d, abs(d[1]) > 0.999 ? [1, 0, 0] : eins(kreuz([0, 1, 0], d))];
+    const c = eins(n),
+      tief = L.map(p => p.reduce((a, v, i) => a + v * c[i], 0));
+    return [d, max(...tief) - min(...tief) < 0.12 * weit ? c : null];
+  }
+
   // ---------------- one piece: where it lies, how large it is, which way it runs ----------------
   function koerper({ is, q, M }, fit = null) {
     let P = [], // points that hold all of it, in its own place
       l = null, // its measures along its own axes …
-      A = null; // … and these
+      A = null, // … and these
+      Z = null, // a bar along a path: which way it goes …
+      weg0 = 0; // … and how long it is, along its bend
     const um = (c, h) => [-1, 1].flatMap(i => [-1, 1].flatMap(j => [-1, 1].map(k => [c[0] + i * h[0], c[1] + j * h[1], c[2] + k * h[2]]))); // prettier-ignore
     if (is === 'box' || is === 'ball') {
       P = um(
@@ -52,6 +71,7 @@ export const BAUSCHRITTE = (() => {
     } else if (is === 'tube' || is === 'chain') {
       const r = max(...[q.thick].flat()) / 2;
       P = q.path.flatMap(p => um(p, [r, r, r]));
+      if (is === 'tube') ((Z = zug(q.path)), (weg0 = q.path.reduce((a, p, i) => a + (i ? hypot(...p.map((v, k) => v - q.path[i - 1][k])) : 0), 2 * r))); // prettier-ignore
     } else if (is === 'lathe') {
       const r = max(...q.profile.map(p => p[0])),
         Y = q.profile.map(p => p[1]);
@@ -116,6 +136,9 @@ export const BAUSCHRITTE = (() => {
       kern,
       voll,
       seil: is === 'chain',
+      // (how large it is, whichever way it is turned: what is as large and as high up is the same piece, all round an octagon)
+      form: weg0 ? [weg0 * hypot(...weg(M, [1, 0, 0]))] : R.map(i => l[i]),
+      ...(Z ? { lauf: eins(weg(M, Z[0])), quer: Z[1] && eins(weg(M, Z[1])) } : {}),
     };
   }
 
@@ -157,7 +180,9 @@ export const BAUSCHRITTE = (() => {
     LANG = k => k.l[0] > 3 * k.l[1],
     // a board is thin; a beam, a post is not
     brett = k => FLACH(k) && k.l[2] <= 0.045,
-    steil = k => abs(k.d[1]);
+    steil = k => abs(k.d[1]),
+    // seen from above it runs neither from side to side nor from front to back
+    schraeg = k => [k.lauf || k.d, k.quer || k.n].some(v => min(abs(v[0]), abs(v[2])) > 0.17);
   function gestalt(K, A) {
     const fest = K.filter((k, i) => A[i] !== 'plant'),
       B = fest.reduce(
@@ -352,7 +377,8 @@ export const BAUSCHRITTE = (() => {
         if (m > 0.66 * H) return breit > 0.08 * grund || k.l[0] > 0.45 * min(W, D) ? 'dach' : 'klein';
         return rand && brett(k) && LANG(k) ? 'klein' : 'ausbau';
       }
-      if (art === 'offen' && F.boden && LANG(k) && k.l[1] < 0.075 && y1 < 0.55 * H && y0 > 0.02) return 'gelaender';
+      // (thin ones, and the rail one lays one's hand on)
+      if (art === 'offen' && F.boden && LANG(k) && k.l[1] < (steil(k) < 0.2 && k.l[0] < 0.6 * max(W, D) ? 0.12 : 0.075) && y1 < 0.55 * H && y0 > 0.02) return 'gelaender'; // prettier-ignore
       if (LANG(k) && steil(k) > 0.9 && !brett(k))
         return y1 - y0 > 0.4 * H ? 'pfosten' : rand && art === 'offen' ? 'balken' : 'ausbau';
       if (LANG(k) && steil(k) > 0.12 && steil(k) <= 0.9) return m > 0.5 * H ? 'dachstuhl' : 'balken';
@@ -547,15 +573,16 @@ export const BAUSCHRITTE = (() => {
   // Nothing hangs in the air: what would is put off until something is there that holds it. Within a step that which holds comes before what is held, from below up
   // (this is for the end, whatever leans on it)
   const SPAET = new Set(['fenster', 'pflanze', 'erde', 'wasser', 'licht', 'stoff', 'kissen', 'holz', 'dazu', 'dach', 'gruendach', 'fluegel', 'haengt', 'netz']); // prettier-ignore
+  // (from below up, from the left to the right: as the hand goes. An arch comes after the beam it sits under)
+  const hand = K => i => round((K[i].b[1] + (K[i].lauf ? 0.5 : 0)) * 6) * 1e4 + round(K[i].c[2] * 2) * -40 + K[i].c[0];
   function ordne(G, K, N, boden) {
     const da = new Uint8Array(K.length),
+      wert = hand(K),
       aus = [];
     let spaeter = [];
     const fuege = (L, alles) => {
       const offen = new Set(L),
         R = [];
-      // (from below up, from the left to the right: as the hand goes)
-      const wert = i => round(K[i].b[1] * 6) * 1e4 + round(K[i].c[2] * 2) * -40 + K[i].c[0];
       let front = L.filter(i => boden(i) || N[i].some(j => da[j])).sort((a, b) => wert(a) - wert(b));
       while (front.length) {
         for (const i of front) (offen.delete(i), (da[i] = 1), R.push(i));
@@ -632,6 +659,21 @@ export const BAUSCHRITTE = (() => {
         A.some((a, i) => a === 'glow' && plan.mats[S[i].mat].color2),
       R = S.map((s, i) => rolle(art, K[i], A[i], s, F, heiss)),
       je = new Map();
+    // the same piece all round – eight arches between eight posts, a handrail on six sides – is one step: what stands askew looks like something else, so those decide that run along the sides
+    const GLEICH = new Map();
+    R.forEach((r, i) => {
+      if (FUELLT.has(r) || K[i].voll) return;
+      const n = [...K[i].form, K[i].b[1] - tief, K[i].b[4] - tief].map(v => round(v * 40)).join() + A[i];
+      GLEICH.set(n, [...(GLEICH.get(n) || []), i]);
+    });
+    for (const L of GLEICH.values()) {
+      const gerade = L.filter(i => !schraeg(K[i])),
+        Z = new Map();
+      if (gerade.length === L.length) continue;
+      for (const i of gerade.length ? gerade : L) Z.set(R[i], (Z.get(R[i]) || 0) + 1);
+      const r = [...Z].sort((a, b) => b[1] - a[1] || FOLGE.indexOf(a[0]) - FOLGE.indexOf(b[0]))[0][0];
+      for (const i of L) if (schraeg(K[i])) R[i] = r;
+    }
     // what comes whole stands there in one go; only what one fills in oneself comes after it
     if (m === 'bought') R.forEach((r, i) => !FUELLT.has(r) && (R[i] = 'hin'));
     R.forEach((r, i) => je.set(r, [...(je.get(r) || []), i]));
@@ -741,7 +783,7 @@ export const BAUSCHRITTE = (() => {
     return G.map(g => {
       const offen = new Set(g.L),
         R = [],
-        wert = i => round(K[i].b[1] * 6) * 1e4 + round(K[i].c[2] * 2) * -40 + K[i].c[0],
+        wert = hand(K),
         nimm = L => {
           for (const i of L.sort((a, b) => wert(a) - wert(b))) (offen.delete(i), (da[i] = 1), R.push(i));
         };
