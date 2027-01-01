@@ -2,7 +2,7 @@
 // browser. leute: who (von: by which invitation; n: how many entries) · post: what came from them, counted up in the browser (nr): what is sent twice is kept once · bild: pictures by
 // themselves · zaehler: small counters (the next free second of the address search, wrong passwords of this hour, how much came today) · thema, thema_post: what Claude has put together from
 // the messages, and what Falko says to it · einstellung: password (salted), imprint, open or closed, what may be improved without a click · marke: who is logged in to the evaluation ·
-// suche: what Pixabay answered to some words today, for whoever asks the same (bildsuche.js); not who asked
+// suche: what Pixabay and Pexels answered to some words today, for whoever asks the same (bildsuche.js); not who asked
 // ENDE: the last day of the answers. The pages promise it (bauen.py writes the date into them), and the service keeps the promise by itself: the first question of anybody after that day
 // deletes everything (dienst.js)
 export const ENDE = '2027-03-31';

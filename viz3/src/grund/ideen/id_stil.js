@@ -18,23 +18,19 @@ const TEXT = `
 #ggbib.zu .gp-id-tuer{display:none}
 /* where something is let fall, put in or written */
 .gp-id-ein{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;width:100%;min-height:78px;padding:14px 16px;border:1.5px dashed color-mix(in srgb,var(--muted) 70%,transparent);border-radius:14px;background:var(--gg-feld);color:var(--ink);text-align:center;cursor:pointer}
-.gp-id-ein.gross{min-height:138px}
 .gp-id-ein:hover,.gp-id-ein.auf{border-color:var(--larch);background:var(--paper)}
 .gp-id-ein b{font:600 15.5px/1.3 var(--f-body)}
 .gp-id-ein span{color:var(--muted);font:400 13px/1.4 var(--f-body)}
 #gpideen kbd{padding:1px 6px 2px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--paper);font:500 12px/1.3 var(--f-body);white-space:nowrap}
 #gpideen .t{white-space:nowrap}
-.gp-id-quellen{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:6px}
-.gp-id-quellen button{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;padding:10px 4px 9px;border:1px solid var(--line);border-radius:12px;background:var(--gg-feld);color:var(--ink);font:600 11.5px/1.25 var(--f-body);text-align:center;cursor:pointer}
-.gp-id-quellen button:hover{border-color:var(--larch);background:var(--paper)}
-.gp-id-quellen svg{color:var(--larch)}
+/* (a key that leads to another page) */
+.gp-id-zu{display:flex;align-items:center;gap:9px;padding:0 12px;height:40px;border:1px solid var(--line);border-radius:12px;background:var(--gg-feld);color:var(--ink);font:500 13.5px/1.2 var(--f-body);text-align:left;cursor:pointer}
+.gp-id-zu:hover{border-color:var(--larch);background:var(--paper)}
+.gp-id-zu svg{flex:none;color:var(--larch)}
+.gp-id-zu::after{content:"›";margin-left:auto;color:var(--muted);font-size:18px}
 .gp-id-zeile{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .gp-id-zeile h3{min-width:0}
 .gp-id-link{padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.gp-id-tu.frei{position:static;margin:6px 0 0;padding:0;background:none;flex-wrap:wrap}
-.gp-id-schritte{display:flex;flex-direction:column;gap:14px;margin:0;padding:0;list-style:none}
-.gp-id-schritte li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;font-size:13.5px;line-height:1.5}
-.gp-id-schritte li>b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--plate);font:600 12.5px/1 var(--f-body)}
 .gp-id-pinnwaende{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
 .gp-id-pinnwaende button{display:flex;flex-direction:column;width:100%;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--gg-feld);color:var(--ink);text-align:left;cursor:pointer}
 .gp-id-pinnwaende button:hover{border-color:var(--larch)}
@@ -52,12 +48,17 @@ const TEXT = `
 .gp-id-griffe{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none;counter-reset:griff}
 .gp-id-griffe li{counter-increment:griff;display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:12px;background:var(--plate);font:600 14.5px/1.4 var(--f-body)}
 .gp-id-griffe li::before{content:counter(griff);flex:none;display:grid;place-content:center;width:26px;height:26px;border-radius:50%;background:var(--larch);color:#fff;font:700 14px/1 var(--f-body)}
-.gp-id-wege{display:flex;flex-direction:column;gap:11px;margin:2px 0 0;padding:0;list-style:none}
-.gp-id-wege li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 10px;font-size:13px;line-height:1.5}
-.gp-id-wege li>svg{margin-top:1px;color:var(--larch)}
-.gp-id-wege b{font-weight:600}
+/* the ways into the garden, one under the other: each begins with a click (the first has its look from id_ki.js) */
+.gp-id-kiauf.leiser{border:1px solid var(--line);background:var(--gg-feld)}
+.gp-id-kiauf.leiser:hover{border-color:var(--larch);background:var(--paper)}
+.gp-id-kiauf.leiser span{color:var(--muted)}
+/* … and above them what is meant */
+.gp-id-gemeint{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center}
+.gp-id-gemeint>button{display:grid;place-content:center;height:84px;padding:6px;border:0;border-radius:11px;background:var(--plate);cursor:zoom-in}
+.gp-id-gemeint canvas{display:block;max-width:84px;max-height:72px}
 /* one idea: its picture with the points in it */
 .gp-id-bild{position:relative;overflow:hidden;border-radius:12px;background:var(--plate);line-height:0}
+.gp-id-bild.leer{height:150px}
 .gp-id-bild>:is(canvas.b,img){display:block;width:100%;height:auto;max-height:262px;object-fit:cover}
 .gp-id-bild>canvas.k{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .18s;pointer-events:none}
 .gp-id-bild.zeigt>canvas.k{opacity:1}
@@ -181,16 +182,19 @@ const TEXT = `
 #gpideengross iframe{width:100%;height:100%;border:0;border-radius:14px;background:#fff}
 #gpideengross.sucht .f::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.26) 50%,transparent 65%);background-size:260% 100%;animation:gp-id-licht 1.1s linear infinite}
 #gpideengross .zu{position:absolute;top:14px;right:14px;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.94);color:#231d10;font:400 23px/1 var(--f-body);cursor:pointer}
-#gpideengross .wink{display:flex;align-items:center;gap:6px 12px;margin:0;padding:9px 18px 10px;border-radius:999px;background:rgba(255,255,255,.94);color:#231d10;font:500 14px/1.3 var(--f-body)}
-#gpideengross .teil{flex:none;margin:-4px -11px -4px 0;padding:6px 12px 7px;border:0;border-radius:999px;background:#231d10;color:#fff;font:500 13px/1.2 var(--f-body);cursor:pointer}
-#gpideengross .teil[hidden]{display:none}
+#gpideengross .wink{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 8px;margin:0;padding:6px 8px 6px 18px;border-radius:22px;background:rgba(255,255,255,.94);color:#231d10;font:500 14px/1.3 var(--f-body)}
+#gpideengross .wink span{margin:3px 6px 4px 0}
+#gpideengross .wink:not(:has(button:not([hidden]))){padding-right:12px}
+#gpideengross .wink button{flex:none;padding:6px 12px 7px;border:1px solid #231d10;border-radius:999px;background:none;color:#231d10;font:500 13px/1.2 var(--f-body);cursor:pointer}
+#gpideengross .wink button:is(:hover,[aria-pressed=true]){background:#231d10;color:#fff}
+#gpideengross .wink button[hidden]{display:none}
 @keyframes gp-id-auf{from{opacity:0}}
 @keyframes gp-id-licht{from{background-position:130% 0}to{background-position:-130% 0}}
 @media (prefers-reduced-motion:reduce){#gpideengross,#gpideengross.sucht .f::after{animation:none}}
 /* a whole board */
 #gpideen .gp-id-ganze h4{margin:0 0 7px}
 .gp-id-ganze>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.gp-id-brett{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0;padding:0;list-style:none}
+.gp-id-brett{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:0;padding:0;list-style:none}
 .gp-id-brett button{position:relative;display:block;width:100%;padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--plate);aspect-ratio:1;cursor:pointer}
 .gp-id-brett :is(img,canvas){display:block;width:100%;height:100%;object-fit:cover;transition:opacity .2s}
 .gp-id-brett button:hover{box-shadow:0 0 0 2px var(--larch)}

@@ -243,20 +243,28 @@ test('one of the questions silent: the other one is enough; nobody: it is said; 
   assert.deepEqual(await IDSUCHE.suche(' , '), []);
 });
 
-// ---------------- the door to Pixabay (erprobung/dienst/bildsuche.js) ----------------
-test('where there is a door to Pixabay it is asked first, as it was typed, in English only where that is not enough; shut it is not knocked at again', async t => {
+// ---------------- the door to Pixabay and Pexels (erprobung/dienst/bildsuche.js) ----------------
+test('where there is a door it is asked first, as it was typed; where too few show the thing, in English and the free collections beside it; shut it is not knocked at again', async t => {
   const TUER = 'https://gartenprobe.example.com/api/bildsuche?id=abc';
   IDSUCHE.EIGEN.von = () => TUER;
   const pix = (n, von, mehr = {}) => ({ ok: true, alle: n, L: Array.from({ length: n }, (_, i) => ({ nr: von + i, klein: `https://cdn.pixabay.com/photo/${von + i}__340.jpg`, winzig: `https://cdn.pixabay.com/photo/${von + i}_150.jpg`, gross: `https://pixabay.com/get/g${von + i}_1280.jpg`, b: 4000, h: 3000, worte: 'rosenbogen, garten, rosen', von: `P${i % 15}`, url: `https://pixabay.com/photos/x-${von + i}/`, ...mehr })) }); // prettier-ignore
   let R = [];
   t.mock.method(globalThis, 'fetch', async adr => {
-    const u = new URL(adr);
+    const u = new URL(adr),
+      q = u.searchParams.get('q');
     R.push(u);
     if (u.pathname !== '/api/bildsuche') return { ok: true, status: 200, json: async () => ({ query: { pages: viele(24, 9000, c, 'Hydrangea') } }) }; // prettier-ignore
-    return u.searchParams.get('q') === 'hydrangea' || /Hortensie/.test(u.searchParams.get('q')) ? { ok: false, status: 503, json: async () => ({}) } : { ok: true, status: 200, json: async () => pix(u.searchParams.get('sprache') === 'de' && /Rosen/.test(u.searchParams.get('q')) ? 12 : 24, u.searchParams.get('sprache') === 'de' ? 100 : 106) }; // prettier-ignore
+    if (q === 'hydrangea' || /Hortensie/.test(q)) return { ok: false, status: 503, json: async () => ({}) };
+    const de = u.searchParams.get('sprache') === 'de';
+    return { ok: true, status: 200, json: async () => pix(de && /Rosen/.test(q) ? 12 : 24, de ? 100 : 106, /Schaukel|schaukel/.test(q) ? { worte: 'schaukel, garten' } : {}) }; // prettier-ignore
   });
-  const A = await IDSUCHE.suche('Rosenbogen aus Metall');
-  assert.deepEqual(R.map(u => [u.hostname, u.searchParams.get('q'), u.searchParams.get('sprache')]), [['gartenprobe.example.com', 'Rosenbogen Metall', 'de'], ['gartenprobe.example.com', 'metal rose arch', 'en']]); // prettier-ignore
+  const A = await IDSUCHE.suche('Rosenbogen aus Metall'),
+    an = R.filter(u => u.pathname === '/api/bildsuche');
+  assert.deepEqual(an.map(u => [u.searchParams.get('q'), u.searchParams.get('sprache'), u.searchParams.get('en')]), [['Rosenbogen Metall', 'de', 'metal rose arch'], ['metal rose arch', 'en', null]], 'Pexels is asked in English at once'); // prettier-ignore
+  assert.ok(
+    R.some(u => u.hostname === 'commons.wikimedia.org'),
+    'twelve are not enough: the free collections too'
+  );
   assert.equal(A.length, 20);
   assert.ok(
     A.every(
@@ -265,14 +273,15 @@ test('where there is a door to Pixabay it is asked first, as it was typed, in En
         e.url.startsWith('https://pixabay.com/') &&
         e.name === 'rosenbogen, garten' &&
         e.winzig.endsWith('_150.jpg')
-    )
+    ),
+    'what shows the thing stands before what does not'
   );
   assert.equal(
     new Set(A.map(e => e.nr)).size,
     20,
     'both languages bring the same ones: each once, also without a title'
   );
-  assert.equal(IDSUCHE.EIGEN.da, true);
+  assert.deepEqual([...IDSUCHE.EIGEN.haus], ['Pixabay']);
   R = [];
   await IDSUCHE.suche('Hollywoodschaukel');
   assert.deepEqual(R.map(u => u.searchParams.get('sprache')), ['de'], 'enough of them: one question'); // prettier-ignore
@@ -282,9 +291,25 @@ test('where there is a door to Pixabay it is asked first, as it was typed, in En
   R = [];
   await IDSUCHE.suche('Blumenampel');
   assert.ok(R.length && R.every(u => u.hostname !== 'gartenprobe.example.com'), 'not knocked at again');
-  Object.assign(IDSUCHE.EIGEN, { von: () => '', da: false, zu: false });
+  Object.assign(IDSUCHE.EIGEN, { von: () => '', zu: false });
+  IDSUCHE.EIGEN.haus.clear();
 });
-test('a picture of another address than Pixabay’s own never gets in', () => {
-  const [a] = lies.pixabay({ L: [{ nr: 1, klein: 'https://boese.example.com/a.jpg', gross: 'https://pixabay.com/get/a.jpg', worte: '<b>x</b>', von: 'P', url: 'https://pixabay.com/' }] }); // prettier-ignore
+test('words nobody here knows go out in the language of the screen', () => {
+  IDSUCHE.EIGEN.von = () => 'https://gartenprobe.example.com/api/bildsuche?id=abc';
+  const an = w => anfragen(frage(w)).filter(q => q.bei === 'tuer').map(q => new URL(q.adr).searchParams).map(p => [p.get('q'), p.get('sprache'), p.get('en')]); // prettier-ignore
+  assert.deepEqual(an('Hobbithöhle'), [['Hobbithöhle', 'de', null]]);
+  globalThis.document = { documentElement: { lang: 'en' } };
+  assert.deepEqual(an('potting shed'), [['potting shed', 'en', null]]);
+  assert.deepEqual(an('Gartenbank'), [['Gartenbank', 'de', 'garden bench'], ['garden bench', 'en', null]]); // prettier-ignore
+  delete globalThis.document;
+  IDSUCHE.EIGEN.von = () => '';
+});
+test('a picture of another address than the two houses’ own never gets in; Pexels has a sentence instead of keywords', () => {
+  const [a] = lies.tuer({ L: [{ nr: 1, klein: 'https://boese.example.com/a.jpg', gross: 'https://pixabay.com/get/a.jpg', worte: '<b>x</b>', von: 'P', url: 'https://pixabay.com/' }] }); // prettier-ignore
   assert.deepEqual([a.klein, a.winzig, a.name], ['', '', 'x']);
+  const px = (nr, worte, mehr) => ({ bei: 'pexels', nr, klein: `https://images.pexels.com/photos/${nr}/a.jpeg?h=350`, winzig: '', gross: `https://images.pexels.com/photos/${nr}/a.jpeg?w=940`, worte, von: 'Erna', url: `https://www.pexels.com/photo/x-${nr}/`, ...mehr }), // prettier-ignore
+    L = lies.tuer({ L: [px(1, 'Brown wooden garden bench near green plants'), { ...px(2, 'x'), klein: 'https://cdn.pixabay.com/a.jpg' }, px(3, 'A woman with a dog sits on a bench')] }); // prettier-ignore
+  assert.deepEqual([L[0].lizenz, L[0].nr, L[0].name, L[0].rang, L[1].klein, L[2].rang], ['Pexels', 'x1', 'Brown wooden garden bench near green plants', 0, '', 2]); // prettier-ignore
+  const F = frage('Gartenbank');
+  assert.ok(wert(L[0], F) > wert(L[2], F) + 1.5, 'the bench before the woman with the dog');
 });

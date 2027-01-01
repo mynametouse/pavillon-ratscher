@@ -1473,7 +1473,9 @@ export const GGZUFUSS = (() => {
       !S.satz &&
       !GGGRIFF.armiert() &&
       !PLAY.seated() &&
-      !(window.GGFENSTER && window.GGFENSTER.offen().length);
+      !(window.GGFENSTER && window.GGFENSTER.offen().length) &&
+      // (… nor over the button that switches off what is on)
+      (document.getElementById('ggwerk') || { hidden: true }).hidden;
     if (an && !Q.an) Object.assign(Q, { x: P.x, y: P.y, yaw: P.yaw });
     if (an !== Q.an) ((Q.an = an), male());
     if (!an) return;
@@ -1648,6 +1650,8 @@ export const GGZUFUSS = (() => {
         return void male();
       }
       if (!fuss || besetzt() || GGGRIFF.armiert()) {
+        // (nor does the line about walking: another view, a window, a card in hand)
+        if (LEHRE.an) ((LEHRE.an = false), male());
         if (S.da || S.tipp || S.wahl || (S.ang && S.ang.k)) {
           S.da = S.tipp = S.wahl = S.ang = null;
           S.unter = null;

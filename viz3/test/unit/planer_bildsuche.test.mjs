@@ -1,10 +1,10 @@
-// The door to Pixabay (planer/erprobung/dienst/bildsuche.js): who may ask, what goes there, what comes back, and that the same words are asked once a day. Pixabay is played here; nobody outside
-// is asked.
+// The door to Pixabay and Pexels (planer/erprobung/dienst/bildsuche.js): who may ask, what goes there, what comes back, and that the same words are asked once a day. Both are played here; nobody
+// outside is asked.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { d1 } from '../../../tools/erprobung/d1.mjs';
 import { weiche } from '../../planer/konto/dienst/weiche.js';
-import { SUCHT, lies } from '../../planer/erprobung/dienst/bildsuche.js';
+import { SUCHT, lies, liesPexels } from '../../planer/erprobung/dienst/bildsuche.js';
 
 const T0 = Date.UTC(2027, 0, 11, 9),
   W = 'https://gartenprobe.example.com',
@@ -104,4 +104,70 @@ test('only addresses of Pixabay itself come back', () => {
   const L = lies({ hits: [foto(1, { largeImageURL: 'https://boese.example.com/a.jpg' }), foto(2, { previewURL: 'http://cdn.pixabay.com/photo/x_150.jpg' }), foto(3, { pageURL: 'javascript:alert(1)' }), foto(4), null].filter(Boolean) }); // prettier-ignore
   assert.deepEqual(L.map(e => e.nr), [1004]); // prettier-ignore
   assert.deepEqual(lies(null), []);
+});
+
+// ---------------- Pexels beside it ----------------
+const px = (i, mehr = {}) => ({ id: 2000 + i, width: 6000, height: 4000, url: `https://www.pexels.com/photo/bench-${2000 + i}/`, photographer: 'Otto', alt: 'Brown wooden bench near green plants', src: { medium: `https://images.pexels.com/photos/${i}/a.jpeg?h=350`, tiny: `https://images.pexels.com/photos/${i}/a.jpeg?h=200&w=280`, large2x: `https://images.pexels.com/photos/${i}/a.jpeg?dpr=2&h=650&w=940` }, ...mehr }), // prettier-ignore
+  PEX = (L, kopf = {}) => Response.json({ total_results: 55, page: 1, per_page: 40, photos: L }, { headers: kopf }),
+  beide = (pexels, pixabay = PIX([foto(1), foto(2)]), mehr = {}) => neu((adr, o) => (new URL(adr).hostname === 'api.pexels.com' ? pexels(adr, o) : pixabay(adr, o)), { PEXELS_API_KEY: ' px-geheim\n', ...mehr }), // prettier-ignore
+  bei = (env, haus) => env.RUFE.filter(u => u.hostname === haus).length;
+test('Pexels is asked beside Pixabay, in English where we know the word, and their pictures come in turn', async () => {
+  let kopf;
+  const env = beide((adr, o) => ((kopf = o.headers), PEX([px(1), px(2), px(3)])));
+  await tester(env, 1);
+  const r = await such(env, 1, 'Gartenbank', '&sprache=de&seite=1&en=garden+bench'),
+    t = await r.text(),
+    j = JSON.parse(t),
+    u = env.RUFE.find(x => x.hostname === 'api.pexels.com');
+  assert.deepEqual(Object.fromEntries(u.searchParams), { query: 'garden bench', locale: 'en-US', per_page: '40', page: '1' }); // prettier-ignore
+  assert.equal(kopf.authorization, 'px-geheim');
+  assert.ok(!t.includes('geheim') && !u.href.includes('geheim') && !u.href.includes(ID(1)));
+  assert.deepEqual(j.L.map(e => e.nr), [1001, 2001, 1002, 2002, 2003]); // prettier-ignore
+  assert.equal(j.alle, 154);
+  assert.deepEqual(j.L[1], { bei: 'pexels', nr: 2001, klein: 'https://images.pexels.com/photos/1/a.jpeg?h=350', winzig: 'https://images.pexels.com/photos/1/a.jpeg?h=200&w=280', gross: 'https://images.pexels.com/photos/1/a.jpeg?dpr=2&h=650&w=940', b: 6000, h: 4000, worte: 'Brown wooden bench near green plants', von: 'Otto', url: 'https://www.pexels.com/photo/bench-2001/' }); // prettier-ignore
+  // (the second question of the same search, in English: Pexels has answered it already)
+  await such(env, 1, 'garden bench', '&sprache=en&seite=1');
+  assert.deepEqual([bei(env, 'pixabay.com'), bei(env, 'api.pexels.com')], [2, 1]);
+  // (a word we do not know goes there in German)
+  await such(env, 1, 'Hobbithöhle');
+  assert.equal(env.RUFE.at(-1).searchParams.get('locale') || env.RUFE.at(-2).searchParams.get('locale'), 'de-DE');
+});
+test('one of the two houses is enough: with one key, or where the other one does not answer', async () => {
+  const nur = beide(() => PEX([px(1)]), undefined, { PIXABAY_API_KEY: '' });
+  await tester(nur, 1);
+  assert.deepEqual((await (await such(nur, 1, 'Teich')).json()).L.map(e => e.nr), [2001]); // prettier-ignore
+  assert.equal(bei(nur, 'pixabay.com'), 0);
+  const stumm = beide(() => PEX([px(1)]), () => new Response('', { status: 429 })); // prettier-ignore
+  await tester(stumm, 1);
+  assert.deepEqual((await (await such(stumm, 1, 'Teich')).json()).L.map(e => e.nr), [2001]); // prettier-ignore
+  const weg = beide(() => Promise.reject(new Error('netz')), () => new Response('', { status: 500 })); // prettier-ignore
+  await tester(weg, 1);
+  assert.deepEqual(await (await such(weg, 1, 'Teich')).json(), { ok: false, grund: 'weg', dort: 500, grenze: '  ' });
+  // (what one of them said before is still good when the day is used up)
+  const halb = beide(() => Promise.reject(new Error('netz')));
+  await tester(halb, 1);
+  await such(halb, 1, 'Teich');
+  await halb.DB.prepare('UPDATE zaehler SET wert = ?1 WHERE name = ?2').bind(SUCHT.jeTag, `suche-${Math.floor(T0 / 864e5)}-${ID(1)}`).run(); // prettier-ignore
+  assert.deepEqual((await (await such(halb, 1, 'Teich')).json()).L.map(e => e.nr), [1001, 1002]); // prettier-ignore
+  assert.equal(bei(halb, 'api.pexels.com'), 1);
+});
+test('after a no Pexels is left alone for a while, and not more often than it allows', async () => {
+  let sagt = () => new Response('', { status: 429 });
+  const env = beide(() => sagt());
+  await tester(env, 1);
+  const n = async (q, t) => ((await such(env, 1, q, '', {}, t)).status === 200 ? bei(env, 'api.pexels.com') : -1);
+  assert.deepEqual([await n('Teich', T0), await n('Bank', T0 + 1000), await n('Zaun', T0 + SUCHT.pexels.ruhe - 1)], [1, 1, 1], 'Pixabay alone meanwhile'); // prettier-ignore
+  sagt = () => PEX([px(1)], { 'X-Ratelimit-Limit': '20000', 'X-Ratelimit-Remaining': '12', 'X-Ratelimit-Reset': String((T0 + 5 * 864e5) / 1000) }); // prettier-ignore
+  assert.equal(await n('Tor', T0 + SUCHT.pexels.ruhe + 1), 2);
+  // (the month is as good as used up, it says: then not before the next one)
+  assert.deepEqual([await n('Laube', T0 + 4 * 864e5), await n('Hecke', T0 + 5 * 864e5 + 1)], [2, 3]);
+  // (an hour has so many)
+  sagt = () => PEX([px(1)]);
+  const t = T0 + 9 * 864e5;
+  assert.equal(await n('Beet', t), 4);
+  await env.DB.prepare("UPDATE zaehler SET wert = ?1 WHERE name LIKE 'pexels-h-%'").bind(SUCHT.pexels.jeStunde).run();
+  assert.deepEqual([await n('Rasen', t + 1000), await n('Mauer', t + 36e5)], [4, 5]);
+  const Z = (await env.DB.prepare("SELECT name FROM zaehler WHERE name LIKE 'pexels-h-%'").all()).results;
+  assert.equal(Z.length, 1, 'the counters of the hours before are gone');
+  assert.deepEqual(liesPexels({ photos: [px(1, { url: 'https://boese.example.com/' }), px(2, { src: { medium: 'https://images.pexels.com.boese.example.com/a.jpg', large2x: 'https://images.pexels.com/a.jpg' } }), px(3, { src: null }), px(4)] }).map(e => e.nr), [2004]); // prettier-ignore
 });
