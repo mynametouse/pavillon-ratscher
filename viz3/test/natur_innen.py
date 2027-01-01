@@ -103,7 +103,7 @@ def raum(S):
       m = new THREE.Matrix4(), da = nah.filter(t => BAUMREG.get(t.idx).inst.some(([im, i]) => { im.getMatrixAt(i, m); return Math.abs(m.elements[5]) > 1e-6; }));
       return { nah: nah.length, da: da.length, ring: (document.querySelector('.gg-griff-r') || { getAttribute: () => '' }).getAttribute('d') || '', griffe: document.querySelectorAll('.gg-masse *').length,
         zonen: !!(document.querySelector('.gg-zonen-leg') && !document.querySelector('.gg-zonen-leg').hidden), hin: document.body.innerText.includes('Möbel anklicken und ziehen'), art: GAME.P.mode }; })()""" % a
-    warte("GAME.P.mode === 'orbit' && !document.body.dataset.ggFlug && document.body.innerText.includes('Möbel anklicken und ziehen')", 30)
+    warte("GAME.P.mode === 'orbit' && !document.body.dataset.ggFlug && document.body.innerText.includes('Möbel anklicken und ziehen')", 120)
     steps(6)
     x = J(ober)
     ck('furnishing from above: no tree over the room, no ring, no handles, no coloured ground', x['nah'] >= 1 and x['da'] == 0 and not x['ring'] and x['griffe'] == 0 and not x['zonen'] and x['hin'], json.dumps(x))

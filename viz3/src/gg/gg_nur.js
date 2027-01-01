@@ -235,12 +235,10 @@ export const GGNUR = (() => {
       else S.el.classList.add('still');
     }
   }, 'gg/gg_nur');
-  // the first walk in the planner: what the hands need, in the line of the hints, for a moment, once
-  const WORT = GGFINGER.an()
-    ? 'Der Kreis unten links geht · Wischen schaut sich um'
-    : 'W A S D gehen, die Maus schaut · V eigene Augen oder Figur · B Bibliothek · G nur der Garten · Tab zurück zum Plan';
+  // the first walk with fingers: what they need, in the line of the hints, for a moment, once (at a laptop: gg/gg_zufuss.js lehrt)
+  const WORT = 'Der Kreis unten links geht · Wischen schaut sich um';
   function ersteSchritte() {
-    if (!SAVE.once('pav-gg-fuss-v1')) return;
+    if (!GGFINGER.an() || !SAVE.once('pav-gg-fuss-v1')) return;
     let n = 0;
     const t = setInterval(() => {
       if (!GG.on || GG.ansichtNow() !== 'fuss' || ++n > 40) return clearInterval(t);
@@ -249,7 +247,7 @@ export const GGNUR = (() => {
       GG.hinweis(WORT);
       setTimeout(() => {
         const h = GG.el.hin && GG.el.hin.textContent;
-        if (h && /die Maus schaut|schaut sich um/.test(h)) GG.hinweis(null);
+        if (h && /schaut sich um/.test(h)) GG.hinweis(null);
       }, 11000);
     }, 300);
   }

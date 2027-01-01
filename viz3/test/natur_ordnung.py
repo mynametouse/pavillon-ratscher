@@ -224,14 +224,7 @@ with lib.browser() as b:
             br = J("NO.box('#ggeig section[data-teil=stile]')"); bild('10_eig_stil_offen')
             ck('a click opens one over the whole width', br and br[2] - br[0] > 250, json.dumps(br))
             pg.click('#ggeig section[data-teil=stile] summary'); settle(2)
-            # on foot the quick bar is there, beside the open library in the Vogelblick it is not
-            E("GG.waehle(null)"); settle(2)
-            q0 = E("(e => !!e && !e.hidden)(document.querySelector('.gg-griff-schnell'))")
-            pg.click('#ggbib [data-bib=zu]'); settle(4)
-            q1 = E("(e => !!e && !e.hidden)(document.querySelector('.gg-griff-schnell'))"); bild('11_ohne_bibliothek')
-            pg.click('#ggbib [data-bib=auf]'); settle(3)
-            pg.keyboard.press('2'); settle(2); a = J("GG.armiert"); E("GG.arm(null)")
-            ck('the quick bar only where the library is not; its keys work in both', q0 is False and q1 is True and bool(a), json.dumps([q0, q1, a]))
+            pg.click('#ggbib [data-bib=zu]'); settle(4); bild('11_ohne_bibliothek'); pg.click('#ggbib [data-bib=auf]'); settle(3)
 
         if teil('fuss'):
             # the hammock alone on the lawn, one step before it, chosen, a tool on – the fullest the lower middle gets on foot
@@ -241,11 +234,11 @@ with lib.browser() as b:
             pg.click('#gghebel [data-v=fuss]'); lande()
             E(f"(() => {{ const L = GB3D.LIVE.get({hm}), n = GBINNEN.nutzenR(L.B.innen.raum, L.B.innen.liste)[0], a = GB3D.toSite(L.r, n.x, n.y), s = GB3D.toSite(L.r, n.x, n.y + 1.0), P = GAME.P; P.x = s[0]; P.y = s[1]; P.feet = KERN.ground(s[0], s[1]) || 0; P.yaw = P.body = Math.atan2(a[0] - s[0], a[1] - s[1]) * 180 / Math.PI; P.pitch = -14; }})()")
             E(f"GG.waehle('bau', {hm})"); settle(6)
-            LIEGT = "(() => { const S = ['#ggtop', '#ggbib', '#ggeig', '#gghebel', '.gg-griff-schnell', '#ggwerk', '#gghin', '#actrow', '.gg-zonen-leg'], B = S.map(s => [s, NO.box(s)]).filter(q => q[1] && q[1][2] - q[1][0] > 4 && q[1][3] - q[1][1] > 4), X = []; for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i][1], b = B[j][1]; if (Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1) X.push([B[i][0], B[j][0]]); } return { B: Object.fromEntries(B), X }; })()"
+            LIEGT = "(() => { const S = ['#ggtop', '#ggbib', '#ggeig', '#gghebel', '#ggwerk', '#gghin', '#actrow', '.gg-zonen-leg'], B = S.map(s => [s, NO.box(s)]).filter(q => q[1] && q[1][2] - q[1][0] > 4 && q[1][3] - q[1][1] > 4), X = []; for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i][1], b = B[j][1]; if (Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1) X.push([B[i][0], B[j][0]]); } return { B: Object.fromEntries(B), X }; })()"
             bild('12_zu_fuss')
             o = J(LIEGT); print('fuss', json.dumps(o), flush=True)
             # (V65: on foot the small bar beside the thing is enough, its window comes with „Mehr“)
-            ck('on foot before the hammock nothing lies on anything: panels, lever, quick bar and „Hinlegen · E“', not o['X'] and all(k in o['B'] for k in ('#ggtop', '#ggbib', '#gghebel', '.gg-griff-schnell', '#actrow')), json.dumps(o))
+            ck('on foot before the hammock nothing lies on anything: panels, lever and „Hinlegen · E“', not o['X'] and all(k in o['B'] for k in ('#ggtop', '#ggbib', '#gghebel', '#actrow')), json.dumps(o))
             # a tool on: its chip has a place of its own as well (natur-verweilen, 23.12.2026: on foot the place finder colours the ground and shows its chip
             # and legend only while something is in the hand – so the measuring tape is the tool here)
             E("document.exitPointerLock && document.exitPointerLock()"); settle(2)

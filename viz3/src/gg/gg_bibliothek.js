@@ -656,7 +656,7 @@ import { GGFINGER } from './gg_finger.js';
       unten = (f && !e.gesucht && e.eigen !== e.name ? `<i>${esc(kurz(e.gewaehlt))}</i>` : '') + esc(e.zeile || '');
     return (
       `<button type="button" class="gg-card${on ? ' on' : ''}${auf ? ' auf' : ''}${breit(e) ? ' breit' : ''}${e.nb ? ' nb' : ''}${e.wird >= 0 ? ' wird' : ''}"${e.wird >= 0 ? ` style="--fort:${e.wird}"` : ''} data-e="${i}"${f ? ` data-fam="${f.id}"` : ''} aria-pressed="${on}" title="${esc(f && !e.gesucht ? f.satz + ' – ' + e.eigen : e.text || e.name)}">` +
-      `<span class="gg-bild">${bildchen(e.bild || '')}${e.steht ? '<i class="gg-da">steht schon da</i>' : ''}</span>` +
+      `<span class="gg-bild">${bildchen(e.bild || '')}${e.steht ? '<i class="gg-da">steht schon da</i>' : e.zeichen || ''}</span>` +
       `<b>${esc(name)}</b><small>${breit(e) ? esc(f.satz) : unten}</small>` +
       (f
         ? `<span class="gg-arten-n${auf ? ' on' : ''}" data-arten="${f.id}" role="button" tabindex="0" aria-expanded="${!!auf}" title="${auf ? 'Zuklappen' : 'Alle Arten zeigen'}">${GGFAM.arten(e.arten.length, f)}</span>`

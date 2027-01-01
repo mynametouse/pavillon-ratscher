@@ -1,10 +1,11 @@
 // ===================== planer: „Ideen“ – from Pinterest, Instagram or a photo into the garden (IDEEN) =====================
 // The person, 28.12.2026: „ideen und inspirationen möglichst einfach oder direkt aus pinterrest sowie instagram in den gartneplaner“, and as real 3D things. One movement: a picture is
-// dragged over from the other window, or copied and put in with Ctrl + V (a link, a screenshot, a file, or a few words do as well) → this window says what is in it, each find a chip and a
-// point in the picture → „In meinen Garten“: a corner of real things and plants that looks like it lies at its best place, as large as fits, and follows every chip one switches.
-// A screenshot of a whole board, or of all one has saved, is cut into its pictures (id_schnitt.js): each is looked at, and the window says what they have in common. The link of a public
-// board brings its pictures as well, but Pinterest lets them only be shown: there the words count, and the window says so. A single thing tapped in the picture comes as a body of its own
-// (id_ding.js), and a 3D model somebody has as a file (GLB) by the same door (id_modell.js).
+// searched for right here, copied elsewhere and put in with Ctrl + V (a link, a screenshot, a file), dragged over, or uploaded → it stands there large, and one taps the thing one wants
+// (id_ding.js): that is cut out, and the window shows the ways into the garden, each of which begins with a click. Nothing is looked at, cut out or built before somebody says so, and never
+// all that is on a page (Falko, 1.1.2027, 19:20): many pictures at once – the screenshot of a board, cut into its pictures (id_schnitt.js), several files, a public board – are tiles, and one
+// is chosen. What goes further has a button of its own: „Ganze Idee übernehmen“ says what is in a picture, each find a chip and a point in it, and makes a corner of real things and plants
+// that looks like it; „Aus allen Bildern etwas machen“ takes a thing out of each of them (id_sammlung.js) and says what they have in common. Pinterest lets its pictures only be shown: where
+// our own service may not fetch them, the window says how one brings them in. A 3D model somebody has as a file (GLB) comes by the same door (id_modell.js).
 //   the steps in between: id_werk.js        what a drag or the clipboard holds: id_quelle.js        boards: id_pinterest.js        kept: id_lager.js
 //   IDEEN.nimm({ dateien, html, uri, text })   takes whatever was brought          IDEEN.zeige(on)          IDEEN.nimmt(e): a drag that is this window's (grund/fotos/fotos.js asks)
 // Which ways the two services allow, and which not: docs/planer/ideen.md.
@@ -46,8 +47,12 @@ export const IDEEN = (() => {
     I: null, // the idea that is open
     L: [], // all of them, the newest first
     // the board that is open: { name, wort (its name, when it says something), url, pins: [{ …, b, P, bild }], n: how many were looked at, eigen: a screenshot, nurWorte: only shown }
+    // alle: somebody asked for something out of all of them      aus: 'pinterest', opened out of one's own boards
     brett: null,
     her: '', // the idea that was opened out of it
+    aus: null, // the page a picture was chosen on, and which it was: ['suche' | 'pinterest', I.id]
+    ganz: false, // the open idea as a whole: what is in it, its colours, a corner of it
+    fort: false, // its picture is not there any more
     kopie: null, // the picture somebody clicked with the right button in here: { I } or { p } – the browser's own menu copies it, and what is put in next is that one
     insta: '', // the post the next picture comes from
     mehr: false, // all chips
@@ -55,7 +60,6 @@ export const IDEEN = (() => {
     warte: '', // what is being done to the open idea
     teil: 0,
     zeigt: '', // the find the pointer is on
-    wort: '',
     bilder: new Map(),
   };
   const VIELE = 30; // so many files at once
@@ -84,13 +88,13 @@ export const IDEEN = (() => {
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || ''),
     finger = () => document.body.dataset.finger === '1' || matchMedia('(pointer:coarse)').matches;
   const taste = () => (mac ? ['⌘', 'V'] : [T('Strg'), 'V']);
-  // „… {a} … {t} …“: the keys that cut a piece out of the screen, those that put it in, drawn as keys
+  // „… {a} … {c} … {t} …“: the keys that cut a piece out of the screen, those that copy, those that put it in, drawn as keys
   const mitTaste = s =>
     T(s)
-      .split(/(\{[at]\})/)
+      .split(/(\{[act]\})/)
       .map(q => {
         const K =
-          q === '{t}' ? taste() : q === '{a}' ? (mac ? ['⌘', 'Ctrl', '⇧', '4'] : ['Win', T('Umschalt'), 'S']) : null;
+          q === '{t}' ? taste() : q === '{c}' ? [taste()[0], 'C'] : q === '{a}' ? (mac ? ['⌘', 'Ctrl', '⇧', '4'] : ['Win', T('Umschalt'), 'S']) : null; // prettier-ignore
         return K
           ? el(
               'span',
@@ -192,7 +196,7 @@ export const IDEEN = (() => {
     const N = IDWERK.neu('eigen', { url: p.url });
     U.her = N.id;
     await eine(N, f, p.text, B.wort);
-    Object.assign(p, { bild: IDWERK.lauf(N).bild, k: null, b: N.b, P: IDWERK.lauf(N).P, I: N });
+    Object.assign(p, { bild: IDWERK.lauf(N).bild, k: null, I: N });
     return N;
   }
   async function eine(I, datei, text, brettName = '', still = false) {
@@ -200,7 +204,7 @@ export const IDEEN = (() => {
     if (!U.L.includes(I)) U.L.unshift(I);
     U.I = I;
     U.seite = 'idee';
-    U.mehr = false;
+    U.mehr = U.ganz = U.fort = false;
     U.warte = T('Das Bild kommt …');
     male();
     const ok = await IDWERK.lade(I, datei);
@@ -213,19 +217,41 @@ export const IDEEN = (() => {
       return null;
     }
     R.text = text;
+    R.brett = brettName;
     I.blind = ok && !R.bild.lesbar;
-    if (U.I === I) U.warte = ok && R.bild.lesbar ? T('Schaut sich das Bild an …') : '';
+    I.nurWorte = false;
+    [I.b, I.stil] = [{}, ''];
+    // (nothing of the picture is looked at here. Of one that may not be read, only the few words beside it are)
+    if (!ok || I.blind) await IDWERK.schau(I, { text, brett: brettName });
+    if (U.I === I) Object.assign(U, { warte: '', ganz: !ok });
+    await merke(I);
+    if (U.an && U.I === I && U.seite === 'idee' && !IDDING.S.I) gross(I);
     male();
-    await IDWERK.schau(I, { text, brett: brettName });
+    return I;
+  }
+  // the picture large over the garden: which thing in it?
+  const gross = I => !U.ganz && IDWERK.lauf(I).bild && IDWERK.lauf(I).bild.lesbar && IDDING.auf(I);
+  // „Ganze Idee übernehmen“: now it is looked at – what is in it, where, in which colours and which style
+  async function ganzeIdee() {
+    const { I } = U,
+      R = IDWERK.lauf(I),
+      nun = da => da && U.I === I && male();
+    IDDING.weg();
+    U.ganz = true;
+    male();
+    // (known from an earlier visit)
+    if (Object.keys(I.b).length) return void IDWERK.wieder(I).then(nun);
+    U.warte = T('Schaut sich das Bild an …');
+    male();
+    await IDWERK.schau(I, { text: R.text || '', brett: R.brett || '' });
     if (U.I === I) U.warte = '';
     male();
     await merke(I);
     male();
     // (where everything is comes a little later: the points, the colours of each thing)
-    if (R.wo) R.wo.then(da => da && (merke(I), U.I === I && male()));
-    return I;
+    if (R.wo) R.wo.then(da => da && (merke(I), nun(true)));
   }
-  // let in from another window: the picture that could only be shown is fetched now, and looked at
+  // let in from another window: the picture that could only be shown is fetched now
   IDDIREKT.beiTuer(async () => {
     const I = U.I,
       R = I && IDWERK.lauf(I);
@@ -271,15 +297,17 @@ export const IDEEN = (() => {
     const R = IDWERK.lauf(I),
       blob = I.art === 'eigen' && R.bild && !R.fest ? await IDBILD.blob(R.bild.c) : null;
     if (blob) R.fest = true;
-    I.titel = IDWERK.name(I);
+    // (taken as a whole it is called what is in it; else what the page called the picture, as far as that fits)
+    I.titel = Object.keys(I.b).length
+      ? IDWERK.name(I)
+      : (R.text || I.titel || '').replace(/\s+/g, ' ').trim().slice(0, 60);
     return IDLAGER.merke(I, blob);
   }
   async function worte(w, url = '') {
     const I = IDWERK.neu('worte', { wort: w, url });
     IDDING.weg();
     U.L.unshift(I);
-    U.I = I;
-    U.seite = 'idee';
+    Object.assign(U, { I, seite: 'idee', ganz: true });
     await IDWERK.schau(I, { text: w });
     await merke(I);
     male();
@@ -329,29 +357,40 @@ export const IDEEN = (() => {
     U.warte = '';
     if (r.grund) return void (male(), keiner(r.grund));
     const name = r.name || L.brett.replace(/-/g, ' ');
-    return durch({ ...r, name, wort: name });
+    return kacheln({ ...r, name, wort: name, aus: L.aus });
+  }
+  // many pictures at once: tiles, and somebody chooses one. Nothing is looked at
+  function kacheln(B) {
+    IDDING.weg();
+    Object.assign(U, {
+      brett: Object.assign(B, { n: 0, laeuft: false, nurWorte: false, alle: false }),
+      seite: 'brett',
+    });
+    male();
+    return B;
   }
   // a screenshot with many pictures on it: that board, when one is open that could only be shown; more of it, when its first screenshot is open (a long board does not fit on one screen)
   function sammlung(S, von, name = T('Dein Bildausschnitt')) {
     const A = U.seite === 'brett' ? U.brett : null,
-      neu = S.map(bild => ({ bild, text: '', k: IDBILD.klein(bild.c, 160) }));
+      neu = S.map(bild => ({ bild, text: '', k: IDBILD.klein(bild.c, 240) }));
     if (A && A.eigen) {
       // (what was on the last one as well is there already)
       const kern = p => p.kern || (p.kern = IDBILD.px(IDBILD.klein(p.k, 12))),
         gleich = (p, q) => kern(p).length === kern(q).length && kern(p).reduce((s, v, i) => s + Math.abs(v - kern(q)[i]), 0) < 5 * kern(p).length; // prettier-ignore
       A.pins.push(...neu.filter(p => !A.pins.some(q => gleich(p, q))));
+      if (!A.alle) return (male(), A);
       if (!A.laeuft) return durch(A);
       // (more came while the first ones are still looked at: they get their tiles and their turn now. Without that the whole queue stood still, 1.1.2027)
       if (IDSAMMLUNG.geht(A)) IDSAMMLUNG.los(A);
       male();
       return A;
     }
-    return durch({ name: A ? A.name : name, wort: A ? A.wort : '', url: A ? A.url : von || '', eigen: true, pins: neu }); // prettier-ignore
+    return kacheln({ name: A ? A.name : name, wort: A ? A.wort : '', url: A ? A.url : von || '', eigen: true, pins: neu }); // prettier-ignore
   }
-  // one after the other, the pictures one sees first
+  // „Aus allen Bildern etwas machen“: one after the other, the pictures one sees first
   async function durch(B) {
     IDDING.weg();
-    Object.assign(B, { n: 0, laeuft: true, nurWorte: false });
+    Object.assign(B, { n: 0, laeuft: true, nurWorte: false, alle: true });
     U.brett = B;
     U.seite = 'brett';
     if (IDSAMMLUNG.geht(B)) IDSAMMLUNG.los(B);
@@ -454,13 +493,18 @@ export const IDEEN = (() => {
     U.mehr = false;
     U.weg = '';
     U.zeigt = '';
+    // (without a picture of its own – from words, out of a whole board – there is nothing in it to tap)
+    U.ganz = !!I && (I.art === 'worte' || !!I.brett || !!I.nurWorte);
+    U.fort = false;
     male();
     if (!I) return;
-    // (an idea of an earlier visit: its picture, then the points in it)
+    // (an idea of an earlier visit: its picture, and where it is taken as a whole the points in it)
     const nun = da => da && U.I === I && male();
     IDWERK.lade(I).then(ok => {
-      nun(ok);
-      if (ok) IDWERK.wieder(I).then(nun);
+      if (U.I === I) U.fort = !ok;
+      if (ok && U.an && U.I === I && U.seite === 'idee' && !IDDING.S.I) gross(I);
+      nun(true);
+      if (ok && U.ganz) IDWERK.wieder(I).then(nun);
     });
   }
   // ---- the things made out of pictures: once more into the hand, or gone ----
@@ -497,14 +541,10 @@ export const IDEEN = (() => {
     e.addEventListener('submit', ev => {
       ev.preventDefault();
       const f = ev.target.dataset.form;
-      if (f) return void IDQUELLEN.los(f, ev.target.querySelector('input').value);
-      const w = U.wort.trim();
-      U.wort = '';
-      if (w) nimm({ text: w });
+      if (f) IDQUELLEN.los(f, ev.target.querySelector('input').value);
     });
     e.addEventListener('input', ev => {
-      if (ev.target.matches('[data-wort]')) U.wort = ev.target.value;
-      else if (ev.target.form && ev.target.form.dataset.form)
+      if (ev.target.form && ev.target.form.dataset.form)
         IDQUELLEN.S.tipp[ev.target.form.dataset.form] = ev.target.value; // prettier-ignore
       else if (ev.target.matches('[data-dname]')) IDDING.nenne(ev.target.value);
       else if (ev.target.matches('[data-dhoehe]')) IDDING.regle(ev.target, false);
@@ -577,15 +617,15 @@ export const IDEEN = (() => {
   };
 
   const SEITEN = {
+    // one field, one place for what one brings, one's own boards; below that what one has gathered
     liste() {
-      const leer = !U.L.length,
-        weg = (z, name, ...k) => el('li', {}, zeichen(Z[z]), el('span', {}, el('b', {}, name), ' ', ...k));
       return [
+        IDQUELLEN.feld(),
         knopf(
           'waehle',
-          { class: 'gp-id-ein' + (leer ? ' gross' : '') },
-          el('b', {}, U.warte || (finger() ? T('Bild auswählen') : T('Bild hierher ziehen'))),
-          el('span', {}, ...(finger() ? [T('ein Bildschirmfoto oder ein gespeichertes Bild')] : mitTaste('oder mit {t} einfügen, oder anklicken'))) // prettier-ignore
+          { class: 'gp-id-ein' },
+          el('b', {}, U.warte || (finger() ? T('Bild hochladen') : T('Bild hochladen oder hierher ziehen'))),
+          el('span', {}, ...(finger() ? [T('Woanders etwas gefunden? Dort speichern oder ein Bildschirmfoto machen, dann hier hochladen.')] : mitTaste('Woanders etwas gefunden? Dort kopieren mit Rechtsklick oder {c}, hier einfügen mit {t}.'))) // prettier-ignore
         ),
         U.heic &&
           el(
@@ -602,28 +642,9 @@ export const IDEEN = (() => {
             el('a', { href: U.kurz, target: '_blank', rel: 'noopener noreferrer' }, T('Öffne ihn')),
             ' ' + T('und zieh das Bild hierher.')
           ),
-        IDQUELLEN.leiste(),
-        el(
-          'form',
-          { class: 'gp-id-wort' },
-          el('input', { type: 'text', 'data-wort': '', value: U.wort, placeholder: T('Link, oder: Rosenbogen mit Bank'), 'aria-label': T('Link oder ein paar Worte'), autocomplete: 'off', spellcheck: 'false' }), // prettier-ignore
-          el('button', { type: 'submit', class: 'gg-btn' }, T('Los'))
-        ),
-        leer &&
-          el(
-            'ul',
-            { class: 'gp-id-wege' },
-            ...(finger()
-              ? [
-                  weg('pin', 'Pinterest', T('Bildschirmfoto machen, von einem Bild oder gleich der ganzen Pinnwand, dann oben auswählen.')), // prettier-ignore
-                  weg('insta', 'Instagram', T('Genauso: ein Beitrag, eine Story oder alles Gemerkte auf einmal.')),
-                  weg('bild', T('Alles andere'), T('Fotos und Dateien vom Gerät, auch fertige 3D-Modelle (GLB).')),
-                ]
-              : [
-                  weg('bild', T('Alles andere'), T('Fotos, Kataloge, Webseiten: ziehen, kopieren oder die Datei auswählen. Auch fertige 3D-Modelle (GLB).')), // prettier-ignore
-                ])
-          ),
-        !leer &&
+        IDQUELLEN.tuer(),
+        U.L.length > 0 && el('h4', {}, T('Deine Bilder')),
+        U.L.length > 0 &&
           el(
             'ul',
             { class: 'gp-id-l' },
@@ -631,8 +652,8 @@ export const IDEEN = (() => {
               el(
                 'li',
                 {},
-                knopf('auf', { 'data-w': I.id, title: I.titel || IDWERK.name(I) }, bildVon(I, 240)),
-                el('b', {}, blind(I) ? T('Noch nicht angesehen') : I.titel || IDWERK.name(I)),
+                knopf('auf', { 'data-w': I.id, title: I.titel || T('Diese Idee ansehen') }, bildVon(I, 240)),
+                el('b', {}, I.titel || (Object.keys(I.b).length ? IDWERK.name(I) : '')),
                 el('small', {}, I.brett ? ausBild(I) : quelle(I)),
                 knopf('weg', { class: 'gp-id-weg' + (U.weg === I.id ? ' ja' : ''), 'data-w': I.id, title: T('Idee löschen'), 'aria-label': T('Idee löschen') }, U.weg === I.id ? T('Löschen?') : '×') // prettier-ignore
               )
@@ -676,6 +697,7 @@ export const IDEEN = (() => {
         stil = I.stil || Object.keys(I.b).filter(c => IDWORTE.von(c).g === 'stil' && c !== 'klein').sort((p, q) => I.b[q] - I.b[p]).find(c => I.b[c] >= 0.3); // prettier-ignore
       if (IDDING.S.I === I) return IDDING.feld({ el, knopf, platz });
       if (R.bild && blind(I) && !U.warte) return ohneBlick(I, R, M);
+      if (!U.ganz) return welches(I, R);
       const chip = (id, name, da) =>
         knopf('marke', { class: 'gg-chip' + (da ? ' on' : ''), 'data-fund': id, 'aria-pressed': String(!!da) }, name);
       return [
@@ -685,7 +707,7 @@ export const IDEEN = (() => {
           'div',
           { class: 'gp-id-name' },
           el('h3', {}, Object.keys(I.b).length ? IDWERK.name(I) : U.warte ? '…' : T('Hier erkenne ich nichts für den Garten')), // prettier-ignore
-          I.url && el('span', { class: 'leise' }, el('a', { href: I.url, target: '_blank', rel: 'noopener noreferrer' }, (I.brett ? ausBild(I) : quelle(I)) + ' ↗')) // prettier-ignore
+          herkunft(I)
         ),
         ((R.bild && !R.bild.lesbar && !U.warte) || (I.art === 'worte' && I.url)) &&
           el('p', { class: 'gp-id-hin' }, T('Nur nach den Worten dazu, nicht nach dem Bild.') + ' ', ...(finger() ? [T('Ein Bildschirmfoto davon schaut sich der Planer richtig an.')] : I.brett ? [] : mitTaste('Rechtsklick auf das Bild, „Bild kopieren“, dann {t}: So schaut der Planer richtig hin.'))), // prettier-ignore
@@ -721,12 +743,30 @@ export const IDEEN = (() => {
     },
     brett() {
       const B = U.brett,
-        V = IDSICHT.viele(B.pins.filter(p => !p.aus).map(p => p.b)),
-        n = B.pins.length;
+        n = B.pins.length,
+        zahl = B.eigen ? T('{n} Bilder', { n }) : T('{n} Bilder von Pinterest', { n }),
+        kopf = el('div', { class: 'gp-id-name' }, el('h3', {}, B.name), el('span', { class: 'leise' }, B.url ? el('a', { href: B.url, target: '_blank', rel: 'noopener noreferrer' }, zahl + ' ↗') : zahl)), // prettier-ignore
+        tafel = () =>
+          el(
+            'ul',
+            { class: 'gp-id-brett' },
+            B.pins.map((p, i) => {
+              if (p.bild && !p.k) p.k = IDBILD.klein(p.bild.c, 240);
+              return el('li', {}, knopf('pin', { 'data-w': String(i), class: B.alle && p.bild && !p.b ? 'offen' : '', title: p.text.slice(0, 90) || T('Diese Idee ansehen') }, p.k || el('img', { src: p.klein, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }))); // prettier-ignore
+            })
+          );
+      if (!B.alle)
+        return [
+          kopf,
+          el('p', {}, T('Tippe ein Bild an, dann auf das Ding darin, das du haben möchtest.')),
+          tafel(),
+          B.eigen && el('p', { class: 'leise' }, ...(finger() ? [T('Noch mehr Bilder? Sie kommen dazu:') + ' ', knopf('waehle', { class: 'gg-btn sm' }, T('Bild auswählen'))] : mitTaste('Noch mehr Bilder? Sie kommen mit {t} dazu.'))), // prettier-ignore
+          n > 1 && knopf('ausallen', { class: 'gp-id-kiauf leiser' }, el('b', {}, T('Aus allen Bildern etwas machen')), el('span', {}, T('Der Planer schneidet aus jedem ein Ding aus und schlägt einen Garten dazu vor. Das dauert ein paar Minuten.'))), // prettier-ignore
+        ];
+      const V = IDSICHT.viele(B.pins.filter(p => !p.aus).map(p => p.b));
       if (IDSAMMLUNG.geht(B)) return gesammelt(B, V);
-      const zahl = B.eigen ? T('{n} Bilder aus deinem Ausschnitt', { n }) : T('{n} Bilder von Pinterest', { n });
       return [
-        el('div', { class: 'gp-id-name' }, el('h3', {}, B.name), el('span', { class: 'leise' }, B.url ? el('a', { href: B.url, target: '_blank', rel: 'noopener noreferrer' }, zahl + ' ↗') : zahl)), // prettier-ignore
+        kopf,
         B.laeuft && !B.nurWorte && el('div', { class: 'gp-id-balken', role: 'progressbar', 'aria-valuenow': String(B.n), 'aria-valuemax': String(n) }, el('i', { style: `width:${(100 * B.n) / n}%` })), // prettier-ignore
         // (only shown, not read: that is said, and what somebody can do about it in one movement)
         // (F20: one picture of it our own service can fetch – somebody chooses it, then the thing in it)
@@ -746,14 +786,7 @@ export const IDEEN = (() => {
         !B.laeuft && V.length > 0 && el('div', { class: 'gp-id-tu' }, knopf('ausbrett', { class: 'gg-btn pri' }, T('Ecke daraus bauen'))), // prettier-ignore
         !B.laeuft && B.eigen && el('p', { class: 'leise' }, ...(finger() ? [T('Passt nicht alles auf ein Bildschirmfoto? Das nächste kommt dazu:') + ' ', knopf('waehle', { class: 'gg-btn sm' }, T('Bild auswählen'))] : mitTaste('Passt nicht alles auf den Bildschirm? Der nächste Ausschnitt kommt mit {t} dazu.'))), // prettier-ignore
         !B.laeuft && ganze(B.pins.filter(p => !p.aus).map(p => p.b)),
-        el(
-          'ul',
-          { class: 'gp-id-brett' },
-          B.pins.map((p, i) => {
-            if (p.bild && !p.k) p.k = IDBILD.klein(p.bild.c, 160);
-            return el('li', {}, knopf('pin', { 'data-w': String(i), class: p.bild && !p.b ? 'offen' : '', title: p.text.slice(0, 90) || T('Diese Idee ansehen') }, p.k || el('img', { src: p.klein, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }))); // prettier-ignore
-          })
-        ),
+        tafel(),
       ];
     },
     ding: () => IDDING.feld({ el, knopf, platz }),
@@ -768,6 +801,21 @@ export const IDEEN = (() => {
       ];
     },
   };
+  // a picture, and nothing else yet: which thing in it? It stands large over the garden; whoever has closed that taps it here
+  function welches(I, R) {
+    return [
+      !R.bild ? el('div', { class: 'gp-id-bild leer' }, el('div', { class: 'gp-id-warte' + (U.fort ? '' : ' laeuft'), role: 'status' }, U.fort ? T('Bild nicht mehr da') : T('Das Bild kommt …'))) : !IDDING.offen() && bildfeld(I, R, []), // prettier-ignore
+      el(
+        'div',
+        { class: 'gp-id-name' },
+        el('h3', {}, T('Was davon möchtest du?')),
+        el('p', {}, T('Tippe im Bild auf das Ding. Dann wählst du, wie es in deinen Garten kommt.')),
+        herkunft(I)
+      ),
+      R.bild && knopf('ganzeidee', { class: 'gp-id-kiauf leiser' }, el('b', {}, T('Ganze Idee übernehmen')), el('span', {}, T('Der Planer sieht nach, was auf dem Bild ist, und baut eine Ecke in diesem Stil.'))), // prettier-ignore
+    ];
+  }
+  const herkunft = I => I.url && el('span', { class: 'leise' }, I.von && T('Foto: {n}', { n: I.von }) + ' · ', el('a', { href: I.url, target: '_blank', rel: 'noopener noreferrer' }, (I.brett ? ausBild(I) : quelle(I)) + ' ↗')); // prettier-ignore
   // pictures that can be read: out of each its thing, in three dimensions (id_sammlung.js); what they have in common comes below that
   function gesammelt(B, V) {
     const F = IDSAMMLUNG.feld(B, { el, knopf, male }),
@@ -884,7 +932,7 @@ export const IDEEN = (() => {
         'div',
         { class: 'gp-id-name' },
         el('h3', {}, auf ? T('Dieses Bild darf der Planer nur zeigen') : finger() ? T('Zeig dem Planer das Bild') : T('Noch zwei Handgriffe')), // prettier-ignore
-        I.url && el('span', { class: 'leise' }, el('a', { href: I.url, target: '_blank', rel: 'noopener noreferrer' }, quelle(I) + ' ↗')) // prettier-ignore
+        herkunft(I)
       ),
       auf,
       auf && el('p', { class: 'leise' }, finger() ? T('Oder zeig es ihm selbst:') : T('Oder in zwei Handgriffen:')),
@@ -940,6 +988,14 @@ export const IDEEN = (() => {
     U.seite = 'brett';
     male();
   }
+  // the one way back there is, and only where one came from: [key, what it says] or null
+  function zurueck() {
+    const aus = { suche: T('Zu den Treffern'), pinterest: T('Zu den Pinnwänden') };
+    if (U.seite === 'idee' && U.ganz && IDDING.S.I === U.I) return ['ganz', T('Ganze Idee')];
+    if (vomBrett()) return ['zumbrett', T('Alle Bilder')];
+    if (U.seite === 'idee' && U.aus && U.I && U.aus[1] === U.I.id) return ['zurueck', aus[U.aus[0]]];
+    return U.seite === 'brett' && U.brett.aus ? ['zurueck', aus[U.brett.aus]] : null;
+  }
   // Nothing is drawn anew under a finger: what is exchanged between down and up hears no click. One taps a thing while the planner is still looking at the picture, and whenever a find
   // arrived in that tenth of a second nothing happened (1.1.2027). So what there is to draw waits for the click, or until it is clear that none comes
   let druck = 0, // 1: held down, 2: and there is something to draw
@@ -972,13 +1028,12 @@ export const IDEEN = (() => {
           document.activeElement &&
           document.activeElement.closest &&
           document.activeElement.closest('#gpideen input[type="text"]'),
-        schreibt =
-          feld &&
-          ['[data-wort]', '[data-dname]', '[data-dkey]', '[data-fpin]', '[data-fsuche]'].find(s => feld.matches(s)),
+        schreibt = feld && ['[data-dname]', '[data-dkey]', '[data-fpin]', '[data-fsuche]'].find(s => feld.matches(s)),
         stelle = feld && feld.selectionStart;
-      const ding = U.seite === 'idee' && IDDING.S.I === U.I,
+      const taste = (was, name) => `<button type="button" class="gg-btn sm" data-id="${was}">${name}</button>`,
+        heim = zurueck(),
         // (F20, 1.1.2027: „Also ich kann nirgendwo dann mehr anklicken, ein weiteres 3D-Objekt hinzufügen“: the next picture is one click away, from every page)
-        zur = U.seite === 'liste' ? '' : `<button type="button" class="gg-btn sm" data-id="neubild">${T('Neues Bild')}</button><button type="button" class="gg-btn sm" data-id="${ding ? 'ganz' : 'liste'}">${ding ? T('Ganze Idee') : vomBrett() ? T('Alle Bilder') : T('Alle Ideen')}</button>`; // prettier-ignore
+        zur = U.seite === 'liste' ? '' : taste('neubild', T('Neues Bild')) + (heim ? taste(...heim) : '');
       U.el.dataset.seite = U.seite;
       U.el.toggleAttribute('data-hand', GGSZENEN.faengt());
       U.el.toggleAttribute('data-klein', U.seite === 'brett' && IDSAMMLUNG.S.klein);
@@ -1007,14 +1062,21 @@ export const IDEEN = (() => {
     if (w !== 'weg') U.weg = '';
     if (w === 'zu') zeige(false);
     else if (w === 'neubild') neuesBild();
-    else if (w === 'liste') vomBrett() ? zumBrett() : oeffne(null);
+    else if (w === 'zumbrett') zumBrett();
+    else if (w === 'zurueck') {
+      const wohin = U.seite === 'brett' ? U.brett.aus : U.aus[0];
+      IDDING.weg();
+      [U.seite, U.I] = [wohin, null];
+      male();
+    } else if (w === 'ganzeidee') ganzeIdee();
+    else if (w === 'ausallen') durch(U.brett);
     else if (w === 'waehle') waehle();
     else if (w === 'auf') oeffne(U.L.find(e => e.id === v));
     else if (w === 'weg') loesche(v);
     else if (w === 'marke') schalte(b.dataset.fund);
     else if (w === 'mehr') ((U.mehr = true), male());
     else if (w === 'ton') ((U.I.ton = !U.I.ton), aendere(U.I));
-    else if (w === 'nurworte') ((U.I.nurWorte = true), merke(U.I), male());
+    else if (w === 'nurworte') ((U.I.nurWorte = U.ganz = true), merke(U.I), male());
     else if (w === 'einzeln') einzeln(b.dataset.fund);
     else if (w === 'garten') inDenGarten();
     else if (w === 'leg') (GGSZENEN.ende(), male());
@@ -1045,6 +1107,8 @@ export const IDEEN = (() => {
   // the first page, where a picture comes in (what was made so far stands below it)
   function neuesBild() {
     if (GGSZENEN.faengt()) GGSZENEN.ende();
+    IDQUELLEN.leer();
+    U.aus = null;
     oeffne(null);
     const e = U.el && U.el.querySelector('.gg-inhalt');
     if (e) e.scrollTop = 0;
@@ -1063,6 +1127,8 @@ export const IDEEN = (() => {
     if (!U.el) mache();
     U.el.hidden = !v;
     U.weg = '';
+    // (opened anew it begins with an empty field, not with what was looked for the last time; the way back from a picture to the others found with it stays)
+    if (v && U.seite === 'suche') (IDQUELLEN.leer(), (U.seite = 'liste'));
     if (!v) IDDING.zu();
     if (v) {
       IDDIREKT.frag();
@@ -1080,12 +1146,12 @@ export const IDEEN = (() => {
   }
   IDDING.hoer(male);
   IDBLATT.haenge({ hier: () => U.an && U.seite === 'brett', hin: () => (vomBrett() ? zumBrett() : ((U.brett = IDSAMMLUNG.S.B), (U.seite = 'brett'), male())) }); // prettier-ignore
-  // (the three ways to a picture without leaving the garden: id_quellen.js)
+  // (the ways to a picture without leaving the garden: id_quellen.js)
   Object.assign(SEITEN, IDQUELLEN.SEITEN);
   IDQUELLEN.SUCHE.von = IDSUCHE.suche;
-  // (behind the door a foreign picture is fetched through, words go to Pixabay: erprobung/dienst/bildsuche.js)
+  // (behind the door a foreign picture is fetched through, words go to Pixabay and Pexels: erprobung/dienst/bildsuche.js)
   IDSUCHE.EIGEN.von = () => IDBILD.TUER.von().replace('/api/holebild?', '/api/bildsuche?');
-  IDQUELLEN.SUCHE.pixabay = () => IDSUCHE.EIGEN.da;
+  IDQUELLEN.SUCHE.haus = IDSUCHE.EIGEN.haus;
   IDQUELLEN.haenge({
     el,
     knopf,
@@ -1093,13 +1159,17 @@ export const IDEEN = (() => {
     Z,
     male,
     nimm,
-    brett,
+    brett: L => brett({ ...L, aus: 'pinterest' }),
     zu: seite => {
       IDDING.weg();
       [U.seite, U.I] = [seite, null];
       male();
     },
-    bild: p => eine(IDWERK.neu('netz', { url: p.url, adr: p.adr }), null, p.text),
+    bild: p => {
+      const I = IDWERK.neu('netz', { url: p.url, adr: p.adr, von: p.von || '' });
+      U.aus = [U.seite, I.id];
+      return eine(I, null, p.text);
+    },
   });
   // (the file that sees how far away things are is waited for where the thing is: id_ding.js)
   IDAUGE.hoer((t, was) => {
@@ -1179,7 +1249,7 @@ export const IDEEN = (() => {
         text = d.getData('text/plain'),
         q = IDQUELLE.bringt({ dateien, html: d.getData('text/html'), text });
       // (words belong to the field one writes in; a picture or a link of the two services is meant for here wherever the pointer stands)
-      if (feld && !dateien.length && !t.matches('[data-wort]')) return;
+      if (feld && !dateien.length) return;
       // (a 3D file copied in the Explorer, a building plan copied out of a chat)
       if (dateien.some(IDMODELL.kennt) || IDBAU.kennt(text)) {
         e.preventDefault();

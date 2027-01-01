@@ -4,7 +4,7 @@
 // logged in where · garten: each garden as packed text the service does not open; v counts its versions · garten_alt: how the last seven days of work on it ended · recht: who has which
 // function, from whom, until when · funktion: how Falko has switched it · einmal: links that work once (another device, a new password) · einstellung · zaehler: wrong passwords of this
 // quarter of an hour, new accounts of today, the next free second of the address search · buch: who has switched what
-// RUHE: accounts nobody has used for so long are deleted (the privacy page says so)
+// liste: who wants to test, until the day after the test (liste.js) · RUHE: accounts nobody has used for so long are deleted (the privacy page says so)
 export const RUHE = 730; // days
 export const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS konto (id TEXT PRIMARY KEY, mail TEXT NOT NULL UNIQUE, salz TEXT NOT NULL, hash TEXT NOT NULL, seit INTEGER NOT NULL, zuletzt INTEGER NOT NULL, test INTEGER NOT NULL DEFAULT 0)",
@@ -18,4 +18,5 @@ export const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS einstellung (name TEXT PRIMARY KEY, wert TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS zaehler (name TEXT PRIMARY KEY, wert INTEGER NOT NULL, bis INTEGER NOT NULL DEFAULT 0)',
   'CREATE TABLE IF NOT EXISTS buch (t INTEGER NOT NULL, wer TEXT NOT NULL, was TEXT NOT NULL)',
+  "CREATE TABLE IF NOT EXISTS liste (id TEXT PRIMARY KEY, mail TEXT NOT NULL UNIQUE, seit INTEGER NOT NULL, von TEXT NOT NULL DEFAULT '', garten TEXT NOT NULL DEFAULT '', geraet TEXT NOT NULL DEFAULT '', vor TEXT NOT NULL DEFAULT '', geladen INTEGER NOT NULL DEFAULT 0, hash TEXT NOT NULL DEFAULT '')",
 ];

@@ -4,7 +4,7 @@
                               models and sounds the planner asks for, out of viz3/dist, without anything of Falko's own garden
     <folder>/functions, wrangler.toml     the little services with their databases: the answers of the test, and the accounts, which both sites share
 Needs viz3/dist (the website as a store of pictures) with viz3/dist/planer built. Name and address of who runs the test, the password and whether it is open stand in the database: Falko
-sets them in the evaluation (…/auswertung). From the environment: ADRESSE https://….pages.dev · DB_ID, KONTEN_ID of the databases · FASSUNG which version this is
+sets them in the evaluation (…/auswertung). From the environment: ADRESSE https://….pages.dev · DB_ID, DINGE_ID, KONTEN_ID of the databases · FASSUNG which version this is
     SEITE=offen   the public site: without the test, its evaluation and its questions. The pages in seiten/ say for which site a passage is: <!--TEST--> … <!--/TEST-->, <!--OFFEN--> …
     VORSCHAU=ja   <folder>/seite is the folder gartenprobe/ of the present website instead: it borrows the pictures one floor up, keeps nothing and shows invented people (vorschau.js)
 """
@@ -23,6 +23,7 @@ def lies(p): return open(p, encoding='utf8').read()
 def schreib(p, t):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, 'w', encoding='utf8') as f: f.write(t)
+MARKE = json.loads(lies(HIER + '/startseite/marke.json'))['name']  # (how the whole thing is called: every page of both websites, and the mails)
 
 # ---- what of the big website the planner uses (its program names these folders). Not: the village, the towns, the films, voices, anybody's name ----
 ORDNER = 'basis bewuchs chars ferne film gaerten gartenplaner gbau grass hdri models modus nah natur sky snd tex tex2 tiere tree wetter'.split()
@@ -105,7 +106,9 @@ def main():
             # (the address search serves all visitors of a website together once a second: ours take turns, karte/suche.js)
             t = t.replace('<header class="kopf">', "<script>window.PLANER_SUCHPLATZ = () => fetch('/api/platz').then(r => (r.ok ? r.json() : { warte: 0 })).then(j => j.warte)</script>\n<header class=\"kopf\">", 1)
             if 'PLANER_SUCHPLATZ' not in t: ende('planer/neu.html: no head any more')
-            a = '<ol class="schritte" id="schritte"></ol>'
+            a = '<a class="marke" href="./">Gartenplaner</a>'
+            if t.count(a) != 1: ende('planer/neu.html: no name in the head')
+            t = t.replace(a, a.replace('Gartenplaner', MARKE)); a = '<ol class="schritte" id="schritte"></ol>'
             if t.count(a) != 1: ende('planer/neu.html: no place for the links')
             # (in the head, where nothing lies beneath; on a small screen one goes back to the first page for them)
             t = t.replace(a, a + f'<nav class="er-recht">{recht}</nav><style>.er-recht{{display:flex;gap:18px;margin-left:auto;font-size:13px;opacity:.8}}.er-recht+*{{margin-left:0!important}}.er-recht a{{color:inherit;text-underline-offset:3px}}@media (max-width:1020px){{.er-recht{{display:none}}}}</style>')
@@ -135,7 +138,7 @@ def main():
         schreib(p, vorschau(t.replace('</body>', dazu + '</body>'), '../', V))
 
     # ---- imprint, privacy, sources ----
-    W = {'V': V, 'FILM': 'ja' if kino else '', 'ADRESSE': ADRESSE, 'LOESCHEN': LOESCHEN, 'STAND': time.strftime('%d.%m.%Y')}
+    W = {'V': V, 'NAME': MARKE, 'FILM': 'ja' if kino else '', 'ADRESSE': ADRESSE, 'LOESCHEN': LOESCHEN, 'STAND': time.strftime('%d.%m.%Y')}
     for p in glob.glob(HIER + '/seiten/*'):
         n0 = os.path.basename(p)
         if n0 in (('index.html', 'auswertung.html', 'auswertung.css') if OFFEN else ('bald.html',)): continue
@@ -179,12 +182,12 @@ def main():
 """)
     # (only these addresses are counted as work of the service, everything else is a plain file: free, and as many as one likes)
     # (the public site also asks whether it is open yet: konto/dienst/tor.js)
-    schreib(os.path.join(ziel, '_routes.json'), json.dumps({'version': 1, 'include': ['/api/*', '/impressum', '/datenschutz'] + (['/', '/planer/', '/planer/index', '/planer/neu', '/planer/garten', '/planer/alles', '/hilfe'] if OFFEN else []), 'exclude': []}))
+    schreib(os.path.join(ziel, '_routes.json'), json.dumps({'version': 1, 'include': ['/api/*', '/impressum', '/datenschutz'] + (['/', '/planer/', '/planer/index', '/planer/neu', '/planer/garten', '/planer/alles', '/hilfe', '/mittesten'] if OFFEN else []), 'exclude': []}))
     schreib(os.path.join(ziel, 'robots.txt'), 'User-agent: *\nDisallow: /\n')
     dienste(projekt)
     datenbank = lambda b, n, i: f'\n[[d1_databases]]\nbinding = "{b}"\ndatabase_name = "{n}"\ndatabase_id = "{U(i, "ortlich")}"\n'
     schreib(os.path.join(projekt, 'wrangler.toml'), f'name = "{NAME}"\npages_build_output_dir = "seite"\ncompatibility_date = "2026-12-01"\n\n[vars]\nSEITE = "{"offen" if OFFEN else "test"}"\nFASSUNG = "{U("FASSUNG")}"\n'
-            + ('' if OFFEN else datenbank('DB', 'gartenprobe', 'DB_ID')) + datenbank('KONTEN', 'gartenkonten', 'KONTEN_ID'))
+            + ('' if OFFEN else datenbank('DB', 'gartenprobe', 'DB_ID') + ('' if U('DINGE_ID') == 'ohne' else datenbank('DINGE', 'gartendinge', 'DINGE_ID'))) + datenbank('KONTEN', 'gartenkonten', 'KONTEN_ID'))
     G = [(os.path.getsize(p), p) for r, _, F in os.walk(ziel) for f in F for p in [os.path.join(r, f)]]
     gross = [p for s, p in G if s > 25 * 1024 * 1024]
     if gross or len(G) > 19500: ende(f'too big for Cloudflare Pages: {len(G)} files, {gross}')
@@ -228,7 +231,7 @@ def quellen(V, kino=False):
         ('Ortssuche, Bäume, Hecken, Wege, Schrebergärten', '© OpenStreetMap-Mitwirkende', 'ODbL 1.0', 'https://www.openstreetmap.org/copyright'), ('Gelände', '© Mapterhorn, offene Geländemodelle der Länder', 'je Land', 'https://mapterhorn.com/attribution'), ('Gelände, ersatzweise', 'Terrain Tiles (Mapzen, AWS), EU-DEM', 'siehe dort', 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md'),
         ('Klima und Wetter', 'Open-Meteo.com (ERA5, Copernicus/ECMWF; Deutscher Wetterdienst)', 'CC BY 4.0', 'https://open-meteo.com/'), ('Klima der Wetterstationen', 'Deutscher Wetterdienst und NOAA GHCN-Daily, eigene Auswertung', 'frei', 'https://opendata.dwd.de'), ('Boden', 'SoilGrids 2.0, ISRIC – World Soil Information', 'CC BY 4.0', 'https://www.isric.org'), ('Bodenkarte', 'BÜK200, © BGR, Hannover, 2018', 'siehe dort', 'https://www.bgr.bund.de'),
         ('Schutzgebiete', 'Bundesamt für Naturschutz (Daten bearbeitet)', 'dl-de/by-2-0', 'https://www.bfn.de'), ('Hochwasser', 'WasserBLIcK/BfG und zuständige Behörden der Länder', 'siehe dort', 'https://geoportal.bafg.de'), ('Hochwasser', 'LUBW Landesanstalt für Umwelt Baden-Württemberg; Bayerisches Landesamt für Umwelt', 'siehe dort', 'https://www.lfu.bayern.de'),
-        ('Bebauungspläne', 'Geoportal Berlin, Land Mecklenburg-Vorpommern, Land NRW, GL Berlin-Brandenburg, Freie und Hansestadt Hamburg', 'siehe dort', 'https://www.govdata.de'), ('Bildsuche bei „Ideen“', 'Openverse, Wikimedia Commons, Flickr; wer ein Bild gemacht hat, steht an jedem Bild', 'je Bild', 'https://openverse.org'), ('Bildsuche bei „Ideen“', 'Pixabay; wer ein Bild gemacht hat, steht an jedem Bild', 'Inhaltslizenz von Pixabay', 'https://pixabay.com/service/license-summary/')]
+        ('Bebauungspläne', 'Geoportal Berlin, Land Mecklenburg-Vorpommern, Land NRW, GL Berlin-Brandenburg, Freie und Hansestadt Hamburg', 'siehe dort', 'https://www.govdata.de'), ('Bildsuche bei „Ideen“', 'Openverse, Wikimedia Commons, Flickr; wer ein Bild gemacht hat, steht an jedem Bild', 'je Bild', 'https://openverse.org'), ('Bildsuche bei „Ideen“', 'Pixabay; wer ein Bild gemacht hat, steht an jedem Bild', 'Inhaltslizenz von Pixabay', 'https://pixabay.com/service/license-summary/'), ('Bildsuche bei „Ideen“', 'Pexels; wer ein Bild gemacht hat, steht an jedem Bild', 'Lizenz von Pexels', 'https://www.pexels.com/license/')]
     if kino: andere += [('Musik im Film', '„Felicity“ von Scott Buckley', 'CC BY 4.0', 'https://www.scottbuckley.com.au'), ('Stimme im Film', 'ElevenLabs', 'elevenlabs.io', 'https://elevenlabs.io')]
     prog = [('three.js', 'Copyright © 2010–2026 three.js authors', 'MIT', 'https://github.com/mrdoob/three.js'), ('ez-tree', 'Daniel Greenheck', 'MIT', 'https://github.com/dgreenheck/ez-tree'), ('meshoptimizer', 'Arseny Kapoulkine', 'MIT', 'https://github.com/zeux/meshoptimizer'), ('ONNX Runtime Web', 'Microsoft Corporation', 'MIT', 'https://github.com/microsoft/onnxruntime'), ('Basis Universal', 'Binomial LLC', 'Apache 2.0', 'https://github.com/BinomialLLC/basis_universal'),
         ('Schriften IBM Plex, Zen Kaku Gothic New', 'IBM Corp.; The Zen Project Authors', 'SIL Open Font License 1.1', 'planer/schrift/LIZENZ.txt'), ('Bilderkennung bei „Ideen“', 'Google, Microsoft und andere', 'Apache 2.0, MIT', 'planer/blick/LIZENZEN.txt')]
@@ -248,7 +251,7 @@ def quellen(V, kino=False):
 <style>pre{{overflow-x:auto;white-space:pre-wrap;font-size:13px;line-height:1.45}} .viele li{{overflow-wrap:anywhere;font-size:15px}}</style>
 </head>
 <body class="schmal">
-<header class="kopf"><a class="marke" href="./">Gartenplaner</a></header>
+<header class="kopf"><a class="marke" href="./">{MARKE}</a></header>
 <main>
   <h1>Quellen und Lizenzen</h1>
   <p>Der Planer steht auf offenen Daten und freier Arbeit vieler Leute. Welche Quelle in deinem Garten steckt, zeigt dort der Knopf „Quellen“ am unteren Rand.</p>

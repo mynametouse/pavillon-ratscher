@@ -6,10 +6,12 @@
 //                                         handy: the pegs on the phone, { link, codes } (GGABSTECKLISTE.mappe) }
 //   GGPAPIERBLATT.warten(o)          the page that stands there until the pictures are taken
 //   GGPAPIERBLATT.umbruch(doc)       cuts the strips into sheets and numbers them all → how many there are
+//   GGPAPIERBLATT.drucker(w)         the button for all sheets, and one on each that prints it alone
 import { GBEINKAUF } from '../gbau/gb_einkauf.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GGABSTECK } from './gg_papier_absteck.js';
 import { GGPAPIERBAU as BAU } from './gg_papier_bau.js';
+import { GGPAPIERGRUND } from './gg_papier_grund.js';
 import { GGPAPIERREIN as R } from './gg_papier_rein.js';
 import { GGPAPIERPLAN as P } from './gg_papier_plan.js';
 export const GGPAPIERBLATT = (() => {
@@ -254,6 +256,15 @@ ${leer(D) ? `<p>In diesem Entwurf ist noch nichts geplant. Auf dem letzten Blatt
     if (!L.length) return '';
     return blatt(D, o, 'So wird es aussehen', L.map((b, i) => `<figure class="${b.breit ? 'breit' : ''}"><img src="${b.url}" alt=""><figcaption>${esc(b.titel)}</figcaption></figure>`).join(''), 'blicke'); // prettier-ignore
   }
+  // the property as it is today, for whoever is to build there (gg_papier_grund.js); without a packet nobody knows enough of it
+  function grundblatt(D, o) {
+    if (!D.grund) return '';
+    const { m, html } = GGPAPIERGRUND.blatt(D),
+      { titel, heute } = D.grund.worte;
+    const B = blatt(D, o, titel, html, 'lage', massstabKopf(m), esc(heute));
+    // (in English its words are English already: the page is to leave them alone)
+    return D.grund.u ? B.replace('<div class="inhalt">', '<div class="inhalt" translate="no">') : B;
+  }
   // ---------------- what is built and laid out ----------------
   // the fields a kind stands in, as one reads them: „B2, C2 (3), D4“
   const wo = (L, E, n = 12) => {
@@ -405,7 +416,8 @@ b,th b{font-weight:600}tr{break-inside:avoid}.summe td,.summe th{font-weight:600
 .blicke .inhalt{display:grid;grid-template-columns:1fr 1fr;gap:5mm;align-content:start}.blicke figure{margin:0}.blicke figure.breit{grid-column:1/-1}.blicke img{display:block;width:100%;height:auto}figcaption{margin-top:1.4mm;font-size:8.4pt;color:#5f635a}
 .gp-leiste{position:fixed;z-index:9;top:0;left:0;right:0;display:flex;align-items:center;gap:16px;height:48px;padding:0 20px;background:#fff;border-bottom:1px solid #cfd3c8;font:400 14px/1.3 'IBM Plex Sans',system-ui,sans-serif}
 .gp-leiste span{color:#5f635a}.gp-leiste button{margin-left:auto;height:34px;padding:0 16px;border:0;border-radius:4px;background:#23241f;color:#fff;font:600 14px 'IBM Plex Sans',system-ui,sans-serif;cursor:pointer}.gp-leiste a{margin-left:auto;color:inherit;font-weight:600;text-underline-offset:3px}.gp-leiste a+button{margin-left:0}.gp-leiste :is(a,button):focus-visible{outline:3px solid #8fa76a;outline-offset:2px}
-@media print{html{background:#fff}body{padding:0}.gp-leiste{display:none}.blatt{margin:0;box-shadow:none;break-after:page}.blatt:last-of-type{break-after:auto}}`;
+.gp-eins{position:absolute;z-index:1;top:8px;right:10mm;height:26px;padding:0 2mm;border:1px solid #cfd3c8;border-radius:4px;background:#fff;color:#5f635a;font:500 12px/1 'IBM Plex Sans',system-ui,sans-serif;cursor:pointer}.gp-eins:hover{border-color:#23241f;color:#23241f}.gp-eins:focus-visible{outline:3px solid #8fa76a;outline-offset:2px}@media (pointer:coarse){.gp-eins{top:3px;height:40px;padding:0 3mm;font-size:17px}}
+@media print{html{background:#fff}body{padding:0}.gp-leiste,.gp-eins{display:none}.blatt{margin:0;box-shadow:none;break-after:page}.blatt:last-of-type{break-after:auto}body.eins .blatt:not(.allein){display:none}body.eins .blatt{break-after:auto}}`;
   function heft(D, E, bilder = {}, o = {}) {
     // staking out follows the timetable: a drawing with the pegs, then their lengths (gg_papier_absteck.js)
     const pflock = leer(D) ? '' : GGABSTECK.blaetter(D, E, (titel, inhalt, klasse, m, klein) => blatt(D, o, titel, inhalt, klasse, massstabKopf(m), klein)); // prettier-ignore
@@ -424,15 +436,16 @@ b,th b{font-weight:600}tr{break-inside:avoid}.summe td,.summe th{font-weight:600
       pflege(D, E),
       wissen(D),
     ];
-    return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(D.name)} – Gartenplan</title>${o.schrift ? `<link rel="stylesheet" href="${esc(o.schrift)}">` : ''}<style>${CSS}${GGABSTECK.CSS}</style></head><body>${P.muster()}
+    return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(D.name)} – Gartenplan</title>${o.schrift ? `<link rel="stylesheet" href="${esc(o.schrift)}">` : ''}<style>${CSS}${GGABSTECK.CSS}${D.grund ? GGPAPIERGRUND.CSS : ''}</style></head><body>${P.muster()}
 <div class="gp-leiste"><b>${esc(D.name)}</b><span class="gp-zahl"></span>${pflock && o.handy ? `<a class="gp-handy" href="${esc(o.handy.link)}" target="_blank" rel="noopener">Pflöcke abhaken</a>` : ''}<button type="button" class="gp-druck">Drucken / als PDF sichern</button></div>
-${titelblatt(D, E, bilder, o)}${planblatt(D, E, bilder, o)}${ansichten(D, bilder, o)}${werkblaetter(D, E, o)}${strip(vorn)}${pflock}${strip(fluss)}
+${titelblatt(D, E, bilder, o)}${planblatt(D, E, bilder, o)}${ansichten(D, bilder, o)}${grundblatt(D, o)}${werkblaetter(D, E, o)}${strip(vorn)}${pflock}${strip(fluss)}
 <template class="gp-folge"><section class="blatt folge"><div class="inhalt"></div>${FUSS(D, o)}</section></template></body></html>`; // prettier-ignore
   }
   // what stands in the window while the pictures are taken
   const warten = (o = {}) => `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Gartenplan</title>${o.schrift ? `<link rel="stylesheet" href="${esc(o.schrift)}">` : ''}<style>html{background:#eceee8}body{margin:0;min-height:100vh;display:grid;place-content:center;font:16px/1.5 'IBM Plex Sans',system-ui,sans-serif;color:#23241f}h1{margin:0 0 6px;font:700 28px/1.2 'Zen Kaku Gothic New','IBM Plex Sans',system-ui,sans-serif}p{margin:0;color:#5f635a}.gp-balken{width:320px;height:4px;margin:22px 0 10px;background:#cfd3c8;border-radius:2px;overflow:hidden}.gp-balken i{display:block;width:0;height:100%;background:#23241f}</style></head><body><main><h1>Dein Gartenplan entsteht</h1><p>Der Garten wird von oben und von den schönsten Plätzen aus aufgenommen.</p><div class="gp-balken"><i></i></div><p class="gp-weit">Der Garten wird gelesen</p></main></body></html>`; // prettier-ignore
   // ---------------- cutting the strips into sheets ----------------
   function umbruch(doc) {
+    GGPAPIERGRUND.passe(doc);
     const muster = doc.querySelector('.gp-folge').content.firstElementChild;
     let ziel = null;
     const neu = vor => {
@@ -518,6 +531,31 @@ ${titelblatt(D, E, bilder, o)}${planblatt(D, E, bilder, o)}${ansichten(D, bilder
     if (z) z.textContent = `${B.length} Blätter A4`;
     return B.length;
   }
-  return { entwurf, heft, warten, umbruch, kurz, masstext, W, H };
+  // One sheet alone is for the pocket of whoever goes into the garden. The others come back with the first sign of somebody at the window, not at the end of the print: a phone
+  // sets the pages anew while its print window is open, after it has said that it is done.
+  function drucker(w) {
+    const d = w.document,
+      alle = () => {
+        d.body.classList.remove('eins');
+        for (const b of d.querySelectorAll('.allein')) b.classList.remove('allein');
+      };
+    d.querySelector('.gp-druck').addEventListener('click', () => (alle(), w.print()));
+    for (const b of d.querySelectorAll('.blatt')) {
+      const k = d.createElement('button');
+      k.type = 'button';
+      k.className = 'gp-eins';
+      k.textContent = 'Nur dieses Blatt drucken';
+      k.addEventListener('click', () => {
+        alle();
+        b.classList.add('allein');
+        d.body.classList.add('eins');
+        w.print();
+      });
+      b.appendChild(k);
+    }
+    for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel']) d.addEventListener(e, alle, { passive: true });
+  }
+
+  return { entwurf, heft, warten, umbruch, drucker, kurz, masstext, W, H };
 })();
 window.GGPAPIERBLATT = GGPAPIERBLATT;

@@ -923,7 +923,18 @@ export const GGANSICHT = (() => {
   }
   function doppel(e) {
     if (window.GGZEICHNEN && window.GGZEICHNEN.eben) return; // natur-wege: it ended a line or took a point
-    if (!imBild(e) || S.fl || e.button > 0 || armiert() || P.mode === 'walk' || document.body.dataset.ggschau) return; // echt-bauen schau
+    if (!imBild(e) || S.fl || e.button > 0 || armiert() || document.body.dataset.ggschau) return; // echt-bauen schau
+    if (P.mode === 'walk') {
+      // on foot one goes to the spot one points at, and looks on the same way (V78: with a trackpad that is easier than the keys)
+      if (HUD.LOCK.on || PLAY.seated() || document.body.dataset.ggtraegt === '1') return;
+      const d = dingUnter(e),
+        g = d ? (d.flach ? d.p : null) : bodenUnter(e),
+        weit = g ? Math.hypot(g[0] - P.x, g[1] - P.y) : 0;
+      if (weit < 1.2 || weit > 80) return;
+      e.preventDefault();
+      hier(g[0], g[1], { yaw: P.yaw });
+      return;
+    }
     merkeAuswahl();
     if (P.mode === 'top') {
       if (SITEPLAN.S.draw || !SITEPLAN.ground) return;

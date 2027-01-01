@@ -1,0 +1,61 @@
+# the landing page of the test phase (docs/planer/landingpage.md), on the public site with the very services that run at Cloudflare. The service and the door by themselves:
+# unit/planer_liste.test.mjs, the words: unit/planer_landung.test.mjs. Here is what somebody sees:
+#   laptop   closed at first; Falko opens the landing page alone; somebody puts himself on the list, is told when his address is none, answers three questions; the garden changes with the arrow
+#            keys; nothing sticks out in five widths, light and dark; closed again: the page says so, and nobody is put on the list
+#   handy    the button goes along while no field is to be seen, and leads to it; the sign-up at the foot of the page
+#   falko    the tab „Anmeldungen“: who waits, a mail for all of them with the link in it, the day is remembered, taken back, deleted
+#   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_landung
+import glob, json, os, re, sys, urllib.parse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib, planer_seite_hilfe as SEITE
+from planer_seite_hilfe import RAUS, WORT, baue
+OUT = lib.out('planer_landung'); ck = lib.Checks('planer_landung'); errs = []; haus = SEITE.Haus(OUT, int(sys.argv[1]) + 44); W = haus.W; O = f'http://localhost:{haus.port + 1}/'
+L = lambda was='mail': [r[0] if len(r) == 1 else r for r in haus.sql(f'SELECT {was} FROM liste ORDER BY seit, rowid', wo='KONTEN')]
+if not ck('both websites are built', baue(os.path.join(OUT, 'test')) and baue(os.path.join(OUT, 'offen'), SEITE='offen')): ck.done()
+NAME = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../planer/erprobung/startseite/marke.json'), encoding='utf8'))['name']
+K = {os.path.relpath(f, OUT): set(re.findall(r'class="marke"[^>]*>([^<]*)<', open(f, encoding='utf8').read())) for f in glob.glob(OUT + '/*/**/*.html', recursive=True)}
+ck('every page of both websites carries the name', sum(NAME in k for k in K.values()) > 10 and not (q := {f: k for f, k in K.items() if k - {NAME, 'Auswertung'}}), str(q or len(K))[:300])
+haus.auf(os.path.join(OUT, 'test')); haus.auf(os.path.join(OUT, 'offen'), haus.port + 1, 'offen'); marke = haus.oeffne_test()
+def Mensch(b, teil, handy=False, **kw):
+    M = SEITE.Mensch(b, teil, ck, errs, OUT, O, handy, **kw); M.pg.set_default_timeout(20000); return M
+stell = lambda wie: haus.frage('verwaltung', {'tu': 'einstellung', 'offen': wie}, marke)
+bilder = lambda M: M.E("(async () => { for (const i of document.images) i.loading = 'eager'; await document.fonts.ready; await Promise.all([...document.images].map(i => i.decode().catch(() => 0))); return [...document.images].filter(i => !i.naturalWidth).map(i => i.src); })()")
+sagt = lambda M, n=0: M.pg.locator('form.dabei .sagt').nth(n).inner_text()
+try:
+    with lib.browser() as b:
+        A = Mensch(b, 'laptop', reduced_motion='reduce'); pg = A.pg; pg.goto(O, wait_until='load'); ck('closed: one page says so', 'bald los' in pg.inner_text('main')); pg.request.get(O + 'api/ich')  # (the administration knows of the site from its first visitor on)
+        F = Mensch(b, 'falko'); F.pg.goto(W + 'auswertung#funktionen', wait_until='load'); F.pg.fill('#wort', WORT); F.tipp('#tuer button'); F.pg.wait_for_selector('.reiter'); F.ruhe(400)
+        F.tipp('.leiste button:has-text("Nur die Landingpage")'); F.ruhe(200); F.tipp('.leiste button:has-text("Wirklich? Dann")'); ck('Falko opens the landing page alone, with two clicks', F.bis("document.getElementById('seite').innerText.includes('Nur die Landingpage ist offen')", 20)); F.bild('geoeffnet', voll=True)
+        pg.goto(O + '?von=verein', wait_until='load'); ck('there it stands', pg.inner_text('h1') == 'Geh heute durch deinen Garten von morgen.'); ck('every picture is there', not (q := bilder(A)), str(q)); A.bild('ganz', voll=True)
+        X = A.ctx.new_page(); X.goto(O + 'planer/neu', wait_until='load'); ck('the planner behind it is closed', 'bald los' in X.inner_text('main')); X.goto(O + 'datenschutz#testen', wait_until='load'); ck('the privacy page says what happens with the address', 'Wenn du dich zum Testen einträgst' in (t := X.inner_text('main')) and '31. März 2027' in t); X.close()
+        for w, h in ((1024, 700), (1180, 660), (1536, 730), (1920, 1000), (800, 1000)):
+            pg.set_viewport_size({'width': w, 'height': h}); A.ruhe(150); r = A.E(RAUS); ck(f'{w} wide: nothing sticks out at the side', not r and A.E('document.documentElement.scrollWidth <= innerWidth'), str(r)[:300])
+        pg.set_viewport_size({'width': 1280, 'height': 720}); pg.emulate_media(color_scheme='dark', reduced_motion='reduce'); A.ruhe(200); A.bild('dunkel', voll=True); pg.emulate_media(color_scheme='light', reduced_motion='reduce')
+        stark = lambda: A.E("[...document.querySelectorAll('.auswahl .bilder img')].findIndex(i => getComputedStyle(i).opacity === '1')")
+        pg.focus('input[name=fassung][value="4"]'); a = stark(); pg.keyboard.press('ArrowLeft'); A.ruhe(200); ck('the garden changes with the arrow keys', (a, stark()) == (3, 2), f'{a} → {stark()}')
+
+        # somebody puts himself on the list
+        M = '.held form.dabei'; E = lambda: pg.evaluate('document.activeElement.id')
+        A.tipp(M + ' button'); ck('an empty field: it says what belongs there, and the cursor stands in it', 'E-Mail-Adresse' in sagt(A) and E() == 'mail', sagt(A)); pg.fill('#mail', 'erika@example'); A.tipp(M + ' button'); ck('half an address: an example beside it', 'name@beispiel.de' in sagt(A), sagt(A)); A.bild('falsch')
+        ck('nothing has been sent until now', not A.gesendet, str(A.gesendet)); pg.fill('#mail', ' Erika@Example.org '); pg.keyboard.press('Enter'); A.bis("document.querySelector('.danke')", 20); ck('it says where the link goes', 'du stehst auf der Liste' in (t := pg.inner_text('.danke')) and 'erika@example.org' in t, t[:120]); A.bild('danke')
+        ck('the other field knows it, too', 'schon auf der Liste' in pg.inner_text('.schluss') and pg.locator('form.dabei').count() == 0); ck('one line, and where he came from', L('mail, von, garten') == [('erika@example.org', 'verein', '')], L('mail, von, garten'))
+        A.tipp('.danke label:has-text("Schrebergarten")'); A.tipp('.danke label:has-text("Laptop oder PC")'); pg.fill('.danke input[name=vor]', 'Die Laube steht schief'); A.tipp('.danke form button'); ck('three answers, if he likes', A.bis("document.querySelector('.danke').innerText.includes('Danke, das hilft')", 20) and L('garten, geraet, vor') == [('schreber', 'laptop', 'Die Laube steht schief')], L('garten, geraet, vor'))
+
+        # a telephone
+        H = Mensch(b, 'handy', handy=True); pg = H.pg; pg.goto(O, wait_until='load'); bilder(H); da = lambda: pg.locator('.unterwegs').is_visible(); oben = da(); H.bild('ganz', voll=True); H.E("document.querySelector('.auswahl').scrollIntoView()"); H.ruhe(500); mitte = da(); H.bild('unterwegs'); H.E("document.querySelector('.schluss').scrollIntoView({ block: 'center' })"); H.ruhe(500)
+        ck('the button goes along only while no field is to be seen', (oben, mitte, da()) == (False, True, False), (oben, mitte, da())); H.E("document.querySelector('.auswahl').scrollIntoView()"); H.ruhe(500); H.tipp('.unterwegs'); H.ruhe(700); ck('… and leads to it', H.E("document.activeElement.id === 'mail' && document.activeElement.getBoundingClientRect().top > 0 && document.activeElement.getBoundingClientRect().bottom < innerHeight"))
+        ck('every button is large enough for a finger', not (q := H.E("[...document.querySelectorAll('button, .schalter span, .unterwegs')].filter(e => e.getClientRects().length && e.getBoundingClientRect().height < 43 && !e.closest('#kapitel')).map(e => e.textContent)")), str(q))
+        pg.fill('#mail2', 'hans@example.org'); H.tipp('.schluss button'); ck('the field at the foot does the same', H.bis("document.querySelector('.schluss .danke')", 20) and L() == ['erika@example.org', 'hans@example.org'], L()); H.ruhe(600); H.bild('danke')
+
+        # Falko invites them
+        F.tipp('.reiter a:has-text("Anmeldungen")'); F.pg.reload(wait_until='load'); F.bis("document.querySelectorAll('.themen article').length === 2", 20); F.bild('anmeldungen', voll=True); t = F.pg.inner_text('#seite'); ck('he sees who waits, with what they told', all(w in t for w in ('2 Leute möchten testen', 'erika@example.org', 'Schrebergarten', 'Die Laube steht schief', 'über verein')), t[:400])
+        r = urllib.parse.unquote(F.pg.get_attribute('.leiste a.taste', 'href')); ck('one mail for all: the addresses out of sight, the link in it', r.startswith('mailto:?bcc=erika@example.org,hans@example.org&subject=') and W + '?von=landung' in r, r[:200]); q = urllib.parse.unquote(F.pg.locator('.themen article a').first.get_attribute('href')); ck('… or one for one of them, with the way he came', q.startswith('mailto:erika@example.org?subject=') and W + '?von=verein' in q, q[:200])
+        F.E("document.addEventListener('click', e => e.target.closest('a[href^=mailto]') && e.preventDefault(), true)")  # (no mail program here)
+        F.tipp('.leiste a.taste'); ck('the day is remembered', F.bis("document.querySelectorAll('.chip.fertig').length === 2", 20) and all(g for g in L('geladen')), L('geladen')); F.bild('eingeladen', voll=True)
+        F.tipp('.themen article button:has-text("Doch nicht")'); ck('… and taken back', F.bis("document.querySelectorAll('.chip.fertig').length === 1", 20)); F.tipp('.themen article button:has-text("Löschen")'); F.ruhe(200); F.tipp('.themen article button:has-text("Wirklich")'); ck('somebody who wants to be gone is gone', F.bis("document.querySelectorAll('.themen article').length === 1", 20) and len(L()) == 1, L())
+
+        # closed again while somebody has the page open
+        Z = Mensch(b, 'zu'); Z.pg.goto(O, wait_until='load'); stell('nein'); Z.pg.fill('#mail', 'spaet@example.org'); Z.tipp(M + ' button'); ck('closed meanwhile: the page says so, and nobody is put on the list', Z.bis("document.querySelector('.sagt').textContent.includes('öffnet in den nächsten Tagen')", 20) and len(L()) == 1, sagt(Z)); Z.pg.reload(wait_until='load'); ck('… and the next visitor does not see it', 'bald los' in Z.pg.inner_text('main'))
+except Exception as e: ck('the walk came to its end', False, repr(e)[:400])
+finally: haus.zu()
+ck.errors(errs); ck.done()
