@@ -128,7 +128,7 @@ export function strasseVon(p) {
         .map(paar)
     : [];
 }
-// the gate: that of a fence, else where a way of the garden meets the border, else the place of the border nearest to the street
+// the gate: that of a fence, else the one the packet knows, else where a way of the garden meets the border, else the place of the border nearest to the street
 export function torVon(p, S, strasse = strasseVon(p)) {
   const P = p.grenze;
   let tor = null;
@@ -142,6 +142,7 @@ export function torVon(p, S, strasse = strasseVon(p)) {
         s -= l;
       }
     }
+  if (!tor && p.tor) tor = p.tor;
   if (!tor)
     for (const L of S.wege) for (const q of [L[0], L[L.length - 1]]) if (!tor && naechste(q, P, true).d < 1.2) tor = q;
   if (!tor) {
