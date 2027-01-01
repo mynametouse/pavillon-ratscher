@@ -129,29 +129,49 @@ export const IDFINDEN = (() => {
   // ---------------- the pieces ----------------
   // (where it is mostly: in the middle, a little above and below it, to its sides)
   const MITTE = [[0.5, 0.56], [0.5, 0.38], [0.5, 0.74], [0.34, 0.56], [0.66, 0.56]]; // prettier-ignore
-  async function finde(c, b, A, { spur } = {}) {
+  // of what lies under a point the thing and the whole it belongs to (the better scissors, id_auge.js umrisse: they look at the picture once and cut in no time), or what the first ones give
+  async function schnitte(c, x, y, A, bild) {
+    const U = bild && A.umrisse && (await A.umrisse(c, bild, { punkte: [[x, y]] }));
+    if (U && U.length) return U.slice(-2).reverse();
+    return [await A.tipp(c, x, y)].filter(Boolean);
+  }
+  // the best piece once more, and now all of it, whatever part of it the point lay on (id_ganz.js)
+  async function ganz(c, b, q, A, bild) {
+    const G = bild && A.ganz && (await A.ganz(c, bild, q.punkte[0])),
+      M = G && G.m && IDFORM.schneide(G, null, c.width, c.height, 360);
+    if (!M) return null;
+    const n = { ...stueck(M), punkte: q.punkte, maske: G, ganz: G.ganz };
+    n.s = await kennt(c, M, A);
+    [n.was, n.sicher] = wert(n.s, b, n);
+    return n;
+  }
+  async function finde(c, b, A, { spur, bild } = {}) {
     const zu = new Float32Array(N * N), // where nothing new is to be found
       V = [],
       // (a sure small piece may be the seat of a bench)
       fertig = q => !!q && q.sicher >= SICHER && q.rand < 2 && q.teil > 0.08;
     async function versuche([x, y]) {
       const [i, j] = [(x * N) | 0, (y * N) | 0];
+      let best = null;
       for (let v = -2; v <= 2; v++)
         for (let u = -2; u <= 2; u++)
           if (i + u >= 0 && j + v >= 0 && i + u < N && j + v < N && u * u + v * v < 6) zu[(j + v) * N + i + u] = 1;
-      const maske = await A.tipp(c, x, y),
-        M = maske && IDFORM.schneide(maske, [[x, y]], c.width, c.height, 360);
-      if (!M) return null;
-      const q = { ...stueck(M), punkte: [[x, y]], maske };
-      for (let k = 0; k < q.R.length; k++) zu[k] = Math.max(zu[k], q.R[k]);
-      // (the same piece once more)
-      if (V.some(o => teilt(q, o) > 0.85 * Math.max(summe(q.R), summe(o.R)))) return null;
-      if (q.teil < 0.012 || q.teil > 0.92) return null;
-      q.s = await kennt(c, M, A);
-      [q.was, q.sicher] = wert(q.s, b, q);
-      V.push(q);
-      if (spur) spur.push(q);
-      return q;
+      for (const maske of await schnitte(c, x, y, A, bild)) {
+        const M = IDFORM.schneide(maske, [[x, y]], c.width, c.height, 360);
+        if (!M) continue;
+        const q = { ...stueck(M), punkte: [[x, y]], maske };
+        // (what is nearly the whole picture hides nothing)
+        if (q.teil < 0.8) for (let k = 0; k < q.R.length; k++) zu[k] = Math.max(zu[k], q.R[k]);
+        // (the same piece once more)
+        if (V.some(o => teilt(q, o) > 0.85 * Math.max(summe(q.R), summe(o.R)))) continue;
+        if (q.teil < 0.012 || q.teil > 0.92) continue;
+        q.s = await kennt(c, M, A);
+        [q.was, q.sicher] = wert(q.s, b, q);
+        V.push(q);
+        if (spur) spur.push(q);
+        if (!best || q.sicher > best.sicher) best = q;
+      }
+      return best;
     }
     // the place where the map of a concept is strongest and nothing was cut out yet
     function naechster(K) {
@@ -285,5 +305,5 @@ export const IDFINDEN = (() => {
     }
     return v;
   }
-  return { finde, reihe, wie, mitMass, haelt, stellbar, allein };
+  return { finde, ganz, reihe, wie, mitMass, haelt, stellbar, allein };
 })();
