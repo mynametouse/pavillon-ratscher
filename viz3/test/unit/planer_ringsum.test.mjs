@@ -101,7 +101,9 @@ test('a hedge that runs on along the neighbours’ gardens: what of it stands at
     ]),
     [[false, [10, -14], [10, -0]]]
   );
-  assert.deepEqual(teile([[10, -14], [10, 12]]), [[false, [10, -14], [10, -2]], [true, [10, -2], [10, 12]]]); // prettier-ignore
+  assert.deepEqual(teile([[10, -14], [10, 12]]), [[false, [10, -14], [10, -1]], [true, [10, -1], [10, 12]]]); // prettier-ignore
+  // one that begins at a corner and leaves is the neighbour's from its first metre on, beside a side or not
+  assert.deepEqual(teile([[19.4, 30], [19, 52]]), [[false, [19, 30], [19, 52]]]); // prettier-ignore
   // round a corner of the garden: whole, in one piece. Farther out than the photo errs: the neighbour’s
   const ums = [[0.4, 29], [0.4, 0.4], [19.5, 0.4]]; // prettier-ignore
   assert.deepEqual(R.teile(QUADRAT, { typ: 'hecke', linie: ums, breite: 1 }), [[ums, true]]);
@@ -109,6 +111,25 @@ test('a hedge that runs on along the neighbours’ gardens: what of it stands at
   // a corner of the line stays where it is when it is cut
   const [vor, hier] = R.teile(QUADRAT, { typ: 'hecke', linie: [[-0.4, 50], [-0.4, -0.4], [12, -0.4]], breite: 1 }); // prettier-ignore
   assert.deepEqual([vor[1], hier[1], hier[0].slice(1)], [false, true, [[-0.4, -0.4], [12, -0.4]]]); // prettier-ignore
+});
+
+test('hedges are cut at the property, and nothing of them is lost at its corners', () => {
+  const G = [[-10, -8], [10, -8], [10, 8], [-10, 8]], // prettier-ignore
+    h = (...linie) => ({ typ: 'hecke', linie, breite: 1.2, hoehe: 1.8, sicher: 0.8, quelle: 'luftbild' }),
+    lang = Q => Q.reduce((s, d) => s + laenge(d.linie), 0),
+    mein = [h([-10, -7.8], [9.9, -7.8]), h([9.6, -8], [9.6, 8])]; // prettier-ignore
+  // the finder has cut it at the corner already: its two pieces still meet there
+  let Z = FUNDEREIN.neu(paket(G)).finde([...mein, h([9.6, 8], [9.2, 30])]); // prettier-ignore
+  assert.deepEqual(Z.aussen.map(d => d.linie), [[[9.6, 8], [9.2, 30]]]); // prettier-ignore
+  assert.equal(Z.dinge.length, 2);
+  // the neighbours' comes in at my corner: the piece here begins where my hedge ends, and is not the same one
+  const ihre = h([-34, -20], [-10.4, -8.4], [-7, -5.4]);
+  Z = FUNDEREIN.neu(paket(G)).finde([...mein, ihre]);
+  assert.deepEqual([Z.dinge.length, Z.aussen.length], [3, 1]);
+  assert.ok(Math.abs(lang([...Z.dinge, ...Z.aussen]) - lang([...mein, ihre])) < 0.05, 'not a metre less');
+  // seen twice it is one, whichever is longer
+  Z = FUNDEREIN.neu(paket(G)).finde([...mein, h([-6, -7], [5, -7.2])]); // prettier-ignore
+  assert.equal(Z.dinge.length, 2);
 });
 
 test('in a row of gardens the hedge along all of them is ticked, counted and stands in 3D: its piece here is this garden’s, the rest the neighbours’', () => {
