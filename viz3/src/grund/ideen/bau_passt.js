@@ -486,7 +486,9 @@ export const BAUPASST = (() => {
     return L.filter((p, i) => L.slice(0, i).every(o => abs(log(o.sx / p.sx)) + abs(log(o.sz / p.sz)) > 0.12));
   }
   // (give: how much broader and deeper such things come, a shed more than a chair)
-  const lastet = (q, { give: [b, t] = SPIEL, um }, knoten) => 0.006 * (2 * (q.turn / 45) ** 2 + (max(0, abs(q.turn) - 50) / 20) ** 2 + ((q.tilt - 9) / 12) ** 2 + (log(q.f / 1.15) / 0.45) ** 2 + (log(abs(q.sx)) / b) ** 2 + (um <= 20 ? 0 : um <= 90 ? (log(q.sz / abs(q.sx)) / 0.07) ** 2 : (log(q.sz) / t) ** 2) + (knoten ? (log(q.k1 / knoten[0]) / 0.15) ** 2 : 0)); // prettier-ignore
+  // (people stand before it, their eyes 1.6 m high: they look at a shed straight on, and down on a pot)
+  const blick = h => [atan2(1.6 - h / 2, 1 + 2.2 * max(h, 1.2)) / RAD, 9 + 5 * max(0, min(1, (2.4 - h) / 1.6))];
+  const lastet = (q, { give: [b, t] = SPIEL, um, h }, knoten) => 0.006 * (2 * (q.turn / 45) ** 2 + (max(0, abs(q.turn) - 50) / 20) ** 2 + ((q.tilt - blick(h)[0]) / blick(h)[1]) ** 2 + (log(q.f / 1.15) / 0.45) ** 2 + (log(abs(q.sx)) / b) ** 2 + (um <= 20 ? 0 : um <= 90 ? (log(q.sz / abs(q.sx)) / 0.07) ** 2 : (log(q.sz) / t) ** 2) + (knoten ? (log(q.k1 / knoten[0]) / 0.15) ** 2 : 0)); // prettier-ignore
   const SPIEL = [0.3, 0.25],
     hoechstens = g => min(1.9, exp(2.2 * g));
   // from where it could have been photographed: all round, as far as it is not the same from there (um: after how many degrees it looks alike again), and stretched as the outline asks for.
@@ -641,12 +643,54 @@ export const BAUPASST = (() => {
     }
     return aus;
   }
-  // is this the colour of paint? Timber is brown, or grey where the weather had it
-  function lackiert([r, g, b]) {
+  // what grows in it, as the photograph has it      gruen: which of its materials are plants      → { blatt, bluete: colours, '' when there are none, anteil: how much of it is in bloom, 0 … 1 }
+  // (leaves are green, yellowish or nearly black; blossoms are what is none of that, white ones light and without colour)
+  function laub(H, gruen, q, F) {
+    wirf(H, q);
+    const S = male(H, F, F.nr, F.tief, H.R),
+      B = [],
+      Z = Array.from({ length: 13 }, () => []);
+    const farbe = k => [F.C[k * 3], F.C[k * 3 + 1], F.C[k * 3 + 2]],
+      T = new Map();
+    // (the colour of the pot is no blossom, where a plant of ours covers a little of it)
+    for (let k = 0; k < S.length; k++) {
+      const m = S[k] < 0 ? -1 : (S[k] / 6) | 0;
+      if (m >= 0 && F.A[k] > 0.9 && !gruen[m]) T.set(m, [...(T.get(m) || []), hsv(farbe(k))]);
+    }
+    const fremd = [...T.values()].filter(L => L.length > 12).map(L => L.sort((a, b) => a[0] - b[0])[L.length >> 1]),
+      topf = (v, s, ton) => fremd.some(([w, a, t]) => (s < 0.16 ? w > 0.7 && a < 0.18 : abs(s - a) < 0.3 && abs(((ton - t + 540) % 360) - 180) < 17)); // prettier-ignore
+    for (let k = 0; k < S.length; k++) {
+      if (S[k] < 0 || F.A[k] < 0.9 || !gruen[(S[k] / 6) | 0]) continue;
+      const f = farbe(k),
+        [v, s, ton] = hsv(f);
+      if (topf(v, s, ton)) continue;
+      if (v > 0.78 && s < 0.16) Z[12].push([v, f]);
+      else if (s > 0.34 && v > 0.36 && (ton < 42 || ton > 185 || (ton < 62 && v > 0.66 && s > 0.5)))
+        Z[Math.floor(ton / 30)].push([v, f]); // prettier-ignore
+      else if (ton > 42 && ton < 185) B.push([v, f]);
+    }
+    const n = B.length + Z.reduce((a, L) => a + L.length, 0);
+    if (n < 24) return { blatt: '', bluete: '', anteil: 0 };
+    // (one kind of blossom: the most frequent, with the tones beside it. White may be a leaf that gleams: half as much)
+    const mit = i => (i === 12 ? Z[12] : [...Z[i], ...Z[(i + 1) % 12]]),
+      viel = i => mit(i).length * (i === 12 ? 0.5 : 1),
+      i = Z.reduce((b, _, j) => (viel(j) > viel(b) ? j : b), 0),
+      ton = (L, a, b) => {
+        const T = L.sort((p, q) => p[0] - q[0]).slice(Math.floor(L.length * a), Math.max(Math.floor(L.length * a) + 1, Math.ceil(L.length * b))); // prettier-ignore
+        return [0, 1, 2].map(c => T.reduce((v, w) => v + w[1][c], 0) / T.length);
+      },
+      hex = f => f.map(v => Math.round(255 * max(0, min(1, v))).toString(16).padStart(2, '0')).join(''), // prettier-ignore
+      heller = (f, u, o) => { const v = max(...f, 0.01), z = max(u, min(o, v * 1.12)) / v; return f.map(w => w * z); }; // prettier-ignore
+    return { blatt: B.length > 20 ? hex(heller(ton(B, 0.5, 0.92), 0.34, 0.66)) : '', bluete: mit(i).length > 8 ? hex(heller(ton(mit(i), 0.4, 0.95), 0.6, 0.97)) : '', anteil: viel(i) / n }; // prettier-ignore
+  }
+  function hsv([r, g, b]) {
     const v = max(r, g, b),
-      s = v ? (v - min(r, g, b)) / v : 0,
-      d = v - min(r, g, b) || 1,
-      ton = (v === r ? ((g - b) / d + 6) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+      d = v - min(r, g, b);
+    return [v, v ? d / v : 0, d ? (v === r ? ((g - b) / d + 6) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 : 0]; // prettier-ignore
+  }
+  // is this the colour of paint? Timber is brown, or grey where the weather had it
+  function lackiert(f) {
+    const [v, s, ton] = hsv(f);
     return v > 0.76 && s < 0.2
       ? true
       : v < 0.17
@@ -687,5 +731,22 @@ export const BAUPASST = (() => {
       e = k => Array.from({ length: 8 }, (_, i) => Q[i * 3 + k]);
     return [min(...e(0)), min(...e(1)), max(...e(0)), max(...e(1))];
   }
-  return { passe, gilt, farben, toene, bild, kamera, wirf, haufen, rahmen, umfang, platz, lege, grob, fein, guete };
+  return {
+    passe,
+    gilt,
+    farben,
+    toene,
+    laub,
+    bild,
+    kamera,
+    wirf,
+    haufen,
+    rahmen,
+    umfang,
+    platz,
+    lege,
+    grob,
+    fein,
+    guete,
+  };
 })();

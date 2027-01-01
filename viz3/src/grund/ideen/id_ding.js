@@ -775,6 +775,8 @@ export const IDDING = (() => {
       if (v === 'bau' && S.art !== 'bau') S.vor = S.art;
       [S.art, S.form] = [v, true];
       umgestellt();
+      // (whoever chooses a form wants to see it: in a low window it stands above what is in sight. It is drawn in the next frame)
+      requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector('#gpideen .gp-id-stueck')?.scrollIntoView({ block: 'nearest' }))); // prettier-ignore
     } else if (w === 'dbau') denke();
     else if (w === 'dfoto') {
       S.foto = !S.foto;
