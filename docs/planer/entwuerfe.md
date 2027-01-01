@@ -75,18 +75,18 @@ Jede Vorlage auf steile und große Grundstücke gelegt und beurteilt wie von ein
 
 Auf dem erfundenen Grundstück „steil“ kostet eine Vorlage im Mittel 31.950 € statt 43.130 €. hang600-quer15 hat nur 370 m² Garten; Modern, Regengarten und Selbstversorger stellen ihr Hauptstück erst ab 380 bis 420 m² auf, das ist richtig so.
 
-**Nach Vorschlag 4**, auf allen 51 Grundstücken der Abnahme (859 Gärten): Vorher kamen 196 Gärten mit einem orangen Hinweis an (306 Hinweise), jetzt 19 (19 Hinweise).
+**Nach Vorschlag 4**, auf allen 51 Grundstücken der Abnahme (859 Gärten): Vorher kamen 196 Gärten mit einem orangen Hinweis an (306 Hinweise), danach 19, mit dem Nachtrag (Werkstätten, Schäferwagen) noch 3.
 
 | Hinweis | vorher | nachher | was sich geändert hat |
 |---|---|---|---|
-| Hütte, Ofen, Hecke oder Mauer zu nah an der Grenze | 101 | 2 | Werkhof, Sauna, Baumhaus und Feuer suchen zuerst einen Platz drei Meter innen, runde Beete und Mauern bleiben innerhalb jeder Ecke. Es bleiben zwei offene Werkstätten, 1,57 m (`gross`) und 1,87 m (`huegel25000`) von der Grenze |
+| Hütte, Ofen, Hecke oder Mauer zu nah an der Grenze | 101 | 0 | Werkhof, Sauna, Baumhaus und Feuer suchen zuerst einen Platz drei Meter innen, runde Beete und Mauern bleiben innerhalb jeder Ecke. Die offene Werkstatt steht an der Seite oder am Ende ihres Hofs, die mehr als drei Meter von der Grenze weg ist (`entwurf_ausbau.js` `werkhof`) |
 | im Zehn-Meter-Streifen am Bach | 70 | 0 | Bauten, Plätze und Laternen gehen dorthin, wo es einen anderen Platz gibt |
 | kleine Kinder und offenes Wasser in einem Garten | 49 | 0 | Von Spielplatz und Teich bekommt ein Garten, was zu seiner Idee passt; beides nur, wenn es jemand so will |
 | Sonnenstauden unter einer Krone | 25 | 0 | Bäume halten Abstand, sonst wachsen dort Gräser oder Schattenstauden |
 | Hochbeete in Ost-West-Richtung | 13 | 0 | gedreht, am Weg vor dem Haus als Kamm aus zwei bis drei Beeten |
 | ein Ding im anderen oder im Weg | 15 | 0 | Werkstatt und Kompost, Strauch in der Hängematte, Baum im Weg, Weg durch den Teich |
 | Ofen neben einem Gebäude oder unter einer Krone | 9 | 2 | `ecke` (Sauna 2 m neben dem Haus, das Grundstück ist zu klein) und `mulde` (4,1 m neben dem Stall, daneben zu steil). Ein Elektro-Ofen würde beide lösen, den kennt `gbau/` noch nicht |
-| Baurecht: Schäferwagen, Sauna im Außenbereich | 11 | 15 | stimmt und bleibt: 14-mal der Schäferwagen (vorher 10-mal, er steht jetzt in vier Gärten mehr), einmal die Sauna im Außenbereich. Gehörte `wagen-recht` zu `RAT` in `gbau/gb_regeln.js`, stünde der Satz grau unter „gut zu wissen“ |
+| Baurecht: Schäferwagen, Sauna im Außenbereich | 11 | 1 | einmal die Sauna im Außenbereich, das stimmt und bleibt. Der Satz zum Schäferwagen ist kein Einwand gegen den Plan, er steht im Planer grau unter „gut zu wissen“ (`viz3/planer/naht_klima.py` nimmt `wagen-recht` in `RAT` auf). Im Ratscher-Planer bleibt alles, wie es war |
 | übrige (Quellstein ohne Bachlauf, Veranda nach Norden, Krone über dem Schuppen, Kino gegen die Abendsonne) | 13 | 0 | |
 
 **Was nicht überzeugt, das Wichtigste zuerst**
@@ -138,4 +138,4 @@ Auf dem erfundenen Grundstück „steil“ kostet eine Vorlage im Mittel 31.950 
 | H13 | Keine fertige Ecke ist japanisch | `entwurf_ecken.js`, Szenen | Trittsteine durch Moos, drei Felsen, Ahorn, Laterne |
 | H14 | Eine Sauna mit Holzofen braucht 5 m zu jedem Gebäude, auf kleinen Eckgrundstücken sind sie nicht da | `gbau` Typ `sauna` | Zweite Ausführung mit Elektroofen |
 | H15 | Der Regengarten versickert am Hang wie in der Ebene in einer runden Mulde | `entwurf_plan.js` `mulde` | Flache Mulden quer zum Hang, jede läuft in die nächste über |
-| H16 | „Räder machen den Schäferwagen nicht genehmigungsfrei“ zählt als Einwand gegen den Plan, ist aber nur gut zu wissen | `gbau/gb_regeln.js` `RAT` | `wagen-recht` aufnehmen |
+| H16 | „Räder machen den Schäferwagen nicht genehmigungsfrei“ zählte als Einwand gegen den Plan, ist aber nur gut zu wissen | `viz3/planer/naht_klima.py` | erledigt, nur im Planer |

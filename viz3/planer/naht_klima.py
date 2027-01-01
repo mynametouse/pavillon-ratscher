@@ -18,6 +18,9 @@ TEXT = {
         dazu("import { TIERE2 } from './gb_mehr_tierchen.js'; // natur-tierchen\n"),
         ("    aussen: 'Thüringer Bauordnung § 63 Abs. 1 Nr. 1 a; Baugesetzbuch § 35',\n    abstand: 'Thüringer Bauordnung § 6 Abs. 5 und 7',\n", ''),
         ('    let atBoundary = 0;\n', '    let atBoundary = 0,\n      langAn = 0;\n'),
+        # (that wheels do not save a shepherd's hut the permit is true and good to know, and nothing against the plan: ready-made gardens arrived with an orange remark for it.
+        # The other garden has a hut of its own in its plan and counts as it always did)
+        ("rundhaus-lehm ufer-frei'", "rundhaus-lehm ufer-frei wagen-recht'"),
         ('            const privileg = f.geschlossen && !f.aufenthalt && !f.feuer && f.wandMittel <= 3.0;\n', ''),
         ("            } else if (!f.geschlossen)\n              add(\n                it.id,\n                'hint',\n                'grenze-offen',", '      // ---- the brook ----\n', """            } else {
               const r = ORTSRECHT.baurat({ name: nm, d, f, lang: Math.max(o.w, o.d), dach: o.dach !== 'pergola' });

@@ -138,3 +138,7 @@ test('the round beds of a part keep inside the border', () => {
     raus = D.beete.filter(b => b.P && GBFORM.kurve(b.P, true, 0.4).some(p => GBFORM.abstand(site.boundary, p[0], p[1]) < -0.05)); // prettier-ignore
   assert.deepEqual(raus.map(b => `${b.name} ${b.P[0]}`), []); // prettier-ignore
 });
+
+test('a workshop stands three metres from the border, also where its yard lies at the edge of the plot', () => {
+  assert.deepEqual(orange(garten('gross', 'skandinavisch')), []);
+});
