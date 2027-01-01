@@ -1,0 +1,48 @@
+{
+ "v": 1,
+ "name": "Picknicktisch mit Bänken",
+ "kind": "picknicktisch",
+ "kinds": {"picknicktisch": 1, "esstisch": 0.4, "bank": 0.15},
+ "turns": 180,
+ "vary": {"legs": ["aslant", "straight"]},
+ "knots": {"y": [0.5, 0.4, 0.6]},
+ "size": [1.8, 0.75, 1.556],
+ "view": {"turn": -32, "tilt": 16},
+ "guess": "Beide Bänke sind gleich, in der Mitte stützen zwei schräge Streben die Platte.",
+ "mats": {
+  "platte": {"kind": "wood", "color": "#b58c60"},
+  "sitz": {"kind": "wood", "color": "#b58c60"},
+  "gestell": {"kind": "wood", "color": "#a87f54"},
+  "schraube": {"kind": "metal", "color": "#7f8284", "gloss": 0.4}
+ },
+ "groups": {
+  "bein": [
+   {"is": "plate", "plane": "side", "at": 0, "thick": 0.04, "outline": [[0.4777, -0.265], [0.5717, -0.3171], [0.5717, 0.4971], [0.4777, 0.5492]], "mat": "gestell"}
+  ],
+  "bock": [
+   {"is": "box", "at": [0, 0.665, 0], "size": [0.04, 0.094, 0.7], "mat": "gestell"},
+   {"is": "box", "at": [0, 0.373, 0], "size": [0.04, 0.094, 1.5], "mat": "gestell"},
+   {"is": "group", "use": "bein", "at": [0.041, 0, 0], "rot": [-29.02, 0, 0]},
+   {"is": "group", "use": "bein", "at": [0.041, 0, 0], "rot": [-29.02, 0, 0], "mirror": "z"},
+   {"is": "ball", "at": [0.064, 0.373, 0.392], "size": [0.012, 0.022, 0.022], "mat": "schraube", "mirror": "z"},
+   {"is": "ball", "at": [0.064, 0.373, 0.435], "size": [0.012, 0.022, 0.022], "mat": "schraube", "mirror": "z"},
+   {"is": "ball", "at": [0.064, 0.655, 0.222], "size": [0.012, 0.022, 0.022], "mat": "schraube", "mirror": "z"},
+   {"is": "ball", "at": [0.064, 0.672, 0.262], "size": [0.012, 0.022, 0.022], "mat": "schraube", "mirror": "z"}
+  ]
+ },
+ "parts": [
+  {"is": "box", "at": [0, 0.731, -0.298], "size": [1.8, 0.038, 0.142], "mat": "platte", "round": 0.004, "repeat": {"n": 5, "step": [0, 0, 0.149]}},
+  {"is": "box", "at": [0, 0.439, 0.558], "size": [1.8, 0.038, 0.142], "mat": "sitz", "round": 0.004, "mirror": "z"},
+  {"is": "box", "at": [0, 0.439, 0.707], "size": [1.8, 0.038, 0.142], "mat": "sitz", "round": 0.004, "mirror": "z"},
+  {"is": "group", "use": "bock", "at": [0.6, 0, 0], "mirror": "x", "if": "legs=aslant"},
+  {"is": "bar", "from": [0.578, 0.385, 0], "to": [0.1, 0.7, 0], "thick": [0.07, 0.04], "mat": "gestell", "mirror": "x"},
+  {"is": "box", "at": [0, 0.693, 0], "size": [0.05, 0.038, 0.7], "mat": "gestell"},
+  {"is": "box", "at": [0.6, 0.665, 0], "size": [0.04, 0.094, 0.7], "mat": "gestell", "mirror": "x", "if": "legs=straight"},
+  {"is": "box", "at": [0.6, 0.373, 0], "size": [0.04, 0.094, 1.5], "mat": "gestell", "mirror": "x", "if": "legs=straight"},
+  {"is": "box", "at": [0.655, 0.356, 0.27], "size": [0.07, 0.712, 0.09], "mat": "gestell", "mirror": "xz", "if": "legs=straight"},
+  {"is": "box", "at": [0.655, 0.21, 0.64], "size": [0.07, 0.42, 0.09], "mat": "gestell", "mirror": "xz", "if": "legs=straight"},
+  {"is": "ball", "at": [0.695, 0.373, 0.27], "size": [0.012, 0.024, 0.024], "mat": "schraube", "mirror": "xz", "if": "legs=straight"},
+  {"is": "ball", "at": [0.695, 0.665, 0.27], "size": [0.012, 0.024, 0.024], "mat": "schraube", "mirror": "xz", "if": "legs=straight"},
+  {"is": "ball", "at": [0.695, 0.373, 0.64], "size": [0.012, 0.024, 0.024], "mat": "schraube", "mirror": "xz", "if": "legs=straight"}
+ ]
+}

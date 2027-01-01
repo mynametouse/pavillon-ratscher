@@ -38,6 +38,13 @@ export const FUNKTIONEN = (() => {
       seit: '2026-12-31',
       stand: 'test',
     },
+    {
+      id: 'vorfuehrung',
+      name: 'Dinge in 3D von Hugging Face',
+      was: 'Für alle ohne eigene KI: Wer ein Ding aus einem Bild antippt und zustimmt, schickt den Ausschnitt an eine freie Vorführung, die ein 3D-Modell daraus macht. Kostet nichts.',
+      seit: '2027-01-01',
+      stand: 'test',
+    },
   ];
   const da = id => LISTE.find(f => f.id === id);
   // how a function stands now: as switched, else as the list says

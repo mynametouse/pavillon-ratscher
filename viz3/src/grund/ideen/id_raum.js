@@ -14,6 +14,7 @@ import { FINGERWORT } from '../sprache/finger.js';
 import { IDAUGE } from './id_auge.js';
 import { IDBILD } from './id_bild.js';
 import { IDFORM } from './id_form.js';
+import { IDORT } from './id_ort.js';
 import { RAUMART } from './raum_art.js';
 export const IDRAUM = (() => {
   const S = { hier: null, ms: 0, K: null },
@@ -21,7 +22,7 @@ export const IDRAUM = (() => {
     LICHT = 0.74;
   async function gleich() {
     if (S.hier) return true;
-    const L = await (self.caches ? caches.open(SAVE.raum ? 'gp-blick' : SAVE.name('pav-blick')).then(c => c.keys()) : Promise.resolve([])).catch(() => []); // prettier-ignore
+    const L = await (self.caches ? caches.open(IDORT.LAGER).then(c => c.keys()) : Promise.resolve([])).catch(() => []); // prettier-ignore
     S.hier = L.some(q => /\/tiefe-/.test(q.url));
     const spart = !!(navigator.connection && navigator.connection.saveData);
     return S.hier || !(FINGERWORT.nur() || spart);
@@ -36,6 +37,7 @@ export const IDRAUM = (() => {
     if (!U || !U.m) return null;
     const M = IDFORM.schneide(U, null, c.width, c.height, 360);
     if (!M) return null;
+    M.hoch = U.hoch; // how tall it is in the picture, in heights of the camera (0: no ground to measure it on)
     // (whoever knows better what it is, now that one sees all of it, says so)
     const q = (umriss && (await umriss(M))) || { was, hoehe },
       K = await IDAUGE.koerper(bild, { hoehe: q.hoehe, ...RAUMART.von(q.was) });

@@ -1,10 +1,14 @@
-// ===================== planer: „Noch echter, mit allen Seiten?“ (IDECHT) =====================
+// ===================== planer: a thing made by a free demo at Hugging Face (IDECHT) =====================
 // The part of the thing's window (id_ding.js) that lets a free demo make a model of it (id_dienst.js): what goes where, one click, how far it is, what came of it. Nothing leaves this
 // device before that click, and then only the piece that is shown here. What was made on the device stays, one can go back to it. While it is being made the thing may already be put
 // into the garden: the model takes its place there by itself. Somebody who has gone on to another thing finds it among the ones made before.
-//   IDECHT.haenge({ S, neu, bild, ersetze, stell })      what id_ding.js lends: its state, draw anew, the piece as a canvas, the model in its place, the form chosen anew
-//   IDECHT.feld({ el, knopf })      its part of the window            IDECHT.klick(what) → true when the click was one of its own            IDECHT.laeuft(), .bleibt()
+// It sends a picture to somebody else, so it has a switch (funktionen.js 'vorfuehrung'): where that is closed nothing leads here.
+//   IDECHT.haenge({ S, neu, bild, ersetze, stell, speichere, los })      what id_ding.js lends: its state, draw anew, the piece as a canvas, the model in its place, the form chosen
+//                                                                     anew, the piece as a file, and the panel of one's own AI closed
+//   IDECHT.tuer({ el, knopf })      the line that leads here, at the foot of that panel (id_ki.js), or nothing            IDECHT.fragt()   its question is open, in the place of everything else
+//   IDECHT.feld({ el, knopf })      its part of the window, or nothing            IDECHT.klick(what) → true when the click was one of its own            IDECHT.laeuft(), .bleibt()
 import { toast } from '../../audio/audio.js';
+import { FUNKTIONEN } from '../funktionen.js';
 import { T } from '../grund_text.js';
 import { IDBILD } from './id_bild.js';
 import { IDDIENST } from './id_dienst.js';
@@ -13,7 +17,9 @@ import { IDKONTO } from './id_konto.js';
 import { IDMODELL } from './id_modell.js';
 const STIL = document.createElement('style');
 STIL.textContent = `
-.gp-id-dienst{display:grid;gap:9px}
+.gp-id-dienst{position:relative;scroll-margin-top:10px;display:grid;gap:9px}
+.gp-id-dienst>b{padding-right:30px;font:600 14px/1.3 var(--f-body)}
+#gpideen .gp-id-dienst .zu{position:absolute;top:6px;right:8px;width:30px;height:30px;padding:0;border:0;background:none;color:var(--muted);font:400 20px/1 var(--f-body);text-decoration:none;cursor:pointer}
 .gp-id-dienst p+p{margin:0}
 .gp-id-dienst .wohin{display:grid;grid-template-columns:74px minmax(0,1fr);gap:12px;align-items:center}
 .gp-id-dienst .wohin canvas{width:74px;height:74px;border-radius:9px;background:var(--plate)}
@@ -31,8 +37,8 @@ STIL.textContent = `
 @media (prefers-reduced-motion:reduce){.gp-id-dienst .weg i{transition:none}}`;
 document.head.append(STIL);
 export const IDECHT = (() => {
-  // v: the tap it belongs to (S.v)      was: '' | 'rand' | 'hin' | 'wartet' | 'rechnet' | 'holt' | 'baut'      halt: how to stop it      vorher: what stood in the window before
-  const H = { v: 0, was: '', name: '', vor: 0, rest: 0, seit: 0, teil: 0, grund: '', wieder: 0, samen: 0, halt: null, vorher: null, R: null, uhr: 0, kann: false, meldet: '' }; // prettier-ignore
+  // v: the tap it belongs to (S.v)      frage: the one its question is open for      was: '' | 'rand' | 'hin' | 'wartet' | 'rechnet' | 'holt' | 'baut'      halt: how to stop it      vorher: what stood in the window before
+  const H = { v: 0, frage: -1, was: '', name: '', vor: 0, rest: 0, seit: 0, teil: 0, grund: '', wieder: 0, samen: 0, halt: null, vorher: null, R: null, uhr: 0, kann: false, meldet: '' }; // prettier-ignore
   const SAGT = {
     zeit: 'Deine freie Rechenzeit dort ist für heute verbraucht.',
     konto: 'Die Anmeldung bei Hugging Face gilt nicht mehr. Melde dich noch einmal an.',
@@ -44,7 +50,9 @@ export const IDECHT = (() => {
   };
   let D = null;
   const laeuft = () => !!H.halt,
-    seins = () => H.v === D.S.v;
+    seins = () => H.v === D.S.v,
+    fragt = () => !!D && H.frage === D.S.v && !laeuft(),
+    darf = () => FUNKTIONEN.hat('vorfuehrung');
 
   // ---------------- how far it is ----------------
   const weit = () => {
@@ -76,6 +84,7 @@ export const IDECHT = (() => {
       dann = { was: S.was, name: S.name, hoehe: S.hoehe },
       ab = () => halt.signal.aborted;
     Object.assign(H, { v, was: 'rand', name: S.name, grund: '', teil: 0, halt, uhr: setInterval(tick, 1000) });
+    D.los();
     D.neu();
     try {
       // (the second outline, made with how far away everything is, is the better one: it is waited for)
@@ -104,6 +113,7 @@ export const IDECHT = (() => {
         H.vorher = S.R3 && S.R3.dienst ? H.vorher : { R3: S.R3, K: S.K, raum: S.raum, art: S.art };
         H.R = R;
         if (!S.name) R.name = T('Ding aus einem Bild');
+        H.frage = -1;
         D.ersetze(R);
       } else {
         Object.assign(R, { ...dann, name: dann.name || T('Ding aus einem Bild') });
@@ -143,18 +153,21 @@ export const IDECHT = (() => {
         el('div', { class: 'weg' }, el('i', { style: `width:${Math.round(weit() * 100)}%` })),
         el('div', { class: 'tu' }, el('p', { class: 'leise' }, seins() ? T('Stell es ruhig schon hin, das Modell tauscht sich dann von selbst ein.') : T('Das ist für {name}.', { name: H.name || T('Ding aus einem Bild') })), knopf('dhalt', {}, T('Abbrechen'))) // prettier-ignore
       );
-    if (S.R3 && S.R3.dienst && S.art === 'raum' && !S.echter)
-      return el('p', { class: 'gp-id-da' }, el('span', {}, T('Mit allen Seiten, gerechnet von {name}.', { name: S.R3.dienst })), seins() && H.vorher && knopf('dalt', {}, T('Lieber das vom eigenen Gerät')), knopf('dechter', {}, T('Noch ein Versuch'))); // prettier-ignore
-    if (!S.echter)
-      return el('p', { class: 'gp-id-da' }, knopf('dechter', {}, T('Noch echter, mit allen Seiten?')), seins() && H.R && H.vorher && knopf('dvoll', {}, T('Wieder das mit allen Seiten'))); // prettier-ignore
+    if (!fragt()) {
+      if (S.R3 && S.R3.dienst && S.art === 'raum')
+        return el('p', { class: 'gp-id-da' }, el('span', {}, T('Mit allen Seiten, gerechnet von {name}.', { name: S.R3.dienst })), seins() && H.vorher && knopf('dalt', {}, T('Lieber das vom eigenen Gerät')), darf() && knopf('dechter', {}, T('Noch ein Versuch'))); // prettier-ignore
+      return seins() && H.R && H.vorher ? el('p', { class: 'gp-id-da' }, knopf('dvoll', {}, T('Wieder das mit allen Seiten'))) : null; // prettier-ignore
+    }
     const wer = IDKONTO.wer(),
       k = D.bild(148),
       warnt = H.grund && seins();
     return el(
       'div',
-      { class: 'gp-id-echter gp-id-dienst' },
+      { class: 'gp-id-echter gp-id-dienst', role: 'group', 'aria-label': T('Freie Vorführung bei Hugging Face') },
+      el('b', {}, T('Freie Vorführung bei Hugging Face')),
+      knopf('dechtzu', { class: 'zu', 'aria-label': T('Schließen') }, '×'),
       warnt && el('p', { class: 'nein', role: 'alert' }, T(SAGT[H.grund]) + (H.grund === 'zeit' ? ' ' + wann() : '')),
-      el('div', { class: 'wohin' }, k, el('p', {}, T('In einer freien Vorführung bei Hugging Face macht TRELLIS.2 von Microsoft daraus ein Modell mit allen Seiten. Das dauert etwa eine Minute und gelingt mal besser, mal schlechter.'))), // prettier-ignore
+      el('div', { class: 'wohin' }, k, el('p', {}, T('Dort macht TRELLIS.2 von Microsoft daraus ein Modell mit allen Seiten. Das dauert etwa eine Minute und gelingt mal besser, mal schlechter.'))), // prettier-ignore
       el('p', {}, T('Dorthin geht nur dieser Ausschnitt, nichts von deinem Garten. Schick nichts hin, was niemand sehen soll.')), // prettier-ignore
       el('div', { class: 'tu' }, knopf('dschick', { class: 'gg-btn pri' }, T('Ausschnitt hinschicken'))),
       wer
@@ -178,8 +191,20 @@ export const IDECHT = (() => {
     if (!g) H.grund = '';
     D.neu();
   }
+  // the way here: one line, for whoever has no AI of their own
+  const tuer = ({ el, knopf }) => darf() && el('p', { class: 'leise' }, T('Keine eigene KI?') + ' ', knopf('dechter', {}, T('Freie Vorführung bei Hugging Face'))); // prettier-ignore
+  function frage() {
+    H.frage = D.S.v;
+    // (from here on it matters whether one can sign in from this address)
+    if (!H.kann) IDKONTO.geht().then(v => v && ((H.kann = true), D.neu()));
+    D.neu();
+    requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector('#gpideen .gp-id-echter')?.scrollIntoView({ block: 'start' }))); // prettier-ignore
+  }
   function klick(w) {
-    if (w === 'dschick') schick();
+    if (w === 'dechter') frage();
+    else if (w === 'dechtzu') (Object.assign(H, { frage: -1, grund: '' }), D.neu());
+    else if (w === 'dbild') D.speichere();
+    else if (w === 'dschick') schick();
     else if (w === 'dhalt') H.halt && H.halt.abort();
     else if (w === 'dalt') tausche(false);
     else if (w === 'dvoll') tausche(true);
@@ -188,11 +213,7 @@ export const IDECHT = (() => {
     else return false;
     return true;
   }
-  // opened: from here on it matters whether one can sign in from this address
-  function offen() {
-    if (!H.kann) IDKONTO.geht().then(v => v && ((H.kann = true), D.neu()));
-  }
   // also beside a thing that stands in the garden already: while one is being made, and when there are two to choose from
   const bleibt = () => laeuft() || (seins() && !!H.R);
-  return { S: H, dienst: IDDIENST, haenge: d => void (D = d), feld, klick, offen, laeuft, bleibt };
+  return { S: H, dienst: IDDIENST, haenge: d => void (D = d), tuer, fragt, feld, klick, laeuft, bleibt };
 })();

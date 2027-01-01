@@ -1,6 +1,6 @@
-# the general garden planner, „Noch echter, mit allen Seiten?“: a thing out of a picture goes to a free demo at Hugging Face and comes back as a model (src/grund/ideen/id_echt.js,
-# id_dienst.js, id_konto.js). No test asks the real ones: their time is short and belongs to people. This file plays three of them, with the protocol of Gradio, and the sign-in.
-#   hin      nothing leaves the page before the click; then the piece alone; how far it is; the model in the window, in the garden, after a reload; and back to the one made here
+# the general garden planner, „Freie Vorführung bei Hugging Face“: a thing out of a picture goes there and comes back as a model (src/grund/ideen/id_echt.js, id_dienst.js, id_konto.js).
+# It has a switch (src/grund/funktionen.js 'vorfuehrung'), open in this file. No test asks the real ones: their time is short and belongs to people. This file plays three of them, with the protocol of Gradio, and the sign-in.
+#   hin      closed, nothing leads there; nothing leaves the page before the click; then the piece alone; how far it is; the model in the window, in the garden, after a reload; and back to the one made here
 #   nein     no time left there; the first is closed and the second asked; stopped half way: each in one sentence, and what was made here stays
 #   konto    signed in, only for whoever wants to: the key goes to the one call it is for
 #   handy    for a finger, in English
@@ -74,7 +74,7 @@ def amt(r):
     else: r.fulfill(status=200, content_type='application/json', headers=frei, body=json.dumps({'sub': '1', 'preferred_username': 'gartenfreund'}))
 
 def seite(b, w=1280, h=720, sprache='', **kw):
-    cx = b.new_context(viewport={'width': w, 'height': h}, bypass_csp=True, **kw); cx.add_init_script("try { localStorage.setItem('gp-beispiel-hang-tier', 'schnell'); " + (f"localStorage.setItem('gp-sprache', '{sprache}'); " if sprache else '') + "} catch (e) {}")
+    cx = b.new_context(viewport={'width': w, 'height': h}, bypass_csp=True, **kw); cx.add_init_script("window.SEITE_FUNKTIONEN = ['vorfuehrung']"); cx.add_init_script("try { localStorage.setItem('gp-beispiel-hang-tier', 'schnell'); " + (f"localStorage.setItem('gp-sprache', '{sprache}'); " if sprache else '') + "} catch (e) {}")
     cx.on('request', lambda r: NETZ.append((r.method, r.url))); cx.route(re.compile(r'^https?://(?!localhost)'), lambda r: r.abort()); cx.route(re.compile(r'^https://huggingface\.co/oauth/'), amt)
     wir = {'client_id': 'https://example.org/planer/.well-known/oauth-cimd', 'redirect_uris': [f'http://localhost:{port}/planer/hf/']}; cx.route('**/.well-known/oauth-cimd', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(wir)))
     pg = cx.new_page(); pg.set_default_timeout(90000); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e))); pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=hang&gg&novoegel'); da(pg); return pg
@@ -89,7 +89,8 @@ def ding(pg):
     # (on a telephone the library comes first, and the 20 MB for the body made here are asked about)
     if pg.evaluate("matchMedia('(pointer: coarse)').matches"): pg.locator('#gpideen [data-id=dwahl]').first.tap(); pg.tap('#gpideen [data-id=dart][data-w=raum]'); pg.tap('#gpideen [data-id=dladen]')
     pg.wait_for_function("IDEEN.ding.S.raum === 'da'")
-def frage(pg): pg.click('#gpideen [data-id=dechter]'); pg.wait_for_selector('#gpideen [data-id=dschick]')
+def frage(pg, tu='click'): getattr(pg, tu)('#gpideen [data-id=kiauf]'); pg.wait_for_selector('#gpideen [data-id=dechter]'); getattr(pg, tu)('#gpideen [data-id=dechter]'); pg.wait_for_selector('#gpideen [data-id=dschick]')
+def schalter(pg, an): pg.evaluate("an => { window.SEITE_FUNKTIONEN = an; KERN.emit('gbau:geaendert'); }", an); pg.wait_for_timeout(300); return pg.locator('#gpideen [data-id=dechter]').count()
 text = lambda pg: pg.inner_text('#gpideen')
 bild = lambda pg, n: lib.page_shot(pg, OUT, n)
 fremd = lambda: [u for _, u in NETZ if not re.match(rf'(https?://localhost:{port}|data:|blob:)', u)]
@@ -99,7 +100,8 @@ def neu(**wie): Demo.WIE = wie; Demo.RUFE.clear(); Demo.BILDER.clear(); Demo.AB.
 
 with lib.browser() as b:
     if 'hin' in TEILE:
-        neu(); pg = seite(b); ding(pg); frage(pg); t = text(pg); bild(pg, '1-frage')
+        neu(); pg = seite(b); ding(pg); pg.click('#gpideen [data-id=kiauf]'); pg.wait_for_selector('#gpideen [data-id=dechter]'); q = [schalter(pg, []), 'Hugging Face' in text(pg), schalter(pg, ['vorfuehrung'])]; ck('where the switch is closed nothing leads there', q == [0, False, 1], q)
+        pg.click('#gpideen [data-id=dechter]'); pg.wait_for_selector('#gpideen [data-id=dschick]'); pg.click('#gpideen [data-id=dechtzu]'); pg.wait_for_selector('#gpideen [data-id=kikopie]'); ck('closed again, one is back with one’s own AI', True); pg.click('#gpideen [data-id=dechter]'); pg.wait_for_selector('#gpideen [data-id=dschick]'); t = text(pg); bild(pg, '1-frage')
         ck('it says where the piece goes, what does not go there, and that it may not come out well', all(w in t for w in ('Hugging Face', 'nur dieser Ausschnitt', 'nichts von deinem Garten', 'mal schlechter')), t); ck('nothing has left the page before the click, not even a question', not fremd() and not Demo.RUFE, [fremd()[:3], len(Demo.RUFE)])
         alt = pg.evaluate("IDEEN.ding.S.K.idx.length"); pg.click('#gpideen [data-id=dschick]'); pg.wait_for_function("/Rechnet/.test(document.querySelector('#gpideen .gp-id-dienst .stand')?.innerText)"); bild(pg, '2-rechnet')
         q = [(d, p.split('?')[0]) for d, p, _, _ in Demo.RUFE]; ck('one demo is asked, the picture goes there once', {d for d, _ in q} == {'upsampler'} and len(Demo.BILDER) == 1, q)
@@ -136,7 +138,7 @@ with lib.browser() as b:
         pg.click('#gpideen [data-id=dechter]'); pg.click('#gpideen [data-id=dkontoab]'); pg.wait_for_selector('#gpideen [data-id=dkonto]'); ck('signed out: the key is gone', pg.evaluate("sessionStorage.getItem('gp-hf')") is None); pg.context.close()
 
     if 'handy' in TEILE:
-        neu(upsampler='zeit'); pg = seite(b, 390, 780, sprache='en', is_mobile=True, has_touch=True, locale='en-GB'); pg.evaluate('IDEEN.zeige(true)'); ding(pg); pg.tap('#gpideen [data-id=dechter]'); pg.wait_for_selector('#gpideen [data-id=dschick]'); pg.wait_for_timeout(900); t = text(pg); bild(pg, '6-handy')
+        neu(upsampler='zeit'); pg = seite(b, 390, 780, sprache='en', is_mobile=True, has_touch=True, locale='en-GB'); pg.evaluate('IDEEN.zeige(true)'); ding(pg); frage(pg, 'tap'); pg.wait_for_timeout(900); t = text(pg); bild(pg, '6-handy')
         r = pg.evaluate("(r => [r.left, r.right, r.height, innerWidth])(document.querySelector('#gpideen [data-id=dschick]').getBoundingClientRect())"); ck('on a phone, in English: it fits, and nothing German is left', r[0] >= 0 and r[1] <= r[3] and r[2] >= 32 and 'Hugging Face' in t and not re.search(r'\b(und|nicht|dieser|Ausschnitt|hinschicken|Rechenzeit|Anmelden)\b', t), [r, t])
         pg.tap('#gpideen [data-id=dschick]'); ENDE(pg); pg.wait_for_selector('#gpideen .gp-id-dienst [role=alert]'); t = text(pg); ck('the refusal is in English too', 'today' in t and not re.search(r'verbraucht|Stunden', t), t); pg.context.close()
 dienst.shutdown(); ck('no errors in the page', not errs, errs[:3]); ck.done()
