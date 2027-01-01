@@ -21,12 +21,13 @@ export const LUFTBILD = (() => {
     BY20 = { lizenz: 'dl-de/by-2-0', lizenzLink: 'https://www.govdata.de/dl-de/by-2-0' },
     ZERO = { lizenz: 'dl-de/zero-2-0', lizenzLink: 'https://www.govdata.de/dl-de/zero-2-0' },
     CCBY = { lizenz: 'CC BY 4.0', lizenzLink: 'https://creativecommons.org/licenses/by/4.0/deed.de' };
-  // ebene: true colour; infrarot: the same photo with near infrared as red (leaves light up); bis: finest tiles worth asking for (18: 20 cm a pixel, 19: 10 cm); auch: a second address with the same photo
+  // ebene: true colour; infrarot: the same photo with near infrared as red (leaves light up); bis: finest tiles worth asking for (18: 20 cm a pixel, 19: 10 cm); auch: a second address with the same photo;
+  // mit: a state this photo has in it as well
   const L = {
     BW: { url: 'https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C', ebene: 'IMAGES_DOP_20_RGB', von: `© LGL-BW (${JAHR})`, ...BY20 }, // prettier-ignore
     BY: { url: 'https://geoservices.bayern.de/od/wms/dop/v1/dop20', ebene: 'by_dop20c', infrarot: { ebene: 'by_dop20cir' }, von: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de', ...CCBY }, // prettier-ignore
     BE: { url: 'https://gdi.berlin.de/services/wms/oi_dop2026', ebene: 'OI.OrthoimageCoverage', von: 'Geoportal Berlin / DOP 2026', stand: '2026', ...ZERO }, // prettier-ignore
-    BB: { url: 'https://isk.geobasis-bb.de/mapproxy/dop20c/service/wms', ebene: 'bebb_dop20c', von: 'GeoBasis-DE/LGB', ...BY20 }, // prettier-ignore
+    BB: { url: 'https://isk.geobasis-bb.de/mapproxy/dop20c/service/wms', ebene: 'bebb_dop20c', von: 'GeoBasis-DE/LGB', mit: 'BE', ...BY20 }, // prettier-ignore
     HB: { url: 'https://geodienste.bremen.de/wms_dop20_2023', ebene: 'DOP20_2023_HB,DOP20_2023_BHV', von: '© GeoBasis-DE / Landesamt GeoInformation Bremen 2023', stand: '2023', ...CCBY }, // prettier-ignore
     HH: { url: 'https://geodienste.hamburg.de/wms_dop_zeitreihe_unbelaubt', ebene: 'dop_zeitreihe_unbelaubt', von: 'Freie und Hansestadt Hamburg, Landesbetrieb Geoinformation und Vermessung', ...BY20 }, // prettier-ignore
     HE: { url: 'https://www.gds-srv.hessen.de/cgi-bin/lika-services/ogc-free-images.ows', ebene: 'he_dop20_rgb', infrarot: { ebene: 'he_dop20_cir' }, von: 'Hessische Verwaltung für Bodenmanagement und Geoinformation', ...ZERO }, // prettier-ignore
@@ -139,6 +140,11 @@ export const LUFTBILD = (() => {
   };
 
   // ---------------- the layers of the map ----------------
+  // (who steps in when the service of this state does not answer: the one that has it in its photo)
+  const sonst = (land, foto) => {
+    const k = Object.keys(L).find(k => L[k].mit === land);
+    return k && { sonst: foto(k) };
+  };
   function lagen() {
     const HALB = Math.PI * 6378137;
     return [
@@ -168,17 +174,25 @@ export const LUFTBILD = (() => {
             o = HALB - y * g,
             [lon, lat] = GRUNDGEO.kachelGrad(z, x + 0.5, y + 0.5),
             km = (g / 1000 / GRUNDGEO.streckung(lat)) * 0.71,
-            A = LAND.bei(lon, lat, 1.2 + km);
-          // where two states meet each leaves the other's part empty: the first one lies on top
-          return A.slice(0, 3)
-            .reverse()
-            .map(land => ({
-              quelle: land,
-              url: adresse(land, [w, o - g, w + g, o], [512, 512], { png: A.length > 1 }),
-            }));
+            foto = (land, png) => ({ quelle: land, url: adresse(land, [w, o - g, w + g, o], [512, 512], { png }) }),
+            // (the outlines leave the true border by 220 metres at most)
+            A = LAND.rund(lon, lat, 0.3 + km).slice(0, 3);
+          // (who has the next one in his photo needs nothing below him)
+          const B = A.slice(0, 1 + A.findIndex((land, i) => A.slice(i + 1).every(k => L[land].mit === k))).reverse();
+          if (B.length < 2) return B.map(land => Object.assign(foto(land), sonst(land, foto)));
+          // where two states meet each leaves the other's part empty, and the one the tile's middle lies in lies on top: as a PNG, which can leave something out and is eight times as
+          // large. Nothing has to shine through the lowest one – but where the country ends in this tile, the map below does
+          // (between two of the coarse outlines there are cracks: a corner in one of them is not abroad)
+          const ganz = [0, 1, 2, 3].every(i => {
+              const o = GRUNDGEO.kachelGrad(z, x + (i & 1), y + (i >> 1));
+              return LAND.bei(...o, 0).length || LAND.bei(...o, 0.3).length > 1;
+            }),
+            weiss = ganz && !B.slice(1).every(k => L[B[0]].mit === k);
+          return B.map((land, i) => (i || !ganz ? foto(land, true) : Object.assign(foto(land), weiss && { weiss })));
         },
-        quellen(ort) {
-          return LAND.bei(ort.lon, ort.lat, 0.5).map(k => ({ text: name(quelle(k, ort)), link: L[k].lizenzLink })); // prettier-ignore
+        quellen(ort, da) {
+          const A = LAND.rund(ort.lon, ort.lat, 0.5);
+          return (da && da.length ? [...new Set([...A.filter(k => da.includes(k)), ...da])] : A).map(k => ({ text: name(quelle(k, ort)), link: L[k].lizenzLink })); // prettier-ignore
         },
       },
     ];

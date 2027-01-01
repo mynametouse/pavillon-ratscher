@@ -16,7 +16,8 @@ S.fertig().then(() => markDirty(true));                     // Bilder da: einmal
 - `basis` ist der Weg zu `tex/`, `tree/`, `gbau/` der Website (von `/planer/` aus `../`). Statt `S` geht auch `stoff: name → Material`.
 - `nur: ['haus', 'mauer']` baut nur diese Arten, `teil: 'bestand' | 'umgebung'` nur diese Hälfte.
 - `oeffnungen: [[x, y, breite] …]`: Stellen, die Zaun, Hecke und Mauer offen lassen (das Tor des Besuchers). Wo ein Weg kreuzt, sind sie von selbst offen.
-- `B.stuecke(d)`: die Linien, die von einem Zaun, einer Hecke, einer Mauer übrig sind (für die Kollision beim Gehen).
+- `wege`, `beete`: Wege und Beete des Entwurfs (`welt/durchgang.js`). Die Wege öffnen Linien, den Beeten weicht der Torflügel aus. `linien`: Hecken, Zäune, Mauern, wie sie gerade stehen, falls anders als im Paket.
+- `B.stuecke(d)`: die Linien, die von einem Zaun, einer Hecke, einer Mauer übrig sind (für die Kollision beim Gehen). `B.tore(d)`: die offenen Tore darin.
 - `userData` eines Dings: `{ id, typ }`, beim Haus dazu `{ fuss, tueren: [{ x, y, z, az, breite, art, weit, an, balkon }], geschaetzt, offen }`. `offen`: Dach auf Pfosten, man geht darunter durch.
 - `tueren` nennt die Stelle, an der man im Garten ankommt: x, y an der Wand, `weit` Meter davor (wo Stufen enden), z die Höhe dort. Daraus macht `grund_ideen.js` die Türen des Entwurfs. Wo Stufen hinabführen, steht die Tür selbst in `an: [x, y]` (eine Treppe an der Wand entlang endet bis zu 4 m daneben). `balkon: true`: Dort geht niemand in den Garten.
 - Türen, die jemand gesetzt hat (`haus.tueren`, `docs/planer/paket.md`), sind so groß wie die geschätzten ihrer Art: Wer eine Schätzung bestätigt, ändert am Haus nichts. Das gilt für jede Art von Gebäude.
@@ -30,6 +31,17 @@ Kein Datensatz sagt, wie hoch die Fußböden eines Hauses liegen. `WANDPLAN.amHa
 - Reicht die Traufe nicht für zwei Geschosse (Bungalow), bleibt es bei einem.
 
 Gemessen an 4.000 zufälligen Häusern auf 0 bis 45 % Gefälle: Bei 20 bis 30 % haben 98 von 100 eine Tür in den Garten (vorher 68), und keine Treppe endet in der Luft.
+
+## Das offene Tor
+
+In der Lücke eines Zauns, einer Hecke, einer Mauer stehen zwei Pfosten und ein Flügel, der nach innen offen steht: wo man hereinkommt, wo ein Weg den Garten verlässt, wo ein Zaun sein Tor hat (`zaun.tor`), und vor der Garage, dort breit und mit zwei Flügeln. Nur auf dem Grundstück selbst und nur an seiner Grenze.
+
+- **Passend zum Zaun:** alle elf Arten haben ihren eigenen Flügel und Pfosten. In Hecke und Mauer hängt ein schlichter aus Holz oder Stahl, 0,85 bis 1,20 m hoch.
+- **Der Flügel** sucht sich den Pfosten, an dem er frei steht. In einer Mauer, einem Haus, im Wasser, an einem Stamm oder außerhalb der Grenze hängt er nie, einem Beet und einem Weg weicht er aus, so weit es geht (64 bis 88 Grad offen). Steigt der Boden dahinter, hängt er höher. Findet er keinen Platz, bleibt die Lücke, wie sie war.
+- **Ein Durchgang, ein Tor:** Stehen Zaun und Hecke hintereinander, hat es der Zaun. Zwischen zwei Hecken, die links und rechts des Eingangs enden, steht ebenfalls eins.
+- **Gemessen** an 98 Flügeln in den fertigen Gärten aller erfundenen Grundstücke: keiner in einem Beet, einer Hecke, an einem Baum oder Möbel; am steilen Hang stehen 28 ein Stück über dem Weg, der dort gleich hinter dem Tor an der Grenze entlangführt.
+- **Kosten:** kein neuer Stoff, also kein neues Zeichenprogramm. Eine Linie ohne Lücke ist Zahl für Zahl dieselbe (Prüfsumme im Test).
+- **Wer zu Fuß geht,** stößt an den Flügel (`HAUSREIN.fluegel`). Im Plan von oben und auf dem gedruckten Plan steht das Tor als Strich mit Viertelkreis (`BAULINIETOR.plan`).
 
 ## Aufbau
 
@@ -47,7 +59,8 @@ Ein Macher ist eine reine Funktion `netz(ding, H) → Sack | null`; `H = { hoehe
 | `bau_aussehen.js` AUSSEHEN | rein: was jemand über das Aussehen weiß, geht vor (`haus.aussehen`, Form in `aussehen_form.js`): Klinker bringt seinen Sockel mit, dunkles Holz helle Ecken; `wahl` sagt, was zu so einem Gebäude zur Auswahl steht |
 | `bau_wand_plan.js`, `bau_wand.js` | rein: wo Fenster, Türen, Tore sitzen; Wände mit Sockel, Laibung, Zimmer dahinter |
 | `bau_linie.js`, `bau_linie_teile.js` | rein: Hecken, Zäune, Mauern (aus `gbau/gb_linie*.js`), Blatt für Blatt |
-| `bau_luecke.js` BAULUECKE | rein: wo eine Linie offen bleibt (Weg, Bach, Haus, Tor) |
+| `bau_luecke.js` BAULUECKE | rein: wo eine Linie offen bleibt (Weg, Bach, Haus, Tor), und wofür |
+| `bau_linie_tor.js` BAULINIETOR | rein: das offene Tor in der Lücke |
 | `bau_boden*.js` BAUBODEN | rein: Gelände, Wege, Wasser, Flächen, Beete, Uferpflanzen |
 | `bau_bett.js` BAUBETT | rein: Betten von Bach und Teich in einem Gelände, das jemand anders zeichnet (`GELAENDEREIN.netz` → dasselbe Netz mit feinen Feldern am Wasser); Becken schneidet es als Loch heraus |
 | `bau_baum*.js` BAUBAUM | Bäume und Sträucher aus dem Baum-Baukasten des heutigen Planers |
@@ -85,7 +98,7 @@ Alle drei Beispiele unter 150 Zeichenaufrufen und 400 000 Dreiecken; ein Haus de
 
 ## Fehlt
 
-Tore in den Öffnungen, Brücken über Flüsse, Gauben ohne echte Dachflächen, Wände aus echten Fassadendaten. Springt ein echtes Dach
+Brücken über Flüsse, Gauben ohne echte Dachflächen, Wände aus echten Fassadendaten. Springt ein echtes Dach
 an der Traufe, kann die Wand daneben darüber ragen (Dianatempel im Hofgarten München).
 
 ## Testen

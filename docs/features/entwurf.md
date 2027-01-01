@@ -146,6 +146,16 @@ Regal „Gärten“, Gruppe „Vorlagen“. Bungalow, Waschhaus, Holzhaus, Garag
 - **Prüfen:** `node viz3/extra/entwurf/testfeld.mjs --klein --orte vorgarten` legt jede Vorlage auf sieben Vorgärten und druckt auch, **wie verschieden die Pläne eines Grundstücks sind** (`muster` und `anders` in `messen.mjs`: Anteil der Fläche, auf dem etwas anderes liegt). Heute im Mittel 29 Prozent. `node viz3/extra/entwurf/ortpaket.mjs vorgarten-nord` macht aus einem Grundstück des Felds ein Paket für die 3D-Seite.
 - **Tests:** `unit/planer_vorgaerten.test.mjs` (Weg, Tonnen, Baum, ein Drittel grün, achtzehn Themen sind achtzehn Pläne, nichts vor der Tür), im Browser `planer_klein`.
 
+### Hecke ohne Loch, Wege bis ans Ziel (1.1.2027)
+
+Beobachtet auf der Seite: Neben dem Feuerplatz hatte die Hecke ein Loch von vier Metern, der Weg endete zwei Meter davor im Rasen. Gezählt: In 192 von 205 Gärten hatte die Hecke ein Loch, 69 von 197 fertigen Ecken erreichte kein Weg.
+
+- **Der Plan kennt die Linie der Hecke.** `ENTPFLANZ.randhecke` sagt, wie weit sie in den Garten reicht (`innen`), `ENTWURF.zeichne` gibt das als `hecke` an `ENTPLAN.schritte`. Jeder Platz sucht zuerst innerhalb (`erstInnen`), erst wenn er dort keinen findet, bis an die Grenze. Ein Weg auf ihrer Linie kostet das Dreifache (`inHecke`).
+- **Was übrig bleibt, wird geschlossen** (`schliesse` in `entwurf_pflanzung.js`): Sichtschutz in der Art der Vorlage (`schirm`), am Feuer eine Mauer (`WAND_AM_FEUER`), neben einem Weg eine schmalere Hecke. `D.luecken` führt Buch, `zu` sagt womit. Offen bleiben Tor, Einfahrt und was heute schon dort steht.
+- **Die letzten Schritte** (`angeschlossen` in `entwurf_dinge.js`): vom Weg, auch einem von heute, oder von der Kiesfläche daneben gerade auf das Ziel zu, sonst um alles herum, was dort steht (`herum`).
+- **Nur wo ein Grundstück es sagt** (`site.formen`, Planer) **oder der Skill** (`site.ring`). Falkos eigener Garten behält seine Plätze; die letzten Schritte gelten für beide.
+- **Test:** `unit/planer_hecke.test.mjs` misst am fertigen Garten, nicht an dem, was der Motor glaubt: Vom Feuer, von der Terrasse und jedem Sitzplatz aus geht der Blick in geraden Linien zur Grenze, und etwas muss dazwischen stehen.
+
 ### Reihenhaus, Hof und kleines Eckgrundstück (1.1.2027)
 
 **Unter 135 m² Garten wird er eingerichtet wie eine Wohnung** (`entwurf_klein.js` mit den Teilen und Themen in `entwurf_klein_teile.js`). Vorher suchten die Räume großer Gärten dort Platz, und aus neunzehn Vorlagen wurden drei Pläne: schiefer Rasen, Bank, Schuppen. Jetzt ist das, worum es der Vorlage geht, der Garten selbst: Das Wasser liegt an der Terrasse, das Feuer am Ende, das Gemüse dort, wo sonst der Rasen wäre.

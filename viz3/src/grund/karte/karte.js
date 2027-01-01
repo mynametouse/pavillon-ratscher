@@ -158,10 +158,17 @@ export const KARTE = (() => {
         b.onload = b.onerror = null;
         if (!gut) b.src = '';
         laufend[lage]--;
+        // (another one has this ground in his picture as well)
+        if (!gut && a.sonst) {
+          merke(k.L, a.quelle, gut, true);
+          return lade(k, (k.A[i] = a.sonst), i);
+        }
         k.offen--;
         if (gut) k.bilder[i] = k.L.faerbe ? k.L.faerbe(b) : b;
         else k.schlecht = (k.schlecht || 0) + 1;
         if (!k.offen) {
+          // (the lowest one is white where its state ends: without all those above it the map shows instead)
+          if (k.schlecht && k.A[0].weiss) k.bilder[0] = null;
           k.da = k.bilder.some(Boolean);
           k.fehlt = !k.da;
           if (k.fehlt) k.wieder = W.performance.now() + 15000;
@@ -183,14 +190,15 @@ export const KARTE = (() => {
     // a source that fails again and again is said (once), a success takes it back
     const zustand = {}; // source → { schlecht: failures in a row, still: given up for now, wieder: until when, gut: it has answered once, uhr }
     const quelleVon = quelle => (zustand[quelle] = zustand[quelle] || { schlecht: 0, still: false, wieder: 0, gut: false, uhr: 0 }); // prettier-ignore
-    function merke(L, quelle, gut) {
+    // (leise: somebody else steps in, nobody has to hear of it)
+    function merke(L, quelle, gut, leise) {
       const q = quelleVon(quelle);
       if (gut) {
         if (q.still || !q.gut) sag('stoerung', { lage: L.id, quelle, gut: true });
         W.clearTimeout(q.uhr);
         Object.assign(q, { schlecht: 0, still: false, gut: true });
       } else if (++q.schlecht >= 3) {
-        if (!q.still) sag('stoerung', { lage: L.id, quelle, gut: false });
+        if (!q.still && !leise) sag('stoerung', { lage: L.id, quelle, gut: false });
         if (!q.still || W.performance.now() > q.wieder) q.wieder = W.performance.now() + 45000;
         q.still = true;
       }
@@ -221,12 +229,25 @@ export const KARTE = (() => {
       };
     }
     const vollDa = k => k && (k.leer || (k.da && !k.offen));
+    const RAND = [[-1, 0], [1, 0], [0, -1], [0, 1]]; // prettier-ignore
     function maleKachel(k, qx, qy, q, x0, y0, x1, y1) {
-      for (const b of k.bilder)
-        if (b) {
-          const n = b.naturalWidth || b.width;
-          g.drawImage(b, qx * n, qy * n, q * n, q * n, x0, y0, x1 - x0, y1 - y0);
-        }
+      const male = (b, dx, dy) => {
+        const n = b.naturalWidth || b.width,
+          s = (1.5 * (x1 - x0)) / (q * n);
+        g.drawImage(b, qx * n, qy * n, q * n, q * n, x0 + dx * s, y0 + dy * s, x1 - x0, y1 - y0);
+      };
+      const B = k.bilder.filter(Boolean);
+      if (B.length < 2) return B.forEach(b => male(b, 0, 0));
+      // (two states cut their photos at the border to the pixel, and the one between them belongs to nobody, a white line in the Rhine: below itself the upper one reaches a little further)
+      g.save();
+      g.beginPath();
+      g.rect(x0, y0, x1 - x0, y1 - y0);
+      g.clip();
+      B.forEach((b, i) => {
+        if (i) for (const [dx, dy] of RAND) male(b, dx, dy);
+        male(b, 0, 0);
+      });
+      g.restore();
     }
     function maleLage(L, t, holen) {
       const a0 = L.deckt(z, modus);
@@ -297,6 +318,18 @@ export const KARTE = (() => {
         }
       return true;
     }
+    // whose pictures of a layer are on the screen
+    function wessen(L) {
+      const tz = stufe(L, z),
+        R = bereich(tz, m, z),
+        S = new Set();
+      for (let y = R.y0; y <= R.y1; y++)
+        for (let x = R.x0; x <= R.x1; x++) {
+          const k = vorrat.get(schluessel(L, tz, ((x % R.n) + R.n) % R.n, y));
+          if (k && k.da) k.A.forEach((a, i) => k.bilder[i] && S.add(a.quelle));
+        }
+      return [...S];
+    }
     // the layers that can be seen: what lies under a complete one is left out
     function sichtbar() {
       const A = lagen.filter(L => L.deckt(z, modus) > 0);
@@ -340,8 +373,9 @@ export const KARTE = (() => {
       const holen = !flug && Math.abs(zZiel - z) < 0.35;
       let weiter = unterwegs;
       const sicht = sichtbar();
-      if (sicht.map(L => L.id).join() !== gezeigt) {
-        gezeigt = sicht.map(L => L.id).join();
+      const da = sicht.map(L => L.id + (L.id === 'luftbild' ? wessen(L) : '')).join();
+      if (da !== gezeigt) {
+        gezeigt = da;
         fuss();
       }
       if (sicht[0].id === 'grundkarte' && z < 11 && !deckend(sicht[0])) maleLaender();
@@ -719,7 +753,7 @@ export const KARTE = (() => {
       massStrich.style.width = Math.round(lang / mpp) + 'px';
       const Q = [];
       const nimm = q => q && !Q.some(p => p.text === q.text) && Q.push(q);
-      for (const L of sichtbar().reverse()) L.quellen(ort()).forEach(nimm);
+      for (const L of sichtbar().reverse()) L.quellen(ort(), wessen(L)).forEach(nimm);
       for (const q of extra.values()) q.forEach(nimm);
       quellenLang.textContent = '';
       Q.forEach((q, i) => {

@@ -4,7 +4,7 @@
     bash tools/browser_lock.sh python3 tools/planer/gutachten.py steil hang900-auf30:waldgarten,modern …      plot[:templates], without templates all that the shelf offers there
         AUS=<folder> (default out/planer_gutachten)   WO=<folder>: another tree's build   GROSS=1: single pictures too, twice as large
 One page for each plot, one garden after the other in it: loading takes a minute, a garden a third of one. The plots: node tools/planer/abnahme_orte.mjs
-Writes <plot>-<template>.jpg, six pictures: from above · the plan · out of the terrace door | back to the house · at the piece the garden is about · at the highest wall or the longest steps, from below;
+Writes <plot>-<template>.jpg, six pictures: from above · the plan · out of the terrace door | back to the house · at the piece the garden is about · at the highest wall or the longest steps, from below (level ground: before the second piece);
 and one line for each garden into zahlen.jsonl. What was judged by it: docs/planer/entwuerfe.md."""
 import base64, io, json, os, subprocess, sys, time
 import abnahme as A
@@ -41,13 +41,20 @@ OBEN = """art => { const S = GGIDEEN.site0(), P = S.boundary, G = KERN.ground, R
   if (art === 'plan') return [0, 90, 180, 270].map(y => pass(y, -89.9)).sort((a, b) => Math.round(a[6] - b[6]) || a[3] - b[3])[0].slice(0, 6);
   const a = D ? [D.ax - D.x, D.ay - D.y] : [0, -1]; return pass((Math.atan2(-a[0], -a[1]) / R + 16 + 360) % 360, -36).slice(0, 6); }"""
 TUER = """() => { const S = GGIDEEN.site0(), D = S.doors[0]; if (!D) return null; const l = Math.hypot(D.ax - D.x, D.ay - D.y) || 1, a = [(D.ax - D.x) / l, (D.ay - D.y) / l], x = D.x + a[0] * 2.1, y = D.y + a[1] * 2.1; return [x, y, KERN.ground(x, y) + 1.65, (Math.atan2(a[0], a[1]) * 180) / Math.PI, -8, 70]; }"""
-STUECK = """() => { const p = window.GGFERTIG && GGFERTIG.platz(0); return p ? [p.x, p.y, KERN.ground(p.x, p.y) + 1.65, p.yaw, -9, 66] : null; }"""
+# … before the piece the garden is about (things of the corner st): where nothing stands in between, rather from the side of the terrace. Without it where the program itself would stand, unless that is in the house
+STUECK = """async st => { const G = KERN.ground, i = await GGFERTIG.idee(GGFERTIG.stand.gezeigt), S = GGIDEEN.site0(), da = !!i && i.items.some(q => q.st === st), p = (da && GBIDBLICK.platz(i, { site: S, db: GPLAN.data.db, zeig: st })) || GGFERTIG.platz(0);
+  return p && !S.buildings.some(b => GBFORM.drin(b.foot, p.x, p.y)) ? [p.x, p.y, G(p.x, p.y) + 1.65, p.yaw, -8, 66] : null; }"""
+# … before the second piece of the garden, where the program itself would stand
+ZWEITES = """() => { const p = GGFERTIG.platz(1), S = GGIDEEN.site0(); return p && !S.buildings.some(b => GBFORM.drin(b.foot, p.x, p.y)) ? [p.x, p.y, KERN.ground(p.x, p.y) + 1.65, p.yaw, -8, 66] : null; }"""
 KARTE = """id => { const k = ENTEIN.karte(id) || {}; return { punkte: k.punkte ?? null, stunden: k.stunden ?? null, warum: k.warum || '' }; }"""
+
+# what each template is about: its first corner
+HAUPT = json.loads(subprocess.run(['node', '--no-warnings', '--input-type=module', '-e', "const { ENTVORLAGEN } = await import('./viz3/src/entwurf/entwurf_vorlagen.js'); console.log(JSON.stringify(Object.fromEntries(ENTVORLAGEN.LISTE.map(k => [k.id, ((k.ecken || [])[0] || [''])[0]]))))"], cwd=A.WO, capture_output=True, text=True, check=True).stdout)
 
 
 def bild(pg, kamera):
     if not kamera: return Image.new('RGB', (B, H), (60, 60, 60))
-    pg.evaluate("a => GAME.view(...a)", kamera); pg.wait_for_timeout(150)
+    pg.evaluate("a => { GAME.setView3 && GAME.setView3(false, true, true); GAME.view(...a); }", kamera); pg.wait_for_timeout(150)  # (with one's own eyes: else the camera stands three metres behind, at the terrace door in the house)
     d = pg.evaluate("(() => { GAME.shot(); GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.92); })()"); return Image.open(io.BytesIO(base64.b64decode(d.split(',')[1]))).convert('RGB')
 
 
@@ -55,16 +62,18 @@ def grundstueck(b, wahl):
     ort, _, v = wahl.partition(':'); errs = []; t0 = time.time(); P = A.paket(ort); ctx = b.new_context(viewport={'width': B, 'height': H}, device_scale_factor=2 if GROSS else 1); pg = ctx.new_page(); E = pg.evaluate
     pg.on('pageerror', lambda e: errs.append(str(e)[:200])); pg.route('**/planer/beispiele/eben.json', lambda r: r.fulfill(body=P, content_type='application/json'))
     pg.goto(f'http://localhost:{A.PORT}/planer/garten.html?beispiel=eben&gg&novoegel', wait_until='commit'); pg.wait_for_function("window.PAV_LOADED && window.GBAU && GBAU.on", timeout=300000, polling=300); geladen = round(time.time() - t0)
+    E("GG.bibliothek.zeige('ideen')")  # (in a window as small as this one the shelf is folded, and a folded one draws no gardens)
     pg.wait_for_function("window.ENTEIN && ENTEIN.stand.plaetze.length", timeout=300000, polling=300); alle0 = E('ENTEIN.stand.plaetze')  # (what the plot is offered at first; the weak ones leave the shelf when all are drawn)
     pg.wait_for_function("window.ENTEIN && ENTEIN.stand.fertig && ENTEIN.stand.preise.length && ENTEIN.stand.preise.every(p => p > 0)", timeout=1200000, polling=500); karten = round(time.time() - t0); da = E('ENTEIN.stand.karten')
     alle = [q for q in v.split(',') if q] or da; weg = [q for q in alle0 if q not in da]
     print(f'{ort}: loaded after {geladen} s, {len(da)} cards after {karten} s: {" ".join(da)}{" – left out: " + " ".join(weg) if weg else ""}', flush=True)
     with open(os.path.join(AUS, 'regal.jsonl'), 'a') as f: f.write(json.dumps({'ort': ort, 'karten': da, 'weg': weg}) + '\n')
     for w in alle:
-        t1 = time.time(); errs.clear(); E("window.FREEZE = false"); k = E(KARTE, w); E('w => { ENTEIN.zeige(w); }', w); pg.wait_for_timeout(900)
+        # (one waits high above the garden: whoever stands at the house keeps the terrace door open, and its leaf would stand in the next picture)
+        t1 = time.time(); errs.clear(); E("window.FREEZE = false"); E("a => GAME.view(...a)", E(OBEN, 'oben')); k = E(KARTE, w); E('w => { ENTEIN.zeige(w); }', w); pg.wait_for_timeout(900)
         pg.wait_for_function('w => ENTEIN.stand.gezeigt === w && !ENTEIN.stand.wird && !GGIDEEN.laeuft && !(window.GB3D && GB3D.steigt())', arg=w, timeout=600000, polling=250); pg.wait_for_function('BILDER.offen() === 0', timeout=120000, polling=250)
         E("GBAU.select && GBAU.select(null); window.FREEZE = true"); pg.wait_for_function('!window.HOCH || HOCH.S.wartet === 0', timeout=120000, polling=250); q = E(A.ZAHL)
-        S = [bild(pg, k) for k in (E(OBEN, 'oben'), E(OBEN, 'plan'), E(TUER) or E(A.KAMERA, 'tuer'), E(A.KAMERA, 'zurueck'), E(STUECK), E(WAND))]; z = E(BODEN); bw, bh = S[0].size; T = Image.new('RGB', (3 * bw, 2 * bh))
+        S = [bild(pg, k) for k in (E(OBEN, 'oben'), E(OBEN, 'plan'), E(TUER) or E(A.KAMERA, 'tuer'), E(A.KAMERA, 'zurueck'), E(STUECK, 'ent-ecke-' + HAUPT.get(w, '')), E(WAND) or E(ZWEITES))]; z = E(BODEN); bw, bh = S[0].size; T = Image.new('RGB', (3 * bw, 2 * bh))
         for i, x in enumerate(S): T.paste(x, ((i % 3) * bw, (i // 3) * bh))
         ImageDraw.Draw(T).text((10, 6), f'{ort} · {w} · {k["punkte"]} P · {q["preis"].replace("€", "Euro")} · Mauer {z["mauer"]} m · {z["stufen"]} Stufen · {z["erde"]} m3', fill='white', stroke_width=2, stroke_fill='black', font_size=20 * bw // B)
         T.save(os.path.join(AUS, f'{ort}-{w}.jpg'), quality=88); Z = {'ort': ort, 'vorlage': w, 's': round(time.time() - t1), **k, 'preis': q['preis'], 'dinge': q['dinge'], 'pflanzen': q['pflanzen'], **z, 'schief': E(A.SCHIEF), 'hinweise': [h[1] for h in q['hinweise'] if h[0] != 'ok'], 'fehler': errs[:3]}

@@ -1,5 +1,6 @@
 # Falko's garden in Safari on an iPhone (V60; Falko, 30.12.2026: „… z. B. für iPhone 12 mini“): the page of this commit in Apple's simulator on a Mac of GitHub, walking through its areas by
-# itself (tools/handy/server.py), a picture every six seconds and the memory of Safari's processes (tools/handy/simulator.sh). Runs only for branches handy/**. Publishes nothing.
+# itself (tools/handy/server.py), a picture every six seconds and the memory of Safari's processes (tools/handy/simulator.sh). Runs only for branches handy/**.
+# Branches handy/planer… send a visitor through the general planner instead, on two phones (tools/handy/weg_planer.js, 1.1.2027, before the product test). Publishes nothing.
 name: Handy
 
 on:
@@ -17,7 +18,7 @@ jobs:
   simulator:
     name: Safari im iPhone-Simulator (${{ matrix.mac }})
     # (a branch handy/webkit… asks for the Linux machine only)
-    if: ${{ !startsWith(github.ref_name, 'handy/webkit') }}
+    if: ${{ !startsWith(github.ref_name, 'handy/webkit') && !startsWith(github.ref_name, 'handy/planer') && !startsWith(github.ref_name, 'handy/probe') }}
     runs-on: ${{ matrix.mac }}
     # (these two GitHub gave, after five minutes of waiting on 30.12.2026, and once none; macos-26 and macos-latest never came)
     strategy:
@@ -65,6 +66,7 @@ jobs:
   # the same engine without a Mac: Playwright's WebKit on Linux. It always finds a machine, and what fails here in JavaScript or layout fails on the phone too
   webkit:
     name: WebKit wie auf dem iPhone 12 mini
+    if: ${{ !startsWith(github.ref_name, 'handy/planer') && !startsWith(github.ref_name, 'handy/probe') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -89,7 +91,7 @@ jobs:
       - name: WebKit holen
         run: |
           pip install playwright
-          python -m playwright install --with-deps webkit
+          bash tools/ci/webkit.sh webkit
       - name: Durch den Garten in WebKit
         run: |
           mkdir -p out
@@ -107,6 +109,98 @@ jobs:
         if: always()
         with:
           name: handy-webkit
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 2
+
+  # the general planner: built on Linux (a Mac is slow at that and seldom free), walked through on a Mac
+  planer-bau:
+    name: Planer bauen
+    if: ${{ startsWith(github.ref_name, 'handy/planer') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bauen, und packen, was der Planer braucht (dieselben Ordner wie viz3/planer/erprobung/bauen.py)
+        run: |
+          bash tools/ci/website.sh clone "$RUNNER_TEMP/site"
+          git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/' '!/filme/' '!/planer/' '!/gartenprobe/'
+          bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"
+          mkdir -p viz3/dist
+          (cd "$RUNNER_TEMP/site" && tar --exclude=.git -cf - .) | (cd viz3/dist && tar -xf -)
+          bash tools/ci/eigenes.sh viz3/dist
+          npm ci --prefix viz3 --no-audit --no-fund
+          bash viz3/planer/bauen.sh viz3/dist/planer
+          tar -C viz3/dist -czf planer.tgz $(cd viz3/dist && ls -d basis bewuchs chars ferne gaerten gartenplaner gbau grass hdri models modus nah natur piper sky snd tex tex2 tiere tree wetter planer 2>/dev/null)
+          ls -la planer.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: planer-bau
+          path: planer.tgz
+          retention-days: 1
+          compression-level: 0
+
+  planer:
+    name: Der Planer in Safari (${{ matrix.geraet }}, ${{ matrix.teil }})
+    needs: planer-bau
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mac: macos-15, geraet: iPhone 12 mini, teil: beispiel, kurz: mini-beispiel }
+          - { mac: macos-15, geraet: iPhone 12 mini, teil: eigen, kurz: mini-eigen }
+          - { mac: macos-15, geraet: iPhone SE (3rd generation), teil: beispiel, kurz: se-beispiel }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: planer-bau
+      - name: Durch den Planer
+        run: |
+          mkdir -p out seite && tar -C seite -xzf planer.tgz
+          python tools/handy/server.py 9361 seite out planer:${{ matrix.teil }} & S=$!
+          sleep 2; curl -sI http://localhost:9361/planer/index.html | head -1
+          KURZ=ja bash tools/handy/simulator.sh "http://localhost:9361/planer/index.html" out "${{ matrix.geraet }}" 1300 || true
+          kill $S; python tools/handy/auswerten.py out | tee out/ergebnis.txt
+          tail -1 out/ergebnis.txt | sed "s/^/::notice title=${{ matrix.geraet }} ${{ matrix.teil }}::/"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planer-${{ matrix.kurz }}
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 3
+
+  # branches handy/probe…: one question to Safari itself, in two small pages (does a page that is left while it writes keep the next one waiting for the database?)
+  probe:
+    name: Eine Frage an Safari
+    if: ${{ startsWith(github.ref_name, 'handy/probe') }}
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # (handy/probe-netz…: the picture model; every other one: the database)
+      - run: |
+          if [[ "$GITHUB_REF_NAME" == handy/probe-netz* ]]; then P=probe_netz; A="c.html?k=0"; npm ci --prefix viz3 --no-audit --no-fund; else P=probe_idb; A="a.html?n=0"; fi
+          mkdir -p out; python tools/handy/$P.py 9361 out & S=$!
+          sleep 2; KURZ=ja bash tools/handy/simulator.sh "http://localhost:9361/$A" out "iPhone 12 mini" 480 || true
+          kill $S; cat out/probe.jsonl
+          python -c "import json; [print('::notice title=Weg %d::%s' % (z['n'], json.dumps(z)[:900])) for z in map(json.loads, open('out/probe.jsonl'))]"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe
           path: out/
           if-no-files-found: ignore
           retention-days: 2

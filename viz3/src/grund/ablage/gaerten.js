@@ -400,10 +400,17 @@ export const GAERTEN = (() => {
 
     // ---------------- the page ----------------
     let held = null; // (one and the same: what somebody types into its field stays when the page is drawn anew)
+    // Never a white page: a shelf that does not answer – another window or a page one came from holds the browser's database – is not waited for longer than this. What one can do without it
+    // stands there, with a word about the gardens, and the page is drawn anew as soon as the answer comes
+    const STUMM = 4000,
+      geduld = (p, sonst) => Promise.race([p, new Promise(ja => setTimeout(ja, STUMM, sonst))]),
+      stumm = () => [[], [], { text: T('Deine Gärten antworten gerade nicht. Es ist nichts verloren: Schließe andere Fenster mit dem Gartenplaner und lade diese Seite neu.'), stumm: true }]; // prettier-ignore
     async function zeichne() {
       const lauf = ++Z.lauf,
-        [K, weg, z] = await Promise.all([ABLAGE.liste(), ABLAGE.geloescht(), ABLAGE.zustand()]);
+        regalDa = Promise.all([ABLAGE.liste(), ABLAGE.geloescht(), ABLAGE.zustand()]),
+        [K, weg, z] = await geduld(regalDa, null).then(a => a || stumm(), stumm);
       if (lauf !== Z.lauf || ab.signal.aborted) return; // (a newer call is on its way)
+      if (z.stumm) regalDa.then(() => lauf === Z.lauf && !Z.nenne && !menueZu && zeichne()).catch(() => 0);
       if (menueZu) menueZu();
       const neuB = E('button', { type: 'button', class: 'gp-neu', onclick: () => neu() });
       neuB.innerHTML = `<span class="gp-plan">${LEER}</span>`;
@@ -430,7 +437,7 @@ export const GAERTEN = (() => {
           KO && knopf(ohne ? T('Anmelden') : T('Mein Konto'), { tu: 'konto', onclick: () => KO.oeffne(ohne ? 'an' : '') }), // prettier-ignore
           knopf(T('Garten-Datei öffnen'), { tu: 'oeffne', onclick: () => wahl.click() })
         ),
-        z.text && E('div', { class: 'gp-hinweis', role: 'status' }, E('p', {}, z.text), K.length > 0 && sichern),
+        z.text && E('div', { class: 'gp-hinweis', role: 'status' }, E('p', {}, z.text), K.length > 0 && sichern, z.stumm && knopf(T('Neu laden'), { tu: 'neu', onclick: () => location.reload() })), // prettier-ignore
         ohne && K.length > 0 && !z.text && E('div', { class: 'gp-ruhig' }, E('p', {}, T('Deine Gärten liegen nur in diesem Browser.')), knopf(T('Im Konto sichern'), { tu: 'kontoneu', onclick: () => KO.oeffne('neu') })), // prettier-ignore
         regal ? E('div', { class: 'gp-reihe' }, D && daheim(D), neuB, ...K.map(blatt)) : held || (held = willkommen()), // prettier-ignore
         !regal && idee.band(),
@@ -467,7 +474,7 @@ export const GAERTEN = (() => {
     window.addEventListener('gp-konto', () => !Z.nenne && !menueZu && zeichne(), o);
     // (first what was planned last in 3D and has not reached the shelf: raum.js)
     const komm = async () => {
-      await RAUM.heim().catch(() => 0);
+      await geduld(RAUM.heim().catch(() => 0));
       if (!Z.nenne && !menueZu) await zeichne();
     };
     window.addEventListener('focus', komm, o);

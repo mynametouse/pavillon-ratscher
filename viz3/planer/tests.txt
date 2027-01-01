@@ -49,6 +49,7 @@ planer_klima
 planer_englisch
 planer_karte_bplan
 planer_karte_hoehen
+planer_karte_grenze
 planer_baeume
 planer_teilen
 planer_karte_umgebung
@@ -76,6 +77,7 @@ planer_leicht:laptop,handy
 planer_leicht:frisch,live,alt
 planer_programme_vor
 planer_ideen:sammlung
+planer_ideen:muster
 planer_ideen_ki:laptop
 planer_ideen_ki:nein,handy
 planer_absteck
