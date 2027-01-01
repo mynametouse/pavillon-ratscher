@@ -940,6 +940,16 @@ pot flowerpot: topf kubel|flower: blume|log: holz|store storage: lager regal|tee
       such: 'fraese cnc fertigung brett automatisch maschine schneidebrett stirnholz eiche einrichten halle hallenplan stirnholzbretter produktion kosten',
       bild: '<path d="M2.4 13.4h11.2M3.6 13.4V4.2h8.8v9.2"/><path d="M6.6 4.2v3h2.8v-3M8 7.2v2.3"/><path d="M5.4 11.2h5.2v2.2H5.4z"/>',
     },
+    // (V69b: a picture comes in by the key beside the library's search, grund/ideen/ideen.js – nine names in the window stay nine, the search knows it)
+    ideen: {
+      s: 'ansehen',
+      r: 35,
+      still: true,
+      name: 'Idee aus einem Bild',
+      satz: 'Aus einem Foto wird eine Ecke oder ein Ding',
+      such: 'ideen bild foto screenshot pinterest instagram pinnwand merkzettel vorbild inspiration hochladen',
+      bild: '<rect x="2.2" y="3.2" width="11.6" height="9.6" rx="1.4"/><path d="M2.6 11l3.2-3.4 2.4 2.2 2.6-3 2.8 3.2"/><circle cx="5.4" cy="5.9" r=".9"/>',
+    },
   };
   // the parts: g their tool, the word on the tab, one sentence, words they are found by – the names of before among them. zeig: has no window that says it
   // is on, so its name stands under the picture then (wort: what it says there). ohne: a switch, not a window – no tab

@@ -13,7 +13,8 @@ const SRC = new URL('../../src/', import.meta.url),
   ALT = ['rundgang', 'vorher', 'jahre', 'bluete', 'verweilen', 'musik', 'gaeste', 'messen', 'zonen', 'sonne', 'pfade', 'luftbild', 'projekte', 'wochenende', 'versorgung', 'pflege', 'ernte', 'fertigung', 'tagebuch'];
 
 test('at most ten tools, in three columns, each name once', () => {
-  const W = Object.entries(O.WERKZEUG);
+  // (still: it has its place elsewhere on the screen, the window „Werkzeuge“ leaves it out)
+  const W = Object.entries(O.WERKZEUG).filter(([, w]) => !w.still);
   assert.ok(W.length <= 10, W.map(([id]) => id).join(', '));
   assert.equal(new Set(W.map(([, w]) => w.name)).size, W.length);
   for (const [k] of O.SPALTEN) assert.ok(W.filter(([, w]) => w.s === k).length <= 4, k + ': no more than four in a column');
