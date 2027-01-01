@@ -29,15 +29,8 @@ export const IDVIELE = (() => {
       if (i >= 0 && j >= 0) t = t.slice(0, i) + neu + t.slice(j + bis.length);
     };
     if (nummern.length > 1) statt('', '\n\n', VORN[welche(sprache)].replace('{n}', nummern.length) + '\n\n');
-    statt(
-      'You see a photo',
-      'then nearer.',
-      KOPF(
-        nummern,
-        ringe.filter(n => nummern.includes(n))
-      )
-    );
-    statt('First think:', '', 'First think, for each:');
+    // (all it says about one picture, however that is worded)
+    statt('You see a photo', 'First think:', `${KOPF(nummern, ringe.filter(n => nummern.includes(n)))}\n\nFirst think, for each:`); // prettier-ignore
     statt('and nothing else:', '', `and nothing else, {${nummern.map(n => `"${n}":plan`).join(',')}}, each plan so:`);
     statt(',"cut":', 'in full colour', '');
     statt('one sentence in', '', 'in');
