@@ -261,3 +261,46 @@ test('level places on a slope: whoever lays the same ones again, with other step
   // another house: nothing of the old one is left
   assert.equal(lage({ merke, bleibt: [] }).K, lage({ bleibt: [] }).K);
 });
+
+test('is a place inside an outline: the same as its distance says, and far outside nothing is measured', () => {
+  const stern = Array.from({ length: 34 }, (_, i) => [(3 + (i % 2)) * Math.cos((i * Math.PI) / 17), (3 + (i % 2)) * Math.sin((i * Math.PI) / 17)]), // prettier-ignore
+    OUT = [
+      [[0, 0], [6, 0], [6, 4], [0, 4]], // prettier-ignore
+      [[0, 0], [5, 1], [4.2, 5], [2, 2.5], [-1, 4]], // prettier-ignore
+      [[-2, -2], [3, -2], [3, 0.5], [0.5, 0.5], [0.5, 3], [-2, 3]], // prettier-ignore
+      stern,
+    ];
+  let innen = 0;
+  for (const P of OUT) {
+    const R = FORMENREIN.rand(P),
+      A = FORMENREIN.rand(P),
+      // (corners and places on the sides, too: those count as inside)
+      Q = P.flatMap((a, i) => [a, [(a[0] + P[(i + 1) % P.length][0]) / 2, (a[1] + P[(i + 1) % P.length][1]) / 2]]);
+    for (let i = 0; i < 1200; i++) Q.push([-6 + ((i * 7.31) % 14), -6 + ((i * 3.77) % 13)]);
+    for (const [x, y] of Q) {
+      assert.equal(R.drin(x, y), A.an(x, y) >= 0, `${x} ${y}`);
+      innen += R.drin(x, y);
+    }
+    R.an(0.3, 0.2);
+    const war = [R.x, R.y, R.i];
+    assert.equal(R.drin(40, 1), false);
+    assert.deepEqual([R.x, R.y, R.i], war);
+  }
+  assert.ok(innen > 300);
+});
+
+test('the earth a level place moves: the ground under a spot is asked for once, not before and after it', () => {
+  let n = 0;
+  const O = new Set(),
+    grund = (x, y) => (n++, O.add(x + ' ' + y), 0.13 * x + 0.05 * y),
+    platz = (id, x, rand) => ({ id, typ: 'boden-eben', x, y: 0, az: 20, o: { f: { p: [[-2, -2], [2, -2], [2, 2], [-2, 2]], zu: true }, rand, mauer: 'trocken' } }), // prettier-ignore
+    weg = { id: 4, typ: 'boden-stufen', x: 0, y: 0, az: 90, o: { f: { p: [[0, 0], [8, 0]], b: 1.2 }, art: 'stein', rand: 'mauer', mauer: 'trocken' } }, // prettier-ignore
+    K = FORMENREIN.aus([platz(1, 0, 'mauer'), platz(2, 8, 'boeschung'), weg], grund, { bleibt: [], wege: [] });
+  for (let i = 0; i < 3; i++) {
+    n = 0;
+    O.clear();
+    const B = K.bilanz(i);
+    assert.ok(B.flaeche > 1 && O.size > 2000);
+    assert.ok(n <= O.size * 1.05, `work ${i}: ${n} heights for ${O.size} spots`);
+  }
+});
