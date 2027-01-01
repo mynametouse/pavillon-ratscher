@@ -296,7 +296,7 @@ jobs:
           # (the fourth one: every compressed picture goes through a buffer, as in the simulator – tools/handy/server.py)
           sleep 5; python tools/handy/server.py 9361 - out planer:beispiel http://localhost:9362 & P=$!
           sleep 2; A='http://localhost:9362/planer/garten?beispiel=hang&gg'
-          bash tools/handy/mac_bilder.sh out "chrome=Google Chrome=$A" "safari=Safari=$A" "leicht=Safari=$A&leicht=1" "flicken=Safari=${A/9362/9361}" || true
+          bash tools/handy/mac_bilder.sh out "safari=Safari=$A" "chrome=Google Chrome=$A" "leicht=Safari=$A&leicht=1" "flicken=Safari=${A/9362/9361}" || true
           kill $S $P; sed 's/^/::notice::/' out/bilder.txt
       - uses: actions/upload-artifact@v4
         if: always()
