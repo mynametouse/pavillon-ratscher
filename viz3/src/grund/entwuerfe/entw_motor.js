@@ -89,8 +89,9 @@ export const ENTWMOTOR = (() => {
       ENTWLAGE.hoehe(site),
       { bleibt: site.buildings.map(b => b.foot), wege: FORMENREIN.seitwege([...E, ...dinge]) }
     );
-    const wehren = FORMENGELAENDER.wehren(dinge);
-    E.forEach((it, i) => (it.o.erd = ERDE.miss(K, i, it, wehren)));
+    const wehren = FORMENGELAENDER.wehren(dinge),
+      gehbar = FORMENGELAENDER.gehbar(dinge);
+    E.forEach((it, i) => (it.o.erd = ERDE.miss(K, i, it, wehren, gehbar)));
     return E;
   }
   // what one is offered takes the snow and the storm: a hut comes with the anchors and the timbers the test of the building kit asks for (they are in its price)
@@ -140,9 +141,9 @@ export const ENTWMOTOR = (() => {
         site,
         GBIDEEN.bau,
         D.flaechen.filter(f => f.eben && f.P)
-      ),
+      ).map(q => (D.K.mauer && q.typ === 'boden-eben' ? { ...q, o: { ...q.o, mauer: D.K.mauer } } : q)),
       gel = !D.W.stufenlos ? 'aus' : /^(ernte|wild)$/.test(D.K.form || D.K.id) ? 'holz' : 'stahl',
-      boden = erde([...eben, ...ENTWSTUFEN.lege(I.items, eben, site, undefined, gel)], site, I.items);
+      boden = erde([...eben, ...ENTWSTUFEN.lege(I.items, eben, site, undefined, gel, D.K.mauer)], site, I.items);
     return { ...I, eben: boden, items: [...boden, ...I.items.map(fest)] };
   }
   function karte(D, site) {

@@ -1,0 +1,4 @@
+# Browser-Tests von Paket 4 aus F17 (Vorschläge für kleine Gärten): laufen bei jedem Push auf planer/kleine-gaerten
+#website
+planer_klein
+planer_vorschlaege:regal

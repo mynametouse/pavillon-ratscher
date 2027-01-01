@@ -139,7 +139,9 @@ test('steps know their way, are made of what suits it and have walls only where 
     for (const s of E.filter(it => it.typ === 'boden-stufen')) {
       const w = E.find(it => it.id === s.o.fuer.id);
       assert.ok(w && w.typ === 'weg-frei' && w.x === s.x && w.y === s.y, `${n}/${id}: its way`);
-      assert.ok(s.o.art === (['mulch', 'gras', 'bohlen'].includes(w.o.belag) ? 'holz' : 'stein') || (w.o.belag === 'gras' && s.o.art === 'stein')); // prettier-ignore
+      // (a modern garden holds its ground with concrete, its stairs are of the same: entwurf_vorlagen.js mauer)
+      const beton = E.some(q => q.typ === 'boden-eben' && q.o.mauer === 'beton');
+      assert.ok(beton ? s.o.art === 'beton' : s.o.art === (['mulch', 'gras', 'bohlen'].includes(w.o.belag) ? 'holz' : 'stein') || (w.o.belag === 'gras' && s.o.art === 'stein')); // prettier-ignore
       assert.ok(s.o.erd && Array.isArray(s.o.erd.laeufe), 'measured');
       const hoch = Math.max(0, ...s.o.erd.mauer.map(m => m.hoch));
       assert.ok(s.o.rand === 'mauer' ? hoch > 0.35 : !hoch, `${n}/${id}: ${s.o.rand} ${hoch}`);

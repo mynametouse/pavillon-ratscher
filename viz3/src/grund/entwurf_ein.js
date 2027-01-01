@@ -6,7 +6,7 @@
 // makes a wish. On any other plot the plan is the picture. A click lays the garden into a draft as any other card does. The window „Vorschläge für dein Grundstück“ asks what the
 // garden is to be, takes signs on the plan, says why everything lies where it lies; what was said there lies with the garden and goes into the cards.
 //   ENTEIN.oeffne(zeig)     the window over the 3D garden; zeig: with this garden open (the id of its idea, or its design) → { zu(), S }
-//   ENTEIN.karten() .kopf() .klick(target)      the shelf (gg/gg_ideen.js)       ENTEIN.vor()  true: all cards are drawn; else that begins
+//   ENTEIN.karten() .kopf() .klick(target)      the shelf (gg/gg_ideen.js)       ENTEIN.vor()  true: all cards are drawn; else that begins (vor(true): for the shelf, if it is open)
 //   ENTEIN.zeige(id)        its garden is laid, as a click on the card does (one that is not drawn yet: as soon as it is) → promise
 //   ENTEIN.karte(id)        what is known of it (tests)      ENTEIN.worte(titel)   { name, satz, warum: [{ was, m2, satz }] } of the garden that lies in this draft, null for one's own
 //   ENTEIN.stand            { plaetze: the ids of all places, karten: … of those that are drawn, preise: € or 0, fertig, laeuft, wird, gezeigt, ms, fehler } (tests)
@@ -29,6 +29,7 @@ import { GGORT } from '../gg/gg_ort.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { ENTWMOTOR } from './entwuerfe/entw_motor.js';
 import { STANDORT } from './klima/standort.js';
+import { TEMPO } from './tempo/an.js';
 export const ENTEIN = (() => {
   // (V56: Falko's own garden has the engine on its shelf, too; it comes without a packet and says where it lies)
   if (!window.GRUNDSTUECK) STANDORT.hier({ ort: { ...GGORT.RATSCHER, bundesland: GGORT.RATSCHER.land } });
@@ -140,8 +141,10 @@ export const ENTEIN = (() => {
       }
   }
   const schluessel = w => JSON.stringify([w, { klima: STANDORT.klima(), boden: STANDORT.boden() }]);
-  // are they drawn for the plot and the wishes of now? if not it begins
-  function vor() {
+  // are they drawn for the plot and the wishes of now? if not it begins. regal: only the shelf asks – where loading counts nobody draws for one that is folded, as it is on a phone
+  // until somebody opens it (a megabyte and a half, and twenty seconds of its processor)
+  function vor(regal) {
+    if (regal && TEMPO.an && window.GG && GG.bibliothek.offen === false) return false;
     // (V65: whatever phase is shown – the plot is always the one of today, gg/gg_ideen.js site0; with the pavilion standing there a click on a card failed)
     if (!GPLAN.ready) return false;
     const site = GGIDEEN.ort(),
@@ -318,7 +321,7 @@ export const ENTEIN = (() => {
   function karten() {
     stil();
     // (the shelf is open from the start: the garden first, then its plans. Where the plants are not there yet, it is tried again when they bring a new shelf)
-    if (!bald) bald = setTimeout(() => vor() || S.laeuft || (bald = 0), 1500);
+    if (!bald) bald = setTimeout(() => vor(true) || S.laeuft || (bald = 0), 1500);
     const V = plaetze(),
       E = etwa();
     return V.ideen.map(({ id, name }) => {
@@ -397,8 +400,7 @@ export const ENTEIN = (() => {
     const T = ENTVORLAGEN.finde(k.id) || {},
       I = GGIDEEN.heim(k.idee, k.id),
       alt = T.alt && GBIDEEN.D.gestalt(T.alt.fertig || T.alt.stil),
-      da = st => I.items.some(it => it.st === st),
-      zeig = [...(T.blick || []), ...(T.ecken || []).map(q => 'ent-ecke-' + q[0]), 'ent-ziel', 'terrasse'].filter(da); // prettier-ignore
+      zeig = ENTVORLAGEN.blicke(k.id, I.items, !!window.GRUNDSTUECK);
     // (mehr, V65: on any plot but Falko's own nobody has looked where the first piece stands: gg/gg_fertig.js blicke)
     window.GGFERTIG.gast({ id: 'v:' + k.id, name: k.name, idee: k.satz, hier: '', haus: alt && alt.haus, zeig: [zeig[0], zeig[1] || zeig[0]], mehr: window.GRUNDSTUECK ? zeig.slice(2) : null, sicht: T.sicht }, I); // prettier-ignore
   }
