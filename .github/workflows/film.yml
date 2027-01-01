@@ -1,5 +1,6 @@
 # The pictures of the product film (docs/planer/produktfilm.md), drawn by the planner itself on many machines at once: branch film/<name>, one machine for each line of
-# tools/film/produkt/teile.txt („<scene>/<from>-<to>“; „@<artifact>“ in its first line: what the official services answered, kept by a run of film_produkt:karte). Nothing is published from here.
+# tools/film/produkt/teile.txt („<scene>/<from>-<to>[-<step>]“; „@<artifact>“ in its first line: what the official services answered, kept by a run of film_produkt:karte; „@-“: nothing of that is
+# needed, the scenes play in one of the planner's examples). Nothing is published from here.
 name: Produktfilm
 
 on:
@@ -40,7 +41,7 @@ jobs:
     timeout-minutes: 50
     strategy:
       fail-fast: false
-      max-parallel: 12
+      max-parallel: 8
       matrix:
         teil: ${{ fromJSON(needs.liste.outputs.teile) }}
     steps:
@@ -68,6 +69,7 @@ jobs:
       - name: Bauen
         run: bash viz3/planer/bauen.sh viz3/dist/planer
       - name: Was die Ämter antworteten
+        if: needs.liste.outputs.fundus != '-'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
