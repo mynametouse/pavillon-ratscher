@@ -1786,7 +1786,7 @@ export const ENTPLAN = (() => {
     // rooms with things in them: a way that leads somewhere else passes beside them, with its whole width (and beside a lawn on a step of the slope: it would climb onto it and down again)
     const VOLL = ['kueche', 'hof', 'spiel', 'platz', 'stell', 'wasser', 'bach'];
     const fremd = (k, ...eigen) =>
-      art[k] && !eigen.includes(art[k]) && (flaechen[art[k] - 1].eben || VOLL.includes(flaechen[art[k] - 1].art) || umgeht(flaechen[art[k] - 1])) ? 1 : 0, // prettier-ignore
+      art[k] && !eigen.includes(art[k]) && !flaechen[art[k] - 1].gehbar && (flaechen[art[k] - 1].eben || VOLL.includes(flaechen[art[k] - 1].art) || umgeht(flaechen[art[k] - 1])) ? 1 : 0, // prettier-ignore
       // (nobody walks through a hollow full of iris, or over an island in the gravel)
       umgeht = f => !!f.mulde || !!f.insel;
     // b: how wide the way becomes, nr: the room it leads to
@@ -1821,9 +1821,10 @@ export const ENTPLAN = (() => {
         const f = art[k] ? flaechen[art[k] - 1] : null;
         let c = 1.05;
         if (f)
-          c = { terrasse: 0.05, bestand: 0.3, weg: 0.25, rasen: f.eben ? 6 : 1.35, wiese: 1.2, obst: 1.2, hain: 1.2, platz: f.ecke ? (f.nr === nr ? 1.2 : 7) : f.m2 < 6 ? 5 : 1.6, beet: umgeht(f) ? 14 : 3, kueche: 9, wasser: 1e9, bach: 1e9, spiel: 6, hof: f.voll && f.voll(R.ort(k)) ? 40 : 4 }[f.art] ?? 1.2; // prettier-ignore
+          c = { terrasse: 0.05, bestand: 0.3, weg: 0.25, rasen: f.eben ? 6 : 1.35, wiese: 1.2, obst: 1.2, hain: 1.2, platz: f.gehbar ? 0.3 : f.ecke ? (f.nr === nr ? 1.2 : 7) : f.m2 < 6 ? 5 : 1.6, beet: umgeht(f) ? 14 : 3, kueche: 9, wasser: 1e9, bach: 1e9, spiel: 6, hof: f.voll && f.voll(R.ort(k)) ? 40 : 4 }[f.art] ?? 1.2; // prettier-ignore
         else {
-          c += L.dG[k] < 0.7 ? 2.2 : L.dG[k] < 1.2 ? 0.6 : 0;
+          // (beside the house a fence runs along the border: it is not to stand on the way)
+          c += L.dG[k] < (o.wand && L.dH[k] < 2.6 ? halb + 0.2 : 0.7) ? 2.2 : L.dG[k] < 1.2 ? 0.6 : 0;
           // (on a slope it matters more that it climbs gently: there the hedge becomes narrower beside it)
           c += inHecke(k) ? (anHecke[k] ? 3 : 1.8) * (L.relief ? 0.4 : 1) : 0;
           c += dS[k] < halb + 0.2 ? 5 : 0;
@@ -2113,7 +2114,15 @@ export const ENTPLAN = (() => {
           if (ziel && lang - s0 - s > 1 && GBFORM.abstand(ziel, p[0], p[1]) + b / 2 > 0.1 - MAUER / 2) n += 0.5;
           if (s0 + s < 0.9 || lang - s0 - s < 0.9) continue;
           const k = R.zelle(m[0], m[1]);
-          if (k < 0 || !L.innen[k] || L.wasser[k] || (zu(k) && !L.hart[k]) || haus.some(P => GBFORM.abstand(P, p[0], p[1]) > 0.02 - b / 2)) n++; // prettier-ignore
+          if (
+            k < 0 ||
+            !L.innen[k] ||
+            L.wasser[k] ||
+            (zu(k) && !L.hart[k]) ||
+            haus.some(P => GBFORM.abstand(P, p[0], p[1]) > 0.02 - b / 2)
+          )
+            n++; // prettier-ignore
+          else if (o.wand && L.dH[k] < 2.6 && zumRand(p) < b / 2 + 0.17) n += 0.3;
         }
         s0 += l;
       }
@@ -2381,7 +2390,8 @@ export const ENTPLAN = (() => {
     function vorgarten() {
       const g = L.gate ? R.lok(...L.gate) : null,
         // (a small one: the way up to the door, bins and bicycles at the gate, one planting with one tree)
-        klar = L.vorn && L.m2[L.vorn] <= 80 && ENTVORN.lege(Z0),
+        // (from the gate round the house: where that way leaves the front garden has to be known before the beds are laid)
+        klar = L.vorn && L.m2[L.vorn] <= 80 && ENTVORN.lege(Z0, { gang: g && o.wand ? hinaus(g) : null, breit: breiter(1, 'neben') }), // prettier-ignore
         // (a step before the door – half of one where the border is that near)
         e0 = L.eingang ? R.lok(L.eingang.x, L.eingang.y) : null,
         e1 = L.eingang ? R.lok(L.eingang.ax ?? L.eingang.x, L.eingang.ay ?? L.eingang.y) : null,
@@ -2401,6 +2411,7 @@ export const ENTPLAN = (() => {
       if (g) {
         const f = fuehre({ m: tm, nr: ter.nr }, 'neben', 1, 'Weg ums Haus', { ...rein(g), grund: T('Vom Tor in den Garten, ohne durchs Haus zu müssen. Einen Meter breit für die Schubkarre.') }); // prettier-ignore
         if (f && f.m2) f.vorn = true;
+        if (klar && klar.gang && f && f.nr === flaechen.length) weiterAb(klar.gang, f);
       }
       if (klar) return klar.weiter();
       if (!L.vorn || L.m2[L.vorn] < 14) return;
@@ -2425,6 +2436,56 @@ export const ENTPLAN = (() => {
           raum.vornMitte.P = umriss(Z, form === 'fluss' || form === 'kreis' ? { tol: 1.6 * R.q, ecke: 400 } : { alleEcken: true, tol: 1.6 * R.q }); // prettier-ignore
         }
       }
+    }
+    // the straight piece g along the wall ends where f, the way round the house, leaves it; both of one paving become one way
+    function weiterAb(g, f) {
+      const weichW = form === 'fluss' || form === 'kreis',
+        [a, e] = [g.lu[0], g.lu[g.lu.length - 1]],
+        l = weit(a, e),
+        u = [(e[0] - a[0]) / l, (e[1] - a[1]) / l],
+        t = p => (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1],
+        quer = p => (p[1] - a[1]) * u[0] - (p[0] - a[0]) * u[1], // (metres beside its line)
+        vor = s => [a[0] + u[0] * s, a[1] + u[1] * s];
+      let P = f.lu.map(p => p.slice());
+      if (Math.abs(quer(P[0])) > 0.6) P.reverse();
+      const t0 = Math.min(l, t(P[0])),
+        q0 = quer(P[0]);
+      if (Math.abs(q0) > 0.6 || t0 < 1) return;
+      // (what goes on along the wall first moves onto its line)
+      if (Math.abs(quer(P[1])) < 0.45 && Math.abs(t(P[1]) - t(P[0])) > 2 * Math.abs(quer(P[1]) - q0)) [P[1][0], P[1][1]] = vor(t(P[1])); // prettier-ignore
+      const eins = !g.belag && g.b === f.b,
+        Lu = eins ? [a, ...(weichW ? [vor(Math.max(0.5, t0 - 0.9))] : []), vor(t0), ...P.slice(1)] : [a, vor(t0)],
+        LW = inWelt(Lu.map((p, i) => (weichW && eins && i > 1 ? [p[0], p[1]] : [p[0], p[1], 1]))),
+        dicht = weichW && eins ? GBFORM.kurve(LW, false, 0.3) : LW,
+        Z = R.linie(dicht, g.b, !eins);
+      for (let k = 0; k < R.n; k++) {
+        const da = art[k] === g.nr || (eins && art[k] === f.nr);
+        if (da && !Z[k]) art[k] = 0;
+        else if (da || (Z[k] && !art[k] && L.innen[k] && !L.bau[k])) art[k] = g.nr;
+      }
+      Object.assign(g, { lu: Lu, linie: LW, dicht, eckig: f.eckig });
+      const wg = wege.find(w => w.nr === g.nr);
+      if (wg) wg.L = LW;
+      if (!eins) return;
+      flaechen.pop();
+      wege.splice(
+        wege.findIndex(w => w.nr === f.nr),
+        1
+      );
+    }
+    // the last point of the way from the gate to the terrace that still lies in the front garden, or null
+    function hinaus(g) {
+      const w = ENTFORM.weg(L, kosten(1, ter.nr), rein(g).von || g, tm, { gerade: form === 'gerade' || form === 'achse', knick: 1, frei: maske(k => art[k] === ter.nr) }); // prettier-ignore
+      let p = null;
+      for (let i = 1; w && i < w.length; i++) {
+        const l = weit(w[i - 1], w[i]);
+        for (let s = 0; s <= l; s += 0.1) {
+          const q = [0, 1].map(j => w[i - 1][j] + ((w[i][j] - w[i - 1][j]) * s) / (l || 1)),
+            k = R.zelle(q[0], q[1]);
+          if (k >= 0 && L.gebiet[k] === L.vorn) p = q;
+        }
+      }
+      return p;
     }
     // the gate lies on the border: the way begins there square to it, and is free to turn a metre inside
     function rein(g) {

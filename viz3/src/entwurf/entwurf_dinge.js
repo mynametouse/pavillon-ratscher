@@ -6,6 +6,7 @@
 // What is there today stays as it is: lawn, meadow and beds end exactly at the walls, the paving and the ways, whatever shape those have; nothing lies outside the border.
 import { GBFORM } from '../gbau/gb_form.js';
 import { ENTECKEN } from './entwurf_ecken.js';
+import { ENTFORM } from './entwurf_form.js';
 import { ENTPFLANZ } from './entwurf_pflanzung.js';
 import { ENTRASTER } from './entwurf_raster.js';
 import { ENTSCHNITT } from './entwurf_schnitt.js';
@@ -163,6 +164,30 @@ export const ENTDINGE = (() => {
       return [r2(q[0]), r2(q[1]), ...(p[2] ? [1] : [])];
     }
     const land = D.ausbau ? grund(D) : null;
+    // a band of steel holds a lawn against a bed, bark or paving. Where grass goes on behind it (the high one under shrubs, a strip left over) it would be a line across a meadow for nothing: there one just stops mowing
+    function imGras(P) {
+      if (!D.o || !D.o.wand) return false;
+      const R = D.L.R,
+        in_ = (Q, q) => GBFORM.abstand(Q, q[0], q[1]) > 0,
+        C = GBFORM.kurve(P, true, 0.3);
+      let m = 0;
+      for (let i = 0; i < C.length; i++) {
+        const [a, b] = [C[i], C[(i + 1) % C.length]],
+          l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (l < 0.02) continue;
+        const n = [(b[1] - a[1]) / l, (a[0] - b[0]) / l],
+          q = [1, -1].map(s => [(a[0] + b[0]) / 2 + n[0] * s * 0.35, (a[1] + b[1]) / 2 + n[1] * s * 0.35]).find(q => !in_(P, q)); // prettier-ignore
+        if (!q) continue;
+        const k = R.zelle(...R.lok(q[0], q[1])),
+          f = k >= 0 && D.art[k] ? D.flaechen[D.art[k] - 1].art : '';
+        if (k < 0 || (f && !/^(rasen|wiese|obst|hain)$/.test(f)) || D.L.bau[k] || D.L.hart[k]) continue;
+        if (D.hecken.some(h => !/^(beeren|wild)$/.test(h.art) && h.L.slice(1).some((c, j) => ENTFORM.segD(q[0], q[1], h.L[j], c) < h.b / 2 + 0.35))) continue; // prettier-ignore
+        if ((D.beete || []).some(b => b.art !== 'gehoelz' && b.P && in_(b.P, q))) continue;
+        if ((D.grund || []).some(g => g.art !== 'saum' && in_(g.P, q) && !(g.loecher || []).some(Q => in_(Q, q)))) continue; // prettier-ignore
+        m += l;
+      }
+      return m > 1.5;
+    }
     for (const f of D.flaechen) {
       if (f.bestand || f.platte || !f.P || f.imBelag) continue;
       const st = f.id === 'terrasse' ? 'terrasse' : 'ent-' + f.id.replace(/\W/g, '-');
@@ -187,7 +212,10 @@ export const ENTDINGE = (() => {
         lege(
           'rasen-frei',
           f.ganz || f.P, // (with the corner the sandpit stands in: one lawn, no edging across it)
-          { gras: D.W.natur || f.frei ? 'kraeuter' : 'kurz', rand: eckig ? 'stahl' : 'weich' },
+          {
+            gras: D.W.natur || f.frei ? 'kraeuter' : 'kurz',
+            rand: eckig && !imGras(f.ganz || f.P) ? 'stahl' : 'weich',
+          },
           st
         );
       else if (f.art === 'wiese' || f.art === 'obst' || f.art === 'hain')
