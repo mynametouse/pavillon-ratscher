@@ -5,6 +5,8 @@
 //   FORMENGELAENDER.ARTEN                     kind → { name, text }
 //   FORMENGELAENDER.ab(state)                 a drop of more than this needs one (m), in the garden's own state if none is named
 //   FORMENGELAENDER.wehren(things)            what of a draft keeps one from an edge as well as a railing would: its hedges, fences and walls → [[[x, y] …] …] on the plot
+//   FORMENGELAENDER.gehbar(things)            what of a draft one walks, sits and plays on: its ways, places, lawns, decks → their outlines on the plot. Above a wall that holds the hill
+//                                             a railing stands only where some of that comes near its edge (formen_typen.js miss)
 //   FORMENGELAENDER.strecken(mauern, dick)    → [[{ x, y, z } …] …] where a railing stands: its posts, z the ground at their foot       mauern: formen_typen.js miss
 //   FORMENGELAENDER.wand(K, o, mauern, dick, B)   builds it, into the kit K of gb_bau.js → the same runs
 //   FORMENGELAENDER.hand(K, o, steps, b, frei, B)   the handrail beside steps (FORMENSTUFEN.stufen) of a way b wide, on o.seite of whoever goes down; not where one of the runs
@@ -19,7 +21,9 @@ export const FORMENGELAENDER = (() => {
     FELD = 1.4, // posts no further apart
     LUFT = 0.108, // between two bars
     INNEN = 0.09, // so far from the edge of a level area it stands
-    WEITER = 0.5; // it goes on this far past the place where the drop is a metre
+    WEITER = 0.5, // it goes on this far past the place where the drop is a metre …
+    AUS = 0.7, // … and on along the same edge to where that is no more than so much of it: a single piece in the middle of an edge helps nobody
+    KURZ = 0.8; // shorter than this none is set up
   const ARTEN = {
     stahl: { name: 'Stahl', text: 'schlanke Stäbe, wo es tief hinuntergeht' },
     holz: { name: 'Holz', text: 'Pfosten und Stäbe aus Lärche, wo es tief hinuntergeht' },
@@ -44,6 +48,21 @@ export const FORMENGELAENDER = (() => {
     }
     return aus;
   }
+  // (the law asks for a railing where „Flächen, die im Allgemeinen zum Begehen bestimmt sind“ end: a slope of meadow and shrubs above a wall is none)
+  const GEHFLAECHE = /^(platz|weg|rasen)-frei$/,
+    GEHKASTEN = /^(sitzplatz|holzdeck|rasen|kies|platten|trittsteine|mulchweg|hangterrasse|sandkasten|boulebahn|pergola|sitzpavillon|laube|laube-veranda|sauna-veranda)$/; // prettier-ignore
+  function gehbar(dinge) {
+    const aus = [];
+    for (const it of dinge) {
+      const o = (it && it.o) || {},
+        weg = it && it.typ === 'weg-frei',
+        f = it && GEHFLAECHE.test(it.typ) && GBFORM.ok(o.f, weg ? 'linie' : 'flaeche'),
+        [w, d] = [(o.w ?? 3) / 2, (o.d ?? 3) / 2];
+      if (f) aus.push(GBFORM.welt(it, weg ? GBFORM.band(GBFORM.kurve(f.p, false, 0.4), f.b || 1.2).P : GBFORM.kurve(f.p, true, 0.4)).map(q => [q[0], q[1]])); // prettier-ignore
+      else if (it && GEHKASTEN.test(it.typ)) aus.push(GBFORM.welt(it, [[-w, -d], [w, -d], [w, d], [-w, d]]).map(q => [q[0], q[1]])); // prettier-ignore
+    }
+    return aus;
+  }
   // is there something of that (wehr: [[x0, y0, x1, y1] …]) up here between one and the edge at q, no further off than a step? (rein: +1 the upper ground lies against the normal)
   const gewehrt = (q, wehr, rein) =>
     wehr.some(([x0, y0, x1, y1]) => {
@@ -54,25 +73,43 @@ export const FORMENGELAENDER = (() => {
     });
   function strecken(mauern, dick, innen = INNEN, tief = ab(), wehr = []) {
     const aus = [];
-    for (const M of mauern || [])
-      for (const X of FORMENMAUER.bahn(M, M.seite === 'tal' ? -innen : dick + INNEN)) {
-        const n = max(1, ceil(X.G / 0.1)),
-          T = [];
-        for (let i = 0; i <= n; i++) {
-          const s = (X.G * i) / n,
-            q = X.at(s);
-          if (q.kopf - q.fuss <= tief || (wehr.length && gewehrt(q, wehr, M.seite === 'tal' ? 1 : -1))) continue;
-          const v = T[T.length - 1];
-          if (v && s - v[1] < 1.2) v[1] = s;
-          else T.push([s, s]);
-        }
-        for (const [a, b] of T) {
-          const [s0, s1] = [max(0, a - WEITER), min(X.G, b + WEITER)],
+    for (const M of mauern || []) {
+      // the whole edge, hand by hand, over its corners
+      const Q = FORMENMAUER.bahn(M, M.seite === 'tal' ? -innen : dick + INNEN).flatMap(X => {
+          const n = max(1, ceil(X.G / 0.1));
+          return Array.from({ length: n + 1 }, (_, i) => {
+            const s = (X.G * i) / n,
+              q = X.at(s);
+            return { X, s, h: wehr.length && gewehrt(q, wehr, M.seite === 'tal' ? 1 : -1) ? 0 : q.kopf - q.fuss };
+          });
+        }),
+        T = [];
+      let l = 0; // (metres from its beginning)
+      Q.forEach((q, i) => (q.l = l += i && Q[i - 1].X === q.X ? q.s - Q[i - 1].s : 0));
+      for (let i = 0; i < Q.length; i++) {
+        if (Q[i].h <= tief) continue;
+        let [a, b] = [i, i];
+        while (a > 0 && Q[a - 1].h > tief * AUS) a--;
+        while (b < Q.length - 1 && Q[b + 1].h > tief * AUS) b++;
+        const v = T[T.length - 1];
+        if (v && Q[a].l - Q[v[1]].l < 1.2) v[1] = b;
+        else T.push([a, b]);
+        i = b;
+      }
+      for (const [a, b] of T) {
+        const R = [];
+        for (const X of new Set(Q.slice(a, b + 1).map(q => q.X))) {
+          const S = Q.slice(a, b + 1).filter(q => q.X === X),
+            s0 = max(0, S[0].s - (S[0] === Q[a] ? WEITER : 0)),
+            s1 = min(X.G, S[S.length - 1].s + (S[S.length - 1] === Q[b] ? WEITER : 0)),
             m = max(1, ceil((s1 - s0) / FELD - 1e-6));
           if (s1 - s0 < 0.3) continue;
-          aus.push(Array.from({ length: m + 1 }, (_, i) => (q => ({ x: q.x, y: q.y, z: q.kopf }))(X.at(s0 + ((s1 - s0) * i) / m)))); // prettier-ignore
+          R.push(Array.from({ length: m + 1 }, (_, i) => (q => ({ x: q.x, y: q.y, z: q.kopf }))(X.at(s0 + ((s1 - s0) * i) / m)))); // prettier-ignore
         }
+        // (a post or two at the end of an edge that is no longer than a step keep nobody back)
+        if (R.reduce((l, S) => l + abstand(S[0], S[S.length - 1]), 0) >= KURZ) aus.push(...R);
       }
+    }
     return aus;
   }
 
@@ -212,5 +249,5 @@ export const FORMENGELAENDER = (() => {
       t = max(0, min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
     return hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
   }
-  return { ARTEN, ab, wehren, HOCH, HAND, strecken, wand, hand };
+  return { ARTEN, ab, wehren, gehbar, HOCH, HAND, strecken, wand, hand };
 })();

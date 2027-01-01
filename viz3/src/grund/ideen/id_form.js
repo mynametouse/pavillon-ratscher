@@ -567,7 +567,7 @@ export const IDFORM = (() => {
   const fuellt = c => FUELLT[c] || '';
   // ---------------- its name ----------------
   const A36 = (v, n) => max(0, min(36 ** n - 1, round(v))).toString(36).padStart(n, '0'); // prettier-ignore
-  const ART = { rund: 'r', flach: 'f', figur: 'g', modell: 'm', haus: 'h' },
+  const ART = { rund: 'r', flach: 'f', figur: 'g', modell: 'm', haus: 'h', bau: 'b' },
     TRA = Object.fromEntries(Object.entries(ART).map(e => [e[1], e[0]]));
   // (a house the planner draws itself has twelve signs of its own in the place of the outline: id_altglas_bau.js)
   function kurz({ art: form, mass, radien, farbe, nr, mehr = '' }) {
@@ -579,7 +579,7 @@ export const IDFORM = (() => {
     }
     return `eigen-${ART[form]}${M}${farbe}${P}-${nr}`;
   }
-  const NAME = /^eigen-([rfgmh])([0-9a-z]{2})([0-9a-z]{2})([0-9a-z]{2})([0-9a-f]{6})([0-9a-z]{12})?-([0-9a-z]{4,6})$/;
+  const NAME = /^eigen-([rfgmhb])([0-9a-z]{2})([0-9a-z]{2})([0-9a-z]{2})([0-9a-f]{6})([0-9a-z]{12})?-([0-9a-z]{4,6})$/;
   function lies(id) {
     const q = NAME.exec(id || '');
     if (!q) return null;

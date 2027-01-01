@@ -139,8 +139,7 @@ export const GBAU = (() => {
           U.fremdN += q.n;
           ST.entw.rest[k] = { items: q.items, nid: GBFREMD.nid(e.rest[k].nid, q), best: bestOf(q.best) };
           if (q.fremd) ST.entw.rest[k].fremd = q.fremd;
-          if (okPfl(e.rest[k].pfl))
-            ST.entw.rest[k].pfl = e.rest[k].pfl.map(q => ({ id: q.id, x: q.x, y: q.y, jahr: q.jahr | 0 }));
+          if (okPfl(e.rest[k].pfl)) ST.entw.rest[k].pfl = e.rest[k].pfl.map(GPMODEL.kurz);
         }
         const nm = e.namen && e.namen[k];
         if (typeof nm === 'string' && nm.trim()) ST.entw.namen[k] = nm.trim().slice(0, 40);
@@ -300,7 +299,7 @@ export const GBAU = (() => {
     ST.entw.rest[k] = {
       items: T.items,
       nid,
-      pfl: okPfl(d.pflanzen) ? d.pflanzen.map(q => ({ id: q.id, x: q.x, y: q.y, jahr: q.jahr | 0 })) : [],
+      pfl: okPfl(d.pflanzen) ? d.pflanzen.map(GPMODEL.kurz) : [],
       best: bestOf(T.best),
       ...(T.fremd ? { fremd: T.fremd } : {}),
     };

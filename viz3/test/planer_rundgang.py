@@ -71,10 +71,11 @@ class Besuch:
         self.ruhe(2500); self.bild('garten')
         if self.finger: E("GG.bibliothek.zeige('ideen'); 0"); self.ruhe()
         self.bis("window.ENTEIN && ENTEIN.stand.fertig && !ENTEIN.stand.laeuft", 240); self.ruhe(); self.bild('regal')
-        t0 = time.time(); self.tipp('#ggbib .gg-card'); ok = self.bis("!GGIDEEN.laeuft && !ENTEIN.stand.wird && ENTEIN.stand.gezeigt && GBAU.state.items.length > 8 && !(window.GB3D && GB3D.steigt())", 200); wie = E('ENTEIN.stand.gezeigt')
-        ck(f'{self.teil}: one tap lays a whole garden', ok, f'{wie} after {time.time() - t0:.0f} s'); self.ruhe(4000); self.bild(f'vorlage_{wie}')
+        # (looked at while the shelf is open: on a phone it folds with the tap, and a folded shelf keeps no cards, grund/entwurf_ein.js)
         K = json.loads(E("JSON.stringify([...document.querySelectorAll('#ggbib .gg-card')].filter(k => k.querySelector('.entein-plan, img[src^=\"blob:\"]')).map(k => [k.querySelector('b').textContent, k.querySelectorAll('.gg-fertig-bild img').length]))"))
         ck(f'{self.teil}: every garden on the shelf has its photo by day and in the evening', bool(K) and all(n >= 2 for _, n in K), json.dumps([q for q in K if q[1] < 2], ensure_ascii=False))
+        t0 = time.time(); self.tipp('#ggbib .gg-card'); ok = self.bis("!GGIDEEN.laeuft && !ENTEIN.stand.wird && ENTEIN.stand.gezeigt && GBAU.state.items.length > 8 && !(window.GB3D && GB3D.steigt())", 200); wie = E('ENTEIN.stand.gezeigt')
+        ck(f'{self.teil}: one tap lays a whole garden', ok, f'{wie} after {time.time() - t0:.0f} s'); self.ruhe(4000); self.bild(f'vorlage_{wie}')
         # what the adviser says of a garden the planner has drawn itself: nothing against it, tips apart
         H = json.loads(E("JSON.stringify([GG.hinweise().length, GG.hinweisGruppen().filter(g => !g.rat).map(g => g.lv + ' ' + g.kopf), GG.hinweisGruppen().filter(g => g.rat).map(g => g.kopf), document.querySelector('#ggtop [data-gg=hinweise]').innerText])")); print('   adviser:', json.dumps(H, ensure_ascii=False)[:900], flush=True)
         ck(f'{self.teil}: the adviser warns of nothing in it', not [h for h in H[1] if h.startswith('warn')], json.dumps(H[1], ensure_ascii=False)[:300])

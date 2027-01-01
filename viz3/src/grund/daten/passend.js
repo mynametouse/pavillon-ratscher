@@ -3,6 +3,8 @@
 //     traufe, first, dach, az and funktion as they are usual for its size (quer: the ridge runs the short way). What was guessed says so (hoeheGeschaetzt, dachGeschaetzt,
 //     funktionGeschaetzt)
 //   PASSEND.huetten([haus …]) → the same houses; those that are towers only because a tree stands over them get the height of a hut or of one storey
+//   PASSEND.nebenbei(funktion, area) → does it stand beside a house?     PASSEND.kasten(outline) → { breite: the short side of the smallest box around it, az: where its long side points }
+//   PASSEND.strecke(outline, x, y, [a, b]) → how far the outline reaches from a point along a direction (length 1): [back (below 0), on], the piece it lies in or the nearest one; null: none
 //   PASSEND.aufBoden(haus, hoehe) → the same house, its heights counted from the ground in its middle instead of the lowest ground along its walls
 //   PASSEND.amHang(mauer, hoehe) → a wall that holds a slope, no higher than the ground it holds; any other wall as it was
 //   PASSEND.amWasser(mauer, waters) → a wall around a basin, as high as its rim is; any other as it was
@@ -36,6 +38,27 @@ export const PASSEND = (() => {
       if (s * q < best[0] - 0.01) best = [s * q, Math.min(s, q), Math.atan2(u[0], u[1]) + (s < q ? Math.PI / 2 : 0)];
     });
     return { breite: best[1], az: (Math.round((best[2] * 1800) / Math.PI + 3600) % 1800) / 10 };
+  }
+
+  function strecke(P, x, y, [a, b]) {
+    const T = [];
+    P.forEach((p, i) => {
+      const q = P[(i + 1) % P.length],
+        s = (p[0] - x) * b - (p[1] - y) * a, // (how far beside the line)
+        t = (q[0] - x) * b - (q[1] - y) * a;
+      if (s > 0 !== t > 0) {
+        const g = s / (s - t);
+        T.push((p[0] + g * (q[0] - p[0]) - x) * a + (p[1] + g * (q[1] - p[1]) - y) * b);
+      }
+    });
+    T.sort((p, q) => p - q);
+    let da = null,
+      weit = 1e9;
+    for (let k = 0; k + 1 < T.length; k += 2) {
+      const w = Math.max(T[k], -T[k + 1], 0);
+      if (w < weit) ((weit = w), (da = [T[k], T[k + 1]]));
+    }
+    return da;
   }
 
   // an outline with courts → outlines without: cut through the middle of each court, now along, now across
@@ -84,10 +107,9 @@ export const PASSEND = (() => {
     };
   }
 
-  // The sources count a house's heights from the lowest ground along its walls, the packet from the ground in its middle (where whoever draws it puts it down).
-  function aufBoden(h, hoehe) {
-    const G = h.grundriss,
-      [x, y] = schwerpunkt(G);
+  // The sources count a house's heights from the lowest ground along its walls, the packet from the ground in its middle (where whoever draws it puts it down): so much lower the former is
+  function hang(G, hoehe) {
+    const [x, y] = schwerpunkt(G);
     let tief = hoehe(x, y);
     G.forEach((a, i) => {
       const b = G[(i + 1) % G.length],
@@ -95,7 +117,10 @@ export const PASSEND = (() => {
       for (let k = 0; k < n; k++)
         tief = Math.min(tief, hoehe(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n));
     });
-    const d = hoehe(x, y) - tief;
+    return hoehe(x, y) - tief;
+  }
+  function aufBoden(h, hoehe) {
+    const d = hang(h.grundriss, hoehe);
     if (d < 0.02) return h;
     const o = { ...h };
     for (const k of ['traufe', 'first']) if (o[k] !== undefined) o[k] = r2(Math.max(0.6, o[k] - d));
@@ -238,5 +263,5 @@ export const PASSEND = (() => {
     });
   }
 
-  return { haus, huetten, aufBoden, amHang, amWasser, gefasst };
+  return { haus, huetten, nebenbei, kasten, strecke, hang, aufBoden, amHang, amWasser, gefasst };
 })();

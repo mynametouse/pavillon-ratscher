@@ -127,6 +127,7 @@ export const GGTEILREIN = (() => {
           x: q.x,
           y: q.y,
           jahr: Number.isInteger(q.jahr) && q.jahr >= 2000 && q.jahr <= 2100 ? q.jahr : 0,
+          ...(typeof q.ges === 'string' && /^-?\d{1,5},-?\d{1,5}$/.test(q.ges) ? { ges: q.ges } : {}), // (it was moved and keeps its shape: GPMODEL.seedOf)
         })),
       best = obj(e.best) ? e.best : {};
     if (!items.length && !pflanzen.length && !Object.keys(best).length) return null;

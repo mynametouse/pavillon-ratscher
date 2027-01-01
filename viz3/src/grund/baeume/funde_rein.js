@@ -10,8 +10,9 @@
 //     Z.ja(id) .weg(id) .alle('ja' | 'weg') .setze(thing) → id .aendere(id, { art, hoehe, krone … }) .ersetze(id, thing)
 //     Z.andersrum(id)            a tree becomes a shrub, a shrub a tree      .hier({ x, y, krone }) → id of the plant that stands there already | null
 //     Z.tueren(id, [{ x, y, art }])   the doors of a house that were set by hand: all of them
-//     Z.ringsum(art, sides)      along these sides of the border (ringsum_rein.js) stands a hedge, a fence, a wall or 'nichts': one step; what was set there by the same answer before goes.
-//                                From then on Z.gefragt, and paket.ringsum: nobody is asked twice
+//     Z.ringsum(art, sides, alle) along these sides of the border (ringsum_rein.js) stands a hedge, a fence, a wall or 'nichts': one step; what was set there by the same answer before goes,
+//                                and so does the photo's hedge where he says otherwise (ringsum_foto.js). From then on Z.gefragt, and paket.ringsum: nobody is asked twice.
+//                                alle false: he spoke of this side alone, the others are still to be asked about; Z.gesagt are the sides he has spoken of
 //     Z.wird(id, typ)            a hedge that is a fence, a fence that is a wall …: the same line
 //     Z.fasse() … Z.lasse()      what happens between is one step (a drag); lasse(true) gives it up      .zurueck() .vor() .kann → { zurueck, vor }
 //     Z.treffer(x, y, tol) → [id …] under the pointer, the one meant first      .fang([x, y], tol) → { p, art } | null: a corner, an end or a side near by
@@ -31,6 +32,7 @@ import { GBFORM } from '../../gbau/gb_form.js';
 import { GGECKEN } from '../../gg/gg_ecken.js';
 import { GBBESTREIN } from '../../gbau/gb_bestand_rein.js';
 import { RINGSUM } from './ringsum_rein.js';
+import { RINGFOTO } from './ringsum_foto.js';
 export const FUNDEREIN = (() => {
   const SICHER = 0.5, // from here on a thing counts as found
     WOHL = 0.25, // a neighbour's tree that is at least that likely goes along: nobody is asked about it
@@ -112,6 +114,7 @@ export const FUNDEREIN = (() => {
       ['garage', 'Garage'],
       ['carport', 'Carport'],
       ['schuppen', 'Schuppen'],
+      ['laube', 'Laube'],
       ['gewaechshaus', 'Gewächshaus'],
     ],
     dach: [
@@ -277,6 +280,7 @@ export const FUNDEREIN = (() => {
     garage: [6, 3, 'flach', 2.7, 0],
     carport: [5.5, 3, 'flach', 2.4, 0],
     schuppen: [3, 2.5, 'pult', 2.1, 0.2],
+    laube: [6, 4, 'sattel', 2.2, 0.2], // (24 m²: the largest an allotment may have)
     gewaechshaus: [3, 2.5, 'sattel', 1.7, 0.28],
   };
   const alsArt = (art, kurz) => {
@@ -323,10 +327,10 @@ export const FUNDEREIN = (() => {
       s = Math.sin(a);
     return mitGrundriss(d, P.map(q => p2([m[0] + (q[0] - m[0]) * c - (q[1] - m[1]) * s, m[1] + (q[0] - m[0]) * s + (q[1] - m[1]) * c]))); // prettier-ignore
   }
-  // only what a hand has set has corners to pull: an official outline is measured better than anybody can see it in the photo
-  const formbar = d => d.typ === 'haus' && d.quelle === 'hand' && istRechteck(d);
+  // only what a hand has set has corners to pull, and a hut that was itself read from the photo: an official outline is measured better than anybody can see it there
+  const formbar = d => d.typ === 'haus' && (d.quelle === 'hand' || d.quelle === 'luftbild') && istRechteck(d);
   // a house drawn by hand is newer than the photo: what grew where it stands now is gone (a hut may well stand below a crown)
-  const neubau = d => formbar(d) && GBFORM.inhalt(d.grundriss) >= 20,
+  const neubau = d => d.quelle === 'hand' && formbar(d) && GBFORM.inhalt(d.grundriss) >= 20,
     verbaut = (p, H) => pflanze(p) && p.quelle !== 'hand' && H.some(d => GBFORM.drin(d.grundriss, p.x, p.y));
   // the handle that turns it stands m metres outside its third side
   function drehGriff(d, m) {
@@ -415,6 +419,7 @@ export const FUNDEREIN = (() => {
           .filter(e => e && zahl(e.x) && zahl(e.y))
           .map(e => ({ typ: String(e.typ), x: e.x, y: e.y })),
         ringsum: !!paket.ringsum,
+        gesagt: [], // the sides of the border somebody has answered for one by one
       },
       aussen = [],
       hin = [],
@@ -451,8 +456,8 @@ export const FUNDEREIN = (() => {
           ...(U.baeume || []).map(b => ({ typ: 'baum', x: b[0], y: b[1], krone: b[2] })),
         ].filter(d => weit({ typ: 'flaeche', umriss: G }, mitte(d)) < NAHE),
       // taken away once: it does not come back by itself
-      warWeg = d =>
-        stand.entfernt.some(
+      warWeg = (d, S = stand) =>
+        S.entfernt.some(
           e =>
             (pflanze(d) ? pflanze(e) : e.typ === d.typ) &&
             weit(d, [e.x, e.y]) < 0.3 &&
@@ -493,15 +498,17 @@ export const FUNDEREIN = (() => {
         Q = D.filter(d => gesucht(d) && unsicher(d) && (pflanze(d) || d.linie)).sort((a, b) => wert(b) - wert(a)); // prettier-ignore
       for (const d of Q.slice(viele)) D.splice(D.indexOf(d), 1);
     }
-    function finde(liste) {
+    // a state with them: one of the history gets them, too, so what somebody has done while the photo was looked at can still be undone
+    function mitFunden(S, F) {
       // what an earlier look at the photo suggested and nobody touched makes room for this one
-      const D = stand.dinge.filter(d => !gesucht(d) || d.sicher === 1);
-      const nachbarn = [];
+      const D = S.dinge.filter(d => !gesucht(d) || d.sicher === 1),
+        nachbarn = [],
+        // (nor is there a hedge from the photo where somebody has said already what stands along that side)
+        L = [...(S.gesagt.length ? RINGFOTO.antwort(G, F, 'nichts', S.gesagt).dinge : F)];
       // (the surest first: of two that are the same, that one stays; hedges before bushes, which may be part of them)
-      const L = (liste || []).map(heil).filter(Boolean);
       L.sort((a, b) => (b.typ === 'hecke') - (a.typ === 'hecke') || (b.sicher ?? 1) - (a.sicher ?? 1));
       for (const f of L) {
-        if (warWeg(f)) continue;
+        if (warWeg(f, S)) continue;
         if (!drinnen(G, f)) {
           nachbarn.push(f);
           continue;
@@ -522,18 +529,21 @@ export const FUNDEREIN = (() => {
         } else if (f.typ === 'hecke' && D.some(d => d.typ === 'hecke' && gleicheHecke(f, d))) continue;
         else if (f.typ === 'haus' && D.some(d => d.typ === 'haus' && (weit(d, mitte(f)) <= 0 || weit(f, mitte(d)) <= 0))) continue; // prettier-ignore
         const o = { ...f };
-        delete o.id;
         if (pflanze(o)) Object.assign(o, { x: r2(o.x), y: r2(o.y), krone: r1(o.krone), hoehe: r1(o.hoehe ?? hoehe(o.typ, o.krone)) }); // prettier-ignore
         if (o.linie) o.linie = o.linie.map(p2);
         if (o.quelle === 'luftbild' && o.hoehe && !o.gemessen) o.geschaetzt = true;
-        D.push(benannt(o));
+        D.push(o);
       }
       wenige(D);
-      stand = { ...stand, dinge: D };
-      aussen = nachbarn;
-      hin = [];
-      her = [];
-      if (anfang) anfang = stand; // (somebody is dragging something right now)
+      return [{ ...S, dinge: D }, nachbarn];
+    }
+    function finde(liste) {
+      const F = (liste || []).map(heil).filter(Boolean).map(f => benannt({ ...f, id: '' })), // prettier-ignore
+        mit = S => mitFunden(S, F)[0];
+      hin = hin.map(mit);
+      her = her.map(mit);
+      if (anfang) anfang = mit(anfang); // (somebody is dragging something right now)
+      [stand, aussen] = mitFunden(stand, F);
       return Z;
     }
 
@@ -574,7 +584,12 @@ export const FUNDEREIN = (() => {
     }
     function ersetze(id, d) {
       const a = ding(id);
-      if (a && d && d !== a) tu(mitDing(id, { ...d, sicher: 1 }));
+      if (!a || !d || d === a) return;
+      const o = { ...d, sicher: 1 };
+      if (d.typ !== 'haus' || d.quelle !== 'luftbild') return tu(mitDing(id, o));
+      // (a hut read from the photo that somebody has put elsewhere is theirs from now on: another look at the photo does not set it at its old place again)
+      o.quelle = 'hand';
+      tu({ ...mitDing(id, o), entfernt: [...stand.entfernt, ...notiz(a)] });
     }
     function aendere(id, werte) {
       const a = ding(id);
@@ -585,6 +600,9 @@ export const FUNDEREIN = (() => {
         if (werte[k] === '' || werte[k] === undefined) delete d[k];
         else if (R[k]) d[k] = r2(clamp(+werte[k] || 0, R[k][0], R[k][1]));
       }
+      // (what somebody has said is no guess any more: daten/passend.js would set the height of a wall anew)
+      if ('hoehe' in werte || 'traufe' in werte || 'first' in werte) delete d.hoeheGeschaetzt;
+      if ('dach' in werte) delete d.dachGeschaetzt;
       if ('hoehe' in werte) (delete d.geschaetzt, delete d.gemessen);
       else if (pflanze(d) && d.geschaetzt) {
         if ('art' in werte) d.hoehe = hoehe(d.typ, d.krone, d.art);
@@ -612,12 +630,18 @@ export const FUNDEREIN = (() => {
       if (d.typ === 'haus') tu(mitDing(id, L.length ? { ...d, tueren: L.map(t => ({ ...t, x: r2(t.x), y: r2(t.y) })) } : d)); // prettier-ignore
     }
     // what somebody says about the border: every side a line of its own, so that each can be changed by itself
-    function ringsum(art, W) {
+    function ringsum(art, W, alle = true) {
       const S = RINGSUM.seiten(G),
-        alt = stand.dinge.filter(d => !(d.linie && VORGABE[d.typ] && d.typ !== 'weg' && d.quelle === 'hand' && W.some(i => RINGSUM.auf(S[i].linie, d.linie)))), // prettier-ignore
-        neue = art === 'nichts' ? [] : W.map(i => ({ ...VORGABE[art], ...(paket.kleingarten ? { hoehe: 1.2 } : {}), ...RINGSUM.ding(art, G, i, W), quelle: 'hand', sicher: 1 })).map(d => ({ ...d, linie: d.linie.map(p2) })).map(heil).filter(Boolean); // prettier-ignore
+        foto = RINGFOTO.antwort(G, stand.dinge, art, W, alle),
+        alt = foto.dinge.filter(d => !(d.linie && VORGABE[d.typ] && d.typ !== 'weg' && d.quelle === 'hand' && W.some(i => RINGSUM.auf(S[i].linie, d.linie)))), // prettier-ignore
+        neue = art === 'nichts' ? [] : foto.neu.map(i => ({ ...VORGABE[art], ...(paket.kleingarten ? { hoehe: 1.2 } : {}), ...RINGSUM.ding(art, G, i, W), quelle: 'hand', sicher: 1 })).map(d => ({ ...d, linie: d.linie.map(p2) })).map(heil).filter(Boolean); // prettier-ignore
       for (const d of neue) d.id = name(d.typ);
-      tu({ dinge: [...alt, ...neue], ringsum: true });
+      tu({
+        dinge: [...alt, ...neue],
+        entfernt: [...stand.entfernt, ...foto.weg.flatMap(notiz)],
+        ringsum: stand.ringsum || alle,
+        gesagt: [...stand.gesagt, ...W],
+      });
       return neue.map(d => d.id);
     }
     function wird(id, typ) {
@@ -804,6 +828,9 @@ export const FUNDEREIN = (() => {
       },
       get entfernt() {
         return stand.entfernt;
+      },
+      get gesagt() {
+        return stand.gesagt;
       },
       get gefragt() {
         return stand.ringsum;

@@ -13,6 +13,7 @@
 import { toast } from '../audio/audio.js';
 import { SAVE } from '../core/save.js'; // v25-haerte
 import { GPLAN } from '../gplan/gplan.js';
+import { GPMODEL } from '../gplan/gplan_model.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { GBLAGE } from '../gbau/gb_lage.js';
 import { GBRAHMEN } from '../gbau/gb_rahmen.js';
@@ -52,7 +53,7 @@ export const GGDATEI = (() => {
       k,
       name: GBAU.draftName(k) || '',
       items: (d.items || []).map(it => ({ id: it.id, typ: it.typ, x: it.x, y: it.y, az: it.az, o: kopie(it.o || {}) })),
-      pflanzen: (d.pfl || []).map(q => ({ id: q.id, x: q.x, y: q.y, jahr: q.jahr | 0 })),
+      pflanzen: (d.pfl || []).map(GPMODEL.kurz),
       best: kopie(d.best || {}),
       ...(d.fremd ? { fremd: kopie(d.fremd) } : {}), // v25-haerte: what only a newer version knows (gbau/gb_fremd.js)
     };
@@ -130,7 +131,7 @@ export const GGDATEI = (() => {
         ...(e.fremd ? { fremd: { items: dinge(e.fremd.items), best: werte(e.fremd.best) } } : {}),
         pflanzen: (Array.isArray(e.pflanzen) ? e.pflanzen : [])
           .filter(q => q && typeof q.id === 'string' && fin(q.x) && fin(q.y) && (!db || db.has(q.id)))
-          .map(q => ({ id: q.id, x: q.x, y: q.y, jahr: q.jahr | 0 })),
+          .map(GPMODEL.kurz),
         best: werte(e.best),
       }));
   }

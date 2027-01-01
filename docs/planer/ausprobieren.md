@@ -43,5 +43,6 @@ Für Falko (F2, 28.12.2026). Jeder Weg beginnt auf der Startseite https://myname
 Chromium zeichnete dort mit SwiftShader. `tools/ci/lavapipe.sh` holt Mesas lavapipe, `viz3/test/lib.py` startet Chromium dann damit (`PAV_LAVAPIPE=1`). Dieselben elf Prüfungen brauchten auf einem Rechner 19 statt 41 Minuten und blieben alle grün, zum Beispiel `planer_formen:hang,plan` 93 statt 451 Sekunden, `planer_englisch_3d:weg` 134 statt 432.
 
 - Eingebaut in `planer.yml` (Seite im Browser) und `film.yml`. Die Aufgabe „Zeichenprogramme sammeln“ bleibt bei SwiftShader, damit die Liste der Programme dieselbe ist wie bisher.
+- **Auch im Chat-Rechner** (zwei Kerne): `apt-get update && apt-get install -y mesa-vulkan-drivers`, dann `source tools/ci/lavapipe.sh` vor `run.py`. Der 3D-Garten steht nach 11 statt 240 Sekunden, `garten_leben` braucht zweieinhalb Minuten.
 - Findet das Skript lavapipe nicht, zeichnet SwiftShader wie zuvor, und es steht „note“ im Protokoll.
 - Prüfen, Feature und das Prüfpaket von Falkos Garten sind noch nicht umgestellt.

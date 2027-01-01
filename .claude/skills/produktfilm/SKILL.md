@@ -20,7 +20,7 @@ Alles Technische steht in `docs/planer/produktfilm.md`. Hier steht, wie man arbe
 2. **Vorher ansehen:** Jede Szene im offenen Browser mit einem Bild am Anfang und am Ende prüfen (`PF.oeffne`, `PF.bild`), erst dann auf GitHub zeichnen. Eine schlechte Kamera kostet dort eine halbe Stunde.
 3. **Erste ganze Fassung früh zeigen**, mit Standbildern, wo Szenen fehlen (`film.py` stellt sie selbst ein und sagt es). Danach verfeinern.
 4. **Nur die geänderte Szene** neu schneiden, dann `fuegen`. Neuer Ton: nur `tonplan.py` und `fertig.py`.
-5. **Prüfliste** am Ende von `produktfilm.md` abarbeiten.
+5. **Prüfliste** am Ende von `produktfilm.md` abarbeiten, bevor jemand den Film bekommt: alle 0,3 Sekunden ein Bild, auf Menschen, Zeiger und Nähte achten.
 
 ## Regeln
 

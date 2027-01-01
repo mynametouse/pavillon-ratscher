@@ -10,8 +10,17 @@ import { ENTRASTER } from './entwurf_raster.js';
 import { ENTSCHNITT } from './entwurf_schnitt.js';
 export const ENTDINGE = (() => {
   const r2 = v => Math.round(v * 100) / 100,
-    PFLANZUNG = { stauden: 'stauden', graeser: 'graeser', praerie: 'praerie', rosen: 'rosen', lavendel: 'kraeuter', bauern: 'bauern', falter: 'falter', schatten: 'schatten', wild: 'waldboden', weiss: 'weiss', essbar: 'essbar', kraeuter: 'kraeuter', steingarten: 'steingarten', gemuese: 'gemuese', feucht: 'feucht' }, // prettier-ignore
-    BELAG = { platten: 'platten', kies: 'kies', splitt: 'splitt', holz: 'holz', mulch: 'splitt' },
+    PFLANZUNG = { stauden: 'stauden', graeser: 'graeser', praerie: 'praerie', rosen: 'rosen', lavendel: 'kraeuter', bauern: 'bauern', falter: 'falter', schatten: 'schatten', wild: 'waldboden', weiss: 'weiss', essbar: 'essbar', kraeuter: 'kraeuter', steingarten: 'steingarten', gemuese: 'gemuese', feucht: 'feucht', wolke: 'leer' }, // prettier-ignore
+    BELAG = {
+      platten: 'platten',
+      kies: 'kies',
+      splitt: 'splitt',
+      holz: 'holz',
+      mulch: 'splitt',
+      pflaster: 'pflaster',
+      klinker: 'klinker',
+    },
+    WEGE = new Set(['gras', 'platten', 'kies', 'splitt', 'mulch', 'pflaster', 'klinker', 'bohlen', 'tritt']),
     // what covers the ground of the parts of a large plot: mown grass, or a meadow of its own kind
     GRAS = { nutz: 'kraeuter', spiel: 'kurz', fest: 'kurz', stauden: 'kurz', tiere: 'kraeuter', weide: 'kraeuter', ruhe: 'kurz', werk: 'kraeuter' }, // prettier-ignore
     WIESE = { obst: 'margerite', wiese: 'bunt', teich: 'hoch', wald: 'hoch', wild: 'hoch', feld: 'mohn', gast: 'margerite' }, // prettier-ignore
@@ -49,8 +58,11 @@ export const ENTDINGE = (() => {
       stelle = (typ, x, y, az, o, st) => da(typ) && items.push({ typ, x: r2(x), y: r2(y), az: Math.round(az) % 360, o: typ === 'feuerstelle' || typ === 'gewaechshaus' ? o : { farbe: D.K.holz || 'natur', ...o }, st }), // prettier-ignore
       moebel = (d, x, y, az, w, dd, st, h = 0.9) => items.push({ typ: 'ding', x: r2(x), y: r2(y), az: Math.round(az) % 360, o: { w, d: dd, h, moebel: [{ d, x: 0, y: 0, az: 90 }] }, st }); // prettier-ignore
     // a round line may swing out over the border, or into a wall, between two of its points: there it runs straight, and at worst a way gets a little narrower
+    // (a way ends at a door or at the terrace, close to the wall: there it may slip under it. In between it has to pass)
     function drinnen(P, zu, b, weg) {
-      const haeuser = zu ? (D.L.site.buildings || []).map(h => h.foot) : [];
+      const haeuser = zu || weg ? (D.L.site.buildings || []).map(h => h.foot) : [],
+        enden = weg ? [P[0], P[P.length - 1]] : [],
+        nah = 0.8 * (b || 0);
       let t = null;
       for (let n = 0; n < 8; n++) {
         t = GBFORM.legen(P, { zu, b, az: 90 });
@@ -58,7 +70,8 @@ export const ENTDINGE = (() => {
         let raus = null;
         for (const p of GBFORM.umriss(t.o.f)) {
           const q = [p[0] + t.x, p[1] + t.y],
-            d = haeuser.reduce((a, h) => Math.min(a, 0.015 - GBFORM.abstand(h, q[0], q[1])), GBFORM.abstand(bd, q[0], q[1])); // prettier-ignore
+            H = enden.some(e => Math.hypot(e[0] - q[0], e[1] - q[1]) < nah) ? [] : haeuser,
+            d = H.reduce((a, h) => Math.min(a, 0.015 - GBFORM.abstand(h, q[0], q[1])), GBFORM.abstand(bd, q[0], q[1])); // prettier-ignore
           if (d < -0.005 && (!raus || d < raus.d)) raus = { d, q };
         }
         if (!raus) return t;
@@ -94,7 +107,8 @@ export const ENTDINGE = (() => {
       };
     function hinein(p, d) {
       if (!d) return p;
-      if (d > 0.3 && D.L.gate && Math.hypot(p[0] - D.L.gate[0], p[1] - D.L.gate[1]) < 0.7) d = 0.16;
+      // (the end of a way is round and reaches a quarter of its width further than its last point: a hand's breadth was not enough for a wide one, and the way to the door got half as wide)
+      if (d > 0.3 && D.L.gate && Math.hypot(p[0] - D.L.gate[0], p[1] - D.L.gate[1]) < 0.7) d = Math.max(0.16, (d - 0.08) / 2 + 0.01); // prettier-ignore
       let q = p;
       for (let r = 0; r < 4; r++) {
         let b = null;
@@ -128,7 +142,7 @@ export const ENTDINGE = (() => {
     }
     const land = D.ausbau ? grund(D) : null;
     for (const f of D.flaechen) {
-      if (f.bestand || f.platte || !f.P) continue;
+      if (f.bestand || f.platte || !f.P || f.imBelag) continue;
       const st = f.id === 'terrasse' ? 'terrasse' : 'ent-' + f.id.replace(/\W/g, '-');
       if (f.basis) {
         const { art, loch } = land(f);
@@ -138,7 +152,7 @@ export const ENTDINGE = (() => {
       }
       if (f.ecke) {
         // (the drawing of a large plot says which way its corners look; in high grass each lies on a mown round)
-        ecken.push({ id: f.ecke, x: f.ort[0], y: f.ort[1], az: f.az || 0, g: f.g || 0, r: f.r, fest: !!f.zone });
+        ecken.push({ id: f.ecke, x: f.ort[0], y: f.ort[1], az: f.az || 0, g: f.g || 0, r: f.r, fest: !!(f.zone || f.eben), stufe: f.eben ? f.P : null }); // prettier-ignore
         if (f.zone && WIESE[D.ausbau.zonen[f.zone - 1].art]) lege('rasen-frei', kreis(f.ort, f.r + 0.35), { gras: 'kurz', rand: 'weich' }, 'ent-land'); // prettier-ignore
         continue;
       }
@@ -155,7 +169,7 @@ export const ENTDINGE = (() => {
           st
         );
       else if (f.art === 'wiese' || f.art === 'obst' || f.art === 'hain')
-        lege('wiese-frei', f.P, { wiese: f.art === 'obst' ? 'margerite' : f.art === 'hain' ? 'hoch' : 'bunt' }, st); // prettier-ignore
+        lege('wiese-frei', f.P, { wiese: f.art === 'obst' ? 'margerite' : f.art === 'hain' ? 'hoch' : 'bunt' }, st, true, 0, f.loecher); // prettier-ignore
       else if (f.art === 'terrasse' || f.art === 'platz' || f.art === 'hof' || f.art === 'stell') {
         // (the round of a court's tree is cut out of the slabs, and then no edging runs along the cut; islands of plants grow right in the gravel, it runs in between them)
         const loch = f.belag === 'kies' ? null : f.loecher;
@@ -172,7 +186,7 @@ export const ENTDINGE = (() => {
         lege('beet-frei', f.P, { pflanzung: PFLANZUNG[f.pflanzung] || 'rosen', rand: 'weich' }, st);
       }
     }
-    for (const f of D.flaechen.filter(x => x.art === 'weg')) if (f.linie && f.m2 > 0.1) lege('weg-frei', f.linie, { belag: f.belag === 'gras' ? 'gras' : { platten: 'platten', kies: 'kies', splitt: 'splitt', mulch: 'mulch' }[f.belag] || 'kies', rand: eckig ? 'stahl' : 'weich' }, 'ent-weg', false, f.b); // prettier-ignore
+    for (const f of D.flaechen.filter(x => x.art === 'weg')) if (f.linie && f.m2 > 0.1 && !f.imBelag) lege('weg-frei', f.linie, { belag: WEGE.has(f.belag) ? f.belag : 'kies', rand: /^(pflaster|klinker)$/.test(f.belag) ? 'buendig' : f.belag === 'tritt' || !eckig ? 'weich' : 'stahl', ...(f.ton && { ton: f.ton }), ...(f.verband && { verband: f.verband }) }, 'ent-weg', false, f.b); // prettier-ignore
     // (the bed of the rain on its way to the hollow: gravel between field stones)
     for (const f of D.flaechen) if (f.art === 'rinne') lege('weg-frei', f.linie, { belag: 'kies', rand: 'stein' }, 'ent-rinne', false, f.b); // prettier-ignore
     // (the shrubs stand in high grass or in bark: D.grund, a few large pieces – what D.beete calls 'gehoelz' only says where which shrubs go)
@@ -223,6 +237,18 @@ export const ENTDINGE = (() => {
       else if (s.flaeche) lege(s.typ, s.flaeche, { ...s.o }, st);
       else stelle(s.typ, s.x, s.y, s.az + (quer ? 90 : 0), { ...s.o }, st);
     }
+    // what is drawn to the centimetre in a small garden (entwurf_vorn.js): place, way and bins before a front door are paved in one piece
+    for (const f of (D.klein || {}).belag || []) {
+      const stein = f.belag === 'pflaster' || f.belag === 'klinker'; // (no kerb to stumble over: a flush row holds the stones)
+      lege('platz-frei', f.P, { belag: BELAG[f.belag] || 'platten', rand: stein ? 'buendig' : eckig ? 'stahl' : 'weich', ...(f.ton && { ton: f.ton }), ...(f.verband && { verband: f.verband }) }, f.st || 'ent-vorplatz'); // prettier-ignore
+      eben.push({ P: f.P.map(p => [p[0], p[1]]), st: f.st || 'ent-vorplatz' });
+    }
+    for (const s of (D.klein || {}).sachen || []) {
+      if (s.typ === 'ding') moebel(s.ding, s.x, s.y, s.az, s.w, s.d, 'ent-sache', s.h);
+      else if (s.flaeche) lege(s.typ, s.flaeche, { ...s.o }, 'ent-sache');
+      else stelle(s.typ, s.x, s.y, s.az, { ...s.o }, 'ent-sache');
+    }
+    for (const q of (D.klein || {}).linien || []) lege(q.typ, q.L, { ...q.o }, 'ent-linie', false, q.b);
     // furniture: only what one cannot do without – the corners bring the rest
     const M = D.moebel || [],
       eins = w => M.find(m => m.was === w);
@@ -557,8 +583,8 @@ export const ENTDINGE = (() => {
       setze = az => SZ.setze(l, { x: nah ? a.x : e.x, y: nah ? a.y : e.y, az }, U, nah ? a : null);
     let az = az0,
       S = setze(az0);
-    // (looking there some of it would stand in the way of something: turned a little, more of it finds room)
-    for (const w of (nah && a.az != null) || herein ? [] : [20, -20, 45, -45, 90, -90, 180]) {
+    // (looking there some of it would stand in the way of something: turned a little, more of it finds room – unless it lies on a step in the slope, which is as wide as it is this way round)
+    for (const w of (nah && a.az != null) || herein || e.stufe ? [] : [20, -20, 45, -45, 90, -90, 180]) {
       if (!(S.weg || []).length) break;
       const T = setze((az0 + w + 360) % 360);
       if ((T.weg || []).length < S.weg.length) {
@@ -569,8 +595,12 @@ export const ENTDINGE = (() => {
     e.az = Math.round(az);
     e.fehlt = S.weg || [];
     const st = 'ent-ecke-' + e.id,
-      D0 = S.items.map(it => ({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o, st }));
-    items.push(...(herein ? durchs(D0, herein) : angeschlossen(D, e, D0)));
+      // (on a slope nothing is mown beside it: a strip of grass would be dug level or get steps like a way)
+      schraeg = !!L.relief && L.relief.steil[Math.max(0, L.R.zelle(...L.R.lok(e.x, e.y)))] > 0.12,
+      D0 = S.items.filter(it => !(schraeg && it.typ === 'weg-frei' && it.o.belag === 'gras')).map(it => ({ typ: it.typ, x: it.x, y: it.y, az: it.az, o: it.o, st })); // prettier-ignore
+    // (what would stand beside that step would need one of its own, with a wall round it: a tub, a pile of wood – it stays away)
+    const drauf = it => !e.stufe || it.typ !== 'ding' || GBFORM.abstand(e.stufe, it.x, it.y) > -0.65;
+    items.push(...endet(D, e, herein ? durchs(D0, herein) : angeschlossen(D, e, D0)).filter(drauf));
     // (what wants more sun than its place in the corner has stays in the nursery)
     const sonne = p => L.sonne[Math.max(0, L.R.zelle(...L.R.lok(p.x, p.y)))];
     for (const p of S.pflanzen) if (!D.licht || D.licht(p.id) <= sonne(p) + 0.5) pflanzen.push({ id: p.id, x: p.x, y: p.y, st: 'ent-ecke-' + e.id }); // prettier-ignore
@@ -586,6 +616,22 @@ export const ENTDINGE = (() => {
       const t = GBFORM.legen(P.map(p => [r2(p[0]), r2(p[1])]), { zu: false, b, az: 90 }); // prettier-ignore
       return t ? { ...it, x: t.x, y: t.y, az: t.az, o: { ...it.o, ...t.o } } : it;
     };
+  // on a step in the slope a corner's own path ends there: led out of it again it would be a stair to nowhere. Where a way of the garden comes in it needs no stepping stones
+  function endet(D, e, L) {
+    if (!e.stufe) return L;
+    const wege = (D.wege || []).filter(w => w.L && w.L.length > 1).flatMap(w => GBFORM.kurve(w.L.map(p => [p[0], p[1]]), false, 0.3)), // prettier-ignore
+      anWeg = p => wege.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.8),
+      hin = wege.some(q => GBFORM.abstand(e.stufe, q[0], q[1]) > -0.5);
+    return L.flatMap(it => {
+      if (it.typ !== 'weg-frei') return [it];
+      if (hin && it.o.belag === 'tritt') return [];
+      const W = GBFORM.kurve(mitte(it), false, 0.25),
+        drin = W.map(p => GBFORM.abstand(e.stufe, p[0], p[1]) > 0.2),
+        [a, z] = [drin.indexOf(true), drin.lastIndexOf(true)],
+        P = a < 0 ? [] : W.slice(anWeg(W[0]) ? 0 : a, (anWeg(W[W.length - 1]) ? W.length - 1 : z) + 1);
+      return P.length > 1 && GBFORM.laenge(P) > 0.6 ? [neuerWeg(it, GBFORM.duenn(P, 0.03), it.o.f.b)] : [];
+    });
+  }
   // the path of a gate begins at the garden's way
   const durchs = (L, { p }) =>
     L.map(it => {
