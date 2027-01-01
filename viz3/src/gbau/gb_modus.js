@@ -22,6 +22,8 @@ import { GPMODEL } from '../gplan/gplan_model.js';
 import { GBKAT } from './gb_katalog.js';
 import { GBPAV } from './gb_pavillon.js';
 import { GBBAU } from './gb_bau.js';
+import { GBBEHALTEN } from './gb_behalten.js'; // planer/ladegewicht
+import { GERAET } from '../boot/geraet.js';
 import { GBOEFFREIN } from './gb_oeffnung_rein.js';
 import { GB3D } from './gb_3d.js';
 import { LAGE } from '../core/gartenrahmen.js';
@@ -114,6 +116,7 @@ export const GBAU = (() => {
     view: 'plan',
     tgt0: null,
     built: new Map(),
+    war: GBBEHALTEN.neu(GERAET.finger ? 0 : 90), // planer/ladegewicht: builds of what went (on a phone there is no room for them)
     oeff: new Map(),
   };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -195,7 +198,7 @@ export const GBAU = (() => {
     U.sel = 0;
     U.undo = [];
     U.redo = [];
-    U.built.clear();
+    wegleg();
     U.oeff.clear();
     if (n.pfl && GPLAN.plannedSet) GPLAN.plannedSet(n.pfl);
     changed();
@@ -246,7 +249,7 @@ export const GBAU = (() => {
   const neuGebaut = () => {
     U.sel = 0;
     U.focus = null;
-    U.built.clear();
+    wegleg();
     U.oeff.clear();
   };
   const draftName = (k, name) => {
@@ -341,10 +344,18 @@ export const GBAU = (() => {
   const item = id => ST.items.find(it => it.id === id) || null;
   const sel = () => item(U.sel);
   // the construction of an item (cached by its options – the plan view asks for it at every redraw)
+  // (planer/ladegewicht: what goes is put away for a while, and the garden takes its copy from here: gb_3d.js gebaut)
+  function wegleg(bleibt) {
+    for (const [id, e] of U.built)
+      if (!bleibt || !bleibt(id)) {
+        U.war.leg(e.k, e.B);
+        U.built.delete(id);
+      }
+  }
   function built(it) {
     const k = it.typ + '|' + JSON.stringify(it.o);
     let e = U.built.get(it.id);
-    if (!e || e.k !== k) U.built.set(it.id, (e = { k, B: GB3D.vorB(k) || GBBAU.build(it.typ, it.o) })); // v25-fluss: vorB
+    if (!e || e.k !== k) U.built.set(it.id, (e = { k, B: GB3D.vorB(k) || U.war.nimm(k) || GBBAU.build(it.typ, it.o) })); // v25-fluss: vorB
     return e.B;
   }
   // the openings as lines on the outer wall (GBOEFFREIN.striche), cached while built(it) stands - the same key as built's
@@ -659,7 +670,7 @@ export const GBAU = (() => {
     }
   }
   function changed(o = {}) {
-    for (const id of [...U.built.keys()]) if (!item(id)) U.built.delete(id);
+    wegleg(item);
     for (const id of [...U.oeff.keys()]) if (!item(id)) U.oeff.delete(id);
     GBBEST.setze(ST.best);
     anbauten();

@@ -201,6 +201,14 @@ Abgegangen mit den echten Diensten an einem öffentlichen Ort am Wannsee (Museum
   Die längste Pause, in der die Seite nicht antwortet, sank von 15,5 auf 2 Sekunden. Danach ist nichts Großes mehr übrig: Der Browser selbst braucht 1,3 Sekunden, das Zeichnen 0,8, alles andere je unter 0,15.
 - **Messen:** `tempo_dorf.see()` in `tools/planer/` ist ein erfundener Garten dieser Größe an einem See. Geprüft in `planer_bau3d_bett`, `planer_dienstlager` (Einheiten) und `planer_karte_dachform` (Browser).
 
+## Einen ganzen Garten zurücknehmen (1.1.2027)
+
+„Rückgängig“ nach einer Vorlage, bis der alte Garten wieder dasteht, auf dem Prüfrechner ohne Grafikkarte: eben **0,27 statt 1,26 Sekunden**, am Hang **0,98 statt 2,7**. „Wiederholen“ ebenso.
+
+- **Was eben noch dastand, wird nicht noch einmal ausgerechnet** (`gbau/gb_behalten.js`, `GBAU.ui.war`). Der Plan legt die fertigen Bauten weggenommener Dinge beiseite, bis zu 90 MB, das sind rund zwei Gärten; das Älteste geht zuerst. Am Handy hebt er nichts auf. Am Hang rechnete ein Schritt zurück 169 Bauten neu, jetzt keinen.
+- **Jedes Ding einmal statt zweimal:** Der Garten und der Plan rechneten jedes Beet für sich aus. Jetzt nimmt der Garten eine Abschrift vom Plan (`gb_3d.js` `gebaut`), deshalb ist auch ein Wechsel der Jahreszeit nur noch halb so lang. Abgeschrieben werden nur `walks` und `cols`, denn nur daran schreibt der Garten (die Höhe am Hang). **Wer am Bau eines Dings etwas anderes ändert, ändert es auch im Plan.** Häuser, lose Dinge und was in einem Bach steht, rechnet der Garten wie bisher selbst aus.
+- **Prüfen:** `garten_zurueck` (Browser; `planer` am Hang, `eigen` in Falkos Garten) zählt die Bauten, keine Zeit, und vergleicht jedes Ding mit dem Stand davor: Ecken, Farben, Türen, woran man stößt und worauf man geht. `planer_behalten` (Einheiten).
+
 ## Die Pläne in der Bibliothek (1.1.2027)
 
 Im Regal „Gärten“ stand nach dem Öffnen „0 von 17, noch etwa 25 Sekunden“, und die begannen erst Sekunden nach dem ersten Bild. Es sind noch dieselben Gärten, auf das Byte: 138 Gärten auf den 69 Grundstücken des Testfelds.
