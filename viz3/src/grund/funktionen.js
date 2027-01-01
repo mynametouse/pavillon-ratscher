@@ -41,7 +41,7 @@ export const FUNKTIONEN = (() => {
     {
       id: 'claude',
       name: 'Genau nachbauen mit Claude',
-      was: 'Ein Ding in einem Bild antippen, und der Planer baut genau dieses nach, auch von hinten: Claude schreibt im Hintergrund die Bauanleitung. Auf der Testseite geht das mit Falkos Schlüssel, höchstens 12 je Tester und Tag und 600 im Monat, geschätzt 10 Cent je Ding. Das Bild geht an Anthropic.',
+      was: 'Ein Ding in einem Bild antippen, und der Planer baut genau dieses nach, auch von hinten: Claude schreibt im Hintergrund die Bauanleitung. Auf der Testseite geht das mit dem Schlüssel der Testseite, höchstens 12 je Tester und Tag und 600 im Monat, geschätzt 10 Cent je Ding. Das Bild geht an Anthropic.',
       seit: '2027-01-01',
       stand: 'test',
     },
