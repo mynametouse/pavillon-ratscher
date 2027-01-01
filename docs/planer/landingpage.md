@@ -82,6 +82,19 @@ Warum nicht „Gartenplaner“: So heißen alle. In der Suche stehen davor Zeits
 | Tor: Landingpage offen, Planer zu (`konto/dienst/tor.js` kennt bisher nur ganz offen und ganz zu) | Ratscher-Chat, Vorschlag unten |
 | Ein Satz und vielleicht ein Foto von Falko: wer das baut und warum. Nichts schafft mehr Vertrauen | Falko, wenn gewünscht |
 
+## Der Dienst hinter dem Feld
+
+Die Seite schickt, was hier steht, und versteht nur diese Antworten (`startseite/dabei.js`). Solange niemand antwortet, sagt sie „Die Anmeldung öffnet in den nächsten Tagen“ und behält nichts.
+
+| Frage | Was mitgeht | Antwort |
+|---|---|---|
+| `POST /api/dabei` | `mail`, `von` (woher, höchstens 20 Zeichen aus a bis z, 0 bis 9 und Strich) | `{ ok: true, token }`, auch für jemanden, der schon auf der Liste steht. Sonst `{ ok: false, grund }` mit `mail` (keine Adresse), `zu` (geschlossen) oder `voll` (heute zu viele) |
+| `POST /api/dabei/mehr` | `token`, `garten` und `geraet` (Namen aus `startseite/fragen.js`), `vor` (bis 200 Zeichen) | `{ ok: true }` |
+
+Die Liste liegt in der Datenbank der Konten (`gartenkonten`), in einer Tabelle für sich, mit denselben Regeln: Claude bekommt sie nie zu lesen, von Besuchern wird keine IP-Adresse behalten, am 31. März 2027 (`ENDE` in `erprobung/dienst/schema.js`) ist sie leer. **Sie ist zu, bis Falko sie in der Auswertung öffnet.**
+
+**Das Tor** (`konto/dienst/tor.js`) braucht eine dritte Stellung: `offen` = `liste` lässt `/`, `/hilfe` und `/quellen` durch, der Planer zeigt weiter „bald“. Impressum und Datenschutz gehen heute schon durch.
+
 **Für die Datenschutzseite:** „Wenn du dich zum Testen anmeldest, speichern wir deine E-Mail-Adresse, den Tag, woher du kamst und was du freiwillig dazu angibst. Wir nutzen sie nur, um dir den Link zum Test zu schicken und nachzufragen, wenn etwas unklar ist (Art. 6 Abs. 1 b DSGVO). Sie liegen in einer Datenbank in der EU, getrennt von den Antworten des Tests, und werden spätestens am 31. März 2027 gelöscht. Eine Nachricht an die Adresse im Impressum genügt, und sie sind sofort weg.“
 
 ## Weitersagen: drei Texte
