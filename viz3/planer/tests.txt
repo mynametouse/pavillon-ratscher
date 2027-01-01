@@ -79,6 +79,7 @@ planer_leicht:laptop,handy
 planer_leicht:frisch,live,alt
 planer_programme_vor
 planer_haenger
+garten_zurueck:planer
 planer_ideen:sammlung
 planer_ideen:muster
 planer_ideen_ki:laptop

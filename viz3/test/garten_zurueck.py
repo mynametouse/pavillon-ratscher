@@ -1,5 +1,6 @@
 # planer/ladegewicht: a whole garden is taken back („Rückgängig“), and brought again („Wiederholen“) – counted, not timed (docs/planer/tempo.md). Nothing that stood there a moment ago is
 # worked out a second time, and thing by thing the same stands there: its corners, the walls one bumps into, the floors one walks on.
+# (A house, a loose thing and what stands in a brook are put up for the garden as ever, gb_3d.js TEILT: they are not counted.)
 #   planer   the general planner on a slope, two templates of the library
 #   eigen    Falko's own garden, two of its ready gardens
 import sys, os, json
@@ -13,7 +14,7 @@ HILFE = '''(() => { const r = v => Math.round(v * 1e4), rund = (A, n) => { let h
       A[L.it.id] = [L.it.typ, r(t.position.x), r(t.position.y), r(t.position.z), r(t.rotation.y), Math.round(L.tris), L.doors.length, ...S].join(' '); }
     const B = (L, n) => L.filter(e => e.includes('gbau') || n).map(e => e.slice(0, 6).map(v => (typeof v === 'number' ? r(v) : v)).join(',')).sort();
     return { A, col: B(GAME.COL.filter(c => c[6] === 'gbau' && c[5] > c[4]), 1), weg: B(GAME.WALK.filter(w => w[4] > -49 && w[9]), 1) }; };
-  const b = GBBAU.build; window.GEBAUT = []; GBBAU.build = (t, o) => { const T = GBKAT.typ(t); if (T && !T.ufer && t !== 'ding' && !/^ufer/.test(t)) GEBAUT.push(t); return b(t, o); }; })(); 0'''
+  const b = GBBAU.build; window.GEBAUT = []; GBBAU.build = (t, o) => { const T = GBKAT.typ(t); if (T && T.kind === 'klein' && !T.ufer && t !== 'ding' && !/^ufer/.test(t)) GEBAUT.push(t); return b(t, o); }; })(); 0'''
 def gleich(a, b):
     """→ what differs, by things"""
     return [f"{k}: {a['A'].get(k, '–')[:90]} | {b['A'].get(k, '–')[:90]}" for k in sorted(set(a['A']) | set(b['A']), key=int) if a['A'].get(k) != b['A'].get(k)] + [n for n in ('col', 'weg') if a[n] != b[n]]
