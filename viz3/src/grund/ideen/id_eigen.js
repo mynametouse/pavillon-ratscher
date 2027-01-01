@@ -43,10 +43,10 @@ export const IDEIGEN = (() => {
         },
         // (estimated after its kind and its size; its text says so)
         get preis() {
-          return IDPREIS.mitte(art(), q.mass);
+          return IDPREIS.mitte(art(), q.mass, plan());
         },
         get text() {
-          return [beschrieben(), IDPREIS.satz(art(), q.mass)].filter(Boolean).join(' ');
+          return [beschrieben(), IDPREIS.satz(art(), q.mass, plan())].filter(Boolean).join(' ');
         },
         kat: 'deko',
         mass: q.mass,
@@ -55,6 +55,7 @@ export const IDEIGEN = (() => {
         such: '',
         macht: fertig => void baue(q).then(fertig, () => fertig(null)),
       },
+      plan = () => (H ? null : (von(q.nr) || S.mit(q.nr) || {}).plan),
       art = () => (H ? 'altglas' : ((R = {}) => R.was || IDPREIS.art(R.plan))(von(q.nr) || S.mit(q.nr) || undefined)),
       beschrieben = () => H ? T(H.text) : q.art === 'bau' ? T('Nach einem Bild Teil für Teil nachgebaut.') : von(q.nr) ? T('Aus deinem Bild gemacht.') : T('Aus einem Bild gemacht, das bei seinem Besitzer geblieben ist. Hier steht es schlicht in Form und Farbe.'); // prettier-ignore
     DINGE.set(id, d);
