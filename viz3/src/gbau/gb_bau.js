@@ -24,6 +24,7 @@ import { VSWBAU } from '../vs/vs_waerme_bau.js'; // natur-waerme
 import { GBFORM } from './gb_form.js'; // natur-wege
 import { GBOEFFREIN } from './gb_oeffnung_rein.js'; // garten-oeffnung
 import { GBLASTBAU } from './gb_last_bau.js'; // natur-last
+import { GBSAUNA } from './gb_sauna.js'; // planer: a sauna that runs on current
 export const GBBAU = (() => {
   const TAN = d => Math.tan((d * Math.PI) / 180),
     COS = d => Math.cos((d * Math.PI) / 180);
@@ -1691,6 +1692,12 @@ export const GBBAU = (() => {
         K.box('liner', x - 0.02, x + 0.02, y - 0.02, y + 0.02, zf + 0.03, zf + 0.78, 'z', { cast: false });
       for (const z of [0.35, 0.72]) {
         K.box('liner', gx - 0.012, gx + 0.012, gy, sy + 0.2, zf + z, zf + z + 0.06, 'y', { cast: false });
+        if (extra.kw) {
+          // (planer: no fire door, so nothing stays open)
+          const q = [gx, sx + sd * 0.2].sort((a, b) => a - b);
+          K.box('liner', ...q, gy - 0.012, gy + 0.012, zf + z, zf + z + 0.06, 'x', { cast: false });
+          continue;
+        }
         K.box(
           'liner',
           Math.min(gx, sx - sd * 0.12),
@@ -1957,7 +1964,21 @@ export const GBBAU = (() => {
       // the wood stove beside the door (opposite the hinge side of the room), on a stone slab, a shield of stone boards behind it
       const sx = B.door.a0 + B.door.a1 > 0 ? -hw + 0.36 : hw - 0.36,
         sy = hd - 0.4,
-        sd = sx > 0 ? 1 : -1;
+        sd = sx > 0 ? 1 : -1,
+        baenke = { u0, ud, ld, zo: 0.95, zu: 0.5, xu0: lx0, xu1: lx1, kopf: [hw - 0.5, hw - 0.1] },
+        kuebel = () => {
+          // garten-innen: the bucket with its ladle is a loose thing when gbau/gb_innen.js furnishes
+          K.teil('');
+          if (!X)
+            K.pipe('liner', 'z', [-sd * (hw - 0.3), u0 + ud + ld * 0.5, zf + 0.6], 0.2, 0.11, { r2: 0.095, cap: true });
+          if (!X) K.pipe('stiel', 'y', [-sd * (hw - 0.3), u0 + ud + ld * 0.5 + 0.12, zf + 0.72], 0.34, 0.01);
+        };
+      // planer: one that runs on current – no flue, no shields, no embers
+      if (GBSAUNA.ist(o)) {
+        const kw = GBSAUNA.bau(K, o, B, { hw, hd, zf, sx, sy, sd });
+        kuebel();
+        return { stove: [sx, sy], kw, flue: null, baenke, zc: zc - zf };
+      }
       // garten-innen: the floor plate reaches 50 cm before the fire door and 30 cm to its sides (Feuerungsverordnung § 4 Abs. 8)
       K.teil('Ofenplatte');
       K.box('platte', Math.max(-hw, sx - 0.42), Math.min(hw, sx + 0.42), sy - 0.75, hd - 0.012, zf, zf + 0.03, 'x', {
@@ -2017,11 +2038,7 @@ export const GBBAU = (() => {
         K.pipe('ofen', 'z', [x, y, zo + 0.005], 0.09, 0.008, { seg: 5, cast: false });
       }
       K.col(sx - 0.26, sx + 0.26, sy - 0.3, sy + 0.3, zf, zf + 0.85);
-      // garten-innen: the bucket with its ladle is a loose thing when gbau/gb_innen.js furnishes
-      K.teil('');
-      if (!X)
-        K.pipe('liner', 'z', [-sd * (hw - 0.3), u0 + ud + ld * 0.5, zf + 0.6], 0.2, 0.11, { r2: 0.095, cap: true });
-      if (!X) K.pipe('stiel', 'y', [-sd * (hw - 0.3), u0 + ud + ld * 0.5 + 0.12, zf + 0.72], 0.34, 0.01);
+      kuebel();
       K.fl('Sauna', 'Holz-Saunaofen mit Steinen (etwa 10–16 kW)', 1, 'Stück');
       K.fl('Sauna', 'Ofenrohr doppelwandig mit Dachdurchführung und Regenhaube', r2(zo - zf - 0.82), 'm');
       K.fl('Sauna', 'Hitzeschutzplatten und Bodenplatte am Ofen', 1, 'Satz');
@@ -2029,7 +2046,7 @@ export const GBBAU = (() => {
       return {
         stove: [sx, sy],
         flue: [sx, fy, zo],
-        baenke: { u0, ud, ld, zo: 0.95, zu: 0.5, xu0: lx0, xu1: lx1, kopf: [hw - 0.5, hw - 0.1] },
+        baenke,
         zc: zc - zf,
       };
     },
@@ -4414,7 +4431,8 @@ export const GBBAU = (() => {
       wandMittel: r2(wandMittel),
       first: r2(first),
       dach: B.RF ? r2(B.RF.area) : 0,
-      feuer: o.innen === 'sauna',
+      feuer: o.innen === 'sauna' && !GBSAUNA.ist(o),
+      ...(extra && extra.kw ? { strom: extra.kw } : null), // planer: what its heater draws (kW)
       ofen: !!(innen && innen.rohre && Object.keys(innen.rohre).length), // natur-innen: a stove among its furniture, its flue goes through the roof
       funken: typ === 'feuerstelle' || typ === 'badezuber' || typ === 'grill' || !!B.feuer2, // (natur-hirnholz: an outdoor kitchen with a hearth)
       klein: T0.kind === 'klein',

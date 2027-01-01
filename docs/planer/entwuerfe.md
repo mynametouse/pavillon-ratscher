@@ -142,7 +142,7 @@ Was sich geändert hat:
 | Landhausgarten | Gut. Rosenbogen, Hochbeete | **Sehr überzeugend:** Bogen mit Zaun und Stauden, Küchengarten von Hecken gefasst. Auf 20 % Gefälle 92.700 € | Erdarbeit auf geneigter Fläche |
 | Mediterran | **Sehr gut.** Trockenmauer, Boule, drei Reihen quer zum Hang | In Ordnung, aber eher eine Blumenwiese als der Süden | Reihen aus Lavendel und kleinen Bäumen vor der Terrasse |
 | Japanisch | Gut. Grüne Welle, Wolkenhecke, Teich an der Terrasse | Auf ebenem Grund jetzt **gut**: Der Teich liegt vor der Terrasse, am Ufer Schwertlilien und Seerosen, ein Kiesweg schwingt daran vorbei. Auf 20 % Gefälle schwach | Eine eigene Ecke: Felsen, Ahorn, Kies, Laterne (H13) |
-| Skandinavisch | Gut. Rote Sauna, weiter Blick | Sauna und Feuerplatz auf Augenhöhe sehr gut, auch auf 20 % Gefälle | Sauna mit Elektro-Ofen anbieten, wo fünf Meter zum Haus fehlen (H14) |
+| Skandinavisch | Gut. Rote Sauna, weiter Blick | Sauna und Feuerplatz auf Augenhöhe sehr gut, auch auf 20 % Gefälle | Erledigt: Wo fünf Meter zum Haus fehlen, heizt die Sauna mit Strom (H14) |
 | Regengarten | Gut. Insel mit Insektenhotel | Bank, Wasserschale, Insektenhotel sehr gut | Am Hang Mulden entlang der Höhenlinien (H15) |
 | Kiesgarten | Wird am Hang nicht angeboten | Überzeugt, seit sein Kiesplatz vor der Terrasse liegt (97 statt 86 Punkte) | – |
 | Gartenzimmer, Kleiner Hof | Nur für kleine Gärten, siehe Paket 4 | | |
@@ -157,6 +157,6 @@ Was sich geändert hat:
 | H11 | Der Wassergarten am Hang hat Wasser nur an einer Stelle | `entwurf_ecken.js`, `entwurf_ausbau.js` | Quellstein oben, Bach in Stufen neben der Treppe, Teich dort, wo man sitzt |
 | H12 | Flächen „Leeres Beet“ sind von oben braune Platten (Modern, Mediterran) | `entwurf_dinge.js` `PFLANZUNG` | Kies oder Bodendecker statt leerer Erde |
 | H13 | Keine fertige Ecke ist japanisch | `entwurf_ecken.js`, Szenen | Trittsteine durch Moos, drei Felsen, Ahorn, Laterne |
-| H14 | Eine Sauna mit Holzofen braucht 5 m zu jedem Gebäude, auf kleinen Eckgrundstücken sind sie nicht da | `gbau` Typ `sauna` | Zweite Ausführung mit Elektroofen |
+| H14 | Eine Sauna mit Holzofen braucht 5 m zu jedem Gebäude, auf kleinen Eckgrundstücken sind sie nicht da | `gbau` Typ `sauna` | erledigt: Elektro-Ofen zur Wahl (`gbau/gb_sauna.js`), die Vorschläge nehmen ihn, wo die fünf Meter fehlen |
 | H15 | Der Regengarten versickert am Hang wie in der Ebene in einer runden Mulde | `entwurf_plan.js` `mulde` | Flache Mulden quer zum Hang, jede läuft in die nächste über |
 | H16 | „Räder machen den Schäferwagen nicht genehmigungsfrei“ zählte als Einwand gegen den Plan, ist aber nur gut zu wissen | `viz3/planer/naht_klima.py` | erledigt, nur im Planer |
