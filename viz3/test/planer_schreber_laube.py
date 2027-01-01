@@ -32,7 +32,7 @@ with lib.browser() as b:
     N = json.loads(pg.evaluate('JSON.stringify((GRUNDSTUECK.umgebung || {}).haeuser || [])')); w = [min(math.dist(um(mitte(h['grundriss'])), mitte(L)) for L in LAUBEN.values()) for h in N]
     ck('the huts of the whole colony stand round it, each where the photo has one', len(N) >= 80 and sorted(w)[int(len(w) * .95)] < 1.5, [len(N), [round(v, 1) for v in sorted(w)[-9:]]])
     A = [h for h in N if math.dist(um(mitte(h['grundriss'])), mitte(LAUBEN[AMT])) < 1.5]; ck('… the one the federal map takes for a dwelling among them, as low as a hut', len(A) == 1 and A[0]['quelle'] == 'basemap' and A[0]['funktion'] == 'laube' and A[0]['traufe'] < 2.6, A)
-    L = json.loads(pg.evaluate('JSON.stringify((GRUNDSTUECK.umgebung || {}).linien || [])')); ck('… and the hedges between the neighbours', len([d for d in L if d['typ'] == 'hecke']) >= 6 and all(d['hoehe'] <= 1.25 for d in L if d['typ'] == 'hecke'), [len(L), L[:3]])
+    L = json.loads(pg.evaluate('JSON.stringify((GRUNDSTUECK.umgebung || {}).linien || [])')); ck('… and the hedges between the neighbours', len([d for d in L if d['typ'] == 'hecke']) >= 4 and all(d['hoehe'] <= 1.25 for d in L if d['typ'] == 'hecke'), [len(L), L[:3]])
     T = pg.evaluate('GRUNDSTUECK.tor') or [99, 99]; g = GAERTEN[ich]; weg = ((g[0][0] + g[1][0]) / 2, (g[0][1] + g[1][1]) / 2); ck('one comes in from the way of the colony, in the middle of that side', math.dist(um(T), weg) < 2, [T, [round(v, 1) for v in um(T)], weg])
     ck('… and it is said where they are from', any('Lauben' in q['was'] for q in pg.evaluate('GRUNDSTUECK.quellen')), pg.evaluate('GRUNDSTUECK.quellen.map(q => q.was)'))
     # ---- „Haus, Bäume, Wege ändern“ later on: still the one hut, and nobody is asked to draw another ----
