@@ -170,3 +170,7 @@ bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_ideen:bild pl
 - Ein Bild, das mehrere Dinge zeigt, gibt von selbst nur eines her.
 
 **V69 online seit 01.01.2027, 04:49** (ec1d657b2): Prüfpaket 53082611486, Prüfen 53082611413, Feature 53080107293 + 53082584572.
+
+**V72 online seit 01.01.2027, 15:04** (3e3c59d9a): Prüfpaket 53142770733, Prüfen 53142770720, Feature 53142741366 53146051475.
+
+**V73 online seit 01.01.2027, 16:04** (79d362b57): Prüfpaket 53152787882, Prüfen 53152787924, Feature 53152754586.
