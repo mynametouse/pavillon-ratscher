@@ -6,6 +6,8 @@
 //     a fourth argument, true: it is still being built (id_bau.js waechst). Then it stands still, and what comes next takes its place without anything else moving
 //   BAUBUEHNE.bild(G, mass, view, n)      → a canvas with a picture of it, clear around it       G: bau_stoff.js netze(K, BAUBUEHNE.stoff), its front to −z      view.schatten: false: without the
 //                                           shadow on the ground
+//   BAUBUEHNE.film(G, o)                  → the canvas: it comes to be there (bau_schau.js). o: { weit: how far from the middle there is something, takt(dt) → did anything move, blick() →
+//                                           { tgt, r, az, el } in the garden's way, dreh(az, el): somebody turns it, weg(): as it was }. It ends with whatever the stage shows next, or halt()
 //   BAUBUEHNE.zurueck()                   back to how the photograph has it, and there it stays      BAUBUEHNE.VERH, .B: how broad the stage is to its height, and in pixels
 //   BAUBUEHNE.zu()                                  gives back what it holds of the graphics card (it does so by itself when nobody has looked for a while)
 // turn: degrees to the right of its front, tilt: above level – as the plan says them (bau_plan.js view).
@@ -82,8 +84,10 @@ export const BAUBUEHNE = (() => {
     c.title = T('Ziehen dreht es');
     return V;
   }
+  const halt = () => V && V.halt && V.halt();
   function zu() {
     if (!V) return;
+    halt();
     const { R, E } = V;
     clearTimeout(V.uhr);
     V = null;
@@ -143,6 +147,7 @@ export const BAUBUEHNE = (() => {
   // ---------------- it turns ----------------
   function zeige(G, mass, view, still = false) {
     if (!auf()) return null;
+    halt();
     const X = V,
       q0 = blick(view, mass),
       { turn, tilt } = q0,
@@ -238,9 +243,63 @@ export const BAUBUEHNE = (() => {
     return X.c;
   }
 
+  // ---------------- it comes to be ----------------
+  function film(G, o) {
+    if (!auf()) return null;
+    halt();
+    const X = V,
+      nr = ++X.lauf,
+      noch = () => V === X && X.lauf === nr;
+    let hand = null,
+      weg = 0,
+      vor = 0;
+    X.mehr = null;
+    stell(G, [o.weit, o.weit, o.weit], -20);
+    X.halt = () => {
+      X.halt = null;
+      X.lauf++;
+      o.weg();
+    };
+    X.c.onpointerdown = e => {
+      hand = [e.clientX, e.clientY];
+      X.c.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    };
+    X.c.onpointermove = e => {
+      if (!hand || !e.buttons) return;
+      o.dreh((e.clientX - hand[0]) * 0.6, (e.clientY - hand[1]) * 0.4);
+      hand = [e.clientX, e.clientY];
+    };
+    X.c.onpointerup = X.c.onpointercancel = () => (hand = null);
+    function schritt(jetzt) {
+      if (!noch()) return;
+      weg = X.c.isConnected ? 0 : weg + 1;
+      if (weg > 40) return void (halt(), (X.uhr = setTimeout(() => V === X && !X.c.isConnected && zu(), 45000)));
+      const dt = Math.min(0.1, (jetzt - (vor || jetzt)) / 1000);
+      vor = jetzt;
+      if (X.c.isConnected && !document.hidden) {
+        const t = performance.now();
+        if (o.takt(dt)) X.R.shadowMap.needsUpdate = true;
+        const { tgt, r, az, el } = o.blick(),
+          [a, e] = [az * RAD, el * RAD];
+        groesse(B, H, Math.min(2, window.devicePixelRatio || 1));
+        Object.assign(X.cam, { near: Math.max(0.05, r * 0.05), far: r * 4 + 30 });
+        X.cam.position.set(tgt[0] + Math.sin(a) * Math.cos(e) * r, tgt[2] + Math.sin(e) * r, -(tgt[1] + Math.cos(a) * Math.cos(e) * r)); // prettier-ignore
+        X.cam.lookAt(tgt[0], tgt[2], -tgt[1]);
+        X.cam.updateProjectionMatrix();
+        X.R.render(X.s, X.cam);
+        S.ms = performance.now() - t;
+      }
+      requestAnimationFrame(schritt);
+    }
+    requestAnimationFrame(schritt);
+    return X.c;
+  }
+
   // ---------------- a picture ----------------
   function bild(G, mass, view, n = 256) {
     if (!auf()) return null;
+    halt();
     const { G: war, mass: wm, turn: wt } = V,
       k = document.createElement('canvas'),
       q = blick(view && { turn: view.turn, tilt: Math.max(view.tilt, 6) }, mass);
@@ -259,5 +318,17 @@ export const BAUBUEHNE = (() => {
     if (!X.c.isConnected) (clearTimeout(X.uhr), (X.uhr = setTimeout(() => V === X && !X.c.isConnected && zu(), 45000)));
     return k;
   }
-  return { S, B, VERH, zeige, bild, zurueck: () => V && V.zurueck && V.zurueck(), stoff, zu, offen: () => !!V };
+  return {
+    S,
+    B,
+    VERH,
+    zeige,
+    film,
+    halt,
+    bild,
+    zurueck: () => V && V.zurueck && V.zurueck(),
+    stoff,
+    zu,
+    offen: () => !!V,
+  };
 })();

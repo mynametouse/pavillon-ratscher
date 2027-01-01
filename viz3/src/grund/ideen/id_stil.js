@@ -156,6 +156,17 @@ const TEXT = `
 .gp-id-stueck.wird canvas{opacity:.55}
 .gp-id-stueck.wird .gg-btn{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);white-space:nowrap}
 .gp-id-stueck .leer{color:var(--muted)}
+/* how it comes to be (bau_schau.js): a button under the stage, then the step, why, and what one can press */
+.gp-id-mitbau{display:grid;gap:8px}
+.gp-id-zusehen .gg-btn{gap:6px}
+.gp-id-zusehen .zeile{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font:600 14px/1.3 var(--f-body)}
+.gp-id-zusehen .zeile span{color:var(--muted);font:500 12.5px/1 var(--f-body);font-variant-numeric:tabular-nums}
+.gp-id-zusehen p{min-height:38px;margin:3px 0 8px;color:var(--muted);font:400 13px/1.45 var(--f-body)}
+.gp-id-zusehen .tasten{display:flex;align-items:center;gap:6px}
+.gp-id-zusehen .balken{flex:1;display:flex;gap:3px;margin:0 6px}
+.gp-id-zusehen .balken i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.gp-id-zusehen .balken .da{background:var(--larch)}
+.gp-id-zusehen .balken .on{background:color-mix(in srgb,var(--larch) 55%,var(--line))}
 .gp-id-frage{display:grid;grid-template-columns:104px minmax(0,1fr);gap:3px 14px;align-items:center;padding:8px 12px 8px 8px;border:1.5px solid var(--line);border-radius:12px;background:var(--gg-feld)}
 .gp-id-frage canvas{grid-row:1/4;box-sizing:border-box;width:104px;height:92px;padding:4px;object-fit:contain;border-radius:8px;background:var(--plate)}
 .gp-id-frage b{align-self:end;font:600 14px/1.3 var(--f-body)}

@@ -17,6 +17,7 @@ import { GGAUFBAU } from '../../gg/gg_aufbau.js';
 import { GGINNEN } from '../../gg/gg_innen.js';
 import { GGSCHBUCH } from '../../gg/gg_schau_buch.js';
 import { GGSCHUI } from '../../gg/gg_schau_ui.js';
+import { BAUBUEHNE } from './bau_buehne.js';
 import { BAUFILM } from './bau_film.js';
 import { IDFORM } from './id_form.js';
 export const BAUSCHAU = (() => {
@@ -75,6 +76,32 @@ export const BAUSCHAU = (() => {
     };
   };
 
+  // ---------------- from where one sees a box so that it fills the free part of the picture ----------------
+  // P: its corners, x to the east, y to the north, z up      tx, ty: how far to the side and up one sees, as a part of how far away it is → { tgt, r }
+  const um = (a, b) => ((((b - a) % 360) + 540) % 360) - 180,
+    achsen = (az, el) => {
+      const [a, e] = [az * RAD, el * RAD];
+      return [[-cos(a), sin(a), 0], [-sin(a) * sin(e), -cos(a) * sin(e), cos(e)], [sin(a) * cos(e), cos(a) * cos(e), sin(e)]]; // prettier-ignore
+    };
+  function rahme(P, az, el, tx, ty) {
+    const [re, ob, zu] = achsen(az, el),
+      m = [0, 1, 2].map(i => (max(...P.map(p => p[i])) + min(...P.map(p => p[i]))) / 2),
+      mal = (p, d) => p.reduce((s, c, i) => s + (c - m[i]) * d[i], 0);
+    let r = 1;
+    for (let n = 0; n < 4; n++) {
+      r = 1;
+      for (const p of P) r = max(r, mal(p, zu) + abs(mal(p, re)) / tx, mal(p, zu) + abs(mal(p, ob)) / ty);
+      // (what is near is larger: the middle of the picture, not that of the box)
+      for (const d of [re, ob]) {
+        const X = P.map(p => mal(p, d) / (r - mal(p, zu))),
+          f = ((max(...X) + min(...X)) / 2) * r;
+        for (let i = 0; i < 3; i++) m[i] += d[i] * f;
+      }
+    }
+    return { tgt: m, r };
+  }
+  const ecken = (Q, ort) => [0, 3].flatMap(x => [1, 4].flatMap(y => [2, 5].map(z => ort(Q[x], Q[y], Q[z]))));
+
   // ---------------- the film in the garden ----------------
   const LL = new Map();
   function L(id) {
@@ -123,7 +150,7 @@ export const BAUSCHAU = (() => {
         return n / 20;
       },
       [r, l] = [luft(1), luft(-1)],
-      F = (S.F = BAUFILM.neu(g, { ...q, kiste: stoff('kiste', 0x96744a), karton: stoff('karton', 0xa17a50), boden, seite: l > r + 0.15 ? -1 : 1, nebenan: min(l, r) > 0.5 })), // prettier-ignore
+      F = (S.F = BAUFILM.neu(g, { ...q, kiste: stoff('kiste', 0x96744a), karton: stoff('karton', 0xa17a50), boden, seite: l > r + 0.15 ? -1 : 1, nebenan: min(l, r) > 0.7 })), // prettier-ignore
       N = F ? F.N : 0,
       neben = nebenbei(D),
       zeigNeben = an => neben.forEach(([e, war]) => (e.visible = war && an)),
@@ -216,15 +243,14 @@ export const BAUSCHAU = (() => {
       kompass = (x, z) => {
         const [o, p] = [ort(0, 0, 0), ort(x, 0, z)];
         return atan2(p[0] - o[0], p[1] - o[1]) / RAD;
-      },
-      um = (a, b2) => ((((b2 - a) % 360) + 540) % 360) - 180;
+      };
     // from its front, a little beside it; where something stands before it, farther round or from higher up
     function richtung() {
       const H = U.hindernis ? U.hindernis() : [],
         fest = H.filter(c => !c[6]),
         laub = H.filter(c => c[6]),
         A = F.ding,
-        ecken = [0, 3].flatMap(x => [0.15, 1].flatMap(h => [2, 5].map(z => ort(A[x], A[1] + h * (A[4] - A[1]), A[z])))),
+        punkte = ecken([A[0], A[1] + 0.15 * (A[4] - A[1]), ...A.slice(2)], ort),
         mitte = ort((A[0] + A[3]) / 2, (A[1] + A[4]) / 2, (A[2] + A[5]) / 2),
         vorn = kompass(0, -1),
         s = sign(um(vorn, kompass(-1, 0))) || 1;
@@ -232,45 +258,27 @@ export const BAUSCHAU = (() => {
       for (const [n, el] of [27, 38, 52].entries())
         for (const w of [20, 0, 40, -20, 60, -40, 80, -60, 100, -80, 125, -105, 150, -130, 180]) {
           const az = vorn + s * w,
-            R = rahme(F.kasten(0), az, el),
+            R = bildfeld(F.kasten(0), az, el),
             k = [R.tgt[0] + sin(az * RAD) * cos(el * RAD) * R.r, R.tgt[1] + cos(az * RAD) * cos(el * RAD) * R.r, R.tgt[2] + sin(el * RAD) * R.r]; // prettier-ignore
           let note = -abs(w) / 90 - 0.6 * n;
           if (GGSCHBUCH.steckt(k, H, 0.5)) note -= 9;
-          for (const e of [...ecken, mitte])
+          for (const e of [...punkte, mitte])
             note += (GGSCHBUCH.freieSicht(k, e, fest) ? 1 : 0) + (GGSCHBUCH.freieSicht(k, e, laub) ? 0.3 : 0);
           if (!best || note > best.note + 1e-6) best = { note, az, el };
         }
       return best;
     }
-    // a box of its own measures so that it fills the free part of the picture → { tgt, r }
-    function rahme(Q, az, el) {
+    // … a box of its own measures in the garden's picture: panels stand on the right and below, the free part is not its middle
+    function bildfeld(Q, az, el) {
       const k = U.kamera.rand(),
         h0 = tan((U.kamera.fov / 2) * RAD),
         w = max(200, k.W - k.l - k.r),
         h = max(160, k.H - k.t - k.b),
-        [tx, ty] = [(0.9 * h0 * w) / k.H, (0.86 * h0 * h) / k.H],
-        [a, e] = [az * RAD, el * RAD],
-        re = [-cos(a), sin(a), 0],
-        ob = [-sin(a) * sin(e), -cos(a) * sin(e), cos(e)],
-        zu = [sin(a) * cos(e), cos(a) * cos(e), sin(e)],
-        P = [0, 3].flatMap(x => [1, 4].flatMap(y => [2, 5].map(z => ort(Q[x], Q[y], Q[z])))),
-        m = ort((Q[0] + Q[3]) / 2, (Q[1] + Q[4]) / 2, (Q[2] + Q[5]) / 2),
-        mal = (p, d) => p.reduce((s, c, i) => s + (c - m[i]) * d[i], 0);
-      let d = 3;
-      for (let n = 0; n < 4; n++) {
-        d = 1.3;
-        for (const p of P) d = max(d, mal(p, zu) + abs(mal(p, re)) / tx, mal(p, zu) + abs(mal(p, ob)) / ty);
-        // (what is near is larger: the middle of the picture, not that of the box)
-        for (const r2 of [re, ob]) {
-          const X = P.map(p => mal(p, r2) / (d - mal(p, zu))),
-            f = ((max(...X) + min(...X)) / 2) * d;
-          for (let i = 0; i < 3; i++) m[i] += r2[i] * f;
-        }
-      }
-      // (the free part of the picture is not its middle: panels stand on the right and below)
-      const mpp = (2 * d * h0) / k.H,
+        { tgt, r } = rahme(ecken(Q, ort), az, el, (0.9 * h0 * w) / k.H, (0.86 * h0 * h) / k.H),
+        [re, ob] = achsen(az, el),
+        mpp = (2 * r * h0) / k.H,
         [x, y] = [((k.r - k.l) / 2) * mpp, ((k.t - k.b) / 2) * mpp];
-      return { tgt: m.map((c, i) => c + re[i] * x + ob[i] * y), r: d };
+      return { tgt: tgt.map((c, i) => c + re[i] * x + ob[i] * y), r };
     }
     function kamera(dt) {
       if (!U.kamera || !B.folgt || !F) return;
@@ -279,7 +287,7 @@ export const BAUSCHAU = (() => {
       if (B.laeuft && !ruhig) K.t += dt;
       const el = B.kam.el,
         az = B.kam.az + sin(K.t * 0.17) * 7,
-        R = rahme(F.kasten(B.i), az, el);
+        R = bildfeld(F.kasten(B.i), az, el);
       if (U.kamera.durch) U.kamera.durch(R.tgt, R.r * 0.45);
       const ist = [...ist0.tgt, ist0.r, ist0.az, ist0.el],
         soll = [...R.tgt, R.r, ist0.az + um(ist0.az, az), el],
@@ -317,6 +325,112 @@ export const BAUSCHAU = (() => {
       '</div>'
     );
   }
-  return { S, merke, L, html, ding, stoff };
+  // ---------------- on the stage in the window „Ideen“, before it stands in the garden ----------------
+  function klein(K) {
+    const q = K && K.auf;
+    if (!q || !q.steps.length) return null;
+    if (K.zusehen) return K.zusehen;
+    const e = (K.zusehen = document.createElement('div')),
+      { esc, ic } = GGSCHUI,
+      P = phasen(q),
+      N = P.length,
+      // (its own measures → x to the east, y to the north, z up, as the garden has it; the stage has its front to the south)
+      ort = (x, y, z) => [-x, z, y],
+      ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    let F = null, // (the film, as long as it is open)
+      Z = null;
+    e.className = 'gp-id-zusehen';
+    const knopf = (was, zeichen, sagt, wort = '') => `<button type="button" class="${wort ? 'gg-btn' : 'gg-sq'}" data-zs="${was}" title="${esc(sagt)}" aria-label="${esc(wort || sagt)}">${zeichen ? ic(zeichen, 14) : ''}${esc(wort)}</button>`; // prettier-ignore
+    function male() {
+      if (!F) {
+        const wort = q.made === 'bought' ? T('Auspacken ansehen') : T('Aufbau ansehen');
+        e.innerHTML = knopf(
+          'auf',
+          'spiel',
+          T('Stück für Stück, und bei jedem Schritt steht, warum er jetzt kommt'),
+          wort
+        );
+        return;
+      }
+      const p = P[min(Z.i, N - 1)],
+        da = Z.i >= N;
+      e.innerHTML =
+        `<div class="zeile"><b>${esc(da ? T('Fertig') : p.name)}</b><span>${da ? '' : T('{n} von {alle}', { n: Z.i + 1, alle: N })}</span></div>` +
+        `<p>${esc(da ? T('So steht es dann da.') : p.text)}</p>` +
+        `<div class="tasten">${knopf('zurueck', 'zurueck', T('Schritt zurück'))}${knopf('spiel', Z.laeuft ? 'pause' : 'spiel', Z.laeuft ? T('Pause') : T('Abspielen'))}${knopf('vor', 'vor', T('Schritt weiter'))}` +
+        `<span class="balken">${P.map((_, i) => `<i${i < Z.i ? ' class="da"' : i === Z.i ? ' class="on"' : ''}></i>`).join('')}</span>${knopf('zu', '', T('Den Aufbau schließen'), T('Schließen'))}</div>`;
+      e.querySelector('[data-zs="zurueck"]').disabled = !Z.i;
+      e.querySelector('[data-zs="vor"]').disabled = da;
+    }
+    const zu = i => {
+      Object.assign(Z, { i: max(0, min(N, i)), t: 0, neu: true });
+      if (Z.i >= N) Z.laeuft = false;
+      male();
+    };
+    async function auf() {
+      const G = await K.netze;
+      if (F || !G) return;
+      // (nothing else touches it: what the stage shows next takes the film away first)
+      BAUBUEHNE.halt();
+      F = BAUFILM.neu(G, { ...q, kiste: stoff('kiste_b', 0x96744a, BAUBUEHNE.stoff), karton: stoff('karton_b', 0xa17a50, BAUBUEHNE.stoff) }); // prettier-ignore
+      if (!F) return;
+      const t = tan(13 * RAD);
+      Z = { i: 0, t: 0, laeuft: true, neu: true, uhr: 0, az: 180 - 24, el: 20, ist: null };
+      const da = BAUBUEHNE.film(G, {
+        weit: 1.1 * max(...F.kasten(0).map(abs)),
+        takt(dt) {
+          Z.uhr += dt;
+          if (Z.laeuft) {
+            Z.t += dt;
+            if (Z.t >= F.dauer[Z.i]) zu(Z.i + 1);
+          }
+          const neu = Z.neu;
+          Z.neu = false;
+          return F.zeit(Z.i, Z.t) || neu;
+        },
+        blick() {
+          const az = Z.az + (ruhig ? 0 : sin(Z.uhr * 0.2) * 9),
+            R = rahme(ecken(F.kasten(Z.i), ort), az, Z.el, 0.92 * t * BAUBUEHNE.VERH, 0.9 * t);
+          // (quietly nearer, as the stacks get smaller)
+          Z.ist = Z.ist
+            ? { tgt: Z.ist.tgt.map((c, i) => c + (R.tgt[i] - c) * 0.05), r: Z.ist.r + (R.r - Z.ist.r) * 0.05 }
+            : R;
+          return { ...Z.ist, az, el: Z.el };
+        },
+        dreh(x, y) {
+          Z.az += x;
+          Z.el = max(4, min(70, Z.el + y));
+        },
+        weg() {
+          F.weg();
+          F = null;
+          male();
+        },
+      });
+      if (!da) (F.weg(), (F = null));
+      male();
+    }
+    e.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-zs]'),
+        w = b && b.dataset.zs;
+      if (!w) return;
+      ev.stopPropagation();
+      if (w === 'auf') return void auf();
+      if (!F) return;
+      if (w === 'zu') return void K.netze.then(G => BAUBUEHNE.zeige(G, K.mass, K.passt || K.view || K.plan.view, true));
+      if (w === 'vor') zu(Z.i + 1);
+      else if (w === 'zurueck') zu(Z.t > 1.6 && Z.i < N ? Z.i : Z.i - 1);
+      else {
+        if (!Z.laeuft && Z.i >= N) zu(0);
+        Z.laeuft = !Z.laeuft;
+        male();
+      }
+      const f = e.querySelector(`[data-zs="${w}"]`);
+      if (f && !f.disabled) f.focus({ preventScroll: true });
+    });
+    male();
+    return e;
+  }
+  return { S, merke, L, html, ding, klein, stoff };
 })();
 window.BAUSCHAU = BAUSCHAU;
