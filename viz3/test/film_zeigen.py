@@ -3,8 +3,9 @@
 #   film_zeigen:<clip>              all of its pictures → out/film_zeigen/<clip>/0001.jpg … (1920 × 1080, 25 a second), put together there where ffmpeg is at hand, else by tools/planer/zeigen_schneiden.py
 #   film_zeigen:<clip>/<n>          only every n-th picture: to see quickly whether it goes as meant
 #   film_zeigen:probe[/<garden>,…]  stills of gardens, and what stands where in them
+#   OHNE=1 … film_zeigen:<clip>/12   the garden itself is not drawn: does every click find its button? In two minutes, without a graphics card
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve film_zeigen:umsehen/10
-import json, math, os, sys, time
+import ast, base64, http.server, io, json, math, os, sys, threading, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 OUT = lib.out('film_zeigen'); T0 = time.time(); W, H = 1280, 720; PORT = sys.argv[1]
@@ -14,7 +15,7 @@ ZUFALL = "(() => { let a = 20270101; Math.random = () => { a |= 0; a = (a + 0x6d
 HAND = """(() => { const e = document.createElement('div'); e.id = 'zg'; e.style.cssText = 'position:fixed;inset:0;z-index:2147483647;pointer-events:none;overflow:hidden';
   e.innerHTML = `<svg width="100%" height="100%" style="position:absolute;inset:0"><defs><filter id="zgs" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-opacity=".42"/></filter></defs>
     <g id="zg-pad" opacity="0" filter="url(#zgs)"><rect x="0" y="0" width="290" height="186" rx="20" fill="#1e1f1b" fill-opacity=".86" stroke="#fffaf0" stroke-opacity=".7" stroke-width="2.4"/><path id="zg-pfeil" fill="none" stroke="#fffaf0" stroke-opacity=".55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g id="zg-finger"></g></g>
-    <g id="zg-tasten" opacity="0" filter="url(#zgs)"></g>
+    <g id="zg-tasten" opacity="0" filter="url(#zgs)"></g><g id="zg-chip" opacity="0" filter="url(#zgs)"></g>
     <g id="zg-maus" opacity="0"><circle id="zg-ring" r="0" fill="none" stroke="#f2b04c" stroke-width="4"/><circle id="zg-punkt" r="0" fill="#f2b04c" fill-opacity=".34"/><path filter="url(#zgs)" d="M0 0 0 33 8.500 25.500 14 38.500 20 36 14.500 23.500 26 23.500Z" fill="#fff" stroke="#1e1f1b" stroke-width="2.200" stroke-linejoin="round"/></g></svg>`;
   document.documentElement.append(e); const q = s => e.querySelector(s);
   const TASTE = (x, y, w, p, an) => `<g transform="translate(${x} ${y})"><rect width="${w}" height="${w}" rx="13" fill="${an ? '#f2b04c' : '#1e1f1b'}" fill-opacity="${an ? 1 : .86}" stroke="#fffaf0" stroke-opacity=".7" stroke-width="2.4"/><path d="${p}" transform="translate(${w / 2} ${w / 2}) scale(1.35)" fill="none" stroke="${an ? '#1e1f1b' : '#fffaf0'}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>`;
@@ -26,6 +27,9 @@ HAND = """(() => { const e = document.createElement('div'); e.id = 'zg'; e.style
     q('#zg-finger').innerHTML = m.finger.map(([x, y]) => `<circle cx="${145 + x}" cy="${93 + y}" r="17" fill="#f2b04c" stroke="#fffaf0" stroke-width="3"/>`).join('');
     q('#zg-tasten').setAttribute('opacity', m.tasten); q('#zg-tasten').setAttribute('transform', `translate(${innerWidth - 268} ${innerHeight - 230})`);
     q('#zg-tasten').innerHTML = TASTE(70, 0, 64, 'M0 9V-9M-7-2 0-9 7-2', m.an === 'hoch') + TASTE(0, 70, 64, 'M9 0H-9M-2-7-9 0-2 7', m.an === 'links') + TASTE(70, 70, 64, 'M0-9V9M-7 2 0 9 7 2', m.an === 'runter') + TASTE(140, 70, 64, 'M-9 0H9M2-7 9 0 2 7', m.an === 'rechts'); };
+  // two keys pressed together
+  const chip = ZG; window.ZG = m => { chip(m); const c = q('#zg-chip'); c.setAttribute('opacity', m.chip || 0); if (!m.chip) return; c.setAttribute('transform', `translate(${m.cx - 82} ${m.cy - 30})`);
+    c.innerHTML = [[0, 94, 'Strg'], [104, 60, 'V']].map(([x, w, t]) => `<rect x="${x}" width="${w}" height="60" rx="13" fill="${m.chipan ? '#f2b04c' : '#1e1f1b'}" fill-opacity="${m.chipan ? 1 : .9}" stroke="#fffaf0" stroke-opacity=".7" stroke-width="2.4"/><text x="${x + w / 2}" y="39" text-anchor="middle" font-family="sans-serif" font-weight="600" font-size="25" fill="${m.chipan ? '#1e1f1b' : '#fffaf0'}">${t}</text>`).join(''); };
   // (a <dialog> lies above every page: then the hand has to come up there, too)
   ZG.oben = () => { e.popover = 'manual'; Object.assign(e.style, { width: '100vw', height: '100vh', margin: 0, padding: 0, border: 0, background: 'none' }); e.showPopover(); }; })()"""
 PIX = "([x, y, z]) => { const c = GAME.cam; c.updateMatrixWorld(); const v = c.position.clone().set(x, (KERN.ground(x, y) || 0) + z, -y).project(c), r = document.querySelector('#stage canvas').getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }"
@@ -34,11 +38,11 @@ sanft = lambda k: (lambda k: k * k * k * (k * (6 * k - 15) + 10))(max(0.0, min(1
 
 class Dreh:
     """one clip: what the hands do, a picture after every twenty-fifth of a second"""
-    def __init__(self, b, name, jedes=1, garten='rosengarten', tier='hoch', regal=False):
+    def __init__(self, b, name, jedes=1, garten='rosengarten', tier=os.environ.get('TIER', 'hoch'), regal=False, vorher=''):
         self.name, self.jedes, self.n, self.vor = name, jedes, 0, 0; self.ordner = os.path.join(OUT, name); os.makedirs(self.ordner, exist_ok=True)
-        self.Z = dict(maus=0, x=W * 0.72, y=H * 0.6, druck=False, klick=0, pad=0, finger=[], tasten=0, an='', pfeil=''); self.ring = 0; self.spur = []
-        c = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=1.5, locale='de-DE', timezone_id='Europe/Berlin', service_workers='block', permissions=['clipboard-read', 'clipboard-write']); c.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url or r.request.url.startswith(('data:', 'blob:')) else r.abort())
-        c.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false }); try { localStorage.setItem('gp-beispiel-eben-tier', '%s'); localStorage.setItem('pav-tier', '%s'); } catch (e) {}" % (tier, tier)); c.add_init_script(ZUFALL)
+        self.Z = dict(maus=0, x=W * 0.72, y=H * 0.6, druck=False, klick=0, pad=0, finger=[], tasten=0, an='', pfeil='', chip=0, cx=0, cy=0, chipan=False); self.ring = 0; self.spur = []
+        c = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=1.5, locale='de-DE', timezone_id='Europe/Berlin', service_workers='block', bypass_csp=bool(vorher), permissions=['clipboard-read', 'clipboard-write']); c.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url or r.request.url.startswith(('data:', 'blob:')) else r.abort())
+        c.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false }); try { localStorage.setItem('gp-beispiel-eben-tier', '%s'); localStorage.setItem('pav-tier', '%s'); } catch (e) {}" % (tier, tier)); c.add_init_script(ZUFALL + vorher)
         self.pg = pg = c.new_page(); self.E = pg.evaluate; pg.set_default_timeout(180000); pg.on('pageerror', lambda e: sag('PAGEERR', str(e)[:300]))
         wo = f'http://localhost:{PORT}/planer/garten.html?beispiel=eben'
         if regal:  # (opened from the first page it lies on the shelf of „Meine Gärten“, and only such a one can be shared)
@@ -46,6 +50,7 @@ class Dreh:
             pg.evaluate("t => localStorage.setItem('gp-' + new URLSearchParams(location.search).get('g') + '-tier', t)", tier); pg.goto('about:blank')
         pg.goto(wo, wait_until='load'); pg.wait_for_function("window.PAV_LOADED && window.GG && GG.on && window.ENTEIN", timeout=600000); pg.wait_for_timeout(3000); self.E("document.querySelector('#gpankunft [data-an=selbst]')?.click(); 0")
         sag('garden open', self.E("JSON.stringify([GAME.RENDER.tier, SITE.garden.length])"))
+        if os.environ.get('OHNE'): self.E("(() => { const g = GAME.R.getContext(); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) g[k] = () => {}; })()")
         if garten: self.lege(garten)
         self.E("(() => { try { GGSONNE.jahreszeit('sommer'); } catch (e) {} WETTER.preset('sonnig'); WETTER.snap(); CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 16 * 60 + 20; DN.update(true); })()"); self.E("window.FREEZE = true; 0"); self.steh(40)
         self.E(HAND)
@@ -162,7 +167,66 @@ def behalten(b, j):
     D.geh(*D.mitte('dialog[open] [data-tu=link]'), 14); D.Z['druck'] = True; D.ring = 1; D.warte(3); D.Z['druck'] = False; D.pg.mouse.down(); D.pg.mouse.up(); D.pg.wait_for_timeout(700); D.warte(42); D.fertig()
 
 
-SZENEN = {f.__name__: f for f in (umsehen, umstellen, setzen, zufuss, behalten)}
+class Tuer(http.server.BaseHTTPRequestHandler):
+    """the door behind „Genau nachbauen“, played: it hands out what a real AI has written about this very thing (Claude, 1.1.2027: extra/planer-ideen-ki/antworten/strandkorb.json), as fast as the
+    clip wants it: BIS says how many letters so far"""
+    protocol_version = 'HTTP/1.0'; TEXT = ''; BIS = [0]
+    def log_message(self, *a): pass
+    def kopf(self, art='application/json', code=200):
+        self.send_response(code); self.send_header('content-type', art); self.send_header('access-control-allow-origin', '*'); self.send_header('access-control-allow-headers', '*, content-type'); self.end_headers()
+    def do_OPTIONS(self): self.kopf()
+    def do_GET(self): zu = '/api/ding' in self.path; self.kopf(code=503 if zu else 200); self.wfile.write(b'{"ok":false,"grund":"zu"}' if zu else b'{"ok":true,"rest":9}')
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get('content-length') or 0))
+        if '/api/ding' in self.path: return self.do_GET()
+        self.kopf('text/event-stream'); n = 0
+        def los(art, **q): self.wfile.write(f'event: {art}\ndata: {json.dumps({"type": art, **q})}\n\n'.encode()); self.wfile.flush()
+        los('message_start', message={'usage': {'input_tokens': 4200, 'output_tokens': 1}}); los('content_block_start', index=0, content_block={'type': 'text', 'text': ''})
+        while n < len(self.TEXT):
+            bis = min(self.BIS[0], len(self.TEXT))
+            while n < bis: e = min(n + 90, bis); los('content_block_delta', index=0, delta={'type': 'text_delta', 'text': self.TEXT[n:e]}); n = e
+            if n < len(self.TEXT): time.sleep(0.1); los('ping')
+        los('content_block_stop', index=0); los('message_delta', delta={'stop_reason': 'end_turn'}, usage={'output_tokens': 4200}); los('message_stop')
+
+
+def foto(b, j=1):
+    """a picture as somebody finds it somewhere: the planner's own beach chair on a little place of its own, seen from where it stood when the plan of it was written (28° to the left of its
+    front, 13° from above) → JPEG"""
+    from PIL import Image
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'natur_szenen.py'), encoding='utf8') as f: hilfe = next(ast.literal_eval(k.value) for k in ast.parse(f.read()).body if isinstance(k, ast.Assign) and getattr(k.targets[0], 'id', '') == 'HELP')
+    D = Dreh(b, 'foto', garten=''); E = D.E; D.bibliothek(False); E(hilfe); q = json.loads(E("JSON.stringify(NSZ.setz('abendbank', 1, 0))")); sag('the place', q)
+    k = json.loads(E("""q => { const it = GBAU.state.items.find(i => q.ids.includes(i.id) && i.o.moebel && i.o.moebel.some(m => /bank/.test(m.d))), { x, y, az } = it; GBAU.remove(it.id);
+      const s = GBAU.add('ding', x, y, { az, genau: true, o: { w: 1.5, d: 1.4, h: 1.7, moebel: [{ d: 'al-strandkorb', x: 0, y: 0, az: 90 }] } }); GG.waehle(null); return JSON.stringify({ x, y, az, id: s && s.id ? s.id : s }); }""", q)); sag('the chair', k)
+    D.pg.wait_for_timeout(2500); D.steh(60); E("try { CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 17 * 60 + 40; DN.update(true); } catch (e) {}"); D.steh(20); L = []
+    for i, (w, r, el) in enumerate([(28, 3.5, 13), (28, 4.3, 14), (-28, 3.6, 13)][:3 if j > 1 else 1]):
+        v = math.radians(k['az'] - 90 + w); h = math.radians(el); p = [k['x'] + math.sin(v) * r * math.cos(h), k['y'] + math.cos(v) * r * math.cos(h)]; gier = (math.degrees(v) + 180) % 360
+        E("([x, y, h, g, n]) => { if (GAME.setView3) GAME.setView3(false); GAME.view(x, y, KERN.ground(x, y) + h, g, n, 46); DIRTY.shadow = DIRTY.frame = true; for (let i = 0; i < 6; i++) GAME.step(0.025); }", [*p, 0.78 + r * math.sin(h), gier, -el])
+        d = base64.b64decode(E("(() => { GAME.shot(); return document.querySelector('#stage canvas').toDataURL('image/jpeg', .95).split(',')[1]; })()")); im = Image.open(io.BytesIO(d)).convert('RGB'); w_ = min(im.width, im.height * 1.45); im = im.crop((int((im.width - w_) / 2), 0, int((im.width + w_) / 2), im.height)); im.thumbnail((1500, 1040), Image.LANCZOS); o = io.BytesIO(); im.save(o, 'JPEG', quality=92); L.append(o.getvalue()); open(os.path.join(D.ordner, f'{i + 1:04d}.jpg'), 'wb').write(L[-1]); sag('picture', im.size, len(L[-1]))
+    D.pg.context.close(); return L[0]
+
+
+def bild(b, j):
+    """a picture that was copied somewhere, a click on what one likes in it, „Genau nachbauen“, and it stands in the garden"""
+    F = foto(b); d = http.server.ThreadingHTTPServer(('localhost', 0), Tuer); d.daemon_threads = True; threading.Thread(target=d.serve_forever, daemon=True).start()
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'extra', 'planer-ideen-ki', 'antworten', 'strandkorb.json'), encoding='utf8') as f: Tuer.TEXT = '```json\n' + f.read() + '\n```'
+    Tuer.BIS[0] = 0
+    # (the stage on which the thing turns follows the clock of the clip, not the one on the wall)
+    D = Dreh(b, 'bild', j, vorher=f";window.PLANER_NACHBAU = () => 'http://localhost:{d.server_port}/api/nachbau?id=aaaaaaaaaaaaaaaaaaaaaaaa'; {{ const r = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => r(t => f(window.UHR || t)); }}"); E, pg = D.E, D.pg
+    D.bibliothek(True); D.blick([-1.6, -1.2], 19, 200, 38); D.hin(560, 330); D.warte(4); D.geh(*D.mitte('.gp-id-tuer'), 14); D.klick(); pg.wait_for_selector('#gpideen'); pg.wait_for_timeout(700); D.warte(5)
+    r = pg.locator('#gpideen .gp-id-ein').bounding_box(); D.Z.update(cx=r['x'] + r['width'] / 2, cy=r['y'] + r['height'] / 2); D.zeig('chip', True, 4); D.Z['chipan'] = True; D.warte(4)
+    E("b => { const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], 'strandkorb.jpg', { type: 'image/jpeg' })); document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }", base64.b64encode(F).decode())
+    pg.wait_for_function("IDEEN.U.I && IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!document.querySelector('#gpideengross canvas.b')", timeout=120000); pg.wait_for_timeout(500); D.Z.update(chip=0, chipan=False); D.warte(8)
+    r = json.loads(E("JSON.stringify((r => [r.x, r.y, r.width, r.height])(document.querySelector('#gpideengross canvas.b').getBoundingClientRect()))")); D.geh(r[0] + r[2] * 0.5, r[1] + r[3] * 0.56, 15); D.klick()
+    pg.wait_for_function("!IDEEN.ding.S.laeuft && !!IDEEN.ding.S.M", timeout=300000); pg.wait_for_selector('#gpideen [data-id=dilos]', timeout=60000); pg.wait_for_timeout(600); sag('cut out', E("IDEEN.ding.S.name || IDEEN.ding.S.was")); D.warte(9)
+    D.geh(*D.mitte('#gpideen [data-id=dilos]'), 13); D.klick(); pg.wait_for_selector('#gpideen .gp-id-direkt.laeuft', timeout=60000); D.warte(3)
+    for i in range(1, 13): Tuer.BIS[0] = int(len(Tuer.TEXT) * (0.12 + 0.8 * i / 12)); pg.wait_for_timeout(700); D.warte(2)
+    E("window.UHR = performance.now(); 0"); Tuer.BIS[0] = len(Tuer.TEXT); pg.wait_for_function("IDEEN.ding.S.bau === 'da' && !IDEEN.ding.S.denkt", timeout=240000); pg.wait_for_timeout(900); sag('built', E("JSON.stringify([IDEEN.ding.S.name, IDEEN.ding.S.B && IDEEN.ding.S.B.mass])")); D.warte(5)
+    for i in range(44): E("window.UHR += 290; 0"); pg.wait_for_timeout(90); D.bild()
+    E("window.UHR = 0"); D.geh(*D.mitte('#gpideen [data-id=dhin]'), 13); D.klick(); pg.wait_for_function("window.GGSZENEN && GGSZENEN.faengt()", timeout=120000); pg.wait_for_timeout(900); D.warte(28)
+    D.geh(*D.mitte('#gpideen [data-id=dhin]'), 9); D.klick(); pg.wait_for_function("!GGSZENEN.faengt()", timeout=60000); pg.wait_for_timeout(900); D.warte(30); D.fertig()
+
+
+SZENEN = {f.__name__: f for f in (umsehen, umstellen, setzen, zufuss, behalten, foto, bild)}
 def main():
     teil, _, rest = (sys.argv[2] if len(sys.argv) > 2 else 'probe').partition('/')
     with lib.browser() as b:
