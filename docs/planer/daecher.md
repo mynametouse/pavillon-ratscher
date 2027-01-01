@@ -18,22 +18,30 @@ Beim Öffnen kommt in Deutschland für fast jedes Haus das amtliche Dach (LoD2, 
 
 **4. Fast flache Dächer trugen Dachziegel** und sahen darum aus wie Walmdächer.
 
+Dabei gefunden und behoben (`daten/haeuser.js`):
+
+- Ein Walmdach hieß Satteldach, wenn seine Flächen in viele Dreiecke zerlegt waren (270 von 11.624). Ein Giebel muss an seinen Enden bis oben reichen, sonst ist es ein Walm.
+- Wohnhäuser unter 1,9 m Höhe waren beim Vermessen Baustellen (rund 20 von 18.015) und standen als Platte da, in Potsdam statt 16 m hoher Häuser. Sie gelten jetzt als nie vermessen.
+- Der First nie vermessener Häuser lief immer nach Norden.
+
 ## Wie gemessen wird
 
-Wahrheit ist, was Menschen gesehen haben: `roof:shape` in OpenStreetMap, dazu 245 Streitfälle, die auf Luftbildern angesehen wurden. 107 Viertel in 28 Städten aller 16 Länder, 22.900 amtliche Gebäude, 5.000 davon mit Wahrheit (von den kleinen unter 40 m² nur 121, dort zählt der Blick auf die Bilder). Gegenprobe: 36 Viertel in zwölf anderen Städten, 2.300 Häuser mit Wahrheit, aus denen nichts gelernt wurde.
-Alles Material dazu (Umrisse, Bilder) liegt nicht im Repo; hier stehen nur Zahlen.
+Wahrheit ist, was Menschen gesehen haben: `roof:shape` in OpenStreetMap, dazu 245 Streitfälle, die auf Luftbildern angesehen wurden. 143 Viertel in 40 Städten aller 16 Länder, 29.000 amtliche Gebäude. Gezählt werden 29 Städte, in denen Menschen genug Dächer gesehen haben: 3.016 flache und 4.146 geneigte. Das Luftbild urteilt dabei immer mit einem Netz, das die Stadt nicht kannte.
+Alles Material dazu (Umrisse, Bilder, Höhen) liegt nicht im Repo; hier stehen nur Zahlen.
 
 | | vorher | nachher |
 |---|---|---|
 | Kleine Gebäude unter 60 m² (11.617), denen ein Baum das Dach gab und die es zurückbekommen | 52 | 306 |
 | … davon solche, bei denen Menschen ein geneigtes Dach gesehen hatten | 0 | 0 |
-| **Gegenprobe:** Flachdächer (874), die geneigt gezeigt werden | 98 | 63, ohne Luftbild 65 |
-| … geneigte Dächer (1.436), die flach gezeigt werden | 44 | 48 |
-| Nie vermessene Häuser: flach oder geneigt richtig (4.368 vermessene, die so gefragt wurden, als wären sie es nicht) | 57 von 100 | 93 von 100 |
-| … so weit liegt die Traufe daneben (Mitte aller Häuser) | 1,9 m | 0,24 m |
+| **Flachdächer, die geneigt gezeigt werden:** 29 Städte (3.016) | 228 | 119 |
+| … in den neun davon, deren Land gemessene Höhen verschenkt (915) | 86 | 19 |
+| **Geneigte Dächer, die flach gezeigt werden:** 29 Städte (4.146) | 48 | 70 |
+| … in den neun mit Höhen (1.080) | 13 | 13 |
+| Nie vermessene Häuser: flach oder geneigt richtig (7.130 vermessene, die so gefragt wurden, als wären sie es nicht) | 58 von 100 | 96 von 100 |
+| … so weit liegt die Traufe daneben (Mitte aller Häuser) | 2,0 m | 0,27 m |
 | Dächer unter 10° mit Ziegeln oder Schiefer (von 13.892 geneigten) | rund 560 | 0 |
 
-Von den 63 fallen 35 um weniger als 15°, meist Pultdächer, die Menschen flach nennen und die man als Neigung kaum sieht. Die übrigen sind Reihen gestufter Häuser, deren Stufen das amtliche Modell als Schräge um 20° führt. Von den vier neuen Fehlern sind zwei leicht geneigt (6 und 10°), einer ist ein halb überdeckter Hof, einer unklar; ein steiles Giebeldach geht nicht verloren.
+Von den 119 fallen 48 um weniger als 15°. Elf der 19 sind Reihenhäuser in Schwerin mit einem echten Giebel von 10 bis 12°, die Menschen flach nennen. Von den 22 Dächern, die neu zu Unrecht flach sind, fallen 20 um höchstens 13°; von den zwei steileren hat das eine keine bekannte Form, das andere ist ein Pultdach.
 
 ## Kleine Gebäude: `PASSEND.huetten` (`daten/passend.js`)
 
@@ -48,7 +56,8 @@ Kein einzelnes Merkmal trennt gut: 7° können ein flacher Walm sein oder ein we
 
 - wie steil sie ist, wie viel des Daches waagerecht liegt und wie viel steiler als 52° ist, ob die Form keinen Namen hat;
 - was die Häuser ähnlicher Größe ringsum und die in derselben Reihe haben, wie weit das Haus über sie hinausragt;
-- das Luftbild (nächster Abschnitt), nur bei dem Viertel der Häuser, bei dem die anderen einen Zweifel lassen.
+- das Luftbild (nächster Abschnitt), nur bei den zwei von zehn, bei denen die anderen einen Zweifel lassen;
+- die gemessenen Höhen, wo es sie gibt (übernächster Abschnitt).
 
 Zweimal hintereinander: Ein Haus, das sich als flach herausstellt, spricht danach auch für seine Nachbarn (Reihen gestufter Häuser).
 
@@ -58,28 +67,55 @@ Zweimal hintereinander: Ein Haus, das sich als flach herausstellt, spricht danac
 | Zweifel (5 von 100 geneigten Häusern) | Es bleibt, wie es kam, und trägt `dachGeschaetzt`: Da lohnt die Frage |
 | sonst | unverändert |
 
-- Unter 14° reicht ein leichter Verdacht, darüber muss er stark sein, und nie gegen das Luftbild: Ein echtes Giebeldach darf nicht verloren gehen.
-- Gelernt an 2.822 geneigten amtlichen Dächern in 17 Städten (129 davon in Wirklichkeit flach), geprüft in Städten, die beim Lernen fehlten: 77 von 129 erkannt, 15 von 2.693 zu Unrecht flach, davon eines über 14°. Ohne Luftbild 50 und 24.
+- Unter 14° reicht ein leichter Verdacht, darüber muss er stark sein, und nie gegen das Luftbild, wenn nicht die Höhen ihm widersprechen: Ein echtes Giebeldach darf nicht verloren gehen.
+- Gelernt an 4.326 geneigten amtlichen Dächern in 29 Städten (228 davon in Wirklichkeit flach), geprüft in Städten, die beim Lernen fehlten: 98 von 228 erkannt, 33 von 4.098 zu Unrecht flach, davon zwei über 14°. Den Rest erledigt die nächste Regel.
 - **Weniger als 8,5° nach mehr als einer Seite ist flach,** was auch ringsum steht: 39 von 50 solchen Dächern sind es nach dem Augenschein, und bei den übrigen fällt es kaum auf. Nur das Luftbild kann widersprechen. So wird das Haus am Horn flach. Ein Pultdach darf so wenig fallen (nur 27 von 100 heißen flach).
-- Es kostet 7 ms, mit Luftbild 0,3 s in einem großen Viertel (höchstens 0,6 s).
+- Es kostet 1 bis 5 ms. Das Luftbild wird in der Mitte der Viertel nach 7 Häusern gefragt (0,1 s), höchstens nach 39 (0,5 s).
 - Haus Schminke bleibt geneigt, aber mit Zweifel.
 
 ## Das Luftbild als Zeuge: `DACHLICHT` (`daten/dachlicht.js`, Zahlen in `dachlicht_netz.js`)
 
-Die zwei Seiten eines Giebels liegen verschieden im Licht, ein Flachdach ist überall gleich hell und hat einen Rand, ein Baum hat Blätter. Ein sehr kleines Netz (14.501 Zahlen, 20 kB) vergleicht: Es bekommt 48 × 48 Punkte von 40 cm um das Haus, je Punkt die Farbe, ob dort Haus ist und welche Neigung das amtliche Modell dort behauptet, und sagt, ob beides zusammenpasst.
+Die zwei Seiten eines Giebels liegen verschieden im Licht und treffen sich in einer Linie, ein Walm hat vier, ein Flachdach ist überall gleich hell und hat einen Rand, ein Baum hat Blätter. Ein sehr kleines Netz (14.501 Zahlen, 20 kB) vergleicht: Es bekommt 48 × 48 Punkte von 40 cm um das Haus, je Punkt die Farbe, ob dort Haus ist und welche Neigung ein bestimmtes Dach dort hätte, und sagt, wie gut beides zusammenpasst.
 
-- Gelernt an 9.500 Häusern in 17 Städten: Richtig sind die amtlichen Neigungen, die Menschen bestätigt haben oder die steil genug sind; falsch die auf wirklich flachen Dächern und geliehene Neigungen anderer Häuser, die gedreht und gestreckt auf flache Dächer gelegt wurden. Kein fremdes Modell, kein Dienst: Es rechnet im Browser.
-- In Städten, die es nicht kannte: Sein Wort gegen die Neigung stimmt bei 81 von 100 falschen; bei 11 von 100 richtigen zweifelt es zu Unrecht. Allein reicht das nicht, zusammen mit den anderen Zeugen schon.
+- Gefragt wird es nach fünf: flach, Giebel längs, Giebel quer, Walm, und dass dort kein Haus steht (Bäume verdecken es, oder das Bild ist älter). `DACHLICHT.mach(foto, häuser)(haus)` → `{ flach, laengs, quer, walm, leer }`, zusammen 1; `null`, wenn das Bild nicht das ganze Haus zeigt.
+- Gelernt an 12.425 Häusern in 29 Städten, deren Dach Menschen gesehen haben oder das amtlich steil genug ist, dazu an 2.904 leeren Stellen und Baumkronen in der Größe von Häusern. Kein fremdes Modell, kein Dienst: Es rechnet im Browser.
+- Geprüft in vier Teilen, jede Stadt mit einem Netz, das sie nicht kannte (6.624 Häuser, deren Dach Menschen gesehen haben): flach oder geneigt stimmt bei 91 von 100, der First läuft bei 95 richtig herum, 64 von 100 Walmdächern erkennt es. Mit der Straße zusammen sind es 97, 97 und 71.
 - Es braucht das Bild, das für die Dachfarben ohnehin geladen wird; kommt es nicht, urteilen die übrigen Zeugen.
-- Es wird nie nach der Dachform gefragt, nur, ob die behauptete Neigung zu sehen ist.
+- Je Haus 13 ms, in Stücken von 24 ms, damit die Seite sich weiter bewegt (`STUECK.weise`, `daten/stueck.js`). Darum wird es nur gefragt, wo es zählt: bei zweifelhaften amtlichen Dächern und bei den 40 nächsten Häusern, die niemand vermessen hat.
+
+## Gemessene Höhen: `DACHHOCH` (`daten/dachhoch.js`)
+
+Brandenburg, Berlin, Mecklenburg-Vorpommern, Nordrhein-Westfalen und Sachsen verschenken, wie hoch alles über dem Boden steht (`karte/oberflaeche.js`). Das ist oft jünger als das amtliche Modell.
+
+- Für jede Dachform wird gesucht, welche Traufe und welche Neigung den Messpunkten im Umriss am nächsten kommen: flach (auch auf zwei Ebenen, für ein zurückgesetztes Geschoss), Giebel längs und quer, Walm, Pult. Was herausragt (Schornstein, Baum über einer Ecke), zählt kaum. Wie nah die Form liegt und wie hoch sie steigt, sagt, wie wahrscheinlich sie ist.
+- `DACHHOCH.mach(R, boden)(haus)` → Anteile wie beim Luftbild, dazu `mass` (Traufe und First je Form), `neben` (so weit liegen die Punkte neben der besten Form: ab einem halben Meter ist es ein Dach aus mehreren Teilen, oder es sind Blätter), `mittel` und `hang`.
+- Geprüft in neun Städten (39 Viertel, 4.269 Häuser): Flachdächer liegen 0,17 m, Traufen 0,34 m, Firste 0,28 m neben dem amtlichen Modell (Mitte). Flach oder geneigt stimmt allein nach den Höhen bei 95 von 100.
+- **Steht dort ein anderes Haus,** als das amtliche Modell sagt, gilt es als nie vermessen: wenn die Höhen mehr als 2,5 m abweichen, im Mittel und an der Oberkante (höher nur, wenn die Punkte weniger als 0,35 m neben einem Dach liegen, sonst sind es Kronen), oder wenn auf einem Flachdach klar eine Neigung gemessen ist. 38 von 3.850 Häusern; bei den 20, die Menschen gesehen haben, stimmte die Form vorher zehnmal, jetzt immer.
+- Ein Pultdach erkennen nur die Höhen: 14 von 42, die tiefe Seite stimmt immer. Mehr als 35° steil gibt es keines, das wären ein halbes Haus und ein Baum.
+- 0,4 ms je Haus. Geholt werden sie neben dem amtlichen Modell her, so weit Häuser gezeigt werden (0,2 bis 0,5 MB, eine Sekunde); in Sachsen, wo sie viermal so fein sind, nur bis 45 m um die Grenze. Sind die amtlichen Dächer da, warten diese noch höchstens 1,5 s auf sie; kommen sie nicht, urteilen die übrigen Zeugen.
 
 ## Häuser, die niemand vermessen hat: `NACHBARDACH` (`daten/nachbardach.js`)
 
 - **Welche:** Umrisse der offenen Karte, die kein amtliches Haus deckt, und amtliche Kästen, deren Höhe niemand gemessen hat. In zehn echten Gärten waren es 45 von 890 Häusern.
-- **Was ein Kasten ist** (`HAEUSER.ehrlich`): flach und auf den Zentimeter 3,00 m hoch, ab 25 m² auch 9,00 m. Stehen mehr als zwei Flachdächer fast gleicher Höhe ringsum, ist es ein echtes. Von 58 so gefundenen Häusern mit Wahrheit ist das Dach jetzt bei 51 richtig.
-- **Was sie bekommen:** Form, Traufe, First und Firstrichtung der vermessenen Häuser im Umkreis von 70 m. Nahe und ähnlich große zählen mehr, mindestens drei müssen es sein. Andere nie Vermessene zählen als „üblich“, damit ein Neubauviertel nicht einfach die alte Straße wiederholt. Der First läuft in 88 von 100 Fällen richtig herum.
-- Nebengebäude und alles unter 40 m² bleiben, wie sie sind; was jemand selbst eingestellt hat, auch.
-- Sie tragen weiter `dachGeschaetzt` und `hoeheGeschaetzt`, die Frage bleibt also. Und sie tragen `quelle: 'lod2'`: Was die amtlichen Nachbarn verraten, wird gezeigt und nie gespeichert.
+- **Was ein Kasten ist** (`HAEUSER.ehrlich`): flach und auf den Zentimeter 3,00 m hoch, ab 25 m² auch 9,00 m. Stehen mehr als zwei Flachdächer fast gleicher Höhe ringsum, ist es ein echtes.
+- **Die Form** sagen das Luftbild, die gemessenen Höhen und die Straße zusammen, gewogen nach dem, was gerade da ist (`WIEGT`, gelernt in 29 Städten). Verdecken Bäume das Haus oder ist das Bild älter, spricht die Straße allein; steht ringsum nichts Vermessenes, das Bild allein.
+- **Die Straße:** die vermessenen Häuser im Umkreis von 70 m. Nahe und ähnlich große zählen mehr, ohne Bild müssen es mindestens drei sein. Andere nie Vermessene zählen mit dem, was die Höhen oder (halb so viel) das Bild von ihnen zeigen, sonst als „üblich“, damit ein Neubauviertel nicht einfach die alte Straße wiederholt.
+- **Die Höhe** ist gemessen, wo es Höhen gibt. Sonst haben sie sie von den Nachbarn mit derselben Dachart; ein Giebel zwischen lauter Flachdächern ähnlicher Größe beginnt, wo diese aufhören; ein Flachdach ohne flache Nachbarn ist 6,2 m hoch (zwei Geschosse).
+- Nebengebäude und alles unter 40 m² bleiben, wie sie sind; was jemand selbst eingestellt hat, auch. Große Nebengebäude (ein Heizwerk, eine Garagenzeile) bekommen ihre gemessene Höhe.
+- `dachGeschaetzt` fällt weg, wenn die Form zu mehr als 95 von 100 sicher ist (das sind zwei von drei Häusern, und 99 von 100 davon stimmen), `hoeheGeschaetzt`, wenn die Höhe gemessen ist. Sonst bleiben beide, und mit ihnen die Frage. Haben amtliche Nachbarn mitgesprochen, tragen sie `quelle: 'lod2'`: Was die verraten, wird gezeigt und nie gespeichert.
+
+| Vermessene Häuser, die so gefragt wurden, als wären sie es nicht | flach oder geneigt richtig | First richtig herum | Walm erkannt | Traufe daneben, Mitte |
+|---|---|---|---|---|
+| wie vorher, immer das Übliche (7.130 Häuser, 29 Städte) | 58 von 100 | – | 0 von 100 | 2,0 m |
+| nach der Straße | 93 | 85 | 20 | 0,27 m |
+| nach dem Luftbild | 89 | 95 | 38 | 1,8 m |
+| **nach beiden** | **96** | **96** | **52** | **0,27 m** |
+| nach beiden, wo es Höhen gibt (1.982 Häuser, neun Städte) | 95 | 93 | 63 | 0,34 m |
+| **… und den Höhen** | **96** | **97** | **68** | **0,27 m** |
+| ein ganzes Viertel, das niemand vermessen hat (2.867 Häuser) | 91 | 95 | 55 | 1,7 m |
+| **… mit Höhen** (873 Häuser) | **96** | **96** | **75** | **0,28 m** |
+
+Zu Unrecht ein Walm werden 1 bis 2 von 100.
 
 ## Dächer unter 10°: `BAUHAUT.male` (`bau/bau_dach_haut.js`)
 
@@ -87,5 +123,8 @@ Ziegel und Schiefer brauchen mindestens zehn Grad. Was flacher ist, bekommt eine
 
 ## Was andere Stellen davon wissen müssen
 
-- `FRISCH.hole(paket, { foto })`: `foto` ist das Bild der Umgebung oder ein Versprechen darauf. Ohne `foto` geht alles wie sonst, nur mit einem Zeugen weniger.
+- `FRISCH.hole(paket, { foto })`: `foto` ist das Bild der Umgebung oder ein Versprechen darauf. Ohne `foto` geht alles wie sonst, nur mit einem Zeugen weniger. Die Höhen holt es selbst.
+- Kommt das amtliche Modell nicht, sagen Bild und Höhen allein, was sie können; kommt gar nichts, ist es dasselbe Paket wie vorher.
 - `dachGeschaetzt` steht jetzt auch an Häusern mit `quelle: 'lod2'`: „aus gutem Grund geändert oder im Zweifel“; `hoeheGeschaetzt` dort heißt „von den Nachbarn“. Wie alles Amtliche bleibt es im Speicher und kommt nie ins gespeicherte Paket.
+- Wo Höhen mitsprechen, steht eine Quelle mehr im Paket („Häuser und Dächer“, mit dem Amt, das sie misst).
+- `HAEUSER.unvermessen(haus)` macht aus einem Haus eines, das niemand vermessen hat: ohne Höhen, ohne Dach, mit beiden Marken.
