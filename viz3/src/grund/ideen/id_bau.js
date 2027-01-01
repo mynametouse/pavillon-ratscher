@@ -199,6 +199,7 @@ export const IDBAU = (() => {
     if (K.fehler) return null;
     R.mass = R.mass || K.mass;
     BAUMIT.leg(R.nr, { plan: K.plan, name: R.name, view: R.view });
+    IDEIGEN.orte(R.nr, K.orte);
     return BAUSTOFF.netze(K);
   };
   // … of somebody else's garden: no picture, no record here, but the plan came with it
