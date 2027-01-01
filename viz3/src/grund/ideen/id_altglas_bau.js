@@ -4,6 +4,7 @@
 //   IDALTGLAS.id({ hoehe, holz, lack, inhalt })   → 'eigen-h…', a thing's id       holz, lack: '8c7b64' or '' as in the picture it was built after       inhalt: 's' succulents, 'k' herbs, '0' nothing
 //   IDALTGLAS.aus(I)                              → what the idea says of it: { holz, lack, inhalt }
 //   IDALTGLAS.NAME, .BILD                         what it is called, a small picture of it
+//   await IDALTGLAS.probe(id, stoff)              → { G, mass }: its body for a stage beside the garden, of that stage's materials (BAUBUEHNE.stoff), or null
 // Its shape is worked out beside the page (id_altglas.js in grund/lazy/altglas.js), its surfaces are pictures in planer/blick/stoff/, fetched with the first one.
 import * as THREE from 'three';
 import { ANISO, plain } from '../../core/assets.js';
@@ -116,6 +117,19 @@ export const IDALTGLAS = (() => {
     for (const [n, g] of L) if (g.index.count && M[n]) G.add(new THREE.Mesh(g, M[n]));
     return G;
   }
+  // … and for a stage beside the garden, which has a light of its own (bau_buehne.js stoff)
+  async function probe(id, stoff) {
+    const q = IDFORM.lies(id),
+      G = await baue(q),
+      M = new Map();
+    if (!G) return null;
+    for (const e of G.children) {
+      const { map, normalMap, vertexColors, color, roughness, transparent, opacity, side, depthWrite } = e.material;
+      if (!M.has(e.material)) M.set(e.material, stoff({ ...(map && { map }), ...(normalMap && { normalMap }), vertexColors, color, roughness, transparent, opacity, side, depthWrite })); // prettier-ignore
+      e.material = M.get(e.material);
+    }
+    return { G, mass: q.mass };
+  }
   IDEIGEN.S.haus = { [NR]: { name: NAME, text: 'Fünfeckig, aus alten Fenstern und Balken, vorn offen, mit drei Borden voller Töpfe. Gebaut nach einem Bild, in seinen Farben.', baue } }; // prettier-ignore
-  return { S, id, lies, aus, NAME, MASS, NR, BILD: ort('altglas') };
+  return { S, id, lies, aus, probe, NAME, MASS, NR, BILD: ort('altglas') };
 })();

@@ -214,11 +214,13 @@ jobs:
           npm ci --prefix viz3 --no-audit --no-fund
           pip install playwright pillow
           timeout 300 python -m playwright install chromium
+          # (what draws does not matter here, only what it is asked to translate; with lavapipe it takes half the time)
+          source tools/ci/lavapipe.sh
       - name: Bauen
         run: bash viz3/planer/bauen.sh viz3/dist/planer
       - name: Sammeln
-        # (about five minutes each; should the browser stand still, it is ended after ten and gets one more go)
-        run: python viz3/test/run.py --serve --limit 600 "planer_programme:${{ matrix.orte }}"
+        # (two to five minutes, as quick as the machine is; should the browser stand still, it is ended after fifteen and gets one more go)
+        run: python viz3/test/run.py --serve --limit 900 "planer_programme:${{ matrix.orte }}"
       - uses: actions/upload-artifact@v4
         with:
           name: programme-${{ strategy.job-index }}
