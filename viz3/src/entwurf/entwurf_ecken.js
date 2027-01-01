@@ -60,6 +60,8 @@ export const ENTECKEN = (() => {
     kraeuterspirale: [4, 3.7, 0], trockenmauer: [4.8, 2.8, 0.3], teich: [4.6, 4.2, 0.4], rosenbogen: [4.6, 2.4, -0.3], bienenplatz: [4.4, 3, -0.4], kompostecke: [3.6, 2.6, 0.2],
     kinderecke: [5.2, 4.2, 0], musikecke: [5, 3.4, -0.2], boule: [7.6, 4.8, 0.7], werkbank: [3.2, 2.6, 0],
   }; // prettier-ignore
+  // … and how much further from the border than its smallest radius its middle keeps (m, 0.25 where nothing is said): a wall on the border itself is the neighbour's business as well
+  const RAND = { trockenmauer: 0.95 };
   const BY = new Map(LISTE.map(e => [e.id, e])),
     clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     glocke = (x, m, b) => Math.exp(-(((x - m) / b) ** 2)),
@@ -142,5 +144,5 @@ export const ENTECKEN = (() => {
   };
   // what a corner brings along needs no room of its own beside it
   const BRINGT = { feuerplatz: 'feuer', grillabend: 'feuer', teich: 'wasser', kinderecke: 'spiel' };
-  return { EBEN, LISTE, BRINGT, finde: id => BY.get(id) || null, passend, fuer, vonVorlage, wert, WORT };
+  return { EBEN, RAND, LISTE, BRINGT, finde: id => BY.get(id) || null, passend, fuer, vonVorlage, wert, WORT };
 })();
