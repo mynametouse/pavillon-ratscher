@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { IDFINDEN } from '../../src/grund/ideen/id_finden.js';
 import { IDREIHEN } from '../../src/grund/ideen/id_reihen.js';
+import { GBSZENEN } from '../../src/gbau/gb_szenen.js';
 
 // (a canvas that forgets everything: what is looked at is known without it)
 globalThis.document = {
@@ -135,4 +136,62 @@ test('several things stand side by side: room between any two, the tall ones beh
     const hoch = L.map((e, i) => i).sort((p, q) => L[q].h * L[q].w - L[p].h * L[p].w);
     assert.ok(P[hoch[0]].y <= P[hoch[hoch.length - 1]].y, 'the largest behind the smallest');
   }
+});
+
+// ---------------- in the garden ----------------
+test('the front of a thing looks to the house, its back to the border', () => {
+  const U = {
+      grenze: [[0, 0], [20, 0], [20, 30], [0, 30]], // prettier-ignore
+      bauten: [
+        { name: 'Haus', h: 7, P: [[5, 3], [15, 3], [15, 11], [5, 11]] }, // prettier-ignore
+        { name: 'Schuppen', h: 2.4, P: [[16, 26], [19, 26], [19, 29], [16, 29]] }, // prettier-ignore
+        { name: 'Nachbar', h: 7, P: [[2, 34], [18, 34], [18, 44], [2, 44]] }, // prettier-ignore
+      ],
+      baeume: [],
+      straeucher: [],
+    },
+    Z = GBSZENEN.dazu({ id: 'test-haus', name: 'Test', sucht: 'haus', baue() {} }),
+    // the heading its front has: 0 to y, 90 to x
+    vorn = (x, y, u = U) => GBSZENEN.blickVon(GBSZENEN.richtung(Z.id, x, y, u).az);
+  assert.equal(
+    vorn(10, 26),
+    180,
+    'at the far end, towards the house and not over the border, where one would see furthest'
+  );
+  assert.equal(vorn(10, 14), 180, 'before the terrace too');
+  assert.equal(vorn(10, 12), 0, 'close to the wall: its back to it');
+  const links = vorn(1.5, 20);
+  assert.ok(links > 90 && links < 180, `at the left border, into the garden and towards the house (${links})`);
+  // (an empty plot)
+  assert.equal(vorn(10, 26, { ...U, bauten: [] }), 180);
+});
+
+test('from where one sees all that has just been put there', () => {
+  const V = { t: Math.tan((60 * Math.PI) / 360), breit: 390 / 760, frei: 1, neben: 0 },
+    LEER = { bauten: [], baeume: [], straeucher: [], boden: () => 0 },
+    D = [{ x: -3, y: 0, b: 0.5, h: 1 }, { x: 0, y: 0, b: 1.5, h: 2.6 }, { x: 3.2, y: 0, b: 0.6, h: 0.8 }], // prettier-ignore
+    // where in the picture a thing is: −1 … 1 from its left to its right edge
+    wo = (q, B, W = V) => {
+      const a = (B.az * Math.PI) / 180,
+        e = (B.el * Math.PI) / 180,
+        u = (q.y - B.y) * Math.sin(a) - (q.x - B.x) * Math.cos(a),
+        v = (q.x - B.x) * Math.sin(a) + (q.y - B.y) * Math.cos(a);
+      return u / ((B.r - v * Math.cos(e)) * W.t * W.breit);
+    };
+  const frei = IDREIHEN.blick(D, 0, V, LEER);
+  assert.equal(frei.az, 0, 'from their front');
+  assert.equal(frei.el, 21);
+  for (const q of D) assert.ok(Math.abs(wo(q, frei)) < 0.95, `in the picture (${wo(q, frei).toFixed(2)})`);
+  // a house close to them: past it, or over it
+  const haus = { ...LEER, bauten: [{ h: 8, P: [[-6, 5], [6, 5], [6, 14], [-6, 14]] }] }, // prettier-ignore
+    an = IDREIHEN.blick(D, 0, V, haus);
+  assert.ok(an.az !== 0 || an.el > 21, `not through the house (${an.az}°, ${an.el}° up)`);
+  // (and where a tall one would hide a small one from the side, the front is the better place)
+  const eng = { ...LEER, bauten: [{ h: 8, P: [[-9, 4], [-1, 4], [-1, 14], [-9, 14]] }] }, // prettier-ignore
+    d = IDREIHEN.blick(D, 0, V, eng);
+  assert.ok(d.el > 21 || Math.abs(((d.az + 180) % 360) - 180) < 40, `${d.az}°, ${d.el}° up`);
+  // a window over the left part: all of them beside it
+  const W = { ...V, breit: 1.6, frei: 0.7, neben: 0.48 },
+    neben = IDREIHEN.blick(D, 0, W, LEER);
+  for (const q of D) assert.ok(wo(q, neben, W) > -0.45 && wo(q, neben, W) < 0.98, `beside the window (${wo(q, neben, W).toFixed(2)})`); // prettier-ignore
 });

@@ -16,8 +16,10 @@
 // The program beside the page knows one picture at a time (id_auge.js): while somebody has a thing of their own open, everything here waits, and goes on afterwards.
 import { GBAU } from '../../gbau/gb_modus.js';
 import { GBSZENEN } from '../../gbau/gb_szenen.js';
+import { GBFORM } from '../../gbau/gb_form.js';
 import { GGSZENEN } from '../../gg/gg_szenen.js';
 import { KERN } from '../../core/kern.js';
+import { cam, stage } from '../../core/head.js';
 import { toast } from '../../audio/audio.js';
 import { T } from '../grund_text.js';
 import { IDWORTE } from './id_worte.js';
@@ -34,7 +36,7 @@ export const IDSAMMLUNG = (() => {
   const S = {
       B: null,
       sucht: false,
-      baut: false,
+      baut: new Set(),
       fragt: false,
       darf: false,
       zu: false,
@@ -214,28 +216,63 @@ export const IDSAMMLUNG = (() => {
   const name = R => R.name || T('Ding aus einem Bild');
   const steht = d => !!d.R && IDEIGEN.steht(d.R.nr);
   // (one alone is looked at first from where its picture shows it; seite: id_raum.js)
-  const rezept = (L, seite) =>
-    L.length === 1
-      ? IDECKE.einzeln({ id: `idee-ding-${L[0].nr}-${++S.nr}`, name: name(L[0]), ding: IDEIGEN.id(L[0]), seite })
-      : {
-          ...IDECKE.einzeln({ id: `idee-sammlung-${++S.nr}`, name: T('Deine Sammlung') }),
-          allein: false,
-          baue(K) {
-            const P = IDREIHEN.reihen(L.map(R => ({ w: R.mass[0], h: R.mass[1], d: R.mass[2] })));
-            L.forEach((R, i) => K.stell([IDEIGEN.id(R)], P[i].x, P[i].y));
-          },
-        };
-  // into the hand, to its best place and down, in one; false: no place for it
-  function stelle(L, seite) {
+  // (halb: from its middle to its front, gbau/gb_szenen.js zumHaus; breit, hoch: for where one sees it from)
+  function rezept(L, seite) {
+    const M = L.map(R => ({ w: R.mass[0], h: R.mass[1], d: R.mass[2] })),
+      hoch = Math.max(...M.map(m => m.h));
+    if (L.length === 1)
+      return {
+        ...IDECKE.einzeln({ id: `idee-ding-${L[0].nr}-${++S.nr}`, name: name(L[0]), ding: IDEIGEN.id(L[0]), seite }),
+        halb: M[0].d / 2,
+        breit: Math.max(M[0].w, M[0].d),
+        hoch,
+      };
+    const P = IDREIHEN.reihen(M);
+    return {
+      ...IDECKE.einzeln({ id: `idee-sammlung-${++S.nr}`, name: T('Deine Sammlung') }),
+      allein: false,
+      halb: Math.max(...M.map((m, i) => P[i].y + m.d / 2)),
+      breit: 2 * Math.max(...M.map((m, i) => Math.abs(P[i].x) + m.w / 2)),
+      hoch,
+      baue(K) {
+        L.forEach((R, i) => K.stell([IDEIGEN.id(R)], P[i].x, P[i].y));
+      },
+    };
+  }
+  // what one sees of the garden now, and what stands round D in it (V and U of IDREIHEN.blick)
+  function sicht(D = []) {
+    const W = stage.clientWidth,
+      H = Math.max(1, stage.clientHeight),
+      [l, r] = window.GGFENSTER && window.GGFENSTER.neben ? window.GGFENSTER.neben() : [0, 0],
+      { bauten = [], geplant = [], baeume = [], straeucher = [] } = GGSZENEN.umfeld(),
+      // (a planned pavilion hides what is behind it as a house does; what it is all about is among the planned things too)
+      neu = geplant.filter(q => !q.fl && !D.some(d => GBFORM.drin(q.P, d.x, d.y))).map(q => ({ P: q.P, h: 2.4 }));
+    return [
+      { t: Math.tan((cam.fov * Math.PI) / 360), breit: W / H, frei: Math.max(0.35, (W - l - r) / W), neben: (l - r) / H }, // prettier-ignore
+      { bauten: bauten.concat(neu), baeume, straeucher, boden: (x, y) => (KERN.ground ? KERN.ground(x, y) : 0) },
+    ];
+  }
+  // into the hand, to its best place and down, in one; false: no place for it. Of the places that would do the one is taken where it can be seen from its front
+  function stelle(L, seite = 0) {
     if (GGSZENEN.faengt()) GGSZENEN.ende();
-    GGSZENEN.waehle(GBSZENEN.dazu(rezept(L, seite)).id);
-    GGSZENEN.dorthin();
+    const Z = GBSZENEN.dazu(rezept(L, seite));
+    GGSZENEN.waehle(Z.id);
+    const [V, U] = sicht(),
+      O = GGSZENEN.orte(Z.id),
+      wie = O.map((o, i) => IDREIHEN.blick([{ x: o.x, y: o.y, b: Z.breit / 2, h: Z.hoch }], GBSZENEN.blickVon(o.az) + seite, V, U).p + i * 0.04), // prettier-ignore
+      o = O[wie.indexOf(Math.min(...wie))];
+    // (every call goes on to the next of them)
+    for (let i = 0; i < O.length; i++) {
+      GGSZENEN.dorthin();
+      const q = GGSZENEN.S.platz;
+      if (q && q.x === o.x && q.y === o.y) break;
+    }
     const E = GGSZENEN.S.ziel && GGSZENEN.S.erg;
     return !!E && E.lv < 2 && GGSZENEN.setze() > 0;
   }
   function einer(p) {
     if (!p.d.R || steht(p.d)) return;
-    if (stelle([p.d.R], p.d.seite)) platz(true);
+    if (stelle([p.d.R], p.d.seite)) zeig([p.d.R], p.d.seite);
     else toast(T('Dafür ist gerade kein Platz frei. Klick im Garten auf die Stelle, wo es hin soll.'), 4600);
     frisch();
   }
@@ -267,17 +304,27 @@ export const IDSAMMLUNG = (() => {
     if (G && G.verlauf && G.verlauf.gruppe) G.verlauf.gruppe(T('Deine Sammlung'), () => tue(L));
     else tue(L);
     toast(da < L.length ? T('{n} von {m} stehen, für mehr ist kein Platz frei. „Rückgängig“ nimmt alle zurück.', { n: da, m: L.length }) : T('Alle {n} stehen im Garten. Ziehen verschiebt, „Rückgängig“ nimmt alle zurück.', { n: da }), 5600); // prettier-ignore
-    if (da) platz(true);
+    if (da) zeig(L);
     frisch();
   }
-  const offen = B => B.pins.filter(p => p.d && p.d.stand === 'da' && !p.d.schief && !steht(p.d));
-  function hingehen(R) {
-    const it = GBAU.state.items.find(i => i.typ === 'ding' && (i.o.moebel || []).some(m => String(m.d).endsWith('-' + R.nr))), // prettier-ignore
-      G = window.GG;
-    if (!it || !G || !G.schau) return;
-    G.schau(it.x, it.y, (KERN.ground ? KERN.ground(it.x, it.y) : 0) + 0.5, 3.4 + 2 * Math.max(...R.mass), 20, (GBSZENEN.blickVon(it.az) + 334) % 360); // prettier-ignore
+  // all that has just been put there is to be seen, in a telephone's narrow picture and beside an open window too
+  function zeig(L, seite) {
     platz(true);
+    hinsehen(L, seite);
+    // (GGSZENEN.dorthin looks at the place of the last one a moment later once more)
+    setTimeout(() => hinsehen(L, seite), 60);
   }
+  function hinsehen(L, seite = 0) {
+    const G = window.GG,
+      I = L.map(R => ({ R, it: ding(R) })).filter(e => e.it),
+      D = I.map(({ R, it }) => ({ x: it.x, y: it.y, b: Math.max(R.mass[0], R.mass[2]) / 2, h: R.mass[1] }));
+    if (!D.length || !G || !G.schau) return;
+    const [V, U] = sicht(D),
+      B = IDREIHEN.blick(D, GBSZENEN.blickVon(I[0].it.az) + seite, V, U);
+    G.schau(B.x, B.y, U.boden(B.x, B.y) + B.h, B.r, B.el, B.az);
+  }
+  const ding = R => GBAU.state.items.find(i => i.typ === 'ding' && (i.o.moebel || []).some(m => String(m.d).endsWith('-' + R.nr))); // prettier-ignore
+  const offen = B => B.pins.filter(p => p.d && p.d.stand === 'da' && !p.d.schief && !steht(p.d));
   // somebody took something else out of this picture, or made it taller: that is the tile's thing now
   async function uebernimm(B, I) {
     const p = B && B.pins.find(q => q.I === I),
@@ -487,7 +534,7 @@ export const IDSAMMLUNG = (() => {
   function klick(w, v) {
     const B = S.B,
       p = B && v !== undefined && B.pins[+v];
-    if (w === 'shin') p && (steht(p.d) ? hingehen(p.d.R) : einer(p));
+    if (w === 'shin') p && (steht(p.d) ? zeig([p.d.R], p.d.seite) : einer(p));
     else if (w === 'salle') B && alle(B);
     else if (w === 'sbilder') platz(false);
     else if (w === 'sdarf') ((S.darf = true), (S.fragt = false), frisch());
