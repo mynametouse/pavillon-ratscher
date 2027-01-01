@@ -272,7 +272,7 @@ Prüfungen: `planer_karte_tueren` (Teile `hand`, `finger`, `garten`; Probe `prob
 
 ## Tor: wo man hereinkommt
 
-Am Tor beginnt der Rundgang, dort bleiben Hecke und Zaun offen, und von dort führen Vorlagen ihre Wege. Bestimmt wird es in dieser Reihenfolge (`grund_ort.js` `torVon`):
+Am Tor beginnt der Rundgang, dort bleiben Hecke und Zaun offen (in der Lücke steht ein offenes Tor, `bau3d.md`), und von dort führen Vorlagen ihre Wege. Bestimmt wird es in dieser Reihenfolge (`grund_ort.js` `torVon`):
 
 1. das Tor eines Zauns (`zaun.tor`, Meter entlang der Linie),
 2. `tor` im Paket,
