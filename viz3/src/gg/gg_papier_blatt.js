@@ -10,6 +10,7 @@ import { GBEINKAUF } from '../gbau/gb_einkauf.js';
 import { GBFORM } from '../gbau/gb_form.js';
 import { GGABSTECK } from './gg_papier_absteck.js';
 import { GGPAPIERBAU as BAU } from './gg_papier_bau.js';
+import { GGPAPIERGRUND } from './gg_papier_grund.js';
 import { GGPAPIERREIN as R } from './gg_papier_rein.js';
 import { GGPAPIERPLAN as P } from './gg_papier_plan.js';
 export const GGPAPIERBLATT = (() => {
@@ -254,6 +255,15 @@ ${leer(D) ? `<p>In diesem Entwurf ist noch nichts geplant. Auf dem letzten Blatt
     if (!L.length) return '';
     return blatt(D, o, 'So wird es aussehen', L.map((b, i) => `<figure class="${b.breit ? 'breit' : ''}"><img src="${b.url}" alt=""><figcaption>${esc(b.titel)}</figcaption></figure>`).join(''), 'blicke'); // prettier-ignore
   }
+  // the property as it is today, for whoever is to build there (gg_papier_grund.js); without a packet nobody knows enough of it
+  function grundblatt(D, o) {
+    if (!D.grund) return '';
+    const { m, html } = GGPAPIERGRUND.blatt(D),
+      { titel, heute } = D.grund.worte;
+    const B = blatt(D, o, titel, html, 'lage', massstabKopf(m), esc(heute));
+    // (in English its words are English already: the page is to leave them alone)
+    return D.grund.u ? B.replace('<div class="inhalt">', '<div class="inhalt" translate="no">') : B;
+  }
   // ---------------- what is built and laid out ----------------
   // the fields a kind stands in, as one reads them: „B2, C2 (3), D4“
   const wo = (L, E, n = 12) => {
@@ -424,9 +434,9 @@ b,th b{font-weight:600}tr{break-inside:avoid}.summe td,.summe th{font-weight:600
       pflege(D, E),
       wissen(D),
     ];
-    return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(D.name)} – Gartenplan</title>${o.schrift ? `<link rel="stylesheet" href="${esc(o.schrift)}">` : ''}<style>${CSS}${GGABSTECK.CSS}</style></head><body>${P.muster()}
+    return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(D.name)} – Gartenplan</title>${o.schrift ? `<link rel="stylesheet" href="${esc(o.schrift)}">` : ''}<style>${CSS}${GGABSTECK.CSS}${D.grund ? GGPAPIERGRUND.CSS : ''}</style></head><body>${P.muster()}
 <div class="gp-leiste"><b>${esc(D.name)}</b><span class="gp-zahl"></span>${pflock && o.handy ? `<a class="gp-handy" href="${esc(o.handy.link)}" target="_blank" rel="noopener">Pflöcke abhaken</a>` : ''}<button type="button" class="gp-druck">Drucken / als PDF sichern</button></div>
-${titelblatt(D, E, bilder, o)}${planblatt(D, E, bilder, o)}${ansichten(D, bilder, o)}${werkblaetter(D, E, o)}${strip(vorn)}${pflock}${strip(fluss)}
+${titelblatt(D, E, bilder, o)}${planblatt(D, E, bilder, o)}${ansichten(D, bilder, o)}${grundblatt(D, o)}${werkblaetter(D, E, o)}${strip(vorn)}${pflock}${strip(fluss)}
 <template class="gp-folge"><section class="blatt folge"><div class="inhalt"></div>${FUSS(D, o)}</section></template></body></html>`; // prettier-ignore
   }
   // what stands in the window while the pictures are taken
