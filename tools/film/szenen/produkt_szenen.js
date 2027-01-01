@@ -59,8 +59,9 @@
     const A = [15.2, -1.2], B = [10.4, 4.6], ort = k => { const u = P.sanft((k - 0.26) / 0.5); return [A[0] + (B[0] - A[0]) * u + 0.8 * Math.sin(u * Math.PI), A[1] + (B[1] - A[1]) * u]; }; let war = '';
     return { proben: 2, blende: 0.002, kam: k => WIESE(k * 0.45), je: (n, k) => { const q = ort(k), s = q.map(v => v.toFixed(2)).join(); if (s !== war) { GPLAN.moveTo(P.baum, ...q); P.schatten(); } war = s; }, punkt: k => P.schirm(...ort(k), 1.2) };
   });
+  // (the way: from the steps in a bow to the back of the lawn)
   P.szene('g2', 3.4, async () => {
-    await steht('rosengarten', 610); if (P.baum) GPLAN.moveTo(P.baum, 10.4, 4.6); const Q = [[7.6, -1.2], [9.4, -0.9], [11.4, 0.1], [12.6, 1.9], [13.2, 4.2], [14.8, 6.1], [17.2, 7.0]], L = 80; let id = 0, war = -1;
+    await steht('rosengarten', 610); if (P.baum) GPLAN.moveTo(P.baum, 10.4, 4.6); const Q = [[18.1, -2.7], [16.9, -1.0], [15.7, 1.2], [13.9, 3.1], [11.0, 3.8], [8.3, 4.2], [5.8, 6.2]], L = 80; let id = 0, war = -1;
     const F = Array.from({ length: L + 1 }, (_, i) => P.bahn(Q, i / L));
     const zieh = n => { if (n === war) return; war = n; if (id) GBAU.remove(id); id = 0; if (n < 4) return; const T = F.slice(0, n + 1).filter((_, i) => i % 6 === 0 || i === n), xs = T.map(p => p[0]), ys = T.map(p => p[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys), x = (a + b) / 2, y = (c + d) / 2;
       id = GBAU.add('weg-frei', x, y, { az: 90, genau: true, o: { belag: 'kies', rand: 'weich', b: 1.15, w: b - a + 1.2, d: d - c + 1.2, f: { p: T.map(p => [+(p[0] - x).toFixed(2), +(p[1] - y).toFixed(2)]) } } }); P.step(3, 0.02); };
