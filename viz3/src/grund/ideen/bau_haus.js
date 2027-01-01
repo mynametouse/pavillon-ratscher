@@ -319,6 +319,75 @@ export const BAUHAUS = (() => {
     return T;
   }
 
+  // ---------------- a gate ----------------
+  // what leads into no room and is gone through all the same: a door the plan names, and whatever hangs between two posts and does not touch the ground
+  function tore(plan, K, R, H) {
+    const T = [],
+      unten = R.box[1],
+      M = [(K.box[0] + K.box[3]) / 2, (K.box[2] + K.box[5]) / 2],
+      dazu = (f, mehr) => {
+        const Q = [];
+        let h = unten;
+        for (let c = 0; c < H.length; c++) {
+          if (H[c] !== H[c]) continue;
+          const [x, z] = ort(R, c).map((v, e) => v - f.c[e]),
+            a = abs(x * f.u[0] + z * f.u[1]),
+            t = x * f.n[0] + z * f.n[1];
+          if (a > 0.3 * f.b || t > -0.25 || t < -0.7) continue;
+          Q.push(c);
+          if (H[c] <= f.y0 + 0.3) h = max(h, H[c]);
+        }
+        T.push({ ...f, z: { h, Q, q: 0 }, teil: 'b' + T.length, w: null, ...mehr });
+      };
+    for (const f0 of (plan.use || []).some(u => u.do === 'door') ? kandidaten(plan, K).filter(f => f.U) : []) {
+      if (T.length > 5 || !wieTuer({ ...f0, y1: f0.y0 + max(1.5, f0.y1 - f0.y0) })) continue;
+      // (it opens away from the thing's middle, in the middle to the front)
+      const t = (f0.c[0] - M[0]) * f0.n[0] + (f0.c[1] - M[1]) * f0.n[1],
+        f = (abs(t) > 0.15 ? t : f0.n[1] + 0.5 * f0.n[0]) < 0 ? gedreht(f0) : f0;
+      dazu(f, { an: new Set([...f.P, ...f.B.P, ...K.K.filter(k => k.T.length && drauf(k, f))]) });
+    }
+    const [b, t, hoch] = [K.box[3] - K.box[0], K.box[5] - K.box[2], K.box[4] - unten];
+    // (a panel of a fence hangs between two posts just so)
+    if (
+      !T.length &&
+      (plan.kind || plan.name) &&
+      /^gartentor$|(^|[^a-z])(garten|einfahrts|hof)?tor($|[^a-z])|pforte|(^|[^a-z])gate/i.test(
+        plan.kind || plan.name
+      ) &&
+      hoch > 0.6 &&
+      hoch < 3.2 &&
+      min(b, t) < 0.95 &&
+      max(b, t) > 0.75 &&
+      max(b, t) < 6
+    ) {
+      const n = t > b ? [1, 0] : [0, 1],
+        u = rechts(n),
+        S = K.K.filter(k => k.T.length && k.art !== 'plant').map(k => ({ k, s: spanne([k], { c: M, u, n }) })),
+        steht = S.filter(q => q.s[2] < unten + 0.035 && q.s[3] - unten > 0.45 * hoch),
+        l = max(...steht.filter(q => q.s[0] + q.s[1] < 0).map(q => q.s[1])),
+        r = min(...steht.filter(q => q.s[0] + q.s[1] > 0).map(q => q.s[0])),
+        P = S.filter(q => q.s[0] > l - 0.06 && q.s[1] < r + 0.06 && q.s[2] > unten + 0.03 && q.s[2] < unten + 1.2),
+        w = e => [min(...P.map(q => q.s[e])), max(...P.map(q => q.s[e + 1]))];
+      if (!(r - l > 0.6 && r - l < 5) || !P.length) return T;
+      const [[a0, a1], [y0, y1], [n0, n1]] = [w(0), w(2), w(4)];
+      if (a1 - a0 < 0.85 * (r - l) || y0 > unten + 0.4 || y1 - y0 < 0.45 || n1 - n0 > 0.35) return T;
+      const m = (l + r) / 2;
+      for (const [p, q] of r - l > 1.75
+        ? [
+            [l, m],
+            [m, r],
+          ]
+        : [[l, r]]) {
+        // prettier-ignore
+        const e = (p + q) / 2,
+          f = { c: [M[0] + u[0] * e, M[1] + u[1] * e], n, u, b: q - p, y0: y0 - 0.004, y1: y1 + 0.004, n0: n0 - 0.004, n1: n1 + 0.004, P: [], wand: true, tor: true, punkte: 3 }; // prettier-ignore
+        dazu({ ...f, B: beschlag(K, f) }, { an: new Set(), w: { n0: n0 - 0.004, n1: n1 + 0.004, mat: '', glas: true, W: [P[0].k] } }); // prettier-ignore
+      }
+    }
+    for (const t of T) Object.assign(t, geht(t, T, T.find(g => g.U === t.U && g.nr === 0) || t));
+    return T;
+  }
+
   // ---------------- walking through it ----------------
   // the room it takes with its doors open      tritt: where a floor lies higher than a step and nothing leads up to it, one steps up all the same
   function auf(R, T, boden) {
@@ -327,7 +396,7 @@ export const BAUHAUS = (() => {
       M = R.M.slice(),
       A = R.auf.slice(),
       dazu = (c, h) => (A[c] = [...(A[c] || []).filter(q => abs(q[0] - h) > 0.02), [h, 'wood']].sort((p, q) => p[0] - q[0])); // prettier-ignore
-    if (boden) for (const c of boden.Q) dazu(c, boden.y);
+    for (const [c, y] of boden || []) dazu(c, y);
     for (const f of T) {
       const oben = max(f.y1, max(f.y0, f.z.h) + 1.84),
         innen = (f.w ? min(f.w.n0, f.n0) : f.n0) - 0.06,
@@ -577,7 +646,7 @@ export const BAUHAUS = (() => {
     const mit = E.L.some(t => t.st),
       NEU = new Map(),
       her = (mat, teil = '') => NEU.get(mat + '\n' + teil) || NEU.set(mat + '\n' + teil, leer(mat, teil, mit)).get(mat + '\n' + teil); // prettier-ignore
-    if (H.haut) haut(H.haut, her);
+    for (const i of H.haut) haut(i, her);
     const fertig = () => {
       for (const z of NEU.values()) {
         const t = E.L.find(t => t.mat === z.mat && (t.teil || '') === (z.teil || ''));
@@ -607,7 +676,7 @@ export const BAUHAUS = (() => {
         brett(Z, s, [-l - d, l + d], [s.y1, s.y1 + d], t, p, 0.7);
         if (!s.tuer || s.y0 > H.boden + 0.03) brett(Z, s, [-l - d, l + d], [s.y0 - d, s.y0], t, p, 0.9);
       }
-      if (s.teil) {
+      if (s.teil && !s.tor) {
         // (a pane cut out of a larger one gets a frame like the posts beside it)
         const Z = her(w.glas ? s.pfosten : w.mat, s.teil),
           [l, p] = [s.b / 2 - 0.003, w.W[0].i],
@@ -772,19 +841,29 @@ export const BAUHAUS = (() => {
 
   // ---------------- all of it ----------------
   function sieh(plan, K, R) {
-    if (K.box[4] - K.box[1] < 1.85) return null;
+    if (K.box[4] - K.box[1] < 0.12) return null;
     const W = wege(R),
       H0 = gang(R, W, 0.28),
-      Z = zu(R, W, H0);
+      niedrig = K.box[4] - K.box[1] < 1.85,
+      Z = niedrig ? [] : zu(R, W, H0);
     let T = Z.length ? tueren(plan, K, R, Z) : [],
-      [Ro, Wo, H, I, boden] = [R, W, H0, null, null];
-    if (T.length) {
-      I = innen(K, R, T[0].z, T[0]);
-      if (I && I.boden !== null) {
-        boden = { y: I.boden, Q: [] };
-        for (let c = 0; c < H0.length; c++) if (inRing(I.ring, ...ort(R, c))) boden.Q.push(c);
+      [Ro, Wo, H, boden] = [R, W, H0, null],
+      I = [];
+    if (!T.length) T = tore(plan, K, R, H0);
+    else
+      for (const z of new Set(T.map(t => t.z))) {
+        const i = innen(
+          K,
+          R,
+          z,
+          T.find(t => t.z === z)
+        );
+        if (!i) continue;
+        I.push(i);
+        if (i.boden === null) continue;
+        boden = boden || [];
+        for (let c = 0; c < H0.length; c++) if (inRing(i.ring, ...ort(R, c))) boden.push([c, i.boden]);
       }
-    }
     for (let runde = 0; runde < 4 && T.length; runde++) {
       Ro = auf(R, T, boden);
       Wo = wege(Ro);
@@ -800,13 +879,14 @@ export const BAUHAUS = (() => {
       if (hoeher.length) for (const t of hoeher) t.tritt = ceil((t.z.h - R.box[1]) / 0.27) - 1;
       else T = T.filter(t => !weg.includes(t));
     }
-    if (!T.length) [Ro, Wo, H, I] = [R, W, H0, null];
-    let [drin, unter, hoch] = [0, 0, 3];
+    if (!T.length) [Ro, Wo, H, I] = [R, W, H0, []];
+    let [drin, unter, hoch, oben] = [0, 0, 3, 0];
     for (let c = 0; c < H.length; c++) {
       if (H[c] !== H[c]) continue;
       const [x, z] = ort(R, c);
       if (x < K.box[0] || x > K.box[3] || z < K.box[2] || z > K.box[5]) continue;
       drin++;
+      if (H[c] > R.box[1] + 0.1) oben++;
       if (!dach(Wo, c, H[c])) continue;
       unter++;
       while (hoch > 1.75 && Wo.mat(c, H[c] + 1.5, H[c] + hoch)) hoch -= R.v;
@@ -814,12 +894,12 @@ export const BAUHAUS = (() => {
     const q = R.v * R.v,
       grund = (K.box[3] - K.box[0]) * (K.box[5] - K.box[2]);
     // (a block stays one: a cupboard, a stove, a house without a door)
-    if (!T.length && (drin * q < 0.2 || drin * q < 0.25 * grund)) return null;
+    if (!T.length && (niedrig ? oben * q < 0.35 : drin * q < 0.2 || drin * q < 0.25 * grund)) return null;
     const wer = new Map(T.flatMap(t => [...t.an].map(k => [k.i, t.teil]))),
       // (how deep the hole goes: through the wall and the boards inside)
-      tief = I && I.waende ? 0.05 : 0,
+      tief = I.some(i => i.waende) ? 0.05 : 0,
       schnitte = T.filter(t => t.w).map(t => ({ ...t, teil: t.wand ? t.teil : '', tuer: true, b: t.b, n0: min(t.w.n0, t.w.massiv ? -0.02 : 0) - tief - 0.004, n1: t.w.n1 + 0.004, w: { ...t.w, n0: t.w.n0 - tief } })); // prettier-ignore
-    if (T.length) schnitte.push(...fenster(K, R, T[0].z, T, !!(I && I.waende)));
+    for (const z of new Set(T.filter(t => t.z.q).map(t => t.z))) schnitte.push(...fenster(K, R, z, T, tief > 0));
     return {
       T,
       R: Ro,
@@ -827,13 +907,16 @@ export const BAUHAUS = (() => {
       H,
       haut: I,
       schnitte,
-      boden: T.length ? (I && I.boden !== null ? I.boden : T[0].z.h) : 0,
-      mats: I ? STOFF : {},
+      boden: T.length ? T[0].z.h : 0,
+      mats: I.length ? STOFF : {},
       trenne: (_, i) => wer.get(i) || '',
       gang: {
         ...bahn(Ro, Wo, H),
         innen: unter * q,
         hoch: max(1.74, hoch),
+        // (whoever knows what kind of thing it is decides whether it is meant to be a gate, or to be stood on: bau_tun.js)
+        ...(T.length && T.every(t => t.tor) ? { tor: true } : {}),
+        ...(!T.length && niedrig ? { flach: true } : {}),
         tueren: T.map(t => {
           const o = t.aus ? max(t.n1, t.wand ? t.w.n1 : -9) : min(t.n0, t.wand ? t.w.n0 : 9),
             r = t.seite * (t.b / 2),
@@ -843,5 +926,5 @@ export const BAUHAUS = (() => {
       },
     };
   }
-  return { sieh, mach, kandidaten, wand, drauf, tueren, auf, bahn };
+  return { sieh, mach, kandidaten, wand, drauf };
 })();

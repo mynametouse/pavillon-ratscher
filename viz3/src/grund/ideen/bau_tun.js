@@ -3,7 +3,7 @@
 //   BAUTUN.nutzen(orte, was, [x, y, z]) → { nutzen, licht, daemmer }      was: a concept (id_worte.js), '' if nobody knows      [x, y, z]: so many times as broad, as deep and as high as it was made
 //     nutzen: what gg/gg_dinge_daten.js calls so, and with it all the rest goes by itself: „Hinsetzen“, the lamp at dusk, the fire (gg/gg_nutzen.js), the guests, „Genießen“
 //     licht: its flames and halos, as parts of a built thing (gg/gg_dinge.js lichter)      daemmer: it comes on by itself when it gets dark
-//   BAUTUN.gang(orte, [x, y, z]) → { fest, boeden, tueren } or null      one walks into it: what stops one there, what one stands on, and its doors as gbau/gb_3d.js hangs them:
+//   BAUTUN.gang(orte, was, [x, y, z]) → { fest, boeden, tueren } or null      one walks into it: what stops one there, what one stands on, and its doors as gbau/gb_3d.js hangs them:
 //     [{ key: its leaf's bodies, x, y: its hinge, dreh: the way the leaf lies, w, z0, z1, sign: +1 it turns counter-clockwise seen from above, schiebt: it slides so far }]
 export const BAUTUN = (() => {
   const { max, min, round, floor, hypot, PI } = Math,
@@ -80,9 +80,11 @@ export const BAUTUN = (() => {
     if (t.wasser && t.wasser.liter * kx * ky * kz >= 100 && /^(brunnen|fass|pool|teich|miniteich|)$/.test(was)) N.push({ art: 'wasser', at: p3(t.wasser.at), liter: round(t.wasser.liter * kx * ky * kz) }); // prettier-ignore
     return { nutzen: N, licht: LI, daemmer: !!L.length };
   }
-  function gang(t, [kx, ky, kz] = [1, 1, 1]) {
+  // (a panel of a fence hangs between two posts as a gate does; on a low table nobody climbs)
+  const FLACH = new Set(['bruecke', 'holzdeck', 'stufen', 'weg', 'trittsteine', 'naturstein', 'klinker', 'teich', 'bachlauf', 'miniteich', 'ding', '']); // prettier-ignore
+  function gang(t, was = '', [kx, ky, kz] = [1, 1, 1]) {
     const g = t && t.gang;
-    if (!g) return null;
+    if (!g || (g.tor && was !== 'gartentor') || (g.flach && !FLACH.has(was))) return null;
     const recht = f => [f[0] * kx, f[1] * kx, f[2] * ky, f[3] * ky, f[4] * kz].map(r3),
       tueren = g.tueren.map(q => {
         const a = [q.a[0] * kx, q.a[1] * ky],
@@ -91,7 +93,7 @@ export const BAUTUN = (() => {
       });
     // (made so small that nobody fits through its door, or under its roof: a model on the lawn)
     if (g.hoch * kz < 1.72 || tueren.some(q => q.w < 0.46 || q.z1 - q.z0 < 1.5)) return null;
-    return { fest: g.fest.map(recht), boeden: g.boeden.map(recht), tueren };
+    return { fest: g.fest.map(recht), boeden: g.boeden.map(recht), tueren: g.tor || was === 'gartentor' ? tueren.map(q => ({ ...q, name: 'Tor' })) : tueren }; // prettier-ignore
   }
   return { nutzen, gang };
 })();

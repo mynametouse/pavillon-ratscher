@@ -8,7 +8,7 @@
 //     lichter: [{ at, r, h, farbe }]      feuer: [{ at: its foot, r, h }]      wasser: { at, liter }      mitte: the highest level face in its middle
 //     gang: one can walk into it or through it (bau_haus.js sieh, H): { fest: [[x0, x1, y0, y1, top] …] what stops one, boeden: [[x0, x1, y0, y1, height] …] what one stands on,
 //       tueren: [{ teil: the name of its leaf's bodies, at: the foot of its hinge, a: along the leaf, nach: where it opens to, b: broad, h: high, schiebt: so far along a }],
-//       innen: m² under its roof, hoch: how high it is where it is lowest }
+//       innen: m² under its roof, hoch: how high it is where it is lowest, tor: it is a gate if it is anything, flach: one can stand on it }
 import { BAUFORM } from './bau_form.js';
 import { BAUPLAN } from './bau_plan.js';
 export const BAUORTE = (() => {
@@ -493,6 +493,8 @@ export const BAUORTE = (() => {
         boeden: g.boeden.map(recht),
         innen: r3(g.innen),
         hoch: r3(g.hoch),
+        ...(g.tor ? { tor: true } : {}),
+        ...(g.flach ? { flach: true } : {}),
         tueren: g.tueren.map(t => ({ teil: t.teil, at: her(t.x, t.y0, t.z), a: [r3(-t.a[0]), r3(t.a[1])], nach: [r3(-t.nach[0]), r3(t.nach[1])], b: r3(t.b), h: r3(t.y1 - t.y0), ...(t.schiebt ? { schiebt: r3(t.schiebt) } : {}) })), // prettier-ignore
       };
     }

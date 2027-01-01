@@ -265,8 +265,8 @@ test('what nobody can go into stays a block, and so does a house one has made in
     assert.ok(!o.gang && !BAUTUN.gang(o), id);
   }
   const { orte } = kennt(muster('haus-giebel'));
-  assert.equal(BAUTUN.gang(orte, [0.5, 0.5, 0.5]), null);
-  const gross = BAUTUN.gang(orte, [1.5, 1, 1.1]),
+  assert.equal(BAUTUN.gang(orte, '', [0.5, 0.5, 0.5]), null);
+  const gross = BAUTUN.gang(orte, '', [1.5, 1, 1.1]),
     klein = BAUTUN.gang(orte);
   nah(gross.tueren[0].w, klein.tueren[0].w * 1.5, 0.01, 'made broader its door is broader');
   nah(gross.tueren[0].z1, klein.tueren[0].z1 * 1.1, 0.01);

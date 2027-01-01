@@ -106,7 +106,7 @@ export const IDEIGEN = (() => {
           was = o ? art() : '';
         if (!T0 || T0.o !== o || T0.was !== was) {
           const k = o ? [0, 2, 1].map(i => (Math.abs(q.mass[i] - o.mass[i]) <= 0.0061 ? 1 : q.mass[i] / o.mass[i])) : [1, 1, 1]; // prettier-ignore
-          T0 = { o, was, k, ...BAUTUN.nutzen(o, was, k), gang: BAUTUN.gang(o, k) };
+          T0 = { o, was, k, ...BAUTUN.nutzen(o, was, k), gang: BAUTUN.gang(o, was, k) };
         }
         return T0;
       },
