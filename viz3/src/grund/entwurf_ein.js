@@ -117,7 +117,7 @@ export const ENTEIN = (() => {
   // V69b: on a phone the plan is a stamp in the corner of the photo, and Safari draws all of its leaves again whenever the shelf is drawn: with sixteen of them the process that draws was busy for
   // half a minute and more, the garden stood still behind, and once Safari gave it up (Apple's simulator, 1.1.2027). There every plan becomes a small photo, once, one after the other; until
   // it is there the card shows the one before, or none
-  const STEMPEL = { b: 480, h: 360, n: 0 };
+  const STEMPEL = { b: 480, h: 360, uhr: 0 };
   let druck = Promise.resolve();
   function stempel(id, q) {
     druck = druck.then(async () => {
@@ -143,10 +143,12 @@ export const ENTEIN = (() => {
       if (neue) URL.revokeObjectURL(svg);
       else neue = svg;
       if (S.karten.get(id) !== q) return URL.revokeObjectURL(neue);
-      if (q.url) URL.revokeObjectURL(q.url);
+      // (a card that is being written just now may still ask for the one before)
+      if (q.url) setTimeout(URL.revokeObjectURL.bind(URL), 9000, q.url);
       q.url = neue;
-      STEMPEL.n++;
-      // (the card that is there gets it, the shelf is not written anew for it)
+      // (the card that is there gets it at once, the shelf is written anew when no other follows)
+      clearTimeout(STEMPEL.uhr);
+      STEMPEL.uhr = setTimeout(neu, 400);
       for (const k of document.querySelectorAll(`#ggbib [data-vorlage="${id}"]`)) {
         let b = k.tagName === 'IMG' ? k : k.querySelector('.entein-plan');
         if (!b) {
