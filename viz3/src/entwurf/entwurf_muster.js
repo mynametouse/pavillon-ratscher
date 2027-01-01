@@ -9,7 +9,7 @@ export const ENTMUSTER = (() => {
   const RAD = Math.PI / 180,
     r2 = v => Math.round(v * 100) / 100;
   // Drawn with the street in the north, y upwards, and turned at the end. o:
-  //   P the border   haus { x, y, b, t, h }  (x, y: its middle)   mehr [{ name, x, y, b, t, h, tor }]   tuer [x, y] of the garden door, vorne [x, y] of the front door
+  //   P the border   haus { x, y, b, t, h }  (x, y: its middle)   mehr [{ name, x, y, b, t, h, tuer }]   tuer [x, y] of the garden door, vorne [x, y] of the front door
   //   tor the gate   strasse [[x, y], …]   baeume [[x, y, r, h]]   nachbarn [[x, y, b, t]]   terrasse [x0, y0, x1, y1]   wege [{ L, b }]   hof [x0, y0, x1, y1]
   //   hang metres of fall per metre, nach: the way it falls (degrees, 180 away from the street)   bach [[x, y], …]   dreh: degrees   lat
   function baue(o) {
@@ -21,25 +21,26 @@ export const ENTMUSTER = (() => {
       ecken = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(d), // prettier-ignore
       B = [],
       T = [];
+    // a door, and the way out of it: at right angles to the wall it is in
+    const tuer = (h, key, p, art) => {
+      if (!p) return;
+      const u = Math.abs(p[0] - h.x) / h.b,
+        v = Math.abs(p[1] - h.y) / h.t,
+        n = u > v ? [Math.sign(p[0] - h.x), 0] : [0, Math.sign(p[1] - h.y)],
+        a = d(p),
+        z = d([p[0] + 1.3 * n[0], p[1] + 1.3 * n[1]]);
+      T.push({ key, name: h.name || 'Haus', x: a[0], y: a[1], ax: z[0], ay: z[1], art });
+    };
     if (o.haus) {
       const h = o.haus;
       B.push({ key: 'haus', name: h.name || 'Haus', foot: kasten(h.x, h.y, h.b, h.t), h: h.h || 8 });
-      for (const [p, art] of [
-        [o.tuer, 'terrasse'],
-        [o.vorne, 'tuer'],
-      ]) {
-        // prettier-ignore
-        if (!p) continue;
-        // the way out: at right angles to the wall the door is in
-        const u = Math.abs(p[0] - h.x) / h.b,
-          v = Math.abs(p[1] - h.y) / h.t,
-          n = u > v ? [Math.sign(p[0] - h.x), 0] : [0, Math.sign(p[1] - h.y)],
-          a = d(p),
-          z = d([p[0] + 1.3 * n[0], p[1] + 1.3 * n[1]]);
-        T.push({ key: 'haus', name: h.name || 'Haus', x: a[0], y: a[1], ax: z[0], ay: z[1], art });
-      }
+      tuer(h, 'haus', o.tuer, 'terrasse');
+      tuer(h, 'haus', o.vorne, 'tuer');
     }
-    (o.mehr || []).forEach((h, i) => B.push({ key: 'bau' + i, name: h.name, foot: kasten(h.x, h.y, h.b, h.t), h: h.h || 3 })); // prettier-ignore
+    (o.mehr || []).forEach((h, i) => {
+      B.push({ key: 'bau' + i, name: h.name, foot: kasten(h.x, h.y, h.b, h.t), h: h.h || 3 });
+      tuer(h, 'bau' + i, h.tuer, 'tuer');
+    });
     const bd = o.P.map(d),
       X = bd.map(p => p[0]),
       Y = bd.map(p => p[1]);

@@ -22,6 +22,20 @@ Maße ohne Quelle sind Erfahrungswerte.
 
 Die Haustür gehört oft zu einem Haus, das hinter der Grenze steht (wer nur den Vorgarten plant, hat das Haus nicht auf dem Grundstück). Sie steht dann im Modell des Hauses und nicht bei den eigenen Türen.
 
+## Reihenhausgarten und andere kleine Gärten
+
+Unter 130 m² trägt ein Garten **eine** Idee. Sie bekommt den besten Platz, alles andere tritt zurück.
+
+1. **Terrasse von Wand zu Wand**, 2,60 bis 3,40 m tief. Ein Streifen von 40 cm neben der Terrasse ist verlorener Boden.
+2. **Ein Weg, an der Seite**, auf der die Tür liegt, 0,90 m breit. In der Mitte nur, wenn der Garten davon lebt (Bauerngarten). Gerade oder ein einziger weicher Schwung. Kein Weg, wo man ohnehin über Rasen oder Kies geht.
+3. **Teile hintereinander, nicht nebeneinander:** vorn das Thema, dann Pflanzung quer, dahinter der Sitzplatz. Ab 10 m Länge zwei Räume, ab 14 m drei. Eine Hecke oder ein Strauchband quer macht aus einem Schlauch zwei Zimmer.
+4. **Der Blick von der Terrasse bleibt frei.** Der Baum steht 3,50 m oder mehr entfernt, im hinteren Drittel oder am Rand. Direkt vor dem Tisch wächst nichts über Kniehöhe.
+5. **Höhe trotzdem:** je 8 m² Pflanzung ein Strauch von 1,20 bis 2 m, in den Ecken und hinter der Bank, immer dieselbe Art. Nur Stauden machen einen Garten flach.
+6. **Schuppen hinten**, mit der Tür zum Sitzplatz. Unter 9 m Länge reicht ein Geräteschrank von 1 × 1,70 m. Steht hinten schon einer, läuft der eine Weg am Sitzplatz vorbei bis vor seine Tür oder zweigt rechtwinklig ab. Ein zweiter Weg daneben nimmt dem Garten einen Meter Breite.
+7. **Sandkasten auf den Rasen**, nicht daneben: eine Fläche statt zwei.
+
+**Ein alter Baum** bekommt den schönsten Platz: eine Bank rund um den Stamm auf losem Splitt, Trittsteine dorthin. Im Umkreis von 1,50 m wird nichts gepflastert und nichts gegraben, die Wurzeln liegen dicht unter der Erde.
+
 ## Terrasse
 
 - Tiefe zuerst: 2,90 m sind das Minimum, 3,50 bis 4 m gut. Eine breite, flache Terrasse ist ein Gang.
@@ -62,6 +76,9 @@ Die Haustür gehört oft zu einem Haus, das hinter der Grenze steht (wer nur den
 - Ein Baum in der Mitte oder leicht daneben macht aus einem Loch einen Raum. Bank ringsum oder daneben.
 - Wasser hört man hier besser als irgendwo sonst: ein kleines Becken, eine Rinne.
 - Boden offen lassen, wo es geht. Regen braucht einen Ablauf, bevor gepflastert wird.
+- Sonne zuerst messen, im Mai: unter dreieinhalb Stunden kein Rasen, keine Rosen, kein Lavendel, unter fünf kein Gemüse. Jede Idee hat eine Antwort darauf: statt Rosen Hortensien und Astilben, statt Gemüse Bärlauch und Waldmeister, statt Rasen heller Splitt mit Farn.
+- Kommt fast nie Sonne hin, geben geschnittene Eiben Höhe und bleiben im Winter grün. Sie sind giftig: Wo Kinder oder Hunde spielen, steht dort Straußenfarn.
+- Offenes Feuer gehört nicht zwischen Wände: 3 m Abstand zu jedem Haus, sonst Laternen.
 
 ## Spielen
 
@@ -79,6 +96,7 @@ Die Haustür gehört oft zu einem Haus, das hinter der Grenze steht (wer nur den
 
 - Zuerst fragen, wo jemand geht, liegt oder spielt. Nur dort bleibt Rasen.
 - Schatten: Waldboden aus Elfenblume, Storchschnabel, Waldmeister. Sonne und Trockenheit: Kiesbeet mit Stauden oder magere Wiese. Seltener begangen: Kräuterrasen, sechsmal mähen statt fünfundzwanzigmal.
+- Kies ist erst mit Pflanzen ein Garten. In einem langen, schmalen Stück greifen Beete abwechselnd von beiden Seiten hinein, 1,80 m bleiben zum Gehen: Man sieht nie alles auf einmal, und mindestens die Hälfte wächst.
 - Eine Blumenwiese will mageren Boden. Auf gutem Gartenboden wird sie Gras, außer man trägt ihn 15 cm ab oder mischt Sand ein.
 
 ## Stellplatz und Einfahrt
