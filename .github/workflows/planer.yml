@@ -84,9 +84,11 @@ jobs:
           T=$(sed 's/#.*//' "${{ steps.welche.outputs.datei }}" | awk 'NF { if (k++ % n == i) print $1 }' n=${{ strategy.job-total }} i=${{ strategy.job-index }})
           [ -n "$T" ] || exit 0
           set +e +o pipefail
-          python viz3/test/run.py --serve $T 2>&1 | tee "$RUNNER_TEMP/lauf.txt"; s=${PIPESTATUS[0]}
+          # (the longest test takes five minutes here; a browser that never answers again is ended after ten and gets one more go, which is written on the run)
+          python viz3/test/run.py --serve --limit 600 $T 2>&1 | tee "$RUNNER_TEMP/lauf.txt"; s=${PIPESTATUS[0]}
           # what failed as a note on the run (the logs cannot be read from everywhere)
           grep -E '^FAIL' "$RUNNER_TEMP/lauf.txt" | head -8 | cut -c1-1500 | sed 's/^/::error title=Browser-Test::/'
+          grep -E '^HING' "$RUNNER_TEMP/lauf.txt" | head -4 | cut -c1-400 | sed 's/^/::warning title=Browser blieb stehen::/'
           # … and the end of its log below, for whoever reads this one (the files above it cannot be fetched from everywhere)
           grep -E '^FAIL' "$RUNNER_TEMP/lauf.txt" | awk '{ print $2 }' | while read -r t; do f="out/run/$(echo "$t" | tr ':,' '_-').log"; echo "===== $f"; tail -n 40 "$f" | cut -c1-600; done
           exit $s
@@ -155,7 +157,7 @@ jobs:
         run: |
           T=$(sed 's/#.*//' "viz3/extra/planer-${GITHUB_REF_NAME#planer/}/tests.txt" | awk 'NF { print $1 }')
           set +e +o pipefail
-          xvfb-run -a python viz3/test/run.py --serve $T 2>&1 | tee "$RUNNER_TEMP/lauf.txt"; s=${PIPESTATUS[0]}
+          xvfb-run -a python viz3/test/run.py --serve --limit 1200 $T 2>&1 | tee "$RUNNER_TEMP/lauf.txt"; s=${PIPESTATUS[0]}
           grep -E '^FAIL' "$RUNNER_TEMP/lauf.txt" | head -8 | cut -c1-1500 | sed "s/^/::error title=${{ matrix.welcher }}::/"
           grep -hE 'DIENSTE' out/run/*.log | cut -c1-900 | sed "s/^/::notice title=${{ matrix.welcher }}::/"
           exit $s
