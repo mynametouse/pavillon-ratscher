@@ -17,16 +17,21 @@ NAH = {
     'setzen': [(0, 1.45, 0.3, 0.44), (2.1, 1.45, 0.3, 0.44), (3.1, 1, 0.5, 0.5)],
     # (the plus above, its window, the window for the link, what it says below)
     'behalten': [(0, 1, 0.5, 0.5), (0.2, 1, 0.5, 0.5), (0.95, 1.7, 0.31, 0.294), (1.2, 1.7, 0.31, 0.294), (1.9, 1.7, 0.31, 0.47), (2.34, 1.7, 0.31, 0.47), (2.72, 1.7, 0.5, 0.53), (3.28, 1.7, 0.5, 0.53), (3.42, 1.55, 0.51, 0.677)],
+    # (the shelf; the garden, while the tree finds its place; the shed and what can be chosen for it)
+    'heute': [(0, 1.6, 0.3125, 0.4), (2.95, 1.6, 0.3125, 0.4), (3.4, 1.35, 0.47, 0.5), (5.5, 1.35, 0.47, 0.5), (5.9, 1.45, 0.655, 0.6)],
+    # (the door beside the search; the picture, large; what has been cut out and what grows after it; the button into the garden; the garden; what stands there)
+    'bild': [(0, 1.55, 0.33, 0.33), (0.86, 1.55, 0.33, 0.33), (1.2, 1, 0.5, 0.5), (2.62, 1, 0.5, 0.5), (3.0, 1.55, 0.678, 0.36), (7.35, 1.55, 0.678, 0.36), (7.62, 1.55, 0.678, 0.62), (7.88, 1.55, 0.678, 0.62), (8.25, 1.3, 0.6, 0.55), (9.55, 1.3, 0.6, 0.55), (10.05, 1.9, 0.47, 0.52)],
 }
 CLIPS = {
     'umsehen': (1.9, [('umsehen', 0, 99, 1)]),
+    'heute': (4.6, [('heute', 0, 99, 1)]),
     'umstellen': (1.9, [('umstellen', 0.1, 99, 1.05)]),
     'setzen': (4.6, [('setzen', 0, 3.92, 1), ('setzen', 3.84, 3.96, 0.07)]),  # (the last one: what was set stands there for a moment, before the next one of its kind hangs on the pointer)
     'behalten': (2.75, [('behalten', 0, 3.42, 1), ('behalten', 3.42, 3.58, 0.1)]),  # (the last one: what it says stands there long enough to be read)
     'gaerten': (2.4, [('wahl', 0.9, 4.1, 1), ('rosen', 0.1, 1.6, 1), ('meer', 0.1, 1.7, 1)]),
     'gehen': (3.2, [('zufuss', 0.12, 99, 1.08)]),
     'zeichnen': (3.5, [('weg', 0, 3.0, 0.66)]),
-    'bild': (3.1, [('idee', 1.3, 5.7, 1.15), ('haengematte', 0, 2.2, 1)]),
+    'bild': (6.2, [('bild', 0, 99, 1)]),
     'licht': (4.6, [('jahre', 1.2, 8.0, 1.9), ('daemmerung', 1.2, 5.0, 1.3)]),
     'ernte': (1.5, [('ernte', 0, 2.2, 0.74), ('kosten', 0, 1.5, 0.75)]),
     'plan': (2.9, [('plan', 0, 2.2, 0.5)]),
