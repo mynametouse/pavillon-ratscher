@@ -214,9 +214,12 @@ export const ENTDINGE = (() => {
           f.ganz || f.P, // (with the corner the sandpit stands in: one lawn, no edging across it)
           {
             gras: D.W.natur || f.frei ? 'kraeuter' : 'kurz',
-            rand: eckig && !imGras(f.ganz || f.P) ? 'stahl' : 'weich',
+            rand: eckig && !f.loecher && !imGras(f.ganz || f.P) ? 'stahl' : 'weich',
           },
-          st
+          st,
+          true,
+          0,
+          f.loecher // (the beds of a kitchen garden in grass)
         );
       else if (f.art === 'wiese' || f.art === 'obst' || f.art === 'hain')
         lege('wiese-frei', f.P, { wiese: f.art === 'obst' ? 'margerite' : f.art === 'hain' ? 'hoch' : 'bunt' }, st, true, 0, f.loecher); // prettier-ignore
@@ -227,7 +230,7 @@ export const ENTDINGE = (() => {
         eben.push({ P: f.P.map(p => [p[0], p[1]]), st });
       } else if (f.art === 'spiel') f.imRasen || lege('rasen-frei', f.P, { gras: 'kurz', rand: 'holz' }, st);
       else if (f.art === 'kueche') {
-        lege('platz-frei', f.P, { belag: 'splitt', rand: 'holz' }, st);
+        lege('platz-frei', f.P, { belag: 'splitt', rand: f.loecher ? 'weich' : 'holz' }, st, true, 0, f.loecher);
         eben.push({ P: f.P.map(p => [p[0], p[1]]), st });
       } else if (f.art === 'wasser') lege('teich-frei', f.P, { ufer: eckig ? 'kies' : 'natur' }, st);
       else if (f.art === 'beet') {

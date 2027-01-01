@@ -126,9 +126,10 @@ export const ENTGUETE = (() => {
     let rest = 0;
     for (let k = 0; k < R.n; k++) if (D.rest[k] && D.garten[k]) rest++;
     const gruen = ((rest * q2) + (nah.beet || 0)) / garten; // prettier-ignore
-    teil('masse', 'Pflanzung und Freiraum', 10, nurVorn ? glocke(gruen, 0.36, 0.8, 0.14) : glocke(gruen, 0.22, W.pflege > 2 || D.gezeichnet ? 0.5 : 0.44, 0.14), '{p} Prozent sind bepflanzt, der Rest ist zum Gehen, Sitzen und Schauen.', { p: pz(gruen) }); // prettier-ignore
+    teil('masse', 'Pflanzung und Freiraum', 10, nurVorn ? glocke(gruen, 0.36, 0.8, 0.14) : W.schreber ? glocke(gruen, 0.34, 0.74, 0.14) : glocke(gruen, 0.22, W.pflege > 2 || D.gezeichnet ? 0.5 : 0.44, 0.14), '{p} Prozent sind bepflanzt, der Rest ist zum Gehen, Sitzen und Schauen.', { p: pz(gruen) }); // prettier-ignore
     // (thirty square metres are an hour a week, however large their share)
-    if (gruen > (nurVorn ? 0.85 : 0.62) && !(D.gezeichnet && gruen * garten < 32))
+    // (and in an allotment beds are what one came for)
+    if (gruen > (nurVorn || W.schreber ? 0.85 : 0.62) && !(D.gezeichnet && gruen * garten < 32))
       M.push(T('{p} Prozent Bepflanzung sind viel Arbeit.', { p: pz(gruen) }));
     // 4 the terrace is big enough, 5 a second place in the evening sun
     const te = D.terrasse,

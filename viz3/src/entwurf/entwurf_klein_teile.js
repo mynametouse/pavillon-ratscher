@@ -793,5 +793,5 @@ export const ENTTEILE = (() => {
   // (on the gravel, and clear of its islands)
   const inKies = (E, q, x, y, r) =>
     x - r > q.x0 && x + r < q.x1 && y - r > q.y0 && y + r < q.y1 && !E.Z.flaechen.some(f => f.insel && f.xy && x + r > f.xy[0] && x - r < f.xy[2] && y + r > f.xy[1] && y - r < f.xy[3]); // prettier-ignore
-  return { THEMEN, TEIL, DUNKEL, baumGeht };
+  return { THEMEN, TEIL, MOEBEL, DUNKEL, GEMUESE, baumGeht, stelle, sonneSatz, abendSatz };
 })();
