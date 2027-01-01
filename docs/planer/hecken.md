@@ -19,7 +19,7 @@ RINGFOTO.antwort(G, dinge, art, seiten, alle); // was eine Antwort an den Hecken
 |---|---|
 | `hecken_netz.js` | Foto auf 25 cm bringen, in Stücken durchs Netz, eigener Worker |
 | `netz_schnell.js` | die Faltung in WebAssembly, vier Zellen auf einmal (745 Bytes, aus `tools/planer/hecken/falte.wat`). Kann der Browser das nicht, rechnet `SCHREBERNETZ` aus `karte/schreber_netz.js` |
-| `hecken_spur.js` | aus der Karte werden Linien: Ein Gartentor beendet keine Hecke, eine Einfahrt schon; auf Dächern steht keine; an der Grenze läuft sie genau an der Grenze entlang, auch um ihre Biegungen (vier von zehn Grundstücken haben eine), je Seite eine, und zwei schließen die Ecke. Läuft sie hinter den Nachbargärten weiter, wird sie an der Ecke des Grundstücks geteilt: ein Stück gehört in den Garten, der Rest den Nachbarn |
+| `hecken_spur.js` | aus der Karte werden Linien: Ein Gartentor beendet keine Hecke, eine Einfahrt schon; auf Dächern steht keine; an der Grenze läuft sie genau an der Grenze entlang, auch um ihre Biegungen (vier von zehn Grundstücken haben eine), je Seite eine. Hecken, die fast zusammenstoßen, treffen sich (unten: Ecken). Läuft sie hinter den Nachbargärten weiter, wird sie an der Ecke des Grundstücks geteilt: ein Stück gehört in den Garten, der Rest den Nachbarn |
 | `ringsum_foto.js` | was angekreuzt ist und was eine Antwort daran ändert |
 | `baeume_finde.js` | nimmt mit `o.hecken` die Karte des Netzes, sonst wie bisher; `nebenbei` hält die Seite nicht auf |
 | `viz3/planer/netz/hecken.json`, `.bin` | die Gewichte (111 kB), Herkunft in `LIESMICH_hecken.txt` |
@@ -45,13 +45,17 @@ Wahrheit in Sachsen: die amtlichen Laserhöhen (25 cm). In den acht anderen Län
 |---|---|---|---|---|---|
 | Sachsen, 600 Gärten, vorher | 284 | 10 % | 20 % | 683 | 2,2 % |
 | Sachsen, erster Stand | 284 | 62 % | 73 % | 683 | 6,3 % |
-| Sachsen, jetzt | 284 | **70 %** | 80 % | 683 | **3,7 %** |
+| Sachsen, jetzt | 284 | **71 %** | 81 % | 683 | **3,8 %** |
 | acht Länder, 266 Gärten, vorher | 187 | 17 % | 30 % | – | – |
 | acht Länder, erster Stand | 187 | 57 % | 65 % | – | – |
 | acht Länder, jetzt | 187 | **71 %** | 76 % | – | – |
 
 - **Hecken, die weiterlaufen.** Oft läuft eine Hecke hinter einer ganzen Reihe von Gärten entlang; ein Drittel der Länge, die an den Grenzen gefunden wird, gehört den Nachbarn. Der erste Stand sah auf dem Foto genauso viele (beide Male 70 %),
   rechnete eine solche Hecke aber ganz dem Nachbarn zu, und im Garten fehlte sie. Jetzt wird sie an der Ecke des Grundstücks geteilt. Biegt die Grenze ab und die Hecke läuft quer durch den Garten weiter, gehört auch das zum Garten.
+- **Ecken.** Die erste Linie nimmt der zweiten am Kreuzungspunkt die letzten Zellen weg, darum endete die zweite 1 bis 3 m davor; meist die Hecke zwischen zwei Gärten vor der, die hinter beiden läuft. Jetzt treffen sie
+  sich, auch wo eine mitten an der anderen endet: bis 1,2 m immer, außer die Karte zeigt dazwischen gar nichts, bis 4 m nur, wo sie durchgehend Hecke zeigt. Sonst liegt dort ein Tor oder ein Weg, und die Lücke bleibt.
+  Offen sind in Sachsen noch 60 solche Stellen statt 179, in den acht Ländern 20 statt 93; bis 1,2 m sind es 5 statt 84. Von den geschlossenen kennt der Laser 103: An 92 steht Hecke, an 11 nicht.
+  Was dadurch im Garten steht: an 202 statt 200 Seiten richtig, an 26 statt 25 falsch.
 - **Lieber eine Hecke zu wenig als eine, die es nicht gibt.** Wie streng geurteilt wird, ist eine Zahl (die erste in `GEWICHT`). Über Kreuz gemessen, jede Hälfte der sächsischen Gärten mit dem, was die andere gelehrt hat:
 
   | Strenge | Sachsen gefunden | dort fälschlich | acht Länder gefunden |
