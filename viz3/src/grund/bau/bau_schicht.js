@@ -8,7 +8,9 @@
 //     bett          false: somebody else draws the ground, without a bed for the brook – the water lies on top
 //     oeffnungen    [[x, y, width] …]: places a fence, a hedge, a wall leaves open besides those where a way crosses it (the gate the visitor comes in by)
 //     wege          [{ linie, breite, weiter }]: ways of the draft, which open the lines of the property as well (grund/welt/durchgang.js); neu(id, thing) asks again
-//   → { gruppe, dinge: Map(id → Object3D), umgebung: Object3D | null, neu(id, thing | null): one thing again after a change, stuecke(line thing) → [line …], weg() }
+//     beete         [outline …]: beds of the draft, for the open leaf of a gate
+//     linien        Map(id → thing): hedges, fences, walls of the property as they stand now, if that is not what the packet says: which of them gets the gate (bau_linie_tor.js)
+//   → { gruppe, dinge: Map(id → Object3D), umgebung: Object3D | null, neu(id, thing | null): one thing again after a change, stuecke(line thing) → [line …], tore(line thing) → [gate …], weg() }
 //   userData of a thing: { id, typ, … }; of a house also { fuss: the height its own heights count from, tueren: [{ x, y, z, az: heading outwards, breite, art }], geschaetzt }
 //   … and lichter: where light falls out in the evening (bau_haus.js); the surroundings have the lichter of all their houses
 // The property stands in three's axes as everywhere in the planner: x east, y up, z south – a point (x, y, z) of the packet is (x, z, −y).
@@ -89,6 +91,8 @@ export const BAUSCHICHT = (() => {
           bett: o.bett,
           oeffnungen: o.oeffnungen,
           wege: o.wege,
+          linien: o.linien,
+          beete: o.beete,
         },
         baeume = MACHER.baum && (will('baum') || will('strauch')) ? MACHER.baum.neu({ THREE, S, hoehe, paket }) : null;
       let umgebung = null;
@@ -146,6 +150,7 @@ export const BAUSCHICHT = (() => {
         S,
         // the pieces of a hedge, a fence, a wall that stand (ways and gates leave it open): for those who stop a walker at it
         stuecke: d => MACHER.linie.stuecke(d, H),
+        tore: d => MACHER.linie.tore(d, H),
         neu(id, d) {
           raus(id);
           return d ? ein(d) : null;
