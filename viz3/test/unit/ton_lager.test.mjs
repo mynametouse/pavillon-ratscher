@@ -3,7 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tonLager, GLEICH } from '../../src/audio/ton_lager.js';
 
-const ruhe = () => new Promise(r => setTimeout(r, 5));
+// (until it is so, and a breath more: on a machine with its hands full the unpacking came after any fixed time)
+const ruhe = async (fertig = () => true) => {
+  for (let i = 0; i < 800 && !fertig(); i++) await new Promise(r => setTimeout(r, 5));
+  await new Promise(r => setTimeout(r, 5));
+};
 function welt({ tot = new Set() } = {}) {
   const geholt = [],
     gebaut = [];
@@ -34,14 +38,14 @@ test('Schritte und Türen gleich, alles andere erst, wenn es jemand hören will 
   const w = welt(),
     BUF = {},
     L = tonLager({ ctx: {}, man: MAN, basis: 'snd/', da: (k, b) => (BUF[k] ||= []).push(b) });
-  await ruhe();
+  await ruhe(() => BUF.step_grass?.length === 2);
   assert.deepEqual(w.geholt, ['snd/step_grass_01.mp3', 'snd/step_grass_02.mp3']);
   assert.equal(BUF.step_grass.length, 2);
   assert.equal(BUF.owl, undefined);
   L.hole('owl');
   L.hole('owl');
   L.hole('gibt es nicht');
-  await ruhe();
+  await ruhe(() => BUF.owl?.length === 2);
   assert.equal(BUF.owl.length, 2);
   assert.equal(w.geholt.length, 4);
   assert.deepEqual(w.gebaut, [24000], 'ein einziger Auspacker, halb so fein');
@@ -78,7 +82,7 @@ test('ein Browser ohne eigenen Auspacker nimmt den, der spielt', async () => {
   const ctx = { decodeAudioData: (ab, ja) => (n++, ja({ length: 10, numberOfChannels: 2 })) },
     BUF = {};
   tonLager({ ctx, man: MAN, da: (k, b) => (BUF[k] ||= []).push(b) });
-  await ruhe();
+  await ruhe(() => BUF.step_grass?.length === 2);
   assert.equal(n, 2);
   assert.equal(BUF.step_grass.length, 2);
 });
@@ -95,12 +99,12 @@ test('eine leichtere Fassung zuerst; was fehlt oder kaputt ist, kommt, wie es is
       da: (k, b) => (BUF[k] ||= []).push(b),
     });
   L.hole('owl');
-  await ruhe();
+  await ruhe(() => BUF.owl?.length === 2);
   assert.deepEqual(w.geholt.slice(2), ['leicht/owl_01.mp3', 'leicht/owl_02.mp3', 'snd/owl_02.mp3']);
   assert.equal(BUF.owl.length, 2);
   assert.deepEqual(w.gebaut, [48000]);
   w.tot.add('leicht/amb_wind.mp3').add('snd/amb_wind.mp3');
   L.hole('amb_wind');
-  await ruhe();
+  await ruhe(() => w.geholt.length >= 7);
   assert.deepEqual(w.geholt.slice(5), ['leicht/amb_wind.mp3', 'snd/amb_wind.mp3'], 'gar nicht da: kein drittes Mal');
 });
