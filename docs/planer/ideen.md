@@ -13,14 +13,15 @@ Eine andere Seite von uns bekommt denselben Eingang mit drei Zeilen: `const e = 
 | Woher | Was man tut | Was geschieht |
 |---|---|---|
 | Pinterest oder Instagram, ein Bild | Win+Umschalt+S, Bild einrahmen, Strg+V (bei Pinterest geht auch Rechtsklick, „Bild kopieren“, Strg+V) | wird erkannt, „In meinen Garten“ baut die Ecke |
-| eine ganze Pinnwand, auch eine geheime, oder alles Gemerkte bei Instagram | dasselbe mit allen Bildern, die auf den Bildschirm passen; der nächste Ausschnitt kommt dazu | der Ausschnitt wird in seine Bilder geteilt (`id_schnitt.js`), jedes erkannt: was sie gemeinsam haben, „Ecke daraus bauen“, passende ganze Gärten |
+| eine ganze Pinnwand, auch eine geheime, oder alles Gemerkte bei Instagram | dasselbe mit allen Bildern, die auf den Bildschirm passen; der nächste Ausschnitt kommt dazu | der Ausschnitt wird in seine Bilder geteilt (`id_schnitt.js`), und aus jedem Bild wird von selbst ein Ding in 3D, siehe „Die Sammlung“. Darunter: was sie gemeinsam haben, „Ecke daraus bauen“, passende ganze Gärten |
+| mehrere Fotos auf einmal (höchstens 30) | hereinziehen, oder mehrere Dateien auswählen | wie eine Pinnwand |
 | Link einer öffentlichen Pinnwand | Strg+V | alle Bilder zum Ansehen (höchstens 50). Erkannt wird nur, was in Worten dabeisteht, siehe unten; das Fenster sagt es und nennt den Ausschnitt |
 | Bild aus dem Pinterest-Fenster | herüberziehen | wie der Link eines Bildes |
 | Link eines einzelnen Bildes bei Pinterest | Strg+V, dann Rechtsklick auf das Bild, „Bild kopieren“, Strg+V | der Link zeigt nur das Bild und diese zwei Handgriffe; nach den Worten dazu geht es erst auf Wunsch weiter |
 | Link einer Themenseite oder Suche („…/ideas/feuerstelle-garten-pergola/…“) | Strg+V | die Worte in der Adresse werden zur Ecke |
 | Link eines Instagram-Beitrags | Strg+V | zeigt ihn auf Wunsch groß zum Einrahmen |
 | Foto, Katalog, Webseite | ziehen, kopieren, Datei wählen | wie ein Bild |
-| Handy | Bildschirmfoto oder gespeichertes Bild auswählen | wie ein Bild |
+| Handy | Bildschirmfoto oder gespeicherte Bilder auswählen, auch mehrere | wie ein Bild, mehrere wie eine Pinnwand |
 | Worte | „Rosenbogen mit Bank“ ins Feld | dieselbe Ecke ohne Bild |
 | 3D-Datei (GLB, glTF) | hineinziehen | steht so da, wie sie ist, mit wählbarer Höhe |
 
@@ -41,6 +42,22 @@ Wer den Grill auf einem Bild antippt, will diesen Grill. Seit dem 1.1.2027 wird 
 - **Pflanzen** werden nicht so gestellt: Ein Baum aus einem Foto hätte nur eine Seite, die Bibliothek hat ganze (`RAUMART.zuerst`).
 - **Nichts geht hinaus.** Der Körper liegt wie jedes eigene Ding nur in diesem Browser; in Link und Datei steht sein Kürzel.
 - **Fallen:** Ein kleines Bild muss scharf vergrößert werden (`KUBISCH` in `lazy/ideen.js`); weich vergrößert verlor eine Schaukel ihr Gestell. Ob etwas hohl ist (Regal, Unterstand), sagt `hohl` in `raum_koerper.js`, und Rundes ist davon ausgenommen.
+
+## Die Sammlung: viele Bilder, aus jedem ein Ding
+
+Falko am 1.1.2027: „es muss auch sichergestellt sein dass man gesammelte fotos von insta oder pinterest sehr einfach analysieren und in den garten holen kann in 3d“. Ein Ausschnitt einer Pinnwand oder mehrere Fotos auf einmal liegen als Kacheln auf einer Seite, und aus jedem Bild wird von selbst ein Ding in 3D (`id_sammlung.js`). Niemand muss etwas antippen: Auf der Kachel steht erst das Foto, dann das Ausgeschnittene, dann der Körper, der sich mit dem Mauszeiger dreht.
+
+- **Handgriffe:** im Garten Win+Umschalt+S, einrahmen, Strg+V und „Alle in den Garten“. Am Handy „Bild auswählen“, Fotos antippen, einmal „Alle in 3D machen, lädt einmal 20 MB“, „Alle in den Garten“. „Rückgängig“ nimmt alle mit einem Mal zurück.
+- **Das Ding finden** (`id_finden.js`): Die Mitte eines Bildes ist oft die Hecke hinter der Laube. Deshalb werden mehrere Stellen probiert, erst die Mitte, dann wo das kleine Modell etwas sieht, das man hinstellen kann. Jedes ausgeschnittene Stück kommt allein auf einen grauen Grund und wird noch einmal angeschaut. Nur was das Modell auch ohne seine Umgebung erkennt, zählt. Menschen, Hecken, Rasen und Wasser kommen nie als Ding heraus.
+- **Die Größe:** Wo der Boden zu sehen ist, lässt sich im Foto messen, wie hoch ein Ding ist, in Augenhöhen der Kamera (`hoch` aus `raum`), auf den Faktor zwei genau. Das entscheidet zwischen ähnlichen Namen (Feuerschale oder Kamin) und zieht die übliche Höhe ein Stück mit.
+- **Ehrlich, was nichts wurde:** Der fertige Körper wird von beiden Seiten noch einmal angeschaut. Gut ist er, wenn man ihn auch dann noch erkennt (`IDREIHEN.guete`). Wo der Planer unsicher ist, steht es auf der Kachel, und „Alle in den Garten“ lässt das Ding aus. Ganz Misslungenes wird nicht gezeigt, dort bleibt das Foto mit „Hier hebt sich nichts gut ab, tippe selbst“.
+- **Wer selbst etwas will,** tippt auf das Bild und dann auf das Ding. Solange wartet die Schlange, danach zeigt die Kachel das selbst gewählte Ding.
+- **Hinstellen:** nebeneinander, die hohen hinten, die niedrigen vorn, 75 cm Luft dazwischen (`IDREIHEN.reihen`). Was aus einem Bild kommt, schaut man an: Die Vorderseite zeigt deshalb zum Haus, der Rücken zur Grenze (`sucht: 'haus'` in `gbau/gb_szenen.js`, auch für einzeln angetippte Dinge). Von den drei besten Plätzen wird der genommen, an dem man die Dinge von vorn sieht, ohne ein Haus dazwischen. Was an seiner Stelle einen Baum hat, bekommt einen eigenen Platz.
+- **Ansehen:** Danach geht das Bild so weit zurück, dass alle zu sehen sind, auch hochkant am Handy und neben dem offenen Fenster (`IDREIHEN.blick`). Am Handy wird das Fenster zu einer Zeile, damit man den Garten sieht.
+- **Zwei Dinge zugleich** rechnet ein Computer mit acht Rechenkernen und 8 GB (`ZWEI` in `id_sammlung.js`), am Handy immer nur eines.
+- **Nur Ausschnitt und Dateien:** Die Bilder eines Pinnwand-Links darf keine fremde Seite lesen, dort bleibt es bei den Worten.
+
+Gemessen am 1.1.2027 auf dem Prüfrechner (vier Kerne, keine Grafikkarte), mit freien Fotos aus Open Images. Ein Ausschnitt mit 11 Bildern: nach einer Sekunde auf der Seite, das erste Ding nach 17 Sekunden, alle nach 98 Sekunden, mit zwei Körpern zugleich nach 81 Sekunden. Von 32 Fotos einzelner Dinge wurden 19 von selbst gut, 5 unsicher, aus 8 wurde nichts. Von 24 ganzen Gartenszenen waren es 10, 3 und 11: Wo fünf Dinge durcheinanderstehen, muss jemand sagen, welches gemeint ist. Von der Startseite aus sind es am Laptop nach dem Ausschnitt drei Handgriffe bis zu neun Dingen im Garten, am Handy sechs bis zu drei.
 
 ## Das Gewächshaus aus alten Fenstern
 
@@ -64,6 +81,7 @@ Das erste Bild, das Falko wirklich eingefügt hat, zeigte ein kleines Haus aus a
 | `id_werk.js`, `id_ecke.js`, `id_pflanzen.js` | aus der Idee wird ein Rezept für `GGSZENEN` |
 | `id_ding.js`, `id_form.js`, `id_eigen.js` | ein Ding antippen: ausgeschnitten und als Körper gestellt |
 | `id_raum.js`, `raum_lage.js`, `raum_umriss.js`, `raum_schnitt.js`, `raum_koerper.js`, `raum_haut.js`, `raum_runde.js`, `raum_art.js` | „Räumlich“: aus einem Bild wird genau dieses Ding. `raum_*` rechnen nur, ohne Seite und ohne Netz |
+| `id_sammlung.js`, `id_finden.js`, `id_reihen.js` | gesammelte Bilder: die Schlange und die Kacheln, das Ding in einem Bild ohne Antippen, wie gut es wurde und wie viele nebeneinander stehen |
 | `id_altglas.js`, `id_altglas_bau.js`, `viz3/src/grund/lazy/altglas.js`, `viz3/planer/blick/stoff/` | das Gewächshaus aus alten Fenstern: Form (neben der Seite gerechnet), Oberflächen, Name |
 | `id_modell.js`, `id_teile.js` | fertige 3D-Modelle, auf höchstens 45.000 Dreiecke und 1.024 Punkte je Bild gebracht |
 | `id_lager.js` | Bilder und Dinge bleiben in diesem Browser (IndexedDB `gp-ideen`, bei Falko `pav-ideen`) |
@@ -92,12 +110,14 @@ Im Fenster unter „Womit erkannt wird“, ausführlich in `viz3/planer/blick/LI
 ## Tests
 
 ```bash
-node --no-warnings --test viz3/test/unit/planer_ideenbild.test.mjs viz3/test/unit/planer_raum.test.mjs
+node --no-warnings --test viz3/test/unit/planer_ideenbild.test.mjs viz3/test/unit/planer_raum.test.mjs viz3/test/unit/planer_sammlung.test.mjs
 bash viz3/planer/bauen.sh viz3/dist/planer
-bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_ideen:bild planer_ideen:brett planer_ideen:insta planer_ideen:haus planer_ideen:raum planer_ideen:handy
+bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_ideen:bild planer_ideen:brett planer_ideen:insta planer_ideen:haus planer_ideen:raum planer_ideen:handy planer_ideen:sammlung
 ```
 
 ## Fehlt
 
 - Kurze Links (`pin.it`) kann eine Seite nicht auflösen; das Fenster bittet, ihn zu öffnen.
 - Die Rückseite eines Dings aus einem Foto ist geraten. Echt von allen Seiten wird es nur mit einer 3D-Datei.
+- Eine Sammlung ist nach dem Neuladen wieder fort; was davon im Garten steht, bleibt.
+- Ein Bild, das mehrere Dinge zeigt, gibt von selbst nur eines her.

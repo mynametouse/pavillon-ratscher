@@ -36,6 +36,7 @@ export const IDRAUM = (() => {
     if (!U || !U.m) return null;
     const M = IDFORM.schneide(U, null, c.width, c.height, 360);
     if (!M) return null;
+    M.hoch = U.hoch; // how tall it is in the picture, in heights of the camera (0: no ground to measure it on)
     // (whoever knows better what it is, now that one sees all of it, says so)
     const q = (umriss && (await umriss(M))) || { was, hoehe },
       K = await IDAUGE.koerper(bild, { hoehe: q.hoehe, ...RAUMART.von(q.was) });
