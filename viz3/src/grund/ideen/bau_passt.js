@@ -7,6 +7,7 @@
 //     middle of the picture      sx, sz: so much broader and deeper than the plan says (1: as it says)     deckt: how well both cover each other (0 … 1), vorher: with the plan's own measures
 //   BAUPASST.farben(E, q, M, mats, { breit, hoch, px }) → { name of a material: its colour as the photograph has it }      px: the piece M cuts out, RGBA, M.b × M.h
 //   BAUPASST.kamera(q) → { ort, vor, rechts, auf }      rahmen(mass, q, relation) → how much of the picture it fills when it turns
+//   BAUPASST.umfang(mass, q) → [x0, y0, x1, y1], the piece of the picture it takes, from its middle
 //   BAUPASST.bild(E, q, { breit, hoch }, n) → { nr: which material stands at each point (-1: none), tief, b, h }      seen with the camera q that passe found
 export const BAUPASST = (() => {
   const { abs, max, min, sqrt, sin, cos, asin, atan, atan2, exp, log, PI } = Math,
@@ -289,7 +290,9 @@ export const BAUPASST = (() => {
       guete = (q, F) => deckung(H, q, F) + (F.C ? farbe * erklaert(H, F) : 0),
       gross = max(M.x1 - M.x0, M.y1 - M.y0),
       // what is likely: the one who wrote the plan has looked, too
-      lastet = q => 0.006 * (((q.turn - turn) / 14) ** 2 + ((q.tilt - tilt) / 9) ** 2 + (log(q.f / f) / 0.5) ** 2 + (log(q.sx) / 0.14) ** 2 + (log(q.sz) / 0.18) ** 2), // prettier-ignore
+      // (left and right are easily mixed up)
+      fort = w => min(abs(w - turn), abs(w + turn) + 14),
+      lastet = q => 0.006 * ((fort(q.turn) / 14) ** 2 + ((q.tilt - tilt) / 9) ** 2 + (log(q.f / f) / 0.5) ** 2 + (log(q.sx) / 0.14) ** 2 + (log(q.sz) / 0.18) ** 2), // prettier-ignore
       lies = (p, fest) => {
         const q = { ...fest };
         p.forEach((v, i) => (q[NAMEN[i]] = GERADE.has(NAMEN[i]) ? v : exp(v)));
@@ -314,7 +317,7 @@ export const BAUPASST = (() => {
       // from rough to exact
       weg = m => {
         let L = [];
-        for (const d of [0, -16, 16])
+        for (const d of abs(turn) > 12 ? [0, -16, 16, -2 * turn] : [0, -16, 16])
           for (const s of m > 6 ? [1, breiter(anfang(d, 1))] : [1]) L.push(suche(anfang(d, s), F[0], m, 1, 110));
         L = L.sort((a, b) => a.w - b.w).slice(0, 2).map(q => suche(q, F[1], m, 0.6, 130)).sort((a, b) => a.w - b.w); // prettier-ignore
         const q = suche(L[0], F[2], m, 0.35, 260);
@@ -406,5 +409,15 @@ export const BAUPASST = (() => {
     const g = 1.06 * max(2 * b, (y1 - y0) * verh);
     return { x: -g / 2, y: (y0 + y1) / 2 - g / verh / 2, b: g, h: g / verh };
   }
-  return { passe, farben, bild, kamera, wirf, haufen, rahmen };
+  // the piece of the picture a body of this size takes: [x0, y0, x1, y1] from the middle of the picture
+  function umfang([w, h, d], q) {
+    const P = Float32Array.from(
+        { length: 24 },
+        (_, i) => ((i / 3) & (1 << (i % 3)) ? 0.5 : -0.5) * ([w, h, d][i % 3] / h)
+      ),
+      Q = wirf({ P, Q: new Float32Array(24) }, { ...q, sx: 1, sz: 1 }),
+      e = k => Array.from({ length: 8 }, (_, i) => Q[i * 3 + k]);
+    return [min(...e(0)), min(...e(1)), max(...e(0)), max(...e(1))];
+  }
+  return { passe, farben, bild, kamera, wirf, haufen, rahmen, umfang };
 })();
