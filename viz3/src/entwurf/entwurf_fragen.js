@@ -105,9 +105,11 @@ export const ENTFRAGEN = (() => {
       warum: 'Alte Bäume und gute Wege sparen Jahre und Geld.',
       opt: [
         { id: 'bleibt', name: 'Alles bleibt', wirkt: () => {} }, // prettier-ignore
+        // (only where the yard is most of the garden: entwurf_lage.js hofVon)
+        { id: 'hof', name: 'Der Hof darf kleiner werden', gilt: L => !!(L.hof && L.hof.zuviel), wirkt: W => { W.hof = true; } }, // prettier-ignore
         { id: 'wege', name: 'Wege und Terrasse dürfen neu', wirkt: W => { W.neu = true; } }, // prettier-ignore
       ],
-      vorschlag: () => 'bleibt',
+      vorschlag: L => (L.hof && L.hof.zuviel ? 'hof' : 'bleibt'),
     },
     {
       id: 'schuppen',
@@ -142,7 +144,7 @@ export const ENTFRAGEN = (() => {
     },
   ];
   // the questions this plot asks
-  const fuer = L => FRAGEN.filter(f => !f.gilt || f.gilt(L));
+  const fuer = L => FRAGEN.filter(f => !f.gilt || f.gilt(L)).map(f => (f.opt.some(o => o.gilt && !o.gilt(L)) ? { ...f, opt: f.opt.filter(o => !o.gilt || o.gilt(L)) } : f)); // prettier-ignore
   function programm(L, K, antworten = {}) {
     const g = L.typ.garten,
       W = {

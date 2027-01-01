@@ -3,6 +3,8 @@ here is only what the planner has and the other garden has not. The looks of the
 DAZU = {
     # the ways, yards and terraces of today, laid as what they are
     'grund/welt/belag.js': 'grund/welt/linien.js',
+    # … and without what a plan has laid in their place
+    'grund/welt/belag_weg.js': 'garden/boden_echt.js',
     # the border as a fine line on the ground, seen from above
     'grund/welt/grenzlinie.js': 'gg/gg_ansicht.js',
     # what falls out of the windows of today's houses in the evening, and a calmer light of dusk
@@ -12,6 +14,14 @@ DAZU = {
     'grund/welt/papier_ort.js': 'gg/gg_papier.js',
 }
 TEXT = {
+    # where a plan takes up a yard of today the ground is painted green again and grass grows there (grund/welt/belag_weg.js)
+    'garden/env.js': [
+        ('let gpaint = mkCanvasG(GPM);', 'export let gpaint = mkCanvasG(GPM);'),
+        ('const gmTex = new THREE.CanvasTexture(gmask);', 'export const gmTex = new THREE.CanvasTexture(gmask);'),
+    ],
+    'garden/grass.js': [
+        ('const GMASK = (() => {', 'export const GMASK = (() => {'),
+    ],
     # the finish of the picture: its contrast bends at the dark end instead of being cut off there. By day everything below a brightness of 15 of 255 was plain black: a garden house of dark
     # timber lost its boards on the side away from the sun (1.1.2027). From the middle on upwards nothing changes
     'render/render.js': [

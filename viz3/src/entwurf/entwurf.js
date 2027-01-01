@@ -70,6 +70,7 @@ export const ENTWURF = (() => {
       // goes, and where even that takes too much, the places stand at the border and a screen closes the gap behind them. (wand: gaps are closed at all)
       HECKEN = [{ hecke: saum }, { hecke: Math.min(saum, ENTPFLANZ.randhecke(L, K, W, o, { duenn: true }).innen), duenn: true }, { hecke: 0, duenn: true }]; // prettier-ignore
     if (W.neu) L = ENTLAGE.ohneWege(L);
+    else if (W.hof) L = ENTLAGE.ohneHof(L);
     // the corners the template brings, as many as the garden has room for – or those somebody has chosen
     const eigen = o.ecken || ENTECKEN.vonVorlage(K, L, W);
     W.ecken = eigen
@@ -337,16 +338,20 @@ export const ENTWURF = (() => {
     const weg = D.L.rueckbau;
     if (weg) {
       const n = weg.wege,
-        satz = weg.terrasse
-          ? n > 1
-            ? 'Die Terrasse und {n} Wege von heute kommen weg.'
-            : n
-              ? 'Die Terrasse und der Weg von heute kommen weg.'
-              : 'Die Terrasse von heute kommt weg.'
-          : n > 1
-            ? '{n} Wege von heute kommen weg.'
-            : 'Der Weg von heute kommt weg.';
-      sag({ was: T('Kommt weg'), satz: T(satz, { n }) + ' ' + T('Guter Belag lässt sich wieder verwenden.') }, null);
+        hof = weg.hof ? T('Rund {von} m² vom Garten sind heute gepflastert. {weg} m² davon kommen weg: Dort wächst etwas, und der Regen versickert. Das Aufnehmen und Abfahren steht nicht in den Kosten.', { von: weg.von, weg: weg.hof }) : '', // prettier-ignore
+        satz =
+          !weg.terrasse && !n
+            ? ''
+            : weg.terrasse
+              ? n > 1
+                ? 'Die Terrasse und {n} Wege von heute kommen weg.'
+                : n
+                  ? 'Die Terrasse und der Weg von heute kommen weg.'
+                  : 'Die Terrasse von heute kommt weg.'
+              : n > 1
+                ? '{n} Wege von heute kommen weg.'
+                : 'Der Weg von heute kommt weg.';
+      sag({ was: T('Kommt weg'), satz: [satz && T(satz, { n }), hof, T('Guter Belag lässt sich wieder verwenden.')].filter(Boolean).join(' ') }, null); // prettier-ignore
     }
     for (const typ of Object.keys(DURCH)) {
       const Q = D.durch.filter(q => q.typ === typ);
