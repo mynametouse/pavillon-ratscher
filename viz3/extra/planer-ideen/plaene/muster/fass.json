@@ -1,7 +1,7 @@
 {
  "v": 1,
  "name": "Holzfass",
- "looks": "a wooden barrel|a rain barrel|a half whiskey barrel planter",
+ "looks": "a wooden barrel|a rain barrel made of wood",
  "give": [0.15, 0.05],
  "kind": "fass",
  "kinds": {"fass": 1, "kuebel": 0.3, "miniteich": 0.25},

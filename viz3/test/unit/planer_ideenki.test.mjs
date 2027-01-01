@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { IDAUFTRAG } from '../../src/grund/ideen/id_auftrag.js';
 import { BAUPLAN } from '../../src/grund/ideen/bau_plan.js';
 import { BAUFORM } from '../../src/grund/ideen/bau_form.js';
+import { IDPREIS } from '../../src/grund/ideen/id_preis.js';
 
 const mass = ({ box: q }) => [q[3] - q[0], q[4], q[5] - q[2]],
   DORT = new URL('../../extra/planer-ideen-ki/antworten/', import.meta.url),
@@ -113,4 +114,20 @@ test('an answer written or copied in another way is the same plan', () => {
   const p = BAUPLAN.lies("{v:1, name:'Omas 1/2 Fass, alt: \"rund\"', size:[1,1,1], parts:[{is:box, at:[0,1/2,0], size:[1,1,1]}]}").plan;
   assert.equal(p.name, 'Omas 1/2 Fass, alt: "rund"');
   assert.deepEqual(p.parts[0].at, [0, 0.5, 0]);
+});
+
+test('what it costs goes by what was built, not by what was tapped, and nothing is said of what nobody knows', () => {
+  const art = (name, kind) => IDPREIS.art({ name, kind });
+  assert.deepEqual(['Schäferwagen', 'Ziehbrunnen mit Schieferdach', 'Rattan-Hängesessel', 'Strandkorb'].map(n => art(n)), ['wagen', 'brunnen', 'haengesessel', 'strandkorb']); // prettier-ignore
+  // (the thing counts, not what it is made of)
+  assert.equal(art('Insektenhotel aus Paletten'), 'insektenhotel');
+  assert.equal(art('Gewächshaus aus alten Fenstern'), 'altglas');
+  // one of our own patterns says it itself
+  assert.equal(art('Gartenbank', 'pergola'), 'pergola');
+  for (const n of ['Gusseiserne Schwungrad-Pumpe', 'Roter Schaustellerwagen', 'Turm aus Häuschen', '']) assert.equal(IDPREIS.satz(art(n), [2, 2, 2]), '', n); // prettier-ignore
+  assert.equal(IDPREIS.art(null), '');
+  const wagen = IDPREIS.von('wagen', [2.6, 3.7, 5.79]);
+  assert.ok(wagen[0] > 5000, `a shepherd's hut for ${wagen}`);
+  // far larger than anything of its kind in the library: no number rather than a wrong one
+  assert.equal(IDPREIS.von('feuerschale', [4, 3, 4]), null);
 });

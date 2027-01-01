@@ -1,10 +1,10 @@
 # planer/grafik: every shader program the gardens make on a computer with a graphics card, for the check on Windows (docs/planer/grafik.md, tools/planer/grafikpruefung/windows.py)
 #   python3 viz3/test/run.py --serve planer_programme          → out/planer_programme/programme.json.gz: [[name, vertex text, fragment text], …], each once
-#   one or two gardens only: planer_programme:hang,ratscher
+#   one or two gardens only: planer_programme:hang,einfach (planer.yml shares them between two machines)
 import sys, os, json, gzip, time
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HIER, os.path.join(HIER, '..', '..', 'tools', 'planer')]
 import lib, glsl
-port = int(sys.argv[1]); ORTE = sys.argv[2:] or ['eben', 'hang', 'l-form', 'einfach']; ck = lib.Checks('planer_programme'); P = {}
+port = int(sys.argv[1]); ORTE = lib.parts(['eben', 'hang', 'l-form', 'einfach']); ck = lib.Checks('planer_programme'); P = {}
 # (a garden of the shelf in its place, card by card; then the hours of a day and a walk)
 KARTE = """n => { const k = [...document.querySelectorAll('.gg-card img[src^="blob:"]')].map(i => i.closest('.gg-card'))[n]; if (!k) return ''; const q = k.querySelector('button') || k; q.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); q.click(); return k.querySelector('b').textContent; }"""
 SCHAU = """async () => { const S = async f => { f(); GAME.shot(); await new Promise(r => setTimeout(r, 40)); }; for (const m of Object.keys(GAME.MODES)) await S(() => GAME.setMode(m)); GAME.setMode('auto');

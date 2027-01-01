@@ -1,0 +1,68 @@
+{
+ "v": 1,
+ "name": "Bienenstock",
+ "looks": "a wooden beehive|a stack of beehive boxes|a bee hive with coloured boxes",
+ "give": [0.12, 0.12],
+ "kind": "bienen",
+ "kinds": {"bienen": 1},
+ "vary": {"boxes": ["three", "two", "four"], "roof": ["flat", "gable"], "stand": ["legs", "blocks"]},
+ "knots": {"y": [0.34, 0.1, 0.6]},
+ "size": [0.5, 1.18, 0.66],
+ "view": {"turn": -30, "tilt": 8},
+ "guess": "Hinten ist der Kasten geschlossen, vorn unten ist das Flugloch mit dem Anflugbrett.",
+ "mats": {
+  "kasten": {"kind": "paint", "color": "#e4ddc4", "worn": 0.15},
+  "kasten2": {"kind": "paint", "color": "#86a9b3", "worn": 0.15},
+  "kasten3": {"kind": "paint", "color": "#d9b45c", "worn": 0.15},
+  "boden": {"kind": "wood", "color": "#b98f61"},
+  "bock": {"kind": "wood", "color": "#94714c"},
+  "dachholz": {"kind": "wood", "color": "#b98f61"},
+  "blech": {"kind": "metal", "color": "#a9adae", "gloss": 0.45},
+  "stein": {"kind": "concrete", "color": "#a8a49b"},
+  "dunkel": {"kind": "plastic", "color": "#1d1916"}
+ },
+ "groups": {
+  "zarge1": [
+   {"is": "box", "at": [0, 0.118, 0], "size": [0.46, 0.233, 0.54], "mat": "kasten", "round": 0.004},
+   {"is": "box", "at": [0, 0.1558, 0.2705], "size": [0.105, 0.024, 0.003], "mat": "dunkel", "round": 0.0005},
+   {"is": "box", "at": [0, 0.1558, -0.2705], "size": [0.105, 0.024, 0.003], "mat": "dunkel"},
+   {"is": "box", "at": [0.2305, 0.1558, 0], "size": [0.003, 0.024, 0.105], "mat": "dunkel", "mirror": "x"}
+  ],
+  "zarge2": [
+   {"is": "box", "at": [0, 0.118, 0], "size": [0.46, 0.233, 0.54], "mat": "kasten2", "round": 0.004},
+   {"is": "box", "at": [0, 0.1558, 0.2705], "size": [0.105, 0.024, 0.003], "mat": "dunkel", "round": 0.0005},
+   {"is": "box", "at": [0, 0.1558, -0.2705], "size": [0.105, 0.024, 0.003], "mat": "dunkel"},
+   {"is": "box", "at": [0.2305, 0.1558, 0], "size": [0.003, 0.024, 0.105], "mat": "dunkel", "mirror": "x"}
+  ],
+  "zarge3": [
+   {"is": "box", "at": [0, 0.118, 0], "size": [0.46, 0.233, 0.54], "mat": "kasten3", "round": 0.004},
+   {"is": "box", "at": [0, 0.1558, 0.2705], "size": [0.105, 0.024, 0.003], "mat": "dunkel", "round": 0.0005},
+   {"is": "box", "at": [0, 0.1558, -0.2705], "size": [0.105, 0.024, 0.003], "mat": "dunkel"},
+   {"is": "box", "at": [0.2305, 0.1558, 0], "size": [0.003, 0.024, 0.105], "mat": "dunkel", "mirror": "x"}
+  ],
+  "deckel": [
+   {"is": "box", "at": [0, 0.045, 0], "size": [0.494, 0.088, 0.574], "mat": "blech", "round": 0.005, "if": "roof=flat"},
+   {"is": "box", "at": [0, 0.012, 0], "size": [0.5, 0.012, 0.58], "mat": "blech", "if": "roof=flat"},
+   {"is": "box", "at": [0, 0.022, 0], "size": [0.48, 0.044, 0.56], "mat": "dachholz", "if": "roof=gable"},
+   {"is": "plate", "plane": "front", "at": 0.27, "thick": 0.02, "outline": [[-0.23, 0.04], [0.23, 0.04], [0, 0.1524]], "mat": "dachholz", "mirror": "z", "if": "roof=gable"},
+   {"is": "panel", "corners": [[-0.29, 0.035, 0.315], [0.0, 0.1641, 0.315], [0, 0.1641, -0.315], [-0.29, 0.035, -0.315]], "thick": 0.012, "mat": "blech", "mirror": "x", "if": "roof=gable"}
+  ]
+ },
+ "parts": [
+  {"is": "bar", "from": [0.19, 0, 0.23], "to": [0.175, 0.27, 0.205], "thick": [0.045, 0.045], "mat": "bock", "mirror": "xz", "if": "stand=legs"},
+  {"is": "box", "at": [0, 0.29, 0.2], "size": [0.48, 0.06, 0.045], "mat": "bock", "mirror": "z", "if": "stand=legs"},
+  {"is": "box", "at": [0.19, 0.29, 0], "size": [0.045, 0.06, 0.4], "mat": "bock", "mirror": "x", "if": "stand=legs"},
+  {"is": "box", "at": [0, 0.12, -0.215], "size": [0.37, 0.04, 0.022], "mat": "bock", "if": "stand=legs"},
+  {"is": "box", "at": [0.15, 0.16, 0], "size": [0.14, 0.32, 0.42], "mat": "stein", "mirror": "x", "if": "stand=blocks"},
+  {"is": "box", "at": [0, 0.35, 0], "size": [0.47, 0.058, 0.55], "mat": "boden"},
+  {"is": "box", "at": [0, 0.37, 0.276], "size": [0.34, 0.016, 0.004], "mat": "dunkel"},
+  {"is": "box", "at": [0, 0.336, 0.33], "size": [0.42, 0.014, 0.13], "mat": "boden", "rot": [14, 0, 0]},
+  {"is": "group", "use": "zarge1", "at": [0, 0.38, 0]},
+  {"is": "group", "use": "zarge1", "at": [0, 0.616, 0]},
+  {"is": "group", "use": "deckel", "at": [0, 0.852, 0], "if": "boxes=two"},
+  {"is": "group", "use": "zarge2", "at": [0, 0.852, 0], "if": "boxes=three|four"},
+  {"is": "group", "use": "deckel", "at": [0, 1.088, 0], "if": "boxes=three"},
+  {"is": "group", "use": "zarge3", "at": [0, 1.088, 0], "if": "boxes=four"},
+  {"is": "group", "use": "deckel", "at": [0, 1.324, 0], "if": "boxes=four"}
+ ]
+}
