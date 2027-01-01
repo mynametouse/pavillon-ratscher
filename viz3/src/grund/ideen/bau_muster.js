@@ -11,7 +11,8 @@
 //   give: [broad, deep]              how much they differ in their measures (0.1: a chair, hardly; 0.4: a raised bed, as one likes)
 //   turns: how many degrees one has to go round until it looks the same again (180: front and back alike, 90: a square, 1: round; then it stays as deep as broad); none: 360
 //   behind: true                     people photograph it from behind, too: the bench with its view of the lake
-//   BAUMUSTER.vorgabe(m) → { key: the usual value }      plan(m, choice) → the plan of this one      andere(m, choice, key) → [choice, …] with this one thing changed
+//   a part with o: 1                 belongs to a door or a window. Where they are says the picture (bau_wand.js), then these are left out, and the holes of its walls with them
+//   BAUMUSTER.vorgabe(m) → { key: the usual value }      plan(m, choice, true) → the plan of this one (true: without its doors and windows)      andere(m, choice, key) → [choice, …] with this one thing changed
 //   BAUMUSTER.fuer(book, { id: how near }) → [{ m, z }], the nearest first; [] when the picture shows something there is no pattern of – a figure, a shrub (their ids begin with „-“)
 export const BAUMUSTER = (() => {
   const KEIN = 1.2; // so much nearer has to be what we have no pattern of
@@ -21,8 +22,8 @@ export const BAUMUSTER = (() => {
       return !k || v.split('|').includes(String(wahl[k])) !== !!nicht;
     });
   const vorgabe = m => Object.fromEntries(Object.entries(m.vary || {}).map(([k, L]) => [k, L[0]]));
-  function teile(L, wahl) {
-    return L.filter(p => !p.if || gilt(p.if, wahl)).map(({ if: _, n, ...p }) => {
+  function teile(L, wahl, ohne) {
+    return L.filter(p => (!p.if || gilt(p.if, wahl)) && !(ohne && p.o)).map(({ if: _, o, n, ...p }) => {
       if (n === undefined || !(wahl[n] > 1) || !p.repeat || !p.repeat.step) return p;
       // (as many as that between the first and the last)
       const k = (p.repeat.n - 1) / (wahl[n] - 1),
@@ -51,12 +52,12 @@ export const BAUMUSTER = (() => {
       [um, g] = [(a + b) / 2, f(b - a)];
     return { ...p, outline: p.outline.map(q => q.map((v, j) => (j === i ? um + (v - um) * g : v))) };
   }
-  function plan({ id, kinds, behind, vary, knots, give, turns, looks, like, ...p }, wahl) {
+  function plan({ id, kinds, behind, vary, knots, give, turns, looks, like, ...p }, wahl, ohne = false) {
     return {
       ...p,
       kind: Object.keys(kinds)[0],
       groups: Object.fromEntries(Object.entries(p.groups || {}).map(([k, L]) => [k, teile(L, wahl)])),
-      parts: teile(p.parts, wahl),
+      parts: teile(p.parts, wahl, ohne).map(({ holes, ...q }) => (holes && !ohne ? { ...q, holes } : q)),
     };
   }
   // the rows whose number is not fixed, as they are in this one: how many it has is counted in the picture (bau_wahl.js)      → [{ k: what the number is called, teil: the part }]

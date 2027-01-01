@@ -12,6 +12,7 @@ import { BAUFORM } from './bau_form.js';
 import { BAUMUSTER } from './bau_muster.js';
 import { BAUPASST } from './bau_passt.js';
 import { BAUPLAN } from './bau_plan.js';
+import { BAUWAND } from './bau_wand.js';
 export const BAUWAHL = (() => {
   const { max, min } = Math,
     DA = new Map();
@@ -204,11 +205,17 @@ export const BAUWAHL = (() => {
     }
     return { m: e.m, wahl: e.wahl, plan: e.K.plan, q: r.q, deckt: r.deckt, erklaert: r.erklaert, kanten: r.kanten, gut: r.gut, z: e.z, p: sagt(e.m), liste }; // prettier-ignore
   }
-  function fertig({ m, plan: P, q }, foto) {
-    const plan = structuredClone(P),
-      E = BAUFORM.baue(plan, { ziel: 4000, schatten: false }),
-      h = E.box[4] - E.box[1];
-    for (const [k, v] of Object.entries(BAUPASST.toene(E, q, foto.M, plan.mats, foto))) Object.assign(plan.mats[k], v);
+  function fertig({ m, wahl, plan: P, q }, foto) {
+    // (its doors and windows where the picture has them, where it shows any: bau_wand.js)
+    const W = foto.karte ? BAUWAND.plan(m, wahl, P, q, foto, koerper(m, wahl).box) : null,
+      plan = W ? W.plan : structuredClone(P),
+      E = BAUFORM.baue(plan, { ziel: 4000, schatten: false });
+    // (it lies in the picture as the pattern did, whatever a handle stands out)
+    if (W) E.box = koerper(m, wahl).box;
+    const h = E.box[4] - E.box[1];
+    for (const [k, v] of Object.entries(BAUPASST.toene(E, q, foto.M, plan.mats, foto, 200, W ? { frame: 'trim' } : {})))
+      Object.assign(plan.mats[k], v);
+    if (W) BAUWAND.farben(plan.mats, W.waende);
     // (what grows in it: the same green, the same blossoms, or none)
     const G = pflanzen(plan);
     if (G.length) {

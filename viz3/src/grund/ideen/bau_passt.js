@@ -841,8 +841,10 @@ export const BAUPASST = (() => {
   }
   // the same where nobody has judged anything (our own patterns): then the picture alone says what colour it is. What is not to be seen in it goes with what it was the same as before
   //   → { name: { color, kind? } }      kind: timber that is white, green, blue is painted
-  function toene(E, q, M, mats, { breit, hoch, px }, n = 200) {
+  // (wie: { material: another } counts as that one)
+  function toene(E, q, M, mats, { breit, hoch, px }, n = 200, wie = {}) {
     const H = haufen(E),
+      erst = E.L.map(t => E.L.findIndex(u => u.mat === (wie[t.mat] || t.mat))).map((k, i) => (k < 0 ? i : k)),
       F = feld(M, breit, hoch, n, 0, px),
       G = new Map(),
       aus = {},
@@ -856,9 +858,9 @@ export const BAUPASST = (() => {
           r = S[k];
         if (r < 0 || F.A[k] < 0.95) continue;
         alle++;
-        const m = (r / 6) | 0;
+        const m = erst[(r / 6) | 0];
         if (!G.has(m)) G.set(m, [[], []]);
-        const rand = [k - 1, k + 1, k - F.b, k + F.b].some(o => S[o] < 0 || ((S[o] / 6) | 0) !== m),
+        const rand = [k - 1, k + 1, k - F.b, k + F.b].some(o => S[o] < 0 || erst[(S[o] / 6) | 0] !== m),
           f = [0, 1, 2].map(c => kanal(F.C[k * 3 + c]) / LICHT[r % 6]);
         G.get(m)[rand ? 1 : 0].push([0.3 * f[0] + 0.59 * f[1] + 0.11 * f[2], f, gruen(F, k), hsv([0, 1, 2].map(c => F.C[k * 3 + c]))]); // prettier-ignore
       }
@@ -904,12 +906,20 @@ export const BAUPASST = (() => {
       const g = gleich[mat.kind + mat.color];
       if (!aus[name] && g) aus[name] = g.slice(0, 3).map(v => v / g[3]);
     }
-    for (const [name, f] of Object.entries(aus)) {
-      const c = f.map(v => min(1, zurueck(v))),
-        color = c.map(v => Math.round(255 * v).toString(16).padStart(2, '0')).join(''); // prettier-ignore
-      aus[name] = { color, ...(mats[name].kind === 'wood' && lackiert(c) ? { kind: 'paint', worn: 0.1 } : {}) };
-    }
+    for (const [name, f] of Object.entries(aus)) aus[name] = stoff(f, mats[name]);
     return aus;
+  }
+  // a colour (linear) for a material: what no wood has is paint
+  function stoff(f, mat) {
+    const c = f.map(v => min(1, zurueck(v))),
+      color = c
+        .map(v =>
+          Math.round(255 * v)
+            .toString(16)
+            .padStart(2, '0')
+        )
+        .join('');
+    return { color, ...(mat.kind === 'wood' && lackiert(c) ? { kind: 'paint', worn: 0.1 } : {}) };
   }
   // do some parts of it (wahl: which ones) have another colour in the picture than what lies beside them? A cushion is there only where one sees it      → how far from the nearest of the others, −1: not to be said
   function anders(H, wahl, q, F) {
@@ -1060,6 +1070,8 @@ export const BAUPASST = (() => {
     gilt,
     farben,
     toene,
+    stoff,
+    licht: linear,
     laub,
     anders,
     unruhig,

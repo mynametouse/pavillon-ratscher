@@ -5,9 +5,11 @@ const box = (at, size, mat, m = {}) => ({ is: 'box', at, size, mat, ...m }),
   wand = (plane, at, outline, holes, mat, m = {}) => ({ is: 'plate', plane, at, thick: 0.03, outline, ...(holes && holes.length ? { holes } : {}), mat, ...m }), // prettier-ignore
   loch = (x, y, b, h) => [[x - b / 2, y], [x + b / 2, y], [x + b / 2, y + h], [x - b / 2, y + h]]; // prettier-ignore
 const HOLZ = { kind: 'wood', color: '#9c7a54', worn: 0.3 };
+// what belongs to a door or a window: where they are says the picture, if it shows them (viz3/src/grund/ideen/bau_wand.js)
+const offen = L => L.map(p => ({ ...p, o: 1 }));
 
 // a door of boards, its frame, hinges and handle: x its middle, z the wall's outside
-const tuer = (x, z, b, h, wenn, glas = false) => [
+const tuer = (x, z, b, h, wenn, glas = false) => offen([
   box([x, h / 2 + 0.06, z - 0.005], [b - 0.02, h - 0.02, 0.034], 'door', wenn),
   ...(glas
     ? [box([x, h * 0.66 + 0.04, z + 0.008], [b - 0.24, h * 0.5, 0.016], 'pane', wenn), box([x, h * 0.66 + 0.04, z + 0.02], [0.022, h * 0.5, 0.012], 'door', wenn), box([x, h * 0.66 + 0.04, z + 0.02], [b - 0.24, 0.022, 0.012], 'door', wenn)] // prettier-ignore
@@ -18,11 +20,11 @@ const tuer = (x, z, b, h, wenn, glas = false) => [
   box([x + b / 2 - 0.1, h * 0.52, z + 0.035], [0.03, 0.13, 0.03], 'iron', wenn),
   box([x - b / 2 + 0.16, h * 0.22, z + 0.032], [0.28, 0.035, 0.006], 'iron', wenn),
   box([x - b / 2 + 0.16, h * 0.84, z + 0.032], [0.28, 0.035, 0.006], 'iron', wenn),
-];
+]);
 // two leaves side by side, with long hinges (b: both together); kreuz: each with a cross in the colour of the frames, as barns have them
 const fluegel = (x, z, b, h, wenn, kreuz = false) => {
   const e = b / 2;
-  return [
+  return offen([
     ...[-1, 1].flatMap(s => [
       box([x + (s * e) / 2, h / 2 + 0.06, z - 0.005], [e - 0.012, h - 0.02, 0.034], 'door', wenn),
       ...(kreuz
@@ -33,10 +35,10 @@ const fluegel = (x, z, b, h, wenn, kreuz = false) => {
     box([x + e + 0.035, h / 2 + 0.06, z + 0.014], [0.07, h + 0.02, 0.03], 'trim', wenn),
     box([x, h + 0.085, z + 0.014], [b + 0.14, 0.08, 0.03], 'trim', wenn),
     box([x + 0.07, h * 0.5, z + 0.03], [0.03, 0.14, 0.03], 'iron', wenn),
-  ];
+  ]);
 };
 // a window with its bars, its frame and a sill
-const fenster = (x, y, z, b, h, wenn = {}) => [
+const fenster = (x, y, z, b, h, wenn = {}) => offen([
   box([x, y + h / 2, z - 0.01], [b - 0.02, h - 0.02, 0.012], 'pane', wenn),
   box([x, y + h / 2, z + 0.004], [0.026, h, 0.024], 'trim', wenn),
   box([x, y + h / 2, z + 0.004], [b, 0.026, 0.024], 'trim', wenn),
@@ -44,7 +46,7 @@ const fenster = (x, y, z, b, h, wenn = {}) => [
   box([x + b / 2 + 0.03, y + h / 2, z + 0.016], [0.06, h + 0.12, 0.03], 'trim', wenn),
   box([x, y + h + 0.03, z + 0.016], [b + 0.12, 0.06, 0.03], 'trim', wenn),
   box([x, y - 0.03, z + 0.03], [b + 0.18, 0.04, 0.08], 'trim', wenn),
-];
+]);
 const B = 1.25, // half its breadth
   T = 1.3, // half its depth
   E = 1.95, // the eaves
@@ -119,8 +121,8 @@ export const hausGiebel = {
     ...fluegel(0, T, 1.5, 1.83, { if: 'door=barn' }, true),
     ...tuer(-0.55, T, 0.8, 1.8, { if: 'door=side' }),
     ...fenster(0.52, 1.0, T, 0.6, 0.62, { if: ['door=side', 'windows!=none'] }),
-    { is: 'group', use: 'side', at: [B, 0, 0], rot: [0, 90, 0], if: 'windows=two|one' },
-    { is: 'group', use: 'side', at: [-B, 0, 0], rot: [0, -90, 0], if: 'windows=two' },
+    { is: 'group', use: 'side', at: [B, 0, 0], rot: [0, 90, 0], if: 'windows=two|one', o: 1 },
+    { is: 'group', use: 'side', at: [-B, 0, 0], rot: [0, -90, 0], if: 'windows=two', o: 1 },
     bar([B, 0.05, T], [B, E - 0.02, T], [0.1, 0.1], 'trim', { mirror: 'xz' }),
     { ...dachhaelfte, if: 'roof=shingles' },
     { ...dachhaelfte, mat: 'sheet', if: 'roof=sheet' },
@@ -173,8 +175,8 @@ export const hausTraufe = {
     wand('side', 1.485, GIEBEL2, [loch(0, 1.0, 0.72, 0.72)], 'wall', { if: 'side=window' }),
     wand('side', -1.485, GIEBEL2, [], 'wall', { if: 'side=closed' }),
     wand('side', -1.485, GIEBEL2, [loch(0, 1.0, 0.72, 0.72)], 'wall', { if: 'side=window' }),
-    { is: 'group', use: 'side', at: [1.5, 0, 0], rot: [0, 90, 0], if: 'side=window' },
-    { is: 'group', use: 'side', at: [-1.5, 0, 0], rot: [0, -90, 0], if: 'side=window' },
+    { is: 'group', use: 'side', at: [1.5, 0, 0], rot: [0, 90, 0], if: 'side=window', o: 1 },
+    { is: 'group', use: 'side', at: [-1.5, 0, 0], rot: [0, -90, 0], if: 'side=window', o: 1 },
     ...tuer(0, 1.1, 0.88, 1.82, { if: 'door=middle' }),
     ...fenster(0.98, 0.95, 1.1, 0.64, 0.72, { if: ['door=middle', 'windows=yes'] }),
     ...fenster(-0.98, 0.95, 1.1, 0.64, 0.72, { if: ['door=middle', 'windows=yes'] }),
@@ -239,16 +241,16 @@ export const hausPult = {
       'wall',
       { mirror: 'x' }
     ),
-    box([-0.5, 1.09, 1.1], [1.66, 1.98, 0.014], 'pane', { if: 'front=glass' }),
-    box([-1.32, 1.09, 1.105], [0.05, 2.0, 0.05], 'door', { if: 'front=glass', ...reihe(3, [0.82, 0, 0]) }),
-    box([-0.5, 0.11, 1.105], [1.7, 0.06, 0.05], 'door', { if: 'front=glass', ...reihe(2, [0, 1.95, 0]) }),
-    box([0, 1.11, 1.1], [2.7, 2.02, 0.014], 'pane', { if: 'front=wide' }),
-    box([-1.34, 1.11, 1.105], [0.05, 2.04, 0.05], 'door', { if: 'front=wide', ...reihe(4, [0.8933, 0, 0]) }),
-    box([0, 0.11, 1.105], [2.72, 0.06, 0.05], 'door', { if: 'front=wide', ...reihe(2, [0, 1.99, 0]) }),
+    box([-0.5, 1.09, 1.1], [1.66, 1.98, 0.014], 'pane', { o: 1, if: 'front=glass' }),
+    box([-1.32, 1.09, 1.105], [0.05, 2.0, 0.05], 'door', { o: 1, if: 'front=glass', ...reihe(3, [0.82, 0, 0]) }),
+    box([-0.5, 0.11, 1.105], [1.7, 0.06, 0.05], 'door', { o: 1, if: 'front=glass', ...reihe(2, [0, 1.95, 0]) }),
+    box([0, 1.11, 1.1], [2.7, 2.02, 0.014], 'pane', { o: 1, if: 'front=wide' }),
+    box([-1.34, 1.11, 1.105], [0.05, 2.04, 0.05], 'door', { o: 1, if: 'front=wide', ...reihe(4, [0.8933, 0, 0]) }),
+    box([0, 0.11, 1.105], [2.72, 0.06, 0.05], 'door', { o: 1, if: 'front=wide', ...reihe(2, [0, 1.99, 0]) }),
     ...tuer(-0.8, 1.12, 0.88, 1.93, { if: 'front=door' }),
-    box([0.5, 1.5, 1.1], [1.28, 0.48, 0.014], 'pane', { if: 'front=door' }),
-    box([0.5, 1.25, 1.12], [1.38, 0.05, 0.04], 'trim', { if: 'front=door', ...reihe(2, [0, 0.5, 0]) }),
-    box([-0.165, 1.5, 1.12], [0.05, 0.5, 0.04], 'trim', { if: 'front=door', ...reihe(3, [0.665, 0, 0]) }),
+    box([0.5, 1.5, 1.1], [1.28, 0.48, 0.014], 'pane', { o: 1, if: 'front=door' }),
+    box([0.5, 1.25, 1.12], [1.38, 0.05, 0.04], 'trim', { o: 1, if: 'front=door', ...reihe(2, [0, 0.5, 0]) }),
+    box([-0.165, 1.5, 1.12], [0.05, 0.5, 0.04], 'trim', { o: 1, if: 'front=door', ...reihe(3, [0.665, 0, 0]) }),
     box([0, 2.37, 0.06], [3.3, 0.16, 2.66], 'roof', { if: 'roof=flat' }),
     { is: 'panel', corners: [[-1.68, 2.52, 1.48], [1.68, 2.52, 1.48], [1.68, 2.2, -1.32], [-1.68, 2.2, -1.32]], thick: 0.1, mat: 'roof', if: 'roof=slope' }, // prettier-ignore
   ],
