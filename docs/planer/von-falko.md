@@ -10,6 +10,24 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
 
+## F22 · 1.1.2027, 19:20 bis 19:34 · Steuerung am Trackpad, keine Leiste mit Dingen, nichts arbeitet von selbst, Bibliothek aus Nachgebautem
+
+Falko hat um 18:17 selbst den ganzen Test gemacht (Windows-Laptop, Trackpad) und danach im Chat gesagt, was ihn stört:
+
+> „… in der Third Person und First Person Perspektive, dass man unten mit Tastenkürzeln irgendwelche random Objekte hat … aber die Bibliothek links am Rand, die man einklappen kann, ist völlig ausreichend.“
+> „… am Laptop hat man ja meistens keine Maus, sondern man benutzt … einfach nur das Trackpad. … dann ist es so, dass der Mauspfeil auf einmal Teil meiner Perspektivkontrolle wird, ohne dass ich quasi danach gefragt habe. Da muss ich wieder Escape drücken, anstatt dass der Mauspfeil weiterhin für meine Objektauswahl zuständig ist. … vielleicht findest du hier mal ein Best Practice“
+> „… gehe auf Bildsuche, dann steht dann irgendwie die vorherige Bildsuche noch drin. … Bild von dort holen … keiner weiß so richtig, was damit eigentlich gemeint ist. … Und auf einmal fängt das Ding an, alles nachzubauen. Also ich will, bevor irgendwas nachgebaut wird, auch mit Claude, möchte ich das erst bestätigen. … dass nicht sinnlos irgendwie gearbeitet wird an irgendwelchen Objekten oder Fotos, an denen ich gar nicht arbeiten will. Vor allen Dingen nicht an allen, die auf einer Seite zu sehen sind. Das ist nur nach meiner Auswahl.“
+> „… alle Objekte, die in 3D nachgebaut werden, sollen in einer extra Datenbank gespeichert werden, damit sie zukünftig auch in der Standardbibliothek einfach von Anfang an zur Verfügung stehen, natürlich unter der richtigen Kategorie. … und übernehme das auch in Zukunft.“
+> „ist ok strg und strgv bzw bei mac anders und upload reichen eigentlich. wenn du die bildsuche im planer selbst aber erweitern kannst und dadurch auch … die Qualität der Fotos und Diversität und Relevanz erhöhen kannst, dann wäre das super. … Aber mach erst mal das, was schnell und einfach geht.“
+
+Aus seinem Test, in eigenen Worten: Beim Drehen der Ansicht verschiebt man aus Versehen Dinge. Wozu Pflöcke gut sind, steht nirgends. Am Anfang fehlen kurze Erklärungen mit Bild oder Film je Funktion. Nicht alle Bäume wurden erkannt, und das Dach des Schuppens gar nicht.
+
+**Regeln daraus, für beide Konten:**
+1. **Ziehen dreht den Blick. Verschoben wird nur, was vorher angeklickt wurde**, im Vogelblick und zu Fuß, mit Maus, Trackpad und Finger. Großes hat ein Kreuz in der Mitte.
+2. **Der Zeiger gehört im Garten immer dem Menschen**, er wird nicht gefangen (nur wer es im Menü einschaltet). Zwei Finger am Trackpad sehen sich um.
+3. **Nichts rechnet an einem Bild, bevor jemand es gewählt und bestätigt hat.**
+4. **Keine zweite Bibliothek** und keine Leisten mit Dingen.
+
 ## F21 · 1.1.2027, 17:54 · „Genau nachbauen“ muss überall zu finden sein, und schönere Bilder in der Suche
 
 > „Okay, vorhin konnte ich irgendwie via Claude API nachbauen und es wurde ziemlich gut nachgebaut, und jetzt habe ich ausprobiert und konnte nicht mehr per Claude API nachbauen. Da steht nur noch jetzt bei Pinterest, baue mit deiner eigenen KI nach, und ich soll irgendwas copy-pasten. Und es wird anscheinend nicht mehr die API benutzt. Das ist natürlich nicht so gut.“
