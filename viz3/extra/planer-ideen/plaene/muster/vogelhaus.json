@@ -1,7 +1,7 @@
 {
  "v": 1,
  "name": "Vogelhaus",
- "looks": "a birdhouse on a pole|a bird feeder house|a wooden bird table with a roof",
+ "looks": "a bird feeder house on a pole|a wooden bird table with a roof",
  "give": [0.2, 0.2],
  "kind": "vogelhaus",
  "kinds": {"vogelhaus": 1, "insektenhotel": 0.15},
