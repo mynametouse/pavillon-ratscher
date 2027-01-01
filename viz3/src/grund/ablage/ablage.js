@@ -5,7 +5,7 @@
 //   await ABLAGE.schreib(paket)       → { ok, id, grund: '' | 'paket' | 'voll' | 'fehler', text }   call it after every change; a new garden gets its name here (paket.id)
 //         … (paket, { geaendert, merken })     a version from another device (planer/konto/abgleich.js): when it was changed there; merken: what it replaces is kept as a state in any case
 //   await ABLAGE.lies(id)             → paket | null (a copy)
-//   await ABLAGE.liste()              → [{ id, name, flaeche, umfang, angelegt, geaendert, bild (SVG text: RISS.bild), staende (how many), nurHier? }]   the newest first
+//   await ABLAGE.liste()              → [{ id, name, flaeche, umfang, angelegt, geaendert, bild (SVG text: RISS.bild), staende (how many), nurHier?, erfunden? }]   the newest first
 //   await ABLAGE.habe(paket, nurSo)   → the id of this very garden, if it is here already, planned in since it came or not (nurSo: only as it came) | null
 //   await ABLAGE.merke(paket, q)      a link tells of this garden as q, a little simpler than it is: habe(q) finds it, too
 //   await ABLAGE.nenne(id, name)  .kopiere(id)  .weg(id)  .hole(id) (back from the bin)  .geloescht() → like liste(), with weg: since when
@@ -25,7 +25,7 @@ export const ABLAGE = (() => {
     STAENDE = 5,
     PAUSE = 10 * 60e3, // so long one plans on before the state before is kept
     FRIST = 30 * 864e5, // in the bin
-    WICHTIG = ['gbau-v1', 'gplan-v1', 'site', 'gbumbau-heute-v1', 'pfade-v1', 'gg-zonen-v2', 'vs-v1', 'vs-wasser-eur', 'vs-strom-eur', 'gg-geld-v1', 'gg-vor-v1', 'pflege-v1', 'stil-v1', 'boden-v1', 'haus-aussehen-v1']; // prettier-ignore
+    WICHTIG = ['gbau-v1', 'gplan-v1', 'site', 'gbumbau-heute-v1', 'pfade-v1', 'gg-zonen-v2', 'vs-v1', 'vs-wasser-eur', 'vs-strom-eur', 'gg-geld-v1', 'gg-vor-v1', 'pflege-v1', 'stil-v1', 'boden-v1', 'haus-aussehen-v1', 'ideen-bau-v1']; // prettier-ignore
   const kopie = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v))),
     neueId = () => 'g-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8).padEnd(6, '0');
   // a short sign for a text: the same text, the same sign (53 bits, after cyrb53 – public domain)
@@ -236,6 +236,7 @@ export const ABLAGE = (() => {
         alles,
         von: alt ? alt.von || {} : { [zeichen]: zeichen }, // signs by which it is known again → its own at that time
         bild: RISS.svg(p),
+        ...(GRUND.erfunden(p) && { erfunden: true }),
       };
       if (alt && (merken || z - alt.gemerkt >= PAUSE || bekannt.get(p.id) !== alt.zeichen)) {
         const vorher = await t.lies('pakete', p.id),

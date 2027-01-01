@@ -100,7 +100,8 @@ export const TOPMAX = '''),
     'boot/laden_bild.js': [('Dorf, Bach und Hügel werden aufgestellt …', 'Nachbarhäuser, Bäume und Hügel werden aufgestellt …')],
     # no window before the garden: the welcome stays in „Werkzeuge“, the first moment belongs to grund/pruefer/ankunft.js
     'gg/gg_neu.js': [("      if (alles() || (navigator.webdriver && !QS.has('neu'))) return;\n", '      return;\n')],
-    # … and one thing at a time: that what stands there today can be changed is said from the second visit on
+    # … and one thing at a time: that what stands there today can be changed, and who is singing, is said from the second visit on
+    'audio/audio.js': [('      greeted = true;\n      toast(\n', '      greeted = true;\n      if (!(window.ANKUNFT && ANKUNFT.neu)) toast(\n')],
     'gg/gg_bestand.js': [('      if (window.GGTEILEN && window.GGTEILEN.gast) return; // v25-praxis', '      if (window.ANKUNFT && ANKUNFT.neu) return;\n      if (window.GGTEILEN && window.GGTEILEN.gast) return; // v25-praxis')],
     # „Genießen“ from above: not at the gate, which looks at the street and the wall of the house, but in the garden, with what is planned before one's eyes
     'gg/gg_geniessen.js': [('    if (S.an) return true;\n    if (!g || HUD.open', '''    if (S.an) return true;
@@ -144,8 +145,8 @@ SEITE = {
     # „Hilfe“ in the menu begins with what somebody new wants to know; the keys of the view one is in stand behind the „?“ at the bottom (gg/gg_rahmen.js)
     'menu.html': [
         ('Esc oder M: zurück ins Spiel', 'Esc oder M: zurück in den Garten'),
-        # … and for who came out of the other garden the way back there (grund/ablage/zurueck.js shows it); a garden of the shelf is shared from here, too (laden.js shows it)
-        ('<a class="mresume" href="./">Meine Gärten</a>', '<a class="mresume" href="./">Meine Gärten</a>\n          <a class="mresume" href="../" data-gp-zurueck hidden>Zurück zu Falkos Garten</a>\n          <a class="mresume" href="#" role="button" data-gp-teilen data-mclose hidden>Garten teilen …</a>\n          <a class="mresume" href="alles.html">Was alles geht</a>'),
+        # … and for who came out of the other garden the way back there (grund/ablage/zurueck.js shows it); a garden of the shelf is shared from here, too, and put right on the map (laden.js shows both)
+        ('<a class="mresume" href="./">Meine Gärten</a>', '<a class="mresume" href="./">Meine Gärten</a>\n          <a class="mresume" href="../" data-gp-zurueck hidden>Zurück zu Falkos Garten</a>\n          <a class="mresume" href="#" role="button" data-gp-teilen data-mclose hidden>Garten teilen …</a>\n          <a class="mresume" href="neu.html" data-gp-aendern hidden>Grundstück ändern …</a>\n          <a class="mresume" href="alles.html">Was alles geht</a>'),
         ('Gehen, umschauen, benutzen', 'So planst du, gut zu wissen, Tasten'),
         ('          <button type="button" class="mtut" id="tutbtn2">', """          <section class="msec" aria-label="So planst du"><h3>So planst du</h3>
             <div class="mhelp"><dl data-ptr="fine">

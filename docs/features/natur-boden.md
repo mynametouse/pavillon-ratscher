@@ -44,6 +44,9 @@ Bilder (je links vorher, rechts nachher): `natur-boden/tor.jpg`, `mitte.jpg`, `v
 Kleine markierte Stellen (`// natur-boden`) in fremden Dateien: `bewuchs/bw_halm.js`, `bw_blume.js`, `bw_karte.js`, `garden/garten_heute.js` (Pflanzlöcher),
 `gbau/gb_echt.js` (die Säge ist kein Haus).
 
+Seit 1.1.2027 im allgemeinen Planer (`SITE.wieseHoch`, hier ohne Wirkung): `stufen(o)` nimmt `wuchs` entgegen, Flächen mit „wie hoch“ und „wie trocken“ in der Reihenfolge,
+in der sie übereinander liegen. So sieht man Wiesen und die gemähten Wege darin auch von oben (`docs/planer/schoenheit.md`, Tests `planer_wiese_boden`, `planer_hang:wiese`).
+
 ## Kosten („mittel“, 1280 × 760, wolkenloser Juni mittags; Software-Grafik, Median von 12 Bildern)
 
 | Ansicht | Zeit vorher → nachher | Aufrufe | Dreiecke |

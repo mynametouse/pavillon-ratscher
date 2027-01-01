@@ -37,10 +37,11 @@ export const GGLREIN = (() => {
     }
     return '';
   }
-  // is that a roof's frame which is finished? (the topping-out) – by the phase, else by the step's title
+  // is that a roof's frame which is finished? (the topping-out) – by the phase, else by the step's title („richten“ as a word of its own: walls are „aufrichten“, posts
+  // „ausrichten“ – there the wreath hung in the air over a house without a roof, 1.1.2027)
   const istStuhl = (name, titel) =>
     phaseVon(name) === 'dachstuhl' ||
-    /sparren|firstpfette|first(balken|bohle)|richten/.test(String(titel || '').toLowerCase());
+    /sparren|firstpfette|first(balken|bohle)|(^|[^a-zäöüß])richten/.test(String(titel || '').toLowerCase());
   // ---------------- what holds now ----------------
   // lage: { wetter: { regen, schnee, temp, wind, wolken, sicht } | null, stunde 0–24, hell (is the sun up), phase, nr, n, teil: { name, kg,
   //         lager }, mit, text (title, what, material of the step, lower case), typ, art ('selbst' | 'zuschauen') }

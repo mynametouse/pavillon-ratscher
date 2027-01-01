@@ -10,6 +10,14 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
 
+## F18 · 31.12.2026, 20:30 bis 22:57 · Produktfilm, und der Ladebildschirm aus echten Aufnahmen
+
+> 20:30: „Sorry aber das Lade Video ist nicht gerade aufschlussreich . Wieso sollte da ein Maulwurf vorkommen und warum zeigt du nicht die AdressEingabe und suche des Gartengrundstücks mit Pflanzen und Gebäude Grenz Erhellung und anschließender 3d Generierungen und dann autom Gestaltung aus Vorlagen ganzer Gärten und also die anderen tollen Features ? …“
+> 20:35: „Ok Fokus bitte zunächst auf das Intro Video auch mit passender Stimme es soll wirklich ein überzeugendes produotvideo werden das Lust macht das Tool und seine Features zu benutzen, auch auf auf richtige Sounds“
+> 20:37: „… wirklich die mächtigkeit rüberzubringen aber auch spannende und ästhetische Szenen rüberbringen die Lust machen das Tool zu nutzen“
+
+**Erledigt. Falko, 1.1.2027, 02:27: „ja bitte du hast alles freigabe und bitte mach schneller und besser!“** Film und Ladebildschirm sind seit 02:46 online, die letzte Fassung des Films seit 02:59 auf `filme-planer`. Alles dazu in `docs/planer/produktfilm.md` und im Skill `produktfilm`. Der Ladebildschirm zeigt erst das eigene Grundstück, dann kurze Szenen daraus (`docs/planer/tempo.md`). F16 ist damit abgelöst. „Film ansehen“ steht auf der Startseite des Planers und auf der ersten Seite der Gartenprobe.
+
 ## F17 · 31.12.2026, 19:30 · Woran du jetzt arbeitest
 
 > „Ab ca. 20:00 werde ich den anderen Account wieder intensiv arbeiten lassen. An was sollte er sinnvoll arbeiten?“ · 19:33: „Ich werde ihn mit so vielen Helfern wie möglich bestücken. Er wird also schnell sein“
@@ -45,7 +53,7 @@ Meine Antwort an ihn: dort, wo ein Tester sofort merkt, ob der Planer gut ist, b
 
 > „Entwickle einen coolen, interessanten Ladebildschirm der die User in Stimmung bringt und vllt. Gleichzeitig erklärt wie der Planer funktioniert, aber kurzweilig“
 
-Baut der Ratscher-Chat, noch am selben Abend: Das eigene Grundstück entsteht als kleines Modell, während es lädt. Nichts zu tun für dich.
+**Abgelöst durch F18.** Die gezeichnete Schau hat Falko um 20:30 abgelehnt, sie ging nie live.
 
 ## F15 · 31.12.2026, 16:19 · Ein wirklich sehr gutes Produkt
 
@@ -57,7 +65,7 @@ Meine Antwort an ihn (16:26), in dieser Reihenfolge. Was gebaut ist, steht dahin
 2. **Der Garten muss stimmen.** *Gebaut am 31.12.:* „Was steht an deiner Grenze?“, „Welches Dach hat das Haus?“, eine Frage nach der anderen (`docs/planer/baeume.md`).
 3. **Handy.** Auf einem echten iPhone hat noch niemand geprüft.
 4. **Etwas für draußen.** *Gebaut am 31.12.:* „In meinen Kalender“ (erinnert jeden Monat) und „Womit anfangen?“ bei „Plan & Listen“.
-5. **Für alle bedienbar.** *Gebaut am 31.12.:* Vergrößert auf 150 % bleibt der Arbeitsplatz. Offen: Tastatur und Vorlesen einmal ganz durchgehen.
+5. **Für alle bedienbar.** *Gebaut am 31.12.:* Vergrößert auf 150 % bleibt der Arbeitsplatz; kleine Schrift besser lesbar, alles mit Tastatur und Finger erreichbar (`docs/planer/pruefer.md`, „Für alle bedienbar“).
 
 Offen für ihn: eigener Name und Adresse, Startseite, Mailversand. Werkstatt- und Wohnungsplaner warten, bis der Gartenplaner den Test besteht. Fahrplan: 4. bis 10. Januar fünf Tester, ab 11. alle, Februar Name und Recht, 1. März offen.
 

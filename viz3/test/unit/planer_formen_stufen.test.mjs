@@ -434,6 +434,19 @@ test('from a landing to a place beside it, one step higher: nothing is steep the
       );
   }
 });
+test('a landing that ends right at a level place: where that lies lower or higher there is a stair between them and no drop', () => {
+  const ds = 0.05,
+    [bis, n] = [160, 200]; // the land falls a quarter for eight metres, there the place begins
+  for (const z of [-2.35, -2, -1.7]) {
+    const H = Array.from({ length: n + 1 }, (_, i) => (i < bis ? -0.25 * i * ds : z)),
+      fest = H.map((_, i) => i >= bis);
+    for (const ab of [6.9, 7.4, 7.96]) {
+      const W = G.lege(H, fest, ds, [[ab - 0.7, ab]]).linie,
+        jaeh = Math.max(...Array.from({ length: n - 1 }, (_, i) => Math.abs(W((i + 1) * ds) - W(i * ds)) / ds)); // prettier-ignore
+      assert.ok(jaeh < 0.75, `the place at ${z}, the landing to ${ab}: as steep as ${jaeh.toFixed(2)}`);
+    }
+  }
+});
 // (two slopes from drawn gardens, by their bends [sample, height]: long treads, then a short steep end before a place, where three steps lay less than 25 cm apart)
 test('flights that follow upon each other share the way between them so that all are good to climb', () => {
   for (const [K, fest] of [

@@ -54,8 +54,15 @@ test('a hammock garden has a hammock, however small the plot is', () => {
   for (const o of ['hang', 'l-form', 'reihe', 'klein', 3, 7]) {
     const D = zeichne(o, ['haengematte']).get('haengematte');
     if (!D) continue;
-    const m = D.moebel.find(q => q.was === 'haengematte');
-    assert.ok(hat(D, 'haengematte') || m, `${o}: no hammock`);
+    const m = D.moebel.find(q => q.was === 'haengematte'),
+      // (in a small garden it is what the whole garden is about: entwurf_klein_teile.js matte)
+      k = D.klein && D.klein.sachen.find(q => q.ding === 'haengematte');
+    assert.ok(hat(D, 'haengematte') || m || k, `${o}: no hammock`);
+    if (k) {
+      const f = D.flaechen[D.art[D.L.R.zelle(...D.L.R.lok(k.x, k.y))] - 1];
+      assert.ok(/^(wiese|platz)$/.test(f.art) && /Hängematte/.test(f.name), `${o}: it hangs in ${f.name}`);
+      assert.ok(ENTDINGE.idee(D, {}).items.some(q => q.typ === 'ding' && q.o.moebel[0].d === 'haengematte'), `${o}: it stands in the garden`); // prettier-ignore
+    }
     if (!m) continue;
     // on grass, no trunk under it, nothing of a way
     const P = m.P.map(p => [p[0], p[1]]);

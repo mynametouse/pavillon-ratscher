@@ -19,6 +19,15 @@ GROUPS = {'gate': ['smoke', 'gpu', 'softgl', 'loadlog']}
 LIMIT = {'smoke': 600, 'gpu': 1200, 'softgl': 1200, 'loadlog': 1500, 'garten_leben': 1800}   # seconds; feature tests default below
 DEFAULT_LIMIT = 3600
 FAIL_RE = re.compile(r'^\s*(FAIL\b|PAGEERR)|Traceback \(most recent call last\)')
+BRUCH_RE = re.compile(r'Traceback \(most recent call last\):\n((?:[ \t].*\n)+)(\S.*)')
+
+def gruende(text):
+    """the lines that say what failed; of a traceback the line of the test and its last one: „planer_karte.py:12 TimeoutError: …“ (on GitHub nobody sees the log itself)"""
+    L = [ln.strip() for ln in text.splitlines() if FAIL_RE.search(ln) and 'Traceback' not in ln]
+    for m in BRUCH_RE.finditer(text):
+        wo = re.findall(r'File ".*/viz3/test/([\w./]+)", line (\d+)', m.group(1)); satz = ' '.join([':'.join(wo[-1])] * bool(wo) + [m.group(2).split('._errors.')[-1]])
+        if satz not in L: L.append(satz)
+    return L or [ln.strip() for ln in text.splitlines() if FAIL_RE.search(ln)]
 RESULT_RE = re.compile(r'^RESULT (\S+): (\d+)/(\d+) ok')
 
 
@@ -67,7 +76,7 @@ def main(argv):
                     p.kill(); rc = p.wait(); timed_out = True
             dt = round(time.time() - t0)
             text = open(log, errors='replace').read()
-            fails = [ln.strip() for ln in text.splitlines() if FAIL_RE.search(ln)]
+            fails = gruende(text)
             res = [m for m in (RESULT_RE.match(ln) for ln in text.splitlines()) if m]
             oks = sum(1 for ln in text.splitlines() if ln.startswith('OK '))
             why = 'time-out' if timed_out else (f'exit code {rc}' if rc else '')

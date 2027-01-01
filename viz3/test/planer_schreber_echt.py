@@ -1,4 +1,4 @@
-# a look round (no test, GitHub only: it needs the network): real colonies of allotments in eleven states, a click into each as a person does it, and what the planner takes for the garden there
+# a look round (no test, GitHub only: it needs the network): real colonies of allotments in ten states (none in Hesse: its photo service wants no machines), a click into each as a person does it, and what the planner takes for the garden there
 # (docs/planer/schreber.md; Falko, 30.12.2026, 18:09: „Prüfe das mal, du solltest ja Schrebergärten gut erkennen können an der Form und Kontur“). OpenStreetMap is kept from the planner, so that every
 # garden is read from the photo; where somebody has drawn the plot there, it says how much of it was met. No place, no picture and no outline is kept in the repository.
 #   bash viz3/planer/bauen.sh viz3/dist/planer && python3 viz3/test/run.py --serve planer_schreber_echt      out/planer_schreber_echt/: a picture of every click, liste.json
@@ -8,7 +8,7 @@ import lib
 port = sys.argv[1]; OUT = lib.out('planer_schreber_echt'); T0 = time.time(); random.seed(12)
 SERVER = ['https://ovp.dresel.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
 MIT = {'Berlin': (52.52, 13.40), 'Potsdam': (52.40, 13.06), 'Hannover': (52.38, 9.75), 'Dresden': (51.05, 13.76), 'Rostock': (54.09, 12.12), 'Chemnitz': (50.83, 12.92), 'Karlsruhe': (49.01, 8.40), 'Augsburg': (48.37, 10.89)}
-OHNE = {'München': (48.137, 11.56), 'Nürnberg': (49.45, 11.08), 'Leipzig': (51.34, 12.37), 'Stuttgart': (48.79, 9.19), 'Mannheim': (49.49, 8.47), 'Kassel': (51.315, 9.49), 'Frankfurt': (50.115, 8.68), 'Jena': (50.93, 11.58), 'Erfurt': (50.98, 11.03), 'Mainz': (49.99, 8.26),
+OHNE = {'München': (48.137, 11.56), 'Nürnberg': (49.45, 11.08), 'Leipzig': (51.34, 12.37), 'Stuttgart': (48.79, 9.19), 'Mannheim': (49.49, 8.47), 'Jena': (50.93, 11.58), 'Erfurt': (50.98, 11.03), 'Mainz': (49.99, 8.26),
         'Saarbrücken': (49.235, 7.0), 'Schwerin': (53.63, 11.41), 'Braunschweig': (52.265, 10.52), 'Cottbus': (51.757, 14.33)}
 
 

@@ -10,6 +10,7 @@ import { KERN } from '../../core/kern.js';
 import { GEOGU } from '../../garden/env.js';
 import { T } from '../grund_text.js';
 import { HERKUNFT } from '../karte/herkunft.js';
+import { DIENSTLAGER } from '../daten/dienstlager.js';
 import { LUFTBILD } from '../karte/luftbild.js';
 import { stil } from '../karte/stil.js';
 import { LUFTREIN } from './luftbild_rein.js';
@@ -56,7 +57,7 @@ export const LUFTBODEN = (() => {
     // (it is on its way since the page began: planer/laden.js has the colours of the roofs from it, dachfarbe.js. If it did not come, it is asked for once more)
     const schon = await window.GP_UMLAND;
     window.GP_UMLAND = null;
-    const b = schon || (await LUFTBILD.bild({ ort: P.ort, kasten: [K.x0, K.y0, K.x1, K.y1], mProPx: K.mProPx }).catch(() => null)); // prettier-ignore
+    const b = schon || (await LUFTBILD.bild({ ort: P.ort, kasten: [K.x0, K.y0, K.x1, K.y1], mProPx: K.mProPx }, { holen: DIENSTLAGER.ueber() }).catch(() => null)); // prettier-ignore
     if (!b) return false;
     const { width: w, height: h, data } = b.data;
     LUFTREIN.dunst(data);

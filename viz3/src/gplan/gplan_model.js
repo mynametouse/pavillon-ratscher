@@ -149,8 +149,9 @@ export const GPMODEL = (() => {
     };
   }
   // ---------------- the plan (saved as pav-gplan-v1, shape v: 2) ----------------
-  // { v: 2, items: [{ id, x, y, jahr, st, sch, pd, w, cut, mu, h }], show, age, month, hour, off, kuebel: [{ k, id, loc, x, y, tag, s }], ernte }
+  // { v: 2, items: [{ id, x, y, jahr, st, sch, pd, w, cut, mu, h, ges }], show, age, month, hour, off, kuebel: [{ k, id, loc, x, y, tag, s }], ernte }
   //   st: 'geplant' | 'gepflanzt'; sch: planting steps done; pd: planting day; w: last watering; cut: year of the last pruning; mu: mulched;
+  //   ges: it was moved and keeps its shape (seedOf);
   //   h: year of the last harvest – days are garden days (days since 1.1.1970 on the game calendar plus the garden time-lapse, gardenDay);
   //   off: garden years of the time-lapse; kuebel: containers of bought plants (loc below); ernte: { year: { plant id: kg } }.
   // Version 1 (round 1: only planned plants) is taken over: every item 'geplant'.
@@ -198,6 +199,7 @@ export const GPMODEL = (() => {
         if (!isNum(it.x) || !isNum(it.y) || Math.abs(it.x) > 500 || Math.abs(it.y) > 500) continue;
         const jahr = Number.isInteger(it.jahr) && it.jahr >= 1990 && it.jahr <= 2200 ? it.jahr : y0;
         const o = { id: it.id, x: r2(it.x), y: r2(it.y), jahr, st: 'geplant' };
+        if (okGes(it.ges)) o.ges = it.ges;
         if (st.v === 2 && it.st === 'gepflanzt' && isDay(it.pd)) {
           o.st = 'gepflanzt';
           o.pd = it.pd;
@@ -407,12 +409,24 @@ export const GPMODEL = (() => {
   const ageOf = (it, viewYear) => (viewYear < it.jahr ? null : viewYear - it.jahr);
   // a stable seed per item (position and plant – moving it a little keeps its look, a new one gets its own)
   // (lage: with the garden at its real place the seed goes by where the drawing has the plant – the same plant as before the turn)
+  // (ges: a plant that was moved keeps the shape it had – „30,-2“, the place its seed was made of. Without it a tree that was dragged across the lawn
+  // became another one every half metre, 1.1.2027)
   let saat = null;
+  const GES = /^-?\d{1,5},-?\d{1,5}$/,
+    okGes = v => typeof v === 'string' && GES.test(v);
   const seedOf = it => {
+    if (it.ges) return it.id + '@' + it.ges;
     if (!saat) return it.id + '@' + Math.round(it.x * 2) + ',' + Math.round(it.y * 2);
     const q = saat(it.x, it.y).map(v => Math.round(Math.round(v * 1e4) / 5e3));
     return it.id + '@' + q[0] + ',' + q[1];
   };
+  // before it is moved: from now on its shape is its own
+  function bleibt(it) {
+    if (!it.ges) it.ges = seedOf(it).slice(it.id.length + 1);
+    return it;
+  }
+  // a planned plant as a draft keeps it
+  const kurz = q => ({ id: q.id, x: q.x, y: q.y, jahr: q.jahr | 0, ...(okGes(q.ges) ? { ges: q.ges } : {}) });
   // ---------------- guilds: the middle tree at (cx, cy), the partners on rings around it ----------------
   // radius = radius_rel × crown radius of the middle tree when grown; seite null: spread all round, else an arc of ±60° on that side
   const SIDE_AZ = { nord: 0, ost: 90, sued: 180, west: 270 };
@@ -637,6 +651,8 @@ export const GPMODEL = (() => {
     bedArt,
     freePlaces,
     seedOf,
+    bleibt,
+    kurz,
     // lage: (x, y) → [x, y] in the drawing, or null (gplan/gplan.js)
     set saat(f) {
       saat = typeof f === 'function' ? f : null;

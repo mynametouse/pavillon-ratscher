@@ -10,7 +10,8 @@ import { GBFORM } from '../../gbau/gb_form.js';
 //   BAUBETT.saum(z, q, wl)   the bed of a lake where the net ends and beyond it (z: the land, q: metres from the bank, wl: the water): not as deep, still under water
 export const BAUBETT = (() => {
   const { min, max, floor, ceil, hypot } = Math,
-    T = 5; // a square into 5 × 5
+    T = 5, // a square into 5 × 5
+    TIEF = 1.6; // metres from the bank where a lake is as deep as it gets (BAUBODEN.teichhoehe): farther out nobody needs to know how far
   const wasser = paket => [
     ...(paket.bestand || []).filter(d => d.typ === 'wasser'),
     ...((paket.umgebung && paket.umgebung.wasser) || []),
@@ -29,8 +30,15 @@ export const BAUBETT = (() => {
       nf = n * T, // points of the fine lattice: 0 … nf either way
       { L, T: teiche } = BAUBODEN.laeufe(paket, roh),
       ort = i => -halb + i * f,
-      // the nearest water of a lattice point: [metres from the middle of the brook, height]
-      Q = new Map(),
+      // the nearest water of a lattice point: metres from the middle of the brook, height; QK: the points that have one
+      QD = new Float64Array((nf + 1) ** 2).fill(Infinity),
+      QZ = new Float64Array((nf + 1) ** 2),
+      QK = [],
+      setz = (k, q, z) => {
+        if (QD[k] === Infinity) QK.push(k);
+        QD[k] = q;
+        QZ[k] = z;
+      },
       jede = (x0, x1, y0, y1, was) => {
         const [i0, i1] = [max(0, ceil((x0 + halb) / f)), min(nf, floor((x1 + halb) / f))],
           [j0, j1] = [max(0, ceil((y0 + halb) / f)), min(nf, floor((y1 + halb) / f))];
@@ -57,28 +65,29 @@ export const BAUBETT = (() => {
             if ((t < 0 && !i) || (t > 1 && i + 2 === Z.length)) return;
             t = max(0, min(1, t));
             const q = hypot(x - a.p[0] - dx * t, y - a.p[1] - dy * t),
-              m = (u, v) => u + (v - u) * t,
-              v = Q.get(k);
-            if (q >= m(a.b + a.u, b.b + b.u) || (v && v[0] <= q)) return;
+              m = (u, v) => u + (v - u) * t;
+            if (q >= m(a.b + a.u, b.b + b.u) || QD[k] <= q) return;
             const z = roh(x, y);
-            Q.set(k, [q, z + (BAUBODEN.bachhoehe(z, q, m(a.b, b.b), m(a.u, b.u), m(a.wl, b.wl), m(a.tief, b.tief)) - z) * rand(x, y)]); // prettier-ignore
+            setz(k, q, z + (BAUBODEN.bachhoehe(z, q, m(a.b, b.b), m(a.u, b.u), m(a.wl, b.wl), m(a.tief, b.tief)) - z) * rand(x, y)); // prettier-ignore
           }
         );
       }
     for (const t of teiche) {
       const x = t.P.map(p => p[0]),
-        y = t.P.map(p => p[1]);
+        y = t.P.map(p => p[1]),
+        R = GBFORM.randVon(t.P);
       jede(min(...x), max(...x), min(...y), max(...y), (x, y, k) => {
-        const q = GBFORM.abstand(t.P, x, y);
+        if (!R.drin(x, y)) return;
+        const q = R.nah(x, y, TIEF);
         if (q <= 0) return;
         const z = roh(x, y),
           s = saum(z, q, t.wl);
-        Q.set(k, [0, s + (BAUBODEN.teichhoehe(z, q, t.wl) - s) * rand(x, y)]);
+        setz(k, 0, s + (BAUBODEN.teichhoehe(z, q, t.wl) - s) * rand(x, y));
       });
     }
     // the squares that are cut finer: every one with a sunken point in it or on its edge
     const fein = new Map();
-    for (const k of Q.keys()) {
+    for (const k of QK) {
       const i = k % (nf + 1),
         j = (k - i) / (nf + 1);
       for (const b of [ceil(j / T) - 1, floor(j / T)])
@@ -87,21 +96,17 @@ export const BAUBETT = (() => {
             fein.set(b * n + a, new Float32Array((T + 1) ** 2));
     }
     const m = n + 1,
-      eigen = new Map(), // lattice point → its place in the net
+      eigen = new Int32Array((nf + 1) ** 2), // lattice point → its place in the net (0: none yet)
       mehr = [],
       hoch = (i, j) => {
-        const q = Q.get(j * (nf + 1) + i);
-        return q ? q[1] : roh(ort(i), ort(j));
+        const k = j * (nf + 1) + i;
+        return QD[k] < Infinity ? QZ[k] : roh(ort(i), ort(j));
       };
     const punkt = (i, j) => {
       if (i % T === 0 && j % T === 0) return (j / T) * m + i / T;
       const k = j * (nf + 1) + i;
-      let v = eigen.get(k);
-      if (v === undefined) {
-        eigen.set(k, (v = m * m + mehr.length));
-        mehr.push([i, j]);
-      }
-      return v;
+      if (!eigen[k]) eigen[k] = m * m + mehr.push([i, j]) - 1;
+      return eigen[k];
     };
     // the squares a basin lies in: their triangles without it; its corners are points of their own (in IX −1, −2 … until all others are counted)
     const IX = [],
@@ -135,6 +140,16 @@ export const BAUBETT = (() => {
         for (let i = 1; i < I.length - 1; i++) IX.push(I[0], I[i], I[i + 1]);
       }
     }
+    // does the bed in a square lie on the square's own two triangles? (the level ground of a lake: cutting it finer would only give the graphics card more to draw)
+    const glatt = H => {
+      const [c, d, a, b] = [H[0], H[T], H[T * (T + 1)], H[(T + 1) ** 2 - 1]];
+      for (let j = 0; j <= T; j++)
+        for (let i = 0; i <= T; i++) {
+          const z = i >= j ? c + ((d - c) * (i - j) + (b - c) * j) / T : c + ((a - c) * (j - i) + (b - c) * i) / T;
+          if (Math.abs(H[j * (T + 1) + i] - z) > 1e-4) return false;
+        }
+      return true;
+    };
     for (let k = 0; k < n * n; k++)
       if (!fein.has(k))
         for (let i = 0; i < 6; i += 3) drei(k, G.ix[k * 6 + i], G.ix[k * 6 + i + 1], G.ix[k * 6 + i + 2]);
@@ -142,6 +157,10 @@ export const BAUBETT = (() => {
       const a0 = (k % n) * T,
         b0 = floor(k / n) * T;
       for (let j = 0; j <= T; j++) for (let i = 0; i <= T; i++) H[j * (T + 1) + i] = hoch(a0 + i, b0 + j);
+      if (glatt(H)) {
+        for (let i = 0; i < 6; i += 3) drei(k, G.ix[k * 6 + i], G.ix[k * 6 + i + 1], G.ix[k * 6 + i + 2]);
+        continue;
+      }
       for (let j = 0; j < T; j++)
         for (let i = 0; i < T; i++) {
           const [c, d, a, b] = [punkt(a0 + i, b0 + j), punkt(a0 + i + 1, b0 + j), punkt(a0 + i, b0 + j + 1), punkt(a0 + i + 1, b0 + j + 1)]; // prettier-ignore
@@ -156,10 +175,10 @@ export const BAUBETT = (() => {
       nor = new Float32Array(N * 3);
     pos.set(G.pos);
     uv.set(G.uv);
-    for (const [k, [, z]] of Q) {
+    for (const k of QK) {
       const i = k % (nf + 1),
         j = (k - i) / (nf + 1);
-      if (i % T === 0 && j % T === 0) pos[((j / T) * m + i / T) * 3 + 2] = z;
+      if (i % T === 0 && j % T === 0) pos[((j / T) * m + i / T) * 3 + 2] = QZ[k];
     }
     mehr.forEach(([i, j], k) => {
       pos.set([ort(i), ort(j), hoch(i, j)], (m * m + k) * 3);
@@ -194,7 +213,7 @@ export const BAUBETT = (() => {
         y = pos[i * 3 + 1],
         a = min(n - 1, max(0, floor((x + halb) / s))),
         b = min(n - 1, max(0, floor((y + halb) / s))),
-        e = fein.has(b * n + a) && Q.size ? f : s,
+        e = fein.has(b * n + a) ? f : s,
         h = Math.abs(hoehe(x, y) - roh(x, y)) > 1e-3 ? hoehe : e === f ? hoehe : roh,
         zx = (h(x + e, y) - h(x - e, y)) / (2 * e),
         zy = (h(x, y + e) - h(x, y - e)) / (2 * e),

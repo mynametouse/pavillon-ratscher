@@ -1,8 +1,8 @@
 // ===================== planer, map: how much of an edge between two gardens is this half metre? (SCHREBERNETZ) =====================
 // Hedge, wire fence, a path, a row of slabs, or only the line where one lawn ends: what parts two allotments looks different everywhere, and a roof or a bed has edges, too. A small net has learnt it from
-// gardens that people have drawn into OpenStreetMap, on the open photos of eight states (viz3/test/planer_schreber_lernen.py; how good it is: docs/planer/schreber.md). Its weights are a file of some
-// hundred kilobytes (viz3/planer/netz/), fetched when somebody clicks into a colony for the first time.
-//   SCHREBERNETZ.rechne(x, n, layers, bytes) → { kante, innen, n: n / 2 }   x: 3 × n × n numbers (norm), n a multiple of 4; 0 … 1 for every two pixels. Stands by itself: a worker is made of its text
+// gardens that people have drawn into OpenStreetMap, on the open photos of eight states (how it was taught and how good it is: docs/planer/schreber.md). It also says what lies in a garden, what is the roof
+// of a hut, and which garden is the one that was clicked. Its weights are a file of some hundred kilobytes (viz3/planer/netz/), fetched when somebody clicks into a colony for the first time.
+//   SCHREBERNETZ.rechne(x, n, layers, bytes) → { kante, innen, laube, mein, n: n / 2 }   x: 3 × n × n numbers (norm), n a multiple of 4; 0 … 1 for every two pixels. Stands by itself: a worker is made of its text
 //   SCHREBERNETZ.norm(rgba, n) → x        brightness and contrast of the photo taken out, as in the lessons
 //   await SCHREBERNETZ.frag(rgba, n, { holen }) → the same as rechne, beside the page where the browser has workers; throws when the weights do not come
 export const SCHREBERNETZ = (() => {
@@ -19,8 +19,35 @@ export const SCHREBERNETZ = (() => {
         return [l.name, { aus, ein, k, g, b, schritt: l.schritt, weit: l.weit }];
       })
     );
-    // one convolution: the map gets a rim of zeros, then nine weights at a time run along a row (four times as fast as one at a time)
-    const falte = ({ aus, ein, k, g, b, schritt: s, weit: d }, F, m, relu = true) => {
+    // One convolution. A kernel of two kilobytes in WebAssembly takes four numbers at a time and needs a tenth of the time (its text: tools/planer/schreber/falte.c) …
+    const kern = (() => {
+      try {
+        const text = atob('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'), // prettier-ignore
+          speicher = new WebAssembly.Memory({ initial: 2 }),
+          modul = new WebAssembly.Module(Uint8Array.from(text, c => c.charCodeAt(0)));
+        return { speicher, falte: new WebAssembly.Instance(modul, { env: { memory: speicher } }).exports.falte };
+      } catch (e) {
+        return null; // (a browser that cannot)
+      }
+    })();
+    const schnell = ({ aus, ein, k, g, b, schritt: s, weit: d }, F, m, relu = true) => {
+      const h = Math.ceil(m / s),
+        W = k > 1 ? m + 2 * d : m,
+        A = (aus + 7) & ~7,
+        // where things lie in its memory, in numbers of four bytes: behind the first page
+        an = [16384, F.length, g.length, b.length, aus * h * h + 3].map((v, i, L) => L.slice(0, i + 1).reduce((p, q) => p + q, 0)), // prettier-ignore
+        bis = an[4] + W * W * ein + A * (ein * k * k + 1),
+        fehlt = 4 * bis - kern.speicher.buffer.byteLength;
+      if (fehlt > 0) kern.speicher.grow(Math.ceil(fehlt / 65536));
+      const M = new Float32Array(kern.speicher.buffer);
+      M.set(F, an[0]);
+      M.set(g, an[1]);
+      M.set(b, an[2]);
+      kern.falte(...an.map(v => 4 * v), aus, ein, k, m, s, d, relu ? 1 : 0);
+      return M.slice(an[3], an[3] + aus * h * h);
+    };
+    // … without it the map gets a rim of zeros, then nine weights at a time run along a row (four times as fast as one at a time)
+    const langsam = ({ aus, ein, k, g, b, schritt: s, weit: d }, F, m, relu = true) => {
       const h = Math.ceil(m / s),
         A = new Float32Array(aus * h * h),
         r = k > 1 ? d : 0,
@@ -51,23 +78,62 @@ export const SCHREBERNETZ = (() => {
       }
       return A;
     };
-    const h = n / 2,
-      v = n / 4,
-      k = falte(L.c, falte(L.b, falte(L.a, x, n), n), h);
-    let t = falte(L.d, k, h);
-    for (const l of 'efgh') {
-      const q = falte(L[l], t, v);
-      for (let i = 0; i < t.length; i++) t[i] += q[i];
+    const falte = kern ? schnell : langsam;
+    // What each layer is fed: its file may say it (von: ['h+y', 'c'] is the sum of h and y with c behind it; 'bild' the photo, 'klick' the rings below). Without a word it is one of two builds: two
+    // scales, or three with the click. A layer’s answer is mostly added to what it was fed
+    const kette = (...N) => N.map((_, i) => [N.slice(0, i + 1).join('+')]),
+      T = L.u ? kette('p', 'e', 'f', 'y', 'g', 'h') : kette('d', 'e', 'f', 'g', 'h'),
+      U = kette('u', 'v', 'w', 'x'),
+      plan = {
+        ...{ a: ['bild'], b: ['a'], c: ['b'], d: ['c'], e: T[0], f: T[1], i: [...T.at(-1), 'c'], z: ['i'] },
+        ...(L.u ? { p: ['d', 'klick'], u: T[2], v: U[0], w: U[1], x: U[2], y: U[3], g: T[3], h: T[4] } : { g: T[2], h: T[3] }), // prettier-ignore
+      };
+    const M = { bild: { F: x, m: n, c: 3 } },
+      // which garden is meant: rings round the click, in the middle of a piece that is 72 m wide
+      klick = m => {
+        const F = new Float32Array(2 * m * m);
+        for (let j = 0, q = 0; j < m; j++)
+          for (let i = 0; i < m; i++, q++) {
+            const r = (Math.hypot(i + 0.5 - m / 2, j + 0.5 - m / 2) * 72) / m;
+            F[q] = Math.exp(-((r / 4) ** 2));
+            F[q + m * m] = Math.exp(-((r / 11) ** 2));
+          }
+        return { F, m, c: 2 };
+      },
+      // maps side by side, sums of maps; what is smaller is made larger, every cell four times
+      speise = von => {
+        const T = von.map(s =>
+            s
+              .split('+')
+              .map(name => M[name])
+              .filter(Boolean)
+          ),
+          m = Math.max(...T.flat().map(t => t.m)),
+          S = von.map((s, i) => (s === 'klick' ? [klick(m)] : T[i])),
+          F = new Float32Array(S.reduce((s, t) => s + t[0].c, 0) * m * m);
+        let an = 0;
+        for (const t of S) {
+          for (const { F: A, m: k, c } of t) {
+            const s = Math.log2(m / k);
+            for (let o = 0, z = an; o < c; o++)
+              for (let j = 0; j < m; j++) {
+                const q = (o * k + (j >> s)) * k;
+                if (s) for (let i = 0; i < m; i++, z++) F[z] += A[q + (i >> s)];
+                else for (let i = 0; i < m; i++, z++) F[z] += A[q + i];
+              }
+          }
+          an += t[0].c * m * m;
+        }
+        return [F, m];
+      };
+    for (const { name, von = plan[name] } of lagen) {
+      const [F, m] = von.length === 1 && M[von[0]] ? [M[von[0]].F, M[von[0]].m] : speise(von);
+      M[name] = { F: falte(L[name], F, m, name !== 'z'), m: Math.ceil(m / L[name].schritt), c: L[name].aus };
     }
-    // both scales side by side: the coarse one twice as large, then the fine one
-    const ct = L.d.aus,
-      Z = new Float32Array((ct + L.c.aus) * h * h);
-    for (let c = 0; c < ct; c++)
-      for (let j = 0; j < h; j++)
-        for (let i = 0; i < h; i++) Z[(c * h + j) * h + i] = t[(c * v + (j >> 1)) * v + (i >> 1)];
-    Z.set(k, ct * h * h);
-    const a = falte(L.z, falte(L.i, Z, h), h, false).map(q => 1 / (1 + Math.exp(-q)));
-    return { kante: a.slice(0, h * h), innen: a.slice(h * h), n: h };
+    const { F: a, m: h } = M.z,
+      A = { n: h };
+    ['kante', 'innen', 'laube', 'mein'].slice(0, L.z.aus).forEach((name, i) => (A[name] = a.slice(i * h * h, (i + 1) * h * h).map(q => 1 / (1 + Math.exp(-q))))); // prettier-ignore
+    return A;
   }
   function norm(d, n) {
     const x = new Float32Array(3 * n * n),
@@ -87,7 +153,8 @@ export const SCHREBERNETZ = (() => {
   }
   const ORDNER = 'netz/schreber';
   let gewichte = null,
-    helfer = null;
+    helfer = null,
+    reihe = Promise.resolve(); // one question after the other: the worker’s answer does not say whose it is
   const hol = holen =>
     (gewichte ||= Promise.all([holen(ORDNER + '.json').then(r => (r.ok ? r.json() : Promise.reject(r.status))), holen(ORDNER + '.bin').then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))]).catch(e => ((gewichte = null), Promise.reject(e)))); // prettier-ignore
   function neben(x, n, lagen, bytes) {
@@ -97,11 +164,16 @@ export const SCHREBERNETZ = (() => {
     } catch (e) {
       return Promise.resolve(rechne(x, n, lagen, bytes));
     }
-    return new Promise((ok, nein) => {
-      helfer.onmessage = e => ok(e.data);
-      helfer.onerror = nein;
-      helfer.postMessage([x, n, lagen, bytes]);
-    });
+    const r = reihe.then(
+      () =>
+        new Promise((ok, nein) => {
+          helfer.onmessage = e => ok(e.data);
+          helfer.onerror = nein;
+          helfer.postMessage([x, n, lagen, bytes]);
+        })
+    );
+    reihe = r.catch(() => {});
+    return r;
   }
   async function frag(d, n, { holen = (...a) => fetch(...a) } = {}) {
     const [spez, bytes] = await hol(holen);

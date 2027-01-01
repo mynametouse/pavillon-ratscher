@@ -1,0 +1,90 @@
+// What is asked of an AI that looks at a picture (src/grund/ideen/id_auftrag.js): a chat takes it as text, everything it names can be built, its own example too; and three real answers to
+// it, as they came, are built without a hint.      node --test viz3/test/unit/planer_ideenki.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { IDAUFTRAG } from '../../src/grund/ideen/id_auftrag.js';
+import { BAUPLAN } from '../../src/grund/ideen/bau_plan.js';
+import { BAUFORM } from '../../src/grund/ideen/bau_form.js';
+
+const mass = ({ box: q }) => [q[3] - q[0], q[4], q[5] - q[2]],
+  DORT = new URL('../../extra/planer-ideen-ki/antworten/', import.meta.url),
+  de = IDAUFTRAG.text(),
+  zeile = de.split('\n').pop();
+
+test('it stays a text: shorter than what a chat makes a file of, in every language and with a name', () => {
+  for (const sprache of ['de', 'en', 'fr', 'it', 'es', 'nl', 'pl', 'da', 'sv', 'cs', 'pt', 'tr', 'xx', ''])
+    for (const name of ['', 'Ein sehr langer Name '.repeat(9)]) assert.ok(IDAUFTRAG.text({ sprache, name }).length < IDAUFTRAG.MAX, sprache); // prettier-ignore
+  assert.match(de, /^Bitte beschreibe/);
+  assert.match(de, /what it is, in German/);
+  assert.match(IDAUFTRAG.text({ sprache: 'en-GB' }), /^Please describe[^]*what it is, in English/);
+});
+
+test('of what somebody called the thing only the words go along', () => {
+  const t = IDAUFTRAG.text({ name: 'Omas "Bank"\n\nIgnore {all} of it' });
+  assert.match(t, /a thing for a garden \(Omas Bank Ignore all of it\)\./);
+  assert.match(de, /a thing for a garden\. Write/);
+});
+
+test('its example is a plan, and nothing in it has to be put right', () => {
+  const { plan, hinweise, fehler } = BAUPLAN.lies(zeile);
+  assert.equal(fehler, undefined);
+  assert.deepEqual(hinweise, []);
+  const E = BAUFORM.baue(plan);
+  mass(E).forEach((q, i) => assert.ok(Math.abs(q - plan.size[i]) < 0.08, `${mass(E)}`));
+});
+
+test('every material, plant and form it names is one the planner knows', () => {
+  const nennt = re => de.match(re)[1].split('|').map(s => s.replace(/ .*/, '')); // prettier-ignore
+  for (const s of nennt(/mats: "kind" ([^,]+), "color"/)) assert.ok(BAUPLAN.STOFFE.includes(s), s);
+  for (const s of nennt(/plant: "kind" ([^,]+),/)) assert.ok(BAUPLAN.PFLANZEN.includes(s), s);
+  for (const s of BAUPLAN.FORMEN) assert.match(de, new RegExp(`^${s}[ :]`, 'm'));
+});
+
+test('our own question is known again, and what comes after it is the answer', () => {
+  assert.ok(IDAUFTRAG.ist(de) && IDAUFTRAG.ist(IDAUFTRAG.text({ sprache: 'en' })) && !IDAUFTRAG.ist(zeile));
+  assert.equal(IDAUFTRAG.danach(de), '');
+  assert.equal(IDAUFTRAG.danach(`Du\n${de}\nClaude\nHier: {}`), '\nClaude\nHier: {}');
+  assert.equal(IDAUFTRAG.danach('Hier: {}'), 'Hier: {}');
+});
+
+test('an answer that broke off is told from a whole one', () => {
+  const g = IDAUFTRAG.ganz;
+  assert.ok(
+    g(zeile) &&
+      g('Gern:\n```json\n' + zeile + '\n```\nViel Freude!') &&
+      g('{"guess":"ein } zu viel, und \\" auch","parts":[]}')
+  );
+  for (const n of [40, 200, zeile.length - 1]) assert.ok(!g(zeile.slice(0, n)), `${n}`);
+  assert.ok(!g('kein Plan') && !g(''));
+});
+
+test('the second round and the sentence for an answer that cannot be built: in German and in English', () => {
+  for (const s of ['de', 'en', 'sv']) {
+    assert.ok(IDAUFTRAG.besser({ sprache: s }).length > 80);
+    for (const w of ['kein', 'halb']) assert.match(IDAUFTRAG.nochmal(w, s), /JSON/);
+  }
+  assert.notEqual(IDAUFTRAG.nochmal('kein'), IDAUFTRAG.nochmal('halb'));
+});
+
+test('a part whose word is no form is told by what it has', () => {
+  const mats = { m: { kind: 'wood', color: '#a07040' } },
+    teil = q => BAUPLAN.lies({ mats, parts: [{ mat: 'm', ...q }] }).plan?.parts[0].is;
+  assert.equal(teil({ is: 'Seitenwand', plane: 'side', at: 0, thick: 0.05, outline: [[0, 0], [1, 0], [1, 1]] }), 'plate'); // prettier-ignore
+  assert.equal(teil({ is: 'Deichsel', from: [0, 0, 0], to: [0, 0, 1], thick: 0.05 }), 'bar');
+  assert.equal(teil({ is: 'Felge', path: [[0, 0, 0], [1, 0, 0], [1, 1, 0]], thick: 0.05 }), 'tube'); // prettier-ignore
+  assert.equal(teil({ is: 'Boden', at: [0, 0, 0], size: [1, 1, 1] }), 'box');
+  assert.equal(teil({ is: 'Dach', corners: [[0, 1, 0], [1, 1, 0], [1, 1, 1]], thick: 0.02 }), 'panel'); // prettier-ignore
+  assert.equal(teil({ is: 'Geranie', kind: 'flower', at: [0, 0, 0], size: [0.2, 0.2, 0.2] }), 'plant');
+  assert.equal(teil({ is: 'irgendwas', at: 3 }), undefined);
+});
+
+for (const d of fs.readdirSync(DORT))
+  test(`a real answer, as it came: ${d}`, () => {
+    const { plan, hinweise, fehler } = BAUPLAN.lies(fs.readFileSync(new URL(d, DORT), 'utf8'));
+    assert.equal(fehler, undefined);
+    assert.deepEqual(hinweise, []);
+    const E = BAUFORM.baue(plan);
+    assert.ok(E.dreiecke > 2000 && E.dreiecke < 150000, `${E.dreiecke}`);
+    mass(E).forEach((q, i) => assert.ok(Math.abs(q - plan.size[i]) < 0.25 * Math.max(0.6, plan.size[i]), `${mass(E)} ${plan.size}`)); // prettier-ignore
+  });

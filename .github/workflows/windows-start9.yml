@@ -1,0 +1,65 @@
+# Measures the way from „Passt so, in 3D öffnen“ to the first picture on Windows, before and after (docs/planer/tempo.md). Only on this probe branch; nothing is published, no map service is asked.
+name: Vom Klick zum Bild unter Windows
+on:
+  push:
+    branches: ['planer/ladeprobe']
+concurrency:
+  group: windows-start
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Zweimal bauen, vorher und nachher, und einmal lesbar
+        run: |
+          git clone -q --depth 1 --filter=blob:none --no-checkout --branch gh-pages --single-branch "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site" && git sparse-checkout set planer && git checkout -q && cd "$GITHUB_WORKSPACE"
+          npm ci --prefix viz3 --no-audit --no-fund
+          pip install -q playwright
+          Z="$RUNNER_TEMP/site/planer"; mkdir -p seite/a seite/b seite/l
+          bash viz3/planer/bauen.sh "$Z"
+          python tools/planer/programme.py "$Z" || { python -m playwright install chromium; python tools/planer/programme.py "$Z"; }
+          cp -r "$Z" seite/b/planer; cp -r "$Z" seite/l/planer
+          V=tools/planer/start_windows
+          cp $V/bau_bett.js viz3/src/grund/bau/; cp $V/gb_form.js viz3/src/gbau/; cp $V/frisch.js $V/frisch_vorab.js viz3/src/grund/daten/; cp $V/dachfarbe.js $V/luftboden.js viz3/src/grund/welt/
+          bash viz3/planer/bauen.sh "$Z"; cp seite/b/planer/programme.json "$Z/"; cp -r "$Z" seite/a/planer
+          git checkout -q -- viz3/src; python viz3/planer/bauen3d.py seite/l/planer --schnell
+          ls seite/*/planer/garten-*.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seite
+          path: seite/
+          retention-days: 1
+  messen:
+    needs: bauen
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/planer
+            viz3/planer/beispiele
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: seite
+          path: seite
+      - run: pip install -q playwright
+      - run: python tools/planer/start_windows/start9.py seite
+        env:
+          PYTHONUTF8: '1'
+          PYTHONUNBUFFERED: '1'
+          RUNDEN: '2'

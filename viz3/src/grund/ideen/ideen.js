@@ -10,11 +10,11 @@
 // Which ways the two services allow, and which not: docs/planer/ideen.md.
 import { $, stage } from '../../core/head.js';
 import { KERN } from '../../core/kern.js';
+import { SAVE } from '../../core/save.js';
 import { toast } from '../../audio/audio.js';
 import { GGORD } from '../../gg/gg_ordnung.js';
 import { GGSZENEN } from '../../gg/gg_szenen.js';
 import { GBSZENEN } from '../../gbau/gb_szenen.js';
-import { FOTOS } from '../fotos/fotos.js';
 import { T } from '../grund_text.js';
 import { IDWORTE } from './id_worte.js';
 import { IDQUELLE } from './id_quelle.js';
@@ -27,9 +27,13 @@ import { IDTEXT } from './id_text.js';
 import { IDLAGER } from './id_lager.js';
 import { IDWERK } from './id_werk.js';
 import { IDSTIL } from './id_stil.js';
+import { IDBAU } from './id_bau.js';
 import { IDDING } from './id_ding.js';
 import { IDEIGEN } from './id_eigen.js';
+import { IDKI } from './id_ki.js';
 import { IDMODELL } from './id_modell.js';
+import { IDORT } from './id_ort.js';
+import { IDSAMMLUNG } from './id_sammlung.js';
 export const IDEEN = (() => {
   const U = {
     an: false,
@@ -50,6 +54,7 @@ export const IDEEN = (() => {
     wort: '',
     bilder: new Map(),
   };
+  const VIELE = 30; // so many files at once
   const garten = () => document.body.dataset.gg === '1' && !!window.PAV_LOADED;
   const el = (art, attr = {}, ...kinder) => {
     const e = document.createElement(art);
@@ -98,6 +103,8 @@ export const IDEEN = (() => {
     U.kurz = '';
     zeige(true);
     if (modelle.length) return modell(modelle[0]);
+    if (IDKI.meint(d.text)) return IDKI.nimm(d.text);
+    if (IDBAU.kennt(d.text)) return bauplan(d.text);
     if (!q) {
       const w = (d.text || '').trim();
       if (w && w.length < 400 && IDTEXT.finde(w).size) return worte(w);
@@ -123,20 +130,33 @@ export const IDEEN = (() => {
     U.insta = '';
     U.kopie = null;
     let I = null;
-    const F = q.dateien.slice(0, 12);
+    const F = q.dateien.slice(0, VIELE);
     if (F.length === 1 && !q.bild) {
       if (K && (await dasselbe(F[0], K.mass))) return nachgereicht(K, F[0]);
       const S = await IDBILD.stuecke(F[0]);
       if (S.length) return sammlung(S, von);
     }
-    if (F.length > 1) {
-      for (const f of F) I = await eine(IDWERK.neu('eigen', { url: von }), f, '');
-      if (F.length > 1) oeffne(null);
-      return I;
-    }
+    if (F.length > 1) return mehrere(F, von);
     // (a file that came along with an address is that picture: it is looked at, only the address is kept)
     I = q.bild ? IDWERK.neu('netz', { url: von || '', adr: q.bild }) : IDWERK.neu('eigen', { url: von || '' });
     return eine(I, F[0], q.alt);
+  }
+  // several photos at once are a collection like the screenshot of a board (and a screenshot among them is cut into its pictures)
+  async function mehrere(F, von) {
+    U.warte = T('Die Bilder kommen …');
+    male();
+    const S = [];
+    for (const f of F) {
+      const L = await IDBILD.stuecke(f),
+        b = L.length ? null : await IDBILD.datei(f);
+      S.push(...L, ...(b ? [b] : []));
+    }
+    U.warte = '';
+    if (S.length > 1) return sammlung(S.slice(0, 60), von, T('Deine Bilder'));
+    if (S.length) return eine(IDWERK.neu('eigen', { url: von }), F[0], '');
+    male();
+    toast(T('Diese Bilder ließen sich nicht öffnen.'), 5200, true);
+    return null;
   }
   // is this file the picture that was clicked with the right button in here?
   async function dasselbe(f, mass) {
@@ -172,6 +192,7 @@ export const IDEEN = (() => {
       return null;
     }
     R.text = text;
+    I.blind = ok && !R.bild.lesbar;
     if (U.I === I) U.warte = ok && R.bild.lesbar ? T('Schaut sich das Bild an …') : '';
     male();
     await IDWERK.schau(I, { text, brett: brettName });
@@ -197,6 +218,16 @@ export const IDEEN = (() => {
     male();
     if (R) stueck(R);
     return R;
+  }
+  // what a thing is made of, in the words bau_plan.js knows: from a chat that has seen the picture, or from a service
+  async function bauplan(text) {
+    if (!IDDING.S.I || !IDDING.S.M) {
+      U.I = null;
+      U.seite = 'ding';
+    }
+    const K = await IDDING.plan(text);
+    if (!K) toast(T('Diese Bauanleitung ist nicht vollständig. Kopiere die ganze Antwort und füge sie noch einmal ein.'), 5200, true); // prettier-ignore
+    return K;
   }
   // one of one's own things: its size, its name, into the garden
   function stueck(R) {
@@ -270,7 +301,7 @@ export const IDEEN = (() => {
     return durch({ ...r, name, wort: name });
   }
   // a screenshot with many pictures on it: that board, when one is open that could only be shown; more of it, when its first screenshot is open (a long board does not fit on one screen)
-  function sammlung(S, von) {
+  function sammlung(S, von, name = T('Dein Bildausschnitt')) {
     const A = U.seite === 'brett' ? U.brett : null,
       neu = S.map(bild => ({ bild, text: '', k: IDBILD.klein(bild.c, 160) }));
     if (A && A.eigen) {
@@ -280,7 +311,7 @@ export const IDEEN = (() => {
       A.pins.push(...neu.filter(p => !A.pins.some(q => gleich(p, q))));
       return A.laeuft ? A : durch(A);
     }
-    return durch({ name: A ? A.name : T('Dein Bildausschnitt'), wort: A ? A.wort : '', url: A ? A.url : von || '', eigen: true, pins: neu }); // prettier-ignore
+    return durch({ name: A ? A.name : name, wort: A ? A.wort : '', url: A ? A.url : von || '', eigen: true, pins: neu }); // prettier-ignore
   }
   // one after the other, the pictures one sees first
   async function durch(B) {
@@ -288,6 +319,7 @@ export const IDEEN = (() => {
     Object.assign(B, { n: 0, laeuft: true, nurWorte: false });
     U.brett = B;
     U.seite = 'brett';
+    if (IDSAMMLUNG.geht(B)) IDSAMMLUNG.los(B);
     male();
     for (const p of B.pins) {
       if (p.b && ++B.n) continue;
@@ -303,7 +335,9 @@ export const IDEEN = (() => {
       if (U.brett !== B) return null;
       p.b = IDSICHT.zusammen({ worte: IDTEXT.finde(p.text), brett: IDTEXT.finde(B.wort), blick: blick && blick.w }).b;
       B.n++;
-      if (U.seite === 'brett' && !B.nurWorte) male();
+      // (the tiles of a collection follow by themselves)
+      if (IDSAMMLUNG.geht(B)) IDSAMMLUNG.S.B === B || (IDSAMMLUNG.los(B), male());
+      else if (U.seite === 'brett' && !B.nurWorte) male();
     }
     B.laeuft = false;
     male();
@@ -555,7 +589,7 @@ export const IDEEN = (() => {
                 'li',
                 {},
                 knopf('auf', { 'data-w': I.id, title: I.titel || IDWERK.name(I) }, bildVon(I, 240)),
-                el('b', {}, I.titel || IDWERK.name(I)),
+                el('b', {}, blind(I) ? T('Noch nicht angesehen') : I.titel || IDWERK.name(I)),
                 el('small', {}, I.brett ? ausBild(I) : quelle(I)),
                 knopf('weg', { class: 'gp-id-weg' + (U.weg === I.id ? ' ja' : ''), 'data-w': I.id, title: T('Idee löschen'), 'aria-label': T('Idee löschen') }, U.weg === I.id ? T('Löschen?') : '×') // prettier-ignore
               )
@@ -582,11 +616,7 @@ export const IDEEN = (() => {
           { class: 'leise gp-id-womit' },
           el('summary', {}, T('Womit erkannt wird')),
           T('Mit einem kleinen Bildmodell, gelernt an 21.792 freien Gartenfotos aus Open Images (CC BY). Grundlage und Lehrer sind Vision Transformer und SigLIP 2, ausgeschnitten wird mit MediaPipe, alle von Google (Apache 2.0). Dazu ONNX Runtime von Microsoft, three.js und meshoptimizer (MIT).') + ' ', // prettier-ignore
-          el(
-            'a',
-            { href: new URL('blick/LIZENZEN.txt', document.baseURI).href, target: '_blank', rel: 'noopener' },
-            T('Alle Lizenzen')
-          )
+          el('a', { href: IDORT.zu('blick/LIZENZEN.txt'), target: '_blank', rel: 'noopener' }, T('Alle Lizenzen'))
         ),
       ];
     },
@@ -601,6 +631,7 @@ export const IDEEN = (() => {
         steht = IDWERK.steht() === I.id,
         stil = I.stil || Object.keys(I.b).filter(c => IDWORTE.von(c).g === 'stil' && c !== 'klein').sort((p, q) => I.b[q] - I.b[p]).find(c => I.b[c] >= 0.3); // prettier-ignore
       if (IDDING.S.I === I) return IDDING.feld({ el, knopf, platz });
+      if (R.bild && blind(I) && !U.warte) return ohneBlick(I, R, M);
       const chip = (id, name, da) =>
         knopf('marke', { class: 'gg-chip' + (da ? ' on' : ''), 'data-fund': id, 'aria-pressed': String(!!da) }, name);
       return [
@@ -612,8 +643,8 @@ export const IDEEN = (() => {
           el('h3', {}, Object.keys(I.b).length ? IDWERK.name(I) : U.warte ? '…' : T('Hier erkenne ich nichts für den Garten')), // prettier-ignore
           I.url && el('span', { class: 'leise' }, el('a', { href: I.url, target: '_blank', rel: 'noopener noreferrer' }, (I.brett ? ausBild(I) : quelle(I)) + ' ↗')) // prettier-ignore
         ),
-        R.bild && !R.bild.lesbar && !U.warte &&
-          el('p', { class: 'gp-id-hin' }, M.length ? T('Erkannt nur aus den Worten dazu.') + ' ' : T('Pinterest zeigt das Bild, gibt es aber nicht zum Erkennen frei.') + ' ', ...(finger() ? [T('Ein Bildschirmfoto davon schaut sich der Planer richtig an.')] : I.brett ? [] : mitTaste('Rechtsklick auf das Bild, „Bild kopieren“, dann {t}: So schaut der Planer richtig hin.'))), // prettier-ignore
+        ((R.bild && !R.bild.lesbar && !U.warte) || (I.art === 'worte' && I.url)) &&
+          el('p', { class: 'gp-id-hin' }, T('Nur nach den Worten dazu, nicht nach dem Bild.') + ' ', ...(finger() ? [T('Ein Bildschirmfoto davon schaut sich der Planer richtig an.')] : I.brett ? [] : mitTaste('Rechtsklick auf das Bild, „Bild kopieren“, dann {t}: So schaut der Planer richtig hin.'))), // prettier-ignore
         R.kein && el('p', { class: 'leise' }, T('Das sieht nicht nach einem Garten aus. Tippe an, was du trotzdem haben möchtest.')), // prettier-ignore
         (M.length || stil) &&
           el(
@@ -647,8 +678,9 @@ export const IDEEN = (() => {
     brett() {
       const B = U.brett,
         V = IDSICHT.viele(B.pins.filter(p => !p.aus).map(p => p.b)),
-        n = B.pins.length,
-        zahl = B.eigen ? T('{n} Bilder aus deinem Ausschnitt', { n }) : T('{n} Bilder von Pinterest', { n });
+        n = B.pins.length;
+      if (IDSAMMLUNG.geht(B)) return gesammelt(B, V);
+      const zahl = B.eigen ? T('{n} Bilder aus deinem Ausschnitt', { n }) : T('{n} Bilder von Pinterest', { n });
       return [
         el('div', { class: 'gp-id-name' }, el('h3', {}, B.name), el('span', { class: 'leise' }, B.url ? el('a', { href: B.url, target: '_blank', rel: 'noopener noreferrer' }, zahl + ' ↗') : zahl)), // prettier-ignore
         B.laeuft && !B.nurWorte && el('div', { class: 'gp-id-balken', role: 'progressbar', 'aria-valuenow': String(B.n), 'aria-valuemax': String(n) }, el('i', { style: `width:${(100 * B.n) / n}%` })), // prettier-ignore
@@ -689,6 +721,24 @@ export const IDEEN = (() => {
       ];
     },
   };
+  // pictures that can be read: out of each its thing, in three dimensions (id_sammlung.js); what they have in common comes below that
+  function gesammelt(B, V) {
+    const F = IDSAMMLUNG.feld(B, { el, knopf, male }),
+      fertig = !B.laeuft;
+    if (IDSAMMLUNG.S.klein) return [F.klein];
+    return [
+      el('div', { class: 'gp-id-name' }, el('h3', {}, B.name), F.sagt),
+      F.balken,
+      F.darf,
+      F.ul,
+      fertig && B.eigen && el('p', { class: 'leise' }, ...(finger() ? [T('Noch mehr Bilder? Sie kommen dazu:') + ' ', knopf('waehle', { class: 'gg-btn sm' }, T('Bild auswählen'))] : mitTaste('Passt nicht alles auf den Bildschirm? Der nächste Ausschnitt kommt mit {t} dazu.'))), // prettier-ignore
+      fertig && V.length > 0 && el('h4', {}, T('Was auf den Bildern ist')),
+      fertig && V.length > 0 && el('div', { class: 'gp-id-marken' }, V.slice(0, 9).map(v => el('span', { class: 'gg-chip on' }, `${v.n} × ${T(v.name)}`))), // prettier-ignore
+      fertig && V.length > 0 && el('div', {}, knopf('ausbrett', { class: 'gg-btn' }, T('Ecke daraus bauen'))),
+      fertig && ganze(B.pins.filter(p => !p.aus).map(p => p.b)),
+      F.fuss,
+    ];
+  }
   // whole gardens of the same spirit, out of the one library of templates (grund/entwurf_ein.js): what each is about, its own search words say. A click lays it as one on the shelf does
   const WORTE = new Map();
   let wartet = 0;
@@ -774,6 +824,31 @@ export const IDEEN = (() => {
   }
   const ausBild = I => (I.brett === '-' ? T('Dein Bildausschnitt') : T('Pinnwand „{n}“', { n: I.brett }));
   const quelle = I => (I.art === 'worte' && !I.url ? T('beschrieben') : I.url ? IDQUELLE.name(IDQUELLE.link(I.url) || { url: I.url }) : I.adr ? IDQUELLE.name({ url: I.adr }) : T('eigenes Bild')); // prettier-ignore
+  // Pinterest shows its picture to everybody and lets nobody read it. A guess out of the few words beside it looked like an answer and was a wrong one (a greenhouse of old windows
+  // became one with a wheelbarrow): so what stands here first is how the planner gets to see it, in two movements; the words alone only when somebody asks for them
+  const blind = I => !!I.blind && !I.brett && !I.nurWorte;
+  function ohneBlick(I, R, M) {
+    return [
+      bildfeld(I, R, []),
+      el(
+        'div',
+        { class: 'gp-id-name' },
+        el('h3', {}, finger() ? T('Zeig dem Planer das Bild') : T('Noch zwei Handgriffe')),
+        I.url && el('span', { class: 'leise' }, el('a', { href: I.url, target: '_blank', rel: 'noopener noreferrer' }, quelle(I) + ' ↗')) // prettier-ignore
+      ),
+      finger()
+        ? el('p', {}, T('Mach ein Bildschirmfoto davon und wähle es hier aus.'))
+        : el(
+            'ol',
+            { class: 'gp-id-griffe' },
+            el('li', {}, T('Rechtsklick auf das Bild, dann „Bild kopieren“')),
+            el('li', {}, ...mitTaste('Hier {t} drücken'))
+          ),
+      finger() && el('div', {}, knopf('waehle', { class: 'gg-btn pri' }, T('Bild auswählen'))),
+      el('p', { class: 'leise' }, T('Pinterest zeigt sein Bild hier, lesen darf es der Planer nicht. Kopierst du es selbst, schaut er richtig hin, auf deinem Gerät.')), // prettier-ignore
+      M.length > 0 && knopf('nurworte', { class: 'gp-id-mehr' }, T('Ohne Bild weiter, nur nach den Worten dazu')),
+    ];
+  }
   function bildfeld(I, R, M) {
     // (what can only be shown is an <img>: on that the browser offers „Bild kopieren“)
     const c = R.bild.lesbar ? IDBILD.klein(R.bild.c, 720) : el('img', { src: R.bild.url, alt: '', referrerpolicy: 'no-referrer' }); // prettier-ignore
@@ -826,6 +901,7 @@ export const IDEEN = (() => {
         zur = U.seite === 'liste' ? '' : `<button type="button" class="gg-btn sm" data-id="${ding ? 'ganz' : 'liste'}">${ding ? T('Ganze Idee') : vomBrett() ? T('Alle Bilder') : T('Alle Ideen')}</button>`; // prettier-ignore
       U.el.dataset.seite = U.seite;
       U.el.toggleAttribute('data-hand', GGSZENEN.faengt());
+      U.el.toggleAttribute('data-klein', U.seite === 'brett' && IDSAMMLUNG.S.klein);
       U.el.replaceChildren(
         html(GGORD.kopf('ideen', 'data-id="zu"', zur)),
         el('div', { class: 'gg-inhalt' }, ...SEITEN[U.seite]())
@@ -846,16 +922,18 @@ export const IDEEN = (() => {
     if (!b) return void (f && insBild(ev, f));
     const w = b.dataset.id,
       v = b.dataset.w;
-    if (IDDING.klick(w, b)) return;
+    if (IDSAMMLUNG.klick(w, v) || IDDING.klick(w, b)) return;
     if (w !== 'weg') U.weg = '';
     if (w === 'zu') zeige(false);
-    else if (w === 'liste') vomBrett() ? (IDDING.weg(), (U.seite = 'brett'), male()) : oeffne(null);
+    else if (w === 'liste')
+      vomBrett() ? (IDSAMMLUNG.uebernimm(U.brett, U.I), IDDING.weg(), (U.seite = 'brett'), male()) : oeffne(null);
     else if (w === 'waehle') waehle();
     else if (w === 'auf') oeffne(U.L.find(e => e.id === v));
     else if (w === 'weg') loesche(v);
     else if (w === 'marke') schalte(b.dataset.fund);
     else if (w === 'mehr') ((U.mehr = true), male());
     else if (w === 'ton') ((U.I.ton = !U.I.ton), aendere(U.I));
+    else if (w === 'nurworte') ((U.I.nurWorte = true), merke(U.I), male());
     else if (w === 'einzeln') einzeln(b.dataset.fund);
     else if (w === 'garten') inDenGarten();
     else if (w === 'leg') (GGSZENEN.ende(), male());
@@ -903,11 +981,13 @@ export const IDEEN = (() => {
     return U.an;
   }
   IDDING.hoer(male);
-  IDAUGE.hoer(t => {
+  // (the file that sees how far away things are is waited for where the thing is: id_ding.js)
+  IDAUGE.hoer((t, was) => {
+    if (was === 'tiefe') return;
     U.teil = t;
     male();
   });
-  for (const k of ['gg:arm', 'gg:gesetzt', 'gbau:geaendert']) KERN.on(k, () => U.an && (U.seite === 'idee' || U.seite === 'ding') && male()); // prettier-ignore
+  for (const k of ['gg:arm', 'gg:gesetzt', 'gbau:geaendert']) KERN.on(k, () => U.an && (U.seite === 'brett' ? IDSAMMLUNG.frisch() : (U.seite === 'idee' || U.seite === 'ding') && male())); // prettier-ignore
 
   // ---------------- dragged over from another window, put in from the clipboard ----------------
   // (a drag that began in this page – a card of the library – is none of ours)
@@ -918,7 +998,7 @@ export const IDEEN = (() => {
     // out of a page comes an idea; a bare file may be a photo of one's own garden as well (grund/fotos)
     ausSeite = e => arten(e).some(t => t === 'text/uri-list' || t === 'text/html'),
     nurDatei = e => arten(e).includes('Files') && !ausSeite(e),
-    nimmt = e => garten() && !innen && !FOTOS.belegt && (ausSeite(e) || nurDatei(e));
+    nimmt = e => garten() && !innen && !(window.FOTOS && window.FOTOS.belegt) && (ausSeite(e) || nurDatei(e));
   let ziel = null;
   function zeigeZiel(e) {
     if (!ziel) {
@@ -956,11 +1036,14 @@ export const IDEEN = (() => {
     e => {
       zeigeZiel(null);
       if (!nimmt(e)) return;
+      const d = e.dataTransfer,
+        dateien = [...d.files],
+        foto = nurDatei(e) && !U.an && links(e);
+      // (a photo of one's own garden: where grund/fotos is not, in Falko's garden, the notebook takes it – gg/gg_tagebuch.js)
+      if (foto && !window.FOTOS) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      const d = e.dataTransfer,
-        dateien = [...d.files];
-      if (nurDatei(e) && !U.an && links(e)) return void FOTOS.nimm(dateien);
+      if (foto) return void window.FOTOS.nimm(dateien);
       nimm({ dateien, html: d.getData('text/html'), uri: d.getData('text/uri-list'), text: d.getData('text/plain') });
     },
     true
@@ -972,11 +1055,17 @@ export const IDEEN = (() => {
       if (!garten() || !d) return;
       const t = e.target,
         feld = t && t.closest && t.closest('input,textarea,[contenteditable]'),
-        dateien = [...d.files].filter(f => /^image\//.test(f.type)),
+        dateien = [...d.files].filter(f => /^image\//.test(f.type) || IDMODELL.kennt(f)),
         text = d.getData('text/plain'),
         q = IDQUELLE.bringt({ dateien, html: d.getData('text/html'), text });
       // (words belong to the field one writes in; a picture or a link of the two services is meant for here wherever the pointer stands)
       if (feld && !dateien.length && !t.matches('[data-wort]')) return;
+      // (a 3D file copied in the Explorer, a building plan copied out of a chat)
+      if (dateien.some(IDMODELL.kennt) || IDBAU.kennt(text)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return void nimm({ dateien, text });
+      }
       if (!q) {
         // (words, while the window is open and nobody is writing)
         if (U.an && !feld && text.trim()) (e.preventDefault(), nimm({ text }));
@@ -1003,9 +1092,14 @@ export const IDEEN = (() => {
     const bib = $('ggbib'),
       kopf = bib && bib.querySelector('.gg-bh');
     if (!kopf || bib.querySelector('.gp-id-tuer')) return;
-    const b = el('button', { type: 'button', class: 'gp-id-tuer', title: T('Bild herüberziehen oder mit Strg + V einfügen') }, zeichen(Z.idee, 20), el('span', {}, T('Idee aus Pinterest, Instagram, Foto'))); // prettier-ignore
+    // (Falko's library begins with the photos of whole gardens, two rows of them in sight at once: there it is a short key beside the search, not a line of its own)
+    const kurz = !SAVE.raum,
+      name = T('Idee aus Pinterest, Instagram, Foto'),
+      wie = T('Bild herüberziehen oder mit Strg + V einfügen'),
+      b = el('button', { type: 'button', class: 'gp-id-tuer' + (kurz ? ' kurz' : ''), title: kurz ? `${name}: ${wie}` : wie, 'aria-label': kurz && name }, zeichen(Z.idee, 20), el('span', {}, kurz ? 'Bild' : name)); // prettier-ignore
     b.addEventListener('click', () => zeige(!U.an));
-    kopf.after(b);
+    if (kurz) kopf.insertBefore(b, kopf.lastElementChild);
+    else kopf.after(b);
   }
   (window.GGQ = window.GGQ || []).push(GG => {
     if (!GG) return;
@@ -1014,6 +1108,20 @@ export const IDEEN = (() => {
     KERN.on('gg:modus', d => d && d.on && tuer());
     if (GG.on) tuer();
   });
+  // who has brought an idea on the first page (id_eingang.js) comes with it: garten.html?…&zeig=idee. As soon as the garden is there and stands still the window opens, with what was brought
+  if (/[?&]zeig=idee\b/.test(location.search)) {
+    const t = setInterval(async () => {
+      const D = document.body.dataset;
+      if (!garten() || D.ggFlug || D.ankommen || D.gggenuss) return;
+      clearInterval(t);
+      const u = new URL(location.href);
+      u.searchParams.delete('zeig');
+      history.replaceState(history.state, '', u); // (loading the page anew does not open it again)
+      const d = await IDLAGER.eingang();
+      if (d) nimm(d);
+      else zeige(true);
+    }, 300);
+  }
   return {
     U,
     nimm,
@@ -1027,6 +1135,8 @@ export const IDEEN = (() => {
     auge: IDAUGE, // (for the tests)
     werk: IDWERK,
     ding: IDDING,
+    sammlung: IDSAMMLUNG,
+    bau: IDBAU,
     eigen: IDEIGEN,
     STIL: IDSTIL,
     get an() {
