@@ -53,6 +53,12 @@ jobs:
             git fetch -q --depth 1 origin filme-planer && git archive FETCH_HEAD film | tar -xf - -C "$RUNNER_TEMP/site/planer"
           fi
           echo "programm=$(grep -oE 'garten-[0-9a-z]+\.js' "$RUNNER_TEMP/site/planer/garten.html" | head -1)" >> "$GITHUB_OUTPUT"
+      # (the list of what every garden has to be drawn with: the first page hands it to the graphics driver while somebody is still reading, docs/planer/tempo.md. Without it
+      # everything works as before, so nothing waits for it and nothing fails because of it)
+      - name: Zeichenprogramme aufschreiben
+        continue-on-error: true
+        timeout-minutes: 3
+        run: pip install -q playwright && python tools/planer/programme.py "$RUNNER_TEMP/site/planer"
       - name: Hochladen
         run: |
           cd "$RUNNER_TEMP/site"
