@@ -123,9 +123,11 @@ if set(nur) & {'laptop', 'handy', 'alt', 'spaet', 'wieder'}:
               await ENTEIN.zeige(id); const t = performance.now(); while (Q.bilder < 5 && performance.now() - t < 60000) await new Promise(r => setTimeout(r, 300)); an = false; return { ...Q, gezeigt: ENTEIN.stand.gezeigt, dinge: GBAU.state.items.length - n0 }; }"""); print('   a garden of a template:', q)
             ck('a whole garden is shown with all its photos, not one surface after the other', q['gezeigt'] == q['id'] and q['dinge'] > 5 and q['bilder'] > 4 and not q['ohne'], q); wach(pg, L, 'a laptop', 3.2, 'snd/amb_wind.mp3'); ctx.close()
         if 'wieder' in nur:
-            ctx, pg, L, W = garten(b, vor=GEMACH); eins = pg.evaluate(BAEUME); pg.close(); ck('the first visit puts the trees it has grown away', eins['an'] and eins['neu'] > 4 and 'baum' in eins['wer'] and not eins['fehler'], {k: v for k, v in eins.items() if k != 'baeume'})
+            # (the borrowed window the tests draw in forgets such a store in Safari's engine the moment the page is left, a browser with a folder of its own keeps it as at home: measured on 1.1.2027)
+            heim = tempfile.mkdtemp(); ctx = b.browser_type.launch_persistent_context(heim, viewport={'width': 800, 'height': 450}) if b.browser_type.name == 'webkit' else None
+            ctx, pg, L, W = garten(b, vor=GEMACH, ctx=ctx); eins = pg.evaluate(BAEUME); pg.close(); ck('the first visit puts the trees it has grown away', eins['an'] and eins['neu'] > 4 and 'baum' in eins['wer'] and not eins['fehler'], {k: v for k, v in eins.items() if k != 'baeume'})
             ck("… into a store of the planner's own", eins['lager'] == ['gp-vorrat'] and not eins['fremd'], [eins['lager'], eins['fremd'][:2]])
             _, pg, L, W = garten(b, vor=GEMACH, ctx=ctx); print('   the store was read in', round(pg.evaluate('PAV_VORRAT.t[1] - PAV_VORRAT.t[0]')), 'ms'); zwei = pg.evaluate(BAEUME); pg.close(); ck('the second visit grows none', zwei['genommen'] == eins['neu'] > 0 and not zwei['neu'], {k: v for k, v in zwei.items() if k != 'baeume'})
             _, pg, L, W = garten(b, ctx=ctx, mehr='&ohnevorrat'); drei = pg.evaluate(BAEUME); ck('… they are the same, number for number, as without a store', len(eins['baeume']) > 9 and eins['baeume'] == zwei['baeume'] == drei['baeume'] and not drei['genommen'], [len(eins['baeume']), len({*eins['baeume']} ^ {*zwei['baeume']}), len({*eins['baeume']} ^ {*drei['baeume']})])
-            ctx.close()
+            ctx.close(); shutil.rmtree(heim, ignore_errors=True)
 ck.errors(errs, ['404']); ck.done()
