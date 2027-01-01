@@ -1844,7 +1844,7 @@
 "Drei Punkte braucht die Grenze mindestens.": "The boundary needs at least three points.",
 "kante": "edge",
 "Klick schließt die Grenze": "Click to close the boundary",
-"Neu angefangen, weil die alte Grenze weit weg liegt.": "Started again because the old boundary is a long way off.",
+"Neu angefangen, die alte Grenze liegt woanders.": "Started again, the old boundary is somewhere else.",
 "Mit „Rückgängig“ kommt sie zurück.": "“Undo” brings it back.",
 "In OpenStreetMap eingezeichnet.": "Drawn in OpenStreetMap.",
 "Vom Luftbild abgelesen.": "Read from the aerial photo.",
