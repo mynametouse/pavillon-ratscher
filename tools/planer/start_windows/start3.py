@@ -9,7 +9,9 @@ class H(http.server.BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
     def do_GET(self):
-        p = urllib.parse.unquote(self.path.split('?')[0].lstrip('/')); f = os.path.join(SEITE, *p.split('/'))
+        p = urllib.parse.unquote(self.path.split('?')[0].lstrip('/'))
+        if p == 'leer.html': self.send_response(200); self.send_header('Content-Type', 'text/html'); self.send_header('Content-Length', '35'); self.end_headers(); self.wfile.write(b'<!doctype html><title>leer</title>  '[:35]); return
+        f = os.path.join(SEITE, *p.split('/'))
         if not os.path.isfile(f):
             f = os.path.join(LAGER, hashlib.sha1(p.encode()).hexdigest())
             if not os.path.exists(f):
@@ -22,17 +24,24 @@ class H(http.server.BaseHTTPRequestHandler):
         try: self.wfile.write(d)
         except OSError: pass
 S = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H); threading.Thread(target=S.serve_forever, daemon=True).start(); PORT = S.server_address[1]
-L = json.load(lzma.open(LISTE, 'rt', encoding='utf8')); KENNT = {x[0] + x[1] for x in L}
+NOETIG, KLEIN, REST = json.load(lzma.open(LISTE, 'rt', encoding='utf8')); L = [x[:3] for x in NOETIG + KLEIN]; KENNT = {x[0] + x[1] for x in NOETIG + KLEIN + REST}
+WARM = """async L => { const gl = new OffscreenCanvas(8, 8).getContext('webgl2', { antialias: false }), t0 = performance.now(), E = gl.getExtension('KHR_parallel_shader_compile'), P = L.map(([v, f, b]) => { const p = gl.createProgram(); for (const [k, t] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const s = gl.createShader(k); gl.shaderSource(s, t); gl.compileShader(s); gl.attachShader(p, s); } for (const [i, n] of b) gl.bindAttribLocation(p, i, n); gl.linkProgram(p); return p; }); gl.flush(); const t1 = performance.now(); let n = 0; while (!P.every(p => gl.getProgramParameter(p, 0x91b1))) { await new Promise(r => setTimeout(r, 20)); if (performance.now() - t0 > 90000) break; n++; } window.__halt = [gl, P]; return [t1 - t0, performance.now() - t0, P.filter(p => gl.getProgramParameter(p, gl.LINK_STATUS)).length]; }"""
 ZAEHLER = 'window.TEMPO_OPT = { leer: true, programmMs: 0 };\n' + open(os.path.join(HIER, '..', 'tempo_zaehler.js'), encoding='utf8').read(); HORCHER = open(os.path.join(HIER, 'horcher.js'), encoding='utf8').read()
+VOR = open(os.path.join(HIER, 'vor.js'), encoding='utf8').read()
+# what holds the page up at once first, then the longest, the rest as the page needs them
+REIHE = [x for x in KLEIN if len(x[1]) > 12900 and 'boN' not in x[1]][:0] + sorted(NOETIG, key=lambda x: -len(x[1]))
 def besuch(p, profil, was, mehr=''):
     c = p.chromium.launch_persistent_context(profil, channel=os.environ.get('KANAL', 'chrome') or None, headless=True, viewport=dict(width=1280, height=631), ignore_default_args=['--disable-gpu'], args=['--use-angle=' + os.environ.get('ANGLE', 'd3d11-warp'), '--ignore-gpu-blocklist', '--disable-gpu-process-crash-limit', '--disable-domain-blocking-for-3d-apis', '--disable-gpu-watchdog'])
     try:
         pg = c.new_page(); pg.add_init_script(ZAEHLER)
+        if was.startswith('kopf'): pg.add_init_script('window.__VOR = ' + json.dumps(dict(art=was.split()[1], L=[x[:3] for x in (KLEIN[:4] if 'worker' not in was else []) + REIHE + KLEIN[4:]], zugleich=4)) + ';'); pg.add_init_script(VOR)
         if 'vorrat' in was: pg.add_init_script('window.__VORRAT = ' + json.dumps(L) + ';')
         if 'acht' in was: pg.add_init_script("Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 })")
         pg.add_init_script(HORCHER); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:160]))
+        if 'warm' in was: pg.goto(f'http://127.0.0.1:{PORT}/leer.html'); w = pg.evaluate(WARM, L); print(f'   ahead on another page: {len(L)} programs handed over in {w[0]:.0f} ms, all there after {w[1] / 1000:.2f} s, good {w[2]}', flush=True)
         pg.goto(f'http://127.0.0.1:{PORT}/planer/garten.html?beispiel=hang&gg&novoegel' + mehr, wait_until='commit', timeout=120000); pg.wait_for_function('window.__da', timeout=240000, polling=100); pg.wait_for_timeout(6000)
         da, v = pg.evaluate('[__da, __v]'); Q = pg.evaluate('__P.filter(x => !x.vorab).map(x => ({ t: x.t, e: x.e, v: x.v, f: x.f, g: !!x.genommen }))'); W = pg.evaluate('(window.__W || []).map(w => w.e)'); kerne = pg.evaluate('navigator.hardwareConcurrency')
+        X = pg.evaluate('window.__vor || null'); X and print('   made ahead:', json.dumps({k: round(x) for k, x in X.items()}), flush=True)
     finally: c.close()
     vor = [x for x in Q if x['t'] < da]; gross = [x for x in vor if len(x['f']) > 60000]; fertig = [x for x in vor if x['e']]; spaet = [x for x in vor if not x['e'] or x['e'] > da]
     print(f"{was:16s} first picture {da / 1000:6.2f} s · program runs from {v.get('programm', 0) / 1000:5.2f} s · {len(vor)} programs asked for before it ({len(gross)} large), {len(Q) - len(vor)} after; {len(spaet)} of them not there at the first picture · in the list {sum(x['v'] + x['f'] in KENNT for x in vor)}, taken over {sum(1 for x in vor if x.get('g'))}"
