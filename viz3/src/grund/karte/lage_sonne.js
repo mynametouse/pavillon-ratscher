@@ -202,7 +202,16 @@ export const LAGESONNE = (() => {
         for (let i = 0; i < nx; i++, k++) {
           if (!Number.isNaN(h[k])) continue;
           let [s, w] = [0, 0];
-          for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [1, -1], [-1, 1]]) {
+          for (const [a, b] of [
+            [-1, 0],
+            [1, 0],
+            [0, -1],
+            [0, 1],
+            [-1, -1],
+            [1, 1],
+            [1, -1],
+            [-1, 1],
+          ]) {
             if (i + a < 0 || j + b < 0 || i + a >= nx || j + b >= ny) continue;
             const v = h[k + a + b * nx];
             if (!Number.isNaN(v)) ((s += v), w++);

@@ -268,6 +268,15 @@ test('the sign of a door is not covered by the length of the side it stands at',
   }
 });
 
+test('the height of a contour line gives way to a wall on it', () => {
+  // (a low wall on the line at 0 m, in its middle where the number would stand)
+  const mauer = { typ: 'mauer', linie: [[-4, 0], [4, 0]], breite: 0.3, hoehe: 0.6 },
+    svg = /<svg[^>]*class="gp-lage"[\s\S]*?<\/svg>/.exec(blatt(paket({ bestand: [mauer] }, (x, y) => 0.1 * y)).html)[0],
+    [, x, y] = /<text x="([-\d.]+)" y="([-\d.]+)"[^>]*font-size="2.1"[^>]*>0 m</.exec(svg.replace(/\u00a0/g, ' ')).map(Number), // prettier-ignore
+    L = /<path d="M([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)" fill="none" stroke="#6c6e65"/.exec(svg).slice(1).map(Number); // prettier-ignore
+  assert.ok(x < min(L[0], L[2]) || x > max(L[0], L[2]) || abs(y - L[1]) > 2, j([x, y, L]));
+});
+
 test('what the signs on the map mean stands under it, and only of those that are on it', () => {
   const was = p => grund(p).worte.legende.zeichen.map(z => z.art);
   assert.deepEqual(was(FELD.leer), ['sonne']);

@@ -196,6 +196,7 @@ export const GGPAPIERGRUND = (() => {
     const imHaus = q => hausP.reduce((s, P) => s + [[0, 1], [2, 1], [0, 3], [2, 3]].filter(([i, j]) => GBFORM.drin(P, q[i], q[j])).length, 0) * 3, // prettier-ignore
       // (a name on a way would be the name of that way)
       imWeg = q => K.wege.reduce((s, w) => s + (w.eigen && w.L && fern(w.L, q) < (w.b * k) / 2 + (q[2] - q[0]) / 2 ? 1 : 0), 0), // prettier-ignore
+      aufLinie = q => (K.linien.some(w => w.eigen && fern(w.L, q) < (w.b * k) / 2 + 1.6) ? 1.5 : 0),
       krone = q => K.baeume.reduce((s, b) => s + (b.eigen && hypot((q[0] + q[2]) / 2 - X(b.x), (q[1] + q[3]) / 2 - Y(b.y)) < b.r * k + 1 ? 0.6 : 0), 0); // prettier-ignore
     let woerter = '';
     // where the sun comes up and goes down in June and in December, at the edge
@@ -349,7 +350,7 @@ export const GGPAPIERGRUND = (() => {
           dreh = lesbar((atan2(-(v[1] - u[1]), v[0] - u[0]) * 180) / PI);
         if (GBFORM.abstand(G, p[0], p[1]) * k > 3) Q.push({ x, y, dreh, v: abs(j - 30) * 0.05, k: kasten(x, y, t, 2.1, dreh) }); // prettier-ignore
       }
-      const b = frei(Q, k => imHaus(k) + imWeg(k) + krone(k));
+      const b = frei(Q, k => imHaus(k) + imWeg(k) + krone(k) + aufLinie(k));
       if (b) woerter += text(b.x, b.y, t, { gr: 2.1, farbe: ERDE, hof: '#f4f3e2', dreh: b.dreh });
     }
     // the street: which way is out
