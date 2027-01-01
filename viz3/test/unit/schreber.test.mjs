@@ -146,10 +146,9 @@ test('where the browser can, the small kernel reckons several times as fast as p
     n = 96,
     x = Float32Array.from({ length: 3 * n * n }, () => B.z() * 2 - 1),
     rechne = () => SCHREBERNETZ.rechne(x, n, B.lagen, B.bytes),
-    // (the best of three: the machine has other things to do as well)
-    dauer = fn => Math.min(...[0, 1, 2].map(() => { const t = performance.now(); fn(); return performance.now() - t; })), // prettier-ignore
-    schnell = dauer(rechne),
-    langsam = dauer(() => ohneKern(rechne));
+    // (the best of five, in turns: the machine has other things to do as well, and then both have to wait for them)
+    zeit = fn => { const t = performance.now(); fn(); return performance.now() - t; }, // prettier-ignore
+    [schnell, langsam] = [0, 1, 2, 3, 4].reduce(([a, b]) => [Math.min(a, zeit(rechne)), Math.min(b, zeit(() => ohneKern(rechne)))], [1e9, 1e9]); // prettier-ignore
   assert.ok(schnell * 2.5 < langsam, `${schnell.toFixed(0)} ms, without ${langsam.toFixed(0)} ms`);
 });
 
