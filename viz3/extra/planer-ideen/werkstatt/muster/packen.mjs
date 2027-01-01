@@ -22,7 +22,66 @@ const LOOKS = {
   kamin: 'an outdoor stone fireplace with a chimney|a brick barbecue fireplace',
   laterne: 'a metal and glass lantern with a candle|a lantern standing on the ground',
   feuerkorb: 'a fire basket with burning logs|a metal brazier',
+  'lounge-holz': 'a wooden garden sofa with cushions|an outdoor sofa made of wood',
+  'tisch-bistro': 'a folding metal bistro table|a small square metal garden table',
+  'schirm-ampel': 'a cantilever parasol with a side post|a hanging patio umbrella',
 };
+// what it is called in the garden: nothing the picture may not show (English: viz3/src/grund/sprache/en/gg.json)
+const NAMEN = {
+  gewaechshaus: 'Gewächshaus',
+  'haus-giebel': 'Gartenhaus',
+  'haus-traufe': 'Gartenhaus',
+  'haus-pult': 'Gartenhaus',
+  'laube-sitz': 'Laube mit Bank',
+  'pavillon-dach': 'Pavillon',
+  'pavillon-sechs': 'Pavillon',
+  'pavillon-acht': 'Pavillon',
+  'pavillon-stoff': 'Stoffpavillon',
+  bank: 'Gartenbank',
+  'bogen-holz': 'Rankbogen',
+  'bogen-metall': 'Rosenbogen',
+  pergola: 'Pergola',
+  'pergola-wand': 'Pergola',
+  rankgitter: 'Rankgitter',
+  'schaukel-bock': 'Schaukel',
+  sichtschutz: 'Sichtschutz',
+  'tor-eisen': 'Gartentor',
+  'tor-holz': 'Gartentor',
+  'zaun-latten': 'Lattenzaun',
+  feuerkorb: 'Feuerkorb',
+  feuerschale: 'Feuerschale',
+  haengesessel: 'Hängesessel',
+  hochbeet: 'Hochbeet',
+  hollywood: 'Hollywoodschaukel',
+  holzsessel: 'Breiter Holzsessel',
+  insektenhotel: 'Insektenhotel',
+  kamin: 'Gartenkamin',
+  laterne: 'Laterne',
+  liege: 'Sonnenliege',
+  'lounge-holz': 'Gartensofa',
+  'lounge-sessel': 'Loungesessel',
+  'lounge-sofa': 'Loungesofa',
+  pflanzkasten: 'Pflanzkasten',
+  picknicktisch: 'Picknicktisch',
+  pizzaofen: 'Pizzaofen',
+  schirm: 'Sonnenschirm',
+  'schirm-ampel': 'Ampelschirm',
+  strandkorb: 'Strandkorb',
+  'stuhl-bistro': 'Gartenstuhl',
+  'stuhl-holz': 'Gartenstuhl',
+  'tisch-bistro': 'Bistrotisch',
+  'tisch-holz': 'Gartentisch',
+  'tisch-rund': 'Runder Tisch',
+  'topf-eckig': 'Pflanzkübel',
+  'topf-rund': 'Blumentopf',
+  'topf-vase': 'Steinvase',
+  vogelbad: 'Vogeltränke',
+  'brunnen-schalen': 'Schalenbrunnen',
+  grill: 'Kugelgrill',
+  wagen: 'Schäferwagen',
+};
+// a detail that makes another outline of it is a pattern of its own: { its id: [the pattern, the detail, its value] }
+const EIGEN = { 'schirm-ampel': ['schirm', 'mast', 'side'] };
 // what stands in gardens too and has no pattern (yet): who is nearer to one of these is not built as something else. As soon as there is a pattern of that name the sentences are its own
 export const KEINS = {
   figur: 'a stone statue|a garden figurine|a garden gnome|an animal sculpture',
@@ -93,6 +152,17 @@ const GIVE = {
   pflanzkasten: [0.4, 0.2],
   'pavillon-sechs': [0.12, 0.05],
   'pavillon-acht': [0.12, 0.05],
+  'topf-rund': [0.3, 0.3],
+  'topf-eckig': [0.3, 0.3],
+  'topf-vase': [0.2, 0.2],
+  vogelbad: [0.2, 0.2],
+  'brunnen-schalen': [0.2, 0.2],
+  schirm: [0.2, 0.2],
+  'schirm-ampel': [0.2, 0.2],
+  'lounge-holz': [0.25, 0.12],
+  'tisch-bistro': [0.2, 0.1],
+  grill: [0.12, 0.1],
+  pizzaofen: [0.15, 0.12],
 };
 export async function buch() {
   const L = [];
@@ -119,7 +189,18 @@ export async function buch() {
       ...p,
     });
   }
-  for (const m of L) if (GIVE[m.id] && !m.give) m.give = GIVE[m.id];
+  for (const [id, [von, k, v]] of Object.entries(EIGEN)) {
+    const m = L.find(q => q.id === von);
+    if (!m || L.some(q => q.id === id)) continue;
+    // (it no longer looks the same from everywhere)
+    const { turns: _, ...p } = m;
+    L.push({ ...p, id, looks: LOOKS[id], vary: { ...m.vary, [k]: [v] } });
+    m.vary = { ...m.vary, [k]: m.vary[k].filter(w => w !== v) };
+  }
+  for (const m of L) {
+    if (GIVE[m.id] && !m.give) m.give = GIVE[m.id];
+    if (!m.name) m.name = NAMEN[m.id] || '';
+  }
   return L;
 }
 const rund = v => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : Array.isArray(v) ? v.map(rund) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, w]) => [k, rund(w)])) : v); // prettier-ignore

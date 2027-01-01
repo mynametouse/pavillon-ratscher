@@ -464,6 +464,8 @@ export const BAUPASST = (() => {
       k = F.K ? kantig(F) : 0;
     return { deckt, erklaert: e, kanten: k, gut: deckt + 0.4 * e + 0.45 * k };
   }
+  // (what is round or square stays so, as broad as it may be: looking at it once nobody sees its depth)
+  const gleich = H => (H.um <= 20 ? 0 : H.um <= 90 ? 0.07 : null);
   // so much broader, or deeper, or both, that it is as broad for its height as the outline is
   function gestreckt(H, q, M, breit, hoch) {
     const soll = log(((M.x1 - M.x0) * breit) / ((M.y1 - M.y0) * hoch)),
@@ -472,7 +474,7 @@ export const BAUPASST = (() => {
         return log((x1 - x0) / (y1 - y0)) - soll;
       },
       L = [];
-    for (const [a, b] of [[1, 1], [1, 0], [0, 1]]) {
+    for (const [a, b] of gleich(H) === null ? [[1, 1], [1, 0], [0, 1]] : [[1, 1]]) {
       const mit = e => ({ ...q, sx: q.sx * exp(a * e), sz: q.sz * exp(b * e) });
       let [u, o] = [-0.6, 0.6];
       if (wie(mit(u)) > 0) o = u;
@@ -484,12 +486,12 @@ export const BAUPASST = (() => {
     return L.filter((p, i) => L.slice(0, i).every(o => abs(log(o.sx / p.sx)) + abs(log(o.sz / p.sz)) > 0.12));
   }
   // (give: how much broader and deeper such things come, a shed more than a chair)
-  const lastet = (q, [b, t] = SPIEL, knoten) => 0.006 * (2 * (q.turn / 45) ** 2 + (max(0, abs(q.turn) - 50) / 20) ** 2 + ((q.tilt - 9) / 12) ** 2 + (log(q.f / 1.15) / 0.45) ** 2 + (log(abs(q.sx)) / b) ** 2 + (log(q.sz) / t) ** 2 + (knoten ? (log(q.k1 / knoten[0]) / 0.15) ** 2 : 0)); // prettier-ignore
+  const lastet = (q, { give: [b, t] = SPIEL, um }, knoten) => 0.006 * (2 * (q.turn / 45) ** 2 + (max(0, abs(q.turn) - 50) / 20) ** 2 + ((q.tilt - 9) / 12) ** 2 + (log(q.f / 1.15) / 0.45) ** 2 + (log(abs(q.sx)) / b) ** 2 + (um <= 20 ? 0 : um <= 90 ? (log(q.sz / abs(q.sx)) / 0.07) ** 2 : (log(q.sz) / t) ** 2) + (knoten ? (log(q.k1 / knoten[0]) / 0.15) ** 2 : 0)); // prettier-ignore
   const SPIEL = [0.3, 0.25],
     hoechstens = g => min(1.9, exp(2.2 * g));
   // from where it could have been photographed: all round, as far as it is not the same from there (um: after how many degrees it looks alike again), and stretched as the outline asks for.
   // Most people stand before a thing, upright, and not far to its side. The best of them are looked at closer: do its colours and its edges fit as well?
-  function grob(H, P, { um = 360, f = 1.15, tilts = [3, 13, 26, 40], dann = 30 } = {}) {
+  function grob(H, P, { um = H.um || 360, f = 1.15, tilts = [3, 13, 26, 40], dann = 30 } = {}) {
     const L = [],
       halb = min(90, um / 2),
       [M, breit, hoch] = [P.M, P.breit, P.hoch];
@@ -498,16 +500,17 @@ export const BAUPASST = (() => {
       for (const tilt of tilts)
         for (const p of gestreckt(H, lege(H, { turn: w, tilt, f, sx: 1, sz: 1 }, M, breit, hoch), M, breit, hoch)) {
           const q = lege(H, p, M, breit, hoch);
-          L.push({ q, w: offen(H, q, P.F[0]) - lastet(q, H.give) });
+          L.push({ q, w: offen(H, q, P.F[0]) - lastet(q, H) });
         }
     }
     L.sort((a, b) => b.w - a.w);
-    return L.slice(0, dann).map(({ q }) => ({ q, w: guete(H, q, P.F[1]).gut - lastet(q, H.give) })).sort((a, b) => b.w - a.w); // prettier-ignore
+    return L.slice(0, dann).map(({ q }) => ({ q, w: guete(H, q, P.F[1]).gut - lastet(q, H) })).sort((a, b) => b.w - a.w); // prettier-ignore
   }
   // downhill from there, as far as the steps go      m: how many of NAMEN may change, k: does its height in between give way (H.knoten: [where, lowest, highest], 0 … 1)
   function fein(H, P, q0, { stufe = 1, m = 6, weit = 1, zuege = 90, knoten = null } = {}) {
     const F = P.F[stufe],
       [gb, gt] = (H.give || SPIEL).map(hoechstens),
+      g = gleich(H),
       N = [...NAMEN.slice(0, m), ...(knoten ? ['k1'] : [])],
       schritt = [9, 4, 0.25, 0.06, 0.04 * P.gross, 0.04 * P.gross, 0.12, 0.15],
       lies = p => {
@@ -515,12 +518,13 @@ export const BAUPASST = (() => {
         p.forEach((v, i) => (q[N[i]] = GERADE.has(N[i]) ? v : exp(v)));
         q.tilt = max(-10, min(80, q.tilt));
         q.sx = (q0.sx < 0 ? -1 : 1) * max(1 / gb, min(gb, abs(q.sx)));
-        q.sz = max(1 / gt, min(gt, q.sz));
+        q.sz =
+          g === null ? max(1 / gt, min(gt, q.sz)) : abs(q.sx) * exp(max(-2 * g, min(2 * g, log(q.sz / abs(q.sx)))));
         if (knoten) ((q.k0 = knoten[0]), (q.k1 = max(knoten[1], min(knoten[2], q.k1))));
         return q;
       },
       start = N.map(k => (k === 'k1' ? log(q0.k1 || knoten[0]) : GERADE.has(k) ? q0[k] : log(abs(q0[k])))),
-      b = bergab(p => { const q = lies(p); return lastet(q, H.give, knoten) - guete(H, q, F).gut; }, start, [...schritt.slice(0, m), ...(knoten ? [0.07] : [])].map(v => v * weit), zuege), // prettier-ignore
+      b = bergab(p => { const q = lies(p); return lastet(q, H, knoten) - guete(H, q, F).gut; }, start, [...schritt.slice(0, m), ...(knoten ? [0.07] : [])].map(v => v * weit), zuege), // prettier-ignore
       q = lies(b.p);
     return { q, w: -b.w, ...guete(H, q, F) };
   }

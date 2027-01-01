@@ -7,7 +7,7 @@
 //                                    a part with "n": "key" comes that often, in the room its row takes
 //   knots: { y: [height, lowest, highest] }      a height that is not the same in all of them – the seat, the eaves: what is below and above it gives way
 //   give: [broad, deep]              how much they differ in their measures (0.1: a chair, hardly; 0.4: a raised bed, as one likes)
-//   turns: how many degrees one has to go round until it looks the same again (180: front and back alike, 90: a square, 1: round); none: 360
+//   turns: how many degrees one has to go round until it looks the same again (180: front and back alike, 90: a square, 1: round; then it stays as deep as broad); none: 360
 //   BAUMUSTER.vorgabe(m) → { key: the usual value }      plan(m, choice) → the plan of this one      andere(m, choice, key) → [choice, …] with this one thing changed
 //   BAUMUSTER.fuer(book, { id: how near }) → [{ m, z }], the nearest first; [] when the picture shows something there is no pattern of – a figure, a shrub (their ids begin with „-“)
 export const BAUMUSTER = (() => {
@@ -23,7 +23,7 @@ export const BAUMUSTER = (() => {
       if (n === undefined || !(wahl[n] > 1) || !p.repeat || !p.repeat.step) return p;
       // (as many as that between the first and the last)
       const k = (p.repeat.n - 1) / (wahl[n] - 1);
-      return { ...p, repeat: { n: wahl[n], step: p.repeat.step.map(v => v * k) } };
+      return { ...p, repeat: { n: +wahl[n], step: p.repeat.step.map(v => v * k) } };
     });
   }
   function plan({ id, kinds, vary, knots, give, turns, looks, like, ...p }, wahl) {

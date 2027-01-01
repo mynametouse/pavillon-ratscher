@@ -19,7 +19,7 @@ export const BAUWAHL = (() => {
     if (!DA.has(k)) {
       const { plan } = BAUPLAN.lies(BAUMUSTER.plan(m, wahl)),
         E = plan && BAUFORM.baue(plan, { ziel: 2500, schatten: false });
-      DA.set(k, E && E.dreiecke ? { plan, H: { ...BAUPASST.haufen(E), give: m.give } } : null);
+      DA.set(k, E && E.dreiecke ? { plan, H: { ...BAUPASST.haufen(E), give: m.give, um: m.turns } } : null);
     }
     return DA.get(k);
   }
@@ -46,7 +46,7 @@ export const BAUWAHL = (() => {
       const wahl = BAUMUSTER.vorgabe(m),
         K = koerper(m, wahl);
       if (!K) return null;
-      const G = BAUPASST.grob(K.H, P, { um: m.turns }),
+      const G = BAUPASST.grob(K.H, P),
         // (two or three ways to stand there, far from each other)
         drei = G.reduce((L, g) => (L.length < 3 && L.every(o => fern(g.q, o.q)) ? [...L, g] : L), []),
         R = drei.map(g => BAUPASST.fein(K.H, P, g.q, { stufe: 1, m: 8, weit: 0.7, zuege: 60 })).sort((a, b) => b.w - a.w), // prettier-ignore

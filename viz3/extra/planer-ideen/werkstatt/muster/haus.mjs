@@ -301,7 +301,7 @@ export const pavillonDach = {
   kinds: { pavillon: 1, pergola: 0.3, teehaus: 0.6 },
   vary: { rail: ['no', 'yes'], braces: ['yes', 'no'] },
   knots: { y: [2.15, 1.7, 2.6] },
-  turns: 90,
+  turns: 180,
   size: [3.7, 3.25, 3.7],
   mats: { post: { ...HOLZ }, roof: { kind: 'clay', color: '#7c5646', pattern: 'shingles', joint: [0.25, 0.3] }, floor: { ...STOFFE.floor } }, // prettier-ignore
   parts: [
@@ -382,7 +382,7 @@ export const pavillonStoff = {
   kinds: { pavillon: 0.9, segel: 0.5, schirm: 0.3 },
   vary: { curtains: ['no', 'yes'] },
   knots: { y: [2.02, 1.7, 2.4] },
-  turns: 90,
+  turns: 180,
   size: [3.2, 2.75, 3.2],
   mats: { frame: { kind: 'metal', color: '#3a3c3d' }, cloth: { kind: 'cloth', color: '#ddd3bf' } },
   parts: [

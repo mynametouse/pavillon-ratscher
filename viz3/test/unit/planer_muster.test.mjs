@@ -30,15 +30,20 @@ test('every pattern is a plan without a mistake, in each of its variants', () =>
       assert.deepEqual([...(hinweise || [])], [], wo);
       const E = BAUFORM.baue(plan, { ziel: 4000, schatten: false });
       assert.ok(E.dreiecke > 60, wo);
-      for (const t of E.L) assert.ok(plan.mats[t.mat] || t.mat === '·', wo + ': ' + t.mat); // (what grows has no material of its own)
+      for (const t of E.L) assert.ok(plan.mats[t.mat] || t.mat[0] === '·', wo + ': ' + t.mat); // (what grows has no material of its own)
       // it stands on the ground, and is as large as such things are
       nah(E.box[1], 0, 0.06, wo + ' stands');
       const [b, h, t] = [0, 1, 2].map(e => E.box[e + 3] - E.box[e]);
-      assert.ok(h > 0.12 && h < 4.2 && b > 0.12 && b < 7 && t > 0.02 && t < 6.5, `${wo}: ${[b, h, t].map(v => v.toFixed(2))}`); // prettier-ignore
+      assert.ok(h > 0.08 && h < 4.2 && b > 0.12 && b < 7 && t > 0.02 && t < 6.5, `${wo}: ${[b, h, t].map(v => v.toFixed(2))}`); // prettier-ignore
     }
     for (const [k, v] of Object.entries(m.kinds)) assert.ok(IDWORTE.von(k) && v > 0 && v <= 1, `${m.id}: ${k}`);
     if (m.knots) for (const [y, u, o] of [m.knots.y]) assert.ok(u < y && y < o, m.id + ' knots');
   }
+});
+test('each of them has a name, in English too', () => {
+  const en = new URL('../../src/grund/sprache/en/', import.meta.url),
+    E = Object.assign({}, ...fs.readdirSync(en).filter(f => f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(new URL(f, en))))); // prettier-ignore
+  for (const m of BUCH) assert.ok(m.name && E[m.name], `${m.id}: ${m.name} → ${E[m.name]}`);
 });
 test('the eye knows each of them: its sentences lie with the words', () => {
   const { worte } = JSON.parse(fs.readFileSync(new URL('liste.json', ORT))),

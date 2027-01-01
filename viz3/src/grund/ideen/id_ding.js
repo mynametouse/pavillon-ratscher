@@ -205,6 +205,8 @@ export const IDDING = (() => {
           was = da > 1 && !S.gesagt && !(S.was in K.kinds) ? Object.keys(K.kinds)[0] : S.was,
           hoehe = S.hoehe === IDFORM.hoehe(S.was) ? K.mass[1] : S.hoehe;
         if (was !== S.was) setze({ ...heisst(was, true), wahl: S.wahl });
+        // (… and its plan how it is called)
+        if (da > 1 && !S.gesagt && K.plan.name) S.name = T(K.plan.name);
         setze({ such: null, muster: 'da', bau: 'da', B: K, RB: null, elB, ...(zeigen ? { vor: art === 'bau' ? S.vor : art, art: 'bau', wahl: 'form', hoehe } : {}) }); // prettier-ignore
         neu();
         if (art === 'bau') anders();
