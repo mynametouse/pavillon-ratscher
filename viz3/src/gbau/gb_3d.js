@@ -1780,9 +1780,23 @@ export const GB3D = (() => {
     } else if (v.G && !v.B.foot.drape) for (const e of v.G.list) e.g.dispose();
     return v;
   }
+  // planer/ladegewicht: the plan has worked it out already, or is about to (gb_modus.js built: its checks, its sums) – once is enough. What changes while it stands is the garden's own:
+  // floors and walls are lifted to the ground (traeger, GBWEG3D), the parts are replaced as a whole (GPKUECHE.beet, leicht). Houses with their rooms and doors, loose things and what stands
+  // at the brook are worked out here as before, and so is a stand-in that is not in the plan (a price that is being drawn, a point that is being dragged)
+  const TEILT = it => {
+    const T = GBKAT.typ(it.typ);
+    return !!T && T.kind === 'klein' && !T.ufer && !/^(ding$|ufer)/.test(it.typ);
+  };
+  function gebaut(it) {
+    const G = window.GBAU,
+      B = G && G.built && GBWEG.leicht !== it.id && TEILT(it) && G.state.items.includes(it) ? G.built(it) : null;
+    return B
+      ? { ...B, walks: B.walks.map(w => w.slice()), cols: B.cols.map(c => c.slice()) }
+      : GBBAU.build(it.typ, it.o);
+  }
   function add(it) {
     const vor = ausVor(it),
-      B = vor ? vor.B : GBBAU.build(it.typ, it.o);
+      B = vor ? vor.B : gebaut(it);
     if (!B) return null;
     // natur-wege: while one of its points is dragged a free form is drawn without what is small on it (plants, loose stones) – it follows the hand
     if (GBWEG.leicht === it.id) B.parts = B.parts.filter(p => p.t !== 'gruen' && p.m !== 'weg_lose');
