@@ -280,6 +280,73 @@ test('what is in bloom shows it from every side, and its leaves too', () => {
     assert.ok(min(...L) > 0.05 && max(...L) < 0.5, `${kind} ${size}: ${L.map(v => v.toFixed(3))}`);
   }
 });
+// every leaf, petal and spike of a plant on its own: { l: how long, b: how broad, auf: how far up it points (0 … 1), y: how high its middle lies, blau: is it blossom }
+function einzeln(E, blau) {
+  const L = [];
+  for (const t of E.L.filter(t => t.mat === '·')) {
+    const K = Array.from({ length: t.pos.length / 3 }, (_, i) => i),
+      kopf = i => (K[i] === i ? i : (K[i] = kopf(K[i])));
+    for (let i = 0; i < t.idx.length; i += 3) for (const e of [1, 2]) K[kopf(t.idx[i + e])] = kopf(t.idx[i]);
+    const G = new Map();
+    K.forEach((_, i) => (G.get(kopf(i)) || G.set(kopf(i), []).get(kopf(i))).push(i));
+    for (const I of G.values()) {
+      const P = I.map(i => [0, 1, 2].map(e => t.pos[i * 3 + e])),
+        weit = (a, b) => hypot(...a.map((q, e) => q - b[e])),
+        A = P[0],
+        B = P.reduce((m, q) => (weit(q, A) > weit(m, A) ? q : m), A),
+        C = P.reduce((m, q) => (weit(q, B) > weit(m, B) ? q : m), B),
+        l = weit(B, C),
+        d = B.map((q, e) => (q - C[e]) / l),
+        quer = P.map(q => hypot(...kreuz(q.map((v, e) => v - C[e]), d))); // prettier-ignore
+      L.push({ l, b: 2 * max(...quer), auf: abs(d[1]), y: (B[1] + C[1]) / 2, blau: blau(I.map(i => [0, 1, 2].map(e => t.far[i * 3 + e]))) }); // prettier-ignore
+    }
+  }
+  return L;
+}
+const violett = F => F.reduce((s, f) => s + f[2] - f[1], 0) > 0, // (more blue than green)
+  mitte = (L, f) => L.map(f).sort((a, b) => a - b)[L.length >> 1];
+test('a herb in bloom is lavender or sage: narrow leaves, and above them slim spikes that stand up', () => {
+  const q = plan([{ is: 'plant', kind: 'lavender', at: [0, 0, 0], size: 0.4 }]).parts[0];
+  assert.deepEqual([q.kind, q.bloom], ['herb', '6a55a8']);
+  for (const size of [
+    [0.6, 0.4, 0.56],
+    [0.25, 0.3, 0.25],
+  ]) {
+    // prettier-ignore
+    const E = baue([{ is: 'plant', kind: 'herb', at: [0, 0, 0], size, color: '#7d9168', bloom: '#6a55a8' }]),
+      L = einzeln(E, violett),
+      [B, G] = [L.filter(q => q.blau), L.filter(q => !q.blau)];
+    assert.ok(B.length >= 14, 'spikes: ' + B.length);
+    assert.ok(mitte(B, q => q.l / q.b) > 3, 'slim: ' + mitte(B, q => q.l / q.b).toFixed(2));
+    assert.ok(mitte(B, q => q.auf) > 0.7, 'standing: ' + mitte(B, q => q.auf).toFixed(2));
+    assert.ok(mitte(B, q => q.y) > 1.3 * mitte(G, q => q.y), 'above the leaves');
+    assert.ok(mitte(G, q => q.l / q.b) > 4.5, 'narrow leaves: ' + mitte(G, q => q.l / q.b).toFixed(2));
+    assert.ok(E.dreiecke < 4500, E.dreiecke + '');
+  }
+  // (chamomile: small stars, no spikes)
+  const gelb = F => F.reduce((s, f) => s + f[0] - f[1], 0) > 0,
+    W = einzeln(baue([{ is: 'plant', kind: 'herb', at: [0, 0, 0], size: [0.25, 0.25, 0.25], color: '#5f8347', bloom: '#e8c23a' }]), gelb).filter(q => q.blau); // prettier-ignore
+  assert.ok(W.length >= 5 * 12 && mitte(W, q => q.l) < 0.02, W.length + ' petals ' + mitte(W, q => q.l).toFixed(3));
+  // (cabbage and salad are herbs too: they keep their leaves)
+  const K = einzeln(baue([{ is: 'plant', kind: 'herb', at: [0, 0, 0], size: [0.27, 0.22, 0.27], leaf: 0.09 }]), violett); // prettier-ignore
+  assert.ok(mitte(K, q => q.l / q.b) < 2.5);
+});
+test('flowers in a pot bear many small stars over fine leaves, not a few large cups', () => {
+  for (const size of [
+    [0.5, 0.34, 0.5],
+    [0.32, 0.25, 0.3],
+  ]) {
+    // prettier-ignore
+    const E = baue([{ is: 'plant', kind: 'flower', at: [0, 0, 0], size, color: '#4c7a3c', bloom: '#8a70ea' }]),
+      L = einzeln(E, violett),
+      [B, G] = [L.filter(q => q.blau), L.filter(q => !q.blau)];
+    assert.ok(mitte(B, q => q.l) < 0.027, 'petals: ' + mitte(B, q => q.l).toFixed(3));
+    assert.ok(mitte(B, q => q.l / q.b) > 1.7, 'like a star: ' + mitte(B, q => q.l / q.b).toFixed(2));
+    assert.ok(B.length >= 5 * 30, 'blossoms: ' + B.length / 5);
+    assert.ok(mitte(G, q => q.l) < 0.05, 'leaves: ' + mitte(G, q => q.l).toFixed(3));
+    assert.ok(E.dreiecke < 5500, E.dreiecke + '');
+  }
+});
 test('nobody sees through a shrub: behind its leaves stands a body with leaves drawn on it, about as bright as they are', () => {
   for (const kind of ['shrub', 'flower']) {
     const E = baue([{ is: 'plant', kind, at: [0, 0, 0], size: [0.5, 0.5, 0.5], leaf: 0.03 }]);
