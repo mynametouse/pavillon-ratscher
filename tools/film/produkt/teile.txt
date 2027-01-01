@@ -2,4 +2,3 @@
 #
 film_zeigen:behalten
 planer_zeigen:laptop
-garten_klar
