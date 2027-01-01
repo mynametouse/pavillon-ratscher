@@ -41,8 +41,10 @@ Für die Gestaltung selbst zusätzlich den Skill `frontend-design` lesen, für b
 
 ## Ein Name
 
-Fünf Proben: am Telefon gesagt und richtig getippt (Umlaute, Doppelsinn, Autokorrektur) · man ahnt den Garten · eigen genug für eine Marke, also nicht nur beschreibend · passt noch in drei Jahren und nach dem Test · Adresse frei.
-Prüfen: `.de` bei der DENIC, gleichnamige Firmen und Apps, Markenregister (DPMA, EUIPO, Klassen 9, 42, 44). Was nur eine Websuche war, heißt auch so; vor dem Anmelden einer Marke sieht ein Mensch vom Fach darauf.
+Falko will einen Namen, der auf Deutsch, Englisch und in anderen Sprachen funktioniert, als Akronym oder als gut klingendes Wort (1.1.2027). Gut gehen Silben, die alle kennen (flora, eden, paradiso, viva, mira, vista, live), und Laute, die überall gleich sind. Heikel: J, W, H am Anfang, G vor e und i, Umlaute.
+
+Sechs Proben: in Deutsch, Englisch, Französisch, Spanisch und Italienisch gesprochen und ohne peinlichen Nebensinn · am Telefon gesagt und richtig getippt (Doppelsinn, Autokorrektur) · man ahnt den Garten · eigen genug für eine Marke, also nicht nur beschreibend · passt noch in drei Jahren und nach dem Test · Adresse frei.
+Prüfen: die Adresse bei den Registern selbst (`.de`, `.com`, `.garden`; die drei Fragen stehen in `docs/planer/landingpage.md`, „Der Name“, mit allem, was schon verworfen ist), ähnlich geschriebene bekannte Marken, gleichnamige Firmen und Apps, Markenregister (DPMA, EUIPO, Klassen 9, 42, 44). Was nur eine Websuche war, heißt auch so; vor dem Anmelden einer Marke sieht ein Mensch vom Fach darauf.
 
 ## Bevor sie hinausgeht
 

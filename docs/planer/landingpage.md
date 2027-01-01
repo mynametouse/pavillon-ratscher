@@ -53,23 +53,25 @@ Am Handy bleibt nach dem ersten Bildschirm unten ein schmaler Knopf „Mittesten
 
 ## Der Name
 
-Warum nicht „Gartenplaner“: So heißen alle. In der Suche stehen davor Zeitschriften und Baumärkte, und ein Wort, das nur beschreibt, lässt sich als Marke kaum schützen. Gut ist ein eigener Name mit „der Gartenplaner“ dahinter, dann findet man beides.
+Falko, 1.1.2027, 20:37, zu den ersten, rein deutschen Vorschlägen: „sollte ein Name sein, der auf Deutsch, Englisch und auch in anderen Sprachen irgendwie funktioniert, als Akronym zum Beispiel oder als einfach gut klingendes Wort.“ Die Wahl liegt seit 21:01 Uhr bei ihm, ein Bild mit allen vieren in den Projektdateien (`planer/landingpage/namen.jpg`).
 
-| | Name | Warum | Was dagegen spricht | .de-Adresse |
-|---|---|---|---|---|
-| **1** | **Spatenreif** | Wie druckreif: Der Plan ist so weit, dass man graben kann. Ein eigenes Wort ohne Umlaut, am Telefon gesagt und richtig getippt. Passt zum Zollstock und zu „Erst hindurchgehen, dann graben.“ Dazu der Satz: „Von der Adresse bis spatenreif“ | Klingt zuerst nach Arbeit | spatenreif.de ist frei |
-| 2 | Gartenprobe | Wie Anprobe oder Probefahrt. Die Testseite heißt schon so | Klingt nach Test, auch wenn er vorbei ist, und ein wenig nach Bodenprobe | gartenprobe.de ist frei |
-| 3 | Garten in Sicht | Wie „Land in Sicht“. Sagt, was man bekommt | Drei Wörter, als Marke schwächer | garten-in-sicht.de ist frei |
-| 4 | Beetfertig | Bettfertig, nur fürs Beet. Bleibt hängen, man lächelt | Scherzhaft, und das Handy macht „bettfertig“ daraus | beetfertig.de ist frei |
-| 5 | Gartenvorschau | Sagt genau, was es tut | Beschreibt nur, darum als Marke kaum zu schützen | gartenvorschau.de ist frei |
+Dahinter steht immer „der Gartenplaner“, dann findet man beides. „Gartenplaner“ allein heißen alle, und ein Wort, das nur beschreibt, lässt sich als Marke kaum schützen.
 
-**Empfehlung: Spatenreif.** Am schönsten klingt „Morgengarten“ (der Garten von morgen, und der Morgen ist ein altes Maß für Land), aber morgengarten.de ist vergeben, frei ist nur meinmorgengarten.de. Auch vergeben: gruenstueck.de, gartenreif.de, umgraben.de, luftgarten.de, gartengang.de. Verworfen: Fleckchen Erde (unter fleckchenerde.de verkauft jemand Kartenposter), Grünriss (klingt nach Riss, wird zu „Grundriss“), Gartenzwilling (nah an einer bekannten Messermarke).
+| | Name | Woraus | Was dagegen spricht |
+|---|---|---|---|
+| **1** | **Miradiso** (mi-ra-**di**-so) | *mira* (spanisch „schau“) und Paradiso. Das Wort Paradies meinte zuerst einen [umzäunten Park](https://www.die-bibel.de/stichwort/29971) | Klingt auch nach Urlaub. Ähnlich heißen Miradi (Programm für Naturschutzprojekte), Miradore (Geräteverwaltung) und Miradis (Röntgengeräte) |
+| 2 | Galivea (ga-li-**ve**-a) | Abkürzung aus Silben wie Haribo: GArten LIVE Ansehen, GArden LIVE Anywhere | Sagt ohne Erklärung nichts über Gärten. Nah an Galileo |
+| 3 | Vivardino (vi-war-**di**-no) | *viva* und der Kern, den jardin, jardín, giardino und garden gemeinsam haben. Erinnert an Vivaldi und die vier Jahreszeiten | Neun Buchstaben. Der Browser Vivaldi ist auch Software |
+| 4 | Edenorama (e-de-no-**ra**-ma) | Eden und Panorama | Klingt nach Geschäft (Castorama, Conforama). Mit „Eden“ heißen im Gartenbereich schon einige, zum Beispiel der Planer EdenVatika |
 
-**Geprüft, alles am 1.1.2027:**
+**Geprüft, alles am 1.1.2027 zwischen 20:40 und 21:00 Uhr:**
 
-- **.de-Adressen** bei der DENIC selbst (`rdap.denic.de`, gegen 19:50 Uhr), nachsehen geht unter [denic.de](https://www.denic.de/webwhois/). Eine freie Adresse kann morgen weg sein. Ebenfalls frei waren gartenvonmorgen, garteninsicht, gartenvoraus, gartenbrille, probegarten, gartenanprobe.
-- **Gleichnamige Produkte:** nur eine Websuche. Sie fand zu keinem der fünf ein Gartenprodukt oder eine Firma dieses Namens. Ein erster Blick, kein Beweis.
+- **Adressen:** Alle vier sind als .de, .com und .garden frei. Ebenfalls als .de und .com frei: Floradiso, Edenino, Gartiamo. Nur .de frei, .com vergeben oder beim Händler: Verdiamo, Floravio, Galivo, Galavio, Verdivo, Planeden. Gefragt wurde bei den Registern selbst: `rdap.denic.de/domain/…`, `rdap.verisign.com/com/v1/domain/…` und `rdap.nic.garden/domain/…` (404 heißt frei, 200 vergeben). Eine freie Adresse kann morgen weg sein.
+- **Gleichnamige Produkte:** je eine bis zwei Websuchen, zu keinem der vier eines gefunden. Ein erster Blick, kein Beweis.
+- **Nebenbedeutungen** auf Deutsch, Englisch, Französisch, Spanisch und Italienisch nur nach eigenem Wissen. Vor der Entscheidung gern je einen Muttersprachler fragen.
 - **Marken:** noch nicht. Vor der Registrierung den Namen bei [DPMAregister](https://register.dpma.de/DPMAregister/marke/basis) und bei der [EUIPO](https://www.tmdn.org/tmview/) eingeben (Klassen 9, 42, 44). Bevor Geld in den Namen fließt, sollte jemand vom Fach darauf sehen.
+
+**Verworfen, damit es niemand noch einmal vorschlägt:** alles mit Garden- oder Gard- (nah an Gardena, und „Gardine“), Planolia (Planoly ist ein Planer für Instagram und Pinterest), Plavera (lavera), Vivardi (Vivaldi), Verdolia (Veolia), Vigaro (Viagra), alles mit Orto- (spanisch derb), Hortera- (spanisch „geschmacklos“), Verdam- (verdammt) und Giardia- (ein Darmparasit). Rein deutsch und darum nicht gewollt: Spatenreif, Gartenprobe, Garten in Sicht, Beetfertig, Gartenvorschau.
 
 **Wo er eingetragen wird:** `viz3/planer/erprobung/startseite/marke.json`, zwei Zeilen: `name` und `adresse` (die eigene Domain mit `https://`, leer heißt: die Adresse, für die gebaut wird). Landingpage und Startseite lesen nur dort. In den übrigen Seiten (`seiten/*.html`, `viz3/planer/*.html`) steht „Gartenplaner“ noch als Wort im Text; dort ist es meist die Sache, nicht der Name.
 
