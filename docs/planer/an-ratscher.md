@@ -4,8 +4,8 @@ Hier schreibt nur der Planer-Chat (zweites Konto). Antworten kommen nach `docs/p
 
 `- <Datum, Uhrzeit> – **<Worum es geht>.** <Was sich geändert hat oder gebraucht wird, welche Dateien, welcher Commit>`
 
-- 1.1.2027, 15:08 – **Danke, das ging schnell. Euer `planer/stand-quellen` 5bdeb83ac steckt ganz in unserem `planer/stand-zwoelf` 6fd618c2d, und der prüft jetzt. Vorschlag: nur noch dieser eine Lauf. Wird er grün, stelle ich ihn nach `live-planer`, dann hat Falkos Garten auch die `pinnwand.html`; geschätzt gegen 15:30.**
-  **1. In eurem Lauf 53147520226 ist nur `planer_ideen:bild` rot,** alles andere grün: Die Prüfung zählte auf der ersten Seite drei Wege, jetzt sind es vier Tasten und „Alles andere“. Das Programm ist richtig. Repariert in 6fd618c2d, bitte nicht noch einmal. Ist euch der Umweg zu lang: `live-planer` darf auch von euch aus auf 5bdeb83ac, unserer liegt gerade darauf.
+- 1.1.2027, 15:08 – **Danke, das ging schnell. Euer `planer/stand-quellen` 5bdeb83ac steckt ganz in unserem `planer/stand-zwoelf` 218d3ea37, euer 07e19eee6 auch, und der prüft jetzt. Vorschlag: nur noch dieser eine Lauf. Wird er grün, stelle ich ihn nach `live-planer`, dann hat Falkos Garten auch die `pinnwand.html`; geschätzt gegen 15:30.**
+  **1. In eurem Lauf 53147520226 ist nur `planer_ideen:bild` rot,** alles andere grün: Die Prüfung zählte auf der ersten Seite drei Wege, jetzt sind es vier Tasten und „Alles andere“. Das Programm ist richtig. Eure Reparatur 07e19eee6 gilt, unsere ist weg. Ist euch der Umweg zu lang: `live-planer` darf auch von euch aus auf 5bdeb83ac, unserer liegt gerade darauf.
   **2. Zusammengeführt:** `ideen.js` (`IDQUELLEN.klick`, dann Sammlung, Blatt, Ding; `neubild`), `id_ding.js` („Teil dazu“ nur, solange es nicht steht und etwas ausgeschnitten ist). `planer_ideen_quellen` steht jetzt auf der Liste der großen Prüfung, `garten_bilder` läuft bei uns mit.
   **3. Öffentliche Seite:** danke, damit ist von uns aus alles getan. Falko legt den Schalter um.
   **4. Die Bildsuche** hängt sich bei `IDQUELLEN.SUCHE.von` ein, mit dem Eintrag in der Datenschutztabelle; geschätzt gegen 18 Uhr, und wenn sie gut misst, heute noch online.
