@@ -2,7 +2,8 @@
 // Nobody here understands the picture. But most of what stands in gardens is a bench, a pergola, a shed – and of those we have plans (bau_muster.js). Every one that comes into question is
 // built, laid over the outline, turned and stretched (bau_passt.js); the one that covers it best, and has its edges where the picture has some, is it. Then its details are tried one after
 // the other – slats across or upright, arms or none –, and the height of its seat or its eaves.
-//   BAUWAHL.waehle(book, { id: how near the picture is to it, as the eye says }, { breit, hoch, M, px }) → { m, wahl, plan, q, deckt, kanten, gut, z, liste: [[id, how good], …] } or null
+//   BAUWAHL.waehle(book, { id: how near the picture is to it, as the eye says }, { breit, hoch, M, px }, { wort }) → { m, wahl, plan, q, deckt, kanten, gut, z, p, liste: [[id, how good], …] } or
+//     null      wort: { concept: how much of it is in the picture } (id_ding.js), p: what that says for this pattern
 //     plan: as bau_plan.js reads it, not stretched yet; q: how it lies there (BAUPASST.fein)
 //   BAUWAHL.fertig(that, { breit, hoch, M, px }) → the plan in the measures and the colours of the picture, seen from where that shows it
 import { BAUFORM } from './bau_form.js';
@@ -24,13 +25,21 @@ export const BAUWAHL = (() => {
   }
   // (a height in between, as a part of the whole height)
   const knoten = (m, H) => m.knots && m.knots.y && m.knots.y.map(y => max(0.02, min(0.98, (y - H.y0) / H.h)));
-  function waehle(buch, nah, foto, { zuerst = 9, dann = 3 } = {}) {
+  function waehle(buch, nah, foto, { wort = {}, zuerst = 9, dann = 3 } = {}) {
     const P = BAUPASST.platz(foto.M, foto);
     let L = BAUMUSTER.fuer(buch, nah);
     if (!L.length) return null;
     // (what such things look like counts as much as how well they fit)
     const z0 = L[0].z,
-      vor = z => 0.07 * (z - z0);
+      // (and a little of what the whole picture said of this place)
+      sagt = m =>
+        min(
+          1,
+          Object.entries(m.kinds).reduce((s, [k, v]) => max(s, v * (wort[k] || 0)), 0)
+        ),
+      vor = ({ z, m }) => 0.07 * (z - z0) + 0.06 * sagt(m),
+      // (whoever has more to choose from fits a little better by that alone)
+      anders = ({ m, wahl }) => 0.012 * Object.entries(BAUMUSTER.vorgabe(m)).filter(([k, v]) => wahl[k] !== v).length;
     L = L.filter((e, i) => i < zuerst && e.z > z0 - 5).map(({ m, z }) => {
       const wahl = BAUMUSTER.vorgabe(m),
         K = koerper(m, wahl);
@@ -39,7 +48,7 @@ export const BAUWAHL = (() => {
         // (two or three ways to stand there, far from each other)
         drei = G.reduce((L, g) => (L.length < 3 && L.every(o => Math.abs(g.q.turn - o.q.turn) + Math.abs(g.q.tilt - o.q.tilt) > 25) ? [...L, g] : L), []), // prettier-ignore
         r = drei.map(g => BAUPASST.fein(K.H, P, g.q, { stufe: 1, zuege: 60 })).sort((a, b) => b.w - a.w)[0];
-      return { m, z, wahl, K, r, gut: r.w + vor(z) };
+      return { m, z, wahl, K, r, gut: r.w + vor({ m, z }) };
     }).filter(Boolean).sort((a, b) => b.gut - a.gut); // prettier-ignore
     if (!L.length) return null;
     const liste = L.map(e => [e.m.id, +e.gut.toFixed(3), +e.r.deckt.toFixed(3)]);
@@ -58,11 +67,11 @@ export const BAUWAHL = (() => {
         // (the usual one where it makes no difference)
         if (best && best.s.w > r.w + 0.02) ((r = best.s), (wahl = best.a), (K = best.Q));
       }
-      return { ...e, wahl, K, r, gut: r.w + vor(e.z) };
+      return { ...e, wahl, K, r, gut: r.w + vor(e) - anders({ m: e.m, wahl }) };
     }).sort((a, b) => b.gut - a.gut); // prettier-ignore
     const e = L[0],
       r = BAUPASST.fein(e.K.H, P, e.r.q, { stufe: 3, m: 8, weit: 0.35, zuege: 160, knoten: knoten(e.m, e.K.H) });
-    return { m: e.m, wahl: e.wahl, plan: e.K.plan, q: r.q, deckt: r.deckt, erklaert: r.erklaert, kanten: r.kanten, gut: r.w, z: e.z, liste }; // prettier-ignore
+    return { m: e.m, wahl: e.wahl, plan: e.K.plan, q: r.q, deckt: r.deckt, erklaert: r.erklaert, kanten: r.kanten, gut: r.w, z: e.z, p: sagt(e.m), liste }; // prettier-ignore
   }
   function fertig({ m, plan: P, q }, foto) {
     const plan = structuredClone(P),

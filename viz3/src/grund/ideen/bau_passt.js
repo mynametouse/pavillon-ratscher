@@ -463,7 +463,7 @@ export const BAUPASST = (() => {
         return q;
       },
       // (most people stand before a thing, upright, and not far to its side)
-      lastet = q => 0.006 * (2 * (q.turn / 45) ** 2 + ((q.tilt - 9) / 12) ** 2 + (log(q.f / 1.15) / 0.45) ** 2 + (log(abs(q.sx)) / 0.3) ** 2 + (log(q.sz) / 0.25) ** 2 + (knoten ? (log(q.k1 / knoten[0]) / 0.15) ** 2 : 0)), // prettier-ignore
+      lastet = q => 0.006 * (2 * (q.turn / 45) ** 2 + (max(0, abs(q.turn) - 50) / 20) ** 2 + ((q.tilt - 9) / 12) ** 2 + (log(q.f / 1.15) / 0.45) ** 2 + (log(abs(q.sx)) / 0.3) ** 2 + (log(q.sz) / 0.25) ** 2 + (knoten ? (log(q.k1 / knoten[0]) / 0.15) ** 2 : 0)), // prettier-ignore
       start = N.map(k => (k === 'k1' ? log(q0.k1 || knoten[0]) : GERADE.has(k) ? q0[k] : log(abs(q0[k])))),
       b = bergab(p => { const q = lies(p); return lastet(q) - guete(H, q, F).gut; }, start, [...schritt.slice(0, m), ...(knoten ? [0.07] : [])].map(v => v * weit), zuege), // prettier-ignore
       q = lies(b.p);

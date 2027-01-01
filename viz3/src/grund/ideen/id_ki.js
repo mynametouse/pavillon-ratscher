@@ -37,8 +37,8 @@ export const IDKI = (() => {
     finger = () => document.body.dataset.finger === '1' || matchMedia('(pointer:coarse)').matches,
     taste = () => (/Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘ V' : T('Strg') + ' + V'),
     teilbar = () => !!(finger() && U.datei && navigator.canShare && navigator.canShare({ files: [U.datei] })),
-    // (the second round needs the photograph as well as what was built)
-    zweite = () => !!(H.S.bau === 'da' && H.S.B && H.S.I && H.S.M && H.S.art === 'bau'),
+    // (the second round needs the photograph as well as what was built, and a chat that wrote the plan: for what came out of our own pattern book it is the first)
+    zweite = () => !!(H.S.bau === 'da' && H.S.B && !H.S.B.muster && H.S.I && H.S.M && H.S.art === 'bau'),
     frage = () => (zweite() ? IDAUFTRAG.besser({ sprache: sprache() }) : IDAUFTRAG.text({ sprache: sprache(), name: H.S.gesagt ? H.S.name : '' })); // prettier-ignore
 
   // ---------------- the picture that goes along ----------------

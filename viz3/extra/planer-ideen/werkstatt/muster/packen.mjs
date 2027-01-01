@@ -23,11 +23,49 @@ const LOOKS = {
   laterne: 'a metal and glass lantern with a candle|a lantern standing on the ground',
   feuerkorb: 'a fire basket with burning logs|a metal brazier',
 };
-// what the eye shall know although there is no pattern of it: then it is made „räumlich“, and nothing that only looks a little like it is built
+// what stands in gardens too and has no pattern (yet): who is nearer to one of these is not built as something else. As soon as there is a pattern of that name the sentences are its own
 export const KEINS = {
-  '-figur': 'a stone statue|a garden figurine|a garden gnome|an animal sculpture',
-  '-baum': 'a tree|a bush|a shrub|plants',
-  '-rad': 'a bicycle|a wheelbarrow|a cart',
+  figur: 'a stone statue|a garden figurine|a garden gnome|an animal sculpture',
+  baum: 'a tree|a bush|a shrub|plants',
+  rad: 'a bicycle|a wheelbarrow|a cart',
+  haus: 'a residential house|a two-storey house with windows|a building',
+  mauer: 'a stone wall|a brick wall',
+  wasser: 'a garden pond|a swimming pool|a hot tub',
+  weg: 'a stone path|paving stones|stone steps',
+  auto: 'a car',
+  mensch: 'a person|a child',
+  tier: 'a dog|a cat|a bird',
+  lichter: 'string lights|a candle',
+  trog: 'a stone trough with plants|a large rock',
+  'laterne-pfosten': 'a garden lamp post|a street lantern on a pole',
+  'haus-turm': 'a stone garden house with a tower roof|a brick summerhouse',
+  spielhaus: 'a wooden playhouse for children on stilts|a small playhouse',
+  folientunnel: 'a polytunnel greenhouse|a plastic hoop house',
+  'brunnen-haus': 'a stone wishing well with a little roof|an old well',
+  'brunnen-schalen': 'a tiered stone fountain|a classical garden fountain with bowls',
+  vogelbad: 'a stone bird bath on a pedestal|a bird bath',
+  'topf-rund': 'a terracotta flower pot with a plant|a round plant pot',
+  'topf-vase': 'a large stone urn planter on a pedestal|a tall garden vase',
+  'topf-eckig': 'a square planter with a shrub|a tall square plant pot',
+  strandkorb: 'a hooded beach chair|a roofed wicker beach chair',
+  haengesessel: 'a hanging egg chair on a stand|a hanging wicker chair',
+  hollywood: 'a garden swing seat with a canopy|a porch swing with a roof',
+  wagen: "a shepherd's hut on wheels|a wooden caravan on wheels",
+  insektenhotel: 'an insect hotel|a wooden bug house',
+  schirm: 'a garden parasol|a large patio umbrella',
+  sandkasten: 'a wooden sandbox|a sandpit with a wooden frame',
+  vogelhaus: 'a birdhouse on a pole|a bird feeder house',
+  fass: 'a wooden barrel|a rain barrel',
+  pizzaofen: 'a domed outdoor pizza oven|a clay bread oven',
+  grill: 'a kettle barbecue grill|a gas barbecue',
+  bienenstock: 'a wooden beehive|a stack of beehive boxes',
+  kompost: 'a wooden compost bin',
+  holzlager: 'a firewood rack with stacked logs|a log store with a roof',
+  bruecke: 'a small arched wooden garden bridge',
+  tipi: 'a teepee tent|a garden play tent',
+  trampolin: 'a garden trampoline with a safety net',
+  haengematte: 'a hammock on a stand|a hammock',
+  steinkugel: 'a stone ball|a round stone sphere',
 };
 export async function buch() {
   const L = [];
@@ -44,7 +82,7 @@ export async function buch() {
       name: _,
       guess: __,
       view: ___,
-      looks = LOOKS[d.slice(0, -5)],
+      looks = LOOKS[d.slice(0, -5)] || KEINS[d.slice(0, -5)],
       ...p
     } = JSON.parse(fs.readFileSync(path.join(ORT, d), 'utf8'));
     L.push({
@@ -64,7 +102,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     nach = process.argv.slice(2).find(a => a.endsWith('.json')) || path.join(VIZ, 'planer/blick/muster.json'),
     t = JSON.stringify(
       mit
-        ? { muster: L.map(({ id, looks }) => ({ id, looks })), keins: KEINS }
+        ? { muster: L.map(({ id, looks }) => ({ id, looks })), keins: Object.fromEntries(Object.entries(KEINS).filter(([id]) => !L.some(m => m.id === id)).map(([id, s]) => ['-' + id, s])) } // prettier-ignore
         : rund(L.map(({ looks, size, ...m }) => m))
     );
   fs.writeFileSync(nach, t);
