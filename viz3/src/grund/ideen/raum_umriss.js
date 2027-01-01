@@ -3,6 +3,7 @@
 // and does not know where a shed ends and the hedge touching it begins. Here both have their say together with the colours, in one cheapest cut (raum_schnitt.js).
 //   RAUMUMRISS.finde(L, E, B, taps, mask) → { R: Uint8Array W × H, 1 = the thing, m: the mask on this grid } or null: only ground there
 //     L, B: RAUMLAGE.lage, .boden      E: RAUMLAGE.hoehen(L, B)      taps: [[x, y] …] (0 … 1)      mask: { b, h, m: bytes } of the scissors
+import { RAUMLAGE } from './raum_lage.js';
 import { RAUMSCHNITT } from './raum_schnitt.js';
 export const RAUMUMRISS = (() => {
   const { abs, max, min, round, floor, exp, log, hypot } = Math,
@@ -14,7 +15,7 @@ export const RAUMUMRISS = (() => {
       return j >= 0 && j < n && (abs(d) === W || ((i / W) | 0) === ((j / W) | 0)) ? j : -1;
     };
   // what hangs together with the tapped point without a jump in depth, above the ground
-  function flut({ W, H, Z }, E, B, taps) {
+  function flut({ W, H, Z }, E, B, taps, m) {
     const n = W * H,
       lz = Float32Array.from(Z, v => log(v)),
       T = new Uint8Array(n),
@@ -25,13 +26,13 @@ export const RAUMUMRISS = (() => {
         cy = min(H - 1, max(0, floor(ty * H)));
       let s = -1,
         best = -1e9;
-      // (somebody who taps between two slats means the slats)
+      // (somebody who taps between two slats means the slats; who taps a wall does not mean the ivy before it: the scissors tell)
       for (let y = max(0, cy - 7); y <= min(H - 1, cy + 7); y++)
         for (let x = max(0, cx - 7); x <= min(W - 1, cx + 7); x++) {
           const i = y * W + x,
             r = hypot(x - cx, y - cy);
           if (r > 7 || !frei(i)) continue;
-          const g = lz[i] * 2.2 - r * 0.05;
+          const g = lz[i] * 2.2 - r * 0.05 + (m[i] > 0.5 ? 0.6 : 0);
           if (g > best) [best, s] = [g, i];
         }
       if (s >= 0 && !T[s]) {
@@ -68,7 +69,7 @@ export const RAUMUMRISS = (() => {
     );
   }
   // one cut. kuehn: what hangs on by its depth belongs to it, unless it runs out of the picture; else the more of the picture's edge the surface reaches, the less depth alone counts
-  function schnitt(L, E, B, F, taps, m, kuehn) {
+  function schnitt(L, E, B, F, taps, m, kuehn, grenze) {
     const { W, H, Z, C } = L,
       n = W * H,
       S = [];
@@ -87,7 +88,7 @@ export const RAUMUMRISS = (() => {
       const v = m[i],
         x = i % W,
         y = (i / W) | 0;
-      if (Z[i] < lo * 0.9 || Z[i] > hi * 1.242)
+      if (Z[i] < lo * 0.9 || Z[i] > hi * 1.242 || (grenze && (Z[i] < grenze[0] || Z[i] > grenze[1])))
         q[i] = -3; // too far off, or in front of it
       else if (B && E[i] < BODEN) q[i] = v > 0.6 ? -0.05 : -1;
       else if (v < 0.6 && (x < 2 || y < 2 || x > W - 3 || y > H - 3)) q[i] = -3;
@@ -208,25 +209,146 @@ export const RAUMUMRISS = (() => {
   }
   function gross(L, R) {
     const G = stuecke(L, i => R[i], true),
-      top = max(0, ...G.map(g => g.length)),
+      top = G.reduce((p, g) => max(p, g.length), 0),
       aus = new Uint8Array(R.length);
     for (const g of G) if (g.length > top * 0.04) for (const i of g) aus[i] = 1;
     return aus;
   }
-  function finde(L, E, B, taps, maske) {
+  const mittig = (S, t) => S.sort((a, b) => a - b)[min(S.length - 1, (S.length * t) | 0)] || 0;
+  // What the scissors did not take and the depth did is looked at once more. A tree that touches the roof of a well stands further behind it than the well is tall: then the cut is made anew,
+  // and nothing so far off is let in. A fence one sees between the legs of a bench lies behind them with a step all round. And where the cut lost most of what the scissors took – a hammock
+  // just above the lawn – they have the last word
+  function pruefe(L, R, m) {
+    const { W, H, Z } = L,
+      n = W * H,
+      { f } = RAUMLAGE.kamera(L),
+      weit = i => 1 / (Z[i] + RAUMLAGE.NAH),
+      T = [],
+      X = [],
+      Y = [];
+    let drin = 0,
+      alle = 0;
+    for (let i = 0; i < n; i++) {
+      alle += R[i];
+      if (!(m[i] > 0.5)) continue;
+      if (R[i]) drin++;
+      T.push(weit(i));
+      X.push(i % W);
+      Y.push((i / W) | 0);
+    }
+    if (T.length < 0.004 * n) return { R };
+    if (drin < 0.5 * T.length && alle < T.length) return { R: Uint8Array.from(m, v => (v > 0.5 ? 1 : 0)) };
+    const z = mittig(T, 0.5),
+      gross = (max(mittig(X, 0.98) - mittig(X, 0.02), mittig(Y, 0.98) - mittig(Y, 0.02)) / f) * z,
+      aus = Uint8Array.from(R);
+    let fern = null;
+    for (const G of stuecke(L, i => R[i] && m[i] < 0.35)) {
+      if (G.length < 0.05 * T.length) continue;
+      const ab = (mittig(G.map(weit), 0.5) - z) / gross; // prettier-ignore
+      if (abs(ab) > 1) {
+        const am = d => 1 / max(1e-3, z + d * gross) - RAUMLAGE.NAH;
+        fern = ab > 0 ? [am(0.8), Infinity] : [0, am(-0.8)];
+      } else if (ab > 0.08) {
+        const S = new Set(G);
+        let k = 0,
+          stufe = 0;
+        for (const i of G)
+          for (const d of vier(W)) {
+            const j = neben(i, d, W, n);
+            if (j < 0 || S.has(j) || !R[j]) continue;
+            k++;
+            if (log(Z[j] / Z[i]) > 0.02) stufe++;
+          }
+        if (k > 20 && stufe > 0.6 * k) for (const i of G) aus[i] = 0;
+      }
+    }
+    return { R: aus, fern };
+  }
+  // What one sees between its legs is not part of it, though the scissors draw their line round the whole. What stands behind it, a fence, a wall, goes on beside it and is flat,
+  // and something flat is a plane in the nearness, too: what lies on that plane (or behind it) amid the thing, with a step all round, is the same fence
+  function durch({ W, H, Z }, E, B, R, taps, zufall = RAUMLAGE.keim(11)) {
+    const n = W * H,
+      nah = Int16Array.from(R, v => (v ? 1 : 0)),
+      P = [];
+    let T = [],
+      voll = 0;
+    for (let i = 0; i < n; i++) if (R[i]) (T.push(i), voll++);
+    for (let r = 2; r < 0.1 * max(W, H) && T.length; r++) {
+      const N = [];
+      for (const i of T)
+        for (const d of vier(W)) {
+          const j = neben(i, d, W, n);
+          if (j < 0 || nah[j]) continue;
+          nah[j] = r;
+          N.push(j);
+          if (r > 3 && (!B || E[j] > BODEN * 1.5) && Z[j] > 0.004) P.push(j);
+        }
+      T = N;
+    }
+    if (P.length < 0.012 * n) return R;
+    const aus = Uint8Array.from(R),
+      K = new Uint8Array(n);
+    let rest = P;
+    for (let k = 0; k < 3 && rest.length > 0.2 * P.length; k++) {
+      let best = null,
+        top = 0;
+      const eins = () => rest[floor(zufall() * rest.length)],
+        S = Array.from({ length: 260 }, eins);
+      for (let v = 0; v < 220; v++) {
+        const [p, q, r] = [eins(), eins(), eins()].map(i => [i % W, (i / W) | 0, Z[i]]),
+          [ux, uy, uz] = q.map((w, a) => w - p[a]),
+          [vx, vy, vz] = r.map((w, a) => w - p[a]),
+          D = ux * vy - uy * vx;
+        if (abs(D) < 60) continue;
+        const a = (uz * vy - uy * vz) / D,
+          c = (ux * vz - uz * vx) / D,
+          e = p[2] - a * p[0] - c * p[1];
+        let g = 0;
+        for (const i of S) if (abs(1 - (a * (i % W) + c * ((i / W) | 0) + e) / Z[i]) < 0.03) g++;
+        if (g > top) [top, best] = [g, [a, c, e]];
+      }
+      if (!best || top < 0.3 * S.length) break;
+      const g = i => best[0] * (i % W) + best[1] * ((i / W) | 0) + best[2];
+      for (let i = 0; i < n; i++) if (R[i] && Z[i] < g(i) * 1.035) K[i] = 1;
+      rest = rest.filter(i => abs(1 - g(i) / Z[i]) >= 0.03);
+    }
+    for (const [tx, ty] of taps) K[min(H - 1, floor(ty * H)) * W + min(W - 1, floor(tx * W))] = 0;
+    let weg = 0;
+    for (const G of stuecke({ W, H }, i => K[i])) {
+      let k = 0,
+        stufe = 0;
+      for (const i of G)
+        for (const d of vier(W)) {
+          const j = neben(i, d, W, n);
+          if (j < 0 || K[j] || !R[j]) continue;
+          k++;
+          if (log(Z[j] / Z[i]) > 0.018) stufe++;
+        }
+      if (k > 3 && stufe > 0.55 * k) for (const i of G) ((aus[i] = 0), weg++);
+    }
+    return weg < 0.7 * voll ? aus : R;
+  }
+  // vorher: what an earlier look at the whole picture found (1 = the thing), on this grid: a closer look makes its edges finer and does not lose a roof
+  function finde(L, E, B, taps, maske, vorher) {
     const { W, H } = L,
-      m = new Float32Array(W * H),
-      F = flut(L, E, B, taps);
-    if (!F) return null;
+      m = new Float32Array(W * H);
     if (maske)
       for (let i = 0; i < m.length; i++) {
         const x = floor((((i % W) + 0.5) / W) * maske.b),
           y = floor(((((i / W) | 0) + 0.5) / H) * maske.h);
         m[i] = maske.m[y * maske.b + x] / 255;
       }
-    const A = schnitt(L, E, B, F, taps, m, false),
-      M = schnitt(L, E, B, F, taps, m, true);
-    return { m, R: gross(L, fuss(L, E, B, gross(L, dazu(L, E, B, A, M)))) };
+    if (vorher) for (let i = 0; i < m.length; i++) if (vorher[i]) m[i] = max(m[i], 0.6);
+    const F = flut(L, E, B, taps, m);
+    if (!F) return null;
+    const eins = grenze => {
+      const A = schnitt(L, E, B, F, taps, m, false, grenze),
+        M = schnitt(L, E, B, F, taps, m, true, grenze);
+      return pruefe(L, fuss(L, E, B, gross(L, dazu(L, E, B, A, M))), m);
+    };
+    let q = eins();
+    if (q.fern) q = eins(q.fern);
+    return { m, R: gross(L, durch(L, E, B, gross(L, q.R), taps)) };
   }
   return { finde, stuecke };
 })();
