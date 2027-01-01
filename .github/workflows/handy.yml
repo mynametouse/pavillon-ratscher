@@ -18,7 +18,7 @@ jobs:
   simulator:
     name: Safari im iPhone-Simulator (${{ matrix.mac }})
     # (a branch handy/webkit… asks for the Linux machine only)
-    if: ${{ !startsWith(github.ref_name, 'handy/webkit') && !startsWith(github.ref_name, 'handy/planer') }}
+    if: ${{ !startsWith(github.ref_name, 'handy/webkit') && !startsWith(github.ref_name, 'handy/planer') && !startsWith(github.ref_name, 'handy/probe') }}
     runs-on: ${{ matrix.mac }}
     # (these two GitHub gave, after five minutes of waiting on 30.12.2026, and once none; macos-26 and macos-latest never came)
     strategy:
@@ -66,7 +66,7 @@ jobs:
   # the same engine without a Mac: Playwright's WebKit on Linux. It always finds a machine, and what fails here in JavaScript or layout fails on the phone too
   webkit:
     name: WebKit wie auf dem iPhone 12 mini
-    if: ${{ !startsWith(github.ref_name, 'handy/planer') }}
+    if: ${{ !startsWith(github.ref_name, 'handy/planer') && !startsWith(github.ref_name, 'handy/probe') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -177,3 +177,27 @@ jobs:
           path: out/
           if-no-files-found: ignore
           retention-days: 3
+
+  # branches handy/probe…: one question to Safari itself, in two small pages (does a page that is left while it writes keep the next one waiting for the database?)
+  probe:
+    name: Eine Frage an Safari
+    if: ${{ startsWith(github.ref_name, 'handy/probe') }}
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          mkdir -p out; python tools/handy/probe_idb.py 9361 out & S=$!
+          sleep 2; bash tools/handy/simulator.sh "http://localhost:9361/a.html?n=0" out "iPhone 12 mini" 420 || true
+          kill $S; cat out/probe.jsonl
+          python -c "import json; [print('::notice title=Weg %d::%s' % (z['n'], json.dumps(z))) for z in map(json.loads, open('out/probe.jsonl'))]"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 2
