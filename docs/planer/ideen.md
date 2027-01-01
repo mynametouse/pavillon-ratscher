@@ -121,3 +121,5 @@ bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_ideen:bild pl
 - Die Rückseite eines Dings aus einem Foto ist geraten. Echt von allen Seiten wird es nur mit einer 3D-Datei.
 - Eine Sammlung ist nach dem Neuladen wieder fort; was davon im Garten steht, bleibt.
 - Ein Bild, das mehrere Dinge zeigt, gibt von selbst nur eines her.
+
+**V69 online seit 01.01.2027, 04:49** (ec1d657b2): Prüfpaket 53082611486, Prüfen 53082611413, Feature 53080107293 + 53082584572.
