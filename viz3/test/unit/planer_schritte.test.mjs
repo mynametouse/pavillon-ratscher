@@ -85,6 +85,32 @@ test('the order a builder would choose', () => {
   vor('huehnerstall', 'geruest', 'wand', 'dach', 'gitter');
 });
 
+test('round things: what is the same on every side comes in the same step, though some of it stands askew', () => {
+  for (const [id, n] of [
+    ['pavillon-acht', 8],
+    ['pavillon-sechs', 6],
+  ]) {
+    // prettier-ignore
+    const { S, steps } = Q.get(id),
+      tief = min(...S.map(s => s.k.b[1])),
+      stueck = w => steps.find(s => s.id === w).stuecke.map(i => S[i].k);
+    assert.deepEqual(ids(id), ['boden', 'pfosten', 'balken', 'gelaender', 'dach'], id);
+    // the beams that join the posts, and after them an arch under each
+    const H = stueck('balken');
+    assert.equal(H.length, 2 * n, id);
+    assert.ok(H.slice(0, n).every(k => !k.lauf && k.b[1] - tief > 2) && H.slice(n).every(k => k.lauf && k.b[1] - tief > 1.7), id + ': beams, then arches'); // prettier-ignore
+    // every rail belongs to the railing, the one on top too: two on each side but the one where one walks in
+    const G = stueck('gelaender');
+    assert.ok(
+      G.every(k => k.b[4] - tief < 1.3),
+      id
+    );
+    assert.equal(G.filter(k => k.l[0] > 0.9 && abs(k.d[1]) < 0.1).length, 2 * (n - 1), id);
+  }
+  // (like pieces in the walls and the windows of a house stay where they are)
+  assert.equal(Q.get('gartenhaus*').steps.find(s => s.id === 'wand').stuecke.length, 8);
+});
+
 test('what one builds, what comes as a kit, and what one buys', () => {
   const made = (wie, ...L) => L.forEach(id => assert.equal(Q.get(id).made, wie, id));
   made('built', 'gartenhaus*', 'brunnen*', 'hochbeet', 'pergola', 'kamin', 'zaun-latten', 'gabione', 'palettensofa', 'kubus-sauna', 'teich', 'insektenhotel*', 'picknicktisch'); // prettier-ignore

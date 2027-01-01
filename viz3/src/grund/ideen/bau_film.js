@@ -120,8 +120,9 @@ export const BAUFILM = (() => {
             });
         return Q;
       };
-      t.kern = !t.hin && K.kern;
-      let [a, c] = t.kern ? [um(K.d), um(K.n)] : [[0, 0, 1], [0, 1, 0]], // prettier-ignore
+      // (a bent tube lies down on its side like any other bar)
+      t.kern = !t.hin && (K.kern || !!K.quer);
+      let [a, c] = t.kern ? [um(K.lauf || K.d), um(K.quer || K.n)] : [[0, 0, 1], [0, 1, 0]], // prettier-ignore
         b = kreuz(c, a),
         Q = misst([a, b, c]);
       // (a door, a window: flat, whatever its largest piece is. A chair, a lamp on its foot have a top and a bottom: they stay upright)
