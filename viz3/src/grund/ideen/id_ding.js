@@ -27,7 +27,7 @@ import { IDRAUM } from './id_raum.js';
 import { IDWERK } from './id_werk.js';
 import { RAUMART } from './raum_art.js';
 export const IDDING = (() => {
-  const LEER = { I: null, punkte: [], maske: null, M: null, was: '', name: '', wahl: 'form', art: '', hoehe: 0, karten: [], toene: {}, laeuft: false, leer: '', dazu: false, fertig: false, echter: false, R: null, Z: null, raum: '', K: null, dort: null, darf: false, teil: 0, eilt: false, R3: null, el: null }; // prettier-ignore
+  const LEER = { I: null, punkte: [], maske: null, M: null, was: '', name: '', wahl: 'form', art: '', hoehe: 0, karten: [], toene: {}, laeuft: false, leer: '', sicher: true, gesagt: false, gewaehlt: false, dazu: false, fertig: false, echter: false, R: null, Z: null, raum: '', K: null, dort: null, darf: false, teil: 0, eilt: false, R3: null, el: null }; // prettier-ignore
   const S = { ...LEER, v: 0 },
     // what one had better take from the library than have flat or turned out of a picture: things one looks through, plants, buildings
     REGAL = new Set(['sitzen', 'bau', 'pflanze', 'boden']),
@@ -60,8 +60,28 @@ export const IDDING = (() => {
     const L = Object.entries(P)
       .filter(([id]) => IDWORTE.von(id) && !KEINS.has(IDWORTE.von(id).g))
       .sort((p, s) => s[1] - p[1]);
-    return L.length && L[0][1] > 0.3 ? L[0][0] : '';
+    if (!L.length || L[0][1] <= 0.3) return { id: '', sicher: false };
+    // (sure enough to say what its back is like? Not when something that is closed differently behind is almost as likely)
+    const wie = id => RAUMART.von(id).hinten,
+      anders = L.find(([id]) => wie(id) !== wie(L[0][0]));
+    return { id: L[0][0], sicher: L[0][1] > 0.45 && !(anders && anders[1] > 0.85 * L[0][1]) };
   }
+  // its name, its cards, how tall such things are and what is offered first
+  function heisst(was, gleich) {
+    const e = IDWORTE.von(was),
+      karten = regal(was, e && e.name),
+      genau = gleich && RAUMART.zuerst(was, e && e.g);
+    return {
+      was,
+      karten,
+      name: e && was !== 'ding' ? T(e.name) : '',
+      hoehe: IDFORM.hoehe(was),
+      wahl: !genau && karten.length && e && REGAL.has(e.g) ? karten[0].id : 'form',
+      leer: was === 'mensch' ? 'mensch' : '',
+    };
+  }
+  // how much of the picture it takes
+  const gross = M => (M.a.reduce((n, v) => n + (v > 127 ? 1 : 0), 0) / M.a.length) * (M.x1 - M.x0) * (M.y1 - M.y0);
   // what the library has of this kind
   function regal(was, name) {
     const w = (IDWORTE.von(was) || {}).was || {},
@@ -106,7 +126,7 @@ export const IDDING = (() => {
       dazu = S.dazu && S.I === I && S.M && !was,
       v = S.v + 1;
     if (!c) return;
-    if (!dazu) setze({ ...LEER, I, was });
+    if (!dazu) setze({ ...LEER, I, was, gesagt: !!was });
     setze({ v, laeuft: true, leer: '', R: null, raum: '', K: null, dort: null, R3: null, el: null, eilt: false });
     auf(I);
     neu();
@@ -123,23 +143,18 @@ export const IDDING = (() => {
     if (!S.was) {
       const w = await wasIst(c, M, x, y, IDWERK.lauf(I).blick);
       if (S.v !== v) return;
-      S.was = w;
+      setze({ was: w.id, sicher: w.sicher });
     }
-    const e = IDWORTE.von(S.was),
-      karten = regal(S.was, e && e.name),
-      gleich = await IDRAUM.gleich(),
-      genau = gleich && RAUMART.zuerst(S.was, e && e.g);
+    const gleich = await IDRAUM.gleich(),
+      H = heisst(S.was, gleich);
     if (S.v !== v) return;
     setze({
-      name: e && S.was !== 'ding' ? T(e.name) : '',
-      karten,
+      ...H,
+      hoehe: S.hoehe || H.hoehe,
       toene: farben(c, M),
       art: gleich ? 'raum' : IDFORM.art(M, S.was),
-      hoehe: S.hoehe || IDFORM.hoehe(S.was),
-      wahl: !genau && karten.length && e && REGAL.has(e.g) ? karten[0].id : 'form',
       laeuft: false,
       dazu: false,
-      leer: S.was === 'mensch' ? 'mensch' : '',
     });
     male();
     neu();
@@ -151,7 +166,7 @@ export const IDDING = (() => {
     if (S.dort) return S.dort;
     const v = S.v,
       c = IDWERK.lauf(S.I).bild.c,
-      { I, punkte, maske, was, hoehe } = S;
+      { I, punkte, maske, was, hoehe, sicher } = S;
     return (S.dort = (async () => {
       if (!S.darf && !(await IDRAUM.gleich())) {
         if (S.v === v) (setze({ raum: 'fragt', dort: null }), neu());
@@ -159,19 +174,33 @@ export const IDDING = (() => {
       }
       setze({ raum: 'rechnet', teil: 0 });
       neu();
-      const K = await IDRAUM.mache({ c, bild: I.id, punkte, maske, was, hoehe }, M => {
-        if (S.v !== v) return;
+      const K = await IDRAUM.mache({ c, bild: I.id, punkte, maske, was: sicher ? was : '', hoehe }, async M => {
+        if (S.v !== v) return null;
+        const klein = gross(S.M);
         setze({ M, toene: farben(c, M) });
         male();
         neu();
+        // (the first cut was a part of it, one pot in the greenhouse: what the whole is, is asked once more. What somebody said, chose or set by hand stays)
+        if (S.gesagt || Math.abs(Math.log(gross(M) / klein)) < 0.3) return null;
+        const w = await wasIst(c, M, ...punkte[punkte.length - 1], IDWERK.lauf(I).blick);
+        if (S.v !== v || !w.id) return null;
+        if (w.id !== was) {
+          const H = heisst(w.id, true);
+          if (S.hoehe !== hoehe) H.hoehe = S.hoehe;
+          if (S.gewaehlt) H.wahl = S.wahl === 'form' || H.karten.some(k => k.id === S.wahl) ? S.wahl : 'form';
+          setze(H);
+        }
+        S.sicher = w.sicher;
+        neu();
+        return { was: w.sicher ? w.id : '', hoehe: S.hoehe };
       }).catch(e => (console.warn('ideen/id_raum', e), null));
       if (S.v !== v) return null;
       if (K) setze({ raum: 'da', K, el: IDRAUM.buehne(K) });
       else {
         // (then as it was before: turned, rounded or flat, or what the library has)
-        const e = IDWORTE.von(was);
+        const e = IDWORTE.von(S.was);
         setze({ raum: 'nichts' });
-        if (S.art === 'raum') S.art = IDFORM.art(S.M, was);
+        if (S.art === 'raum') S.art = IDFORM.art(S.M, S.was);
         if (S.wahl === 'form' && S.karten.length && e && REGAL.has(e.g)) S.wahl = S.karten[0].id;
       }
       neu();
@@ -317,7 +346,8 @@ export const IDDING = (() => {
       const R = (S.R3 = S.R3 || (await IDEIGEN.dazu(await IDRAUM.stueck(S.K, { was: S.was, name: q.name, hoehe: S.hoehe, farbe: farbe(), url: S.I.url || S.I.adr || '' })))); // prettier-ignore
       R.hoehe = S.hoehe;
       IDEIGEN.merke(R);
-      return GBSZENEN.dazu(IDECKE.einzeln({ ...q, ding: IDEIGEN.id(R) }));
+      // (one looks at it first from where the picture does: that side is the picture, the others are guessed)
+      return GBSZENEN.dazu(IDECKE.einzeln({ ...q, ding: IDEIGEN.id(R), seite: S.K ? IDRAUM.seite(S.K) : undefined }));
     }
     if (S.wahl === 'form') {
       const R = (S.R = S.R || (await IDEIGEN.neu({ c: IDWERK.lauf(S.I).bild.c, M: S.M, was: S.was, name: S.name, url: S.I.url || S.I.adr || '' }))); // prettier-ignore
@@ -344,7 +374,6 @@ export const IDDING = (() => {
     return IDFORM.farbe(M, g.getImageData(0, 0, M.b, M.h).data);
   }
   async function hin() {
-    const k = S.karten.find(e => e.id === S.wahl);
     if (fehlt()) {
       // (whoever is quicker than the body has it in the hand as soon as it is there)
       const v = S.v;
@@ -356,6 +385,7 @@ export const IDDING = (() => {
       S.eilt = false;
       if (!S.K) return void neu();
     }
+    const k = S.karten.find(e => e.id === S.wahl);
     if (k && k.art === 'pflanze') {
       zu();
       window.GG.arm('pflanze', k.id);
@@ -552,7 +582,7 @@ export const IDDING = (() => {
   }
   function klick(w, b) {
     const v = b.dataset.w;
-    if (w === 'dwahl') ((S.wahl = v), umgestellt());
+    if (w === 'dwahl') ((S.wahl = v), (S.gewaehlt = true), umgestellt());
     else if (w === 'dart') ((S.art = v), umgestellt());
     else if (w === 'dladen') ((S.darf = true), umgestellt());
     else if (w === 'dhin') hin();
