@@ -1,4 +1,5 @@
 # werk-v79 (Falko, 1.1.2027, 19:20 bis 19:34): Ideen, nichts arbeitet von selbst; Nachgebautes steht für alle in der Bibliothek
+# (a596feaf6 prüft derweil ganz auf planer/haupt und erprobung/naechster; dieser Stand ist derselbe bis auf diese Zeile)
 natur_bildidee:tuer,quellen
 natur_bildidee:ecke,raum,foto
 natur_bildidee:link
