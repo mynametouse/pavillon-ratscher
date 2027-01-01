@@ -15,6 +15,8 @@ Das kostet nichts, braucht keinen Schlüssel und kein Konto beim Planer, und **d
 
 Was nicht gebaut werden kann, sagt das Fenster in einem Satz, dazu den Satz für den Chat (zum Kopieren): keine Anleitung darin, abgebrochen, noch der eigene Auftrag, noch nichts da.
 Eine abgebrochene Antwort wird gebaut, so weit sie reicht.
+Gelesen wird großzügig (`BAUPLAN.lies`, `sauber`): Worte davor und danach, „Code kopieren“, geschwungene oder einfache Anführungszeichen oder gar keine, Kommas zu viel, Bemerkungen,
+feste Leerzeichen, Brüche, `True` und `None`. Der Test `planer_ideenki` schreibt die drei echten Antworten auf zehn solche Arten um, heraus kommt jedes Mal derselbe Plan.
 
 ## Dateien
 
