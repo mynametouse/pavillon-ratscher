@@ -4,7 +4,8 @@
 // moss in the shade, trodden, bare. What is where says the map of garden/boden_rein.js (one picture of 1024², in the place of the old picture
 // of the litter under the trees: not one texture more in the ground's shader); the small things (clover, tufts, edges of bare soil) come from
 // noise, so nothing repeats and no edge is a pixel's.
-//   BODENGLSL.U      the uniforms: uBoT the map, uBoB its place, uBoJ the season (x fallen leaves 0–1, y how dry the summer has made it, w how far from summer, garden/boden_jahr.js)
+//   BODENGLSL.U      the uniforms: uBoT the map, uBoB its place, uBoJ the season (x fallen leaves 0–1, y how dry the summer has made it, w how far from summer, garden/boden_jahr.js;
+//                   z how strongly one sees from above what was not mown, 0 but in the planner: SITE.wieseHoch, garden/boden_echt.js)
 //   BODENGLSL.TEXT   the functions (names bo…); needs highp
 //   BODENGLSL.setze(A, kasten)   a new map (garden/boden_echt.js)
 import * as THREE from 'three';
