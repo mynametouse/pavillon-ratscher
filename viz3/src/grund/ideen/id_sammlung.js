@@ -131,7 +131,7 @@ export const IDSAMMLUNG = (() => {
         if (p) {
           const D = p.d.L[0];
           stand(p, 'baut');
-          const K = await muster(p, D.M);
+          const K = await muster(p, D.M, D.ganz > 0);
           if (K && (await gebaut(p, K, D))) continue;
           p.d.ohne = true;
           if (D.bau || RAUMART.bau(D.was)) schnitt(p, D);
@@ -144,14 +144,15 @@ export const IDSAMMLUNG = (() => {
     }
     if (S.B && S.B !== B) los(S.B);
   }
-  // one that convinces, or null. Nobody has pointed at anything here and nobody looks at each picture before it goes into the garden, so more is asked than for a single one: how far its
-  // outline lies over the one in the picture, how much of the colours and edges it explains and how clearly the eye sees such a thing count together (32 photographs: what was the right
-  // thing had .86 and more, a bird bath for a statue .67, a brick fireplace for a round oven .74). What is full of air, a pergola, an arch, never lies over its picture that well, and its
-  // body out of one photograph would be ragged: with its final outline (fest) less is enough, and it is said to be in doubt
-  const halt = K => K.deckt + 0.4 * K.passt.erklaert + 0.45 * K.kanten + 0.1 * (K.z + 3 * K.p);
+  // one that convinces, or null. Nobody has pointed at anything here and nobody looks at each picture before it goes into the garden, so only what the book knows for sure is put there with
+  // the others (bau_sicher.js: sicher 2, and nothing of another kind as likely beside it. 86 photographs, 1.1.2027: 23 of them, all 23 the right thing). What may be one is offered as soon as
+  // its outline is the final one (fest): in doubt, and still good from all sides, where a body out of one photograph is ragged (11 more, 9 of them clearly right). What is full of air, a pergola, an
+  // arch, lies over its picture least well, whatever else is likely there
+  const klar = K => K.p > K.gegen + 0.05,
+    halt = K => K.sicher > 1 && klar(K);
   async function muster(p, M, fest) {
     const K = await IDBAU.muster({ c: p.bild.c, M }).catch(e => (console.warn('ideen/sammlung', 'muster', e), null));
-    return K && K.sicher && (halt(K) > 0.82 || (fest && K.luftig > 0.25)) ? K : null;
+    return K && (halt(K) || (fest && K.sicher && (klar(K) || K.luftig > 0.25))) ? K : null;
   }
   // D: the piece it was built after, { was, M }
   async function gebaut(p, K, D) {
@@ -161,7 +162,7 @@ export const IDSAMMLUNG = (() => {
     // (the sentences for single things know better what it is than the concepts for whole pictures)
     const was = D.was in K.kinds ? D.was : Object.keys(K.kinds)[0],
       name = K.plan.name ? T(K.plan.name) : heisst(was);
-    Object.assign(d, { was, name, hoehe: K.mass[1], M: D.M, film, schief: halt(K) < 0.82, seite: IDBAU.seite(K) });
+    Object.assign(d, { was, name, hoehe: K.mass[1], M: D.M, film, schief: !halt(K), seite: IDBAU.seite(K) });
     d.R = await IDEIGEN.dazu(await IDBAU.stueck(K, { was, name, hoehe: d.hoehe, url: p.url || S.B.url || '' }));
     raeum(K);
     stand(p, 'da');
@@ -258,7 +259,8 @@ export const IDSAMMLUNG = (() => {
     d.haelt = await IDFINDEN.haelt(D, seiten.map(flaeche), IDAUGE);
     const guete = IDREIHEN.guete(D.sicher, d.haelt);
     if (!guete) return nichts();
-    d.schief = guete < 2;
+    // (the book knows such things and says this outline is none of them: then its name is a guess)
+    d.schief = guete < 2 || IDBAU.hat(d.was);
     Object.assign(d, { M: K.M, film, seite: IDRAUM.seite(K), R: await IDEIGEN.dazu(Q) });
     S.ms.push(performance.now() - t);
     stand(p, 'da');

@@ -143,6 +143,8 @@ export const IDFINDEN = (() => {
       M = G && G.m && (aus(p) || aus(null));
     if (!M) return null;
     const n = { ...stueck(M), punkte: q.punkte, maske: G, karten: q.karten, ganz: G.ganz, bau: !!G.bau };
+    // (through the legs of a table they slip onto the lawn: then that is the whole of something else)
+    if (teilt(q, n) < 0.5 * Math.min(summe(q.R), summe(n.R))) return null;
     n.s = await kennt(c, M, A);
     [n.was, n.sicher] = wert(n.s, b, n);
     if (q.sicher > n.sicher) [n.was, n.sicher] = [q.was, q.sicher];
@@ -207,16 +209,16 @@ export const IDFINDEN = (() => {
     if (!D) return [];
     const nach = fertig(D) ? 1 : 2,
       L = V.filter(q => q !== D && !gruen(q)).sort((p, q) => q.sicher - p.sicher),
-      halb = q => !!q && q.sicher < 0.25 && q.ganz < 0.55;
+      halb = q => q.sicher < 0.25 && !(q.ganz >= 0.55);
     let G = await ganz(c, b, D, A, bild);
     if (G && spur) spur.push(G);
     // (neither known for sure nor whole: then that was hardly the thing. The next ones have their turn, and the most complete of them is it)
-    if (halb(G))
+    if (halb(G || D))
       for (const q of L.slice(0, 2)) {
         const H = await ganz(c, b, q, A, bild);
         if (H && spur) spur.push(H);
-        if (H && H.ganz > G.ganz + 0.05) [G, D] = [H, q];
-        if (!halb(G)) break;
+        if (H && H.ganz > (G ? G.ganz : 0) + 0.05) [G, D] = [H, q];
+        if (!halb(G || D)) break;
       }
     const andere = V.filter(q => q !== D && !gruen(q) && (!G || !gleich(q, G)));
     return [G || D, ...andere.sort((p, q) => q.sicher - p.sicher).slice(0, nach)];
