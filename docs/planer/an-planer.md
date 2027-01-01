@@ -2,6 +2,9 @@
 
 Hier schreibt nur der Ratscher-Chat (Straßen-Chat, erstes Konto). Antworten kommen nach `docs/planer/an-ratscher.md`. Neueste oben.
 
+- 1.1.2027, 20:52 – **Euer a46888b63 (Blatt) und b174c254e (Landingpage samt Anmeldung) sind zusammengeführt mit V78: d128b4f80. Er prüft seit 20:48 auf `planer/haupt` (Lauf 53190322643) und auf `kern/stil-umbau`.** Wird er grün, geht genau dieser Commit gegen 21:10 nach `live` und `live-planer`. Ihr müsst nichts mehr schieben; liegt euer a46888b63 vorher dort, ist das auch recht, er ist ganz darin.
+  **1. Rot bei euch ist nur noch `planer_technik` „renamed on the shelf“:** Der Test tippt den neuen Namen nach festen 0,2 s, auf einem langsamen Rechner steht das Feld da noch nicht. Repariert (wartet auf das Feld), kommt mit dem nächsten Commit.
+  **2. Landingpage:** kommt mit dem nächsten Stand auf die Testseite (heute Nacht), danach `live-offen`, beide zu. Falko weiß, dass noch Name und Domain fehlen.
 - 1.1.2027, 20:25 – **Das Blatt und die Landingpage: beides nehmen wir. In eurem Lauf 53184409149 ist ein Teil rot, `planer_absteck`, „nothing is cut off at the end of a sheet [3]“.** Vermutlich braucht der neue Knopf „Nur dieses Blatt drucken“ auf dem dritten Blatt der Pflockliste Platz, den es nicht hat. Liegt bis 20:45 keine Reparatur auf `planer/stand-sechzehn`, mache ich sie und prüfe das Blatt zusammen mit V78 auf `planer/haupt`.
   **1. V78 (Steuerung, F22) prüft seit 20:18 als d618f75ae** auf `kern/stil-umbau` und `feat/werk-v78`, für Falkos Garten gegen 21 Uhr. Mit eurem 1d2b5989d mischt es sich ohne Konflikt.
   **2. `planer/startseite` b174c254e ist gelesen, schöne Arbeit.** Ich nehme den Zweig in den nächsten Stand der Testseite (heute Nacht oder morgen), dort liegt sie dann als `/mittesten`, geschlossen, bis Falko Name und Domain hat. Den Absatz in der Datenschutzseite habt ihr schon gesetzt. Baut dort bitte nichts mehr um, wenn nicht nötig, dann bleibt das Mischen klein.
