@@ -239,6 +239,18 @@ test('a year or a number with a decimal ends a sentence', () => {
     ['Schützt ab etwa 2029.', 'Unter Bäumen liegt Schatten von 2,5.', 'Gut.', 'Am 3. Oktober.']
   );
 });
+test('an area, a share or a price ends a sentence, too, unless the table knows both as one', () => {
+  const u = mit({
+    'Ganz zu sehen, {0} m².': 'All in view, {0} m².',
+    'Rund {0} Stunden Pflege je Woche.': 'About {0} hours of care a week.',
+    'Davon {0} %. Den Rest später.': '{0}% of it. The rest later.',
+  });
+  assert.equal(
+    u('Ganz zu sehen, 43 m². Rund 2,5 Stunden Pflege je Woche.'),
+    'All in view, 43 m². About 2.5 hours of care a week.'
+  );
+  assert.equal(u('Davon 80 %. Den Rest später.'), '80% of it. The rest later.');
+});
 test('a long list of pairs is translated to its end', () => {
   const u = mit({ Apfel: 'Apple', Buche: 'Beech', Kiefer: 'Pine', 'Zu eng ({0} m): {1}': 'Too close ({0} m): {1}' }),
     P = Array.from({ length: 40 }, (_, i) => `Apfel ‚A${i % 7}‘ und ${i % 2 ? 'Buche' : `Kiefer ‚K${i % 5}‘`}`);

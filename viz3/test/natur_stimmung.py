@@ -68,10 +68,11 @@ with lib.browser() as b:
         P0 = E("GAME.R.info.programs.filter(p => !p.pavAnkunft).length")
         v0 = J("({ e0: DN.e0, t: Math.round(CLOCK.t), wx: WETTER.S.preset, an: GARTEN.isOn('bungalow') })")
 
-        # ---- the menu: seven tiles
+        # ---- the menu: its tiles
         klick('#ggtop [data-knopf=jahreszeit]')
         n = J("[...document.querySelectorAll('#ggzeit [data-stim]')].map(b => b.textContent.trim())")
-        ck('the menu shows the seven moods', n == ['Morgennebel', 'Sommermittag', 'Nach dem Regen', 'Abendlicht', 'Lampenabend', 'Herbst', 'Schnee'], str(n))
+        # (planer/schoenheit 8: summer noon and autumn are places on the two strips, gg/gg_jahrtag.js; the other five bring a weather or a light of their own)
+        ck('the menu shows the moods the strips do not have', n == ['Nebel', 'Nach Regen', 'Abendlicht', 'Lampen', 'Schnee'], str(n))
         lib.page_shot(pg, OUT, 'menu')
 
         SOLL = {
@@ -87,7 +88,7 @@ with lib.browser() as b:
         kosten = {}
         for k, soll in SOLL.items():
             if not E("!!document.querySelector('#ggzeit:not([hidden])')"): klick('#ggtop [data-knopf=jahreszeit]')
-            klick(f'#ggzeit [data-stim={k}]')
+            klick(f'#ggzeit [data-stim={k}]') if k not in ('mittag', 'herbst') else E(f"GGSTIMMUNG.waehle('{k}')")
             E("GGSONNE.zeitMenu(false)")
             fuss(-3.5, -8.6, 200)
             ruhe(16)
