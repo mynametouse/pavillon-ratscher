@@ -1845,7 +1845,10 @@ export const GGGRIFF = (() => {
     else if (P.mode === 'orbit' && linieAn())
       h = `<b>Ganze Linie</b> (${linieAn().length} Stücke) · <b>Ziehen</b> verschiebt alle · ${K('Entf')} löscht alle · Klick daneben hebt die Auswahl auf`;
     else if (P.mode === 'orbit' && gewaehlt())
-      h = `<b>Ziehen</b> verschiebt · der <b>Ring</b> dreht · ${K('Entf')} löscht · Klick daneben hebt die Auswahl auf`;
+      // (F20: a thing out of a picture says how it grows)
+      h = GBAU.eigenMass(gewaehlt().art === 'bau' ? dingBau(gewaehlt().id) : null)
+        ? `<b>Ziehen</b> verschiebt · an den <b>Ecken</b> wird es größer oder kleiner · der <b>Ring</b> dreht · ${K('Entf')} löscht`
+        : `<b>Ziehen</b> verschiebt · der <b>Ring</b> dreht · ${K('Entf')} löscht · Klick daneben hebt die Auswahl auf`;
     // the line names what is in hand first (as the frame's own line does)
     if (h && a) {
       const g = rahmen(),

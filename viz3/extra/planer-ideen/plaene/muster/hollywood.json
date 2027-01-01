@@ -2,7 +2,7 @@
  "v": 1,
  "name": "Hollywoodschaukel",
  "kind": "schaukel",
- "kinds": {"schaukel": 1},
+ "kinds": {"schaukel": 1}, "behind": true,
  "vary": {"roof": ["arch", "flat"], "seats": [3, 2]},
  "size": [2.13, 1.9, 1.33],
  "view": {"turn": -30, "tilt": 8},

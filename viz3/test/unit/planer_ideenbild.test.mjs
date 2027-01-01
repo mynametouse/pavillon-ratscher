@@ -3,12 +3,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import './hilfe_fenster.mjs';
 import { IDQUELLE } from '../../src/grund/ideen/id_quelle.js';
 import { IDTEXT } from '../../src/grund/ideen/id_text.js';
 import { IDWORTE } from '../../src/grund/ideen/id_worte.js';
 import { IDSICHT } from '../../src/grund/ideen/id_sicht.js';
 import { IDFARBE } from '../../src/grund/ideen/id_farbe.js';
 import { IDECKE } from '../../src/grund/ideen/id_ecke.js';
+import { IDBILD } from '../../src/grund/ideen/id_bild.js';
 import { IDFORM } from '../../src/grund/ideen/id_form.js';
 import { IDTEILE } from '../../src/grund/ideen/id_teile.js';
 import { MASS, altglas } from '../../src/grund/ideen/id_altglas.js';
@@ -71,6 +73,8 @@ test('a picture dragged over from Pinterest: its largest size, the pin it belong
   // a file of one's own, and nothing at all
   assert.equal(IDQUELLE.bringt({ dateien: [{ name: 'x.png', type: 'image/png' }] }).eigen, true);
   assert.equal(IDQUELLE.bringt({ dateien: [{ name: 'x.pdf', type: 'application/pdf' }] }), null);
+  // (a photo of an iPhone on a Windows laptop has no type there)
+  assert.equal(IDQUELLE.bringt({ dateien: [{ name: 'IMG_4711.HEIC', type: '' }] }).eigen, true);
   assert.equal(IDQUELLE.bringt({ text: 'nur Text' }), null);
 });
 
@@ -502,6 +506,32 @@ test('a thing of a picture becomes a closed body of the height one says, turned,
     }
   }
 });
+test('a house behind the trunk of a tree is two pieces, and crumbs beside it are none', () => {
+  const [b, h] = [200, 120],
+    m = new Uint8Array(b * h),
+    voll = (x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) m.fill(255, y * b + x0, y * b + x1); }; // prettier-ignore
+  voll(40, 30, 90, 100); // its left part
+  voll(100, 30, 150, 100); // its right part, the trunk between them
+  voll(180, 10, 186, 16); // a crumb
+  const eins = IDFORM.schneide({ b, h, m }, [[0.3, 0.5]], 1000, 600),
+    alle = IDFORM.schneide({ b, h, m }, [[0.3, 0.5]], 1000, 600, 300, 0.04);
+  assert.deepEqual([eins.x0, eins.x1], [0.2, 0.45]);
+  assert.deepEqual([alle.x0, alle.x1], [0.2, 0.75]);
+  assert.ok(alle.a[Math.floor(alle.h / 2) * alle.b + Math.floor(alle.b * 0.49)] < 128, 'between them nothing');
+  assert.ok(alle.a[Math.floor(alle.h / 2) * alle.b + Math.floor(alle.b * 0.9)] > 200);
+});
+test('a canvas that cannot be read is read by way of a copy', () => {
+  const war = globalThis.document,
+    leser = (b, h, geht) => ({ width: b, height: h, getContext: () => ({ drawImage() {}, getImageData: (x, y, u, v) => { if (!geht) throw new Error('nein'); return { data: new Uint8ClampedArray(u * v * 4).fill(7) }; } }) }); // prettier-ignore
+  try {
+    globalThis.document = { createElement: () => leser(0, 0, true) };
+    assert.equal(IDBILD.px(leser(3, 2, false)).length, 24);
+    globalThis.document = { createElement: () => leser(0, 0, false) };
+    assert.throws(() => IDBILD.px(leser(3, 2, false)), /nein/);
+  } finally {
+    globalThis.document = war;
+  }
+});
 test('beside the thing there is nothing to cut out', () => {
   assert.equal(IDFORM.schneide(MASKEN.kugel[0], [0.02, 0.02], 1024, 1024), null);
 });
@@ -589,4 +619,30 @@ test('a model out of a file stands on the ground, as tall as one says, with its 
   assert.ok(rot > 60, rot + ' rote Punkte');
   assert.equal(B.px[3], 0);
   assert.match(B.farbe, /^[0-9a-f]{6}$/);
+});
+
+test('a photo as the iPhone stores it is known by its first bytes, whatever it is called', async () => {
+  const f = (...w) => new Blob([new Uint8Array([0, 0, 0, 36]), ...w, new Uint8Array(60)]);
+  assert.equal(await IDBILD.heic(f('ftypheic')), true);
+  assert.equal(await IDBILD.heic(f('ftypmif1')), true);
+  assert.equal(await IDBILD.heic(f('ftypavif')), false);
+  assert.equal(await IDBILD.heic(new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1, 1, 1])])), false); // prettier-ignore
+  assert.equal(await IDBILD.heic(new Blob([])), false);
+});
+
+// ---------------- its size (F20, 1.1.2027) ----------------
+test('the name of a thing out of a picture can say another size, and nothing else of it changes', () => {
+  for (const q of [
+    { art: 'bau', mass: [2.5, 2.4, 3.1], farbe: '3c3f42', nr: 'ab12c' },
+    { art: 'rund', mass: [0.3, 0.4, 0.3], radien: [0.1, 0.3, 0.2], farbe: '885522', nr: 'zz9q' },
+  ]) {
+    const a = IDFORM.kurz(q),
+      b = IDFORM.anders(a, [5, 4.8, 6.2]);
+    assert.deepEqual(IDFORM.lies(b), { ...IDFORM.lies(a), mass: [5, 4.8, 6.2] });
+    assert.equal(IDFORM.anders(b, q.mass), a);
+  }
+  // (two signs for a measure: 12,95 m, and never nothing)
+  const g = IDFORM.lies(IDFORM.anders(IDFORM.kurz({ art: 'bau', mass: [1, 1, 1], farbe: 'ffffff', nr: 'aaaa' }), [40, 0, 2])).mass; // prettier-ignore
+  assert.deepEqual(g, [12.95, 0.01, 2]);
+  assert.equal(IDFORM.anders('bank', [1, 1, 1]), 'bank');
 });

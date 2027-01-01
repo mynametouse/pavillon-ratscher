@@ -1456,7 +1456,7 @@ export const GBKAT = (() => {
     text: 'Ein Ding aus der Einrichtung, frei im Garten aufgestellt.',
     def: H({ w: 1, d: 1, h: 1, dach: 'pergola', neig: 0, ueb: 0, farbe: 'natur', regen: false }),
     gr: [['passend', 1, 1]],
-    lim: { w: [0.3, 10], d: [0.3, 10], h: [0.1, 7] }, // (v65-dinge: a slackline, a flagpole)
+    lim: { w: [0.3, 12.9], d: [0.3, 12.9], h: [0.1, 12.9] }, // (v65-dinge: a slackline, a flagpole; F20: a house out of a picture)
     fest: KLEIN_FEST,
   };
   // echt-bauen baukasten (Falko, 22.12.2026: „selbst aus Teilen bauen“): a building put together freely from posts, beams, boards, stones,

@@ -51,7 +51,8 @@ export const ENTSCHNITT = (() => {
       for (let i = 0; i < R.length; i++) {
         const a = Q.length ? Q[Q.length - 1] : R[R.length - 1],
           b = R[i],
-          c = R[(i + 1) % R.length],
+          // (the last one meets what is left of the beginning: a thorn that began there is gone)
+          c = i + 1 < R.length ? R[i + 1] : Q[0] || R[0],
           l = hypot(c[0] - a[0], c[1] - a[1]),
           kreuz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]),
           zurueck = (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]) < 0,
@@ -123,7 +124,7 @@ export const ENTSCHNITT = (() => {
     teil(P, 0);
     return aus;
   }
-  const ruettle = P => P.map(([x, y], i) => [x + MM * sin(i * 12.99 + x * 4.1 + 1), y + MM * sin(i * 78.23 + y * 3.7 + 2)]); // prettier-ignore
+  const ruettle = (P, k = 0) => P.map(([x, y], i) => [x + MM * sin(i * 12.99 + x * 4.1 + 1 + k * 2.3), y + MM * sin(i * 78.23 + y * 3.7 + 2 + k * 2.3)]); // prettier-ignore
   // B lies in the middle of A: a gap from its rightmost corner out over the edge of A
   function mitSpalt(B, bis) {
     let i = 0;
@@ -133,10 +134,10 @@ export const ENTSCHNITT = (() => {
     const [x, y] = B[i];
     return [...B.slice(0, i), [x, y - SPALT], [bis, y - SPALT], [bis, y + SPALT], [x, y + SPALT], ...B.slice(i + 1)];
   }
-  function ohne(A0, B0) {
+  function ohne(A0, B0, k = 0) {
     const A = links(A0),
       KA = kasten(A);
-    return fern(KA, kasten(B0)) ? [A] : schneide(A, ruettle(links(B0)), KA[1] + 1);
+    return fern(KA, kasten(B0)) ? [A] : schneide(A, ruettle(links(B0), k), KA[1] + 1);
   }
   function schneide(A, B, bis) {
     const X = [],
@@ -222,10 +223,12 @@ export const ENTSCHNITT = (() => {
   function ohneAlle(A, L) {
     let T = [links(A)],
       K = T.map(kasten);
+    let nr = 0; // (two houses wall to wall share a corner: each is shaken its own way, or the second cut meets the corner the first one left exactly)
     for (const B of L) {
       const KB = kasten(B);
       if (K.every(k => fern(k, KB))) continue;
-      T = T.flatMap((P, i) => (fern(K[i], KB) ? [P] : ohne(P, B)));
+      T = T.flatMap((P, i) => (fern(K[i], KB) ? [P] : ohne(P, B, nr)));
+      nr++;
       K = T.map(kasten);
     }
     return T;

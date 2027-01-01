@@ -658,6 +658,7 @@ export const KLANG = (() => {
     'teich-rund': 'wasser',
     'teich-lang': 'wasser',
     wasserlauf: 'wasser',
+    'wasserlauf-frei': 'wasser',
   };
   const UMRISS = new WeakMap();
   // what is planned at (x, y): { art, haus: a closed house and one stands in it, offen: under an open roof }
@@ -684,7 +685,8 @@ export const KLANG = (() => {
       if (!drin && !(haus && Math.abs(u) < o.w / 2 + 1 && Math.abs(v) < o.d / 2 + (o.veranda || 0) + 1)) continue;
       const art =
         o.belag ||
-        (it.typ === 'beet-frei' && { steingarten: 'splitt', gemuese: 'erde', leer: 'erde' }[o.pflanzung]) ||
+        (it.typ === 'beet-frei' &&
+          { steingarten: 'splitt', kiesbeet: 'splitt', gemuese: 'erde', leer: 'erde' }[o.pflanzung]) ||
         FLAECHE[it.typ] ||
         null;
       if (haus) best = { typ: it.typ, haus: drin && T0.kind === 'haus', offen: T0.kind === 'offen' && drin, id: it.id };

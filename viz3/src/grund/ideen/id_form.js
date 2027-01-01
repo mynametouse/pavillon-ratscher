@@ -13,12 +13,12 @@
 //   IDFORM.netz(M, art, hoehe, fuellt)                    → { pos, uv, idx, mass: [w, h, d] } in metres; three's axes, its front to −z (the front of every thing, gg/gg_dinge.js)
 //                                                        naht: pairs of points where front and back meet      fuellt: a turned body is hollow at its top, .spiegel: { r, y } what it is filled with
 //   IDFORM.hoehe(concept)                                how tall such a thing usually is
-//   IDFORM.kurz({ art, mass, radien, farbe, nr }) → 'eigen-…'       IDFORM.lies(id) → the same back
+//   IDFORM.kurz({ art, mass, radien, farbe, nr }) → 'eigen-…'       IDFORM.lies(id) → the same back       IDFORM.anders(id, [w, h, d]) → the same thing in another size
 //       The name of such a thing says its size, its outline in twelve steps and one colour: enough for a plain stand-in on another device. The picture never travels.
 export const IDFORM = (() => {
   const { abs, max, min, round, floor, ceil, sqrt, sin, cos, PI, hypot } = Math;
   // ---------------- the piece under the point ----------------
-  function schneide({ b, h, m }, punkte, bB, bH, kante = 300) {
+  function schneide({ b, h, m }, punkte, bB, bH, kante = 300, teile = 0) {
     const an = i => m[i] >= 128,
       start = ([px, py]) => {
         let s = -1,
@@ -37,34 +37,52 @@ export const IDFORM = (() => {
       S = punkte ? (Array.isArray(punkte[0]) ? punkte : [punkte]).map(start).filter(i => i >= 0) : Array.from(m.keys()).filter(an); // prettier-ignore
     if (!S.length) return null;
     const T = new Uint8Array(b * h),
-      Q = [...new Set(S)];
-    for (const i of Q) T[i] = 1;
+      // all that hangs together with these
+      flute = (Q, zahl) => {
+        const L = [];
+        for (const i of Q) T[i] = zahl;
+        while (Q.length) {
+          const i = Q.pop(),
+            x = i % b,
+            y = (i / b) | 0;
+          L.push(i);
+          for (const [u, v] of [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ]) {
+            // prettier-ignore
+            const X = x + u,
+              Y = y + v,
+              j = Y * b + X;
+            if (X >= 0 && Y >= 0 && X < b && Y < h && !T[j] && an(j)) ((T[j] = zahl), Q.push(j));
+          }
+        }
+        return L;
+      };
+    let da = flute([...new Set(S)], 1);
+    // (a house behind the trunk of a tree is two pieces; crumbs beside it are none)
+    if (teile)
+      for (let i = 0, ab = teile * da.length; i < T.length; i++)
+        if (!T[i] && an(i)) {
+          const L = flute([i], 2);
+          if (L.length < ab) continue;
+          for (const j of L) T[j] = 1;
+          da = da.concat(L);
+        }
+    const n = da.length;
     let x0 = b,
       x1 = 0,
       y0 = h,
-      y1 = 0,
-      n = 0;
-    while (Q.length) {
-      const i = Q.pop(),
-        x = i % b,
+      y1 = 0;
+    for (const i of da) {
+      const x = i % b,
         y = (i / b) | 0;
-      n++;
       x0 = min(x0, x);
       x1 = max(x1, x);
       y0 = min(y0, y);
       y1 = max(y1, y);
-      for (const [u, v] of [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ]) {
-        // prettier-ignore
-        const X = x + u,
-          Y = y + v,
-          j = Y * b + X;
-        if (X >= 0 && Y >= 0 && X < b && Y < h && !T[j] && an(j)) ((T[j] = 1), Q.push(j));
-      }
     }
     const w = ((x1 - x0 + 1) / b) * bB,
       g = ((y1 - y0 + 1) / h) * bH;
@@ -75,7 +93,7 @@ export const IDFORM = (() => {
       a = new Uint8Array(B * H),
       nah = (x, y) => {
         // (its own piece, one step beyond its edge: the soft border comes along, a neighbour does not)
-        for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) if (x + u >= 0 && y + v >= 0 && x + u < b && y + v < h && T[(y + v) * b + x + u]) return true; // prettier-ignore
+        for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) if (x + u >= 0 && y + v >= 0 && x + u < b && y + v < h && T[(y + v) * b + x + u] === 1) return true; // prettier-ignore
         return false;
       },
       wert = (x, y) => (x < 0 || y < 0 || x >= b || y >= h || !nah(x, y) ? 0 : m[y * b + x]);
@@ -592,5 +610,7 @@ export const IDFORM = (() => {
       nr: q[7],
     };
   }
-  return { schneide, zeilen, gleich, art, kontur, farbe, bild, netz, ringe, hoehe, fuellt, kurz, lies };
+  // (two signs of 36 for a measure: 12,95 m at most)
+  const anders = (id, M) => (id || '').replace(NAME, (_, a, b, c, d, farbe, mehr, nr) => `eigen-${a}${M.map(v => A36(max(1, v * 100), 2)).join('')}${farbe}${mehr || ''}-${nr}`); // prettier-ignore
+  return { schneide, zeilen, gleich, art, kontur, farbe, bild, netz, ringe, hoehe, fuellt, kurz, lies, anders };
 })();

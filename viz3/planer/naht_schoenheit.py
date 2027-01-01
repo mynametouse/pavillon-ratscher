@@ -12,6 +12,14 @@ DAZU = {
     'grund/welt/papier_ort.js': 'gg/gg_papier.js',
 }
 TEXT = {
+    # the finish of the picture: its contrast bends at the dark end instead of being cut off there. By day everything below a brightness of 15 of 255 was plain black: a garden house of dark
+    # timber lost its boards on the side away from the sun (1.1.2027). From the middle on upwards nothing changes
+    'render/render.js': [
+        (
+            'x = (x - 0.5) * contrast * stA.y + 0.5 + lift;',
+            'float kk = contrast * stA.y; vec3 ge = (x - 0.5) * kk + 0.5; x = mix(0.5 * pow(max(x, 0.0) * 2.0, vec3(kk)), ge, step(0.5, x)) + lift;',
+        ),
+    ],
     # the tile of the group „Am Bach“: a corner of its own as it was photographed in the invented garden (the drawing of the first card says little)
     'gg/gg_bibliothek.js': [
         ("      fremd = kachel && t && t.includes('/')", "      fremd = kachel && g.name === 'Am Bach' ? 'beispiele/bilder/ecke-bachbank-tag.webp' : kachel && t && t.includes('/')"),

@@ -19,6 +19,13 @@ export const BAUSTOFF = (() => {
     // a photograph shows colours in the light, a material is given them without it
     LICHT = 0.86;
   const lin = h => new THREE.Color().setHex(typeof h === 'string' ? parseInt(h, 16) : h, THREE.SRGBColorSpace);
+  // … and a dark one half as much again: between the light and the screen a picture loses most at its dark end, and the dark grey of a plan stood in the sun a fifth too dark, in the shade black.
+  // (of stripes and checks the lightest colour counts)
+  const licht = q => {
+    const hell = Math.max(...[q.color, q.color2, ...(q.bands || []).map(b => b[0])].filter(Boolean).map(h => lin(h)).map(c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b)), // prettier-ignore
+      t = Math.min(1, Math.max(0, (hell - 0.04) / 0.2));
+    return LICHT * (1.5 - 0.5 * t * t * (3 - 2 * t));
+  };
   function foto(n, farbig) {
     const k = n + farbig;
     if (!S.bilder.has(k))
@@ -207,7 +214,7 @@ export const BAUSTOFF = (() => {
       const k = [1 / B.tile[0], 1 / B.tile[1]];
       m = plain({ vertexColors: true, map: gemalt(B, 'farbe', true), normalMap: gemalt(B, 'normal', false), roughness: B.rau, metalness: B.metall || 0 }); // prettier-ignore
       for (const t of [m.map, m.normalMap]) t.repeat.set(...k);
-      m.color.setScalar(LICHT);
+      m.color.setScalar(licht(q));
     } else if (FOTO[q.kind]) {
       const F = FOTO[q.kind],
         // (as bau_bild.js lack: paint of which nothing is said is whole)
@@ -227,10 +234,10 @@ export const BAUSTOFF = (() => {
       if (normalMap) m.normalScale.setScalar(F.relief * (0.5 + (q.worn ?? 0.5)));
       const a = lin(q.color),
         b = map ? T.mittel || lin(F.mittel) : new THREE.Color(1, 1, 1);
-      m.color.setRGB(...['r', 'g', 'b'].map(c => Math.min(1.25, a[c] / b[c]) * LICHT));
+      m.color.setRGB(...['r', 'g', 'b'].map(c => Math.min(1.25, a[c] / b[c]) * licht(q)));
     } else {
       m = plain({ vertexColors: true, roughness: Math.max(0.15, (q.kind === 'leaves' ? 0.75 : 0.62) - 0.45 * gloss) });
-      m.color.copy(lin(q.color)).multiplyScalar(LICHT);
+      m.color.copy(lin(q.color)).multiplyScalar(licht(q));
     }
     m.name = 'bau-' + (q ? q.kind : 'blatt');
     return m;

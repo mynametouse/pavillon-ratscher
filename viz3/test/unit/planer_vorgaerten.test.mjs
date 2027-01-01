@@ -3,26 +3,11 @@
 // Run: node --test viz3/test/unit/planer_vorgaerten.test.mjs       the plots: extra/entwurf/klein.mjs, the pictures: extra/entwurf/testfeld.mjs --klein --orte vorgarten
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DB, ENTWLAGE, GBFORM, GBIDEEN, grundstueck, hol, ideenOrt, motor } from './planer_entwuerfe_hilfe.mjs';
-import { KLEIN } from '../../extra/entwurf/klein.mjs';
+import { DB, ENTWLAGE, GBFORM, GBIDEEN, grundstueck, hol, ideenOrt } from './planer_entwuerfe_hilfe.mjs';
+import { alle } from './planer_kleine_hilfe.mjs';
 import { messe, urteile, muster, anders } from '../../extra/entwurf/messen.mjs';
-const { ENTWURF, ENTVORLAGEN, ENTWMOTOR } = await motor(),
-  { ENTWMUSTER } = await hol('grund/entwuerfe/entw_muster.js');
-const weit = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
-  GEMALT = {};
-// all gardens of one plot, each once
-function alle(ort) {
-  if (GEMALT[ort]) return GEMALT[ort];
-  const site = { ...KLEIN[ort](), land: 'BY', formen: true };
-  site.ort = { ...site.ort, bundesland: 'BY', boden: { art: 'lehm' } };
-  globalThis.GRUNDSTUECK = { id: 'pruef-' + ort, ort: { land: 'DE', bundesland: 'BY' }, grenze: site.boundary };
-  const L = ENTWURF.lies(site, {});
-  return (GEMALT[ort] = ENTVORLAGEN.fuer(L, {}).map(({ K }) => {
-    const D = ENTWURF.zeichne(L, K, {}, { ...ENTWMOTOR.haken(site, DB), versuche: 1 });
-    assert.ok(D, `${ort}/${K.id}: a garden`);
-    return { id: K.id, wo: `${ort}/${K.id}`, D, site, I: ENTWMOTOR.idee(D, site) };
-  }));
-}
+const { ENTWMUSTER } = await hol('grund/entwuerfe/entw_muster.js');
+const weit = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const TIEF = ['vorgarten-nord', 'vorgarten-sued', 'vorgarten-tuer', 'vorgarten-tief', 'vorgarten-haus'],
   ALLE = [...TIEF, 'vorgarten-schmal'];
 

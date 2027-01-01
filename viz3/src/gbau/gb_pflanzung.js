@@ -176,6 +176,47 @@ export const GBPFLANZUNG = (() => {
       streuJe: 0,
       stein: 0.08,
     },
+    // what closes the ground under shrubs and on a bank: three low kinds in blocks of several square metres, a few grasses rise from them. In its third summer
+    // one hardly weeds any more. (block: so many square metres of one kind together; wuchs: they have grown into one another.) For shade and half shade …
+    teppich: {
+      struktur: ['reitgras'],
+      hoch: ['storchschnabel', 'frauenmantel'],
+      mitte: ['storchschnabel', 'elfenblume', 'frauenmantel'],
+      vorn: ['elfenblume', 'frauenmantel', 'storchschnabel'],
+      saum: ['elfenblume', 'frauenmantel'],
+      streu: [],
+      streuJe: 0,
+      block: 4,
+      wuchs: 1.2,
+    },
+    // … and for the sun, on dry ground, too: barrenwort would burn there. (No flat cushions: on a bank one looks at them from the side, and they lie in it like boards)
+    polster: {
+      struktur: ['reitgras'],
+      hoch: ['katzenminze', 'lavendel'],
+      mitte: ['katzenminze', 'storchschnabel', 'lavendel'],
+      vorn: ['storchschnabel', 'katzenminze', 'lavendel'],
+      saum: ['storchschnabel', 'katzenminze'],
+      streu: [],
+      streuJe: 0,
+      block: 4,
+      wuchs: 1.2,
+    },
+    // dry and sunny, in chippings without a single boulder: grey leaves, cushions, light grasses, and between them the gravel shows. Plants, not gravel, take
+    // most of the ground
+    kiesbeet: {
+      struktur: ['reitgras'],
+      hoch: ['lavendel', 'kuechensalbei', 'federgras'],
+      mitte: ['lavendel', 'katzenminze', 'salbei', 'fetthenne', 'federgras'],
+      vorn: ['thymian', 'steinkraut', 'lavendel', 'blauschwingel'],
+      saum: ['thymian', 'steinkraut'],
+      streu: ['zierlauch', 'eisenkraut'],
+      streuJe: 0.5,
+      block: 1.5,
+      luft: 0.2,
+      weite: 1.24, // each keeps its own round shape
+      wuchs: 1.1,
+      haupt: 'lavendel',
+    },
   };
   // plain versions of the kinds these need, only where the plants' own file (gb_gruen_arten.js) does not know them
   /* prettier-ignore */
@@ -287,6 +328,7 @@ export const GBPFLANZUNG = (() => {
   // Falko's laptop builds a bed anew whenever its outline is drawn: 12 × 8 m within a tenth of a second. So what stands already is kept cell by cell,
   // distances are remembered – and nobody plants a thousand square metres full: from about 60 m² on the drifts are larger and further apart, mulch
   // shows between them, and about 600 plants are the most (o.leicht: a sketch while the outline is being drawn – the structure and a plant to a drift).
+  // (S.block: what has to close the ground is planted full up to 95 m²)
   const VOLL = 60,
     HOECHST = 460; // plants in the drifts and gaps, those along the edge and the sprinkled ones not counted
   function beet(P, stil = 'stauden', o = {}) {
@@ -295,7 +337,9 @@ export const GBPFLANZUNG = (() => {
       leicht = !!o.leicht,
       F = GBFORM.inhalt(P),
       fein = leicht ? max(0.3, sqrt(F / 320)) : F <= 104 ? clamp(sqrt(F / 2600), 0.1, 0.2) : sqrt(F / 2600),
-      gross = max(1, sqrt(F / VOLL)),
+      voll = S.block ? 95 : VOLL,
+      hoechstens = S.block ? 680 : HOECHST,
+      gross = max(1, sqrt(F / voll)),
       hin = o.hinten || null,
       K = GBFORM.kasten(P),
       span = hin ? (K[1] - K[0]) * Math.abs(hin[0]) + (K[3] - K[2]) * Math.abs(hin[1]) : 0;
@@ -398,7 +442,7 @@ export const GBPFLANZUNG = (() => {
           x,
           y,
           d: GBFORM.abstand(P, x, y),
-          h: h * (0.9 + 0.2 * rnd(nr, k + 5)),
+          h: h * (S.wuchs || 1) * (0.9 + 0.2 * rnd(nr, k + 5)),
           k: round(rnd(nr, k + 7) * 1e6),
           g,
           ab: abstand(id),
@@ -420,7 +464,7 @@ export const GBPFLANZUNG = (() => {
 
     // ---- the structure: single tall ones well apart, back from the edge ----
     const st = W.struktur.filter(id => A(id).h * 0.85 <= hoechst),
-      viele = S.haupt && F > 6, // (a rose bed: roses all over it, not only in its middle)
+      viele = S.haupt && S.struktur.includes(S.haupt) && F > 6, // (a rose bed: roses all over it, not only in its middle)
       nS = st.length ? clamp(round(F / (viele ? 2.6 : 6)), F > 2.2 ? 1 : 0, viele ? 14 : 7) : 0,
       SP = [];
     for (let i = 0; i < nS; i++) {
@@ -452,7 +496,8 @@ export const GBPFLANZUNG = (() => {
       lauf = 0,
       li = 0,
       gl = 0;
-    while (s < U) {
+    // (blocks of one kind run out to the edge by themselves)
+    while (s < U && !S.block) {
       if (rest <= 0) {
         i0++;
         if (i0 && luecke) s += gl * luecke * (0.6 + 0.8 * rnd(i0, k + 14));
@@ -495,7 +540,7 @@ export const GBPFLANZUNG = (() => {
     }
     gr++;
     // ---- the drifts: centres as far from one another as they can, each with the kind that suits its place ----
-    const platz = clamp(sqrt(F / clamp(F / 0.95, 3, 60)), 0.6, 1.3),
+    const platz = S.block ? 1.45 * sqrt(S.block) : clamp(sqrt(F / clamp(F / 0.95, 3, 60)), 0.6, 1.3),
       Z = [];
     let neu = null; // the centre added last: every place remembers how far it is from the nearest
     for (let i = 0; i < (leicht ? 22 : 70); i++) {
@@ -570,15 +615,15 @@ export const GBPFLANZUNG = (() => {
       }
     const n0 = out.length,
       // … of a large bed the groups are larger, but all together no more than the bed can carry
-      je = min(leicht ? 1 : 99, Z.length ? HOECHST / Z.length : 0);
+      je = min(leicht ? 1 : S.block ? 1e3 : 99, Z.length ? hoechstens / Z.length : 0);
     Z.forEach((z, i) => {
-      if (S.luft && z.g % 7 > 1 && rnd(i, k + 121) < S.luft) return; // gravel
+      if (S.luft && (!S.block || Z.length > 4) && z.g % 7 > 1 && rnd(i, k + 121) < S.luft) return; // gravel
       const L3 = G[i].sort((a, b) => a[0] - b[0]),
-        ab = abstand(z.art) * 0.94,
-        viel = min(max(1, je), (A(z.art).b > 0.6 ? 3 : 7) * (gross > 1 ? min(1.6, gross) : 1)),
+        ab = abstand(z.art) * 0.94 * (S.weite || 1),
+        viel = min(max(1, je), S.block ? 1e3 : (A(z.art).b > 0.6 ? 3 : 7) * (gross > 1 ? min(1.6, gross) : 1)),
         setze = [];
       for (const [, q] of L3) {
-        if (q.d < A(z.art).b * 0.3 || !frei(q.x, q.y, z.art)) continue;
+        if (q.d < A(z.art).b * 0.3 || !frei(q.x, q.y, z.art, S.weite)) continue;
         if (setze.some(p => abst(p, q) < ab)) continue;
         setze.push(q);
         if (setze.length >= viel) break;
@@ -589,24 +634,27 @@ export const GBPFLANZUNG = (() => {
     });
     // ---- gaps: low ones that cover the ground (in a large bed only close to the drifts) ----
     const fuell = S.luft || leicht ? [] : W.saum.concat(W.vorn).filter(e => A(e).h < 0.45),
-      weit = F > VOLL ? 0.95 : 1e9;
+      weit = F > voll ? 0.95 : 1e9;
     if (fuell.length)
       for (const q of O) {
         if (q.d < 0.16 || deckt[round((q.x - K[0]) / RQ) * ry + round((q.y - K[2]) / RQ)]) continue;
-        if (F > VOLL && out.length - n0 > HOECHST) break;
+        if (F > voll && out.length - n0 > hoechstens) break;
         let w = 1e9,
           nb = 0.81,
-          e = null;
+          e = null,
+          eg = -1;
         nahe(q.x, q.y, (p, d2) => {
           if (d2 < w) w = d2;
           if (d2 < nb && fuell.includes(p.art)) {
             nb = d2;
             e = p.art;
+            eg = p.g;
           }
           return false;
         });
         if (w > weit * weit) continue;
-        setz(e || fuell[floor(q.r * fuell.length) % fuell.length], q.x, q.y, gr++, 0.86);
+        // (in a block the gap is filled by the same kind and belongs to it)
+        setz(e || fuell[floor(q.r * fuell.length) % fuell.length], q.x, q.y, S.block && eg >= 0 ? eg : gr++, 0.86);
       }
     // ---- sprinkled through all of it: light heads on thin stems, in loose handfuls ----
     const nT = S.streu.length && !leicht ? min(60, round(F * S.streuJe)) : 0;

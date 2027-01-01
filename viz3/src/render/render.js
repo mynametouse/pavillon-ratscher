@@ -351,6 +351,19 @@ function timeFrames(n) {
   ts.sort((a, b) => a - b);
   return ts[Math.floor(ts.length / 2)];
 }
+// V71: how long one picture takes, without reading it back: the page waits for a mark in the row of the graphics (boot/laden_portion.js), some milliseconds more than it really was
+async function zeitOhneHalt(n) {
+  const ts = [];
+  for (let i = 0; i < n + 1; i++) {
+    LOAD.alive = performance.now();
+    renderFrame(vorab());
+    ts.push(await PORTION.abwarten(R.getContext()));
+    if (ts[i] > 400) return ts[i];
+  }
+  ts.shift(); // (the first one still brings along what was not there yet)
+  ts.sort((a, b) => a - b);
+  return ts[Math.floor(ts.length / 2)];
+}
 // V16b3: nothing in the preparation may block the page for long. On Windows every shader goes through Direct3D's compiler (0.3–1.4 s each
 // on a PC without graphics card, 129 programs), and the old "one frame with everything" uploaded ~300 megapixels of textures in one go
 // (65 s there) – the page froze for minutes at "100 %" (Falko, 22.10.2026). Now: shaders compile in the background with a count on the
@@ -626,7 +639,7 @@ async function uploadTextures(say, seenOnly) {
     if (performance.now() - slice > 40) {
       LOAD.alive = performance.now();
       say && say('Grafik wird vorbereitet … Texturen ' + n + ' von ' + list.length);
-      if (GERAET.finger)
+      if (GERAET.portion)
         await PORTION.abwarten(R.getContext()); // (V64: what is asked for does not pile up)
       else await sleep(0);
       slice = performance.now();
@@ -694,7 +707,7 @@ export async function prepareGPU(say, vorBild) {
   // natur-start: while the driver makes the programs the page mostly waits. The pictures of the first view go up meanwhile, unpacked by the browser's helpers; what only a finished shader
   // names (the ground's aerial photos) follows afterwards as before. Not on a phone: there one thing after the other (memory). ?nachbilder: all of them afterwards
   let nebenher = null;
-  const neben = lite && PROGRAMME.S.an && !GERAET.finger && !/[?&]nachbilder\b/.test(location.search);
+  const neben = lite && PROGRAMME.S.an && !GERAET.portion && !/[?&]nachbilder\b/.test(location.search);
   await compileShown(say, () => {
     if (lite && !soft && vorBild) spaeter = texturesOf(true);
     if (vorBild) vorBild();
@@ -740,14 +753,14 @@ export async function prepareGPU(say, vorBild) {
   }
   LOAD.alive = performance.now();
   await nextFrame();
-  if (GERAET.finger && !OFFLINE)
+  if (GERAET.portion && !OFFLINE)
     await PORTION.bild(scene, R.getContext(), () => {
       R.shadowMap.needsUpdate = true;
       renderFrame(vorab());
     });
   R.shadowMap.needsUpdate = true;
   renderFrame(vorab());
-  if (GERAET.finger) await PORTION.abwarten(R.getContext());
+  if (GERAET.portion) await PORTION.abwarten(R.getContext());
   await nextFrame();
   renderFrame('motion');
   await nextFrame();
@@ -759,8 +772,11 @@ export async function prepareGPU(say, vorBild) {
     step('Grafikkarte testen');
     LOAD.alive = performance.now();
     await nextFrame();
+    // (V71: Safari on a Mac is asked without holding up its process that draws)
+    const eins = () => (GERAET.portion ? zeitOhneHalt(1) : timeOne()),
+      viele = n => (GERAET.portion ? zeitOhneHalt(n) : timeFrames(n));
     let name = RENDER.tier,
-      ms = timeOne();
+      ms = await eins();
     RENDER.bench = { probe: Math.round(ms) };
     if (ms > 250 && name !== 'schnell') {
       name = 'schnell';
@@ -768,10 +784,10 @@ export async function prepareGPU(say, vorBild) {
       LATE.resize();
       renderFrame(vorab());
       await nextFrame();
-      ms = timeOne();
+      ms = await eins();
       RENDER.bench[name] = Math.round(ms);
     } else {
-      ms = timeFrames(4);
+      ms = await viele(4);
       RENDER.bench[name] = Math.round(ms);
       while (ms > 45 && name !== 'schnell') {
         name = ms > 150 ? 'schnell' : TIER_ORDER[TIER_ORDER.indexOf(name) + 1];
@@ -779,7 +795,7 @@ export async function prepareGPU(say, vorBild) {
         LATE.resize();
         renderFrame(vorab());
         await nextFrame();
-        ms = timeFrames(name === 'schnell' ? 1 : 4);
+        ms = await viele(name === 'schnell' ? 1 : 4);
         RENDER.bench[name] = Math.round(ms);
       }
     }

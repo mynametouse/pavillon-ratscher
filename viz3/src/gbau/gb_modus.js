@@ -44,6 +44,7 @@ import { GBBUDGET } from './gb_budget.js'; // natur-budget
 import { GBBEST } from './gb_bestand.js';
 import { GBANBAU } from './gb_anbau.js';
 import { GBUFER } from './gb_bachufer.js'; // natur-bach
+import { GBHANGBACH } from './gb_hangbach.js'; // planer-gutachten
 import { GBSTOSS } from './gb_linie_stoss.js'; // natur-linien
 import { GBUMBAUREIN } from './gb_umbau_rein.js';
 import { GBHUELLE } from './gb_huelle.js'; // echt-bauen umbau
@@ -556,6 +557,8 @@ export const GBAU = (() => {
     }
     // what only the terrain knows: water lies level
     for (const it of ST.items) {
+      // (planer-gutachten: a brook down the slope, drawn as a line: the height its pump lifts)
+      if (it.typ === GBHANGBACH.ID && KERN.ground) U.warns.push(...GBHANGBACH.gelaende(it, built(it), KERN.ground), ...GBHANGBACH.kosten(it, built(it), GBLISTE.summe(built(it)).alles)); // prettier-ignore
       // (garten-wasser V21f: every pond; a brook's pieces lie level too – it runs down in steps)
       const art = GBKAT.wasser(it.typ),
         inf = art ? GB3D.info(it.id) : null;
@@ -573,7 +576,7 @@ export const GBAU = (() => {
           id: it.id,
           lvl: 'hint',
           k: 'bach-stufe',
-          text: `Bachlauf: auf diesem Stück fällt das Gelände um ${de(inf.relief)} m – in kürzeren Stücken abstecken.`,
+          text: `Bachlauf: auf diesem Stück fällt das Gelände um ${de(inf.relief)} m – in kürzeren Stücken abstecken oder den „Bachlauf am Hang“ nehmen.`,
           grund:
             'Ein Bachlauf wird als Treppe aus flachen Becken gebaut: jedes Stück liegt waagerecht und hält sein Wasser, wenn die Pumpe steht; von Becken zu Becken fällt es über einen Stein 5 bis 15 cm. Kürzere Stücke geben mehr, kleinere Stufen.',
         });
@@ -804,9 +807,22 @@ export const GBAU = (() => {
     changed();
     return true;
   }
+  // F20 (Falko, 1.1.2027: „Also weder kleiner noch größer ziehen hat irgendeinen Effekt gehabt“): a thing out of a picture grows with its frame – its name says its size, and
+  // grund/ideen/id_eigen.js knows how (EIGEN.von: { mass(it) → [w, h, d] | null, o(it, vals, wie) → its options }). Every other thing that stands on its own is as large as it is sold:
+  // its frame could be pulled about here as well, and nothing of it changed.
+  const EIGEN = { von: null, gleich: true };
+  const eigenMass = it => (EIGEN.von && it ? EIGEN.von.mass(it) : null);
+  function lim(it) {
+    const T = GBKAT.typ(it.typ);
+    if (it.typ !== 'ding' || eigenMass(it)) return T.lim;
+    const o = GBKAT.opts(it.typ, it.o);
+    return { w: [o.w, o.w], d: [o.d, o.d], h: [o.h, o.h] };
+  }
   function setOpt(id, k, v) {
     const it = item(id);
     if (!it) return false;
+    if ((k === 'w' || k === 'd' || k === 'h') && eigenMass(it))
+      return setze(id, { [k]: v }, { genau: true, gleich: EIGEN.gleich });
     const vor = schnapp(),
       w0 = merke(it);
     if (k === 'az') it.az = GBLAGE.azRund(v);
@@ -902,11 +918,14 @@ export const GBAU = (() => {
   }
   // garten-masse (handles): several values of a thing in one change – one step of „Rückgängig“, built anew once. x and y keep a
   // tenth of a millimetre (the middle moves by 5 cm when a side moves by 10).
-  function setze(id, vals) {
+  // wie (F20, a thing out of a picture): f – all of it so many times as large; genau – the number is its own measure, gleich – and the others go with it
+  function setze(id, vals, wie = {}) {
     const it = item(id);
     if (!it) return false;
     const vor = schnapp(),
-      w0 = merke(it);
+      w0 = merke(it),
+      E = EIGEN.von && EIGEN.von.o(it, vals, wie);
+    if (E) vals = Object.assign({}, vals, E);
     for (const k of Object.keys(vals)) {
       if (k === 'az') it.az = ((vals.az % 360) + 360) % 360;
       else if (k === 'x' || k === 'y') it[k] = Math.round(vals[k] * 1e4) / 1e4;
@@ -1470,6 +1489,7 @@ export const GBAU = (() => {
     'teich-lang': '#3f7f8a',
     teichfrei: '#3f7f8a',
     wasserlauf: '#4d8d96',
+    'wasserlauf-frei': '#4d8d96', // planer-gutachten: … and down a slope
     // garten-wasser2
     quellstein: '#a8a294',
     staustufe: '#8a8377',
@@ -1517,6 +1537,9 @@ export const GBAU = (() => {
       wasserlauf:
         '<path d="M8,12 q12,-3 18,6 q5,8 14,6 q10,-2 16,8" fill="none" stroke="#b9b2a2" stroke-width="7.5" stroke-linecap="round"/><path d="M8,12 q12,-3 18,6 q5,8 14,6 q10,-2 16,8" fill="none" stroke="#4d8d96" stroke-width="4" stroke-linecap="round"/><circle cx="17" cy="9.5" r="1.9" fill="#8a8377"/><circle cx="24" cy="22" r="2.2" fill="#8a8377"/><circle cx="38" cy="20" r="1.8" fill="#8a8377"/><circle cx="50" cy="29" r="2" fill="#8a8377"/>',
     };
+    // planer-gutachten: the brook down a slope, from basin to basin
+    WA['wasserlauf-frei'] =
+      '<path d="M8,8 L22,14 L33,23 L56,35" fill="none" stroke="#b9b2a2" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M8,8 L22,14 L33,23 L56,35" fill="none" stroke="#4d8d96" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5,7.5 l-3.4,7.4 M28.6,15.2 l-4.6,6.6 M42.6,23.8 l-3.6,7.4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><g fill="#8a8377"><circle cx="17" cy="5.6" r="2.4"/><circle cx="10.6" cy="16.6" r="2.2"/><circle cx="31" cy="13.6" r="2.5"/><circle cx="22.6" cy="23.6" r="2.4"/><circle cx="44.6" cy="21.8" r="2.4"/><circle cx="37.6" cy="33" r="2.5"/></g>';
     // garten-wasser2: weir step, footbridge, stepping stones, the spring stone
     WA.staustufe =
       '<path d="M32,8 V36" fill="none" stroke="#b9b2a2" stroke-width="19"/><path d="M32,8 V21" fill="none" stroke="#4d8d96" stroke-width="13"/><path d="M32,23 V36" fill="none" stroke="#3f7f8a" stroke-width="13"/><rect x="24" y="19.6" width="16" height="4.4" rx="2" fill="#6d6a62"/><circle cx="22.5" cy="21.8" r="3.6" fill="#8a8377"/><circle cx="41.5" cy="21.8" r="3.6" fill="#8a8377"/><path d="M27,25.4 h3 M32.5,26 h4" stroke="#f4f6f4" stroke-width="1.4" stroke-linecap="round"/>';
@@ -1794,6 +1817,7 @@ export const GBAU = (() => {
       fest = new Set(T.fest || []),
       site = GPLAN.site ? GPLAN.site() : null,
       dB = site ? GBREGELN.polyDist(C(it, B), site.boundary) : null,
+      em = eigenMass(it), // F20
       rows = [];
     let h = '',
       h0 = 0;
@@ -1808,7 +1832,7 @@ export const GBAU = (() => {
       : f.flaeche
         ? `<p class="gb-facts">${de(o.w)} × ${de(o.d)} m · ${de(o.w * o.d)} m²</p>`
         : f.klein
-          ? `<p class="gb-facts">${de(o.w)} × ${de(o.d)} m · ${de(f.first, 2)} m hoch</p>`
+          ? `<p class="gb-facts">${em ? `${de(em[0], 2)} × ${de(em[2], 2)} m · ${de(em[1], 2)}` : `${de(o.w)} × ${de(o.d)} m · ${de(f.first, 2)}`} m hoch</p>`
           : `<p class="gb-facts" title="Grundfläche${f.innen ? ', Fläche innen' : ''}, Höhe des Firsts${f.raum ? ', umbauter Raum' : ''}">${de(f.grund)} m²${f.innen ? ' · innen ' + de(f.innen) + ' m²' : ''} · First ${de(f.first, 2)} m${f.raum ? ' · ' + de(f.raum, 0) + ' m³' : ''}</p>`;
     // v25-maschinen: what it draws, blows, weighs, costs – where the numbers are from stands in the tip
     // (v25-haerte: a machine without such a line must not keep the properties from opening)
@@ -1818,9 +1842,13 @@ export const GBAU = (() => {
     h += `<p class="gb-pos">${pos(it, dB)}</p>`;
     cut('lage');
     // echt-bauen baukasten: a free building has the size of its parts
-    if (T.id !== 'frei' && !T.frei && T.gr.length)
+    const L = lim(it);
+    if (T.id !== 'frei' && T.id !== 'ding' && !T.frei && T.gr.length)
       // natur-wege: a free form has the size of its line · natur-strom: a device is as large as it is sold
       h += `<div class="gb-row"><label>Größe</label><div class="gb-chips">${T.gr.map(([n, w, d, hh]) => `<button type="button" data-gr="${w},${d}${hh ? ',' + hh : ''}" aria-pressed="${o.w === w && o.d === d && (!hh || o.h === hh)}">${esc(n)}</button>`).join('')}</div></div>`;
+    // F20: a thing out of a picture, by steps of a tenth or at one go
+    if (em)
+      h += `<div class="gb-row"><label>Größe</label><div class="gb-chips"><button type="button" data-mal="0.909091" title="Kleiner" aria-label="Kleiner">−</button><button type="button" data-mal="1.1" title="Größer" aria-label="Größer">+</button><button type="button" data-mal="0.5" title="Halb so groß">½</button><button type="button" data-mal="2" title="Doppelt so groß">2 ×</button></div></div>`;
     cut('gr');
     // echt-bauen gelaende: the choices a type brings along (T.wahl: a wall's kind, a terrace's walls, covering, steps …)
     // (v26-menue: what the row „Ausführung“ in the workplace chooses with pictures is not asked a second time)
@@ -1838,14 +1866,21 @@ export const GBAU = (() => {
     // v25-haerte: a measure that is fixed is written there instead of asked for (some fifty kinds showed fields in which nothing one typed held), and the
     // limits lie on the grid of the value: 0,86 m at most, 0,9 m shown was „too large“
     const mass = (k, n, name) => {
-      const [a, b] = T.lim[k].map(v => Math.round(v * n) / n);
+      const [a, b] = L[k].map(v => Math.round(v * n) / n);
       return a === b
         ? de(o[k], n > 10 ? 2 : 1)
         : `<input type="number" data-num="${k}" min="${a}" max="${b}" step="${1 / n}" value="${o[k]}" aria-label="${name} in Metern">`;
     };
-    if (T.id !== 'frei' && !T.frei && !T.masch)
+    // F20: a thing out of a picture has its own three measures, to the centimetre
+    if (em) {
+      const feld = (k, i, name) =>
+        `<input type="number" data-num="${k}" min="0.02" max="${L[k][1]}" step="0.01" value="${Math.round(em[i] * 100) / 100}" aria-label="${name} in Metern">`;
+      h +=
+        `<div class="gb-row gb-num"><label>Maße</label><span>${feld('w', 0, 'Breite')} × ${feld('d', 2, 'Tiefe')} m, Höhe ${feld('h', 1, 'Höhe')} m</span></div>` +
+        `<div class="gb-row"><label></label><div class="gb-chips"><button type="button" data-gleich="1" aria-pressed="${EIGEN.gleich}" title="Änderst du ein Maß, gehen die beiden anderen mit">Form behalten</button></div></div>`;
+    } else if (T.id !== 'frei' && !T.frei && !T.masch)
       // (v25-maschinen: a machine is as large as its choices make it)
-      h += `<div class="gb-row gb-num"><label>Maße</label><span>${mass('w', 10, 'Breite')} × ${mass('d', 10, 'Tiefe')} m${T.lim.h[0] === T.lim.h[1] ? '' : `, ${f.klein ? 'Höhe' : 'Wand'} ${mass('h', 20, f.klein ? 'Höhe' : 'Wandhöhe')} m`}</span></div>`;
+      h += `<div class="gb-row gb-num"><label>Maße</label><span>${mass('w', 10, 'Breite')} × ${mass('d', 10, 'Tiefe')} m${L.h[0] === L.h[1] ? (T.id === 'ding' ? `, ${de(o.h, 2)} m hoch` : '') : `, ${f.klein ? 'Höhe' : 'Wand'} ${mass('h', 20, f.klein ? 'Höhe' : 'Wandhöhe')} m`}</span></div>`;
     cut('masse');
     h += `<div class="gb-row"><label>Drehen</label><div class="gb-chips"><button type="button" data-rot="-15" title="15° nach links">↺</button><button type="button" data-rot="15" title="15° nach rechts (R)">↻</button><button type="button" data-rot="90">90°</button><span class="gb-az">${f.flaeche ? '' : (T.kind === 'haus' ? 'Tür' : 'Front') + ' nach ' + GBREGELN.dirName(GBREGELN.frontDeg(it))}</span></div></div>`;
     cut('drehen');
@@ -2342,6 +2377,8 @@ export const GBAU = (() => {
         changed();
       }
     } else if (d.rot && it) setOpt(it.id, 'az', it.az + +d.rot);
+    else if (d.mal && it) setze(it.id, {}, { f: +d.mal });
+    else if (d.gleich) ((EIGEN.gleich = !EIGEN.gleich), render());
     else if (d.tog && it) {
       if (d.tog === 'regen') setOpt(it.id, 'regen', !built(it).o.regen);
       else setOpt(it.id, 'innen', built(it).o.innen === 'leer' ? GBKAT.typ(it.typ).def.innen : 'leer');
@@ -2584,6 +2621,9 @@ export const GBAU = (() => {
     setOpt,
     versetze, // natur-strom
     setze,
+    EIGEN, // F20: what knows how a thing out of a picture grows
+    eigenMass,
+    lim,
     select,
     duplicate,
     ersetze, // natur-ideen

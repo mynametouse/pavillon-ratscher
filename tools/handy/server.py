@@ -9,7 +9,7 @@ V63: files may be kept for ten minutes, as GitHub says; and the sound is switche
 … the general planner instead (1.1.2027): every page of <folder>/planer/ gets the visitor of weg_planer.js; the server remembers how far he is, and writes <out>/fertig when he is through.
     python tools/handy/server.py <port> - <out> planer:tester <address of tools/erprobung/server.mjs>
 … a tester on the test website: every page and every answer comes from there, only the visitor is put into the pages (and the policy that would forbid him is left out)."""
-import hashlib, http.client, http.server, json, os, sys, time, functools, urllib.parse
+import hashlib, http.client, http.server, json, os, socketserver, sys, time, functools, urllib.parse
 port, folder, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]; PLANER = (sys.argv[4:] or [''])[0].startswith('planer'); ZIEL = urllib.parse.urlsplit(sys.argv[5]) if len(sys.argv) > 5 else None
 os.makedirs(out, exist_ok=True); t0 = time.time(); LOG = open(os.path.join(out, 'melde.jsonl'), 'a'); STILL = [0]; WEG = [{'i': 0, 'fort': 1}]
 # (OHNE_FLICKEN=ja: a real Safari or Chrome, tools/handy/mac.sh and android.sh, gets the page without this patch for the simulator)
@@ -125,4 +125,8 @@ class H(http.server.SimpleHTTPRequestHandler):
             s = seite(); h = hashlib.sha1(b'blob %d\0' % len(s) + s).hexdigest()[:10]
             self.text('text/plain', ''.join(h + ' index.html\n' if l.endswith(' index.html\n') and l.count('/') == 0 else l for l in open(os.path.join(folder, 'dateien.txt'), encoding='utf8')).encode())
         else: super().do_GET()
-http.server.ThreadingHTTPServer(('0.0.0.0', port), functools.partial(H, directory=folder if folder != '-' else '.')).serve_forever()
+class Server(http.server.ThreadingHTTPServer):
+    # (the library asks the network for its own name here; a Mac then asks whether Python may look for devices, in a window over the browser)
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self); self.server_name, self.server_port = 'localhost', port
+Server(('127.0.0.1' if os.environ.get('NUR_HIER') else '0.0.0.0', port), functools.partial(H, directory=folder if folder != '-' else '.')).serve_forever()

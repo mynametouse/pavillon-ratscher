@@ -272,13 +272,20 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
-  # branches handy/mac-bild…: does a browser on that Mac draw the garden at all? Chrome, Safari, Safari with the light version of the phones, and with the patch of the simulator
+  # branches handy/mac-bild…: does a browser on that Mac draw the garden at all, and if not, from where on? One browser to a machine: what an earlier window still holds counts as well
   mac-bild:
-    name: Was Safari und Chrome am Mac zeichnen
+    name: Was Safari auf ${{ matrix.mac }} zeichnet
     needs: planer-bau
     if: ${{ startsWith(github.ref_name, 'handy/mac-bild') }}
-    runs-on: macos-15
-    timeout-minutes: 20
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # (each asks twice: a page without a garden, then the garden; whichever machine GitHub has free answers)
+          - { mac: macos-15 }
+          - { mac: macos-26 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -290,20 +297,24 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: planer-bau
+      # (1.1.2027: on GitHub's pretended graphics card Safari cannot even fill a flat canvas of 64 points and read one back, on a page with nothing else: every picture a garden paints for
+      # itself stayed empty, and so did the garden. With the flat canvases left to the processor Safari can be tested there)
+      - run: |
+          defaults write -g WebKitDebugUseGPUProcessForCanvasRenderingEnabled -bool false
+          defaults write -g WebKitDebugCanvasUsesAcceleratedDrawing -bool false
       - run: |
           mkdir -p out && tar -xzf planer.tgz
           ZUGANG=out/zugang KONTEN=out/konten.db SEITE=test node --no-warnings tools/erprobung/server.mjs projekt 9362 out/test.db > out/seite.log 2>&1 & S=$!
-          # each page is asked what it draws (tools/handy/zeichnet.js); the third one is the light version of the phones
-          export OHNE_FLICKEN=ja PROBE=tools/handy/zeichnet.js; sleep 5; P=''
-          for n in 1 2 3; do python tools/handy/server.py 936$((n + 3)) - out/$n planer:beispiel http://localhost:9362 & P="$P $!"; done
-          sleep 3; W='planer/garten?beispiel=hang&gg&novoegel'
-          SEK=62 bash tools/handy/mac_bilder.sh out "safari=Safari=http://localhost:9364/$W" "chrome=Google Chrome=http://localhost:9365/$W" "leicht=Safari=http://localhost:9366/$W&leicht=1" || true
-          for n in 1 2 3; do cp out/$n/melde.jsonl out/probe-$n.txt || true; done
-          kill $S $P; sed 's/^/::notice::/' out/bilder.txt
+          # (the page is asked what it draws: tools/handy/zeichnet.js)
+          export OHNE_FLICKEN=ja NUR_HIER=ja PROBE=tools/handy/zeichnet.js STICH=ja; sleep 5; python tools/handy/server.py 9361 - out planer:beispiel http://localhost:9362 & P=$!
+          sleep 3; SEK=55 bash tools/handy/mac_bilder.sh out 'safari-schlicht=Safari=http://localhost:9361/hilfe' 'safari=Safari=http://localhost:9361/planer/garten?beispiel=hang&gg&novoegel' || true
+          kill $S $P; cp out/melde.jsonl out/probe.txt || true; sed 's/^/::notice::/' out/bilder.txt
+          log show --last 9m --style compact --predicate 'process CONTAINS "WebKit" OR process == "Safari"' 2> /dev/null | grep -v 'ecn packets' | grep -iE 'gpuProcessExited|unresponsive|memory use|OutOfMemory|lost|Unable to' | cut -c1-300 | tail -60 > out/safari.txt || true
+          log show --last 9m --style compact --predicate 'process CONTAINS "WebKit.GPU" AND (messageType == error OR messageType == fault)' 2> /dev/null | cut -c1-330 | head -400 > out/maler.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mac-bild
+          name: mac-bild-${{ matrix.mac }}
           path: |
             out/*.jpg
             out/*.txt

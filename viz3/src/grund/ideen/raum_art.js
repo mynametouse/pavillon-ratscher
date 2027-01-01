@@ -2,6 +2,8 @@
 // A picture shows the front of a grill; that it goes 60 cm back, that a bench is open behind and a pot round, is what everybody knows of such things. By concept (id_worte.js):
 //   RAUMART.von(concept) → { hinten, form, tief } for RAUMKOERPER.koerper; hinten 'selbst': the body's own form decides      RAUMART.zuerst(concept, group) → is exactly this thing what one wants
 //     first? Not for what grows (the library's plants have seasons and grow with the years) and not for what lies in the ground (paving is laid as long and as wide as one likes)
+//   RAUMART.bau(concept)                       is it a building: a house, a hut, a greenhouse, a pavilion? One photograph shows two walls of it at most; a body out of that is its front, bulged
+//   RAUMART.istBau([[concept, group, how likely] …])   … when nobody has said what it is: the likeliest is one, or one is nearly as likely
 //   RAUMART.passt(concept, group, [w, h, d])   can a thing of these measures be one? Gravel does not stand there as high as broad, and where only one can sit is no bench
 //   RAUMART.name(concepts, mass)               the first of [[concept, group, how likely] …] that can be one; '' when none of them is likely enough
 export const RAUMART = (() => {
@@ -29,6 +31,9 @@ export const RAUMART = (() => {
     // (what is built of ground, water or a row of plants, and what the planner itself draws just as it is in the picture)
     AUCH = L('altglas teich bachlauf pool gemuesebeet staudenbeet graeser schattenbeet steingarten blumenwiese obst beeren hecke steinmauer mensch drinnen plan text stadt landschaft'); // prettier-ignore
   const zuerst = (c, g) => !NICHT.has(g) && !AUCH.has(c);
+  const BAU = L('gewaechshaus altglas orangerie gartenhaus sauna teehaus wagen jurte baumhaus spielhaus huehner pavillon pergola'), // prettier-ignore
+    bau = c => BAU.has(c),
+    istBau = Q => !!Q.length && Q.some(([c, , v]) => BAU.has(c) && v > 0.25 && v >= 0.7 * Q[0][2]);
   // its longer side on the ground in its own heights, from … to
   const BREIT = { bank: [1.25, 9], liege: [1.35, 9], lounge: [1.2, 9], paletten: [1, 9], picknicktisch: [1.2, 9], esstisch: [0.9, 9], baumbank: [1.3, 9], stammbank: [1.1, 9], holzsessel: [0, 1.32], haengesessel: [0, 1.1], strandkorb: [0, 1.3], laterne: [0, 1.2], kerze: [0, 1.6], fackel: [0, 0.5], wegleuchte: [0, 1], schirm: [0.5, 2.2], kino: [0.9, 9], holzlager: [0.5, 9], kuebel: [0.2, 2.5], fass: [0.4, 1.4], vogelhaus: [0.3, 2], haengematte: [1.2, 9], kamin: [0.2, 2.6], blumenkasten: [1.2, 12], hochbeet: [0.7, 9] }; // prettier-ignore
   function passt(c, g, [w, h, d]) {
@@ -55,5 +60,5 @@ export const RAUMART = (() => {
     }
     return da ? da[0] : K[0][1] === 'boden' ? '' : K[0][0];
   }
-  return { von, zuerst, passt, name };
+  return { von, zuerst, bau, istBau, passt, name };
 })();

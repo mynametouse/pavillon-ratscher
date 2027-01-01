@@ -2,7 +2,8 @@
 // Apple's iPhone simulator, 30.12.2026: again and again the garden's graphics went away while it loaded or as soon as one walked. It was no crash and no lack of memory; Safari's own log says
 // „GPUProcess … became unresponsive, terminating it“. The process that draws had not answered for some fifteen seconds, because all of the garden was handed to it in one go: 430 nets, 260 pictures,
 // a hundred programs (each is finished only when something is drawn with it for the first time), the shadows – and then the same picture up to six times more, to see how fast the device is.
-// GitHub's machines are slower than an iPhone. But a warm phone with a low battery is slow as well, and there the limit is the same. So on a phone or a tablet:
+// GitHub's machines are slower than an iPhone. But a warm phone with a low battery is slow as well, and there the limit is the same. So on a phone or a tablet, and since V71 in Safari on a Mac
+// (GERAET.portion):
 //   abwarten(gl)            waits until everything asked for so far is drawn, without holding up the page → ms
 //   bild(scene, gl, male)   draws the first picture a few things at a time and waits after each helping: every net, picture and program is there before the whole is drawn. male(): draws the scene
 //   S                       { n helpings, ms, laengste } for the tests

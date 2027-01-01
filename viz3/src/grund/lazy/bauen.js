@@ -5,13 +5,16 @@
 //     halb: [names of materials drawn before]: the plan is still being written. What stands in it so far, where the plan says and as large as it is going to be, so that nothing moves when more comes
 //     L: its bodies, B: its drawn surfaces (bau_stoff.js netze takes both); in metres, in the middle and on the ground, its front to −z as every thing of the garden has it
 //   { nr, op: 'waehle', buch: the address of our own patterns (bau_muster.js), nah: { id: how near the picture is to it }, wort: { concept: how much of it is there }, ziel, foto }
-//     → the same, and muster: which one it is, auswahl: with which details, deckt, kanten, z, p
-//     or { nr, keins: true }: none of them (bau_wahl.js)      vorher: { id, wahl, deckt }: what was built of it from a poorer cut; bleibt: true: it is that one still
+//     → the same, and muster: which one it is, auswahl: with which details, deckt, kanten, z, p; einig: how sure it is that it is such a thing (0 … 1, bau_sicher.js)
+//     gegen: how likely something of another kind is beside it, hat: the concepts that have patterns of their own
+//     or { nr, keins: true, hat }: none of them (bau_wahl.js)      vorher: { id, wahl, deckt }: what was built of it from a poorer cut; bleibt: true: it is that one still
 //     text: the plan as short as it goes, to be kept      farbe: the colour of it all together      geraten: how much of it no picture showed (0 … 1)
 import { BAUBILD } from '../ideen/bau_bild.js';
 import { BAUFORM } from '../ideen/bau_form.js';
 import { BAUPASST } from '../ideen/bau_passt.js';
 import { BAUPLAN } from '../ideen/bau_plan.js';
+import { BAUPROFIL } from '../ideen/bau_profil.js';
+import { BAUSICHER } from '../ideen/bau_sicher.js';
 import { BAUWAHL } from '../ideen/bau_wahl.js';
 
 // into the middle, onto the ground, its front where the garden has it     (mass: as large as it is going to be. Then it is not all there yet and stands where its plan says)
@@ -46,17 +49,19 @@ function farbe(L, mats) {
   }
   return g > 1e-6 ? Q.map(v => Math.min(255, Math.round(v / g)).toString(16).padStart(2, '0')).join('') : '9a9a90'; // prettier-ignore
 }
-// as broad, as deep and as coloured as the photograph has it
+// seen from where the photograph was taken, and as coloured as it has it. How broad and how deep it is the plan says: whoever wrote it has seen the whole photograph, and what was cut out of it
+// may end at a bush that hangs over the hut, or be its roof alone (19 plans after real photographs, 1.1.2027: laid over it freely seven of them came out a fifth to a third too narrow, too
+// broad or oval, and none came out better)
 function passe(plan, foto) {
   const E = BAUFORM.baue(plan, { ziel: 4000, schatten: false });
   if (!E.dreiecke) return null;
-  const q = BAUPASST.passe(E, foto.M, plan.view, foto);
-  // (another thing than the one in the picture, or a cut that took half of it: then the plan is right as it is)
-  if (!BAUPASST.gilt(q, plan.view)) return null;
+  const q = BAUPASST.passe(E, foto.M, plan.view, foto, { frei: false });
+  // (another thing than the one in the picture, or a cut that took a piece of it: then the plan is right as it is. Below four fifths the side is a matter of luck,
+  // and the colours are those of the bush in front; measured with 72 cut houses and the plans of 19 real photographs)
+  if (q.deckt < 0.8 || !BAUPASST.gilt(q, plan.view)) return null;
   for (const [k, f] of Object.entries(BAUPASST.farben(E, q, foto.M, plan.mats, foto))) plan.mats[k].color = f;
-  plan.fit = [q.sx, 1, q.sz].map((v, e) => v * (plan.fit ? plan.fit[e] : 1));
   plan.view = { turn: q.turn, tilt: q.tilt };
-  return { ...q, sx: 1, sz: 1 };
+  return q;
 }
 function baue({ plan: roh, ziel, foto, halb }) {
   const t = performance.now(),
@@ -89,11 +94,15 @@ async function waehle({ buch, nah, wort, vorher, ziel, foto }) {
     fetch(buch, { cache: 'no-cache' })
       .then(r => (r.ok ? r.json() : Promise.reject(new Error('muster.json: ' + r.status))))
       .catch(e => ((BUCH = null), Promise.reject(e)));
-  const W = BAUWAHL.waehle(await BUCH, nah, foto, { wort, vorher });
-  if (!W) return { keins: true };
+  const alle = await BUCH,
+    W = BAUWAHL.waehle(alle, nah, foto, { wort, vorher });
+  if (!W) return { keins: true, hat: BAUSICHER.hat(alle) };
   const plan = BAUWAHL.fertig(W, foto),
-    { m, wahl, q, deckt, erklaert, kanten, z, p, liste, bleibt } = W;
-  return { muster: m.id, auswahl: wahl, kinds: m.kinds, deckt, kanten, z, p, liste, bleibt, ...fertig(plan, ziel, { ...q, sx: 1, sz: 1, deckt, erklaert }), ms: Math.round(performance.now() - t) }; // prettier-ignore
+    { m, wahl, q, deckt, erklaert, kanten, z, p, liste, bleibt } = W,
+    // (a pot, a vase, a bowl: its own belly and its own rim)
+    form = BAUPROFIL.form(plan, { ...q, sx: 1, sz: 1, k0: 0, k1: 0 }, foto);
+  if (form) plan.form = form;
+  return { muster: m.id, auswahl: wahl, kinds: m.kinds, deckt, kanten, z, p, liste, bleibt, einig: BAUSICHER.wie(alle, nah, wort || {}, W), gegen: BAUSICHER.gegen(alle, wort || {}, m), hat: BAUSICHER.hat(alle), ...fertig(plan, ziel, { ...q, sx: 1, sz: 1, deckt, erklaert }), ms: Math.round(performance.now() - t) }; // prettier-ignore
 }
 self.onmessage = async ({ data: { nr, op, ...q } }) => {
   let aus;

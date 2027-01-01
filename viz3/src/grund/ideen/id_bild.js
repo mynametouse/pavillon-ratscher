@@ -1,12 +1,14 @@
 // ===================== planer: the picture of an idea (IDBILD) =====================
 // A picture out of a file, the clipboard or another address, made small enough to be looked at. What lies at another address can always be shown; reading its colours needs that
 // address to agree (CORS) – where it does not, the idea lives from its words, and the window says how the picture itself comes along (copy it, Ctrl + V).
+//   await IDBILD.heic(blob)      → true: a photo as the iPhone stores it, which this browser cannot open
 //   await IDBILD.datei(blob)     → { c (canvas, long side ≤ 768), b, h, lesbar: true } or null: no picture
 //   await IDBILD.netz(url, { eng })   → { c, b, h, lesbar, url } or null; eng: the smaller one is enough
 //   await IDBILD.stuecke(blob)   → a screenshot of many pictures: each of them (as datei gives one), or [] when it is a single one (id_schnitt.js)
 //   IDBILD.px(c)                 → its bytes (RGBA)          IDBILD.klein(c, n) → a smaller canvas, long side n
 //   await IDBILD.blob(c, art, g) → a file of it
 // Nothing goes out here but the call for the picture itself, without saying from which page it comes.
+import { HAEPPCHEN } from '../../core/haeppchen.js';
 import { IDSCHNITT } from './id_schnitt.js';
 export const IDBILD = (() => {
   const LANG = 768;
@@ -55,6 +57,11 @@ export const IDBILD = (() => {
         URL.revokeObjectURL(u);
       }
     }
+  }
+  // the format of the iPhone's photos: Safari opens it, Chrome and Firefox do not
+  async function heic(f) {
+    const b = f && f.size > 12 ? new Uint8Array(await f.slice(4, 12).arrayBuffer()) : [];
+    return /^ftyp(hei[cfxms]|hev[cxms]|mif1|msf1)$/.test(String.fromCharCode(...b));
   }
   // (at its full size: the gaps between the pictures are a few points wide)
   async function stuecke(f) {
@@ -120,8 +127,23 @@ export const IDBILD = (() => {
     ZU.add(u.host);
     return { ...fertig(zeichne(m, m.naturalWidth, m.naturalHeight, eng ? 384 : LANG), false), url: u.href };
   }
-  const px = c => c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data;
+  // (a canvas that lives on the graphics card cannot be read everywhere, Safari on a virtual Mac throws: a copy of it in plain memory can)
+  function px(c) {
+    const lies = k => k.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, k.width, k.height).data;
+    try {
+      return lies(c);
+    } catch {
+      const k = flaeche(c.width, c.height);
+      k.getContext('2d', { willReadFrequently: true }).drawImage(c, 0, 0);
+      return lies(k);
+    }
+  }
   const klein = (c, n) => zeichne(c, c.width, c.height, n);
   const blob = (c, art = 'image/jpeg', g = 0.82) => new Promise(gut => c.toBlob(gut, art, g));
-  return { datei, stuecke, netz, px, klein, blob, flaeche, zeichne };
+  // (somebody waits for the window they come into: where the processor draws the garden behind it, every step of this waited for a picture of it)
+  const vorn =
+    fn =>
+    (...a) =>
+      HAEPPCHEN.arbeit(fn(...a), true);
+  return { datei: vorn(datei), stuecke: vorn(stuecke), netz: vorn(netz), heic, px, klein, blob, flaeche, zeichne };
 })();

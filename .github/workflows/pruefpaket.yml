@@ -63,6 +63,8 @@ jobs:
       - name: Bauen wie veröffentlicht
         run: python viz3/build.py --fast --min
       - name: Test ${{ matrix.test }}
+        env:
+          STILLE: 15
         run: python viz3/test/run.py --serve ${{ matrix.test }}
       - name: Testausgabe aufheben
         if: always()
@@ -125,6 +127,8 @@ jobs:
       - name: Bauen wie veröffentlicht
         run: python viz3/build.py --fast --min
       - name: Test ${{ matrix.key }}
+        env:
+          STILLE: 15
         run: python viz3/test/run.py --serve '${{ matrix.test }}'
       - name: Testausgabe aufheben
         if: always()

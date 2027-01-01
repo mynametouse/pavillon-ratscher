@@ -37,6 +37,19 @@ if (/Mac/.test(navigator.platform || '')) for (const k of document.querySelector
   }
 }
 
+// ---- the product film, with its voice, over the page (film.js; without the film there is no button). Its player is here before the click: Safari lets a film begin only within one ----
+if ($('#ton')) {
+  const da = import('./film.js').catch(() => null);
+  let F = null;
+  da.then(m => (F = m));
+  $('#ton').addEventListener('click', async () => {
+    selbst = true;
+    if (laeuft()) film.pause();
+    if (!F) await da;
+    F?.auf();
+  });
+}
+
 // ---- the rule: a line each fifth of a centimetre, a longer one at the half and the whole, a number every five ----
 const stab = $('.stab'),
   striche = document.createElement('div');

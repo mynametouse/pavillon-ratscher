@@ -172,6 +172,18 @@ Beobachtet auf der Seite: Neben dem Feuerplatz hatte die Hecke ein Loch von vier
 - **Sichtschutz neben der Terrasse** (`nebenan` in `entwurf_pflanzung.js`): wo keine Hecke ringsum läuft und die Grenze höchstens 1,6 m neben der Terrasse liegt, an den ersten 3 bis 3,8 m auf jeder Seite, in der Art der Vorlage (`schirm`). Nicht, wo dort schon eine Hauswand, eine Mauer oder eine Hecke von heute steht. Gemessen auf achtzehn Grundstücken: vorher an keiner Seite, jetzt an allen.
 - **Tests:** `unit/planer_kleine_gaerten.test.mjs`. Größere Eckgrundstücke und Schrebergärten legt weiter `entwurf_plan.js`.
 
+### Rundum zu, und ein Weg, auf dem nichts liegt (1.1.2027)
+
+Gemessen auf bis zu 466 Plänen: Ringsum geschlossen waren 148 Gärten, jetzt 449 (die übrigen 17 sind die Vorlagen auf dem Hof `p:hof`, der nach Osten offen in der Landschaft liegt). Eine Hecke hing in 113 von 311 Gärten über einem Weg, jetzt in keinem. Von der Straße zur Terrasse war die engste Stelle 50 cm breit und in 76 von 307 Plänen unter 1,20 m, jetzt sind es 92 cm und 49 Pläne, 17 davon auf einem Grundstück, das neben dem Haus nicht mehr hergibt.
+
+- **Niedriger Zaun, wo keine Hecke Platz hat** (`einfriedung` und `zaunart` in `entwurf_pflanzung.js`): an beiden Längsseiten eines Reihenhausgartens, neben dem Haus, und wo ein Weg der Hecke den Platz nimmt. 1 m hoch, in der Art der Vorlage (Latten, Staketen, Holz, mit Rosen oder Waldreben). Nicht vor Hauswand, Mauer, Hecke oder Zaun von heute (`site.linien`, auch vom Luftbild), nicht am Bach, mit Lücke am Tor. Im Schrebergarten läuft er ringsum und hat ein Gartentor (`docs/features/kleingarten.md`). `D.einfriedung` sagt, was der Text davon erzählt.
+- **Hecke neben dem Haus:** zwei Durchgänge, erst in voller Breite, dann schmal (`hecke(vorn, schmal)`). Wo auch das den Weg enger als 1,20 m macht, steht der Zaun.
+- **Weg ums Haus:** In einem Vorgarten bis 80 m² läuft er an der Hauswand entlang (`gang` und `weiter` in `entwurf_vorn.js`), nicht quer durch. In größeren sucht er sich einen Weg mit Platz (`hinaus`, `weiterAb`, `kosten` in `entwurf_plan.js`). Haben die Tonnen neben dem Weg zur Tür keinen Platz, steht ihre Box an der Straße und öffnet sich zum Weg an der Wand.
+- **Beete enden an der Wegkante** (`vomWeg`): Ihr Umriss wird gerundet, nachdem die Fläche verteilt ist, und lag darum bis zu 40 cm auf dem Weg.
+- **Drei Maße dafür** in `viz3/extra/entwurf/messen.mjs`: `rundum` (wie viel der Grenze an etwas endet), `aufWegen` (Meter Hecke und Beet auf neuen Wegen), `engstelle` (schmalste Stelle am Haus vorbei). Sie messen am fertigen Garten mit allen Dingen darin, nicht an dem, was der Motor glaubt.
+- **Nur im Planer** (`D.o.wand`): In Falkos Garten ändert sich davon nichts.
+- **Tests:** `unit/planer_kleine_gaerten.test.mjs`, `unit/planer_schrebergaerten.test.mjs`. Alle Gärten eines kleinen Grundstücks gibt `planer_kleine_hilfe.mjs`, jeden einmal gezeichnet.
+
 ## Geprüft am 28.12.2026
 
 - 840 Entwürfe auf 120 zufälligen Grundstücken (200 bis 1.600 m², jede Himmelsrichtung, Hang bis 20 %, Breite −43 bis 60 Grad): keine Fläche ohne Aufgabe, nichts über der Grenze oder im Haus, jeder Raum zu erreichen; im Mittel 95 von 100 Punkten, der schwächste 74, bei nur einer Zeichnung je Idee.
