@@ -1,0 +1,7 @@
+# werk-v69: das Fenster „Ideen“ (Bilder aus Pinterest, Instagram, Fotos) in Falkos Garten (docs/CHANGELOG.md), dazu Abstecken und alles aus V68.
+# Am fast gleichen Programm grün: Lauf 53074303793 (werk-v68, 35 Prüfungen) und 53080107293 (natur_zufuss, natur_tagebuch, natur_handy, garten_tempo, natur_bestand, garten_ansicht_gg, natur_laden)
+natur_bildidee
+natur_ordnung garten_rahmen natur_menue:einstieg,schmal,eig garten_ansicht
+natur_laden:start natur_papier:mappe
+# … und was am Entwurfs-Motor neu ist (kleine Gärten, Pflanzungen), an Falkos Grundstück
+natur_vorlagen:naturgarten,familiengarten,wassergarten v25_stimmig:kurz,bauerngarten,japanisch,modern,mediterran natur_entwurf:regal garten_ideen natur_szenen

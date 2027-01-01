@@ -14,6 +14,7 @@ const TEXT = `
 #ggbib .gp-id-tuer:hover{border-color:var(--muted);background:var(--paper)}
 #ggbib .gp-id-tuer svg{flex:none;color:var(--larch)}
 #ggbib .gp-id-tuer span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#ggbib .gp-id-tuer.kurz{width:auto;gap:6px;padding:0 10px 0 7px}
 #ggbib.zu .gp-id-tuer{display:none}
 /* where something is let fall, put in or written */
 .gp-id-ein{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;width:100%;min-height:78px;padding:14px 16px;border:1.5px dashed color-mix(in srgb,var(--muted) 70%,transparent);border-radius:14px;background:var(--gg-feld);color:var(--ink);text-align:center;cursor:pointer}

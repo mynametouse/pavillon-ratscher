@@ -27,8 +27,8 @@ step naht;   python3 tools/check/naht.py || FAIL=1
 fi
 if [ "$UNIT" != 0 ]; then
 T1=$(date +%s)
-# (one test file per core: node leaves one core free by itself, a quarter of the machine)
-step unit;   if out=$(node --test --test-shard=$UNIT --test-concurrency=$(nproc) --test-reporter=tap "viz3/test/unit/*.test.mjs" 2>&1); then echo "$(echo "$out" | grep -c '^ok ') unit tests passed in $(( $(date +%s) - T1 )) s (viz3/test/unit, no browser)"; else echo "FAIL"; echo "$out" | grep -B2 -A12 '^not ok' | head -40; FAIL=1; fi
+# (one test file per core: node leaves one core free by itself, a quarter of the machine; einheiten.mjs says which files are this machine's share)
+step unit;   if out=$(node --test --test-concurrency=$(nproc) --test-reporter=tap $(node tools/check/einheiten.mjs $UNIT) 2>&1); then echo "$(echo "$out" | grep -c '^ok ') unit tests passed in $(( $(date +%s) - T1 )) s (viz3/test/unit, no browser)"; else echo "FAIL"; echo "$out" | grep -B2 -A12 '^not ok' | head -40; FAIL=1; fi
 # the slowest tests, so that nobody has to search when this step gets long
 echo "$out" | awk '/^(not )?ok [0-9]+ - /{sub(/^(not )?ok [0-9]+ - /,"");n=$0} /^  duration_ms: /{if(n!=""){printf "%8.1f s  %s\n",$2/1000,substr(n,1,150);n=""}}' | sort -rn 2>/dev/null | head -25
 fi

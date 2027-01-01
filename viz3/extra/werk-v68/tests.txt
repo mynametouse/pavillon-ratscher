@@ -1,0 +1,10 @@
+# werk-v68: Abstecken mit zwei Maßbändern (Mappe und Handy), Bäume schneller da, Kleidung auch von weitem, versetzte Bäume behalten ihre Gestalt, Erdhaufen, Gäste von einer freien Seite (docs/CHANGELOG.md)
+# Zum ersten Mal zeichnen diese Prüfungen mit lavapipe statt SwiftShader (tools/ci/lavapipe.sh)
+garten_leben figuren natur_werkleute:schutz,balken natur_trupp natur_gaeste
+garten_aufbau garten_schau
+gartenplaner natur_bestand:setzen,plan,fuss natur_baeume garten_umbau v25_teilen natur_entwurf:regal
+garten_laub bewuchs:rasen,maehen,wiese natur_jahre natur_boden natur_pfade natur_wege:form+gabel+bilder
+natur_papier:mappe natur_papier:link garten_heft garten_listen
+garten_rahmen garten_ansicht garten_ansicht_gg natur_menue:einstieg,schmal,eig natur_ordnung
+natur_ernte:ernte garten_ideen garten_tempo natur_laden:start natur_handy:garten,fenster natur_handy:ohnenetz
+garten_echt fotorealismus:ferne wetter v25_blick:heute v25_stimmig:kurz,bauerngarten,japanisch,modern,mediterran
