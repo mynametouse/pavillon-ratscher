@@ -7,6 +7,7 @@
 //           monat: 1 … 12, when it was flown, if known, hecken: where the net sees hedges on it (hecken_netz.js), if somebody asked it }
 //      sicher 0 … 1: about how often such a find is right; under 0.5 the page draws it dashed. hoehe is a guess from the crown.
 //      The list has the property kahl: true if the trees are bare on that photo: then only evergreens can be sure.
+//   await BAEUME.nebenbei(bild, o) → the same, a step at a time: the page has its turn between them
 //   BAEUME.krone(bild, x, y, { typ }) → { x, y, krone, hoehe } | null     the crown under a click, a few milliseconds (after finde() on the same photo at once)
 import { GBFORM } from '../../gbau/gb_form.js';
 import { RASTER } from './baeume_raster.js';
@@ -88,7 +89,7 @@ export const BAEUME = (() => {
       hell = teil * (gruene ? q(V, 0.5) : 0) + (1 - teil) * 0.6 * mitte;
     return { d, f: 90 / Math.max(20, hell), gruene: (gruene * st) / (4 * n) };
   }
-  function felder(bild, o = {}) {
+  function* felderStueck(bild, o = {}) {
     const { width: w, height: h, data: D } = bild.data,
       m = bild.mProPx,
       n = w * h,
@@ -105,9 +106,11 @@ export const BAEUME = (() => {
       b[i] = Math.max(0, D[k + 2] - db) * f;
       L[i] = 0.299 * r[i] + 0.587 * g[i] + 0.114 * b[i];
     }
+    yield;
     const R = weich(r, w, h, 0.3 / m),
-      G = weich(g, w, h, 0.3 / m),
-      B = weich(b, w, h, 0.3 / m),
+      G = weich(g, w, h, 0.3 / m);
+    yield;
+    const B = weich(b, w, h, 0.3 / m),
       gruen = new Float32Array(n),
       blau = new Float32Array(n);
     for (let i = 0; i < n; i++) {
@@ -134,12 +137,15 @@ export const BAEUME = (() => {
         gruen[i] = Math.max(gruen[i], hier * Math.min(0.08, 0.3 * (v - 0.15)));
       }
     }
+    yield;
     const ref = 90,
       M = weich(L, w, h, 0.8 / m),
-      hell = weich(L, w, h, 0.3 / m),
-      rauh = koernung(L, w, h, 0.55 / m),
+      hell = weich(L, w, h, 0.3 / m);
+    yield;
+    const rauh = koernung(L, w, h, 0.55 / m),
       dunkel = new Float32Array(n),
       T = new Float32Array(n);
+    yield;
     for (let i = 0; i < n; i++) {
       rauh[i] /= M[i] + 12;
       dunkel[i] = 1 - stufe(FARBE.d0 * ref, FARBE.d1 * ref, hell[i]);
@@ -187,19 +193,22 @@ export const BAEUME = (() => {
   // the weights of those marks (the last one: a constant), fitted to 33 hand-marked patches from nine states, most of them public parks, and to the invented gardens
   let GEWICHT = [1.017, -0.974, -0.754, 2.482, -1.147, -2.462, 0.379, -0.156, -0.658, 0.875, -1.729, 1.146, 0.03, 0.763, 2.389, -5.279, 1.982, -1.174, 0.084]; // prettier-ignore
   // the marks of a place (once for a photo); M: also as fields of their own, for fitting
-  function vomOrt(F, M) {
+  function* vomOrtStueck(F, M) {
     if (F.z && !M) return;
     const { w, h, m } = F,
       n = w * h,
       gw = weich(F.gruen, w, h, 1.2 / m),
-      rw = weich(F.rauh, w, h, 1.2 / m),
-      hw = weich(F.hell, w, h, 1.2 / m),
+      rw = weich(F.rauh, w, h, 1.2 / m);
+    yield;
+    const hw = weich(F.hell, w, h, 1.2 / m),
       bw = weich(F.blau, w, h, 1.5 / m),
       v = new Float32Array(ORT.length),
       z = new Float32Array(n);
+    yield;
     F.dw = weich(F.dunkel, w, h, 0.5 / m);
     F.h1 = weich(F.hell, w, h, 0.5 / m);
     F.gr = new Float32Array(n);
+    yield;
     for (let i = 0; i < n; i++) {
       const gr = stufe(0, 0.09, F.gruen[i] + (F.dunkel[i] > 0.5 ? 0.02 : 0));
       F.gr[i] = gr;
@@ -254,18 +263,20 @@ export const BAEUME = (() => {
   // round in 24 directions, at 40 cm, in 110 m around the plot. Crowns are looked for as if the shadows fell a little west and a little east of north (photos are flown around
   // noon), then once more with the clearer answer of the two. On 37 photos (12 of them invented) 9° off on average, about what an eye can tell
   const RI = { nah: 1, fern: 0.6, innen: 2, nord: 0.05 };
-  function schatten(F, mitte) {
+  function* schattenStueck(F, mitte) {
     const G = klein(F, F.m < 0.3 ? 1 : 0, mitte || [F.x0 + (F.w * F.m) / 2, F.y0 - (F.h * F.m) / 2], 110),
       { w, h, m } = G,
       N = 24,
       S = weich(G.dunkel.map((v, i) => v * (1 - G.dach[i])), w, h, 0.5 / m), // prettier-ignore
       L = weich(G.hell, w, h, 0.5 / m);
-    const blick = az => {
+    const blick = function* (az) {
       const A = new Float32Array(N), // dark close by, further off, brighter on that side
         B = new Float32Array(N),
         C = new Float32Array(N);
       let g = 1e-6;
-      for (const c of runde(G, laub(G, az), az, 0.9)) {
+      const T = laub(G, az);
+      yield;
+      for (const c of yield* rundeStueck(G, T, az, 0.9)) {
         const v = c.s * Math.sqrt(c.r);
         g += v;
         for (let t = 0; t < N; t++) {
@@ -289,8 +300,10 @@ export const BAEUME = (() => {
       // (between the 24: the top of the parabola through three of them)
       return { v, grad: 15 * ((i > N / 2 ? i - N : i) + clamp((r - l) / (2 * (2 * v - l - r) || 1), -0.5, 0.5)) };
     };
-    const [a, b] = [-20, 20].map(g => blick(g * GRAD)),
-      { grad } = blick((a.v >= b.v ? a : b).grad * GRAD);
+    yield;
+    const a = yield* blick(-20 * GRAD),
+      b = yield* blick(20 * GRAD),
+      { grad } = yield* blick((a.v >= b.v ? a : b).grad * GRAD);
     return { az: grad * GRAD, grad };
   }
   // the same fields with half (a quarter …) as many pixels each way, of a square around a place
@@ -318,7 +331,7 @@ export const BAEUME = (() => {
   // strongest are the candidates; what they look like in numbers (RUND) decides how sure one can be
   const RADIEN = [0.55, 0.72, 0.95, 1.25, 1.65, 2.15, 2.8, 3.7, 4.8, 6.3, 8.2],
     RUND = ['Laub innen', 'Laub innen gegen außen', 'Kuppe', 'Schatten dahinter', 'Schatten davor', 'Wölbung', 'dunkel innen', 'rauh innen', 'Umriss Laub', 'Umriss Licht', 'Umriss schwächste Seiten', 'Größe', 'Größe²', 'außen Laub']; // prettier-ignore
-  function kandidaten(F, T, az, ab = 0) {
+  function* kandidatenStueck(F, T, az, ab = 0) {
     const e = Math.sin(az),
       nn = -Math.cos(az), // (rows run south)
       aus = [];
@@ -331,14 +344,18 @@ export const BAEUME = (() => {
       }
       const { w, h, m } = P,
         q = r / m,
+        viel = w * h > 5e4, // (then the page gets its turn more often)
         Ti = weich(P.T, w, h, 0.45 * q),
-        To = weich(P.T, w, h, 1.0 * q),
-        Li = weich(P.L, w, h, 0.45 * q),
-        Lo = weich(P.L, w, h, 1.0 * q),
-        Sw = weich(P.S, w, h, 0.35 * q),
+        To = weich(P.T, w, h, 1.0 * q);
+      if (viel) yield;
+      const Li = weich(P.L, w, h, 0.45 * q),
+        Lo = weich(P.L, w, h, 1.0 * q);
+      if (viel) yield;
+      const Sw = weich(P.S, w, h, 0.35 * q),
         Tk = weich(P.T, w, h, Math.max(0.3, 0.15 * q)),
-        Lk = weich(P.L, w, h, Math.max(0.3, 0.15 * q)),
-        K = new Float32Array(w * h),
+        Lk = weich(P.L, w, h, Math.max(0.3, 0.15 * q));
+      if (viel) yield;
+      const K = new Float32Array(w * h),
         ds = 1.35 * q,
         Sb = versetzt(Sw, w, h, e * ds, nn * ds),
         rand = Math.max(1, Math.round(0.35 * q));
@@ -386,12 +403,13 @@ export const BAEUME = (() => {
           f[13] = To[k];
           aus.push({ x: (i + 0.5) * m, y: (j + 0.5) * m, r, k: v, f });
         }
+      yield;
     }
     return aus;
   }
   let RUNDGEWICHT = [3.474, 1.921, -0.286, 1.157, 0.786, 0.651, -1.672, -2.719, 3.618, 2.259, 2.399, 1.885, -0.085, 1.554, -10.763]; // prettier-ignore
-  function runde(F, T, az, ab) {
-    const aus = kandidaten(F, T, az, ab),
+  function* rundeStueck(F, T, az, ab) {
+    const aus = yield* kandidatenStueck(F, T, az, ab),
       n = RUND.length;
     for (const c of aus) {
       let z = RUNDGEWICHT[n];
@@ -519,12 +537,12 @@ export const BAEUME = (() => {
   const beide = (L, ...o) =>
     [L.filter(h => h.s >= 0.5), L.filter(h => h.s < 0.5)].flatMap(H => HECKEN.verbinde(H, ...o)); // (sure ones are not joined to others)
   // those of the net's map. Along the border every side has its own
-  function ausNetz(K, bild, { grenze, haeuser = [] }) {
+  function* ausNetz(K, bild, { grenze, haeuser = [] }) {
     const an = p => [p[0] - bild.x0, bild.y0 - p[1]],
-      L = HECKENSPUR.suche(HECKENSPUR.ohne(K, haeuser)),
+      L = yield* HECKENSPUR.sucheStueck(HECKENSPUR.ohne(K, haeuser), { haeuser }),
       M = (grenze ? HECKENSPUR.anGrenze(L, grenze) : L)
         .filter(h => h.s >= 0.2)
-        .map(h => ({ ...h, a: an(h.a), b: an(h.b) }));
+        .map(h => ({ ...h, p: (h.p || [h.a, h.b]).map(an) }));
     return [...HECKENSPUR.ecken(beide(M.filter(h => h.grenze), 2.2, 0.42)), ...beide(M.filter(h => !h.grenze))]; // prettier-ignore
   }
   // those that stand out by their looks
@@ -546,13 +564,21 @@ export const BAEUME = (() => {
 
   const hoehe = r => r2(2.4 * r + 1), // (a guess: garden trees are a little higher than wide)
     MERK = new WeakMap(); // photo → what finde() computed, for krone()
-  function finde(bild, o = {}) {
-    const F = felder(bild, o),
-      az = o.schatten !== undefined ? o.schatten * GRAD : schatten(F, o.grenze && GBFORM.mitte(o.grenze)).az,
-      T = laub(F, az);
-    let K = runde(F, T, az).map(c => anpassen(F, T, c));
-    const Z = o.hecken ? ausNetz(o.hecken, bild, o) : ausBild(F, T, az, K, o.grenze),
-      inHecke = c => Z.some(h => h.s >= 0.4 && c.r < h.breite + 0.9 && h.p.some((q, i) => i && HECKEN.abst(h.p[i - 1], q, c.x, c.y) < h.breite / 2 + 0.75)); // prettier-ignore
+  function* findeStueck(bild, o = {}) {
+    const F = yield* felderStueck(bild, o);
+    yield;
+    const az =
+      o.schatten !== undefined ? o.schatten * GRAD : (yield* schattenStueck(F, o.grenze && GBFORM.mitte(o.grenze))).az;
+    yield;
+    yield* vomOrtStueck(F);
+    yield;
+    const T = laub(F, az);
+    yield;
+    let K = (yield* rundeStueck(F, T, az)).map(c => anpassen(F, T, c));
+    yield;
+    const Z = o.hecken ? yield* ausNetz(o.hecken, bild, o) : ausBild(F, T, az, K, o.grenze);
+    yield;
+    const inHecke = c => Z.some(h => h.s >= 0.4 && c.r < h.breite + 0.9 && h.p.some((q, i) => i && HECKEN.abst(h.p[i - 1], q, c.x, c.y) < h.breite / 2 + 0.75)); // prettier-ignore
     K = K.filter(c => !inHecke(c));
     // what is not sure and lies in a crown is that crown's edge
     const imBaum = h => h.s < 0.5 && h.p.length === 2 && [0.1, 0.3, 0.5, 0.7, 0.9].filter(t => K.some(c => c.s >= 0.5 && c.r > 1.5 && Math.hypot(h.p[0][0] + (h.p[1][0] - h.p[0][0]) * t - c.x, h.p[0][1] + (h.p[1][1] - h.p[0][1]) * t - c.y) < c.r)).length > 3; // prettier-ignore
@@ -593,6 +619,31 @@ export const BAEUME = (() => {
         quelle: 'luftbild',
       });
     return aus;
+  }
+  // all at once, or a step at a time: then the page has its turn between them, and whoever drags the photo about meanwhile feels nothing of it
+  const amStueck = g => {
+      let q = g.next();
+      while (!q.done) q = g.next();
+      return q.value;
+    },
+    luft = () =>
+      new Promise(ok => {
+        const { port1, port2 } = new MessageChannel(); // (a timer would wait a second in a tab nobody looks at)
+        port1.onmessage = () => (port1.close(), ok());
+        port2.postMessage(0);
+      }),
+    felder = (...a) => amStueck(felderStueck(...a)),
+    vomOrt = (...a) => amStueck(vomOrtStueck(...a)),
+    schatten = (...a) => amStueck(schattenStueck(...a)),
+    kandidaten = (...a) => amStueck(kandidatenStueck(...a)),
+    runde = (...a) => amStueck(rundeStueck(...a)),
+    finde = (bild, o) => amStueck(findeStueck(bild, o));
+  async function nebenbei(bild, o) {
+    const g = findeStueck(bild, o);
+    for (let q = g.next(); ; q = g.next()) {
+      if (q.done) return q.value;
+      await luft();
+    }
   }
   // ---------------- the crown under a click ----------------
   function krone(bild, x, y, o = {}) {
@@ -673,6 +724,7 @@ export const BAEUME = (() => {
   };
   return {
     finde,
+    nebenbei,
     krone,
     ausgleich,
     kahl,

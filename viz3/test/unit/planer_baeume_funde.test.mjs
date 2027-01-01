@@ -460,6 +460,9 @@ test('a search that ends in the middle of a drag: undoing takes back the drag, n
   const n = Z.dinge.length;
   Z.zurueck();
   assert.equal(Z.dinge.length, n);
+  // the tree was set while the photo was looked at: that can be taken back as well, and what was found stays
+  Z.zurueck();
+  assert.equal(Z.dinge.length, n - 1);
   assert.equal(Z.kann.zurueck, false);
 });
 

@@ -341,7 +341,7 @@ export const HECKEN = (() => {
   }
   // ---------------- pieces that go on in one another become one hedge ----------------
   function verbinde(L, weit = 2.2, knick = 1.75) {
-    const Z = L.map(h => ({ p: [h.a, h.b], breite: h.breite, s: h.s, l: Math.hypot(h.b[0] - h.a[0], h.b[1] - h.a[1]) })), // prettier-ignore
+    const Z = L.map(({ a, b, p = [a, b], breite, s }) => ({ p, breite, s, l: p.reduce((l, q, i) => l + (i && Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1])), 0) })), // prettier-ignore
       ri = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
     for (let mal = 0; mal < 60; mal++) {
       let best = null;

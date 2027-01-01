@@ -1,80 +1,101 @@
-// What an aerial photo says about a slope that is told (src/grund/daten/dachlicht.js). Photos and houses are made up here: a lawn, streets, roofs in the light of a sun in the south-south-east
+// Which roof an aerial photo shows (src/grund/daten/dachlicht.js). Photos and houses are made up (planer_daten_foto.mjs)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DACHLICHT } from '../../src/grund/daten/dachlicht.js';
 import { DACHPROBE } from '../../src/grund/daten/dachprobe.js';
+import { STUECK } from '../../src/grund/daten/stueck.js';
+import { FOTO } from './planer_daten_foto.mjs';
 
-const eck = (x, y, b, t) => [[x, y], [x + b, y], [x + b, y + t], [x, y + t]], // prettier-ignore
-  // a gable with its ridge along x, a flat roof
-  sattel = (x, y, b, t, u, o) => ({ typ: 'haus', grundriss: eck(x, y, b, t), dach: 'sattel', az: 90, traufe: u, first: o, neigung: Math.round((Math.atan2(o - u, t / 2) * 180) / Math.PI), funktion: 'wohnhaus', quelle: 'lod2', sicher: 0.95,
-    flaechen: [[[x, y, u], [x + b, y, u], [x + b, y + t / 2, o], [x, y + t / 2, o]], [[x + b, y + t, u], [x, y + t, u], [x, y + t / 2, o], [x + b, y + t / 2, o]]] }), // prettier-ignore
-  flach = (x, y, b, t, z) => ({
-    ...sattel(x, y, b, t, z, z),
-    dach: 'flach',
-    neigung: 0,
-    flaechen: [eck(x, y, b, t).map(p => [...p, z])],
-  }),
-  // a photo of what is really there: 120 × 120 m, 20 cm a point
-  foto = echt => {
-    const W = 600,
-      m = 0.2,
-      d = new Uint8ClampedArray(4 * W * W),
-      sonne = [0.35 * 0.77, -0.94 * 0.77, 0.64]; // (from where it shines: east, north, up)
-    let z = 7;
-    const zufall = () => ((z = (z * 48271) % 2147483647) / 2147483647 - 0.5) * 14;
-    for (let j = 0; j < W; j++)
-      for (let i = 0; i < W; i++) {
-        const [x, y] = [-60 + (i + 0.5) * m, 60 - (j + 0.5) * m],
-          h = echt.find(
-            q => x > q.grundriss[0][0] && x < q.grundriss[2][0] && y > q.grundriss[0][1] && y < q.grundriss[2][1]
-          ),
-          n = zufall();
-        let F = [88, 104, 62];
-        if (h) {
-          const mitte = (h.grundriss[0][1] + h.grundriss[2][1]) / 2,
-            s = ((h.first - h.traufe) / (h.grundriss[2][1] - mitte)) * (y > mitte ? -1 : 1), // rise to the north
-            l = Math.hypot(s, 1),
-            hell = 0.35 + Math.max(0, (-s * sonne[1] + sonne[2]) / l);
-          F = [150, 142, 135].map(c => c * hell);
-          // the rim of a flat roof, and its shadow
-          if (!s && Math.min(x - h.grundriss[0][0], h.grundriss[2][0] - x, y - h.grundriss[0][1], h.grundriss[2][1] - y) < 0.4) F = [205, 203, 198]; // prettier-ignore
-        } else if (echt.some(q => x > q.grundriss[0][0] - 1 && x < q.grundriss[2][0] - 1 && y > q.grundriss[2][1] && y < q.grundriss[2][1] + 4)) F = [30, 36, 34]; // prettier-ignore
-        for (let c = 0; c < 3; c++) d[4 * (j * W + i) + c] = F[c] + n;
-        d[4 * (j * W + i) + 3] = 255;
-      }
-    return { data: { width: W, height: W, data: d }, x0: -60, y0: 60, mProPx: m };
-  },
-  ringsum = mach => [-30, 30].flatMap(x => [-34, 0, 34].map(y => mach(x, y)));
+const { haus } = FOTO,
+  sattel = (x, y, b, t, u, o) => haus(x, y, b, t, 'sattel', u, o),
+  flach = (x, y, b, t, z) => haus(x, y, b, t, 'flach', z, z),
+  ringsum = mach => [-30, 30].flatMap(x => [-34, 0, 34].map(y => mach(x, y))),
+  bestes = S => Object.keys(S).reduce((p, q) => (S[q] > S[p] ? q : p));
 
-test('the little picture: the photo, the outline and the slopes told, north up', () => {
+test('the little picture: the photo and the outline, north up', () => {
   const h = sattel(-6, -5, 12, 10, 4, 7),
-    Z = DACHLICHT.bild(foto([h]), h),
-    an = (x, y) => Array.from(Z.slice(6 * ((23 - Math.floor(y / 0.4)) * 48 + 24 + Math.floor(x / 0.4)), 6 * ((23 - Math.floor(y / 0.4)) * 48 + 25 + Math.floor(x / 0.4)))); // prettier-ignore
-  const [sued, nord, rasen] = [an(1, -3), an(1, 3), an(8, -3)];
+    Z = DACHLICHT.bild(FOTO.von([h]), h),
+    an = (x, y) => (k => Array.from(Z.slice(k, k + 4)))(4 * ((23 - Math.floor(y / 0.4)) * 48 + 24 + Math.floor(x / 0.4))), // prettier-ignore
+    [sued, nord, rasen] = [an(1, -3), an(1, 3), an(8, -3)];
   assert.ok(sued[0] > nord[0] + 0.2, `lit ${sued[0]}, in the shade ${nord[0]}`);
   assert.deepEqual([sued[3], nord[3], rasen[3]], [1, 1, 0]);
-  assert.ok(Math.abs(sued[5] - 0.6) < 0.01 && Math.abs(nord[5] + 0.6) < 0.01 && Math.abs(sued[4]) < 0.01, JSON.stringify([sued, nord])); // prettier-ignore
-  assert.deepEqual(rasen.slice(3), [0, 0, 0]);
   // a house at the edge of the photo: nothing to be said
-  assert.equal(DACHLICHT.bild(foto([]), sattel(48, 0, 12, 10, 4, 7)), null);
+  assert.equal(DACHLICHT.bild(FOTO.von([]), sattel(48, 0, 12, 10, 4, 7)), null);
 });
 
-test('the light on the photo tells a gable from a flat roof', () => {
+test('the roofs it is asked about: which way each point rises, over every wing', () => {
+  // an L: 14 × 8 m, and a wing of 6 × 8 m to the north at its western end
+  const h = { grundriss: [[-7, -8], [7, -8], [7, 0], [-1, 0], [-1, 8], [-7, 8]] }, // prettier-ignore
+    F = DACHLICHT.neigungen(h, DACHLICHT.bild(FOTO.von([]), h)),
+    // (its box is 16 m long from south to north: that is its longer side)
+    an = (f, x, y) => (k => [F[f][k], F[f][k + 1]].map(z => Math.round(z * 10) / 10 + 0))(2 * ((23 - Math.floor(y / 0.4)) * 48 + 24 + Math.floor(x / 0.4))); // prettier-ignore
+  assert.deepEqual([an(0, -5, -4), an(0, 5, -4)], [[0.6, 0], [-0.6, 0]]); // prettier-ignore
+  assert.deepEqual(
+    [an(0, -6, 4), an(0, -2, 4)],
+    [
+      [0.6, 0],
+      [-0.6, 0],
+    ]
+  ); // the ridge of the wing is the wing's own // prettier-ignore
+  assert.deepEqual([an(1, 3, -7), an(1, 3, -1)], [[0, 0.6], [0, -0.6]]); // prettier-ignore
+  assert.deepEqual(
+    [an(2, 0, -7.5), an(2, 6.5, -4)],
+    [
+      [0, 0.6],
+      [-0.6, 0],
+    ]
+  ); // a hip falls to the nearest edge // prettier-ignore
+  assert.deepEqual(
+    [an(0, 4, 4), an(1, 4, 4), an(2, 4, 4)],
+    [
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ]
+  ); // no house there // prettier-ignore
+});
+
+test('the light on the photo tells flat roofs, gables, hips and a lawn apart', () => {
+  const H = [
+      flach(-6, -5, 12, 10, 6),
+      sattel(-36, -5, 12, 9, 4, 8),
+      haus(24, -5, 12, 9, 'sattel', 4, 8, { az: 0 }),
+      haus(-6, 25, 10, 10, 'zelt', 6, 8.6),
+      sattel(-36, 25, 11, 9, 4, 8),
+      flach(24, 25, 11, 9, 6),
+    ],
+    neu = haus(-6, -36, 12, 9, 'flach', 6, 6), // on the map, not yet in the photo
+    sicht = DACHLICHT.mach(FOTO.von(H), H),
+    S = [...H, neu].map(sicht);
+  assert.deepEqual(S.map(bestes), ['flach', 'laengs', 'quer', 'walm', 'laengs', 'flach', 'leer']);
+  for (const s of S) assert.ok(Math.abs(Object.values(s).reduce((a, b) => a + b) - 1) < 1e-6, JSON.stringify(s));
+  assert.equal(sicht(H[0]), S[0]); // looked at once
+  assert.equal(sicht({ ...H[0], dach: 'sattel' }), S[0]); // … the same house told otherwise
+  assert.equal(sicht(sattel(52, 0, 12, 10, 4, 7)), null);
+});
+
+test('looking at many houses is done in pieces, and the page goes on in between', { timeout: 20000 }, async () => {
+  const H = Array.from({ length: 25 }, (_, i) => flach(-46 + 20 * (i % 5), -46 + 20 * Math.floor(i / 5), 12, 10, 6)),
+    sicht = DACHLICHT.mach(FOTO.von(H), H);
+  let luft = 0;
+  const uhr = setInterval(() => luft++, 1);
+  await STUECK.weise(H, sicht).finally(() => clearInterval(uhr));
+  assert.ok(luft > 1, `${luft} times`);
+  const t = performance.now();
+  assert.ok(H.every(h => sicht(h).flach > 0.5) && performance.now() - t < 5);
+});
+
+test('the check of the official roofs hears it', () => {
   const amtlich = sattel(-6, -5, 12, 10, 3.6, 4.6), // told as a gable of 11°
-    rund = ringsum((x, y) => (y || x > 0 ? flach(x - 5, y - 5, 11, 9, 4) : sattel(x - 5, y - 5, 11, 9, 4, 8))),
+    rund = ringsum((x, y) => (y || x > 0 ? flach : sattel)(x - 5, y - 5, 11, 9, 4, 8)),
     H = [amtlich, ...rund],
-    gerade = DACHLICHT.mach(foto([flach(-6, -5, 12, 10, 4), ...rund]), H),
-    schraeg = DACHLICHT.mach(foto(H), H),
-    dach = o => DACHPROBE.pruefe(H, o)[0];
-  assert.ok(gerade(H[0]) > 0.5 && schraeg(H[0]) < -0.5, `${gerade(H[0])} ${schraeg(H[0])}`);
-  // … and the check hears it: flat, a gable without a doubt, and without a photo a gable in doubt
-  assert.deepEqual([dach({ licht: gerade }).dach, dach({ licht: gerade }).dachGeschaetzt], ['flach', true]);
-  assert.equal(dach({ licht: schraeg }), H[0]);
-  assert.deepEqual([dach().dach, dach().dachGeschaetzt], ['sattel', true]);
-  assert.deepEqual([dach({ licht: () => null }).dach, dach({ licht: () => null }).dachGeschaetzt], ['sattel', true]);
+    dach = foto => (h => [h.dach, !!h.dachGeschaetzt])(DACHPROBE.pruefe(H, foto && { sicht: DACHLICHT.mach(foto, H) })[0]); // prettier-ignore
+  assert.deepEqual(dach(FOTO.von([flach(-6, -5, 12, 10, 4), ...rund])), ['flach', true]);
+  assert.deepEqual(dach(FOTO.von(H)), ['sattel', false]);
+  assert.deepEqual(dach(), ['sattel', true]); // without a photo in doubt
 });
 
 test('only where there is a doubt the photo is asked', () => {
   const H = [sattel(-6, -5, 12, 10, 4, 9), ...ringsum((x, y) => sattel(x - 5, y - 5, 11, 9, 4, 8))];
-  assert.equal(DACHPROBE.pruefe(H, { licht: () => assert.fail('asked') })[0], H[0]);
+  assert.equal(DACHPROBE.pruefe(H, { sicht: () => assert.fail('asked') })[0], H[0]);
 });
