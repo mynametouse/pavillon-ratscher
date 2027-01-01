@@ -153,6 +153,73 @@ test('… and whatever lies flat on purpose goes on lying flat', () => {
   bleibt('a post', { is: 'bar', from: [0, 0, 0], to: [0, 1, 0], thick: [0.12, 0.03] });
   bleibt('rays round a ring', { is: 'bar', from: [0.06, 0.82, 0.5], to: [0.16, 0.99, 0.5], thick: [0.016, 0.004], repeat: { n: 3, around: [0, 0, 0.5], axis: 'z' } }); // prettier-ignore
 });
+// (two of 19 plans after real photographs, 1.1.2027: the board along a gable, said as eave, ridge, eave, came out as an arch; a pole beside a shed came out through its shingles)
+const DACH = [
+  { is: 'panel', corners: [[-2.1, 2.34, 1.55], [1.9, 2.34, 1.55], [1.9, 3.52, -0.6], [-2.1, 3.52, -0.6]], thick: 0.05 },
+  { is: 'panel', corners: [[-2.1, 3.52, -0.6], [1.9, 3.52, -0.6], [1.9, 2.74, -2.15], [-2.1, 2.74, -2.15]], thick: 0.05 },
+]; // prettier-ignore
+test('a line over the corners of a roof is a straight edge, a bow stays a bow', () => {
+  // how far what is built of a tube lies off the line its path says
+  const ab = (weg, dach) => {
+    const p = plan([{ is: 'tube', path: weg, thick: 0.06 }, ...dach]);
+    let w = 0;
+    for (const t of BAUFORM.baue({ ...p, parts: [p.parts[0]] }, { schatten: false }).L)
+      for (let i = 0; i < t.pos.length; i += 3)
+        w = max(w, min(...weg.slice(1).map((b, k) => {
+          const a = weg[k], d = b.map((v, e) => v - a[e]), q = [0, 1, 2].map(e => t.pos[i + e] - a[e]), s = min(1, max(0, skal(q, d) / skal(d, d))); // prettier-ignore
+          return hypot(...q.map((v, e) => v - d[e] * s));
+        }))); // prettier-ignore
+    return w - 0.03;
+  };
+  const weg = [[1.9, 2.33, 1.55], [1.9, 3.52, -0.6], [1.9, 2.73, -2.15]]; // prettier-ignore
+  assert.ok(ab(weg, []) > 0.1, 'without a roof it is a bow: ' + ab(weg, []).toFixed(3));
+  assert.ok(ab(weg, DACH) < 0.01, 'along the roof it is straight: ' + ab(weg, DACH).toFixed(3));
+  // (half of a barn's roof and its mirror: eave, knee, ridge, knee, eave)
+  const scheune = [[[2, 2, 1.6], [2, 2.9, 1.2], [-2, 2.9, 1.2], [-2, 2, 1.6]], [[2, 2.9, 1.2], [2, 3.4, 0], [-2, 3.4, 0], [-2, 2.9, 1.2]]].map(corners => ({ is: 'panel', corners, thick: 0.04, mirror: 'z' })); // prettier-ignore
+  assert.ok(
+    ab(
+      [
+        [2, 2, 1.6],
+        [2, 2.9, 1.2],
+        [2, 3.4, 0],
+        [2, 2.9, -1.2],
+        [2, 2, -1.6],
+      ],
+      scheune
+    ) < 0.01
+  );
+  // (the canopy of a swing, drawn as five flat strips: what runs along it bends)
+  const B = [[0.63, 1.83], [0.4, 1.93], [0.12, 1.99], [-0.12, 1.99], [-0.4, 1.93]], // prettier-ignore
+    plane = B.slice(1).map(([z, y], i) => ({ is: 'panel', corners: [[-1, B[i][1], B[i][0]], [1, B[i][1], B[i][0]], [1, y, z], [-1, y, z]], thick: 0.02 })), // prettier-ignore
+    bogen = { is: 'tube', path: B.map(([z, y]) => [1, y, z]), thick: 0.035 };
+  assert.deepEqual(plan([bogen, ...plane]).parts[0].path, bogen.path);
+  // (and what is read again stays as it is)
+  const eins = BAUPLAN.kurz(plan([{ is: 'tube', path: weg, thick: 0.06 }, ...DACH]));
+  assert.equal(BAUPLAN.kurz(BAUPLAN.lies(eins).plan), eins);
+});
+test('no post comes out through a roof: a pole stands beside it, one that is a little too long ends under it', () => {
+  const satt = [{ is: 'panel', corners: [[-1.93, 2.36, 1.78], [1.93, 2.36, 1.78], [1.93, 3.38, 0], [-1.93, 3.38, 0]], thick: 0.06, mirror: 'z' }], // prettier-ignore
+    mast = { is: 'bar', from: [1.84, 0, 1.55], to: [1.84, 3.45, 1.55], thick: 0.1, round: true },
+    halter = { is: 'bar', from: [1.74, 2.25, 1.55], to: [1.84, 2.25, 1.55], thick: 0.04 },
+    haken = { is: 'tube', path: [[1.79, 3.38, 1.55], [1.74, 3.35, 1.57], [1.73, 3.27, 1.57], [1.79, 3.24, 1.55]], thick: 0.018 }, // prettier-ignore
+    p = plan([mast, halter, haken, ...satt]),
+    [m, h, k] = p.parts;
+  assert.ok(m.from[0] > 1.98 && m.from[0] < 2.05 && m.to[0] === m.from[0] && m.to[2] === 1.55 && m.to[1] === 3.45, JSON.stringify(m)); // prettier-ignore
+  // (what holds it reaches as far, what hangs on it goes along)
+  assert.deepEqual([h.from[0], h.to[0]], [1.74, m.to[0]]);
+  nah(k.path[0][0] - m.to[0], -0.05, 1e-9, 'the hook');
+  nah(k.path[2][0] - m.to[0], -0.11, 1e-9, 'the hook');
+  assert.equal(BAUPLAN.kurz(BAUPLAN.lies(BAUPLAN.kurz(p)).plan), BAUPLAN.kurz(p));
+  // a little too long: under the shingles, its edge too
+  const kurz = plan([{ ...mast, from: [0.5, 0, 1.3], to: [0.5, 2.75, 1.3] }, ...satt]).parts[0];
+  assert.ok(kurz.to[1] < 2.61 && kurz.to[1] > 2.5 && kurz.to[0] === 0.5, JSON.stringify(kurz.to));
+  // one that carries a higher roof, a flue in the middle, a beam that lies, a post at the corner outside: as they are
+  const bleibt = (q, ...mehr) => assert.deepEqual(plan([q, ...satt, ...mehr]).parts[0], plan([q]).parts[0]);
+  bleibt({ ...mast, to: [1.84, 3.9, 1.55] }, { is: 'panel', corners: [[0, 3.9, 2], [2.4, 4, 2], [2.4, 4, -2], [0, 3.9, -2]], thick: 0.05 }); // prettier-ignore
+  bleibt({ ...mast, from: [0.4, 1, 0.6], to: [0.4, 4.1, 0.6], thick: 0.15 });
+  bleibt({ is: 'bar', from: [-1.93, 3.41, 0], to: [1.93, 3.41, 0], thick: [0.16, 0.04] });
+  bleibt({ ...mast, from: [2.1, 0, 1.9], to: [2.1, 3.45, 1.9] });
+});
 test('a turn of ninety degrees is ninety degrees', () => {
   const E = baue([{ is: 'box', at: [0, 1, 0], size: [2, 0.2, 0.4], rot: [0, 0, 90] }]);
   nah(E.box[3] - E.box[0], 0.2, 1e-3, 'breit');
