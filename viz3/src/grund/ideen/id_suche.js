@@ -17,7 +17,9 @@ export const IDSUCHE = (() => {
     // (who has not answered after so long is left out, and who is later than the first with enough pictures by so much is not waited for: what he brings comes with „Mehr zeigen“)
     FRIST = 6000,
     NACHZUG = 1200,
-    JE = 2;
+    JE = 2,
+    // (somebody put it into the drawer of that thing by hand: worth more than a word somewhere in its text, less than its title)
+    FACH = 1.5;
 
   // ---------------- the words ----------------
   // what it is called there / what else one may ask for : the words people here use for it. Both services want every word of a question, so each has few of them.
@@ -455,7 +457,11 @@ kids : Kinder, Kind`;
     return null;
   }
   const einmal = L => [...new Set(L.filter(Boolean))];
-  // what somebody types → what is asked: { wort, en: all of it in English, erst, zweit: the thing alone, de: the thing as it was typed, wie: [which], kopf: [the words it is about] }
+  // (Commons keeps its pictures sorted by hand under the plural of a thing: „Garden sheds“. Of our 314 lines 237 have such a drawer under one of their two names, counted on 1 January 2027)
+  const mehrzahl = w => (/(s|x|ch|sh)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : w + 's');
+  const faecher = L => einmal(L.flatMap(e => [mehrzahl(e), e])).map(s => s[0].toUpperCase() + s.slice(1));
+  // what somebody types → what is asked: { wort, en: all of it in English, erst, zweit: the thing alone, de: the thing as it was typed, wie: [which], kopf: [the words it is about],
+  // fach: [the drawers of Commons it may lie in] }
   function frage(wort) {
     const B = buch(),
       R = woerter(wort).slice(0, 12),
@@ -496,6 +502,7 @@ kids : Kinder, Kind`;
       de: ganz || !e ? nur(R) : [D[0].de, ...fremd].join(' '),
       wie: einmal(wie),
       kopf: einmal(ganz || !e ? [] : [e.kopf, z && z.kopf]),
+      fach: ganz || !e ? [] : faecher([e.en, ...(z ? [z.en] : [])]),
     };
   }
 
@@ -512,6 +519,7 @@ kids : Kinder, Kind`;
     return [
       ...einmal([frei, frei === F.erst ? F.zweit : F.erst]).map(q => ({ bei: 'openverse', q, adr: openverse(q, seite) })), // prettier-ignore
       ...einmal([F.erst || frei, F.de]).filter((q, i, L) => !i || eben(q) !== eben(L[0])).map((q, i) => ({ bei: 'commons', q, adr: commons(q, seite, i || !F.en ? 'de' : 'en') })), // prettier-ignore
+      ...(F.fach.length ? [`incategory:"${F.fach.join('|')}"`] : []).map(q => ({ bei: 'commons', q, fach: true, adr: commons(q, seite, 'en') })), // prettier-ignore
     ];
   }
   // (what they say about a picture is somebody's text, never markup: its tags go, and it is only ever set as text)
@@ -596,6 +604,9 @@ kids : Kinder, Kind`;
     [1, 'macro closeup detail details texture bokeh snow winter abandoned derelict makro nahaufnahme detailansicht schnee verfallen'], // prettier-ignore
     [1, 'blackandwhite monochrome bw sepia schwarzweiss schwarzweissfoto 1850s 1860s 1870s 1880s 1890s 1900s 1910s 1920s 1930s 1940s'], // prettier-ignore
   ].map(([w, s]) => [w, new Set(s.split(' '))]);
+  // (photographs of before there was colour, and everything that is a picture of a picture)
+  const ALT =
+    / (black and white|schwarz weiss|historic(al)? (images?|photographs?|photos?)|old photographs?|historische (fotos?|aufnahmen?|ansicht(en)?)|glass plate) /;
   const GARTEN = new Set('garden gardens gardening backyard yard patio allotment garten gaerten gartens kleingarten terrasse hof'.split(' ')); // prettier-ignore
   // (Commons shows everything there is of a sauna or a shower)
   const NIE = /\b(nud[ei]\w*|naked\w*|topless|erotic\w*|porn\w*|sex|sexy|sexual\w*|bdsm|bondage|fetish\w*|penis\w*|vulva\w*|breasts?|nipples?|genital\w*|masturbat\w*|lingerie|underwear|naturis[mt]\w*|nackt\w*|akt|aktfoto\w*|fkk|erotik\w*|corpses?|dead body|execution\w*|massacre\w*|murder\w*|concentration camp\w*|auschwitz|nazi\w*|swastika\w*|hakenkreuz\w*|leiche\w*|konzentrationslager\w*)\b/; // prettier-ignore
@@ -620,7 +631,7 @@ kids : Kinder, Kind`;
       d = ` ${eben(e.text)} `;
     if (NIE.test(t) || NIE.test(s) || NIE.test(d)) return -99;
     // („gardenshed“ is one keyword)
-    let v = 3 * trifft(t, M) + 1.6 * trifft(s, M, s.replace(/ /g, '')) - 0.04 * rang;
+    let v = 3 * trifft(t, M) + 1.6 * trifft(s, M, s.replace(/ /g, '')) + (e.fach ? FACH : 0) - 0.04 * rang;
     if (v < 0.5) v -= trifft(d, M) ? 0.6 : 1.6;
     for (const w of F.wie) v += hat(t, w) ? 0.8 : hat(s, w) ? 0.5 : 0;
     const T = t.split(' '),
@@ -628,10 +639,12 @@ kids : Kinder, Kind`;
     if (T.some(w => GARTEN.has(w))) v += 0.6;
     else if (S.some(w => GARTEN.has(w))) v += 0.4;
     for (const [g, W] of HINTEN) {
-      const da = w => W.has(w) && !M.eigen.has(w) && !M.eigen.has(w.replace(/s$/, ''));
+      // (the drawers of Commons are in the plural: „Postcards of …“)
+      const da = w => (W.has(w) || (w.length > 4 && w.endsWith('s') && W.has(w.slice(0, -1)))) && !M.eigen.has(w) && !M.eigen.has(w.replace(/s$/, '')); // prettier-ignore
       if (T.some(da)) v -= g;
       else if (S.some(da)) v -= g / 2;
     }
+    if (ALT.test(t) || ALT.test(s)) v -= 2;
     // (a year before there was colour in a photograph)
     if (/ (1[5-8]\d\d|19[0-4]\d) /.test(t)) v -= 1;
     if (e.b && e.h) {
@@ -706,10 +719,17 @@ kids : Kinder, Kind`;
   // what is there of the last question: { F, L: what was found and not shown yet, da: what was ever found, blatt: how far it has been asked, leer: there is no more }
   let K = null;
   const gute = k => k.L.reduce((n, e) => n + (e.wert > 0.5), 0);
-  function nimm(k, L) {
+  function nimm(k, L, fach = false) {
     let neu = 0;
     L.forEach((e, i) => {
       if (!e || !e.klein || !e.gross || !e.url) return;
+      // (found by its words already, and now in the drawer as well)
+      const schon = fach && k.L.find(x => x.nr === e.nr);
+      if (schon && !schon.fach) {
+        schon.fach = true;
+        schon.wert += FACH;
+      }
+      e.fach = fach;
       // (the same picture under two questions, or put there twice)
       const doppelt = `${eben(e.titel)}|${eben(e.von)}|${e.b}x${e.h}`;
       if (k.da.has(e.nr) || (e.b && k.da.has(doppelt))) return;
@@ -731,11 +751,11 @@ kids : Kinder, Kind`;
       eine = q => (
         n++,
         hole(q.adr).then(
-          j => void (neu += nimm(k, lies[q.bei](j))),
+          j => void (neu += nimm(k, lies[q.bei](j), q.fach)),
           () => void (ohne++, (stumm += q.bei === 'commons'))
         )
       );
-    // Commons, its two questions side by side; once there are enough, who is late is not waited for
+    // Commons, its two questions and the drawer side by side; once there are enough, who is late is not waited for
     await new Promise(gut => {
       const C = Q.filter(q => q.bei === 'commons').map(eine);
       let offen = C.length,
