@@ -38,12 +38,39 @@ export const BAUFORM = (() => {
   function kasten([w, h, d], r, k, faser, weich, muster) {
     const N = neu(),
       A = [w / 2, h / 2, d / 2],
-      lang = A.indexOf(max(...A)),
-      duenn = A.indexOf(min(...A)),
-      mitten = weich ? 5 : 1,
-      reihe = a => {
+      lang = A.indexOf(max(...A));
+    if (k === 1 && r > 0 && !weich) {
+      // (most boards: six sides, twelve broken edges, eight corners. An edge turns from one side to the other, its light shows it round)
+      const ecke = (f, s, wie = f) => {
+        const P = [0, 1, 2].map(e => s[e] * (A[e] - (e === f ? 0 : r))),
+          n = [0, 0, 0],
+          [p, q] = [(wie + 1) % 3, (wie + 2) % 3],
+          [u, v] = p === (faser ? lang : wie === 1 ? 2 : 1) ? [q, p] : [p, q];
+        n[f] = s[f];
+        return punkt(N, P, n, P[u] + (muster ? A[u] : (wie + 1) * (faser ? 0.37 : 0)), P[v] + (muster ? A[v] : 0));
+      };
+      for (let p = 0; p < 3; p++) {
+        // (what is printed on a side goes on round its upper and lower edge)
+        const [f, q] = [
+            [2, 1],
+            [0, 2],
+            [0, 1],
+          ][p],
+          s = (a, b, c) => [0, 1, 2].map(e => (e === p ? a : e === f ? b : c));
+        for (const b of [1, -1]) {
+          viereck(N, ecke(p, s(b, -1, -1)), ecke(p, s(b, 1, -1)), ecke(p, s(b, 1, 1)), ecke(p, s(b, -1, 1)));
+          for (const c of [1, -1]) viereck(N, ecke(f, s(-1, b, c)), ecke(f, s(1, b, c)), ecke(q, s(1, b, c), f), ecke(q, s(-1, b, c), f)); // prettier-ignore
+        }
+      }
+      for (const a of [1, -1]) for (const b of [1, -1]) for (const c of [1, -1]) dreieck(N, ecke(0, [a, b, c]), ecke(1, [a, b, c], 0), ecke(2, [a, b, c], 0)); // prettier-ignore
+      return N;
+    }
+    const duenn = A.indexOf(min(...A)),
+      // (a cushion is thick in the middle: that needs points along and across it, none through its thickness)
+      reihe = (a, e) => {
         const L = [],
-          R = r > 0 ? r : 0;
+          R = r > 0 ? r : 0,
+          mitten = weich && e !== duenn ? 5 : 1;
         for (let i = 0; i < (R ? k : 0); i++)
           L.push([-(a - R) - R * tan((PI / 4) * (1 - i / k)), -R * tan((PI / 4) * (1 - i / k))]);
         for (let i = 0; i <= mitten; i++) L.push([(a - R) * ((2 * i) / mitten - 1), 0]);
@@ -90,7 +117,8 @@ export const BAUFORM = (() => {
   // the outline of a bar: across (x), the other way (y); rect with broken edges, or round
   function schnitt([a, b], rund, fein, fase) {
     if (rund) {
-      const n = max(6, round((8 + 90 * max(a, b)) * fein) * 2);
+      // (a wire as thin as a pencil is round with eight sides)
+      const n = max(6, round((3 + 140 * min(0.1, max(a, b)) + 90 * max(0, max(a, b) - 0.1)) * fein) * 2);
       return { glatt: true, P: Array.from({ length: n }, (_, i) => [(a / 2) * cos((2 * PI * i) / n), (b / 2) * sin((2 * PI * i) / n)]) }; // prettier-ignore
     }
     const f = fase ? min(0.006, a * 0.14, b * 0.14) : 0,
@@ -221,7 +249,32 @@ export const BAUFORM = (() => {
       });
       R.push({ ...R[0] });
     }
-    return zug(R, schnitt(thick, rund !== false, fein, fase), closed);
+    return zug(gerafft(R, max(0.0004, 0.025 * min(...thick)) / fein), schnitt(thick, rund !== false, fein, fase), closed); // prettier-ignore
+  }
+  // where a line runs straight on it needs no points between: none that is left out lies further off than e
+  function gerafft(R, e) {
+    const L = [R[0]];
+    for (let a = 0, b; a < R.length - 1; a = b) {
+      b = a + 1;
+      for (let c = a + 2; c < R.length; c++) {
+        const d = eins(dazu(R[c].p, R[a].p, -1));
+        let ab = 0;
+        for (let i = a + 1; i < c; i++) {
+          const q = dazu(R[i].p, R[a].p, -1);
+          ab = max(
+            ab,
+            fern(
+              q,
+              d.map(v => v * skal(q, d))
+            )
+          );
+        }
+        if (ab > e || skal(d, eins(dazu(R[a + 1].p, R[a].p, -1))) < 0.97) break;
+        b = c;
+      }
+      L.push(R[b]);
+    }
+    return L;
   }
 
   // links in each other, every other one turned
@@ -279,7 +332,7 @@ export const BAUFORM = (() => {
     // pieces from edge to edge: [{ p, kante }]
     const L = [];
     let a = zu ? max(0, W.indexOf(true)) : 0;
-    if (zu && !W.includes(true)) return kurve(P.map(p => [...p, 0]), true, teilung).map(p => ({ p: [p[0], p[1]], kante: false })); // prettier-ignore
+    if (zu && !W.includes(true)) return straff(kurve(P.map(p => [...p, 0]), true, teilung).map(p => ({ p: [p[0], p[1]], kante: false })), teilung * 0.018); // prettier-ignore
     for (let g = 0, k = a; g < (zu ? n : n - 1);) {
       const S = [P[k % n]];
       do (S.push(P[++k % n]), g++);
@@ -288,7 +341,24 @@ export const BAUFORM = (() => {
       K.slice(0, -1).forEach((p, i) => L.push({ p: [p[0], p[1]], kante: i === 0 }));
       if (!zu && g >= n - 1) L.push({ p: P[n - 1], kante: true });
     }
-    return L;
+    return straff(L, teilung * 0.018);
+  }
+  // (as with tubes: where it runs straight on, no points between)
+  function straff(L, e) {
+    const A = [L[0]],
+      d = (p, a, c) =>
+        abs((c[0] - a[0]) * (p[1] - a[1]) - (c[1] - a[1]) * (p[0] - a[0])) / (hypot(c[0] - a[0], c[1] - a[1]) || 1);
+    for (let a = 0, b; a < L.length - 1; a = b) {
+      b = a + 1;
+      for (let c = a + 2; c < L.length && !L[c - 1].kante; c++) {
+        let ab = 0;
+        for (let i = a + 1; i < c; i++) ab = max(ab, d(L[i].p, L[a].p, L[c].p));
+        if (ab > e) break;
+        b = c;
+      }
+      A.push(L[b]);
+    }
+    return A;
   }
   function gedreht({ profile, sides }, fein, fuge) {
     const N = neu(),
@@ -551,8 +621,9 @@ export const BAUFORM = (() => {
   function kugel([w, h, d], fein) {
     const N = neu(),
       g = max(w, h, d),
-      n = max(10, round((14 + 26 * min(1, g)) * fein)),
-      m = max(6, round(n / 2)),
+      // (a coal, a pebble: round with few sides; a boulder needs them)
+      n = max(8, round((7 + 65 * min(0.12, g) + 28 * max(0, min(1, g) - 0.12)) * fein)),
+      m = max(4, round(n / 2)),
       J = [];
     for (let j = 0; j <= m; j++)
       for (let i = 0; i <= n; i++) {
@@ -605,6 +676,24 @@ export const BAUFORM = (() => {
     const x = eins(kreuz(o, d)),
       z = eins(kreuz(d, x)),
       J = [];
+    if (l < 0.06) {
+      // (small ones: an outline of six points folded along the middle; nobody sees more of them)
+      for (const [s, q, c, h] of [
+        [0, 0, c0, 0.86],
+        [0.3, -0.92, c0, 1],
+        [0.66, -0.86, c1, 0.92],
+        [1, 0, c1, 1],
+        [0.66, 0.86, c1, 0.92],
+        [0.3, 0.92, c0, 1],
+      ]) {
+        // prettier-ignore
+        const m = dazu(dazu(dazu(p, d, l * s), z, k * l * s * s), x, (q * b) / 2);
+        J.push(punkt(N, dazu(m, z, abs(q) * b * 0.17), eins(dazu(dazu(z, d, -2 * k * s), x, -q * 0.35)), 0, 0));
+        N.far.push(c[0] * h, c[1] * h, c[2] * h);
+      }
+      for (const [a, e, i] of [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5]]) dreieck(N, J[a], J[e], J[i]); // prettier-ignore
+      return;
+    }
     for (let i = 0; i <= nu; i++) {
       const s = i / nu,
         w = (b / 2) * (i === nu ? 0.04 : sin(PI * min(1, 0.16 + 0.84 * s ** spitz)) ** 0.8),
@@ -620,7 +709,7 @@ export const BAUFORM = (() => {
       viereck(N, J[a], J[a + 1], J[a + 4], J[a + 3]);
     } // prettier-ignore
   }
-  function pflanze({ kind, size: [w, h, d], color, bloom }, rnd, fein) {
+  function pflanze({ kind, size: [w, h, d], color, bloom, leaf }, rnd, fein) {
     const N = { ...neu(), far: [] },
       c = lin(color),
       hell = s => c.map(v => min(1, v * s)),
@@ -671,10 +760,9 @@ export const BAUFORM = (() => {
     } else {
       // shrubs, herbs, flowers, climbers: leaves all over a body, each looking outwards, darker within
       const flach = kind === 'vine',
-        gross = max(
-          0.02,
-          min(0.11, (kind === 'shrub' ? 0.11 : 0.15) * (flach ? max(w, h) * 0.35 : min(weit, h * 1.6)))
-        ),
+        gross =
+          leaf ||
+          max(0.02, min(0.11, (kind === 'shrub' ? 0.11 : 0.15) * (flach ? max(w, h) * 0.35 : min(weit, h * 1.6)))),
         flaechen = PI * (R[0] * R[1] + (R[0] + R[1]) * h * 0.8),
         Z = min(n(900), max(n(36), round((flaechen / (gross * gross)) * 1.9 * fein)));
       for (let i = 0; i < Z; i++) {
