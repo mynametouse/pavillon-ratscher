@@ -78,6 +78,10 @@ Meter. Der Nullpunkt liegt auf dem Boden unter der Mitte. **x nach rechts, y nac
 **Fallen beim Schreiben:** `rot` dreht erst um x, dann y, dann z. Bei `repeat.angle` unter 360 steht das letzte Stück am Ende des Bogens. Ein lathe mit `sides: 4` steht mit der flachen Seite nach vorn, sein
 Radius reicht bis zur Ecke. Eine Gruppe, die eine andere benutzt, steht hinter ihr. `vine` hat nur nach vorn Blätter. Nicht sagen lassen sich fallendes Wasser, Schrift und Ausschnitte aus Gewachsenem.
 
+**Zwei Dicken eines Bretts:** `thick: [a, b]` heißt a waagerecht quer zum Brett, b in der anderen Richtung. Wer eine Strebe in einer Tür, ein Giebelbrett oder ein Rankgitter aufschreibt, denkt wie bei einem
+Pfosten („so breit sieht es aus, so tief geht es“); dann stand es hochkant und stach als dünne Linie heraus (4 von 19 Anleitungen nach echten Fotos, dazu sieben unserer eigenen Muster). `breitseite` in
+`bau_plan.js` dreht es beim Lesen: ein schräges Brett in einer senkrechten Ebene zeigt seine breite Seite, außer wenn seinesgleichen dicht daneben liegt (Dach, Lehne) oder es so breit ist wie eine Rampe.
+
 ## Das Musterbuch
 
 74 Muster (1.1.2027): Bänke, Stühle, Liegen, Tische, Gartenhäuser, Pavillons, Pergolen, Bögen, Tore, Zäune, Schaukeln, Strandkorb, Schäferwagen, Töpfe, Brunnen, Sonnenschirme, Grill, Kamin, Hängematte,

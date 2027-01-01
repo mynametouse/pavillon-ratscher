@@ -115,6 +115,44 @@ test('rows, rings, mirrors and groups put every piece in its place', () => {
   assert.deepEqual(orte([{ is: 'box', at: [1, 0, 0], size: 0.1, repeat: { n: 3, around: [0, 0, 0], angle: 180 } }]), [[1, 0, 0], [0, 0, -1], [-1, 0, 0]]); // prettier-ignore
   assert.deepEqual(orte([{ is: 'group', use: 'g', at: [2, 0, 0], rot: [0, 90, 0] }], { g: [{ is: 'box', at: [1, 1, 0], size: 0.1 }] }), [[2, 1, -1]]); // prettier-ignore
 });
+// (19 plans after real photographs, 1.1.2027: in four of them the brace of a door, the cross in its panel or the boards along a gable stood on edge and stuck out as thin lines)
+test('a board that leans within a door, a wall or a gable shows its broad side', () => {
+  const dick = (...parts) => plan(parts).parts.map(q => q.thick),
+    strebe = { is: 'bar', from: [-0.3, 0.32, 0.89], to: [0.3, 0.75, 0.89], thick: [0.08, 0.02] };
+  assert.deepEqual(dick(strebe), [[0.02, 0.08]], 'in a door');
+  assert.deepEqual(dick({ ...strebe, repeat: { n: 2, step: [0, 0.53, 0] } }), [[0.02, 0.08]], 'one above the other');
+  assert.deepEqual(dick({ ...strebe, from: [1.2, 0.3, -0.5], to: [1.2, 0.9, 0.5] }), [[0.02, 0.08]], 'in a side wall');
+  assert.deepEqual(dick({ is: 'bar', from: [0, 1.366, 0.112], to: [-0.138, 1.117, 0.112], thick: [0.024, 0.008], mirror: 'xz' }), [[0.008, 0.024]], 'along the gable of a bird house'); // prettier-ignore
+  const spitz = plan([{ ...strebe, end: [0.06, 0.01] }]).parts[0];
+  assert.deepEqual(
+    [spitz.thick, spitz.end],
+    [
+      [0.02, 0.08],
+      [0.01, 0.06],
+    ],
+    'one that tapers'
+  );
+  const { plan: G } = BAUPLAN.lies({ parts: [{ is: 'group', use: 'tuer' }], groups: { tuer: [strebe] } });
+  assert.deepEqual(G.groups.tuer[0].thick, [0.02, 0.08], 'in a group');
+  // it is seen as broad as that from the front, and it stays within the door
+  const E = baue([strebe]);
+  nah(E.box[5] - E.box[2], 0.02, 1e-3, 'tief');
+});
+test('… and whatever lies flat on purpose goes on lying flat', () => {
+  const bleibt = (was, ...parts) => assert.deepEqual(plan(parts).parts.map(q => q.thick), parts.map(q => q.thick), was); // prettier-ignore
+  bleibt('said the right way round', { is: 'bar', from: [0, 1.975, 0.985], to: [0.7, 1.615, 0.985], thick: [0.025, 0.065], mirror: 'xz' }); // prettier-ignore
+  const dach = { is: 'bar', from: [0, 2.7, -1], to: [1.3, 1.9, -1], thick: [0.1, 0.02] };
+  bleibt('boards of a roof, in a row', { ...dach, repeat: { n: 20, step: [0, 0, 0.11] } });
+  bleibt('boards of a roof, each written down', ...[0, 1, 2].map(i => ({ ...dach, from: [0, 2.7, i * 0.12], to: [1.3, 1.9, i * 0.12] }))); // prettier-ignore
+  const lehne = { is: 'bar', from: [0.06, 0.45, -0.2], to: [0.06, 0.9, -0.5], thick: [0.055, 0.018] };
+  bleibt('the back of a deck chair, mirrored', { ...lehne, mirror: 'x' });
+  bleibt('the back of a bench, slats far apart', { ...lehne, from: [-0.6, 0.4, -0.31], to: [-0.6, 1, -0.47], repeat: { n: 5, step: [0.3, 0, 0] } }); // prettier-ignore
+  bleibt('a ramp for hens', { is: 'bar', from: [0, 0, 1.2], to: [0, 0.5, 0.4], thick: [0.25, 0.02] });
+  bleibt('the roof of a bird house', { is: 'bar', from: [0, 1.5, 0], to: [0.12, 1.42, 0], thick: [0.1, 0.01] });
+  bleibt('a level shelf', { is: 'bar', from: [-0.5, 1, 0], to: [0.5, 1, 0], thick: [0.12, 0.02] });
+  bleibt('a post', { is: 'bar', from: [0, 0, 0], to: [0, 1, 0], thick: [0.12, 0.03] });
+  bleibt('rays round a ring', { is: 'bar', from: [0.06, 0.82, 0.5], to: [0.16, 0.99, 0.5], thick: [0.016, 0.004], repeat: { n: 3, around: [0, 0, 0.5], axis: 'z' } }); // prettier-ignore
+});
 test('a turn of ninety degrees is ninety degrees', () => {
   const E = baue([{ is: 'box', at: [0, 1, 0], size: [2, 0.2, 0.4], rot: [0, 0, 90] }]);
   nah(E.box[3] - E.box[0], 0.2, 1e-3, 'breit');
