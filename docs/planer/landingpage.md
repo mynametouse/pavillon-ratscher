@@ -100,7 +100,7 @@ Ob ähnliche Marken da sind, prüft das Amt bei einer Anmeldung [nicht selbst](h
 
 ## Die Domain registrieren und anschließen
 
-**Stand 1.1.2027, 23:20:** `plotanica.com` hat Falko um 23:13 bei Cloudflare gekauft und samt `www.` an das Projekt `mein-gartenplaner` gehängt. Beide Namen stehen im DNS. In `marke.json` steht darum jetzt `"adresse": "https://plotanica.com"`. `plotanica.de` ist noch frei.
+**Stand 1.1.2027, 23:20:** `plotanica.com` hat Falko um 23:13 bei Cloudflare gekauft und samt `www.` an das Projekt `mein-gartenplaner` gehängt. Um 23:24 nachgesehen: Beide Namen zeigen verschlüsselt dieselbe Seite wie `mein-gartenplaner.pages.dev`, vorerst noch „bald“. In `marke.json` steht darum jetzt `"adresse": "https://plotanica.com"`. `plotanica.de` ist noch frei.
 
 **Hauptadresse wird `plotanica.de`, sobald sie steht, und `.com` führt dorthin.** Falko, 23:10: „ich denke in de wäre auch eine de adresse gut“. Der Planer beginnt in Deutschland und die Seite ist deutsch; `.com` ist später frei für eine englische. Umdrehen ist eine Zeile, **aber nur, solange der Planer selbst zu ist** (Stellung `nein` oder `liste`). Danach liegen Gärten ohne Konto in den Browsern unter der alten Adresse, und die führt dann weg. Also vor „alles offen“ festlegen.
 
@@ -113,7 +113,7 @@ Ob ähnliche Marken da sind, prüft das Amt bei einer Anmeldung [nicht selbst](h
 
 Die eigene Weiterleitung von INWX ersetzt die Schritte 2 bis 4 nicht, sie [kann kein https](https://kb.inwx.com/de-de/3-nameserver/106-wie-kann-ich-eine-domain-auf-eine-internetadresse-weiterleiten).
 
-**Danach wir:** Ob die Domain steht, zeigt [dns.google](https://dns.google/resolve?name=plotanica.de&type=A) (Status 0 und zwei Adressen; 3 heißt: gibt es noch nicht). Dann `"adresse": "https://plotanica.de"` in `marke.json`, bauen und wie jeden Stand hinausbringen. Daran hängen die Vorschau in Messengern, die Adresse für Suchmaschinen und wohin alle anderen Namen führen (`konto/dienst/tor.js`): dorthin, sobald jemand die Seite einmal unter der neuen Adresse geöffnet hat, vorher nicht. Der Wechsel von `.com` auf `.de` ist geprüft (`planer_liste.test.mjs`): Bis `.de` antwortet, geht `.com` weiter. Eine Weiterleitungsregel bei Cloudflare braucht es nicht.
+**Danach wir:** Ob die Domain steht, zeigt [dns.google](https://dns.google/resolve?name=plotanica.de&type=A) (Status 0 und zwei Adressen; 3 heißt: gibt es noch nicht). Dann `"adresse": "https://plotanica.de"` in `marke.json`, bauen und wie jeden Stand hinausbringen. Daran hängen die Vorschau in Messengern, die Adresse für Suchmaschinen und wohin alle anderen Namen führen (`konto/dienst/tor.js`): dorthin, sobald jemand die Seite einmal unter der neuen Adresse geöffnet hat, vorher nicht; auch wer `http://` ohne s eintippt. Der Wechsel von `.com` auf `.de` ist geprüft (`planer_liste.test.mjs`): Bis `.de` antwortet, geht `.com` weiter. Eine Weiterleitungsregel bei Cloudflare braucht es nicht.
 
 **Noch eine Domain, die Cloudflare selbst verkauft** (`.com` und viele andere, zum Preis der Registry): [kaufen](https://dash.cloudflare.com/?to=/:account/domains/register), Anschrift ohne Umlaute, Bestätigungsmail anklicken, dann Schritt 4. Kein Nameserver, kein Warten.
 

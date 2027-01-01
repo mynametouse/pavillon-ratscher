@@ -164,6 +164,7 @@ test('one address for everybody: once the site has been seen under its own name,
   assert.equal(await geh('https://garten.example/'), '> /mittesten', 'the first visitor under the new name');
   assert.equal(await geh('https://offen.example/?von=verein'), '→ https://garten.example/?von=verein', 'where somebody comes from goes along');
   assert.deepEqual([await geh('https://www.garten.example/impressum'), await geh('https://garten.example/hilfe')], ['→ https://garten.example/impressum', '= /hilfe']);
+  assert.equal(await geh('http://garten.example/hilfe'), '→ https://garten.example/hilfe', 'typed without the s: signing in needs the encrypted page');
   // the script that brings a new version asks the service under Cloudflare's name, and what is being sent is not lost on the way
   assert.deepEqual([await geh('https://offen.example/api/ich'), await geh('https://offen.example/', { method: 'POST' })], ['= /api/ich', '= /']);
   await ich('stand-2', 'https://offen.example');
