@@ -7,7 +7,7 @@
 //   the depth    Depth Anything V2 Small (Apache-2.0): how far away every pixel is. With it a thing of a picture becomes a body in three dimensions (grund/ideen/raum_*.js); 20 MB, so it
 //                is asked for only when somebody wants that
 // Their files lie in …/planer/blick/ (liste.json names them), come once and stay in the browser's cache.
-// Messages: { op: 'start', ort, blick, lager } · { nr, op: 'blick', px, b, h, eng } → { nr, w, ms }: what is in it · { nr, op: 'wo', px, b, h, ids } → { nr, orte, karten, ms }: where
+// Messages: { op: 'start', ort, blick, lager } · { nr, op: 'blick', px, b, h, eng } → { nr, w, nah, ms }: what is in it, how near our patterns are · { nr, op: 'wo', px, b, h, ids } → { nr, orte, karten, ms }: where
 //           { nr, op: 'tipp', px, b, h, x, y } → { nr, b, h, m }: the thing there · { art: 'laedt', teil } while a file comes · { nr, fehler }
 //           { nr, op: 'raum', bild, px, b, h, punkte, schere } → { nr, b, h, m }: the whole outline of the thing at these points, its legs and posts too; bild: a name for the picture, its
 //             depth is reckoned once; what fills only a part of the picture is looked at a second time by itself (not with grob: several points are only compared)
@@ -201,10 +201,15 @@ async function blick({ px, b, h, eng }) {
     // picture, the best and the second best of its parts each have their say. The weights are fitted to what the large model says of 1,500 photos neither had learned from
     // (viz3/extra/planer-ideen/eichen.py): 0.5 means „as often there as not“. One look alone has weights of its own
     Q = eng ? K.eng : K,
-    T = K.id.map((_, c) => {
-      const q = Zz.slice(1).map(z => z[c]).sort((p, r) => r - p); // prettier-ignore
-      return eng ? [Zz[0][c]] : [Zz[0][c], q[0], q[1]];
-    }),
+    // (the patterns of things we can build, bau_muster.js, are sentences of their own, „m:…“: how near each is, and no say in what else is there)
+    nah = {},
+    T = K.id
+      .map((id, c) => {
+        const q = Zz.slice(1).map(z => z[c]).sort((p, r) => r - p); // prettier-ignore
+        if (id.startsWith('m:')) nah[id.slice(2)] = Math.round(Zz[0][c] * 100) / 100;
+        return eng ? [Zz[0][c]] : [Zz[0][c], q[0], q[1]];
+      })
+      .slice(0, K.mehr.length),
     grenze = Math.min(
       K.hi,
       Math.max(K.lo, Math.max(...T.map(t => (eng ? t[0] : Math.max(t[0], t[1] - K.teil)))) - K.unter)
@@ -214,7 +219,7 @@ async function blick({ px, b, h, eng }) {
       s = 1 / (1 + Math.exp(-x));
     if (s >= 0.06) w[K.id[c]] = Math.round(s * 1000) / 1000;
   });
-  return { w, ms: Math.round(performance.now() - t0) };
+  return { w, nah, ms: Math.round(performance.now() - t0) };
 }
 // ---------------- where it is: windows over the picture, each tells most of its middle ----------------
 const FENSTER = [

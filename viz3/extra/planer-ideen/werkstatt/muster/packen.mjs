@@ -43,7 +43,10 @@ export async function buch() {
       auch = [],
       name: _,
       guess: __,
-      view: ___, looks = LOOKS[d.slice(0, -5)], ...p } = JSON.parse(fs.readFileSync(path.join(ORT, d), 'utf8'));
+      view: ___,
+      looks = LOOKS[d.slice(0, -5)],
+      ...p
+    } = JSON.parse(fs.readFileSync(path.join(ORT, d), 'utf8'));
     L.push({
       id: d.slice(0, -5),
       ...(looks ? { looks } : {}),
@@ -55,9 +58,15 @@ export async function buch() {
 }
 const rund = v => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : Array.isArray(v) ? v.map(rund) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, w]) => [k, rund(w)])) : v); // prettier-ignore
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  // (the sentences go into the words of the eye, worte.py)
   const L = await buch(),
+    mit = process.argv.includes('--looks'),
     nach = process.argv.slice(2).find(a => a.endsWith('.json')) || path.join(VIZ, 'planer/blick/muster.json'),
-    t = JSON.stringify(rund(L));
+    t = JSON.stringify(
+      mit
+        ? { muster: L.map(({ id, looks }) => ({ id, looks })), keins: KEINS }
+        : rund(L.map(({ looks, size, ...m }) => m))
+    );
   fs.writeFileSync(nach, t);
   console.log(L.length, 'patterns,', t.length, 'bytes:', L.map(m => m.id).join(' '));
 }

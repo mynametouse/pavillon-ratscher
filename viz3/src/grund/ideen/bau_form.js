@@ -825,12 +825,28 @@ export const BAUFORM = (() => {
     }
     return { L: [...Z.values()], n };
   }
+  // what is at the height a comes to b, the foot and the top stay where they are
+  function biege(L, [a, b]) {
+    let [u, o] = [Infinity, -Infinity];
+    for (const t of L) for (let i = 1; i < t.pos.length; i += 3) ((u = min(u, t.pos[i])), (o = max(o, t.pos[i])));
+    if (!(a > u + 0.01 && a < o - 0.01 && b > u + 0.01 && b < o - 0.01)) return;
+    const f = (b - u) / (a - u),
+      g = (o - b) / (o - a);
+    for (const t of L)
+      for (let i = 0; i < t.pos.length; i += 3) {
+        const y = t.pos[i + 1],
+          n = eins([t.nor[i], t.nor[i + 1] / (y < a ? f : g), t.nor[i + 2]]);
+        t.pos[i + 1] = y < a ? u + (y - u) * f : o - (o - y) * g;
+        for (let e = 0; e < 3; e++) t.nor[i + e] = n[e];
+      }
+  }
   function baue(plan, { ziel = 42000, schatten = true } = {}) {
     const S = BAUPLAN.stuecke(plan);
     let E = null;
     for (let stufe = 0; stufe < 4; stufe++) if ((E = einmal(plan, S, stufe)).n <= ziel) break;
     const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity],
       fit = plan.fit;
+    if (plan.bend) biege(E.L, plan.bend);
     if (fit)
       for (const t of E.L)
         for (let i = 0; i < t.pos.length; i += 3) {

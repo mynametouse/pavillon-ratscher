@@ -4,6 +4,7 @@
 // the other – slats across or upright, arms or none –, and the height of its seat or its eaves.
 //   BAUWAHL.waehle(book, { id: how near the picture is to it, as the eye says }, { breit, hoch, M, px }) → { m, wahl, plan, q, deckt, kanten, gut, z, liste: [[id, how good], …] } or null
 //     plan: as bau_plan.js reads it, not stretched yet; q: how it lies there (BAUPASST.fein)
+//   BAUWAHL.fertig(that, { breit, hoch, M, px }) → the plan in the measures and the colours of the picture, seen from where that shows it
 import { BAUFORM } from './bau_form.js';
 import { BAUMUSTER } from './bau_muster.js';
 import { BAUPASST } from './bau_passt.js';
@@ -63,5 +64,16 @@ export const BAUWAHL = (() => {
       r = BAUPASST.fein(e.K.H, P, e.r.q, { stufe: 3, m: 8, weit: 0.35, zuege: 160, knoten: knoten(e.m, e.K.H) });
     return { m: e.m, wahl: e.wahl, plan: e.K.plan, q: r.q, deckt: r.deckt, erklaert: r.erklaert, kanten: r.kanten, gut: r.w, z: e.z, liste }; // prettier-ignore
   }
-  return { waehle, koerper };
+  function fertig({ m, plan: P, q }, foto) {
+    const plan = structuredClone(P),
+      E = BAUFORM.baue(plan, { ziel: 4000, schatten: false }),
+      h = E.box[4] - E.box[1];
+    for (const [k, v] of Object.entries(BAUPASST.toene(E, q, foto.M, plan.mats, foto))) Object.assign(plan.mats[k], v);
+    plan.fit = [q.sx, 1, q.sz];
+    if (q.k0) plan.bend = [q.k0, q.k1].map(k => E.box[1] + k * h);
+    plan.view = { turn: q.turn, tilt: q.tilt };
+    if (m.name) plan.name = m.name;
+    return plan;
+  }
+  return { waehle, fertig, koerper };
 })();
