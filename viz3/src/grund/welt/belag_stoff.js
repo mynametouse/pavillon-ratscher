@@ -21,7 +21,7 @@ const mat2 beA = mat2( 0.8, -0.6, 0.6, 0.8 ), beB = mat2( 0.6, 0.8, -0.8, 0.6 );
 vec3 beKorn( vec2 u, float s, vec2 dx, vec2 dy ) { return textureGrad( tDet, vec3( u, s ), dx, dy ).rgb / max( textureLod( tDet, vec3( 0.5, 0.5, s ), 12.0 ).rgb, vec3( 0.015 ) ); }
 ${STRASSENHAUT('be')}`;
   const FARBE = `{
-  vec2 q = vBe.xy; float art = floor( vBe.z + 0.5 ); bool lose = art > 3.5 && art < 8.5, teer = art > 1.5 && art < 2.5;
+  vec2 q = vBe.xy; float art = floor( vBe.z + 0.01 ); bool lose = art > 3.5 && art < 8.5, teer = art > 1.5 && art < 2.5;
   float fw = length( fwidth( q ) ), n1 = beN( q * 0.31 + 2.1 ), n2 = beN( beA * q * 1.7 ), n3 = beN( beB * q * 0.07 );
   // which photo gives the grain, how large, how much of it
   float s = ${schicht('gravel')}, k = ${kachel('gravel', 0.8)}, kraft = 1.0; vec3 ton = vec3( 0.34, 0.31, 0.255 );
@@ -74,18 +74,23 @@ ${STRASSENHAUT('be')}`;
 }`;
   const LAGE = `{ vec3 bx = dFdx( vViewPosition ), by = dFdy( vViewPosition ), r1 = cross( normal, by ), r2 = cross( bx, normal );
   float bd = dot( bx, r1 ); vec3 bg = sign( bd ) * ( dFdx( beHoe ) * r1 + dFdy( beHoe ) * r2 ); normal = normalize( abs( bd ) * normal + bg ); }`;
+  // nearer to the eye, in depth alone: as many pixels' slope of the ground as the factor says (a plan without perspective needs none). What lies over another has the higher one (belag_rein.js REIHE)
+  const NAH = `#include <project_vertex>
+ { float c = abs( dot( normalize( mvPosition.xyz ), viewMatrix[ 1 ].xyz ) ), rang = fract( aBe.z + 0.001 ) * 25.0;
+   gl_Position.z -= projectionMatrix[ 2 ][ 3 ] * projectionMatrix[ 3 ][ 2 ] * ( 1.3 + 0.03 * rang ) * 0.002 / projectionMatrix[ 1 ][ 1 ] * sqrt( 1.0 - min( c * c, 1.0 ) ) / max( c, 0.02 ); }`;
   let M = null;
   function stoff() {
     if (M) return M;
     M = new THREE.MeshStandardMaterial({ roughness: 0.94, metalness: 0, envMapIntensity: 0.8 });
     M.name = 'belag';
-    // over the ground, under what is planned (gbau/gb_weg3d.js: −2, −4)
+    // over the ground, under what is planned (gbau/gb_weg3d.js: −2, −4). The factor, 1.3 to 1.9, is reckoned in NAH: a graphics card takes it times the slope of each triangle, and of a small one
+    // it knows that only roughly. A car park and the way onto it, millimetres apart, flickered through one another from a hundred metres (1.1.2027)
     M.polygonOffset = true;
-    M.polygonOffsetFactor = -1.5;
+    M.polygonOffsetFactor = 0;
     M.polygonOffsetUnits = -3;
     M.onBeforeCompile = sh => {
       sh.uniforms.tDet = DETAIL.U; // (U: the photos come after the first picture, grund/tempo)
-      sh.vertexShader = 'attribute vec4 aBe; attribute vec3 aBeT; varying vec4 vBe; varying vec3 vBeT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBe = aBe; vBeT = aBeT;'); // prettier-ignore
+      sh.vertexShader = 'attribute vec4 aBe; attribute vec3 aBeT; varying vec4 vBe; varying vec3 vBeT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBe = aBe; vBeT = aBeT;').replace('#include <project_vertex>', NAH); // prettier-ignore
       sh.fragmentShader = KOPF + sh.fragmentShader.replace('#include <map_fragment>', FARBE).replace('#include <normal_fragment_maps>', LAGE); // prettier-ignore
     };
     M.customProgramCacheKey = () => 'wegflur-heute'; // (white under snow like the ways of the draft, wetter/wx_boden.js)

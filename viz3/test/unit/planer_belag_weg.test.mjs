@@ -71,7 +71,7 @@ const lade = n => GRUND.lies(fs.readFileSync(new URL(`../../planer/beispiele/${n
   ecken = (N, t) => [0, 1, 2].map(i => { const k = 3 * N.index[3 * t + i]; return [N.position[k], -N.position[k + 2], N.position[k + 1]]; }), // prettier-ignore
   flaeche = ([a, b, c]) => ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2,
   // the stones themselves, without the kerb
-  oben = N => Array.from({ length: N.index.length / 3 }, (_, t) => t).filter(t => N.aBe[4 * N.index[3 * t] + 2] === BELAGREIN.ARTEN.indexOf('pflaster')); // prettier-ignore
+  oben = N => Array.from({ length: N.index.length / 3 }, (_, t) => t).filter(t => Math.floor(N.aBe[4 * N.index[3 * t] + 2]) === BELAGREIN.ARTEN.indexOf('pflaster')); // prettier-ignore
 
 test('the net is cut exactly along the outline: nothing is left inside, nothing is missing outside, all lies where it lay', () => {
   for (const [n, schritt] of [

@@ -221,6 +221,16 @@ test('the invented examples of the repository are good packets', () => {
   }
 });
 
+test('the tone of stones is grey or warm: the blue a photo has in the shade is left out, also of gardens saved with it', () => {
+  const mit = ton => {
+    const P = [[0, 0], [20, 0], [20, 20], [0, 20]], // prettier-ignore
+      r = GRUND.lies({ v: 1, ort: { lat: 51, lon: 10 }, grenze: P, bestand: [{ typ: 'flaeche', art: 'hof', umriss: [[1, 1], [5, 1], [5, 5]], ton }, { typ: 'weg', linie: [[6, 6], [9, 9]], ton }] }); // prettier-ignore
+    return r.paket.bestand.map(d => d.ton);
+  };
+  for (const t of [[1, 1, 1], [1.26, 1.04, 0.85], [0.55, 0.5, 0.5], [0.94, 1, 1.07]]) assert.deepEqual(mit(t), [t, t]); // prettier-ignore
+  for (const t of [[0.24, 0.5, 0.92], [0.71, 0.84, 1.01], [0.8, 1.1, 0.7], 'rot', [1, 1], [1, NaN, 1]]) assert.deepEqual(mit(t), [undefined, undefined], JSON.stringify(t)); // prettier-ignore
+});
+
 test('the doors of a house belong to the packet: good ones stay as they are, nonsense is left out', () => {
   const p = JSON.parse(fs.readFileSync(new URL('../../planer/beispiele/eben.json', import.meta.url), 'utf8')),
     h = p.bestand.find(d => d.typ === 'haus');
