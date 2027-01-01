@@ -140,6 +140,7 @@ export const ENTFORM = (() => {
   const STEIGT = 4, // a metre up or down is worth so many metres of way round
     STUFE = 1, // … and that there is a step at all
     SANFT = 0.12; // where it climbs no more than this a way needs none
+  // o.da: where a way lies already; on a slope it is a stair, and going up what is there costs next to nothing
   function weg(L, kosten, von, nach, o = {}) {
     const R = L.R,
       s = Math.max(1, Math.round(0.4 / R.q)),
@@ -188,6 +189,7 @@ export const ENTFORM = (() => {
       return a;
     };
     const frei = (i, j) => o.frei[zelle(i, j)],
+      da = (i, j) => !!o.da && !!o.da[zelle(i, j)],
       // what it costs to climb: nothing where a way needs no steps, and for a step by itself, on which one stumbles, something of its own
       steigt = (i, j, x, y, l) => {
         const h = Math.abs(o.hoehe[zelle(x, y)] - o.hoehe[zelle(i, j)]) - SANFT * l;
@@ -221,7 +223,7 @@ export const ENTFORM = (() => {
         if (!(f < 1e6)) continue;
         // (on ground that lies there already nobody counts the bends)
         const d = g * (S[t][0] && S[t][1] ? 1.414 : 1),
-          v = w + f * d + dr * (o.frei && frei(i, j) ? 0.04 : knick) + (o.hoehe ? steigt(i, j, x, y, d) : 0),
+          v = w + f * d + dr * ((o.frei && frei(i, j)) || da(i, j) ? 0.04 : knick) + (o.hoehe ? steigt(i, j, x, y, d) * (da(i, j) && da(x, y) ? 0.2 : 1) : 0), // prettier-ignore
           l = (y * M + x) * nS + t;
         if (v < best[l] - 1e-4) {
           best[l] = v;

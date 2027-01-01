@@ -35,6 +35,7 @@ import { GGDATEN } from './gg_dinge_daten.js';
 import { GGTEILE } from './gg_teile.js';
 import { GGFREIN } from './gg_fenster_rein.js';
 import { GGFINGER } from './gg_finger.js';
+import { FUNKTIONEN } from '../grund/funktionen.js';
 
 export const GG = (() => {
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -105,6 +106,8 @@ export const GG = (() => {
     fuss: null, // where the walker stood last
     last: { bau: 0, pfl: -1 },
   };
+  // (the planner for any garden is a page like others: there the Tab key goes from button to button, for whoever uses no mouse; in this garden it changes the view)
+  const JEDER = !!window.GRUNDSTUECK;
   // The new workplace is on for people at a desk and where it speaks to fingers (the planner); other phones keep the old windows, and so do the tests of those.
   // v25-menue (lead, 23.12.2026: a laptop's window pulled narrow showed the old windows): with a mouse or a trackpad from 640 × 460 on – the library waits
   // folded there (gg/gg_bibliothek.js), the bar and the lever show signs instead of words
@@ -293,7 +296,7 @@ export const GG = (() => {
       id: 'ansicht',
       order: 70,
       was: 'Ansicht',
-      wie: `${T('Tab')} wechselt Plan · Vogelblick · Zu Fuß. ${T('G')} zeigt nur den Garten, noch einmal ${T('G')} die Menüs.`,
+      wie: `${T('Tab')} ${JEDER ? 'geht von Knopf zu Knopf, Enter drückt ihn' : 'wechselt Plan · Vogelblick · Zu Fuß'}. ${T('G')} zeigt nur den Garten, noch einmal ${T('G')} die Menüs.`,
       finger: 'Unten: Plan, Vogelblick, zu Fuß. Das Auge zeigt nur den Garten.',
     },
     // (the search has its key on it in the library: no line of its own here, the window stays short – V23a)
@@ -940,7 +943,7 @@ export const GG = (() => {
       ['plan', 'vogel', 'fuss']
         .map(
           k =>
-            `<button type="button" class="gg-seg${k === v ? ' on' : ''}" data-v="${k}" aria-pressed="${k === v}" title="${VNAME[k]} (Tab wechselt die Ansicht)">${ic(k)}${VNAME[k]}</button>`
+            `<button type="button" class="gg-seg${k === v ? ' on' : ''}" data-v="${k}" aria-pressed="${k === v}" title="${VNAME[k]}${JEDER ? '' : ' (Tab wechselt die Ansicht)'}">${ic(k)}${VNAME[k]}</button>`
         )
         .join('') +
         // garten-klar: gestures and keys of this view on demand (they stood as permanent text before)
@@ -1289,7 +1292,7 @@ export const GG = (() => {
         np = GPLAN.state && GPLAN.state.items ? GPLAN.state.items.length : 0;
       h = `<h4>Plan &amp; Listen</h4><p class="gg-leise">${S.n ? S.n + (S.n === 1 ? ' geplantes Teil' : ' geplante Teile') + ' · ' + (GBLISTE.eigenes(S) ? eur(S.alles) + ' gekauft, ' + eur(S.eigen) + ' mit eigenem Holz · ' + de(S.m3) + ' m³ Schnittholz' : eur(S.alles) + (S.m3 >= 0.05 ? ' · ' + de(S.m3) + ' m³ Schnittholz' : '')) : 'Noch keine Bauten geplant'}${np ? ' · ' + np + (np === 1 ? ' Pflanze' : ' Pflanzen') : ''}</p>`;
       // garten-listen: the whole garden plan to print (gg/gg_gartenplan.js) first; the new one (gg/gg_papier.js) has something for an empty garden, too: a sheet to draw into
-      h += `<div class="gg-akt">${window.GGGARTENPLAN ? `<button type="button" class="gg-btn pri" data-akt="gartenplan"${S.n || np || window.GGPAPIER ? '' : ' disabled'} title="Plan, Bilder, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button>` : ''}<button type="button" class="gg-btn" data-akt="massplan" title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np || stauden() ? '' : ' disabled'}>Einkaufsliste Baumschule</button><button type="button" class="gg-btn" data-akt="gartenjahr" title="Was blüht, was zu tun ist und was reif wird, Monat für Monat">Gartenjahr</button>${window.GGJAHRE ? `<button type="button" class="gg-btn" data-akt="jahre"${S.n || np ? '' : ' disabled'} title="Wie viel Pflege der Entwurf macht und was er gibt, Jahr für Jahr">Pflege und Ernte in zehn Jahren</button>` : ''}<button type="button" class="gg-btn" data-akt="anfangen"${S.n ? '' : ' disabled'} title="Das nächste Wochenende, Stunde für Stunde: was zuerst dran ist und was ins Auto muss">Womit anfangen?</button></div>`; // (natur-jahre, v26-praxis; „Womit anfangen?“ is „Bauen: Wochenende“, 31.12.2026: a finished garden asks for it and nobody looked for it among the tools)
+      h += `<div class="gg-akt">${window.GGGARTENPLAN ? `<button type="button" class="gg-btn pri" data-akt="gartenplan"${S.n || np || window.GGPAPIER ? '' : ' disabled'} title="Plan, Bilder, Listen, Kosten und Hinweise – zum Drucken oder als PDF">Gartenplan drucken</button>` : ''}${window.GGPAPIER && FUNKTIONEN.hat('abstecken') && (S.n || np) ? `<button type="button" class="gg-btn" data-akt="abstecken" title="Wo jedes Beet, jeder Weg und jeder Baum hinkommt: zu jedem Pflock zwei Längen von zwei Hausecken, zum Abhaken am Handy">Im Garten abstecken</button>` : ''}<button type="button" class="gg-btn" data-akt="massplan" title="Der Plan mit Maßen, Abständen zur Grenze und einer Tabelle – zum Drucken oder als PDF">Maßplan</button><button type="button" class="gg-btn" data-akt="holz"${S.n ? '' : ' disabled'}>Holz- und Materialliste</button><button type="button" class="gg-btn" data-akt="pflanz"${np ? '' : ' disabled'}>Pflanzliste</button><button type="button" class="gg-btn" data-akt="kauf"${np || stauden() ? '' : ' disabled'}>Einkaufsliste Baumschule</button><button type="button" class="gg-btn" data-akt="gartenjahr" title="Was blüht, was zu tun ist und was reif wird, Monat für Monat">Gartenjahr</button>${window.GGJAHRE ? `<button type="button" class="gg-btn" data-akt="jahre"${S.n || np ? '' : ' disabled'} title="Wie viel Pflege der Entwurf macht und was er gibt, Jahr für Jahr">Pflege und Ernte in zehn Jahren</button>` : ''}<button type="button" class="gg-btn" data-akt="anfangen"${S.n ? '' : ' disabled'} title="Das nächste Wochenende, Stunde für Stunde: was zuerst dran ist und was ins Auto muss">Womit anfangen?</button></div>`; // (natur-jahre, v26-praxis; „Womit anfangen?“ is „Bauen: Wochenende“, 31.12.2026: a finished garden asks for it and nobody looked for it among the tools)
       if (window.GGBUDGET) h += safe(() => window.GGBUDGET.gartenHtml(), ''); // natur-budget: how far the money goes
       if (its.length) {
         h += '<h4>Im Plan</h4>';
@@ -1466,6 +1469,7 @@ export const GG = (() => {
     else if (a === 'massplan') fenster(GBAU.massplan());
     else if (a === 'gartenplan')
       window.GGGARTENPLAN && window.GGGARTENPLAN.drucke(); // garten-listen
+    else if (a === 'abstecken') window.GGPAPIER.abstecken();
     else if (a === 'holz')
       fenster(GBAU.listSeite()); // planer-pruefer
     else if (a === 'pflanz') textFenster('Pflanzliste', GPLAN.listText('plan'));
@@ -1690,6 +1694,7 @@ export const GG = (() => {
         if (safe(() => (!t.o.wenn || t.o.wenn()) && t.fn(e) === true, false)) return stop();
       }
       if (k === 'tab') {
+        if (JEDER) return;
         if (!e.repeat) {
           const L = ['plan', 'vogel', 'fuss'];
           ansicht(L[(L.indexOf(v) + (e.shiftKey ? 2 : 1)) % 3]);

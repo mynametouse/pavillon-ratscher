@@ -2,7 +2,8 @@
 // Falko, 23.12.2026: „… um einfach mal ein Gefühl dafür zu bekommen, wie es ist, Zeit in dem Garten zu verbringen“. A garden drawn by the generator
 // (gb_ideen.js), the site it was drawn for and the plant data → the place on foot from which the piece that carries it stands in the middle of the
 // picture, with much of what is lovely round it and a path at one's feet. In the coordinates of the drawing (gg/gg_fertig.js turns them).
-//   GBIDBLICK.platz(garten, { site, db, zeig: 'feuerrund', ausser: [x, y], sicht: 'vorn' | 'hinten' }) → { x, y, yaw, w: how good it is } or null
+//   GBIDBLICK.platz(garten, { site, db, zeig: 'feuerrund', ausser: [x, y], sicht: 'vorn' | 'hinten', boden: (x, y) → z where the land falls, von: 'terrasse' }) → { x, y, yaw, w: how good it is } or null
+//                              (von: not from round it, but from where one steps out of the house: the whole of a small garden lies before one)
 //   GBIDBLICK.wahl(garten, { site, db, zeig: [st, st], mehr, sicht: { st: 'vorn' } })      V65: the two places to stand in a ready-made garden, the first the one „Hineingehen“ leads to
 //   GBIDBLICK.lichter(garten)  how many things in it give light
 //   GBIDBLICK.reste(garten, site, [platz …])  what of today's small things looks forgotten in a finished garden → their keys ('h:…')
@@ -229,20 +230,61 @@ export const GBIDBLICK = (() => {
   };
   // V65, 0 … 1: how much of the picture looks out of the garden with nothing before it – the neighbours' lawn, a yard, a field. In the general planner the first step
   // into one's new garden stood at its edge and showed a third of theirs. A house, a hedge, leaves on this side of the border hide it; the last stretch behind a far border counts little.
-  const hinaus = (G, A, B, dicht, p, yaw) =>
+  // (a neighbour's house right behind the border hides it too: the walls round a yard)
+  const hinaus = (G, A, B, dicht, nachbarn, p, yaw) =>
     !G || G.length < 3
       ? 0
       : [-32, -24, -16, -8, 0, 8, 16, 24, 32].reduce((s, da) => {
           const a = yaw + da,
             t = trifft(G, p, a);
-          return t > 24 || A.wand.some(e => trifft(e.P, p, a) < t + 1) || dicht.some(P => trifft(P, p, a) < t + 1) || B.some(q => insLaub(q, p, a) < t + 1) // prettier-ignore
+          return t > 24 || A.wand.some(e => trifft(e.P, p, a) < t + 1) || [...dicht, ...nachbarn].some(P => trifft(P, p, a) < t + 1) || B.some(q => insLaub(q, p, a) < t + 1) // prettier-ignore
             ? s
             : s + (1 - t / 24) / 9;
         }, 0);
+  // The lie of the land (the general planner, 31.12.2026): on a slope what one is shown lay over one's head, behind a bank or behind the railing on a wall. boden: (x, y) → the ground as it
+  // is walked on, level places and stairs in it. → what that takes from the picture one has of m from p, r metres off, or null: hidden, or one would stand on an edge
+  const AUGE = 1.6,
+    KANTE = 0.9; // (from so high on a railing stands there: grund/formen/formen_gelaender.js)
+  function gelaende(boden, p, m, r) {
+    const z = boden(p[0], p[1]),
+      auf = boden(m[0], m[1]) - z;
+    for (let a = 0; a < 360; a += 45)
+      if (Math.abs(boden(p[0] + 0.5 * Math.sin(a * RAD), p[1] + 0.5 * Math.cos(a * RAD)) - z) > 0.45) return null;
+    let v = z,
+      kante = 0;
+    for (let t = 0.25; t < r - 0.4; t += 0.25) {
+      const h = boden(p[0] + ((m[0] - p[0]) * t) / r, p[1] + ((m[1] - p[1]) * t) / r);
+      if (h - z > AUGE + ((auf + 0.3 - AUGE) * t) / r) return null;
+      if (Math.abs(h - v) > KANTE) kante = 1;
+      v = h;
+    }
+    return 5 * Math.max(0, auf - 0.75) + 1.5 * Math.max(0, -auf - 1.6) + 8 * kante;
+  }
+  // the outline of the terrace: the one of the plan, else the one of today its table stands on
+  function terrasse(g, site, von) {
+    const T = g.items.filter(it => it.st === von),
+      neu = T.find(it => it.typ === 'platz-frei'),
+      alt = (site.belag || []).find(b => T.some(it => F.drin(b.P, it.x, it.y)));
+    return neu ? F.welt(neu, F.umriss(neu.o.f, { q: 0.5 })) : alt ? alt.P : null;
+  }
+  // where one can stand on a terrace to look at m: every 40 cm, a step from its edge, not right before the thing
+  function stehen(U, m) {
+    const K = F.kasten(U),
+      O = [];
+    for (let x = K[0] + 0.2; x < K[1]; x += 0.4)
+      for (let y = K[2] + 0.2; y < K[3]; y += 0.4) {
+        const r = weit([x, y], m);
+        if (r > 2.2 && r < 18 && F.drin(U, x, y) && F.abstand(U, x, y) > 0.3) O.push([x, y]);
+      }
+    return O;
+  }
   // The same place by day and in the evening (`abend` is not asked any more): one picture at two hours tells more than two pictures.
   // (liste: an array that takes every place that was weighed – to look at the choice)
-  function platz(g, { site, db, zeig, ausser = null, sicht = '', liste = null }) {
-    const haupt = g.items.filter(it => it.st === zeig);
+  function platz(g, { site, db, zeig, ausser = null, sicht = '', liste = null, boden = null, von = '' }) {
+    // (from the terrace: not what lies before the front door)
+    const T0 = von ? terrasse(g, site, von) : null,
+      dort = it => !T0 || !site.buildings.some(b => quer(F.mitte(T0), [it.x, it.y], b.foot)),
+      haupt = von && !T0 ? [] : g.items.filter(it => it.st === zeig && dort(it));
     if (!haupt.length) return null;
     // sicht 'vorn': the seat itself from where it looks to; 'hinten': over the seat onto what it looks at (a pond)
     const sitz = sicht && haupt.find(it => /bank|sessel|liege|stuhl/.test(was(it))),
@@ -306,32 +348,45 @@ export const GBIDBLICK = (() => {
       Z = punkte(H),
       // the seats and the main thing itself: nothing slender right before them either
       ziele = [...new Set([...(held.length ? H : []), ...haupt.filter(it => /bank|sessel|liege|stuhl/.test(was(it)))])];
-    const suche = vor => {
+    // (the pond of a part of a large plot is as wide as a house)
+    const see = !!grenze && H.length === 1 && frei.some(e => e.it === H[0] && e.it.typ === 'teich-frei' && F.inhalt(e.U) > 40); // prettier-ignore
+    // (round it in rings, or everywhere on the terrace)
+    const ringe = WEIT.has(zeig) || see ? [7, 8, 9.5, ...(zeig === 'rueckzug' ? [] : [11])] : [4.6, 5.4, 6.3, 7.4, 8.6],
+      orte = von
+        ? [[0, stehen(T0, m)]]
+        : ringe.map(r => [r, Array.from({ length: 48 }, (_, i) => [m[0] + Math.sin(i * 7.5 * RAD) * r, m[1] + Math.cos(i * 7.5 * RAD) * r])]); // prettier-ignore
+    // (mild: in a narrow garden no spot of the terrace keeps every rule. One stands there all the same and looks past a trunk, over a hedge)
+    const suche = (vor, mild = false) => {
       let best = null;
-      for (const r of WEIT.has(zeig) ? [7, 8, 9.5, ...(zeig === 'rueckzug' ? [] : [11])] : [4.6, 5.4, 6.3, 7.4, 8.6])
-        for (let a = 0; a < 360; a += 7.5) {
-          const p = [m[0] + Math.sin(a * RAD) * r, m[1] + Math.cos(a * RAD) * r],
+      for (const [ring, P] of orte)
+        for (const p of P) {
+          const r = ring || weit(p, m),
             yaw = kompass(p, m),
             neben = q => Math.abs(((kompass(p, q) - yaw + 540) % 360) - 180);
-          if (E.klar(p[0], p[1]) < 0.7 || E.innen(p[0], p[1]) < 1.2) continue;
-          if (fest.some(e => F.drin(e.U, p[0], p[1]) || (e.it.typ === 'hecke-frei' && quer(p, m, e.U)))) continue;
+          if (von && !mild && r < 3.4) continue;
+          if (E.klar(p[0], p[1]) < (mild ? 0.45 : 0.7) || E.innen(p[0], p[1]) < (mild ? 0.7 : 1.2)) continue;
+          if (fest.some(e => F.drin(e.U, p[0], p[1]) || (!mild && e.it.typ === 'hecke-frei' && quer(p, m, e.U)))) continue; // prettier-ignore
           if (sitz && (sicht === 'vorn' ? seite(p) > 48 : seite(p) < 128)) continue;
           // (nothing right before one's nose)
           if (
             dinge.some(it => {
               const d = weit([it.x, it.y], p);
-              return d < 1.3 || (d < 2.3 && neben([it.x, it.y]) < 32);
+              return mild ? d < 0.8 || (d < 1.6 && neben([it.x, it.y]) < 20) : d < 1.3 || (d < 2.3 && neben([it.x, it.y]) < 32); // prettier-ignore
             })
           )
             continue;
           if (site.buildings.some(b => quer(p, m, b.foot))) continue;
           // (V56: … nor a thing of today: the drawbar of the caravan, a stack of planks; the shrubs among them frame a picture)
           if (heute.some(t => randWeit(t, p) < 1.9 && neben([(t[0] + t[1]) / 2, (t[2] + t[3]) / 2]) < 62)) continue;
-          if (waende.some(it => N.randD([p, m], it.x, it.y, true) < 2.2 || weit([it.x, it.y], p) < 3)) continue;
-          if (baeume.some(t => N.randD([p, m], t[0], t[1], true) < t[2] || weit(t, p) < 1.6)) continue;
+          if (waende.some(it => (!mild && N.randD([p, m], it.x, it.y, true) < 2.2) || weit([it.x, it.y], p) < 3)) continue; // prettier-ignore
+          if (baeume.some(t => (!mild && N.randD([p, m], t[0], t[1], true) < t[2]) || weit(t, p) < (mild ? 1 : 1.6))) continue; // prettier-ignore
           if (ausser && weit(ausser, p) < 2.5) continue;
-          if (davor(A, p, yaw, vor, H)) continue;
-          if (dicht.some(q => insLaub([q[0], q[1], q[2] * 0.75], p, yaw) < r - 0.5)) continue;
+          if (!mild && davor(A, p, yaw, vor, H)) continue;
+          if (!mild && dicht.some(q => insLaub([q[0], q[1], q[2] * 0.75], p, yaw) < r - 0.5)) continue;
+          // (on a plot nobody has seen before the least bad place may have been one with one's head in a shrub)
+          if (grenze && B.some(q => weit(q, p) < q[2] + (mild ? 0 : 0.3))) continue;
+          const schief = boden ? gelaende(boden, p, m, r) : 0;
+          if (schief === null) continue;
           const imBild = (x, y, von = 1.5, bis = 17) => {
             const d = weit([x, y], p);
             return d > von && d < bis && neben([x, y]) < 33 ? 1 - 0.035 * d : 0;
@@ -367,8 +422,8 @@ export const GBIDBLICK = (() => {
           // (a twig in the corner is welcome, a quarter of the picture in dark leaves is not)
           w -= 22 * Math.max(0, laubAnteil(B, p, yaw) - 0.08);
           w -= 4.5 * hof(site, p, yaw);
-          const aus = hinaus(grenze, A, B, hecken, p, yaw);
-          w -= 14 * aus;
+          const aus = hinaus(grenze, A, B, hecken, site.neigh || [], p, yaw);
+          w -= 14 * aus + schief;
           // a long table is looked at along its length, the lights on both sides
           if (tafel && Math.min(neben360(yaw, tafel.az), neben360(yaw, tafel.az + 180)) < 25) w += 2.2;
           // arches are for walking through: they stand one behind the other
@@ -392,18 +447,47 @@ export const GBIDBLICK = (() => {
       return best;
     };
     // (where there is no such place – a garden built up to the last corner – a little nearer)
-    const best = suche(VOR) || suche(1.6) || suche(0.5);
-    return best ? { x: r2(best.p[0]), y: r2(best.p[1]), yaw: Math.round(best.yaw), w: r2(best.w), aus: r2(best.aus) } : null; // prettier-ignore
+    let best = suche(VOR) || suche(1.6) || suche(0.5);
+    const mild = !best && !!von;
+    if (mild) best = suche(0.5, true);
+    return best ? { x: r2(best.p[0]), y: r2(best.p[1]), yaw: Math.round(best.yaw), w: r2(best.w), aus: r2(best.aus), ...(mild && { mild }) } : null; // prettier-ignore
   }
   // V65: on a plot of the general planner nobody has looked before where the template's own piece ends up. A forest garden's clearing lay at the foot of a wall behind the garage, and the first step
   // into the new garden showed that wall and the neighbours' lawn. A piece that can be looked at stays the first (GUT); else one arrives where this garden is at its best (mehr: its other pieces;
   // none in Falko's garden, there the photos of the cards are taken from these places)
-  const GUT = 6;
-  function wahl(g, { site, db, zeig, mehr = null, sicht = null }) {
-    const wo = st => platz(g, { site, db, zeig: st, sicht: (sicht && sicht[st]) || '' }),
-      L = zeig.map(wo);
-    if (!mehr || (L[0] && L[0].w >= GUT)) return L;
-    const M = [...L, ...mehr.map(wo)].filter(Boolean).sort((a, b) => b.w - a.w);
+  const GUT = 6,
+    HEIM = 15,
+    // does p look back at the wall of this house, and is it near enough to fill the picture?
+    zurueck = (P, p) => {
+      let t = 12,
+        zu = null;
+      for (let a = 0; a < 360; a += 5) {
+        const d = trifft(P, [p.x, p.y], a);
+        if (d < t) [t, zu] = [d, a];
+      }
+      return zu !== null && neben360(zu, p.yaw) < 52;
+    },
+    // the house one comes out of: the one the terrace lies along (of a yard it may stand on the neighbour's side of the border)
+    hausAn = (U, site) =>
+      [...site.buildings.map(b => b.foot), ...(site.neigh || [])]
+        .map(P => [U.filter(q => Math.abs(F.abstand(P, q[0], q[1])) < 1.2).length, P])
+        .reduce((a, b) => (b[0] > a[0] ? b : a), [0, null])[1];
+  function wahl(g, { site, db, zeig, mehr = null, sicht = null, boden = null }) {
+    const wo = (st, von = '') =>
+        platz(g, { site, db, zeig: st, sicht: (!von && sicht && sicht[st]) || '', boden, von }),
+      L = zeig.map(st => wo(st));
+    if (!mehr) return L;
+    // Whoever arrives wants to see the garden, not the wall of the house behind him: between walls the picture is the one from the terrace into the garden
+    const U = terrasse(g, site, 'terrasse'),
+      P = U && hausAn(U, site),
+      heim = p => !!P && zurueck(P, p);
+    // (on a large plot the template's own piece stays the first, the house behind it is far off)
+    if (L[0] && L[0].w >= GUT && !(g.klein && heim(L[0]))) return L;
+    const T = [...new Set([...zeig, ...mehr])].filter(st => st !== 'terrasse').map(st => wo(st, 'terrasse')), // prettier-ignore
+      R = [...L, ...mehr.map(st => wo(st))],
+      da = [...R, ...T].some(Boolean) ? [...R, ...T] : [wo('ent-beet', 'terrasse')], // (the tiniest yard: into its green)
+      wert = new Map(da.filter(Boolean).map(p => [p, p.w + (p.mild ? -4 : T.includes(p) ? 2 : heim(p) ? -HEIM : 0)])),
+      M = [...wert.keys()].sort((a, b) => wert.get(b) - wert.get(a));
     return M.length ? [M[0], M.find(q => weit([q.x, q.y], [M[0].x, M[0].y]) > 3) || M[0]] : L;
   }
   // ---------------- what of today looks forgotten in a finished garden ----------------

@@ -13,6 +13,7 @@ Gebaut hat die Mappe der allgemeine Planer (28.12.2026, `gg/gg_papier*.js`), sei
 | Bauen und pflanzen | Zeichnung zum Ausmessen mit Raster | `werkblaetter` |
 | **Die Idee** (V59) | der Satz der Vorlage und warum jeder Raum dort liegt | `idee`, die Worte kommen aus `ENTEIN.worte()` und liegen je Entwurf in `pav-entwurf-idee-v1` |
 | **So entsteht der Garten** (V59) | neun Schritte mit Monaten, Stunden, Kosten, Nummern und Bestellungen, dazu „Vor dem ersten Spatenstich“ | `ablauf`, `gg_papier_bau.js` |
+| **Abstecken** (31.12.2026) | jeder Pflock mit zwei Längen von zwei Hausecken, als Zeichnung und als Liste | `gg_papier_absteck*.js`, `docs/planer/absteckplan.md` |
 | Bauten, Pflanzen, Beete, Material | Maße, Felder, Blühzeit, Rezept je Beet, Einkauf nach Händlern | `bauen`, `gehoelze`, `stauden`, `material` |
 | **Das Jahr im Garten** (V59) | was wann zu tun ist, nur das, was es in diesem Garten gibt | `pflege`, `gg_papier_bau.js` |
 | Gut zu wissen | Hinweise des Beraters | `wissen` |

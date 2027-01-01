@@ -402,8 +402,7 @@ export const ENTEIN = (() => {
     const T = ENTVORLAGEN.finde(k.id) || {},
       I = GGIDEEN.heim(k.idee, k.id),
       alt = T.alt && GBIDEEN.D.gestalt(T.alt.fertig || T.alt.stil),
-      da = st => I.items.some(it => it.st === st),
-      zeig = [...(T.blick || []), ...(T.ecken || []).map(q => 'ent-ecke-' + q[0]), 'ent-ziel', 'terrasse'].filter(da); // prettier-ignore
+      zeig = ENTVORLAGEN.blicke(k.id, I.items, !!window.GRUNDSTUECK);
     // (mehr, V65: on any plot but Falko's own nobody has looked where the first piece stands: gg/gg_fertig.js blicke)
     window.GGFERTIG.gast({ id: 'v:' + k.id, name: k.name, idee: k.satz, hier: '', haus: alt && alt.haus, zeig: [zeig[0], zeig[1] || zeig[0]], mehr: window.GRUNDSTUECK ? zeig.slice(2) : null, sicht: T.sicht }, I); // prettier-ignore
   }

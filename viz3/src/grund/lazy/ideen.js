@@ -4,12 +4,24 @@
 //                (Open Images, CC BY): picture → a vector; the sentences of id_worte.js are vectors of the same space, so what lies near is what the picture shows.
 //                How it was made: viz3/extra/planer-ideen/.
 //   the scissors MediaPipe's „magic touch“ (Google, Apache-2.0): a picture and a point in it → the thing under the point
+//   the depth    Depth Anything V2 Small (Apache-2.0): how far away every pixel is. With it a thing of a picture becomes a body in three dimensions (grund/ideen/raum_*.js); 20 MB, so it
+//                is asked for only when somebody wants that
 // Their files lie in …/planer/blick/ (liste.json names them), come once and stay in the browser's cache.
 // Messages: { op: 'start', ort, blick, lager } · { nr, op: 'blick', px, b, h, eng } → { nr, w, ms }: what is in it · { nr, op: 'wo', px, b, h, ids } → { nr, orte, karten, ms }: where
 //           { nr, op: 'tipp', px, b, h, x, y } → { nr, b, h, m }: the thing there · { art: 'laedt', teil } while a file comes · { nr, fehler }
+//           { nr, op: 'raum', bild, px, b, h, punkte, schere } → { nr, b, h, m }: the whole outline of the thing at these points, its legs and posts too; bild: a name for the picture, its
+//             depth is reckoned once; what fills only a part of the picture is looked at a second time by itself (not with grob: several points are only compared)
+//           { nr, op: 'koerper', bild, hoehe, hinten, form, tief, ziel } → { nr, pos, nor, uv, idx, tex: { b, h, px }, mass, dreh, hinten, eins }: that thing as a body, how much of it is one piece
+//           { nr, op: 'ansicht', bild, winkel, kante } → { nr, b, h, px }: that body seen from there
 //           { nr, op: 'duenn', pos, nor, uv, far, idx, ziel } → the same with about so many triangles: a part of a 3D model out of a file (meshoptimizer's simplifier, MIT)
 import * as ort from 'onnxruntime-web/wasm';
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
+import { RAUMLAGE } from '../ideen/raum_lage.js';
+import { RAUMUMRISS } from '../ideen/raum_umriss.js';
+import { RAUMNAH } from '../ideen/raum_nah.js';
+import { RAUMHEIL } from '../ideen/raum_heil.js';
+import { RAUMKOERPER } from '../ideen/raum_koerper.js';
+import { RAUMRUNDE } from '../ideen/raum_runde.js';
 let O = null, // the addresses
   LISTE = null;
 const NETZ = new Map();
@@ -18,7 +30,7 @@ ort.env.wasm.proxy = false;
 ort.env.logLevel = 'error';
 
 // ---------------- the files: once from the address, then from the cache ----------------
-async function datei(name, mb) {
+async function datei(name, mb, was) {
   const u = new URL(name, O.blick).href,
     c = self.caches ? await caches.open(O.lager).catch(() => null) : null,
     da = c && (await c.match(u).catch(() => null));
@@ -33,7 +45,7 @@ async function datei(name, mb) {
     if (done) break;
     L.push(value);
     n += value.length;
-    postMessage({ art: 'laedt', teil: Math.min(0.99, n / g) });
+    postMessage({ art: 'laedt', was, teil: Math.min(0.99, n / g) });
   }
   const B = new Uint8Array(n);
   let o = 0;
@@ -41,7 +53,7 @@ async function datei(name, mb) {
     B.set(t, o);
     o += t.length;
   }
-  postMessage({ art: 'laedt', teil: 1 });
+  postMessage({ art: 'laedt', was, teil: 1 });
   if (c) {
     // (what an earlier version left behind goes)
     for (const k of await c.keys().catch(() => []))
@@ -61,8 +73,9 @@ function netz(was) {
     NETZ.set(
       was,
       (async () => {
-        const L = await liste(),
-          B = await datei(L[was].datei, L[was].mb);
+        const L = await liste();
+        let B = await datei(L[was].datei, L[was].mb, was);
+        if (L[was].gz) B = new Uint8Array(await new Response(new Blob([B]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); // prettier-ignore
         // (the weights travel as whole numbers and become what they were once, here)
         return ort.InferenceSession.create(B, { executionProviders: ['wasm'], graphOptimizationLevel: 'all', extra: { session: { disable_quant_qdq: '1' } } }); // prettier-ignore
       })().catch(e => {
@@ -77,7 +90,7 @@ let WORTE = null;
 async function worte() {
   if (WORTE) return WORTE;
   const L = await liste(),
-    B = await datei(L.worte.datei, L.worte.mb),
+    B = await datei(L.worte.datei, L.worte.mb, 'worte'),
     n = new DataView(B.buffer, B.byteOffset).getUint32(0, true),
     K = JSON.parse(new TextDecoder().decode(B.subarray(4, 4 + n)));
   K.v = new Int8Array(B.buffer, B.byteOffset + 4 + n);
@@ -86,10 +99,13 @@ async function worte() {
 
 // ---------------- a part of the picture, N × N, as the eye wants it ----------------
 // (every pixel of the small one is the mean of what lies under it, weighted like a tent: what the photos it learned from were made with)
-function ausschnitt(px, b, h, [x0, y0, x1, y1], N, aus, o) {
+// (scharf: a cubic curve instead of the tent. A small picture made large stays crisp, and the depth network finds thin posts and ropes in it that it loses in a soft one)
+const KUBISCH = x => (x < 1 ? (1.5 * x - 2.5) * x * x + 1 : x < 2 ? ((-0.5 * x + 2.5) * x - 4) * x + 2 : 0);
+function ausschnitt(px, b, h, [x0, y0, x1, y1], N, aus, o, scharf) {
   const achse = (von, bis, lang) => {
     const f = (bis - von) / N,
-      r = Math.max(1, f),
+      s1 = Math.max(1, f),
+      r = scharf ? 2 * s1 : s1,
       L = [];
     for (let i = 0; i < N; i++) {
       const m = von + (i + 0.5) * f,
@@ -98,7 +114,8 @@ function ausschnitt(px, b, h, [x0, y0, x1, y1], N, aus, o) {
         G = [];
       let s = 0;
       for (let k = a; k <= e; k++) {
-        const w = Math.max(0, 1 - Math.abs(k + 0.5 - m) / r);
+        const d = Math.abs(k + 0.5 - m) / s1,
+          w = scharf ? KUBISCH(d) : Math.max(0, 1 - d);
         G.push(w);
         s += w;
       }
@@ -257,12 +274,13 @@ async function wo({ px, b, h, ids }) {
 }
 
 // ---------------- the thing under a point, cut out ----------------
-async function tipp({ px, b, h, x, y }) {
+// Q: the part of the picture it looks at (0 … 1), x, y: the point in that part
+async function schere(P, b, h, Q, x, y) {
   const S = await netz('schere'),
     N = 512,
     R = new Float32Array(3 * N * N),
     ein = new Float32Array(N * N * 4);
-  ausschnitt(new Uint8ClampedArray(px), b, h, [0, 0, 1, 1], N, R, 0);
+  ausschnitt(P, b, h, Q, N, R, 0);
   const r = 5;
   for (let j = 0; j < N; j++)
     for (let i = 0; i < N; i++) {
@@ -277,9 +295,109 @@ async function tipp({ px, b, h, x, y }) {
   for (let i = 0; i < aus.length; i++) aus[i] = Math.round(255 * Math.min(1, Math.max(0, m[i])));
   return { b: N, h: N, m: aus };
 }
+const tipp = ({ px, b, h, x, y }) => schere(new Uint8ClampedArray(px), b, h, [0, 0, 1, 1], x, y);
+
+// ---------------- the thing in three dimensions ----------------
+// how near every pixel of a part of the picture is, as the network sees it: 518 × 518
+const TIEF = 518;
+async function tiefe(P, b, h, Q) {
+  const S = await netz('tiefe'),
+    F = TIEF * TIEF,
+    ein = new Float32Array(3 * F),
+    // (the colours as this network learned them)
+    M = [0.485, 0.456, 0.406],
+    W = [0.229, 0.224, 0.225];
+  ausschnitt(P, b, h, Q, TIEF, ein, 0, true);
+  for (let k = 0; k < 3; k++) for (let i = k * F; i < (k + 1) * F; i++) ein[i] = ((Math.min(1, Math.max(-1, ein[i])) + 1) / 2 - M[k]) / W[k]; // prettier-ignore
+  return (await S.run({ bild: new ort.Tensor('float32', ein, [1, 3, TIEF, TIEF]) })).tiefe.data;
+}
+// the picture whose depth is known: the last one somebody tapped in      X: what the body is made from, the whole picture or the piece round the thing
+let RAUM = null;
+async function raum({ bild, px, b, h, punkte, schere: maske, grob }) {
+  const t0 = performance.now();
+  if (!RAUM || RAUM.bild !== bild) {
+    const P = new Uint8ClampedArray(px);
+    await netz('tiefe');
+    const t1 = performance.now(),
+      L = RAUMLAGE.lage({ px: P, b, h, d: await tiefe(P, b, h, [0, 0, 1, 1]), N: TIEF }),
+      B = RAUMLAGE.boden(L);
+    RAUM = { bild, px: P, b, h, L, B, E: RAUMLAGE.hoehen(L, B), X: null, K: null, dauer: performance.now() - t1 };
+  }
+  RAUM.X = RAUM.K = null;
+  if (!punkte.length) return { b: 0, h: 0, m: null };
+  const { L, B, E, px: P } = RAUM,
+    q = RAUMUMRISS.finde(L, E, B, punkte, maske),
+    // (where the depth shows no edge, a thing flat on a wall, the scissors have the last word)
+    R = q ? q.R : maske && Uint8Array.from({ length: L.W * L.H }, (_, i) => (maske.m[((((i / L.W) | 0) + 0.5) * (maske.h / L.H) | 0) * maske.b + (((i % L.W) + 0.5) * (maske.b / L.W) | 0)] >= 128 ? 1 : 0)); // prettier-ignore
+  if (!R) return { b: L.W, h: L.H, m: null };
+  RAUM.X = { L, B, R, px: P, b, h };
+  const hoch = B ? spitze(L, B, R) : 0;
+  // the closer look (on a device that took long for the first one it stays at that)
+  const k = RAUMNAH.kasten(L, R, b, h);
+  if (q && k.nah && !grob && RAUM.dauer < 9000) {
+    const [x0, y0, x1, y1] = k.px,
+      Q = [x0 / b, y0 / h, x1 / b, y1 / h],
+      bn = x1 - x0,
+      stueck = new Uint8ClampedArray(bn * (y1 - y0) * 4);
+    for (let y = y0; y < y1; y++) stueck.set(P.subarray((y * b + x0) * 4, (y * b + x1) * 4), (y - y0) * bn * 4);
+    const M = { b: 512, h: 512, m: new Uint8Array(512 * 512) };
+    for (const [x, y] of punkte) {
+      const [u, v] = [(x - Q[0]) / (Q[2] - Q[0]), (y - Q[1]) / (Q[3] - Q[1])];
+      if (!(u > 0 && u < 1 && v > 0 && v < 1)) continue;
+      const m = (await schere(P, b, h, Q, u, v)).m;
+      for (let i = 0; i < m.length; i++) M.m[i] = Math.max(M.m[i], m[i]);
+    }
+    const Y = RAUMNAH.nah({ ...RAUM.X }, k, { px: stueck, d: await tiefe(P, b, h, Q), N: TIEF, schere: M, punkte });
+    if (Y) {
+      RAUM.X = Y;
+      return { ...ganz(weich(Y.R, Y.L.W, Y.L.H), Y.L, Q), hoch, ms: Math.round(performance.now() - t0) };
+    }
+  }
+  return { b: L.W, h: L.H, m: weich(R, L.W, L.H), hoch, ms: Math.round(performance.now() - t0) };
+}
+// how far its top is above the ground, in heights of the camera (whoever takes the picture holds it at about 1.5 m: so one knows a bowl of fire from a chimney)
+function spitze({ W, Z }, { e }, R) {
+  const V = [];
+  for (let i = 0; i < R.length; i++) if (R[i]) V.push(1 - (e[0] * (i % W) + e[1] * ((i / W) | 0) + e[2]) / Z[i]);
+  V.sort((p, q) => p - q);
+  return V.length ? V[(V.length * 0.97) | 0] - Math.min(0.3, Math.max(0, V[(V.length * 0.03) | 0])) : 0;
+}
+// the outline of a piece as one of the whole picture, as fine as the piece
+function ganz(m, { W, H }, [x0, y0, x1, y1]) {
+  const f = Math.min(1, 1400 / Math.max(W / (x1 - x0), H / (y1 - y0))),
+    b = Math.round((f * W) / (x1 - x0)),
+    h = Math.round((f * H) / (y1 - y0)),
+    aus = new Uint8Array(b * h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < b; x++) {
+      const u = Math.floor((((x + 0.5) / b - x0) / (x1 - x0)) * W),
+        v = Math.floor((((y + 0.5) / h - y0) / (y1 - y0)) * H);
+      if (u >= 0 && v >= 0 && u < W && v < H) aus[y * b + x] = m[v * W + u];
+    }
+  return { b, h, m: aus };
+}
+// an outline of whole pixels with a soft edge
+function weich(R, W, H) {
+  const Q = new Float32Array(W * H),
+    aus = new Uint8Array(W * H),
+    am = (A, x, y) => A[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) Q[y * W + x] = (am(R, x - 1, y) + 2 * am(R, x, y) + am(R, x + 1, y)) / 4; // prettier-ignore
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) aus[y * W + x] = Math.round((255 * (am(Q, x, y - 1) + 2 * am(Q, x, y) + am(Q, x, y + 1))) / 4); // prettier-ignore
+  return aus;
+}
+async function koerper({ bild, hoehe, hinten, form, tief, ziel = 20000 }) {
+  const t0 = performance.now();
+  if (!RAUM || RAUM.bild !== bild || !RAUM.X) return { leer: true };
+  const K = RAUMHEIL.heil(RAUMKOERPER.koerper(RAUM.X, { hoehe, hinten, form, tief })),
+    D = K.idx.length > ziel * 3 ? await duenn({ ...K, far: null, ziel, genau: 0.02 }) : K,
+    aus = { pos: D.pos, nor: D.nor, uv: D.uv, idx: D.idx, tex: K.bild, mass: K.mass, dreh: K.dreh, hinten: K.hinten, rund: K.rund, eins: K.eins }; // prettier-ignore
+  RAUM.K = aus;
+  return { ...aus, ms: Math.round(performance.now() - t0) };
+}
+const ansicht = ({ bild, winkel, kante }) => (RAUM && RAUM.bild === bild && RAUM.K ? RAUMRUNDE.ansicht(RAUM.K, winkel, { kante }) : { leer: true }); // prettier-ignore
 
 // ---------------- a 3D model with fewer triangles ----------------
-async function duenn({ pos, nor, uv, far, idx, ziel }) {
+async function duenn({ pos, nor, uv, far, idx, ziel, genau }) {
   await MeshoptSimplifier.ready;
   const n = pos.length / 3,
     k = uv ? 5 : 3,
@@ -289,9 +407,10 @@ async function duenn({ pos, nor, uv, far, idx, ziel }) {
     if (uv) A.set([uv[i * 2], uv[i * 2 + 1]], i * k + 3);
   }
   // (as little as it takes: first what nobody sees, then a little more)
+  // (a body out of a picture has one skin and many small uneven places: its picture may shift a little more)
   let I = idx;
-  for (const f of [0.01, 0.03, 0.1]) {
-    I = MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, A, k, uv ? [0.4, 0.4, 0.4, 1, 1] : [0.4, 0.4, 0.4], null, ziel * 3, f, f > 0.02 ? ['Prune', 'Permissive'] : ['Prune'])[0]; // prettier-ignore
+  for (const f of genau ? [genau] : [0.01, 0.03, 0.1]) {
+    I = MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, A, k, genau ? [0.12, 0.12, 0.12, 0.6, 0.6] : uv ? [0.4, 0.4, 0.4, 1, 1] : [0.4, 0.4, 0.4], null, Math.min(idx.length, ziel * 3), f, f > 0.02 ? ['Prune', 'Permissive'] : ['Prune'])[0]; // prettier-ignore
     if (I.length <= ziel * 3.6) break;
   }
   const [R, m] = MeshoptSimplifier.compactMesh(I),
@@ -319,7 +438,7 @@ self.onmessage = async ({ data }) => {
   }
   const { nr, op } = data;
   try {
-    const tut = { tipp, blick, duenn }[op];
+    const tut = { tipp, blick, duenn, raum, koerper, ansicht }[op];
     postMessage({ nr, ...(await (op === 'wo' ? wo(data) : dran(() => tut(data)))) });
   } catch (e) {
     postMessage({ nr, fehler: String((e && e.message) || e) });

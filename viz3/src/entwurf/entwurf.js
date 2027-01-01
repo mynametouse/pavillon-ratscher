@@ -99,9 +99,11 @@ export const ENTWURF = (() => {
       // („another version“: the same idea, beginning with another drawing)
       yield* probiere(V[(i + (o.saat || 0)) % V.length], i);
       yield i;
+      // (a small garden is drawn once and right, not chosen from many)
+      if (best && (best.nurVorn || best.gezeichnet)) break;
     }
     // no second seat, or only a bench: a slightly smaller middle often makes room for one (the better drawing stays)
-    const ohnePlatz = () => best && best.L.typ.garten > 130 && !(best.raum.ziel && !best.raum.ziel.bank) && !best.raum.haeuschen && !best.raum.feuer; // prettier-ignore
+    const ohnePlatz = () => best && !best.gezeichnet && best.L.typ.garten > 130 && !(best.raum.ziel && !best.raum.ziel.bank) && !best.raum.haeuschen && !best.raum.feuer; // prettier-ignore
     if (!o.variante)
       for (const v of [{ mitte: 0.8 }, { mitte: 0.7, spiegel: true }, { mitte: 0.6 }]) {
         if (!ohnePlatz()) break;
@@ -134,7 +136,9 @@ export const ENTWURF = (() => {
     }
     ENTPFLANZ.pflanze(best, o);
     // (what a template cannot be without and what found no room here: the tree of the court, the hedges across)
-    if ((K.hofbaum && !best.raum.hofbaum) || (K.kulissen && !best.hecken.some(h => h.quer))) return null;
+    // (… a small garden is drawn round what its theme cannot be without: entwurf_vorn.js)
+    const klar = best.nurVorn || best.gezeichnet;
+    if (!klar && ((K.hofbaum && !best.raum.hofbaum) || (K.kulissen && !best.hecken.some(h => h.quer)))) return null;
     yield n;
     ENTPFLANZ.richte(best);
     best.guete = ENTGUETE.miss(best);
@@ -278,6 +282,12 @@ export const ENTWURF = (() => {
       if (!f.grund || f.m2 < 1.5 || f.zone || seen.has(f.name)) continue;
       seen.add(f.name);
       sag({ was: T(f.name), m2: Math.round(f.m2), satz: typeof f.grund === 'function' ? f.grund(f) : f.grund }, { name: f.name }); // prettier-ignore
+    }
+    // (what a small garden is known by: a thing that has its own reason to stand there)
+    for (const q of (D.klein || {}).sachen || []) {
+      if (!q.grund || seen.has(q.name)) continue;
+      seen.add(q.name);
+      sag({ was: T(q.name), satz: q.grund }, { sache: q.name });
     }
     const B = D.baeume || [];
     for (const b of B)

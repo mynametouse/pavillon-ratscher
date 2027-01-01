@@ -34,6 +34,7 @@ await LUFTBODEN.hole(); LUFTBODEN.farbe(x, y); // Foto als Boden rund ums Grunds
 | `flurstuecke.js` | `FLUR.LAND`: ein Eintrag je Land (WFS); liest GML und GeoJSON; `sammler` fragt Kästen von 240 m, jeden einmal |
 | `adresse.js`, `vorwahl.js` | Vorauswahl nach einer Adresse, siehe unten. `ADRESSE`: amtliche Hauspunkte (Schicht `Adresse` der Vektorkacheln von basemap.de) und Adresstexte des Katasters. `VORWAHL`: rein; welche Flurstücke gehören dazu, und ein Satz, woher das kommt |
 | `tueren.js`, `tueren_rein.js` | Türen des eigenen Hauses in Schritt 3, siehe unten |
+| `steckbrief.js` | `STECKBRIEF`: rein; alles Bekannte über das Grundstück als Zeilen für den gedruckten Plan, siehe unten |
 | `herkunft.js` | `HERKUNFT`: worauf die Grenze beruht (amtlich, abgelesen, von Hand geändert, gezeichnet). Steht in `paket.quellen` und im 3D-Garten in der Zeile am unteren Rand. `liste(quellen)`: alle Quellen eines Gartens, je Geber eine Zeile |
 | `ablesen.js`, `abtasten.js` | Bayern: Es gibt nur ein Bild der Flurstücke. Ein Klick holt ein scharfes Bild, der Rand wird abgetastet und begradigt (auf 10 bis 20 cm genau, ohne Nummer und amtliche Fläche) |
 | `umriss.js`, `grenze.js` | `UMRISS`: rein; einrasten, vereinigen, Kreuzungen, Verlauf. `GRENZE`: anklicken und zeichnen. Der Ursprung der Meter gehört zu jedem Schritt im Verlauf |
@@ -65,6 +66,14 @@ Straßen, Wege und Gewässer (`tntxt`) werden nie vorgewählt, auch nichts, was 
 **Stimmt die amtliche Karte?** Eingetragene Fläche gegen Fläche der Karte (5.600 Flurstücke): in der Mitte 0,1 % auseinander. Mehr als 2 % und 10 m² sind es bei 10 bis 12 % in TH, SL und SN, sonst bei 1 bis 3 %. Dort ist die Karte alt oder ungenau, und die Tafel sagt es (`GRENZE.abweichung`).
 
 **Fallen bei Adressen:** „79/81“ sind zwei Häuser, „12/1“ ist eines (BW). „Marktplatz (Stgt)“: Städte mit zwei gleichen Straßen schreiben den Bezirk dahinter. MV und NW kürzen „str.“. OpenStreetMap schreibt „79-81“, das Amt zwei Punkte. Umbenannte Plätze findet die Suche unter dem alten Namen und nennt den neuen.
+
+### Was zwischen zwei Besuchen bleibt, und wie ein Garten heißt
+
+Ein angefangener Garten wartet im Browser (`pav-karte-v1`: Grenze, Name, Ort, Kartenausschnitt). Liegt er im Regal, bleibt davon nur sein Name dort (`fertig`): Der nächste neue Garten beginnt leer, und „Zurück“ im Browser führt aus dem 3D-Garten zu „Grundstück ändern“ desselben Gartens.
+
+- **Der Name gehört zur Grenze** (`S.bei`, ihre Mitte), nicht zum Browser. Liegt die neue Grenze weder darin noch daneben, gibt es einen neuen Vorschlag.
+- **Der Ort im Namen** kommt aus der Suche, solange die Grenze keine 400 m vom gefundenen Haus liegt (`S.ortBei`). Sonst, auch wenn nur ein Dorf gesucht oder die Karte von Hand verschoben wurde, wird Nominatim nach dem Ort gefragt, auf 100 m gerundet und höchstens 1,5 s lang. Ohne Antwort heißt er „Mein Garten“.
+- **Eine alte Grenze liegt nicht im Weg:** Führt die Suche mehr als 300 m weit weg (bei einem Dorf oder einer Stadt mehr als 5 km), beginnt eine neue, ebenso beim Klick auf ein fernes Flurstück und beim Zeichnen woanders. Die Tafel sagt es, „Rückgängig“ holt die alte zurück und zeigt sie.
 
 ### Was nicht gespeichert wird
 
@@ -261,6 +270,21 @@ Von oben sieht niemand, wo die Terrassentür ist, und mit ihr beginnt jeder Gart
 
 Prüfungen: `planer_karte_tueren` (Teile `hand`, `finger`, `garten`; Probe `probe/karte_tueren.html`), `planer_karte_tueren.test.mjs`.
 
+## Tor: wo man hereinkommt
+
+Am Tor beginnt der Rundgang, dort bleiben Hecke und Zaun offen, und von dort führen Vorlagen ihre Wege. Bestimmt wird es in dieser Reihenfolge (`grund_ort.js` `torVon`):
+
+1. das Tor eines Zauns (`zaun.tor`, Meter entlang der Linie),
+2. `tor` im Paket,
+3. wo ein Weg des Gartens an die Grenze stößt,
+4. die Stelle der Grenze, die dem nächsten Weg oder der Straße am nächsten liegt.
+
+### Im Paket: `tor`
+
+`tor: [x, y]`, freiwillig, in Metern wie die Grenze. Gemeint ist die nächste Stelle der Grenze. Liegt der Punkt mehr als 2 m neben ihr, lässt `GRUND.lies` ihn weg. Er übersteht Speichern, Teilen und „Grenze ändern“; verläuft die neue Grenze dort nicht mehr, fällt er weg und Regel 3 oder 4 gilt. Ohne das Feld ist jeder Garten Zahl für Zahl derselbe (Prüfsumme über die vier Beispiele im Test).
+
+Gesetzt wird es bisher nur in einer Anlage von Schrebergärten (`karte/schreber_tor.js`, siehe `schreber.md`, „Das Tor“). Prüfung: `viz3/test/unit/schreber_tor.test.mjs`.
+
 ## Boden: die Bodenkarte des Bundes
 
 Welcher Boden es ist, sagt die [Bodenübersichtskarte 1 : 200 000](https://services.bgr.de/arcgis/rest/services/boden/buek200/MapServer) der BGR (GeoNutzV, „BÜK200, © BGR, Hannover, 2018“). Sie ersetzt den Vorschlag von SoilGrids, dessen Dienst Pause macht; `BODEN.vorschlag` (`klima/boden.js`) fragt der Reihe nach: Bodenkarte, dann SoilGrids. Schritt 3 legt die Antwort ins Paket. Ein Garten von früher ohne Boden fragt, sobald sein Pflanzenregal aufgeht; das bleibt nur im Speicher. Die drei Fragen (Fingerprobe) gehen immer vor.
@@ -297,6 +321,35 @@ Prüfungen: `planer_karte_dachfarbe` (Einheiten, gemalte Fotos), `planer_karte_3
 Die echten Dächer (LoD2, 2 bis 5 MB) dürfen nicht gespeichert werden und kommen bei jedem Öffnen neu (`daten/frisch.js`). Der Dienst erlaubt dem Browser aber, die Dateien einen Tag zu behalten. Darum holt Schritt 3 sie schon vorab, genau dieselben Adressen (`FRISCH.voraus`, gerufen aus `planer/weiter.js`): erst wenn Karte und Luftbild stehen, mit niedrigem Vorrang, einmal je Ort, und nicht mehr, sobald jemand den Schritt verlässt oder Daten sparen will. Gelesen und behalten wird davon nichts.
 
 Nachgemessen mit dem echten Dienst (Weimar, 28.12.2026, 3,8 MB in fünf Dateien): Schritt 3 stand nach 2,3 s, die Dateien waren 8,2 s nach dem Klick da. Im Garten kamen alle fünf aus dem Browser, in 0,00 bis 0,02 s statt 2,9 bis 3,6 s. Prüfung: `planer_karte_dachform`.
+
+## Steckbrief: alles Bekannte auf einem Blatt
+
+Was Ämter, Karten und Gesetze über das Grundstück sagen, steht im Planer an vielen Stellen. `karte/steckbrief.js` `STECKBRIEF` sammelt es zu Zeilen, ohne Seite und ohne eigene Anfragen; der gedruckte Gartenplan setzt sie (`welt/papier_ort.js`, Blatt „Das Grundstück“).
+
+```js
+STECKBRIEF.blatt(paket, { klima: STANDORT.klima(), boden: STANDORT.boden() })
+// → [{ id, titel, zeilen: [{ was, text, art, quelle?, links?: [{ wort, link, wo }] }] }]
+STECKBRIEF.ART[art]   // „amtlich“, „gemessen“, „berechnet“, „geschätzt“, „Gesetz“, „nachfragen“
+```
+
+| Teil (`STECKBRIEF.TEILE`) | Woraus |
+|---|---|
+| `grund` Lage und Größe | Grenze, Herkunft der Grenze, Gelände (Ebene, die am besten passt), Häuser, Terrassentür |
+| `bestand` Was heute da ist | Bäume, Sträucher, Hecken, Zäune; „gemessen“ nur, wenn alle aus den Höhen der Länder sind |
+| `wetter` Klima | `KLIMA.saetze`; Sonnenstand am Mittag aus der Breite |
+| `boden` Boden und Wasser | Bodenart, Nässe, Starkregen, Überschwemmungsgebiet, Gewässer bis 50 m |
+| `gilt` Was hier gilt | Bebauungspläne, Schutzgebiete, was ohne Genehmigung geht (`RECHT.frei`), Hecken schneiden, Gewässerrand |
+| `abstand` Abstand zur Grenze | `RECHT`: Pflanzen, Garage und Gartenhaus, andere Gebäude |
+| `offen` Was keine Karte weiß | alles ohne Antwort, mit dem Amt, bei dem man fragt |
+
+- **Eine Zeile:** `was` höchstens 24 Zeichen, ohne Doppelpunkt. `text` in ganzen Sätzen, das Ergebnis zuerst. Fehlt etwas im Paket, fehlt die Zeile; ohne Antwort steht sie nur unter `offen`. Im Ausland fällt weg, was nur für Deutschland gilt.
+- **Grenzabstände** kommen aus den Stufen der Gesetzestabelle (`klima/recht_pflanzen.js`), nicht aus deren Sätzen: „Bis 2 m Höhe: 0,5 m. Darüber: 2 m.“ Sagt ein Land für mehrere Pflanzen dasselbe, steht es einmal da. In Brandenburg zählt die übliche Wuchshöhe, nicht die heutige. Der Test nennt die Sätze aller 13 Länder mit einem solchen Gesetz im Wortlaut.
+- **Neue Karte oder neues Gesetz?** Dann hier eine Zeile dazu und den Fall ohne Antwort unter `offen`.
+- **Englisch** entsteht beim Anzeigen, Satz für Satz. Darum hat jede Zahl ihren eigenen kurzen Satz, und nach einem Namen in Anführungszeichen oder einer Zahl am Ende steht ein Doppelpunkt: Hinter „Ilmaue“. und pH 7. erkennt die Übersetzung das Ende des Satzes nicht.
+
+Woher die festen Sätze kommen (gelesen am 28.12.2026): Hecken schneiden [§ 39 BNatSchG](https://www.gesetze-im-internet.de/bnatschg_2009/__39.html) (Bäume in Hausgärten sind ausgenommen), Gewässerrand [§ 38 WHG](https://www.gesetze-im-internet.de/whg_2009/__38.html) (außerorts 5 m, die Länder dürfen abweichen), Baumschutz [§ 29 BNatSchG](https://www.gesetze-im-internet.de/bnatschg_2009/__29.html) und die Gemeinden ([Beispiel Bayern](https://www.bayernportal.de/dokumente/leistung/18108301606)), Denkmäler [auch in der Umgebung](https://service.berlin.de/dienstleistung/329247/), Altlasten [Bodenschutzbehörde](https://www.umweltbundesamt.de/service/uba-fragen/wo-finde-ich-informationen-ob-ein-grundstueck), Baulasten [überall außer in Bayern](https://www.haufe.de/id/beitrag/baulast-21-landesbauordnungen-HI15741949.html), Leitungen [Merkblatt der Telekom](https://trassenauskunftkabel.telekom.de/tak/downloads/cable_protection), alte Vermessungen [Hinweise des bayerischen Amts](https://www.nabburg.bayernlab.bayern.de/mam/ldbv/dateien/eigentumsgrenzen_im_liegenschaftskataster_hinweise_f%C3%BCr_grundst%C3%BCckseigent%C3%BCmer.pdf).
+
+Prüfung: `planer_karte_steckbrief` (Einheiten: jede Zeile in allen 16 Ländern, die Beispielgärten, Ausland, leere Pakete).
 
 ## Was die Dienste antworten
 
@@ -387,9 +440,10 @@ Nachbarhäuser verschieben · Boden unter einem verschobenen Haus · Bäume des 
 
 „Meine Gärten“, Menü eines Gartens, **„Grenze ändern“** öffnet `neu.html?aendern=<id>`: dieselbe Karte, die Grenze liegt schon da. Ecken und Seiten ziehen, ein Flurstück dazu anklicken, „Neu anfangen“ für eine ganz andere Wahl. „Grenze übernehmen“ führt zurück in den 3D-Garten.
 
-- **Was geplant ist, bleibt an seinem Platz.** Die Meter zählen weiter vom selben Punkt (`paket.ort`; `grenze.paket({ von })`), nur der Ring ist neu (`karte/grenze_neu.js` GRENZENEU).
-- Bleibt die neue Grenze bis 20 m um die alte, geht es direkt zurück. Reicht sie weiter, werden Häuser, Bäume und Höhen neu gesucht (Schritt 3), der Plan kommt danach wieder dazu.
+- **Was geplant ist, bleibt an seinem Platz.** Die Meter zählen weiter vom selben Punkt (`paket.ort`, `grenze.um`), nur der Ring ist neu. Seit dem 31.12.2026 rechnet das `ablage/aendern_rein.js` (AENDERN), gemeinsam mit „Haus, Bäume, Wege ändern“: `aendern.md`.
+- Kommen weniger als 40 m² dazu, geht es direkt zurück. Bei einem größeren Stück zeigt die Karte zuerst, was dort steht (Schritt 3, das Foto wird nur auf dem neuen Stück abgesucht), der Plan bleibt dabei.
 - Wurde die Grenze im 3D-Garten schon geradegerückt (Regal „Heute“, „Grenze“), beginnt die Karte damit, und diese Korrektur geht in der neuen Grenze auf.
 - Eine amtliche Grenze, die nur gezogen wurde, nennt weiter ihr Amt, mit dem Zusatz „von Hand geändert“.
 - Eine Grenze, die gerade für einen neuen Garten gezeichnet wird, wartet solange unverändert (`merke()` schweigt).
-- Tests: `unit/planer_grenze_neu.test.mjs`, im Browser am Ende von `planer_schreber`.
+- In einer Schrebergarten-Anlage meint ein Klick daneben einen anderen Garten, nicht die ganze Anlage. Ist noch nichts geplant, zieht der Garten dorthin um; sonst sagt die Seite, dass es ein anderes Grundstück ist.
+- Tests: `unit/planer_aendern.test.mjs`, im Browser `planer_aendern` und am Ende von `planer_schreber`.

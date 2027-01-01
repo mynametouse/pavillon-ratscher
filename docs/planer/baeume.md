@@ -64,20 +64,19 @@ Stand 27.12.2026, so wie die Seite arbeitet: Schattenrichtung aus dem Bild, gro�
 | Wohngärten, 69 Bäume | 41 % | 61 % | 78 % | 44 m |
 | acht erfundene Gärten | 77 % | 87 % | 100 % | 25 m |
 
-- **Hecken:** im erfundenen Garten 91 % gefunden, in Wohngärten erst 25 % sicher und 45 % mit den unsicheren.
+- **Hecken:** seit dem 31.12.2026 sieht sie ein eigenes kleines Netz, nachgemessen an 866 Grundstücken in neun Ländern: [`hecken.md`](hecken.md). Ohne das Netz (Rückfall): im erfundenen Garten 91 % gefunden, in Wohngärten 25 % sicher und 45 % mit den unsicheren.
 - **Größe und Ort:** Kronen auf echten Fotos im Mittel 21 % daneben (13 % zu groß), ihr Ort 1,5 m; erfunden 7 % und 0,3 m.
 - **Infrarot** (zehn Ausschnitte): gefunden 84 → 89 %, sichere richtig 82 → 87 %, falsche Hecken halbiert.
 - **Kahle Fotos:** 9 von 10 erkannt, kein belaubtes falsch.
 - **Zeit:** 150 × 150 m bei 20 cm in 1,6 bis 1,9 s, eine Krone unter dem Klick wenige Millisekunden.
 
 **Offen und ehrlich**
-- Hecken in Wohngärten sind schwach, außerhalb Thüringens kaum geprüft.
 - Runde Schmuckbeete in Schlossgärten gelten oft als Baum. Große Kronen werden manchmal zwei. Im dichten Wald sind es nur einzelne Kronen.
 - Die Schattenrichtung liegt im Mittel 9° daneben, auf einzelnen Fotos bis 45°.
 - Die Höhe ist eine Faustregel aus der Kronenbreite.
 - Nordrhein-Westfalen, Sachsen-Anhalt und Schleswig-Holstein ließen sich vom Chat-Rechner nicht abrufen, Hessen, Hamburg und Bremen sind nicht abgefragt.
 
-Als Nächstes lohnt sich, in dieser Reihenfolge: mehr markierte Hecken aus anderen Ländern, Höhen aus der Schattenlänge (dafür fehlt das Flugdatum), ein Knopf „Noch einmal holen“, wenn ein Dienst ausfiel, Schmuckbeete von Bäumen trennen.
+Als Nächstes lohnt sich, in dieser Reihenfolge: Höhen aus der Schattenlänge (dafür fehlt das Flugdatum), ein Knopf „Noch einmal holen“, wenn ein Dienst ausfiel, Schmuckbeete von Bäumen trennen.
 
 Die Gewichte sind mit logistischer Regression an 33 Ausschnitten und den erfundenen Gärten angepasst. Kein Foto liegt im Repo. Orte und Rechte (abgerufen am 27.12.2026 über die Dienste der Länder, je 100 × 100 m):
 
@@ -99,8 +98,11 @@ Die Gewichte sind mit logistischer Regression an 33 Ausschnitten und den erfunde
 - Ein Werkzeug bleibt in der Hand. Baum und Strauch: Klick (Größe aus `BAEUME.krone`) oder aufziehen; ein Klick auf einen vorhandenen bestätigt ihn.
 - Hecke, Zaun, Weg: Klick für Klick, Doppelklick beendet. Bei Hecke und Zaun nimmt ein Doppelklick auf eine Grenzseite die ganze Seite. Punkte rasten an Ecken, Enden und Grenze ein.
 - Schuppen: 3 × 2,5 m, parallel zur nächsten Wand oder Grenze, mit Ecken und Drehgriff.
+- **Haus** (28.12.2026): für Neubauten und Geplantes, das in keiner Karte steht. Ein Klick setzt 11 × 9 m parallel zur nächsten Wand oder Grenze, Aufziehen die eigene Größe; danach ist das Werkzeug fertig. Steht auf dem Grundstück kein Haus ab 20 m², fragt das Fenster danach (nicht im Kleingarten, `hausfrage`).
+- Von Hand gesetzte Bauten haben im Fenster: was es ist (Wohnhaus, Garage, Carport, Schuppen, Gewächshaus; bringt Dach und Höhen mit), Länge × Tiefe auf 10 cm, beim Wohnhaus die Etagen, dazu m² und Abstand zur Grenze. Der Abstand steht auch am Bild, solange man zieht.
+- Bäume und Sträucher aus Luftbild und Karten, die unter einem gezeichneten Haus stehen (ab 20 m²), sind nicht da: nicht im Bild, nicht gezählt, nicht im Paket. Zieht das Haus weiter, sind sie es wieder. Von Hand Gesetztes bleibt.
 - Amtliche Häuser lassen sich nur bestätigen, entfernen und in Dach und Höhe ändern.
-- **„Was steht an deiner Grenze?“** (seit 31.12.2026): Hecken und Zäune sieht man von oben am schlechtesten, und im Garten fehlen sie zuerst. Gefragt wird einmal, wenn an mindestens einem Viertel der Grenze nichts bekannt ist, und nur für diese Seiten (sie leuchten im Bild). Ein Klick auf Hecke, Zaun, Mauer oder Nichts genügt. Danach fragt ein Klick auf eine Grenzseite nach dieser einen. Eine Hecke steht auf eigenem Boden (halbe Breite innen), Zaun und Mauer auf der Linie; im Kleingarten ist sie 1,2 m hoch. Tor, Wege und die Ausfahrt vor einem Garagentor bleiben im 3D-Garten offen (`bau/bau_luecke.js`, `welt/durchgang.js` `tore`).
+- **„Was steht an deiner Grenze?“** (seit 31.12.2026): Zäune sieht man von oben nicht, und im Garten fehlen sie zuerst. Eine Hecke, die das Foto sicher zeigt, ist schon angekreuzt (`hecken.md`, „Bedienung“). Gefragt wird einmal, wenn an mindestens einem Viertel der Grenze nichts bekannt ist, und nur für diese Seiten (sie leuchten im Bild). Ein Klick auf Hecke, Zaun, Mauer oder Nichts genügt. Danach fragt ein Klick auf eine Grenzseite nach dieser einen. Eine Hecke steht auf eigenem Boden (halbe Breite innen), Zaun und Mauer auf der Linie; im Kleingarten ist sie 1,2 m hoch. Tor, Wege und die Ausfahrt vor einem Garagentor bleiben im 3D-Garten offen (`bau/bau_luecke.js`, `welt/durchgang.js` `tore`).
 - **„Welches Dach hat das Haus?“** kommt nur, wo keine amtlichen Dächer nachgeladen werden (`FRISCH.offen`) und niemand eine Form kennt.
 - Im Feld steht immer nur eine Frage, die nächste einen Klick weiter. „Passt so“ bleibt am unteren Rand stehen, auch wenn darüber gescrollt wird.
 - Eine Hecke, die ein Zaun ist: anklicken, unter „Was“ umstellen (`Z.wird`), die Linie bleibt.

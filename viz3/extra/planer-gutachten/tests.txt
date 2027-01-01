@@ -1,0 +1,5 @@
+# planer-gutachten (F17, Paket 5): der Zweig bringt nur Werkzeuge und das Urteil, die Vorlagen ändert Paket 4. Darum genügt, dass Regal und Hang noch gehen
+#website
+planer_vorschlaege:regal
+planer_formen:hang
+planer_hang:hang,wiese

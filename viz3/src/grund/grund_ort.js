@@ -128,7 +128,7 @@ export function strasseVon(p) {
         .map(paar)
     : [];
 }
-// the gate: that of a fence, else where a way of the garden meets the border, else the place of the border nearest to the street
+// the gate: that of a fence, else the one the packet knows, else where a way of the garden meets the border, else the place of the border nearest to the street
 export function torVon(p, S, strasse = strasseVon(p)) {
   const P = p.grenze;
   let tor = null;
@@ -142,6 +142,7 @@ export function torVon(p, S, strasse = strasseVon(p)) {
         s -= l;
       }
     }
+  if (!tor && p.tor) tor = p.tor;
   if (!tor)
     for (const L of S.wege) for (const q of [L[0], L[L.length - 1]]) if (!tor && naechste(q, P, true).d < 1.2) tor = q;
   if (!tor) {
@@ -298,6 +299,7 @@ export function ortVon(p) {
     nurGarten: true, // no game around it: gg/gg_tageslicht.js
     kroneRuhig: true, // a wall's crown bridges a dip of the ground: gbau/gb_3d.js krone
     bodenGemalt: true, // what grund/welt/boden_bild.js paints round the property is meant for the eye close by as well (garden/env.js)
+    wieseHoch: true, // a planned meadow is drier and taller than the lawn, also seen from above; ways mown through it stay lawn (garden/boden_echt.js)
     planAufGrund: true, // the plan from above lies on the land as it is, not on the level of 0: world/siteplan.js, world/plan_grund.js
     eigenHolz: false, // no forest and no saw of one's own: what things cost is what one buys (gbau/gb_liste.js eigenes)
     titel: String(p.name || 'Mein Garten'), // over what is printed (gbau/gb_blatt.js)

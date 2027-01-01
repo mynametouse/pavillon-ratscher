@@ -203,10 +203,29 @@ export const BODENREIN = (() => {
       );
     return A;
   }
+  // the texels inside an outline (whatever crosses itself: as one draws it), row by row: f(from, to) with the numbers of the texels
+  function fuelle(P, n, x0, y0, m, f) {
+    const Y = P.map(p => (p[1] - y0) * m - 0.5),
+      j0 = Math.max(1, Math.ceil(Math.min(...Y))),
+      j1 = Math.min(n - 2, Math.floor(Math.max(...Y)));
+    for (let j = j0; j <= j1; j++) {
+      const X = [];
+      for (let i = 0, h = P.length - 1; i < P.length; h = i++)
+        if (Y[i] > j !== Y[h] > j)
+          X.push((P[h][0] + ((j - Y[h]) / (Y[i] - Y[h])) * (P[i][0] - P[h][0]) - x0) * m - 0.5);
+      X.sort((a, b) => a - b);
+      for (let i = 0; i + 1 < X.length; i += 2) {
+        const a = Math.max(1, Math.ceil(X[i])),
+          b = Math.min(n - 2, Math.floor(X[i + 1]));
+        if (b >= a) f(j * n + a, j * n + b + 1);
+      }
+    }
+  }
   // ---------- the map ----------
   // o: { n, kasten: { x0, y0, s } (a square of s metres, n × n texels, row 0 in the south), garten: [[x, y] …], haeuser: [{ c, az, hx, hy,
   //   offen, blank }] (offen: a roof on posts; blank: ground kept bare, no wall), gaenge: [{ L: [[x, y] …], k }] (k how much used), tueren: [[x, y] …], reifen: [[[x, y] …] …],
-  //   baeume: [[x, y, r, h] …], zaeune: [[[x, y] …] …], pfosten: [[x, y] …], bach(x, y): metres to the edge of the bank (0 in the bed) }
+  //   baeume: [[x, y, r, h] …], zaeune: [[[x, y] …] …], pfosten: [[x, y] …], bach(x, y): metres to the edge of the bank (0 in the bed),
+  //   wuchs: [{ P: [[x, y] …], hoch, trocken }] (meadows and what is mown, in the order it was laid; 0–1) }
   // → Uint8Array(4 n²)
   // stufen(o): the same in steps (a generator, its value is the map) – for the page, a step per frame
   function* stufen(o) {
@@ -331,6 +350,29 @@ export const BODENREIN = (() => {
       flaeche(p[0] - 0.4, p[1] - 0.4, p[0] + 0.4, p[1] + 0.4, (k, x, y) => {
         mehr(k, 2, 0.8 * (1 - ss(0.12, 0.34, Math.hypot(x - p[0], y - p[1]) * (0.7 + 0.6 * rausch(x * 3, y * 3)))));
       });
+    yield;
+    // 5b) what was sown there and what is mown (planer): a meadow stands tall, and its grasses go to straw while the lawn beside it stays green – thicker in one place, thinner in the
+    // other. What was laid last counts: a way mown through it is lawn again, its edge as sharp as the mower leaves it
+    if ((o.wuchs || []).some(q => q.hoch || q.trocken)) {
+      const W = new Uint16Array(n * n);
+      for (let w = 0; w < o.wuchs.length; w++) {
+        fuelle(o.wuchs[w].P, n, x0, y0, m, (a, b) => W.fill(w + 1, a, b));
+        yield;
+      }
+      for (let j = 1; j < n - 1; j++) {
+        if (j % 16 === 15) yield;
+        for (let i = 1; i < n - 1; i++) {
+          const k = j * n + i,
+            q = o.wuchs[W[k] - 1];
+          if (!q || !(q.hoch || q.trocken)) continue;
+          const x = x0 + (i + 0.5) / m,
+            y = y0 + (j + 0.5) / m,
+            v = 0.6 * rausch(x * 0.17 + 40, y * 0.17) + 0.4 * rausch(x * 0.8, y * 0.8 + 21);
+          mehr(k, 2, q.hoch * (0.45 + 1.1 * v));
+          F[k] -= q.trocken * (0.55 + 0.9 * v);
+        }
+      }
+    }
     yield;
     // 6) trodden: ways that swing, wider and narrower, here worn to the ground and there hardly to be seen; nothing long stands in them
     const tritt = (k, v) => {

@@ -8,6 +8,8 @@ Port: first CLI argument of every test (test server: bash tools/csp/start8951.sh
 import os, sys, time, json, base64, contextlib
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required']
+# tools/ci/lavapipe.sh: Mesa's lavapipe draws in place of SwiftShader (31.12.2026: a picture of the product film took ten times as long on GitHub's machines as here, where lavapipe draws)
+if os.environ.get('PAV_LAVAPIPE') == '1': ARGS = ['--use-angle=vulkan', '--ignore-gpu-blocklist', '--disable-gpu-compositing', '--disable-gpu-rasterization', '--disable-accelerated-2d-canvas', '--disable-gpu-watchdog', '--autoplay-policy=no-user-gesture-required']
 
 def stand(sha):
     """a commit to compare with is in this repository afterwards. Only what is not here already is fetched: fetched with a depth, a commit counts as the beginning of history in
@@ -51,6 +53,16 @@ def _geduld(b, mal=3, hoechstens=180000):
         f.geduldig = True; return f
     for n in ('wait_for_function', 'wait_for_selector', 'wait_for_url'):
         if not getattr(getattr(Page, n), 'geduldig', False): setattr(Page, n, mit(getattr(Page, n)))
+    # (and once in a few hundred pictures Chrome there says „Unable to capture screenshot“ after a fifth of a second, 1.1.2027; asked again it takes it)
+    def nochmal(alt):
+        def f(self, *a, **kw):
+            for i in range(3):
+                try: return alt(self, *a, **kw)
+                except Exception as e:
+                    if i == 2 or 'Unable to capture screenshot' not in str(e): raise
+                    self.wait_for_timeout(500)
+        f.geduldig = True; return f
+    if not getattr(Page.screenshot, 'geduldig', False): Page.screenshot = nochmal(Page.screenshot)
     raum = b.new_context
     def kontext(*a, **kw): c = raum(*a, **kw); c.set_default_timeout(30000 * mal); return c
     b.new_context = kontext

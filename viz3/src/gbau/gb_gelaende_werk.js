@@ -384,8 +384,7 @@ export const GBGELWERK = (() => {
           c: [x, y, 0],
           r,
           sz: 0.5,
-          det: 2,
-          knorrig: Math.round(V * 100),
+          schuett: 1 + (Math.round(V * 100) % 40), // (a heap, not a ball: gb_3d.js)
           s: [1.15, 0.95],
           rot: 0.4,
         },

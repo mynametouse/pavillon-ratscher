@@ -13,6 +13,10 @@ export const ALLESSEITE = (() => {
   const HAUS = '<path d="M2 7.6 8 3l6 4.6M3.7 6.6v6.9h8.6V6.6M6.7 13.5V9.7h2.6v3.8"/>',
     BILD = {
       finden: '<circle cx="7" cy="7" r="4.4"/><path d="M10.3 10.3 14 14"/>',
+      neubau: '<path stroke-dasharray="2 1.5" d="M2.4 7.5 8 3.1l5.6 4.4v6.1H2.4z"/><path d="M8 7.6v4M6 9.6h4"/>',
+      kleingarten:
+        '<path d="M1.5 8.1 4.9 5.2l3.4 2.9v5.4H1.5zM4 13.5V10.9h1.8v2.6"/><path d="M12 13.5V8.6M12 10.9c-1.6 0-2.4-.9-2.4-2.5 1.6 0 2.4.9 2.4 2.5zM12 9.4c0-1.6.9-2.5 2.5-2.5 0 1.6-.9 2.5-2.5 2.5z"/>',
+      aendern: '<path stroke-dasharray="2 1.5" d="M8.8 3.2H2.6v10.2h10.2V8"/><path d="M6.4 9.6l.5-2.3 5.2-5.2 1.8 1.8-5.2 5.2z"/>', // prettier-ignore
       karten:
         '<path d="M4.7 9.4a2.8 2.8 0 0 1 .2-5.6 3.7 3.7 0 0 1 7 1 2.4 2.4 0 0 1-.4 4.6z"/><path d="M5.4 11.6l-.8 2M8.4 11.6l-.8 2M11.4 11.6l-.8 2"/>',
       bplan: '<path d="M3 2.4h7l3 3v8.2H3zM10 2.4v3h3"/><path d="M5.3 8h5.4v3.2H5.3z" stroke-dasharray="1.5 1.1"/>',
@@ -52,6 +56,8 @@ export const ALLESSEITE = (() => {
       hinweise: '<path d="M8 2.6 14.2 13H1.8zM8 6.6v3M8 11.3v.1"/>',
       kosten: '<path d="M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.1M2.5 8h.1M2.5 12h.1"/>',
       drucken: '<path d="M3.5 1.8h6l3 3v9.4h-9zM9.5 1.8v3h3M5.7 8.2h4.6M5.7 10.9h4.6"/>',
+      abstecken:
+        '<path d="M1.8 14.2v-3h6.8v3M2.2 11.2 11.4 4.5M8.2 11.2l3.5-6.5"/><circle cx="12.4" cy="3.3" r="1.5"/>',
       gartenjahr: '<circle cx="8" cy="8" r="1.7"/><path d="M8 6.3c-1.5-1.3-1.5-3.4 0-4.2 1.5.8 1.5 2.9 0 4.2zM8 9.7c1.5 1.3 1.5 3.4 0 4.2-1.5-.8-1.5-2.9 0-4.2zM6.3 8c-1.3 1.5-3.4 1.5-4.2 0 .8-1.5 2.9-1.5 4.2 0zM9.7 8c1.3-1.5 3.4-1.5 4.2 0-.8 1.5-2.9 1.5-4.2 0z"/>', // prettier-ignore
       bauen: '<path d="M2.6 13.6 8.4 7.8M6.8 5l2.8-2.8L14 6.6l-1.7 1.7-1.5-1.5-1.3 1.3z"/>',
       entwuerfe: '<rect x="2.4" y="4.8" width="7.8" height="8.8" rx="1.2"/><path d="M5.8 4.8V2.4h7.8v8.8h-3.4"/>',

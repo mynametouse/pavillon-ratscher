@@ -9,7 +9,7 @@
 //   BPLAN.vorn(bplan) → those of them it is about: what is in force, or if there is nothing, what is in the making
 //   BPLAN.zeile(bplan) → { satz, rat, plaene: [{ wort, links: [{ wort, link, wo?: 'stadt.de', where no office we know is }], flaechen, vorn: is the line about it? }] } | null for the page
 //   BPLAN.wort(plan) „Bebauungsplan IX-45 „Am Ufer“, gilt seit 1968“      BPLAN.titel(plan) … without the year      BPLAN.kurz(plan) „Bebauungsplan IX-45“
-//   BPLAN.links(plan) → [{ wort, link, wo? } …] where it can be read, the plan itself first
+//   BPLAN.links(plan) → [{ wort, link, wo? } …] where it can be read, the plan itself first        BPLAN.heisst(plan) → the sentences about that one plan
 // Sources, which states are missing and why: docs/planer/karte.md, „Bebauungsplan“
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUNDGEO } from '../grund_geo.js';
@@ -231,7 +231,15 @@ export const BPLAN = (() => {
     aussen: () => T('Sie erleichtert das Bauen von Wohnhäusern außerhalb des Orts (§ 35 Baugesetzbuch).'),
     vorschrift: () => T('Sie kann regeln, wie Zäune, Dächer und Vorgärten aussehen dürfen.'),
   };
-  const NEU = () => T('Bis er gilt, kann das Bauamt neue Vorhaben zurückstellen (§ 15 Baugesetzbuch).');
+  // what one plan means for whoever builds there
+  const heisst = p =>
+    [
+      !p.neu && RAT[p.art] && RAT[p.art](),
+      !p.neu && istPlan(p) && T('Er kann festlegen, wo gebaut werden darf und was gepflanzt werden muss.'),
+      !p.neu && p.art === 'einfach' && T('Er regelt nur einen Teil, sonst zählt, was in die Umgebung passt.'),
+      istPlan(p) ? T('Die Karte kennt nur seinen Umriss: Was genau gilt, steht im Plan.') : T('Die Karte kennt nur ihren Umriss: Was genau gilt, steht in der Satzung.'), // prettier-ignore
+      p.neu && T('Bis er gilt, kann das Bauamt neue Vorhaben zurückstellen (§ 15 Baugesetzbuch).'),
+    ].filter(Boolean).join(' '); // prettier-ignore
   function zeile(bplan) {
     const P = lies(bplan),
       L = vorn(bplan),
@@ -245,11 +253,7 @@ export const BPLAN = (() => {
       satz = p.neu ? T('{was}, in Arbeit', { was }) : !teil ? was : plaene && p.art !== 'vorhaben' ? T('Zum Teil im {was}', { was }) : T('Zum Teil: {was}', { was }); // prettier-ignore
       rat = [
         teil && T('Etwa {p} % deines Grundstücks gehören dazu, auf dem Bild schraffiert.', { p: round(p.anteil * 100) }), // prettier-ignore
-        !p.neu && RAT[p.art] && RAT[p.art](),
-        !p.neu && plaene && T('Er kann festlegen, wo gebaut werden darf und was gepflanzt werden muss.'),
-        !p.neu && p.art === 'einfach' && T('Er regelt nur einen Teil, sonst zählt, was in die Umgebung passt.'),
-        plaene ? T('Die Karte kennt nur seinen Umriss: Was genau gilt, steht im Plan.') : T('Die Karte kennt nur ihren Umriss: Was genau gilt, steht in der Satzung.'), // prettier-ignore
-        p.neu && NEU(),
+        heisst(p),
       ];
     } else {
       satz =
@@ -284,5 +288,5 @@ export const BPLAN = (() => {
       [/bauportal-mv/.test(p.seite) ? T('Im Bauportal ansehen') : T('Beim Bezirksamt'), p.seite],
     ].filter(l => l[1]).map(([wort, link]) => { const wo = haus(link), neu = wo && !da.has(wo); da.add(wo); return { wort, link, ...(neu && { wo }) }; }); // prettier-ignore
   }
-  return { fuer, quelle, trageEin, lies, vorn, zeile, links, wort, titel, kurz, istPlan };
+  return { fuer, quelle, trageEin, lies, vorn, zeile, heisst, links, wort, titel, kurz, istPlan };
 })();

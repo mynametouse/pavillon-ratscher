@@ -2,6 +2,7 @@
 // Of a house in the official data only outline, heights and use are known. What it looks like is invented here: fitting to its use, its size and the part of the country, and always
 // the same for the same house (seed: its place). Whoever shows a house says so (BAULOOK.HINWEIS).
 //   BAULOOK.von(haus, { land: BAULOOK.land(packet.ort), fern, stadt: it stands in an old town }) → L            haus.dachfarbe '#8f4a34': known, not drawn by lot
+//       haus.quelle 'hand': a dwelling somebody has drawn, because no map knows it, is a new one
 //     { art, saat, wand: { stoff, farbe }, sockel: { stoff, farbe, hoehe }, dach: { stoff, farbe }, holz: colour of boards and soffit, rahmen, tuer, laeden (null: none): colours,
 //       geschoss: height of a storey, eg: floor of the ground floor above the ground, fenster: { b, h, bruestung, achse }, kamin: true | false, ueberstand: [eaves, verge],
 //       giebel: null | { stoff, farbe }: the gable above the eaves, faschen: null | colour, sprossen: 0 none, 1 a cross, 2 two bars, alter: 'alt' | 'neu', rollladen, bank: colour of the
@@ -160,7 +161,7 @@ export const BAULOOK = (() => {
       else if (!halle && ((stadt && t > 4.4) || t > 11)) a = 'oeffentlich';
     }
     if (/^laden|^tankstelle/.test(w)) a = w[0] === 't' && t > 3.9 ? 'dach' : F > 260 ? 'gewerbe' : 'wohnhaus';
-    if (a === 'schuppen' && F > 95) a = 'scheune';
+    if (a === 'schuppen' && F > 95 && d.funktion !== 'laube') a = 'scheune';
     if (a === 'scheune' && F < 20 && t < 3) a = 'schuppen';
     if (a === 'technik' && F > 120) a = 'gewerbe';
     if (a === 'wohnhaus' && F < 16 && t < 3) a = 'schuppen';
@@ -169,6 +170,28 @@ export const BAULOOK = (() => {
   }
 
   // ---------------- the look ----------------
+  // the hut of an allotment (karte/schreber_laube.js) is no tool shed: somebody spends the summer there, has stained its boards (l), painted them (b) or had it plastered (p), and looks out of
+  // a window. No two neighbours have the same wall: seventeen of them lie over the land in a pattern in which one comes again after nine metres at the earliest
+  const LAUBEN = 'l8b6b4f pe6dfcd b6c7a60 la3825f pe9e7e0 l6b503d b86453a pe3d3a6 l8b8073 bd6d1c3 l7a5a45 pcfd5c2 b71828c l96775a pdcd7cf b5f6b55 pe2cdb8'.split(' '); // prettier-ignore
+  function laube(L, d, r, eins) {
+    const P = d.grundriss || [[d.x || 0, d.y || 0]],
+      [x, y] = [0, 1].map(k => Math.floor(P.reduce((s, p) => s + p[k] / P.length, 0) / 3)),
+      w = LAUBEN[(((x + 4 * y) % 17) + 17) % 17],
+      farbe = f('#' + w.slice(1)),
+      holz = f('#' + LAUBEN[[0, 3, 5, 10, 13][Math.floor(r[2] * 5)]].slice(1)),
+      weiss = f('#dedace'),
+      dunkler = k => farbe.map(v => v * k);
+    L.wand = { stoff: w[0] === 'p' ? 'putz' : 'holz', farbe };
+    L.giebel = w[0] === 'p' && r[20] < 0.5 ? { stoff: 'holz', farbe: holz } : null;
+    L.eck = { p: null, l: dunkler(0.72), b: weiss }[w[0]];
+    L.laeden = r[17] < 0.28 ? (w[0] === 'b' ? weiss : eins(LADEN, r[18])) : null;
+    L.tor = L.tuer = L.laeden || (w[0] === 'p' ? holz : w[0] === 'l' && r[8] < 0.5 ? dunkler(0.75) : weiss);
+    L.rahmen = f(r[7] < 0.75 ? '#eceae4' : '#5a4232');
+    L.fenster = { b: 1.0, h: 0.95, bruestung: 0.95, achse: 2.7 };
+    L.ueberstand = [0.3, 0.25];
+    if (L.dach.stoff === 'ziegel' && /flach|pult/.test(d.dach)) L.dach = { stoff: 'bitumen', farbe: f('#54534f') };
+    L.laube = true; // (its doors and windows: bau_wand_plan.js)
+  }
   function von(d, { land = '', fern = false, stadt = false } = {}) {
     const s = saat(d),
       z = zufall(s),
@@ -179,7 +202,9 @@ export const BAULOOK = (() => {
       F = d.grundriss ? inhalt(d.grundriss) : 90,
       t = d.traufe || 3,
       steil = d.first && d.first - t > 1.6 && d.dach !== 'flach',
-      alt = r[0] < (stadt && steil ? 0.85 : a !== 'wohnhaus' ? 0.4 : steil ? 0.5 : 0.12);
+      // one somebody has drawn by hand is in no map yet: it was built in these years, or is to be (in an old town a map just misses one)
+      neubau = d.quelle === 'hand' && a === 'wohnhaus' && !stadt,
+      alt = !neubau && r[0] < (stadt && steil ? 0.85 : a !== 'wohnhaus' ? 0.4 : steil ? 0.5 : 0.12);
     const L = {
       art: a,
       saat: s,
@@ -246,6 +271,20 @@ export const BAULOOK = (() => {
         else if (r[20] > 0.92) L.giebel = { stoff: 'holz', farbe: eins(BRETT, r[21]) };
       }
       if (t < 2.75) L.eg = L.sockel.hoehe = Math.max(0.12, Math.min(L.eg, t - 2.35));
+      if (neubau) {
+        // light smooth plaster, a dark roof, large windows, a floor one enters without steps; frames, door and eaves in the grey of these years, or in white
+        const grau = r[7] < 0.65;
+        if (L.wand.stoff === 'putz') L.wand.farbe = eins([PASTEL[4], PASTEL[9], PASTEL[4], PASTEL[5]], r[2]);
+        L.dach = { stoff: 'ziegel', farbe: r[4] < G.rot * 0.45 ? eins(ROT, r[5]) : eins(GRAU, r[5]) };
+        L.rahmen = f(grau ? '#3b3f43' : '#eceae4');
+        L.tuer = f(grau ? '#3a3d41' : '#e8e6df');
+        L.holz = f(grau ? '#4b4f52' : '#e9e6de');
+        L.laeden = L.faschen = L.giebel = null;
+        L.fenster = { b: 1.45, h: 1.45, bruestung: 0.75, achse: 3.3 + r[14] * 0.5 };
+        L.eg = L.sockel.hoehe = Math.min(0.15, L.eg);
+        L.kamin = r[16] < 0.35;
+        L.ueberstand = [0.4, 0.2];
+      }
       if (a === 'mehrfamilienhaus') {
         L.fenster = { b: 1.25, h: 1.35, bruestung: 0.85, achse: 3.2 + r[14] * 0.5 };
         L.eg = L.sockel.hoehe = t > 5 ? 0.75 : L.eg;
@@ -289,6 +328,7 @@ export const BAULOOK = (() => {
       L.ueberstand = [0.22, 0.18];
       if (d.dach === 'pult' || d.dach === 'flach' || t < 2.4)
         L.dach = r[4] < 0.55 ? { stoff: 'bitumen', farbe: f('#54534f') } : r[4] < 0.8 ? { stoff: 'eternit', farbe: f('#807b74') } : L.dach; // prettier-ignore
+      if (d.funktion === 'laube') laube(L, d, r, eins);
     } else if (a === 'scheune') {
       L.wand = r[1] < 0.5 ? { stoff: 'holz', farbe: eins(BRETT, r[2]) } : r[1] < 0.5 + 0.3 + G.klinker ? { stoff: 'klinker', farbe: eins(KLINKER, r[2]) } : { stoff: 'putz', farbe: eins(PASTEL, r[2]).map(v => v * 0.8) }; // prettier-ignore
       L.sockel = { stoff: 'stein', farbe: f('#94846c'), hoehe: 0.5 };
@@ -347,10 +387,10 @@ export const BAULOOK = (() => {
     if (/^(wohn|mehr|oeff)/.test(a) && LADEN_WORT.test(d.funktion || '') && t > 4.4 && r[24] < 0.7)
       L.schaufenster = true;
     // the colour its tiles have in the aerial photo (welt/dachfarbe.js) goes before the lot; nobody has red slate
-    if (d.dachfarbe && /^(ziegel|schiefer)$/.test(L.dach.stoff)) {
+    if (d.dachfarbe && !(neubau && d.dachfarbeGeschaetzt) && /^(ziegel|schiefer)$/.test(L.dach.stoff)) {
       const c = f(d.dachfarbe);
       L.dach = { stoff: c[0] > 1.6 * c[2] ? 'ziegel' : L.dach.stoff, farbe: c };
-    }
+    } else if (d.dachfarbe && d.funktion === 'laube') L.dach = { ...L.dach, farbe: f(d.dachfarbe) };
     if (fern) L.fern = true;
     // … and what somebody knows of the house before all of it (bau_aussehen.js)
     return d.aussehen ? AUSSEHEN.auf(L, d.aussehen) : L;

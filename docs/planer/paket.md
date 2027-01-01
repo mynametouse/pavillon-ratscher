@@ -15,6 +15,7 @@ Jede neue Angabe ist freiwillig; fehlt sie, ist es wie heute. Was das Programm a
 | `site.trees` + `echt.trees` + `namen` | `bestand: { typ: 'baum', x, y, krone, hoehe, art, name }` | `krone` ist der **Durchmesser**, bei euch steht der Radius; `art` deutsch (`erle`, `weide`, `eiche` …) |
 | Zaun mit Tor | `{ typ: 'zaun', linie, hoehe, breite, art, tor: Meter entlang der Linie bis zur Mitte des Tors }` | ein Tor je Linie; `art` latten, holz, bretter, staketen oder jaegerzaun wird Holz, alles andere Maschendraht |
 | Hecken, Mauern | `{ typ: 'hecke' oder 'mauer', linie, hoehe, breite, art }` | |
+| Tor ohne Zaun | `tor: [x, y]`, eine Stelle der Grenze | freiwillig; ein Tor im Zaun geht vor, ohne beides gilt die Stelle am nächsten Weg (`karte.md`, „Tor“) |
 | Wege, Hof, Terrasse, Beete | `{ typ: 'weg', linie, breite, belag }`, `{ typ: 'flaeche', umriss, art }` | Belag: asphalt, pflaster, platten, kies, erde, gras, holz |
 | Gebäude als Umriss | `{ typ: 'haus', name, funktion, grundriss, traufe, first, dach, az, flaechen }` | `az` ist die Richtung des Firsts; `flaechen` das Dach genau, falls es keins der acht üblichen ist |
 | Bach als Linie | `{ typ: 'wasser', art: 'bach', linie, breite }` | Ufer und Bett macht das Programm, siehe unten |

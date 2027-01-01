@@ -4,28 +4,11 @@
 import sys, os, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib, planer_karte_muster as M
+from planer_schreber_muster import DREH, FARBEN, GAERTEN, SCHRAEG, dreh, ort
 port = sys.argv[1]
 OUT = lib.out('planer_schreber'); ck = lib.Checks('planer_schreber'); errs = []
 URL = f'http://localhost:{port}/planer/neu.html'; LON, LAT = M.KOLONIE; K = math.cos(math.radians(LAT))
 
-# ---- the colony: gardens of 13 × 23 m on both sides of paths, 14 degrees off north, each with hedge, hut, shadow, beds and a tree ----
-BR, TI, WEG, DREH = 13.0, 23.0, 2.6, math.radians(14)
-dreh = lambda x, y: (math.cos(DREH) * x - math.sin(DREH) * y, math.sin(DREH) * x + math.cos(DREH) * y)
-GAERTEN, FARBEN = {}, []
-def kasten(x, y, b, h, farbe): FARBEN.append(([dreh(x, y), dreh(x + b, y), dreh(x + b, y + h), dreh(x, y + h)], farbe))
-kasten(-128, -128, 256, 256, (178, 170, 152))
-for r in range(-5, 5):
-    y0 = r * TI + (r // 2) * WEG
-    for i in range(-9, 9):
-        x0 = i * BR; z = lambda k: ((i * 7919 + r * 104729 + k * 31337) % 1009) / 1009
-        g = z(1) * 26 - 13; GAERTEN[i, r] = [dreh(x0, y0), dreh(x0 + BR, y0), dreh(x0 + BR, y0 + TI), dreh(x0, y0 + TI)]
-        kasten(x0, y0, BR, TI, (52 + int(8 * z(2)), 76 + int(8 * z(3)), 42)); h = .5                                          # the hedge round it
-        kasten(x0 + h, y0 + h, BR - 2 * h, TI - 2 * h, (int(104 + g), int(132 + g * .8), int(78 + g * .5)))                   # lawn
-        o = 3 if r % 2 else TI - 8; hx = x0 + 1.4 + z(4) * 5
-        kasten(hx + .8, y0 + o - .9, 4.6, 5.2, (44, 56, 40)); kasten(hx, y0 + o, 4.4, 5, [(154, 84, 62), (132, 132, 130), (96, 82, 74)][int(z(5) * 3)])
-        for b in range(2 + int(z(6) * 3)): kasten(x0 + 1.5 + b * 2.1, y0 + (12 if r % 2 else 4), 1.3, 5.5, (124, 102, 76))    # beds
-        tx, ty = x0 + 3 + z(7) * 7, y0 + (18.5 if r % 2 else 12.5); FARBEN.append(([dreh(tx + 1.9 * math.cos(a), ty + 1.9 * math.sin(a)) for a in [k * math.pi / 5 for k in range(10)]], (70, 98, 52)))
-ort = lambda x, y: (LON + x / (M.R * K) * 180 / math.pi, LAT + y / M.R * 180 / math.pi)
 mitte = lambda P: (sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P))
 def drin(P, x, y): return sum((a[1] > y) != (b[1] > y) and x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0] for a, b in zip(P, P[1:] + P[:1])) % 2 == 1
 def gleich(A, B):
@@ -61,6 +44,8 @@ with lib.browser() as b:
     ck('a click finds the garden under it, wherever one clicks', min(werte) > .75, werte); t = sagt(pg)
     ck('it is a garden of its own: the words say so', s['garten']['wie'] == 'foto' and 'Welcher Garten ist es?' in t and 'Das ist mein Garten' in t and 'Vom Luftbild abgelesen' in t and 'Schrebergarten in der Anlage „Musterkolonie“' in t and 'Flurstück 9' not in t, t[:900])
     ck('near enough to see its hedges', pg.evaluate('PLANER.karte.ort().zoom') > 19.9, pg.evaluate('PLANER.karte.ort()'))
+    x, y = mitte(GAERTEN[SCHRAEG]); pg.evaluate('p => PLANER.karte.zeige(p[0], p[1], 19.6, { sofort: true })', list(ort(x + 4, y - 3))); ruhe(pg); klick(pg, x, y); gefunden(pg); s = stand(pg); bild(pg, '2-garten-schraeg')
+    ck('a garden a way cuts a corner off is found as well', gleich(ring(pg), GAERTEN[SCHRAEG]) > .85, [len(s['P']), round(gleich(ring(pg), GAERTEN[SCHRAEG]), 2)])
     ck('nobody’s name and no address leaves with the question', [q for a, q in G if a == 'osm'] and all('allotments' in q and 'name' not in q for a, q in G if a == 'osm'), [q for a, q in G if a == 'osm'][:1])
 
     # ---- another suggestion, the whole colony, back, by hand ----
@@ -102,13 +87,13 @@ with lib.browser() as b:
     x, y = mitte(GAERTEN[-1, 0]); klick(pg, x, y); pg.wait_for_function('(g => !g.sucht && g.garten)(PLANER.grenze.stand())'); pg.wait_for_timeout(1500); ck('another click into it means the garden there', gleich(ring(pg), GAERTEN[-1, 0]) > .75, stand(pg)['flaeche'])
     knopf('Ganzes Grundstück').click(); pg.wait_for_function('!PLANER.grenze.stand().garten && PLANER.grenze.stand().S.length === 1'); pg.wait_for_timeout(500); ck('„Ganzes Grundstück“ takes it whole again', abs(stand(pg)['flaeche'] - 57600) < 200 and 'Ist nur ein Teil davon' in sagt(pg), sagt(pg)[:300]); ctx.close(); M.KENNT[0] = True
 
-    # ---- later another border: from the card of the garden back onto the map; what is planned stays at its place (karte/grenze_neu.js) ----
+    # ---- later another border: from the card of the garden back onto the map; what is planned stays at its place (ablage/aendern_rein.js; a large new piece of ground would be looked at first: planer_aendern) ----
     ctx, pg, G = seite(b); pg.goto(f'{URL}#ort={LAT},{LON},19.6', wait_until='load'); ruhe(pg); klick(pg, *mitte(GAERTEN[1, 0])); gefunden(pg)
     alt = json.loads(pg.evaluate("(async () => { const p = PLANER.grenze.paket({ id: 'g-spaeter', name: 'Unser Garten' }).paket; p.entwurf = { v: 1, stand: 1000, lager: { 'gbau-v1': JSON.stringify({ v: 1, items: [{ id: 1, typ: 'gartenbank', x: 1, y: 2 }] }) } }; const r = await PLANER.ABLAGE.schreib(p); return JSON.stringify(await PLANER.ABLAGE.lies(r.id)); })()"))
     pg.goto(f'http://localhost:{port}/planer/', wait_until='load'); pg.locator('.gp-blatt .gp-mehr').first.click(); pg.click('.gp-menue [data-tu=grenze]'); pg.wait_for_url('**/neu.html?aendern=*'); pg.wait_for_function('window.PLANER && PLANER.S.alt && PLANER.grenze.stand().zu'); ruhe(pg); s = stand(pg); bild(pg, '8-aendern')
     ck('„Grenze ändern“ shows the map with the border as it is, and says that the plan stays', abs(s['flaeche'] - sum(0.5 * (a[0] * c[1] - c[0] * a[1]) for a, c in zip(alt['grenze'], alt['grenze'][1:] + alt['grenze'][:1]))) < 0.6 and 'Grenze übernehmen' in sagt(pg) and 'bleibt an seinem Platz' in sagt(pg) and not s['kannZurueck'], [s['flaeche'], sagt(pg)[:300]])
     q = pg.evaluate("(([o, P]) => { const r = PLANER.karte.el.getBoundingClientRect(); return P.map(p => { const q = PLANER.karte.aufBild(PLANER.GRUNDGEO.grad(o, p[0], p[1])); return [q[0] + r.left, q[1] + r.top]; }); })([PLANER.grenze.stand().o, PLANER.grenze.stand().P])"); i = max(range(len(q)), key=lambda k: q[k][0] - q[k][1])
-    pg.mouse.move(*q[i]); pg.mouse.down(); pg.mouse.move(q[i][0] + 30, q[i][1] - 24, steps=6); pg.mouse.up(); pg.wait_for_timeout(400); f2 = stand(pg)['flaeche']; bild(pg, '9-gezogen'); pg.route('**/garten.html*', lambda r: r.fulfill(body='<p>3D</p>', content_type='text/html'))
+    pg.mouse.move(*q[i]); pg.mouse.down(); pg.mouse.move(q[i][0] + 14, q[i][1] - 11, steps=6); pg.mouse.up(); pg.wait_for_timeout(400); f2 = stand(pg)['flaeche']; bild(pg, '9-gezogen'); pg.route('**/garten.html*', lambda r: r.fulfill(body='<p>3D</p>', content_type='text/html'))
     pg.locator('button', has_text='Grenze übernehmen').click(); pg.wait_for_url('**/garten.html?g=*', timeout=30000); pg.goto(URL, wait_until='load'); pg.wait_for_function('window.PLANER'); neu = json.loads(pg.evaluate("(async id => JSON.stringify(await PLANER.ABLAGE.lies(id)))", alt['id']))
     fl = lambda P: sum(0.5 * (a[0] * c[1] - c[0] * a[1]) for a, c in zip(P, P[1:] + P[:1]))
     ck('a corner pulled and taken over: the same garden at the same spot, larger, with everything that was planned', neu and neu['ort'] == alt['ort'] and f2 > s['flaeche'] + 5 and abs(fl(neu['grenze']) - f2) < 0.6 and neu['name'] == 'Unser Garten' and neu['entwurf']['lager']['gbau-v1'] == alt['entwurf']['lager']['gbau-v1'] and neu['kleingarten']['name'] == 'Musterkolonie', [neu and neu['ort'], alt['ort'], f2, neu and fl(neu['grenze'])]); ctx.close()
