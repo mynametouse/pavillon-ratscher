@@ -331,8 +331,10 @@ export const WANDPLAN = (() => {
       const w = !DA.has('bretter') && waehle(0.85, 1.7, eg, w => 2 * dot(w.n, A.garten) + 0.3 * w.l + (w.tiefst > eg + 1.9 ? 0.4 : 0)); // prettier-ignore
       if (w) {
         const m = w.l > 2.5 ? w.l * 0.32 : w.l / 2,
-          h = min(1.92, w.oben(m) - eg - 0.14);
-        setze(w, { art: 'bretter', t0: m - 0.42, t1: m + 0.42, z0: eg, z1: eg + h });
+          h = min(1.92, w.oben(m) - eg - 0.14),
+          // (in the hut of an allotment one sits in the evening: many of the wider ones open to the garden with two leaves of glass)
+          glas = L.laube && w.l > 4.4 && h > 1.8 && R[9] < 0.45;
+        setze(w, glas ? { art: 'terrasse', t0: m - 0.75, t1: m + 0.75, z0: eg, z1: eg + h, licht: false, sprossen: L.sprossen, fluegel: 2 } : { art: 'bretter', t0: m - 0.42, t1: m + 0.42, z0: eg, z1: eg + h }); // prettier-ignore
         haustuer = w;
       }
     } else if (L.art === 'scheune') {
@@ -468,7 +470,9 @@ export const WANDPLAN = (() => {
           X = raster(w, b, FF.achse, klein ? 0.55 : 0.75);
         const blind = z(),
           bad = w === haustuer && X.length > 2 ? floor(z() * X.length) : -1;
-        if (klein) {
+        if (L.laube) {
+          if (w !== haustuer && blind > 0.55) continue;
+        } else if (klein) {
           if (blind < 0.45 || w === haustuer) X = X.slice(-1);
           else if (L.art !== 'scheune') continue;
         } else if (wohnen && w !== haustuer && w !== garten && blind < 0.3 && X.length > 1)
