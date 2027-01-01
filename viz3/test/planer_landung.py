@@ -1,7 +1,7 @@
 # the landing page of the test phase (docs/planer/landingpage.md), on the public site with the very services that run at Cloudflare. The service and the door by themselves:
 # unit/planer_liste.test.mjs, the words: unit/planer_landung.test.mjs. Here is what somebody sees:
-#   laptop   closed at first; Falko opens the landing page alone; somebody puts himself on the list, is told when his address is none, answers three questions; the garden changes with the arrow
-#            keys; nothing sticks out in five widths, light and dark; closed again: the page says so, and nobody is put on the list
+#   laptop   closed at first; Falko opens the landing page alone; somebody puts himself on the list, is told when his address is none, answers three questions; the garden of the first view goes
+#            along the lath, by itself and with the arrow keys; the garden before the window changes; nothing sticks out in five widths, light and dark; closed again: the page says so, and nobody is put on the list
 #   handy    the button goes along while no field is to be seen, and leads to it; the sign-up at the foot of the page
 #   falko    the tab „Anmeldungen“: who waits, a mail for all of them with the link in it, the day is remembered, taken back, deleted
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_landung
@@ -33,7 +33,10 @@ try:
         for w, h in ((1024, 700), (1180, 660), (1536, 730), (1920, 1000), (800, 1000)):
             pg.set_viewport_size({'width': w, 'height': h}); A.ruhe(150); r = A.E(RAUS); ck(f'{w} wide: nothing sticks out at the side', not r and A.E('document.documentElement.scrollWidth <= innerWidth'), str(r)[:300])
         pg.set_viewport_size({'width': 1280, 'height': 720}); pg.emulate_media(color_scheme='dark', reduced_motion='reduce'); A.ruhe(200); A.bild('dunkel', voll=True); pg.emulate_media(color_scheme='light', reduced_motion='reduce')
-        stark = lambda: A.E("[...document.querySelectorAll('.auswahl .bilder img')].findIndex(i => getComputedStyle(i).opacity === '1')")
+        wo = lambda M: M.E("+getComputedStyle(document.getElementById('buehne')).getPropertyValue('--w')"); ck('who wants no motion sees the evening at once', wo(A) == 2, wo(A)); pg.focus('#tag'); q = []
+        for k in ('ArrowRight', 'ArrowRight', 'Home', 'ArrowRight'): pg.keyboard.press(k); A.ruhe(120); q.append(wo(A))
+        ck('the lath goes from stop to stop with the keys, and says what is to be seen', q == [3, 3, 0, 1] and 'Terrasse' in pg.get_attribute('#tag', 'aria-valuetext'), q)
+        stark = lambda: A.E("[...document.querySelectorAll('.auswahl .bilder picture')].findIndex(i => getComputedStyle(i).opacity === '1')")
         pg.focus('input[name=fassung][value="4"]'); a = stark(); pg.keyboard.press('ArrowLeft'); A.ruhe(200); ck('the garden changes with the arrow keys', (a, stark()) == (3, 2), f'{a} → {stark()}')
 
         # somebody puts himself on the list
@@ -44,8 +47,10 @@ try:
         A.tipp('.danke label:has-text("Schrebergarten")'); A.tipp('.danke label:has-text("Laptop oder PC")'); pg.fill('.danke input[name=vor]', 'Die Laube steht schief'); A.tipp('.danke form button'); ck('three answers, if he likes', A.bis("document.querySelector('.danke').innerText.includes('Danke, das hilft')", 20) and L('garten, geraet, vor') == [('schreber', 'laptop', 'Die Laube steht schief')], L('garten, geraet, vor'))
 
         # a telephone
-        H = Mensch(b, 'handy', handy=True); pg = H.pg; pg.goto(O, wait_until='load'); bilder(H); da = lambda: pg.locator('.unterwegs').is_visible(); oben = da(); H.bild('ganz', voll=True); H.E("document.querySelector('.auswahl').scrollIntoView()"); H.ruhe(500); mitte = da(); H.bild('unterwegs'); H.E("document.querySelector('.schluss').scrollIntoView({ block: 'center' })"); H.ruhe(500)
-        ck('the button goes along only while no field is to be seen', (oben, mitte, da()) == (False, True, False), (oben, mitte, da())); H.E("document.querySelector('.auswahl').scrollIntoView()"); H.ruhe(500); H.tipp('.unterwegs'); H.ruhe(700); ck('… and leads to it', H.E("document.activeElement.id === 'mail' && document.activeElement.getBoundingClientRect().top > 0 && document.activeElement.getBoundingClientRect().bottom < innerHeight"))
+        H = Mensch(b, 'handy', handy=True); pg = H.pg; geholt = []; pg.on('request', lambda r: geholt.append(r.url.split('?')[0].split('/')[-1])); pg.goto(O, wait_until='load'); H.ruhe(600); q = list(geholt); ck('a telephone fetches its own four pictures at first, and nothing of the film', sum(f.startswith('platz-') for f in q) == 4 and all(f.endswith('-hoch.webp') for f in q if f.startswith('platz-')) and not [f for f in q if f.endswith('.mp4')], q)
+        ck('the garden goes along the lath by itself', H.bis("+document.getElementById('tag').value > .3", 20)); H.E("document.getElementById('tag').dispatchEvent(new PointerEvent('pointerdown'))"); a = wo(H); H.ruhe(700); ck('… until somebody takes hold of it', 0 < a < 2 and wo(H) == a, (a, wo(H)))
+        H.E("document.getElementById('kino').scrollIntoView()"); H.ruhe(900); ck('the film waits for a tap on a telephone', 'start.js' in geholt and not [f for f in geholt if f.endswith('.mp4')] and H.E("!!document.querySelector('.stab .striche')"), geholt[-6:]); H.E('scrollTo(0, 0)'); H.ruhe(300); bilder(H); da = lambda: pg.locator('.unterwegs').is_visible(); oben = da(); H.bild('ganz', voll=True); H.E("document.querySelector('.auswahl').scrollIntoView()"); H.ruhe(500); mitte = da(); H.bild('unterwegs'); H.E("document.querySelector('.schluss').scrollIntoView({ block: 'center' })"); H.ruhe(500)
+        ck('the button goes along only while no field is to be seen', (oben, mitte, da()) == (True, True, False), (oben, mitte, da())); H.E("document.querySelector('.auswahl').scrollIntoView()"); H.ruhe(500); H.tipp('.unterwegs'); H.ruhe(700); ck('… and leads to it', H.E("document.activeElement.id === 'mail' && document.activeElement.getBoundingClientRect().top > 0 && document.activeElement.getBoundingClientRect().bottom < innerHeight"))
         ck('every button is large enough for a finger', not (q := H.E("[...document.querySelectorAll('button, .schalter span, .unterwegs')].filter(e => e.getClientRects().length && e.getBoundingClientRect().height < 43 && !e.closest('#kapitel')).map(e => e.textContent)")), str(q))
         pg.fill('#mail2', 'hans@example.org'); H.tipp('.schluss button'); ck('the field at the foot does the same', H.bis("document.querySelector('.schluss .danke')", 20) and L() == ['erika@example.org', 'hans@example.org'], L()); H.ruhe(600); H.bild('danke')
 

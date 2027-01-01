@@ -7,7 +7,7 @@ window.FILM = (() => {
   function kam(p, q, fov, up) { K.an = true; K.p = p; K.q = q; K.fov = fov; K.up = up || null; }
   function setz() {
     const c = GAME.cam, h = K.p[2]; c.up.set(0, 1, 0); if (K.up) c.up.set(K.up[0], 0, -K.up[1]);
-    c.fov = K.fov; c.near = h > 12 ? 0.8 : 0.08; c.position.set(K.p[0], K.p[2], -K.p[1]); c.lookAt(K.q[0], K.q[2], -K.q[1]); const e = GAME.R.domElement; c.setViewOffset(e.width, e.height, -K.sx * e.width, 0, e.width, e.height); c.updateProjectionMatrix(); c.updateMatrixWorld(true); return true;
+    c.fov = K.fov; c.near = h > 12 ? 0.8 : 0.08; c.position.set(K.p[0], K.p[2], -K.p[1]); c.lookAt(K.q[0], K.q[2], -K.q[1]); const e = GAME.R.domElement; c.setViewOffset(e.width, e.height, -K.sx * e.width, -(K.sy || 0) * e.height, e.width, e.height); c.updateProjectionMatrix(); c.updateMatrixWorld(true); return true;
   }
   // a line on the ground as the picture shows it (0…1, from the top left), every half metre
   function rand(G) {
