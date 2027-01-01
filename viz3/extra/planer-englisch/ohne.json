@@ -616,5 +616,8 @@
 "weg-frei:kies weg-frei:kies-stein weg-frei:splitt weg-frei:mulch weg-frei:platten weg-frei:tritt weg-frei:bohlen weg-frei:gras weg-frei:hirnholz weg-frei:holzpflaster",
 "{0} Euer Garten hier bleibt gespeichert.",
 "{0} {1} Lichter",
-"{0}, von Hand geändert"
+"{0}, von Hand geändert",
+"Ein Ding in einem Bild antippen, und Claude schreibt die Bauanleitung ohne Kopieren.",
+"Jeder nimmt dafür einen eigenen Schlüssel von Anthropic und zahlt dort selbst, geschätzt 10 Cent je Ding.",
+"Claude: {0}"
 ]
