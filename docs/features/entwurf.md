@@ -193,7 +193,8 @@ Vorher bekam jede Parzelle das Gemüse in die sonnigste Mitte und den Rest rings
 - **Ein Wunsch findet seinen Platz** (Sand, Wasser, Feuer, Gewächshaus): das beste freie Rechteck aller Räume, mit eigener Bewertung je Wunsch. Findet sich keines, weicht ein Beet, solange ein Fünftel des Gartens Gemüse bleibt. Reicht auch das nicht, steht es im Text. Wo kleine Kinder sind, liegt der Sand dort, wo die Vorlage sonst ihren Teich hat.
 - **Regeln der Anlagen**, nach drei Gartenordnungen (`docs/features/kleingarten.md`): Teich bis 8 m², Gewächshaus bis 6 m², wenig Pflaster, kein Schotter ohne Pflanzen, Spielgeräte, die man an einem Nachmittag wieder abbaut, am Weg nichts über 1,25 m, kein zweites Haus.
 - **Hochbeete liegen in der Sonne:** lange Kästen laufen von Nord nach Süd; wo der Platz nur quer reicht, sind es zwei kurze.
-- **Zahlen:** siehe Hinweise am Ende von `viz3/extra/entwurf/klein.mjs` (`kolonie(n)` erfindet beliebig viele Parzellen). @@ZAHLEN@@
+- **Zahlen vom 1.1.2027:** 40 erfundene Parzellen (`kolonie(n)` in `viz3/extra/entwurf/klein.mjs` erfindet beliebig viele), je siebzehn Vorlagen. 664 von 681 Gärten haben einen gezeichneten Plan (die übrigen macht der allgemeine Motor: Eine Parzelle ist von ihrem alten Weg in zwei Hälften geschnitten). Im Mittel 95 Punkte, 67 Prozent Obst und Gemüse, nirgends unter 20.
+  Je zwei Vorlagen unterscheiden sich auf derselben Parzelle auf mindestens 6, im Mittel über 20 Prozent der Fläche. Wünsche auf vier Parzellen (je 68 Gärten): einzeln findet Sand 67-mal Platz, Wasser 68-mal, Feuer 67-mal, das Gewächshaus 63-mal; alle vier zugleich 237 von 272. Was keinen Platz findet, steht im Text.
 - **Tests:** `unit/planer_schrebergaerten.test.mjs` (Zaun, freie Wege, Berater ohne Einwand, jede Vorlage auf erfundenen Parzellen, siebzehn verschiedene Gärten, Wünsche).
 
 ## Geprüft am 28.12.2026
