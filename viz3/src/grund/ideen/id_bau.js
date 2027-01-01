@@ -22,6 +22,7 @@ import { IDAUGE } from './id_auge.js';
 import { IDBILD } from './id_bild.js';
 import { IDEIGEN } from './id_eigen.js';
 import { IDORT } from './id_ort.js';
+import { IDPREIS } from './id_preis.js';
 export const IDBAU = (() => {
   const S = { w: null, nr: 0, offen: new Map(), fehler: '', ms: 0, gebaut: 0, wer: null, nah: null };
   function arbeite(q) {
@@ -159,7 +160,7 @@ export const IDBAU = (() => {
       plan: K.text,
       mass: K.mass,
       hoehe: hoehe || K.mass[1],
-      was: was || K.plan.kind,
+      was: (K.muster && was) || IDPREIS.art(K.plan),
       name: name || K.plan.name,
       url,
       farbe: K.farbe,
