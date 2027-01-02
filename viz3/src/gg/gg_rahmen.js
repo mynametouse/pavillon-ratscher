@@ -1393,20 +1393,8 @@ export const GG = (() => {
     w.document.close();
   }
   // (planer-pruefer: a sheet to print as the garden plan is one – gbau/gb_blatt.js)
-  // (2.1.2027: what the text says first – what list it is, the day, whose garden – is the heading of the page, once)
-  const textFenster = (titel, text) => {
-    const Z = text.split('\n');
-    if (Z[0].startsWith(titel)) titel = Z.shift().split(' – Stand ')[0];
-    while (Z.length && (!Z[0].trim() || esc(Z[0]) === GBBLATT.garten())) Z.shift();
-    fenster(
-      GBBLATT.seite({
-        titel: esc(titel),
-        unter: `${GBBLATT.garten()} · Entwurf ${GBAU.state.entw.cur}`,
-        rechts: 'Stand ' + new Date().toLocaleDateString('de-DE'),
-        inhalt: GBBLATT.zeilen(Z.join('\n')),
-      })
-    );
-  };
+  const textFenster = (titel, text) =>
+    fenster(GBBLATT.text(titel, text, `${GBBLATT.garten()} · Entwurf ${GBAU.state.entw.cur}`));
   // what the nursery has beside trees and shrubs: the perennials of the beds by kind, hedges, seed
   const stauden = () =>
     safe(

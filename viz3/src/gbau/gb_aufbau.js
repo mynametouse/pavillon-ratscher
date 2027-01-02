@@ -722,7 +722,7 @@ export const GBAUFBAU = (() => {
   const CSS = `.handy{display:none}h3 small{font-weight:400;color:#5d645f}small{color:#5d645f}table.ph{table-layout:fixed}table.ph td{overflow-wrap:anywhere}table.ph .r{white-space:normal}table.s{width:auto;min-width:112mm;margin-bottom:5pt}.r{text-align:right;white-space:nowrap}
 .g{break-inside:avoid}.g svg{display:block;max-width:100%;height:auto;margin:3pt 0 8pt}.st{fill:#f4e6c8;stroke:#1f2420;stroke-width:1}.re{fill:url(#h);stroke:#999;stroke-width:1;stroke-dasharray:3 2}.l{font:11px system-ui,sans-serif;fill:#1f2420}.m{font:11.5px system-ui,sans-serif;fill:#444}
 @media screen and (max-width:700px){.handy{display:block}table.ph,table.ph tbody{display:block}table.ph colgroup,table.ph tr:first-child{display:none}table.ph tr{display:grid;grid-template-columns:26px 1fr;gap:3px 0;padding:12px 0;border-bottom:1px solid #dcdfd5}table.ph td{grid-column:2;padding:0;border:0;text-align:left}
-table.ph td:first-child{grid-area:1/1;font-weight:600}table.ph td:nth-child(2){font-size:16px}table.ph td:nth-child(n+4){color:#5d645f;font-size:13px}table.ph small{display:inline;margin-left:8px}table.s{width:100%;min-width:0}table.s td,table.s th{padding:5px 8px 5px 0}.quer{overflow-x:auto}.g .quer svg{width:680px;max-width:none}}`;
+table.ph td:first-child{grid-area:1/1;font-weight:600}table.ph td:nth-child(2){font-size:16px}table.ph td:nth-child(n+4){color:#5d645f;font-size:13px}table.ph small{display:inline}table.s{width:100%;min-width:0}table.s td,table.s th{padding:5px 8px 5px 0}.quer{overflow-x:auto}.g .quer svg{width:680px;max-width:none}}`;
   function blattVon(B, o = {}) {
     const P = phasenVon(B),
       Z = zuschnittVon(B, o),

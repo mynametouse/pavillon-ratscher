@@ -4,6 +4,8 @@
 // 2.1.2027: on a phone it is a page to read, not a sheet a third as large – with the list for the nursery in his hand somebody stands between the plants. Its typefaces are those of the garden plan
 //   GBBLATT.seite({ titel, kopf, unter, rechts, inhalt, css, quer })   → the whole page as HTML     (kopf: its heading, else titel; unter: the line below; quer: A4 lying)
 //   GBBLATT.zeilen(text, cls)                                          the lines of a list as HTML, indented as its blanks say; what does not fit hangs below its beginning
+//   GBBLATT.text(titel, text)                                          a list as such a page; what it says first – what it is, whose garden – is the heading, once
+//   GBBLATT.zoom(breit) · GBBLATT.passend(w)                            whole sheets of A4 on a screen narrower than they are: how small they are drawn (--gp-z), and that they stay so when it is turned
 //   GBBLATT.CSS                                                         the styles, class names gp-… and gb-…
 //   GBBLATT.garten() · GBBLATT.amt() · GBBLATT.recht(…)                whose garden it is, who decides about building there: values of the garden (window.SITE.titel, .bauamt; without: the first garden's)
 export const GBBLATT = (() => {
@@ -36,7 +38,8 @@ table,.gb-tab,.gb-tab.eng{font-size:14px}td small,.gb-ek-w,.gp-recht,.gp-lg{font
     '@page{size:A4 landscape;margin:12mm}@media screen{body{max-width:297mm}}body{max-width:273mm}@media print{body{max-width:none}}';
   const ort = () => (typeof window !== 'undefined' && window.SITE) || {},
     esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const garten = () => esc(ort().titel || 'Garten bei Ratscher'),
+  const roh = () => ort().titel || 'Garten bei Ratscher',
+    garten = () => esc(roh()),
     amt = () => esc(ort().bauamt || 'das Bauamt des Landkreises Hildburghausen'),
     recht = () =>
       `<p class="gp-recht"><b>Unverbindlich, keine Rechtsberatung.</b> Eine Planungsskizze aus dem Modell, kein Lageplan eines Vermessers; die Hinweise zum Baurecht sind mit Quelle geprüft, verbindlich antwortet ${amt()}.</p>`;
@@ -58,5 +61,27 @@ table,.gb-tab,.gb-tab.eng{font-size:14px}td small,.gb-ek-w,.gp-recht,.gp-lg{font
   function seite({ titel, kopf = titel, unter = '', rechts = '', inhalt = '', css = '', quer = false }) {
     return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${titel}</title>${schrift()}<style>${CSS}\n${css}${quer ? '\n' + QUER : ''}\n${SCHMAL}</style></head><body><button type="button" class="gp-zu" onclick="close()">Zurück</button><button type="button" class="gp-druck" onclick="print()">Drucken / als PDF sichern</button><header class="gp-kopf"><div><h1>${kopf}</h1>${unter ? `<p>${unter}</p>` : ''}</div>${rechts ? `<div class="gp-mono">${rechts}</div>` : ''}</header>${inhalt}</body></html>`;
   }
-  return { seite, zeilen, garten, amt, recht, CSS };
+  function text(titel, t, unter = garten()) {
+    const Z = String(t).split('\n');
+    // (the day at its end stands beside the heading anyway, in either language)
+    if (Z[0].startsWith(titel))
+      titel = Z.shift()
+        .replace(/\s*[–,][^–,]*\d[./]\d+[./]\d+$/, '')
+        .replace(' – ' + roh(), '');
+    while (Z.length && (!Z[0].trim() || Z[0].trim() === roh())) Z.shift();
+    return seite({
+      titel: esc(titel),
+      unter,
+      rechts: 'Stand ' + new Date().toLocaleDateString('de-DE'),
+      inhalt: zeilen(Z.join('\n')),
+    });
+  }
+  // the garden plan, the building booklet and the diary are made of whole sheets. Their pages say zoom:var(--gp-z,1) for a sheet on a screen; on paper they are what they are.
+  // breit: a window just opened on a phone still says 980 – the page it was opened from knows better (GERAET.finger ? window.innerWidth : w.innerWidth)
+  const A4 = (210 * 96) / 25.4,
+    zoom = breit => (breit > 0 && breit < A4 + 16 ? Math.round(((breit - 16) / A4) * 1000) / 1000 : 1);
+  function passend(w) {
+    w.addEventListener('resize', () => w.document.documentElement.style.setProperty('--gp-z', zoom(w.innerWidth)));
+  }
+  return { seite, zeilen, text, garten, amt, recht, zoom, passend, CSS };
 })();

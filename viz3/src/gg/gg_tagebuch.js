@@ -10,6 +10,7 @@
 //   GGTAGEBUCH.fuerBau(sel)   the sums of a chosen building (the properties)       .an · .speicher · .U (tests)
 import { $, QS, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { GERAET } from '../boot/geraet.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { HUD } from '../game/hud.js';
 import { toast } from '../audio/audio.js';
@@ -17,6 +18,7 @@ import { GPLAN } from '../gplan/gplan.js';
 import { GBLAGE } from '../gbau/gb_lage.js';
 import { GBBEST } from '../gbau/gb_bestand.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { GBBLATT } from '../gbau/gb_blatt.js';
 import { GBPROJ } from '../gbau/gb_projekte.js';
 import { GGAR } from './gg_ansicht_rein.js';
 import { GGPROJEKTE } from './gg_projekte.js';
@@ -668,7 +670,7 @@ export const GGTAGEBUCH = (() => {
     };
     safe(() =>
       schreib(
-        '<!doctype html><meta charset="utf-8"><title>Bautagebuch</title><p style="font:17px Georgia,serif;margin:20vh auto;text-align:center">Das Heft wird gesetzt …</p>'
+        '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Bautagebuch</title><p style="font:17px Georgia,serif;margin:20vh auto;text-align:center">Das Heft wird gesetzt …</p>'
       )
     );
     try {
@@ -688,9 +690,12 @@ export const GGTAGEBUCH = (() => {
         await new Promise(r => setTimeout(r, 30));
       }
       if (w.closed) return;
-      schreib(GGTBHEFT.html(H, id => B.get(id) || '', { soll, leiste: true }));
+      const zoom = GBBLATT.zoom(GERAET.finger ? window.innerWidth : w.innerWidth);
+      schreib(GGTBHEFT.html(H, id => B.get(id) || '', { soll, leiste: true, zoom }));
+      GBBLATT.passend(w);
       w.document.addEventListener('click', ev => {
-        if (ev.target && ev.target.closest && ev.target.closest('[data-heft]')) w.print();
+        const k = ev.target && ev.target.closest && ev.target.closest('[data-heft]');
+        if (k) k.dataset.heft === 'weg' ? w.close() : w.print();
       });
       U.heft = {
         n: H.blaetter.length,
