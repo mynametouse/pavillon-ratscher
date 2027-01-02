@@ -257,9 +257,13 @@ function ganzImBild(ort) {
     [x, y] = karte.aufBild(ort),
     r = karte.el.getBoundingClientRect();
   if (x < 0 || y < 0 || x > r.width || y > r.height) return;
+  if (schmal()) return void karte.passe([w, s, o, n], { rand: RAND(), hoechstens: 20 }); // (so small a picture: as large as it goes)
   if (Math.min(x0, y0, r.width - x1, r.height - y1) < 20)
     karte.passe([w, s, o, n], { rand: 70, hoechstens: karte.ort().zoom });
 }
+// what lies on the picture at its edges, with the lengths that stand beside the border: on a phone the switches above and the two buttons for the zoom (Falko, 2.1.2027: the way on a phone)
+const schmal = () => karte.el.clientWidth < 560,
+  RAND = () => (schmal() ? { l: 36, r: 68, t: 74, b: 42 } : 70);
 
 // ---------------- the four steps ----------------
 const SCHRITTE = AENDERE
@@ -352,7 +356,7 @@ function schritt2() {
   // (one garden of a colony has been found: near enough to see its hedges)
   grenze.gefunden = k => {
     const { width, height } = karte.el.getBoundingClientRect();
-    karte.passe(k, { rand: Math.min(120, 0.17 * Math.min(width, height)), hoechstens: 20.3 });
+    karte.passe(k, { rand: schmal() ? RAND() : Math.min(120, 0.17 * Math.min(width, height)), hoechstens: 20.3 });
   };
   zwei = {
     frage,
@@ -437,6 +441,7 @@ function neuZwei() {
   treffer.hidden = g.P.length > 0 && !(g.adresse && andere);
   treffer.classList.toggle('knapp', g.P.length > 0);
   treffer.classList.toggle('viele', andere > 1);
+  tafel.dataset.da = g.zu && !g.kreuzt ? '1' : '';
   zwei.masse.hidden = !g.P.length;
   zwei.masse.style.display = g.P.length ? '' : 'none';
   zwei.flaeche.replaceChildren(g.zu && !g.kreuzt ? zahl(g.flaeche) : '–', el('small', {}, ' m²'));
@@ -561,7 +566,7 @@ const AMTLICH = ['nass', 'schutz', 'bplan'],
   dingnamen = () => (S.alt ? S.alt.bestand.map(d => d.id) : []); // (the plan means what stands there by these)
 
 function schritt3() {
-  karte.passe(grenze.kasten(), { rand: 70, hoechstens: 20 });
+  karte.passe(grenze.kasten(), { rand: RAND(), hoechstens: 20 });
   unten.replaceChildren();
   rolle.classList.add('voll');
   teil = WEITER.funde(rolle, karte, S.paket, {
@@ -636,7 +641,7 @@ addEventListener('beforeunload', e => {
     e.preventDefault();
 });
 function schritt4() {
-  karte.passe(grenze.kasten(), { rand: 70, hoechstens: 20 });
+  karte.passe(grenze.kasten(), { rand: RAND(), hoechstens: 20 });
   uebersicht(T('Dein Garten'), T('Gib ihm einen Namen. Dann geht es hinein: du kannst hindurchgehen, planen und fertige Gärten darauf legen.')); // prettier-ignore
 }
 function uebersicht(titel, text) {
@@ -678,7 +683,7 @@ grenze.hoer(() => {
   neuZwei();
   // (taken back, the border may lie far from where the map is by now)
   const { P, zu } = grenze.stand();
-  if (P !== umriss && zu && S.schritt === 2 && !zuSehen(grenze.kasten())) karte.passe(grenze.kasten(), { rand: 70, hoechstens: 20 }); // prettier-ignore
+  if (P !== umriss && zu && S.schritt === 2 && !zuSehen(grenze.kasten())) karte.passe(grenze.kasten(), { rand: RAND(), hoechstens: 20 }); // prettier-ignore
   umriss = P;
   if (geraten && grenze.stand().P.length) {
     const ort = geraten;
@@ -716,7 +721,7 @@ addEventListener('hashchange', () => {
 if (S.alt) {
   S.paket = S.alt;
   if (karte.modus() === 'karte') karte.modus('luftbild');
-  if (WUNSCH.has('aendern')) (karte.passe(grenze.kasten(), { rand: 70, hoechstens: 20 }), zeig(2));
+  if (WUNSCH.has('aendern')) (karte.passe(grenze.kasten(), { rand: RAND(), hoechstens: 20 }), zeig(2));
   else zeig(3);
 } else if (AENDERE) gibtEsNicht();
 else zeig(grenze.stand().P.length || (anfang.zoom >= NAH && hash) ? 2 : 1);

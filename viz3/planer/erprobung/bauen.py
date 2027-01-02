@@ -100,6 +100,8 @@ def main():
             vor = f"<script>window.PLANER_VORHER=id=>import(new URL('{k}',document.baseURI).href).then(m=>m.vorher(id))</script>" if f == 'garten' else ''
             if f == 'index' and not kino: vor = '<script>window.PLANER_FILM=false</script>'
             i = t.index('<script'); t = t[:i] + ICH + vor + '\n' + t[i:]
+        # (the page's own name: what it writes itself asks for it, grund/ablage/gaerten.js)
+        if f != 'garten': t = t.replace('<title>', f'<script>window.PLANER_NAME={json.dumps(MARKE)}</script>\n<title>', 1).replace('<title>Gartenplaner für', f'<title>{MARKE}: Gartenplaner für').replace('· Gartenplaner</title>', f'· {MARKE}</title>')
         # (the page fills itself: ours is moved behind that)
         if f in ('index', 'alles'): dazu = f'<nav class="er-recht">{recht}<a href="../hilfe" target="_blank" rel="noopener">Hilfe</a><a href="../quellen" target="_blank" rel="noopener">Quellen</a></nav><style>.er-recht{{display:flex;flex-wrap:wrap;gap:4px 20px;max-width:1360px;margin:0 auto;padding:4px clamp(16px,3.6vw,48px) 90px;font:400 13px/1.6 "IBM Plex Sans",system-ui,sans-serif}}.er-recht a{{color:var(--muted,#5f635a);text-underline-offset:3px}}</style><script type="module">document.body.append(document.querySelector(".er-recht"))</script>' + dazu
         if f == 'neu':
@@ -117,7 +119,11 @@ def main():
             i = t.find(a)
             if i < 0: ende('planer/garten.html: the line „Garten teilen“ of the menu is gone')
             j = t.index('</a>', i) + 4
-            t = t[:j] + '\n          <a class="mresume" href="#" role="button" data-gp-konto data-mclose hidden>Mein Konto</a>\n          ' + recht.replace('<a ', '<a class="mresume" ') + t[j:]
+            t = t[:j] + '\n          <a class="mresume" href="#" role="button" data-gp-konto data-mclose hidden>Mein Konto</a>' + t[j:]
+            # (privacy and imprint last and small, below „Hilfe“: among the things one does they were two of eleven equal buttons)
+            i = t.find('data-go="hilfe"', j); j = t.find('</nav>', i) + 6
+            if i < 0 or j < 6: ende('planer/garten.html: no „Hilfe“ in the menu any more')
+            t = t[:j] + f'\n          <p class="er-recht">{recht}</p><style>.er-recht{{display:flex;justify-content:center;gap:8px;margin:2px 0 0;font:400 13px/1 var(--f-body,"IBM Plex Sans",system-ui,sans-serif)}}.er-recht a{{padding:15px 12px;color:var(--muted,#5b6157);text-underline-offset:3px}}</style>' + t[j:]
             for alt, neu in ({} if VORSCHAU else NEUER_NAME).items():
                 alt, neu = alt.split('/')[1], neu.split('/')[1]
                 if t.count(f'"{alt}"') < 1: ende(f'planer/garten.html does not name {alt} any more')

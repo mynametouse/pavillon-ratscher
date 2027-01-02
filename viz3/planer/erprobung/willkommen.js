@@ -27,8 +27,7 @@ fetch('api/stand')
   .then(({ frei }) => ($(frei === 'ja' || Q.has('vorab') ? 'form' : frei === 'aus' ? 'aus' : 'zu').hidden = false));
 // somebody comes back: straight on
 if (da && !da.ende) {
-  $('hin').textContent = 'Weitermachen';
-  $('hin').href = 'planer/';
+  $('hin').hidden = false;
 }
 // the product film, before anybody has to decide anything (<main data-film>: bauen.py says whether it lies beside the page); nothing of it is fetched before the click
 if (FILM.da && document.querySelector('main').dataset.film) {

@@ -24,6 +24,7 @@ export const STIL = `
 @media (min-width:1360px){.mm-karte.mm-band{margin-inline:auto}}
 .mm-band .mm-zeile{margin-bottom:3px}
 .mm-band .mm-punkte{max-width:300px}
+@media (max-width:560px){.mm-karte.mm-band{display:grid;grid-template-columns:auto 1fr;align-items:center;margin-top:12px;padding:12px 15px 9px}.mm-band>*{grid-column:1/-1}.mm-band>.mm-zeile{grid-column:1;margin:0}.mm-band>.mm-punkte{grid-area:1/2;justify-self:end;width:128px;margin:0}.mm-band .mm-fuss.mm-fuss{margin-top:5px}}
 .mm-band .mm-fuss{margin-top:11px;padding-top:0;border:0}
 .mm-karte.mm-unten{left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto;max-width:none;max-height:78vh;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0;border-width:1px 0 0}
 .mm-zeile{display:flex;align-items:center;gap:6px;margin-bottom:8px;color:var(--l);font-size:13px}

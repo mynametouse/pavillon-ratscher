@@ -16,58 +16,52 @@
 <header class="kopf"><span class="marke">{{NAME}}</span><a class="leise" href="hilfe">Hilfe</a></header>
 <main data-film="{{FILM}}">
   <section class="held">
-    <div>
-      <h1>Plane deinen Garten in 3D und sag mir, wie es war</h1>
-      <p>Du findest deinen Garten auf der Karte, planst ihn um und gehst hindurch. Ich lerne daraus, was am Planer noch besser werden muss. Rund 30 Minuten, kostenlos. Deinen Garten behältst du: Mit einem Konto planst du ihn auch nach dem Test weiter.</p>
-      <div class="los"><a class="taste" href="#dabei" id="hin">Mitmachen</a><button class="taste leicht" type="button" id="film" hidden>Film ansehen <small></small></button></div>
+    <div class="worum">
+      <h1>Schön, dass du mittestest</h1>
+      <p>Du suchst deinen Garten auf der Karte, planst ihn um und gehst hindurch. Sieben kleine Aufgaben führen dich, und bei jeder sagst du, ob es geklappt hat. Das dauert etwa 30 Minuten.</p>
+      <div class="los"><a class="taste" href="planer/" id="hin" hidden>Weitermachen</a><button class="taste leicht" type="button" id="film" hidden>Film ansehen <small></small></button></div>
     </div>
-  </section>
-
-  <h2>So läuft es</h2>
-  <ol class="schritte">
-    <li><img src="planer/beispiele/start/schrebergarten.webp" alt="" loading="lazy"><b>1. Garten finden</b><p>Adresse eingeben, Grenze prüfen, fertig. Ein Schrebergarten geht genauso.</p></li>
-    <li><img src="planer/beispiele/bilder/ecke-feuerplatz-abend.webp" alt="" loading="lazy"><b>2. Umplanen</b><p>Einen fertigen Garten nehmen, etwas ändern, bei Tag und am Abend hindurchgehen.</p></li>
-    <li><img src="planer/beispiele/bilder/ecke-kaffeetafel-tag.webp" alt="" loading="lazy"><b>3. Sagen, wie es war</b><p>Ein paar kleine Aufgaben mit je einer Frage, am Ende acht kurze Fragen.</p></li>
-  </ol>
-  <p class="leise">Am besten geht es am Laptop, mit Trackpad oder Maus. Ein neueres Handy reicht auch. Beim ersten Mal werden rund 50 MB geladen, nimm dafür WLAN.</p>
-
-  <section class="dabei" id="dabei">
-    <h2>Mitmachen</h2>
-    <div class="hinweis" id="zu" hidden><p><b>Der Test ist gerade geschlossen.</b> Schau bitte in ein paar Tagen wieder vorbei.</p></div>
-    <div class="hinweis" id="aus" hidden><p><b>Der Test ist vorbei, danke an alle!</b> Den Planer kannst du weiter <a href="planer/">ausprobieren</a>.</p></div>
-    <div class="hinweis" id="app" hidden><p><b>Öffne die Seite bitte in deinem Browser.</b> Hier in der App gehen Gärten leicht verloren. Meist hilft das Menü mit den drei Punkten: „Im Browser öffnen“.</p></div>
-    <form id="form" hidden>
-      <fieldset style="margin-top:14px">
-        <legend>Welchen Garten planst du?</legend>
-        <div class="wahl" id="gaerten"></div>
-      </fieldset>
-      <h3>Was dabei gespeichert wird</h3>
-      <div class="zwei">
-        <div>
-          <p>Damit ich etwas daraus lerne:</p>
+    <section class="dabei" id="dabei" aria-label="Mitmachen">
+      <div class="hinweis" id="zu" hidden><p><b>Der Test ist gerade geschlossen.</b> Schau bitte in ein paar Tagen wieder vorbei.</p></div>
+      <div class="hinweis" id="aus" hidden><p><b>Der Test ist vorbei, danke an alle!</b> Den Planer kannst du weiter <a href="planer/">ausprobieren</a>.</p></div>
+      <div class="hinweis" id="app" hidden><p><b>Öffne die Seite bitte in deinem Browser.</b> Hier in der App gehen Gärten leicht verloren. Meist hilft das Menü mit den drei Punkten: „Im Browser öffnen“.</p></div>
+      <form id="form" hidden>
+        <fieldset>
+          <legend>Welchen Garten planst du?</legend>
+          <div class="wahl" id="gaerten"></div>
+        </fieldset>
+        <label class="haken"><input type="checkbox" id="ja"><span>Ich bin mindestens 18 Jahre alt. Es ist in Ordnung, dass meine Antworten, meine Schritte im Planer und Fehler der Seite gespeichert werden.</span></label>
+        <p class="leise">Nicht gespeichert werden dein Name und wo dein Garten liegt. Ausgewertet wird auch mit einem KI-Werkzeug (Claude), gelöscht wird alles spätestens am {{LOESCHEN}}.</p>
+        <details class="genau">
+          <summary>Was genau gespeichert wird</summary>
           <ul>
             <li>deine Antworten und Rückmeldungen</li>
             <li>welche Schritte du gemacht hast und wie lange sie gedauert haben</li>
             <li>Fehler der Seite, dein Browser und deine Grafikkarte</li>
           </ul>
-        </div>
-        <div>
           <p>Nicht dabei sind:</p>
           <ul>
             <li>dein Name und deine IP-Adresse</li>
             <li>wo dein Garten liegt und wie er aussieht, außer du schickst ihn selbst mit</li>
           </ul>
+          <p>Die Angaben liegen in einer Datenbank in der EU. Unter „Meine Angaben“ kannst du jederzeit alles löschen und aufhören. Genauer steht es im <a href="datenschutz">Datenschutz</a>.</p>
+        </details>
+        <div class="los">
+          <button class="taste" type="submit" id="los" disabled>Los geht’s</button>
+          <a href="planer/" id="ohne">Lieber nur ausprobieren, ohne Test</a>
         </div>
-      </div>
-      <p class="leise">Die Angaben liegen in einer Datenbank in der EU, ausgewertet werden sie auch mit einem KI-Werkzeug (Claude). Spätestens am {{LOESCHEN}} wird alles gelöscht. Unter „Meine Angaben“ kannst du jederzeit alles löschen und aufhören. Genauer steht es im <a href="datenschutz">Datenschutz</a>.</p>
-      <label class="haken"><input type="checkbox" id="ja"><span>Ich bin mindestens 18 Jahre alt und damit einverstanden.</span></label>
-      <div class="los">
-        <button class="taste" type="submit" id="los" disabled>Los geht’s</button>
-        <a href="planer/" id="ohne">Lieber nur ausprobieren, ohne Test</a>
-      </div>
-    </form>
-    <p class="leise" style="margin-top:22px">Der Planer ist ein Versuch. Maße, Preise und Hinweise zum Baurecht sind Schätzungen: Bau nichts allein nach diesem Plan.</p>
+      </form>
+    </section>
   </section>
+
+  <h2>So läuft es</h2>
+  <ol class="schritte">
+    <li><img src="planer/beispiele/start/schrebergarten.webp" alt="" loading="lazy"><b>1. Garten finden</b><p>Du gibst deine Adresse ein und prüfst die Grenze. Mit einem Schrebergarten geht es genauso.</p></li>
+    <li><img src="planer/beispiele/bilder/ecke-feuerplatz-abend.webp" alt="" loading="lazy"><b>2. Umplanen</b><p>Du nimmst einen fertigen Garten, änderst etwas und gehst bei Tag und am Abend hindurch.</p></li>
+    <li><img src="planer/beispiele/bilder/ecke-kaffeetafel-tag.webp" alt="" loading="lazy"><b>3. Sagen, wie es war</b><p>Nach jeder Aufgabe kommt eine Frage, ganz am Ende noch neun kurze.</p></li>
+  </ol>
+  <p class="leise">Am besten geht es am Laptop, mit Trackpad oder Maus. Mit einem neueren Handy geht es auch. Beim ersten Mal werden etwa 25&nbsp;MB geladen, nimm dafür WLAN. Deinen Garten behältst du: Mit einem Konto planst du ihn nach dem Test weiter.</p>
+  <p class="leise">Der Planer ist ein Versuch. Maße, Preise und Hinweise zum Baurecht sind Schätzungen. Bau bitte nichts allein nach diesem Plan.</p>
 </main>
 <footer class="unten"><a href="hilfe">Hilfe</a><a href="datenschutz">Datenschutz</a><a href="impressum">Impressum</a><a href="quellen">Quellen und Lizenzen</a></footer>
 <script type="module" src="erprobung/willkommen.js?v={{V}}"></script>

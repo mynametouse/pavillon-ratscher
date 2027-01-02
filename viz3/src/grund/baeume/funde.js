@@ -171,8 +171,11 @@ export const FUNDE = (() => {
       karte.zeige(lon, lat, Math.log2((mass * 2 * Math.PI * 6378137 * Math.cos((lat * Math.PI) / 180)) / 256));
     }
     function alles() {
-      const K = GBFORM.kasten(G);
-      zeige((K[0] + K[1]) / 2, (K[2] + K[3]) / 2, Math.min((breit() - 70) / (K[1] - K[0] + 2), (hoch() - 70) / (K[3] - K[2] + 2))); // prettier-ignore
+      // (on a phone the switches lie on the picture at its top and the two buttons at its right: the plot stands in what is free)
+      const K = GBFORM.kasten(G),
+        R = breit() < 560 ? { l: 14, r: 60, t: 56, b: 30 } : { l: 35, r: 35, t: 35, b: 35 },
+        m = Math.min((breit() - R.l - R.r) / (K[1] - K[0] + 2), (hoch() - R.t - R.b) / (K[3] - K[2] + 2));
+      zeige((K[0] + K[1]) / 2 + (R.r - R.l) / 2 / m, (K[2] + K[3]) / 2 + (R.t - R.b) / 2 / m, m);
     }
     // the thing chosen by going through them has to be seen well; the map moves as little as that takes, and goes back when all are done
     let blick = null;

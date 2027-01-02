@@ -9,6 +9,7 @@
 //     aendere  a garden of the shelf (its name there) on the map once more: its border (aendern) or what stands there (g); without it the menu has no such lines
 //     film     the product film, if there is one: { datei, dauer, poster, untertitel } (film_fenster.js)
 //   g.zeichne() shows what is there now (it also follows the shelf by itself)       g.melde(text, knopf?, fn?) a line at the bottom       g.weg()
+// (window.PLANER_NAME: how a website calls itself, planer/erprobung/bauen.py)
 // On a website with accounts window.PLANER_KONTO says who is logged in and opens the window for it (planer/konto/konto.js); elsewhere there is none, and nothing here speaks of it.
 import { GRUND } from '../grund_schema.js';
 import { T } from '../grund_text.js';
@@ -386,7 +387,7 @@ export const GAERTEN = (() => {
           'div',
           { class: 'gp-tafel' },
           E('h2', {}, T('Plane deinen Garten in 3D')),
-          E('p', {}, T('Such deine Adresse und klick dein Grundstück an. Dann gehst du durch deinen Garten und planst ihn um, bei Tag, am Abend und zu jeder Jahreszeit.')), // prettier-ignore
+          E('p', {}, T('Such deine Adresse und klick dein Grundstück an. Gleich danach stehst du in deinem Garten und kannst alles ausprobieren.')), // prettier-ignore
           E('form', { class: 'gp-suche', role: 'search', onsubmit: los }, feld, E('button', { type: 'submit' }, T('Suchen'))), // prettier-ignore
           E(
             'button',
@@ -433,7 +434,7 @@ export const GAERTEN = (() => {
         E(
           'header',
           { class: 'gp-kopf' },
-          regal ? E('h2', {}, T('Meine Gärten')) : E('div', { class: 'gp-marke' }, T('Gartenplaner')),
+          regal ? E('h2', {}, T('Meine Gärten')) : E('div', { class: 'gp-marke' }, window.PLANER_NAME || T('Gartenplaner')), // prettier-ignore
           regal && idee.knopf(),
           KO && knopf(ohne ? T('Anmelden') : T('Mein Konto'), { tu: 'konto', onclick: () => KO.oeffne(ohne ? 'an' : '') }), // prettier-ignore
           knopf(T('Garten-Datei öffnen'), { tu: 'oeffne', onclick: () => wahl.click() })
@@ -450,6 +451,8 @@ export const GAERTEN = (() => {
           { class: 'gp-fuss' },
           K.length > 0 && !z.text && !ohne && E('span', {}, KO ? KO.stand() : T('Deine Gärten liegen nur in diesem Browser.')), // prettier-ignore
           K.length > 0 && !z.text && sichern,
+          // (on a telephone the head holds only what everybody needs: gaerten_stil.js)
+          E('button', { type: 'button', class: 'gp-text gp-schmaldatei', onclick: () => wahl.click() }, T('Garten-Datei öffnen')), // prettier-ignore
           weg.length > 0 && E('button', { type: 'button', class: 'gp-text', 'data-tu': 'korb', onclick: korb }, T('Gelöschte Gärten ({n})', { n: weg.length })) // prettier-ignore
         ),
         wahl,

@@ -282,8 +282,9 @@ export const GGAR = (() => {
         az: norm(eig.az ?? azG),
         el: eig.el ?? 26,
       });
+    // (a picture higher than wide, a phone: from 20 m away it is a piece of lawn eleven metres across, so from farther)
     if (c.von === 'walk')
-      return frei({ mode: 'orbit', tgt: [P.x, P.y, P.feet + 1.2], r: 20, az: norm(P.yaw + 180), el: 30 });
+      return frei({ mode: 'orbit', tgt: [P.x, P.y, P.feet + 1.2], r: Math.min(rmax, 20 * clamp((1.25 * c.H) / Math.max(1, c.W), 1, 2.2) || 20), az: norm(P.yaw + 180), el: 30 }); // prettier-ignore
     if (c.von === 'top' && P.th < 0.8 * planGanz(g, c.W, c.H, c.rand).th)
       return frei({
         mode: 'orbit',

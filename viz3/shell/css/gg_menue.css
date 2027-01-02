@@ -74,6 +74,12 @@ body[data-gg="1"] #p-3d:has(>.gg-zonen-leg:not([hidden]))>#gghin{right:calc(var(
 #ggtop.e10 :is(.gg-sep,[data-gg="redo"],[data-gg="entwplus"]){display:none}
 #ggtop.e10 .gg-bereiche{padding:2px;gap:0}
 body[data-ggschmal="1"] #gghebel .gg-seg{gap:0;padding:0 12px;font-size:0}
+/* … and on a phone held upright its word under each sign: three signs alone did not say which of them is „Zu Fuß“ (Falko, 2.1.2027: „insbesondere auch am Handy“). No higher than what stands above the lever allows for (54 px) */
+@media (max-width:560px) and (min-height:520px){
+body[data-ggschmal="1"] #gghebel{padding:4px}
+body[data-ggschmal="1"] #gghebel .gg-seg{flex-direction:column;justify-content:center;gap:2px;height:44px;min-width:64px;padding:0 6px;font:500 11px/1.1 var(--f-body)}
+body[data-ggschmal="1"] #gghebel .gg-seg svg{width:18px;height:18px}
+}
 body[data-ggschmal="1"] #gghin{white-space:normal;border-radius:14px}
 body[data-ggschmal="1"] #gghin .gg-hin-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 @media (max-width:899px){body[data-gglinks="1"] #p-3d>#ggeig{width:auto;max-width:calc(100% - 428px)}}

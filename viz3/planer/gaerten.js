@@ -6,7 +6,7 @@ import { GAERTEN } from '../src/grund/ablage/gaerten.js';
 import { RAUM } from '../src/grund/ablage/raum.js';
 import { T } from '../src/grund/grund_text.js';
 import { FILM } from './film.js';
-document.title = T('Gartenplaner für dein Grundstück');
+document.title = (window.PLANER_NAME ? window.PLANER_NAME + ': ' : '') + T('Gartenplaner für dein Grundstück');
 // (a website with accounts: its module keeps this shelf and the account alike, planer/konto/konto.js)
 window.PLANER_ABLAGE = ABLAGE;
 const g = GAERTEN.baue(document.body, {

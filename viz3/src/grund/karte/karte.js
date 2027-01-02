@@ -3,7 +3,7 @@
 //   KARTE.baue(el, { ort: { lon, lat } | [lon, lat], zoom, modus: 'luftbild' | 'karte', lagen: [more layers of tiles, as LUFTBILD.lagen() gives them] }) → karte
 //       zoom as everywhere on the web: 19 is about 19 cm a pixel here
 //   karte.aufBild([lon, lat]) → [px, py]   .vomBild([px, py]) → [lon, lat]     CSS pixels from the map's upper left corner
-//   karte.zeige(lon, lat, zoom, { sofort, reise })   .passe([w, s, o, n], { rand, hoechstens, sofort })   .ort() → { lon, lat, zoom }   .meterProPx() → real metres
+//   karte.zeige(lon, lat, zoom, { sofort, reise })   .passe([w, s, o, n], { rand (px, or { l, r, t, b }), hoechstens, sofort })   .ort() → { lon, lat, zoom }   .meterProPx() → real metres
 //       both give a promise: true when it has arrived, false when somebody has taken hold of the map on the way. reise: whoever does that is there at once
 //   karte.schicht({ male(ctx, karte, t) → true: draw again, maus(ev, karte) → true: used up }) → { weg(), neu() }
 //       ev = { typ: 'pointerdown' | 'pointermove' | 'pointerup' | 'dblclick' | 'contextmenu' | 'wheel' | 'pointerleave', px: [x, y], e }. The layer hung in last gets the mouse
@@ -563,11 +563,14 @@ export const KARTE = (() => {
       });
     }
     function passe([w, s, e, n], { rand = 60, hoechstens = 20, sofort } = {}) {
-      const a = welt([w, n]),
+      const R = typeof rand === 'number' ? { l: rand, r: rand, t: rand, b: rand } : rand,
+        a = welt([w, n]),
         b = welt([e, s]),
-        q = Math.min((B - 2 * rand) / Math.max(1e-12, b[0] - a[0]), (H - 2 * rand) / Math.max(1e-12, b[1] - a[1])),
-        [lon, lat] = ausweltGrad([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
-      return zeige(lon, lat, Math.min(hoechstens, Math.log2(Math.max(1, q) / 256)), { sofort });
+        q = Math.min((B - R.l - R.r) / Math.max(1e-12, b[0] - a[0]), (H - R.t - R.b) / Math.max(1e-12, b[1] - a[1])),
+        nah = Math.min(hoechstens, Math.log2(Math.max(1, q) / 256)),
+        px = 256 * 2 ** nah,
+        [lon, lat] = ausweltGrad([(a[0] + b[0] + (R.r - R.l) / px) / 2, (a[1] + b[1] + (R.b - R.t) / px) / 2]);
+      return zeige(lon, lat, nah, { sofort });
     }
 
     // ---------------- mouse, fingers, keys ----------------

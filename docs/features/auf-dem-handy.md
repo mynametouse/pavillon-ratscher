@@ -132,6 +132,31 @@ In Apples Simulator ging das 3D-Bild beim Laden und beim Losgehen immer wieder w
 14. **Eine Zeichnung aus vielen Teilen (SVG) steht am Handy als kleines Foto da** (V69b, `grund/entwurf_ein.js` `stempel`). Safari zeichnet jedes Blatt neu, sobald die Umgebung neu gezeichnet wird; sechzehn Pläne mit je 1.300 Teilen hielten den Prozess, der zeichnet, eine halbe Minute auf.
 15. **WebAssembly am Handy ohne geteilten Speicher** (V70). Für einen Speicher, den sich mehrere Fäden teilen könnten, legt Safari alles, was er je werden darf, sofort und am Stück beiseite, bei der üblichen Laufzeit der Bilderkennung vier Gigabyte. Neben einem ganzen Garten gibt es die nicht mehr (gemessen: 512 MB gehen, 4 GB nicht), und das Fenster sagte „Ausschneiden geht in diesem Browser nicht“. Jetzt nimmt sie am Handy die letzte Laufzeit ohne Fäden (ONNX Runtime 1.18.0, `blick/ort-still-*`, `grund/lazy/ideen.js` `still`), deren Speicher mitwächst; sie sagt dasselbe und braucht gleich lang. Andere Browser nehmen sie, wenn die gewöhnliche nicht anläuft.
 
+## Der Weg eines Testers am Handy (2.1.2027)
+
+> Falko, 2.1.2027, 1:35: „Berücksichtige auch die User Journey, auch insbesondere am Handy. Optimiere auch insgesamt den Planer weiter am Handy aus allen relevanten Perspektiven.“
+
+Einmal vom Link bis in den umgeplanten Garten gegangen, auf 375 × 629 Punkten, mit einer echten öffentlichen Adresse. Was dabei im Weg stand und wie es jetzt ist:
+
+| Schritt | Vorher | Jetzt | Wo |
+|---|---|---|---|
+| Begrüßung des Tests | „Los geht’s“ erst nach vier Bildschirmen | Frage und Haken gleich oben, der Ablauf klein darunter; der Knopf bei 779 statt 2.579 Punkten | `planer/erprobung/seiten/index.html`, `seite.css` |
+| Erste Seite des Planers | Überschrift, Bild, dann erst das Feld | das Feld für die Adresse steht auf dem ersten Bildschirm | `grund/ablage/gaerten_stil.js` |
+| Karte | das Grundstück klein in der Mitte | es füllt die Karte, soweit neben den Schaltern Platz ist | `karte.js` `passe(…, {l,r,t,b})`, `planer/start.js` `RAND()` |
+| „Welches Grundstück ist es?“ | erst die Erklärung, dann das Ergebnis | zuerst Größe und „Amtliche Grenze“, darunter, wie man sie ändert | `planer/stil.css` |
+| Ankunft | die Karte mit dem Gruß verdeckte den Garten | der Garten steht darüber, nach dem Schließen wieder in der Mitte | `grund/pruefer/ankunft.js` `rahme()`, `gg_ansicht.js` `blatt()` |
+| Unten die Leiste | nur Zeichen | „Plan“, „Vogelblick“, „Zu Fuß“ stehen unter den Zeichen | `shell/css/gg_menue.css` |
+| Vogelblick nach dem Gehen | so nah, dass nur eine Ecke zu sehen war | wer ein Stück gegangen ist, sieht wieder den ganzen Garten | `gg_ansicht_rein.js` |
+
+**Regeln daraus:**
+
+1. Auf dem ersten Bildschirm steht das, womit es weitergeht. Was man nur nachlesen will, steht darunter.
+2. Erst das Ergebnis, dann die Bedienung.
+3. Ein Zeichen ohne Wort ist am Handy ein Rätsel: Was die Ansicht wechselt, trägt seinen Namen.
+4. Eine Karte, die von unten kommt, schiebt das Bild nach oben. Sie legt sich nicht darüber.
+
+Gemessen am 2.1.2027 auf der Testseite: Bis der erste Garten steht, laden am Handy 25 MB, am Laptop 19 MB, davon 4,6 MB der Film beim Laden.
+
 ## Prüfen
 
 - `natur_handy` (neun Teile: garten, fenster, werkstatt, geniessen, spiele, hand, lernen, speicher, ohnenetz) spielt ein iPhone 12 mini in Chrome, mit echten Berührungen.
