@@ -1,0 +1,12 @@
+# werk-v85 (Falko, 2.1.2027, 11:04: „Die Buttons am Handy sind nämlich sehr klein … Vielleicht muss man das nochmal komplett am Handy überlegen, wie dort das Menüdesign aussehen würde.“):
+# das neue Menü am Handy (gg/gg_daumen.js, shell/css/daumen.css), Fenster als Blätter von unten, das schärfere Bild (render/feinheit.js), Vollbild (grund/vollbild).
+# Hier sein eigener Garten; der Planer wird auf planer/daumen und ganz auf planer/haupt geprüft. „#website“ holt Bilder und Modelle der Website dazu.
+#website
+natur_handy:garten,fenster
+natur_handy:vorlage,speicher
+natur_handy:werkstatt
+natur_handy:geniessen,spiele
+natur_handy:hand,lernen
+natur_handy:ohnenetz
+natur_zufuss
+garten_ansicht_gg
