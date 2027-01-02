@@ -1,5 +1,5 @@
 // ===================== how finely the picture is drawn while the view moves, judged by what it brings (FEINREIN) – pure, imports nothing =====================
-// Falko's iPhone 12 mini, 2 January 2027: as soon as he moved, the garden fell apart into squares of 7 × 7 points. The moving picture gives up resolution until fifty pictures a second
+// An iPhone 12 mini, 2 January 2027: as soon as one moved, the garden fell apart into squares of 7 × 7 points. The moving picture gives up resolution until fifty pictures a second
 // come (render/render.js MOTION), and it did so whether that helped or not: where the processor is what takes long, or where the browser itself calls only thirty times a second (an iPhone
 // that saves its battery, or is warm), every step was for nothing, and it stayed at the last one. So now:
 //   · a step down is a trial. What one picture took before and after is compared; less than GEWINN better, and the number of points is not what takes long: back to the sharper step, no new

@@ -1,5 +1,5 @@
 // How smoothly and how finely the garden is drawn on a phone (2.1.2027, docs/planer/tempo.md „Am Handy“): the page round the garden, tools/handy/probe_tempo.py puts it there. The garden
-// stands in a frame of its own, as large as a phone's page held upright (375 × 629 points) or across (812 × 265, as Falko held it): the frame is turned, not the phone, and the garden
+// stands in a frame of its own, as large as a phone's page held upright (375 × 629 points) or across (812 × 265, as the phone was held that day): the frame is turned, not the phone, and the garden
 // notices no difference. Everything runs by itself (nobody can steer Safari in the simulator); what was measured goes to the server line by line (/log), pictures as well (/bild).
 //   ?plan=kosten     one state of the program: what does a moving picture cost, and what of it hangs on the number of its points?
 //   ?plan=vergleich  two states, one after the other on the same machine (alt, neu): the control left to itself, at four places

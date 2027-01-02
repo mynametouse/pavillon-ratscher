@@ -33,7 +33,7 @@ for (const S of [SMAAWeightsShader, SMAABlendShader])
   S.fragmentShader = S.fragmentShader.replace(/texture2D\( (\w+), (.+?), 0\.0 \)/g, 'textureLod( $1, $2, 0.0 )');
 // V16b2: what draws the pictures. A software renderer (no graphics card: SwiftShader, Windows' "Microsoft Basic Render Driver", llvmpipe)
 // draws every frame on the processor – seconds per frame at full size. There the lightest tier is set at once and nothing is timed:
-// timing six frames per tier took minutes and looked like a hang at "100 %" (Falko, 22.10.2026).
+// timing six frames per tier took minutes and looked like a hang at "100 %" (22.10.2026).
 export const GLINFO = (() => {
   let r = '';
   try {

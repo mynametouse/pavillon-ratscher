@@ -42,7 +42,7 @@ function laufe(r, { kosten, stufe, sek, schlag = SCHLAG, ganz = false, ruhe = tr
   let t = 1000;
   const V = [[0, stufe]];
   if (ruhe) for (let i = 0; i < 60; i++) r.takt(schlag + (i % 7 === 0 ? 9 : 0.1 * (i % 3)));
-  for (const t0 = t; t - t0 < sek * 1000; ) {
+  for (const t0 = t; t - t0 < sek * 1000;) {
     const k = kosten(stufe, (t - t0) / 1000);
     t += ganz ? schlag * Math.max(1, Math.ceil(k / schlag - 1e-6)) : Math.max(schlag, k);
     r.arbeit(typeof arbeit === 'function' ? arbeit(stufe) : arbeit);
@@ -62,7 +62,11 @@ test('a laptop whose card is the bottleneck goes the same way at the same moment
       for (const von of [0, 1, 2, 3, 4]) {
         const kosten = l => fest + ms * LAPTOP[l] ** 2,
           o = { kosten, stufe: von, sek: 90 };
-        assert.deepEqual(laufe(regler({ letzte: 5 }), o), laufe(alteRegel(5), o), `${ms} ms, from step ${von}, ${fest} ms that do not hang on the points`);
+        assert.deepEqual(
+          laufe(regler({ letzte: 5 }), o),
+          laufe(alteRegel(5), o),
+          `${ms} ms, from step ${von}, ${fest} ms that do not hang on the points`
+        );
       }
 });
 
@@ -99,13 +103,28 @@ test('an iPhone that saves its battery calls thirty times a second: nothing is t
     V = laufe(r, { kosten: () => 9, stufe: 1, sek: 120, schlag: 2 * SCHLAG, arbeit: 9 });
   assert.equal(stufen(V), '1');
   assert.equal(r.stand().warum, 'takt');
-  assert.equal(stufen(laufe(alteRegel(5), { kosten: () => 9, stufe: 3, sek: 10, schlag: 2 * SCHLAG })), '3 4 5', 'this is what happened on Falko’s');
+  assert.equal(
+    stufen(laufe(alteRegel(5), { kosten: () => 9, stufe: 3, sek: 10, schlag: 2 * SCHLAG })),
+    '3 4 5',
+    'this is what happened on the iPhone'
+  );
 });
 
 test('… also when it has not stood still yet; and once it has, and the browser turns out to be quicker, it is the device after all', () => {
   const r = regler({ letzte: 4, erste: 1 }),
-    o = { kosten: l => 30 * [0, 1.5, 1.25, 1, 0.8][l] ** 2 * 0.44, stufe: 1, sek: 6, schlag: SCHLAG, ganz: true, arbeit: 6 };
-  assert.equal(stufen(laufe(r, { ...o, ruhe: false })), '1', 'even pictures, little work: taken for the browser’s own beat');
+    o = {
+      kosten: l => 30 * [0, 1.5, 1.25, 1, 0.8][l] ** 2 * 0.44,
+      stufe: 1,
+      sek: 6,
+      schlag: SCHLAG,
+      ganz: true,
+      arbeit: 6,
+    };
+  assert.equal(
+    stufen(laufe(r, { ...o, ruhe: false })),
+    '1',
+    'even pictures, little work: taken for the browser’s own beat'
+  );
   assert.ok(laufe(r, o).at(-1)[1] > 1, 'it stood still for a second: the browser can do sixty');
 });
 
@@ -119,7 +138,10 @@ test('a step that brings nothing is taken back, and the next trial waits longer 
   assert.ok(pause.length >= 3 && pause[0] > 30 && pause[1] > 60 && pause[2] > 120, pause.map(Math.round).join(', '));
   assert.ok(anteil(V, 400) < 0.03, 'coarser for ' + (anteil(V, 400) * 100).toFixed(1) + ' % of the time');
   const s = r.stand();
-  assert.deepEqual([s.warum, Math.round(s.vorher), Math.round(s.nachher), s.zurueck], ['umsonst', 34, 33, beginn.length]);
+  assert.deepEqual(
+    [s.warum, Math.round(s.vorher), Math.round(s.nachher), s.zurueck],
+    ['umsonst', 34, 33, beginn.length]
+  );
 });
 
 test('… unless it gets much worse meanwhile: then it is another view, and points may be what costs there', () => {
@@ -132,11 +154,20 @@ test('… unless it gets much worse meanwhile: then it is another view, and poin
 test('a phone whose card cannot keep up finds its step, on a screen that shows whole beats only as well', () => {
   const P = [2, 1.5, 1.25, 1, 0.8];
   for (const ganz of [false, true])
-    for (const [ms, soll] of [[14, 1], [22, 2], [30, 3], [45, 4], [90, 4]]) {
+    for (const [ms, soll] of [
+      [14, 1],
+      [22, 2],
+      [30, 3],
+      [45, 4],
+      [90, 4],
+    ]) {
       const r = regler({ letzte: 4, erste: 1 }),
         V = laufe(r, { kosten: l => 1 + ms * (P[l] / 1.5) ** 2, stufe: 1, sek: 12, ganz }),
         am = V.filter(v => v[0] < 9).at(-1)[1];
-      assert.ok(ganz ? Math.abs(am - soll) <= 1 : am === soll, `${ms} ms, ${ganz ? 'whole beats' : 'any'}: step ${am}, ${stufen(V)}`);
+      assert.ok(
+        ganz ? Math.abs(am - soll) <= 1 : am === soll,
+        `${ms} ms, ${ganz ? 'whole beats' : 'any'}: step ${am}, ${stufen(V)}`
+      );
       if (soll > 1) assert.equal(r.stand().warum === 'umsonst', false);
     }
 });
@@ -226,9 +257,17 @@ test('what it costs: megabytes of the buffers a phone draws in, counted from the
     },
     // (as it was: one for one and 0.8, a depth for every buffer, two bytes for the edges, two averages)
     vorher = ([w, h]) => (w * h * (12 + 12 + 8 + 8 + 8 + 8 + 16) + w * h * 0.64 * 24) / 1e6;
-  const M = Object.fromEntries(Object.entries(GERAETE).map(([k, v]) => [k, [Math.round(vorher(v)), Math.round(mb(v))]]));
-  assert.ok(M['iPhone 12 mini, upright'][1] < 62 && M['iPhone 12 mini, from the home screen'][1] < 80, JSON.stringify(M));
-  assert.ok(Object.values(M).every(([a, b]) => b < 135 && b - a < 65), JSON.stringify(M));
+  const M = Object.fromEntries(
+    Object.entries(GERAETE).map(([k, v]) => [k, [Math.round(vorher(v)), Math.round(mb(v))]])
+  );
+  assert.ok(
+    M['iPhone 12 mini, upright'][1] < 62 && M['iPhone 12 mini, from the home screen'][1] < 80,
+    JSON.stringify(M)
+  );
+  assert.ok(
+    Object.values(M).every(([a, b]) => b < 135 && b - a < 65),
+    JSON.stringify(M)
+  );
 });
 
 test('the simple view stays at one for one, the soft shade at one and a half; a screen that shows one for one gets no more', () => {
@@ -239,21 +278,57 @@ test('the simple view stays at one for one, the soft shade at one and a half; a 
 });
 
 test('the two lines of the report', () => {
-  const b = { still: [750, 1258, 2], bewegt: [562, 943, 1.5], stufe: 1, stufen: 4, med: 33.3, rechnen: 8.6, takt: 33.3, warum: 'takt', vorher: 0, nachher: 0 };
+  const b = {
+    still: [750, 1258, 2],
+    bewegt: [562, 943, 1.5],
+    stufe: 1,
+    stufen: 4,
+    med: 33.3,
+    rechnen: 8.6,
+    takt: 33.3,
+    warum: 'takt',
+    vorher: 0,
+    nachher: 0,
+  };
   assert.deepEqual(zeilen(b), [
     'Bildpunkte: stehend 750 × 1258 (2 je Punkt der Seite), bewegt 562 × 943 (1,5), Stufe 1 von 4',
     'Bewegung: ein Bild alle 33 ms, Rechnen 9 ms je Bild, der Browser kann alle 33 ms – öfter als 30-mal in der Sekunde zeigt der Browser kein Bild',
   ]);
-  assert.match(zeilen({ ...b, warum: 'umsonst', vorher: 34.4, nachher: 33.1 })[1], /weniger Bildpunkte halfen nicht \(vorher 34 ms, danach 33 ms\)$/);
+  assert.match(
+    zeilen({ ...b, warum: 'umsonst', vorher: 34.4, nachher: 33.1 })[1],
+    /weniger Bildpunkte halfen nicht \(vorher 34 ms, danach 33 ms\)$/
+  );
   assert.equal(zeilen({ ...b, warum: 'neu' })[1], 'Bewegung: noch nicht gemessen');
 });
 
 test('… in English, every reason of them', () => {
-  const u = UEBERSETZER.baue(JSON.parse(readFileSync(new URL('../../src/grund/sprache/en/garten.json', import.meta.url), 'utf8'))),
-    b = { still: [750, 1258, 2], bewegt: [562, 943, 1.5], stufe: 1, stufen: 4, med: 33.3, rechnen: 8.6, takt: 16.7, vorher: 34, nachher: 33 };
-  assert.equal(u(zeilen({ ...b, warum: 'gut' })[0]), 'Pixels drawn: standing 750 × 1258 (2 per point of the page), moving 562 × 943 (1.5), step 1 of 4');
-  const L = ['neu', 'hand', 'gut', 'takt', 'umsonst', 'geholfen', 'probe', 'unten'].map(warum => u(zeilen({ ...b, warum })[1]));
+  const u = UEBERSETZER.baue(
+      JSON.parse(readFileSync(new URL('../../src/grund/sprache/en/garten.json', import.meta.url), 'utf8'))
+    ),
+    b = {
+      still: [750, 1258, 2],
+      bewegt: [562, 943, 1.5],
+      stufe: 1,
+      stufen: 4,
+      med: 33.3,
+      rechnen: 8.6,
+      takt: 16.7,
+      vorher: 34,
+      nachher: 33,
+    };
+  assert.equal(
+    u(zeilen({ ...b, warum: 'gut' })[0]),
+    'Pixels drawn: standing 750 × 1258 (2 per point of the page), moving 562 × 943 (1.5), step 1 of 4'
+  );
+  const L = ['neu', 'hand', 'gut', 'takt', 'umsonst', 'geholfen', 'probe', 'unten'].map(warum =>
+    u(zeilen({ ...b, warum })[1])
+  );
   assert.equal(new Set(L).size, L.length, L.join('\n'));
-  for (const z of L) assert.match(z, /^Moving: (not measured yet$|one picture every 33 ms, 9 ms of work for each, the browser can do one every 17 ms – [a-z])/, z);
+  for (const z of L)
+    assert.match(
+      z,
+      /^Moving: (not measured yet$|one picture every 33 ms, 9 ms of work for each, the browser can do one every 17 ms – [a-z])/,
+      z
+    );
   for (const z of L) assert.ok(!/[äöüß]|\b(der|nicht|Bild|weniger|vorher|danach|gröber)\b/.test(z), z);
 });

@@ -64,8 +64,10 @@ def posten(b, stand, garten):
             pg.wait_for_timeout(3500); T = J('[KERN.profile(), MOTION.frames - window.__f0]'); E('KERN.profile(false); 0'); n = max(1, T[1])
             print('   callbacks (ms a picture): ' + ' · '.join(f"{k} {v['ms'] / n:.2f}" for k, v in sorted(T[0].items(), key=lambda q: -q[1]['ms'])[:16] if v['ms'] / n >= 0.01), '· all', round(sum(v['ms'] for v in T[0].values()) / n, 2), flush=True)
             profil(pg, cdp, 4)
-            # … and for ten seconds, whom it waits for
-            E('for (const k in FRAGEN) delete FRAGEN[k]; window.__f0 = MOTION.frames; 0'); pg.wait_for_timeout(10000); Z, n = J('[FRAGEN, MOTION.frames - window.__f0]'); print(f'   questions to the card in {n} pictures: ' + ' · '.join(f"{k} {z['n']}" + (f" ({z['mb']:.1f} MB)" if z['mb'] else '') for k, z in sorted(Z.items(), key=lambda q: -q[1]['n'])))
+            # … and for fifteen seconds, whom it waits for, which shader programs are new, and which pictures took long
+            E('''for (const k in FRAGEN) delete FRAGEN[k]; window.__f0 = MOTION.frames; window.__pr = new Set(GAME.R.info.programs); window.__lang = []; window.__sh = SHADOWN.n; { let t0 = 0; const f = t => { if (!window.__an) return; if (t0 && t - t0 > 24) __lang.push(Math.round(t - t0)); t0 = t; requestAnimationFrame(f); }; requestAnimationFrame(f); } 0'''); pg.wait_for_timeout(15000); Z, n = J('[FRAGEN, MOTION.frames - window.__f0]');
+            print('   long pictures (ms):', J('__lang'), '· the sun’s shadows drawn anew', E('SHADOWN.n - __sh'), '×'); N = J('''(() => { const wer = new Map(); GAME.scene.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) { const q = GAME.R.properties.get(m).programs; if (!q || !q.values) continue; for (const p of q.values()) if (!__pr.has(p) && !wer.has(p)) { let a = o; while (a && !a.name) a = a.parent; wer.set(p, (m.name || m.type) + ' @ ' + ((a && a.name) || o.type)); } } }); return GAME.R.info.programs.filter(p => !__pr.has(p)).map(p => wer.get(p) || p.name); })()'''); print('   new programs:', N)
+            print(f'   questions to the card in {n} pictures: ' + ' · '.join(f"{k} {z['n']}" + (f" ({z['mb']:.1f} MB)" if z['mb'] else '') for k, z in sorted(Z.items(), key=lambda q: -q[1]['n'])))
             for k, z in Z.items():
                 for w, m in sorted(z['wer'].items(), key=lambda q: -q[1])[:6]: print(f'      {k} {m}× {w[:330]}')
             E('window.__an = false; 0'); pg.wait_for_timeout(400); L = E('TEMPO_WER()')

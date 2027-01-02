@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { R } from '../core/head.js';
 import { CULL, markDirty } from '../core/assets.js';
+import { GERAET } from '../boot/geraet.js';
 import { FERNREIN } from './fern_rein.js';
 
 export const FERN = (() => {
@@ -222,7 +223,8 @@ export const FERN = (() => {
   function update(p, now = performance.now()) {
     const t0 = performance.now(),
       cam = window.GAME && GAME.cam,
-      H = (R.domElement && R.domElement.height) || 760,
+      // (planer/scharf: on a phone in points of the page, of which it draws up to two for one: what was too small to be seen there still is)
+      H = ((R.domElement && R.domElement.height) || 760) / (GERAET.finger ? R.getPixelRatio() : 1),
       sk = FERNREIN.skala(H, (cam && cam.fov) || 45),
       key = selKey(),
       dunkel = !!(window.DN && DN.active && DN.state && DN.state.sunEl < 4);

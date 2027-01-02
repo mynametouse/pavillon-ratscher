@@ -23,6 +23,8 @@ erste Probe nach 300 ms Stillstand (eine Pause zwischen zwei Zügen zeichnet nic
   zu Fuß fängt es neu an (eine Figur daneben zöge sonst eine Spur). Jede andere Änderung fängt neu an.
 - **Aus:** ohne Grafikkarte (Software-Grafik – auch der Testbrowser; `?standbild=an` schaltet es dort ein), `?nostandbild`, die geteilte
   Ansicht der Zeitreise (`RENDER.draw`), eine Kamera, deren Bild jemand anderes verschiebt.
+- **Am Handy** (2.1.2027) ist das Bild viermal so fein. Dort liegt das Mittel in einem Ziel statt in zweien (die Karte legt jede Probe selbst darüber), und die nächste Probe wartet, bis die Karte mit der vorigen
+  fertig ist: eine Marke in ihrer Reihe, nach der gefragt und auf die nie gewartet wird (`STANDBILD.S.karte`). Braucht sie lange, gibt es weniger Proben, und auch bewegte Leute im stehenden Bild kommen seltener.
 - **Kosten:** keine im bewegten Bild; im Stand die Proben (je ein stehendes Bild) bis zur Anzahl, danach nichts. Zwei kleine
   Programme, beim Laden übersetzt – im Stand kommt kein Shader-Programm dazu. Zwei Ziele in Bildgröße (Half-Float).
 
