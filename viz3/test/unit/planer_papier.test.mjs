@@ -341,3 +341,9 @@ test('the drawing opens the hedge of today where its gate is: the leaf, the arc 
   // what lies beside this sheet is not drawn on it
   assert.doesNotMatch(bild({ ...D.alt, linien: [hecke], tore: [tor] }, { ...L, y0: 10 }), /class="tor"/);
 });
+
+test('on a phone a sheet is as wide as the screen; on a laptop it has its own size', () => {
+  const B210 = (210 * 96) / 25.4;
+  for (const b of [320, 375, 430]) assert.ok(Math.abs(B.zoom(b) * B210 - (b - 16)) < 1, String(b));
+  for (const b of [0, undefined, 700, 1280]) assert.equal(B.zoom(b), 1);
+});

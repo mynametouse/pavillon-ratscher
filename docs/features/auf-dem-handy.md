@@ -152,6 +152,7 @@ Einmal vom Link bis in den umgeplanten Garten gegangen, auf 375 × 629 Punkten, 
 | Etwas antippen, um es zu verschieben | aus der Ferne so groß wie ein Reiskorn, mit dem Finger nicht zu greifen | der Blick geht hin, dann lässt es sich ziehen und drehen | `gg_ansicht.js` `naeher()` |
 | Eine Pflanze setzen | „Pflanzjahr 2026“, im Januar 2027 | der Kalender des Planers steht in der Saison, in der man noch pflanzen kann: dieses Jahr, ab Oktober das nächste | `planer/naht.py`, `time/daynight.js` |
 | Plan & Listen | der Knopf des Tests lag auf den Preisen | er wartet, bis die Liste zu ist | `planer/erprobung/mitmachen.js` `frei()` |
+| Gartenplan, Maßplan, Listen, „Aufbau und Zuschnitt“, das Blatt fürs Wochenende, der Messzettel | gingen als Seiten auf, die 980 Punkte breit sind: Buchstaben ein Drittel so groß wie nötig, der Knopf zum Drucken 13 Punkte hoch | so breit wie das Bild, 15 Punkte große Schrift, die Einkaufsliste in zwei Zeilen je Ding, unten „Zurück“ und „Drucken“; auf Papier bleibt alles A4 | `gbau/gb_blatt.js` `SCHMAL`, `gg/gg_papier_blatt.js` `zoom()`, `gbau/gb_aufbau.js`, `gg/gg_wochenende_blatt.js`, `gbau/gb_assistent_mass.js` |
 | Der Rasen in Safari | in Apples Simulator war der eigene Rasen in elf von siebzehn Gärten schwarz, Kies und Straße oft auch | grün; siehe Regel 16 | `core/bild_da.js` |
 
 **Regeln daraus:**

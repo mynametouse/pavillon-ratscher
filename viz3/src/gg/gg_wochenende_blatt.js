@@ -154,7 +154,11 @@ ol,ul{list-style:none;margin:0;padding:0}
 .kasten li i{font-style:normal;color:#4b463e;white-space:nowrap}
 .kasten p{margin:.25em 0 0;color:#4b463e}
 .fuss{margin:.5em 0 0;padding-top:.4em;border-top:.5pt solid #cfcabf;font-size:.86em;color:#4b463e}
-@media print{html{background:none}.leiste{display:none}.rahmen{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}}`;
+@media print{html{background:none}.leiste{display:none}.rahmen{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}}
+.leiste .zu{display:none;background:#fff;color:#1d1b18}
+@media screen and (max-width:700px){html:not(.mass){background:#fff}:not(.mass)>body{font-family:"IBM Plex Sans",system-ui,sans-serif}:not(.mass)>body .rahmen{width:auto;min-height:0;margin:0;padding:20px 16px calc(96px + env(safe-area-inset-bottom));box-shadow:none}:not(.mass)>body .blatt{width:auto;font-size:15px;line-height:1.45}
+:not(.mass)>body .spalten{display:block}:not(.mass)>body .unter{display:block}:not(.mass)>body .unter span{display:block}:not(.mass)>body .gg-wo-tag{margin-bottom:18px}:not(.mass)>body .kasten{margin-bottom:18px}:not(.mass)>body .gg-wo-tag ol>li{padding:7px 0}:not(.mass)>body .kasten li{padding:4px 0}
+.leiste{position:fixed;top:auto;right:0;bottom:0;left:0;z-index:2;justify-content:space-between;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:none}.leiste button{height:50px;padding:0 16px;border-radius:12px;font-size:15px;white-space:nowrap;box-shadow:0 6px 20px #0003}.leiste .zu{display:block}.leiste span{display:none}}`;
   function seite(D, o = {}) {
     const a = D.tage[0],
       name = D.we.name === 'Dieses Wochenende' ? D.we.name : `Wochenende ab ${a.d}. ${R.MO[a.m - 1]}`,
@@ -164,8 +168,8 @@ ol,ul{list-style:none;margin:0;padding:0}
       box = k =>
         `<section class="kasten ${k.id}"><h2>${esc(k.titel)}${k.wert ? `<i>${esc(k.wert)}</i>` : ''}</h2>${kasten(k)}</section>`;
     return (
-      `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(name)}: ${esc(D.we.text)} ${a.y}</title><style>${CSS}</style></head><body>` +
-      `<div class="leiste"><button type="button" data-wo="druck">Drucken oder als PDF sichern</button><span>Eine Seite A4</span></div>` +
+      `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(name)}: ${esc(D.we.text)} ${a.y}</title><style>${CSS}</style></head><body>` +
+      `<div class="leiste"><button type="button" class="zu" onclick="close()">Zurück</button><button type="button" data-wo="druck">Drucken oder als PDF sichern</button><span>Eine Seite A4</span></div>` +
       `<div class="rahmen"><main class="blatt"><h1>${esc(name)}</h1><div class="unter"><span>${esc(D.we.text)} ${a.y}${D.we.fest ? ' · ' + esc(D.we.fest) : ''}</span><span>${esc(
         [GBTRUPP.ZU[D.n], ...(o.namen || [])].join(' · ')
       )}</span></div>` +
@@ -181,12 +185,16 @@ ol,ul{list-style:none;margin:0;padding:0}
   function passe(w) {
     const b = w && w.document && w.document.querySelector('.blatt');
     if (!b) return 0;
-    const hoch = ((297 - 22 - 3) / 25.4) * 96;
+    const hoch = ((297 - 22 - 3) / 25.4) * 96,
+      R = w.document.documentElement;
     let f = 11;
+    // (a phone shows it as a page to read; measured is the paper)
+    R.classList.add('mass');
     for (; f > 6.6; f -= 0.2) {
       b.style.setProperty('--f', f.toFixed(1) + 'pt');
       if (b.offsetHeight <= hoch) break;
     }
+    R.classList.remove('mass');
     return f;
   }
   return { tage, kaesten, kasten, seite, passe, teile, esc };

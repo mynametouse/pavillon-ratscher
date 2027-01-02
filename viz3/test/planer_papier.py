@@ -58,7 +58,12 @@ with lib.browser() as b:
             w.locator('.blatt.lage .gp-eins').click(); S = seiten()
             ck('„Nur dieses Blatt drucken“: one page', S[0] == 1 and S[2] in (1, None), j(S))
             w.mouse.move(300, 300); S = seiten()
-            ck('… afterwards all of them again', S[2] in (4, None), j(S)); w.close()
+            ck('… afterwards all of them again', S[2] in (4, None), j(S))
+            # (2.1.2027) the same window as narrow as a phone: a sheet was a third as large as it should be, and its button thirteen points high
+            w.set_viewport_size({'width': 375, 'height': 629}); w.wait_for_timeout(400); w.screenshot(path=os.path.join(OUT, 'handy.png'))
+            r = w.evaluate("(() => { const b = document.querySelector('.blatt').getBoundingClientRect(), K = [...document.querySelectorAll('.gp-leiste button')].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect()); return [document.documentElement.scrollWidth, Math.round(b.left), Math.round(b.right), K.length, Math.min(...K.map(k => k.height)), Math.round(Math.max(...K.map(k => k.right)))]; })()")
+            ck('on a phone a sheet is as wide as the screen, above it a way back and a button one can hit', r[0] <= 375 and 0 <= r[1] <= 12 and 363 <= r[2] <= 375 and r[3] == 2 and r[4] >= 44 and r[5] <= 375, j(r))
+            n = blaetter(w, 'handy'); ck('… and on paper it is A4 as before', n in (4, None), str(n)); w.close()
             pg.click('#ggtop [data-gg=listen]')
         E('GPLAN.loadData().then(() => 0)'); n = E(SCHMAL if name == 'reihe' else DINGE); E('(() => { for (let i = 0; i < 12; i++) GAME.step(0.05); })()'); pg.wait_for_timeout(600)
         ck(name + ': there is something to print', n >= 6, str(n))

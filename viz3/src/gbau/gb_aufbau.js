@@ -14,6 +14,7 @@ import { GBKAT } from './gb_katalog.js';
 import { GBBAU } from './gb_bau.js';
 import { GBLISTE } from './gb_liste.js';
 import { GBSAUNA } from './gb_sauna.js'; // planer: a sauna that runs on current
+import { GBBLATT } from './gb_blatt.js'; // the sheet it is printed on
 export const GBAUFBAU = (() => {
   const de = GBLISTE.de;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -717,6 +718,11 @@ export const GBAUFBAU = (() => {
     }
     return `<svg viewBox="0 0 860 ${y}" width="860" role="img" aria-label="Zuschnitt ${esc(g.name)}">${s}</svg>`;
   }
+  // the page itself, its typefaces and its heading: gbau/gb_blatt.js. On a phone a phase is a short paragraph, not five columns; the sketch of the cuts goes sideways under the finger
+  const CSS = `.handy{display:none}h3 small{font-weight:400;color:#5d645f}small{color:#5d645f}table.ph{table-layout:fixed}table.ph td{overflow-wrap:anywhere}table.ph .r{white-space:normal}table.s{width:auto;min-width:112mm;margin-bottom:5pt}.r{text-align:right;white-space:nowrap}
+.g{break-inside:avoid}.g svg{display:block;max-width:100%;height:auto;margin:3pt 0 8pt}.st{fill:#f4e6c8;stroke:#1f2420;stroke-width:1}.re{fill:url(#h);stroke:#999;stroke-width:1;stroke-dasharray:3 2}.l{font:11px system-ui,sans-serif;fill:#1f2420}.m{font:11.5px system-ui,sans-serif;fill:#444}
+@media screen and (max-width:700px){.handy{display:block}table.ph,table.ph tbody{display:block}table.ph colgroup,table.ph tr:first-child{display:none}table.ph tr{display:grid;grid-template-columns:26px 1fr;gap:3px 0;padding:12px 0;border-bottom:1px solid #dcdfd5}table.ph td{grid-column:2;padding:0;border:0;text-align:left}
+table.ph td:first-child{grid-area:1/1;font-weight:600}table.ph td:nth-child(2){font-size:16px}table.ph td:nth-child(n+4){color:#5d645f;font-size:13px}table.ph small{display:inline;margin-left:8px}table.s{width:100%;min-width:0}table.s td,table.s th{padding:5px 8px 5px 0}.quer{overflow-x:auto}.g .quer svg{width:680px;max-width:none}}`;
   function blattVon(B, o = {}) {
     const P = phasenVon(B),
       Z = zuschnittVon(B, o),
@@ -724,7 +730,7 @@ export const GBAUFBAU = (() => {
     let h = '';
     if (P.length) {
       h +=
-        '<h2>Aufbau in Phasen</h2><table class="ph"><colgroup><col style="width:4%"><col style="width:13%"><col style="width:38%"><col style="width:28%"><col style="width:17%"></colgroup><tr><th>Nr.</th><th>Phase</th><th>Was getan wird</th><th>Teile</th><th>Kosten grob<br>gekauft / eigenes Holz</th></tr>';
+        '<h2>Aufbau in Phasen</h2><p class="handy gp-leise">Kosten grob: alles gekauft / mit eigenem Holz.</p><table class="ph"><colgroup><col style="width:4%"><col style="width:13%"><col style="width:38%"><col style="width:28%"><col style="width:17%"></colgroup><tr><th>Nr.</th><th>Phase</th><th>Was getan wird</th><th>Teile</th><th>Kosten grob<br>gekauft / eigenes Holz</th></tr>';
       for (const p of P)
         h += `<tr><td>${p.n}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.text)}</td><td>${p.zeilen.map(esc).join('<br>') || '–'}</td><td class="r">${p.kosten.alles} € / ${p.kosten.eigen} €<br><small>bis hierher ${p.bis.alles} € / ${p.bis.eigen} €</small></td></tr>`;
       h += '</table>';
@@ -735,7 +741,7 @@ export const GBAUFBAU = (() => {
       h += `<div class="g"><h3>${esc(g.name)} <small>${g.n} Stück · ${de(g.lfm)} lfm · dafür ${esc(stangen(g.plan))} · Rest ${de(g.plan.rest)} m</small></h3><table class="s"><tr><th>Anzahl</th><th>Länge</th><th>Bauteil</th><th>Phase</th></tr>`;
       for (const s of g.stuecke)
         h += `<tr><td class="r">${s.n}</td><td class="r">${de(s.len, 2)} m</td><td>${esc(s.bez + saege(s))}</td><td>${esc((P.find(p => p.ph === s.ph) || { name: '–' }).name)}</td></tr>`;
-      h += '</table>' + skizze(g) + '</div>';
+      h += `</table><div class="quer">${skizze(g)}</div></div>`;
     }
     if (Z.gruppen.length)
       h += `<p><b>Zusammen</b> ${Z.n} Stück mit ${de(Z.lfm)} lfm aus ${Z.staebe === 1 ? 'einem Holz' : Z.staebe + ' Hölzern'} (${de(Z.kauf)} lfm); Rest ${de(Z.rest)} m = ${Z.kauf ? Math.round((Z.rest / Z.kauf) * 100) : 0} %.${Z.sonder ? ' ' + UEBER : ''}</p>`;
@@ -749,17 +755,25 @@ export const GBAUFBAU = (() => {
           )
           .join('') +
         '</table>';
-    return `<!doctype html><html lang="de"><meta charset="utf-8"><title>Aufbau und Zuschnitt – ${esc(B.facts.name)}</title><style>
-body{font:13px/1.45 system-ui,sans-serif;color:#222;margin:18px;max-width:900px}h1{font-size:19px;margin:0 0 2px}h2{font-size:15px;margin:18px 0 6px}h3{font-size:13.5px;margin:12px 0 4px}h3 small{font-weight:400;color:#555}
-p{margin:2px 0 8px;color:#444}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px 7px;text-align:left;vertical-align:top;font-size:12px}th{background:#eee}table.ph{table-layout:fixed}table.ph td{overflow-wrap:anywhere}table.ph .r{white-space:normal}
-table.s{width:auto;min-width:420px;margin-bottom:6px}.r{text-align:right;white-space:nowrap}small{color:#555}.g{break-inside:avoid}svg{display:block;max-width:100%;height:auto;margin:4px 0 10px}
-.st{fill:#f4e6c8;stroke:#222;stroke-width:1}.re{fill:url(#h);stroke:#999;stroke-width:1;stroke-dasharray:3 2}.l{font:11px system-ui,sans-serif;fill:#222}.m{font:11.5px system-ui,sans-serif;fill:#444}
-button{font:600 13px system-ui;padding:8px 14px;margin:0 0 12px}@media print{button{display:none}body{margin:8mm}}
-</style><svg width="0" height="0" style="position:absolute"><defs><pattern id="h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#999" stroke-width="1.2"/></pattern></defs></svg>
-<button onclick="print()">Drucken / als PDF sichern</button>
-<h1>Aufbau und Zuschnitt – ${esc(kopf(B))}</h1><p>${o.datum ? esc(o.datum) + ' · ' : ''}${S.m3 >= 0.005 ? 'Schnittholz ' + de(S.m3, 2) + (GBLISTE.eigenes(S) ? ' m³ (rund ' + de(S.rund) + ' Festmeter Rundholz) · ' : ' m³ · ') : ''}etwa ${S.alles} €${GBLISTE.eigenes(S) ? ` gekauft, ${S.eigen} € mit eigenem Holz` : ''}</p>
-${h}
-<p style="margin-top:12px">${esc(ZUGABE)} Preise: grobe Richtwerte 2026 für Material ohne Arbeit. Querschnitte für leichte Gartenbauten – bei Schnee- und Windlast im Zweifel einen Zimmerer fragen.</p></html>`;
+    const unten = `<p class="gp-leise" style="margin-top:12pt">${esc(ZUGABE)} Preise: grobe Richtwerte 2026 für Material ohne Arbeit. Querschnitte für leichte Gartenbauten – bei Schnee- und Windlast im Zweifel einen Zimmerer fragen.</p>`,
+      muster =
+        '<svg width="0" height="0" style="position:absolute"><defs><pattern id="h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#999" stroke-width="1.2"/></pattern></defs></svg>';
+    return GBBLATT.seite({
+      titel: 'Aufbau und Zuschnitt – ' + esc(B.facts.name),
+      kopf: 'Aufbau und Zuschnitt',
+      unter: esc(kopf(B)),
+      rechts: [
+        o.datum ? esc(o.datum) : '',
+        S.m3 >= 0.005
+          ? `Schnittholz ${de(S.m3, 2)} m³${GBLISTE.eigenes(S) ? ` (rund ${de(S.rund)} Festmeter Rundholz)` : ''}`
+          : '',
+        `etwa ${S.alles} €${GBLISTE.eigenes(S) ? ` gekauft, ${S.eigen} € mit eigenem Holz` : ''}`,
+      ]
+        .filter(Boolean)
+        .join('<br>'),
+      inhalt: muster + h + unten,
+      css: CSS,
+    });
   }
   const blatt = (typ, o, opt) => blattVon(GBBAU.build(typ, o || {}), opt);
   // ---------------------------------------------------------------- showing a phase in 3D: done by gg/gg_aufbau.js ----------------------------------------------------------------
