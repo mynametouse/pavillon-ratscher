@@ -32,6 +32,8 @@ NU = """window.NU = {
   // where one is, seen from a door: so far before it, so far beside its middle, so high over the ground
   wo(id, k = 0) { const T = NU.tuer(id, k), P = GAME.P, d = [P.x - T.p[0], P.y - T.p[1]], r = v => +v.toFixed(2); return { vor: r(d[0] * T.n[0] + d[1] * T.n[1]), neben: r(d[0] * T.a[0] + d[1] * T.a[1]), hoch: r(P.feet - NU.L(id).gz) }; },
   front: id => { const a = (NU.L(id).it.az * Math.PI) / 180; return [-Math.cos(a), Math.sin(a)]; },
+  // for the log of a machine where a key did nothing (2.1.2027: three times E, and no door was open; here it never happened)
+  sagt() { const P = GAME.P; return { best: PLAY.best && PLAY.best.label(), tueren: Object.values(DOORS).filter(d => d.gbau).map(d => [d.key, +d.t.toFixed(4), d.target]), wer: [P.mode, +P.x.toFixed(2), +P.y.toFixed(2), +P.feet.toFixed(2), P.yaw | 0], fokus: document.activeElement && document.activeElement.tagName, bau: GB3D.S && GB3D.S.gebaut, baut: [...GB3D.LIVE.keys()].length }; },
 }; 0"""
 # a thing built after this text, set down on the free lawn behind the house (its apple tree has a wish of its own for the key E)
 STELL = """async t => { const K = await IDEEN.bau.baue(t); if (K.fehler) throw new Error(K.fehler); const R = await IDEEN.eigen.dazu(await IDEEN.bau.stueck(K, {})), M = R.mass, r = (v, u) => Math.max(u, +v.toFixed(1));
@@ -53,8 +55,8 @@ def taste(pg, soll, was='e'):  # (a slow machine may still be putting the house 
         pg.keyboard.press(was)
         try: pg.wait_for_function("s => { GAME.step(.1); return !!(0, eval)(s); }", arg=soll, timeout=90000 if i == 2 else 15000); return
         except Exception:
-            if i == 2: raise
-            print('note once more', was, soll, flush=True)
+            if i == 2: print('note', pg.evaluate('JSON.stringify(NU.sagt())'), flush=True); raise
+            print('note once more', was, soll, pg.evaluate('JSON.stringify(NU.sagt())'), flush=True)
 # its door is what E is for; E: it turns until it is open, or shut
 def tuer(pg, id, auf=True): pg.wait_for_function("t => { GAME.step(.05); return !!PLAY.best && PLAY.best.label().endsWith(t); }", arg=' öffnen' if auf else ' schließen'); taste(pg, f"NU.tuer({id}).t === {1 if auf else 0}")
 best = lambda pg: pg.evaluate("PLAY.best ? PLAY.best.label() : ''")
