@@ -75,6 +75,8 @@ planer_ideen:haus
 natur_pflaster:planer
 natur_zufuss:planer
 planer_ankunft:laptop
+planer_daumen:hoch
+planer_daumen:quer,voll
 planer_ankunft:handy
 planer_zeigen:laptop
 planer_zeigen:handy

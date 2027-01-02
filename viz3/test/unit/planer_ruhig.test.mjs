@@ -16,7 +16,7 @@ test('every rule holds only where the page asks for it', () => {
 
 test('it stands after all the files it speaks of, and only the planner has the word', () => {
   const T = lies('shell/parts.txt').split('\n').filter(z => /^css\//.test(z)); // prettier-ignore
-  assert.deepEqual(T.slice(-2), ['css/ruhig.css', 'css/handy.css']); // (V60: what is for phones only has the last word)
+  assert.deepEqual(T.slice(-3), ['css/ruhig.css', 'css/handy.css', 'css/daumen.css']); // (V60: what is for phones only has the last word, V85: and there the bars of a phone)
   assert.match(
     lies('planer/bauen3d.py'),
     /<html lang="de" data-look="ruhig" data-finger="an" data-figur="frei" data-stauden="nah">/

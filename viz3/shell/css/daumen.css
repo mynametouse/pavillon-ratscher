@@ -1,8 +1,9 @@
 /* The garden mode's bars and windows on a phone (gg/gg_daumen.js; docs/features/auf-dem-handy.md). Stands last, after everything the windows say of themselves.
    --gd-l, --gd-r, --gd-o, --gd-u   the edges one may touch: clear of the notch, the round corners and the line at the bottom
+   (--voll-oben: the strip at the upper edge that stays Safari's while its bars are away, grund/vollbild/vollbild.js)
    --gd-h                           how high the bar below is       --gd-frei   the first line above it that is free */
-:root[data-handy] body[data-gg="1"]{--gd-l:max(10px,env(safe-area-inset-left,0px));--gd-r:max(10px,env(safe-area-inset-right,0px));--gd-o:max(10px,env(safe-area-inset-top,0px));--gd-u:max(8px,calc(env(safe-area-inset-bottom,0px) - 8px));--gd-h:64px;--gd-frei:calc(var(--gd-u) + var(--gd-h) + 10px)}
-@media (orientation:landscape){:root[data-handy] body[data-gg="1"]{--gd-o:max(8px,env(safe-area-inset-top,0px));--gd-h:56px}}
+:root[data-handy] body[data-gg="1"]{--gd-l:max(10px,env(safe-area-inset-left,0px));--gd-r:max(10px,env(safe-area-inset-right,0px));--gd-o:max(10px,env(safe-area-inset-top,0px),var(--voll-oben,0px));--gd-u:max(8px,calc(env(safe-area-inset-bottom,0px) - 8px));--gd-h:64px;--gd-frei:calc(var(--gd-u) + var(--gd-h) + 10px)}
+@media (orientation:landscape){:root[data-handy] body[data-gg="1"]{--gd-o:max(8px,env(safe-area-inset-top,0px),var(--voll-oben,0px));--gd-h:56px}}
 
 /* ---- above: free in the corners, no bar behind them ---- */
 :root[data-handy] body[data-gg="1"] #p-3d#p-3d>#ggtop{top:var(--gd-o);left:var(--gd-l);right:var(--gd-r);height:auto;padding:0;gap:8px;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible;pointer-events:none}
@@ -106,6 +107,9 @@
 :root[data-handy] #ggbib .gg-regale .gg-fach{flex:1 0 auto;min-width:66px;height:62px;gap:7px;padding:0 8px;border-radius:15px;font-size:13px!important}
 :root[data-handy] #ggbib .gg-regale .gg-fach svg{width:23px;height:23px}
 :root[data-handy] #ggbib .gg-regale .gg-fach span{line-height:1.25}
+:root[data-handy] #ggbib .gg-ort{border-radius:14px}
+:root[data-handy] #ggbib .gg-ort button{height:44px;border-radius:11px;font-size:14.5px}
+:root[data-handy] #ggbib .gg-assi-start{min-height:48px;border-radius:15px;font-size:14.5px}
 :root[data-handy] #ggbib .gp-id-tuer{min-height:48px;border-radius:15px;font-size:14.5px}
 :root[data-handy] #ggbib .gg-liste{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 :root[data-handy] #ggbib .gg-liste .gg-btn{height:auto;min-height:46px;border-radius:13px;font-size:14.5px;white-space:normal}

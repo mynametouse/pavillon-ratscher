@@ -1,0 +1,4 @@
+# die Leisten am Handy (gg/gg_daumen.js)
+#website
+planer_daumen:hoch
+planer_daumen:quer,voll

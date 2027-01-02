@@ -847,6 +847,7 @@ export const GG = (() => {
           })
         );
       });
+    GGDAUMEN.hoer(neu); // (its button says whether the garden has the whole screen)
     if (api.bibliothek.bind) api.bibliothek.bind(G.el.bib);
     if (api.eigenschaften.bind) api.eigenschaften.bind(G.el.eig);
   }
