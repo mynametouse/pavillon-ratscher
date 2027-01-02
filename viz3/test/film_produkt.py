@@ -3,6 +3,7 @@
 #   film_produkt:probe/<garden>,<garden>      stills of whole gardens from every place somebody may stand, by day, in the low sun, in the evening
 #   film_produkt:<scene>[/from-to[-step]]     a scene of tools/film/szenen/produkt_szenen.js
 #   film_produkt:p<n>[/from-to[-step]]        a scene of the short film „Wozu Pflöcke?“ (pflock.js), in the example garden `eben`: nothing of the offices is needed
+#   film_produkt:qa, qb                       an allotment before and after, in the example `schrebergarten`
 import base64, json, os, re, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
@@ -10,7 +11,7 @@ import lib
 SZENEN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tools', 'film', 'szenen')
 ZUFALL = "(() => { let a = 20261231; Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()"
 ORT, STELLE = 'Kottmüllerallee 6, Murnau', (47.6747069, 11.1965919, 19)  # (the search of OpenStreetMap turns GitHub's machines away now and then: the place is known, the way to it is the same)
-OUT = lib.out('film_produkt'); T0 = time.time()
+OUT = lib.out('film_produkt'); T0 = time.time(); BEISPIELE = ('eben', 'schrebergarten')  # (the planner's own invented plots: nothing of the offices is needed)
 VOLL = "header.kopf, #tafel, .gk-knoepfe, .gk-modus { display: none !important } main { display: block !important } #bild { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important }"
 
 
@@ -171,7 +172,7 @@ def held(b, port, L, datei):
 
 
 def szenen(b, port, L, datei):
-    c, pg = seite(b, int(os.environ.get('BREIT', 1600)), int(os.environ.get('BREIT', 1600)) * 9 // 16); beispiel(pg, port) if datei == 'eben' else paket(pg, port, datei); pg.evaluate("window.FREEZE = true"); pg.evaluate("PF.sommer()"); pg.evaluate(f"PF.mal = {float(os.environ.get('MAL', 1))}")
+    c, pg = seite(b, int(os.environ.get('BREIT', 1600)), int(os.environ.get('BREIT', 1600)) * 9 // 16); beispiel(pg, port, datei) if datei in BEISPIELE else paket(pg, port, datei); pg.evaluate("window.FREEZE = true"); pg.evaluate("PF.sommer()"); pg.evaluate(f"PF.mal = {float(os.environ.get('MAL', 1))}")
     for q in L:
         name, _, teil = q.partition('/'); N = pg.evaluate(f"PF.zahl('{name}')"); von, bis_, je = [int(v) for v in (teil.split('-') + ['1'])[:3]] if teil else (0, N - 1, 1); t0 = time.time(); pg.evaluate(f"PF.oeffne('{name}', {von})"); sag('scene', name, von, bis_, 'open after', round(time.time() - t0), 's'); t0 = time.time()
         for i, n in enumerate(range(von, min(bis_, N - 1) + 1, je)):
@@ -194,7 +195,7 @@ def main():
         elif was == 'flug': flug(b, port)
         elif was.startswith('probe/'): probe(b, port, was[6:].split(','))
         else:
-            datei = 'eben' if re.match(r'p\d', was) else os.environ.get('PAKET') or hole(b, port)
+            datei = 'eben' if re.match(r'p\d', was) else 'schrebergarten' if re.match(r'q[ab]', was) else os.environ.get('PAKET') or hole(b, port)
             if was.startswith('held/'): held(b, port, was[5:].split(','), datei)
             else: szenen(b, port, was.split(','), datei)
     print('RESULT film_produkt: fertig nach', round(time.time() - T0), 's', flush=True)
