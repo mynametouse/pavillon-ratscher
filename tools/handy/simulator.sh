@@ -18,6 +18,8 @@ xcrun simctl openurl "$ID" "$URL"
 T0=$(date +%s); N=0; echo "# $T0" >> "$OUT/speicher.txt"
 while [ $(($(date +%s) - T0)) -lt "$SEK" ] && [ ! -e "$OUT/fertig" ]; do
   sleep 6; N=$(($(date +%s) - T0))
+  # (something is being timed, tools/handy/probe_tempo.py: the machine is left alone)
+  [ -e "$OUT/misst" ] && continue
   xcrun simctl io "$ID" screenshot --type=jpeg "$OUT/$(printf %04d $N).jpg" > /dev/null 2>&1
   for P in $(pgrep -f 'com.apple.WebKit.(WebContent|GPU)'); do
     W=$(ps -o command= -p "$P" | grep -o 'WebKit\.[A-Za-z]*' | head -1)

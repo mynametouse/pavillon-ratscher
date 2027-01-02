@@ -15,8 +15,10 @@ import {
   camMoved,
   MOTION,
   motionTrack,
+  motionWork,
   RENDER,
   renderFrame,
+  ruf,
   TIER_ORDER,
   TIER_USER,
   TIERS,
@@ -70,6 +72,7 @@ export function frame(now) {
   }
 }
 function frame0(now) {
+  const beginn = performance.now();
   // (v25-erleben: while the walk is written into a film every picture lasts a thirtieth of a second – gg/gg_film.js)
   const film = !!window.GGFILM && window.GGFILM.an,
     dt = Math.min(film ? 1 / 30 : 0.12, (now - last) / 1000);
@@ -132,6 +135,8 @@ function frame0(now) {
     requestAnimationFrame(frame);
     return;
   }
+  ruf(now); // planer/scharf: how often the browser calls when nothing is drawn
+  if (window.STANDBILD) STANDBILD.schau();
   if (DIRTY.shadow) {
     R.shadowMap.needsUpdate = true;
     DIRTY.shadow = false;
@@ -157,9 +162,14 @@ function frame0(now) {
       MOTION.stillDue = true;
       PERF.js += performance.now() - t0;
       PERF.n++;
+      if (moved) motionWork(performance.now() - beginn);
     } else if (
       now - MOTION.lastStill >
-      Math.max([33, 45, 60][MOTION.level] || 90, MOTION.stillMs * 2.5, HAEPPCHEN.ruht(DIRTY.echt || MOTION.stillDue))
+      Math.max(
+        [33, 45, 60][MOTION.level] || 90,
+        Math.max(MOTION.stillMs, MOTION.stillKarte) * 2.5,
+        HAEPPCHEN.ruht(DIRTY.echt || MOTION.stillDue)
+      )
     ) {
       // V17g: figures walking while the view stands still – as often as this graphics card manages moving frames (it was 11 a second at
       // most on every card: Hubert walked in jerks)
