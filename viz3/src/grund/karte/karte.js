@@ -47,7 +47,7 @@ export const KARTE = (() => {
 .gk-kurz{display:none;border:0;background:transparent;color:inherit;font:inherit;min-height:26px;padding:4px 6px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .gk-hinweis{position:absolute;left:12px;right:292px;top:12px;width:fit-content;max-width:460px;margin-inline:auto;background:var(--gkp);border-left:4px solid #e2a21d;border-radius:8px;box-shadow:0 3px 14px #0005;padding:9px 13px;display:flex;gap:12px;align-items:center}
 .gk-hinweis[hidden]{display:none}
-@media (max-width:700px){.gk-hinweis{right:62px;top:56px;margin-inline:0;flex-wrap:wrap;gap:8px 12px}.gk-quellen{max-width:80%;font-size:10px;line-height:1.3;padding:2px 6px}.gk-kurz{display:inline-block}.gk-quellen.zu .gk-lang{display:none}}
+@media (max-width:700px){.gk-hinweis{right:62px;top:56px;margin-inline:0;flex-wrap:wrap;gap:8px 12px}.gk-quellen{max-width:80%;font-size:10px;line-height:1.3;padding:2px 6px}.gk-kurz{display:inline-block;pointer-events:auto}.gk-quellen.zu .gk-lang{display:none}.gk-quellen.selbst{pointer-events:none}}
 .gk-hinweis button{border:1px solid var(--gkl);background:var(--feld,#fff);border-radius:7px;padding:6px 10px;font:500 13px/1.2 inherit;font-family:inherit;cursor:pointer;white-space:nowrap;color:inherit}
 `;
   const VON = 5.4,
@@ -736,7 +736,8 @@ export const KARTE = (() => {
       massStrich = mach('i', '', mass),
       quellen = mach('div', 'gk-quellen', fussEl),
       quellenLang = mach('span', 'gk-lang', quellen);
-    // on a phone five lines of sources would lie on a third of the map: they are read out in full at first, then one short line stands for them, and a tap opens them again
+    // on a phone five lines of sources would lie on a third of the map: they are read out in full at first, then one short line stands for them, and a tap opens them again. As long as they
+    // came by themselves (selbst) they take no tap: it goes through to the map, and they are gone with it. (A tester who meant his garden would have landed on the page of an office, 2.1.2027)
     const quellenKurz = mach('button', 'gk-kurz', quellen);
     quellenKurz.type = 'button';
     quellenKurz.textContent = T('© BKG, Länder, OpenStreetMap');
@@ -745,9 +746,14 @@ export const KARTE = (() => {
       quellenKurz.setAttribute('aria-expanded', String(!zu));
     };
     klappe(false);
-    let vonHand = false; // (whoever has tapped it decides from then on)
-    quellenKurz.addEventListener('click', () => ((vonHand = true), klappe(!quellen.classList.contains('zu'))));
-    W.setTimeout(() => !tot && !vonHand && klappe(true), 7000);
+    quellen.classList.add('selbst');
+    const falte = () => !tot && quellen.classList.contains('selbst') && klappe(true);
+    quellenKurz.addEventListener('click', () => {
+      quellen.classList.remove('selbst'); // (whoever has tapped it decides from then on)
+      klappe(!quellen.classList.contains('zu'));
+    });
+    W.setTimeout(falte, 6000);
+    cv.addEventListener('pointerdown', falte);
     const extra = new Map(); // sources of other parts (parcels, search): name → [{ text, link }]
     function fuss() {
       const mpp = meterProPx(),

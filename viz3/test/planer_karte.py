@@ -296,6 +296,11 @@ with lib.browser() as b:
     ck('… and the photo is there, no complaint', pg.locator('.gk-hinweis').is_hidden() and pg.evaluate('PLANER.karte.fertig()'), pg.evaluate("document.querySelector('.gk-hinweis').textContent"))
     r = pg.evaluate("PLANER.karte.bild({ ort: { lat: 50.9836, lon: 11.0276 }, kasten: [-20, -20, 20, 20], mProPx: 0.2 }).then(r => [r.land, r.data.width, ...r.data.data.slice(0, 3)])"); ck('… as pixels, too', r[:2] == ['TH', 200] and 90 < r[2] < 115, r)
     ctx.close()
+    # ---------------- a phone: the sources lie on a quarter of the map at first. Who taps there means the garden beneath, not the office whose link it is ----------------
+    ctx, pg, G = seite(b, viewport={'width': 375, 'height': 629}, is_mobile=True, has_touch=True); neu = []; ctx.on('page', lambda p: neu.append(p))
+    pg.goto(URL + '#ort=50.9836,11.0276,19', wait_until='load'); pg.wait_for_function("window.PLANER && PLANER.S.schritt === 2 && document.querySelector('.gk-lang').textContent.length > 60")
+    r = pg.evaluate("(r => [r.x + r.width / 2, r.y + r.height / 2, r.height])(document.querySelector('.gk-lang').getBoundingClientRect())"); pg.touchscreen.tap(*r[:2]); pg.wait_for_function('PLANER.grenze.stand().zu'); pg.wait_for_timeout(300)
+    ck('a tap on the sources that came by themselves goes through to the map, and they fold with it', r[2] > 20 and not neu and pg.evaluate("document.querySelector('.gk-quellen').classList.contains('zu')"), [r, len(neu)]); ctx.close()
     # ---------------- a phone: fingers instead of a mouse, and a map only as tall as the panel leaves it ----------------
     ctx, pg, G = seite(b, viewport={'width': 390, 'height': 780}, is_mobile=True, has_touch=True)
     pg.goto(URL + '#ort=50.9836,11.0276,19', wait_until='load'); pg.wait_for_function('PLANER.S.schritt === 2'); ruhe(pg)
