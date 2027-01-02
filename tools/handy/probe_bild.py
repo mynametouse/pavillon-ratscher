@@ -9,7 +9,7 @@ come. The plants' sheets (gbau/gb_staude.js) are filled like that, too. So from 
 the whole picture filled once before its first piece ('leer') · one point sent ahead and waited for ('fertig', gl.finish). Neither was a cure: 'fertig' lost the ground in five of six, 'leer' some
 leaves in one of five. What is lost are always the first pieces. So the program looks after them now and sends again what is missing (core/bild_da.js); 'wieder' in the answer says how many.
 From 14 on without a format of ours: a wall was black from a few metres on, and right before one's nose. Of a picture packed as ETC2 only the largest level arrives in the simulator; all the lines
-above had said tex2fmt=astc and could not see it. The program asks for that now (BILDDA.etc2)."""
+above had said tex2fmt=astc and could not see it. A trial picture at the start did not see it either: it was whole. So on Apple's devices everything goes up as ASTC now (core/assets.js)."""
 import functools, http.server, json, os, sys, time
 port, folder, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]; os.makedirs(out, exist_ok=True); t0 = time.time()
 S = [('rgba', 'tex2fmt=rgba', ''), ('astc-wie-bisher', 'tex2fmt=astc', 'bisher'), ('astc-bleibt', 'tex2fmt=astc', 'bleibt'), ('astc-knapp', 'tex2fmt=astc', 'knapp'), ('etc2-wie-bisher', 'tex2fmt=etc2', 'bisher'), ('bilder', 'tex2=0', ''), ('astc-ohne', 'tex2fmt=astc', '')]

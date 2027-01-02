@@ -12,7 +12,6 @@ import { LADEBILDER } from '../boot/laden_bilder.js';
 import { LADEVORRAT } from '../boot/laden_vorrat.js';
 import { OHNE3D } from '../boot/ohne_3d.js';
 import { LATE } from './late.js';
-import { BILDDA } from './bild_da.js';
 import { SAVE } from './save.js';
 import { LAGE } from './gartenrahmen.js';
 import { vergroebert } from './grob.js'; // altlasten
@@ -375,12 +374,23 @@ export const TEX2 = (() => {
       if (c.dxtSupported && !R.extensions.has('WEBGL_compressed_texture_s3tc_srgb')) c.dxtSupported = false;
       c.etc1Supported = false; // ETC1 has no sRGB variant – ETC2 covers the same files
       c.pvrtcSupported = false;
-      if (c.etc2Supported && BILDDA.an && !BILDDA.etc2()) c.etc2Supported = false; // (of such a picture only the largest level arrives: core/bild_da.js)
+      // On an iPhone or iPad every picture goes up as ASTC. Half of them are packed in a way three's loader makes ETC2 of there, and in Apple's simulator only the largest level of an ETC2 picture ever
+      // arrived: stone, wood, plaster and roofs were right before one's nose and black from a few metres on (2.1.2027; a small trial picture was whole, so nothing can be asked in advance). The
+      // transcoder makes ASTC of the same files, the loader only never asks for it: here its way to ETC2 leads there. 4 MB more on the card
+      const apfel = c.astcSupported && c.etc2Supported && /^Apple/.test(navigator.vendor || '');
+      if (apfel) {
+        const { ASTC_4x4 } = KTX2Loader.TranscoderFormat,
+          { RGBA_ASTC_4x4_Format: F } = KTX2Loader.EngineFormat;
+        Object.assign(KTX2Loader.TranscoderFormat, { ETC1: ASTC_4x4, ETC2: ASTC_4x4 });
+        Object.assign(KTX2Loader.EngineFormat, { RGB_ETC2_Format: F, RGBA_ETC2_EAC_Format: F });
+      }
       S.gpu = Object.keys(c).filter(k => c[k]);
       // ?tex2fmt=astc|bc7|bc1|etc2|rgba: one target family only (comparisons; rgba = transcoded to plain RGBA, nothing compressed)
       const ff = (location.search.match(/[?&]tex2fmt=(astc|bc7|bc1|etc2|rgba)/) || [])[1],
         FAM = { astc: 'astcSupported', bc7: 'bptcSupported', bc1: 'dxtSupported', etc2: 'etc2Supported' };
-      if (ff) for (const k of Object.values(FAM)) c[k] = c[k] && FAM[ff] === k;
+      if (ff)
+        for (const k of Object.values(FAM))
+          c[k] = c[k] && (FAM[ff] === k || (apfel && ff === 'astc' && k === FAM.etc2));
       if (ff) S.fam = ff;
       // without a graphics card (the same test as GLINFO in render/render.js) every compressed texture is decoded on the processor when
       // it goes up. Measured with SwiftShader (docs/features/texturen.md: warm-up, interleaved, median of 3): BC7 is the cheapest there,
