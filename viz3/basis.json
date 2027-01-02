@@ -27,6 +27,7 @@
     "klima/": { "was": "60 Pflanzen mehr; Klima, Boden und Recht jedes Landes", "beide": true },
     "sprache/": { "was": "die zweite Sprache; die Worte für Finger (finger.js) lesen beide", "beide": true },
     "tempo/": { "was": "schneller laden, weniger Ruckeln", "beide": true },
+    "vollbild/": { "was": "der ganze Bildschirm für den Garten, auf Handy, Tablet und Laptop", "beide": true },
     "zeigen/": { "was": "„So geht’s“: kurze Clips zu allem, was man tun kann, und der Weg dorthin", "beide": true }
   }
 }
