@@ -2,13 +2,20 @@
 
 Falko, 31.12.2026: „Wieso sollte da ein Maulwurf vorkommen und warum zeigst du nicht die Adresseingabe und Suche des Gartengrundstücks … und anschließende 3D-Generierung und dann automatische Gestaltung aus Vorlagen ganzer Gärten?“ und „es soll wirklich ein überzeugendes Produktvideo werden, das Lust macht, das Tool und seine Features zu benutzen, auch richtige Sounds“.
 
-**Was es ist:** 2:14 Minuten, 1920 × 1080, 25 Bilder in der Sekunde, Frauenstimme, Musik, Geräusche, Untertitel als eigene Datei. Jedes Bild kommt aus dem Planer selbst. Ort ist ein öffentliches Museum in Murnau, nie ein Garten von jemandem.
+**Was es ist:** 1:51 Minuten, 1920 × 1080, 25 Bilder in der Sekunde, Frauenstimme, Musik, Geräusche, Untertitel als eigene Datei. Jedes Bild kommt aus dem Planer selbst. Ort ist ein öffentliches Museum in Murnau, dazu zwei erfundene Beispiele des Planers (Schrebergarten, ebenes Grundstück), nie ein Garten von jemandem.
+
+**Zweite Fassung (2.1.2027).** Falko, 1:16: „Prüfe auch nochmal das längere Video selbst und ob es aus diversen Perspektiven nicht verbessert werden kann, um Lust und Interesse zu wecken und relevante Features zeigt … ohne nach reiner KI-Sprache zu klingen.“ Was sich geändert hat:
+
+- **Er beginnt mit einem gewöhnlichen Garten,** der nach fünf Sekunden zu dem wird, was man dort planen kann, von Augenhöhe aus gesehen. Vorher stand man schon im fertigen und wusste nicht, worum es geht. Der Name steht nach elf Sekunden im Bild.
+- **Die Stimme erzählt jetzt,** wie man es jemandem am Küchentisch erklärt, in ganzen Sätzen. Die erste Fassung sagte Werbezeilen auf („Ein Klick, und ein ganzer Garten ist angelegt“).
+- **Neu darin:** Schrebergarten, die Sonne über einen ganzen Tag, das Abstecken auf dem Rasen, ein Abend mit Freunden. **Heraus:** Sauna, Baumhaus, Vogeltränke, die zweite Abendszene.
+- **Kürzer:** 1:51 statt 2:14.
 
 ## So entsteht er
 
 | Schritt | Womit | Ergebnis |
 |---|---|---|
-| 1. Drehplan | `tools/film/produkt/film.py`, Liste `PLAN` | Szene, Anfang, Ende in Sekunden. Jeder Schnitt liegt auf einem Schlag der Musik (0,75 s) |
+| 1. Drehplan | `tools/film/produkt/schnitt.py`, Liste `SCHNITT` | Szene und Länge in Sekunden, Bild und Ton lesen beide davon. Jeder Schnitt liegt auf einem Schlag der Musik (0,75 s). Gute Längen für den ganzen Film sind 111,5 und 123,5 s: So gehen die Phrasen der Musik auf |
 | 2. Karte | `viz3/test/film_produkt.py karte` und `flug` | Startseite beim Tippen, Flug über die Karte, Grenze mit und ohne Linie; dazu alle Antworten der Ämter (`murnau.zip`) und das fertige Paket |
 | 3. Szenen | `tools/film/szenen/produkt.js` (Werkzeug `PF`), `produkt_szenen.js` (die Szenen) | gezeichnet auf GitHub: Zweig `film/<name>`, Liste `tools/film/produkt/teile.txt`, ein Rechner je Zeile |
 | 4. Schnitt | `python3 tools/film/produkt/film.py <Arbeitsordner> <Filmordner> [szene,szene \| alles \| fuegen]` | eine Datei je Szene, am Ende ohne zweites Kodieren zusammengefügt |
@@ -23,6 +30,8 @@ Der Arbeitsordner (`bilder/`, `karte/`, `ui/`, `ton/`, `musik/`, `murnau.json`) 
 - Eine Zeile ist `<szene>[/<von>-<bis>]`. Rund 40 Bilder je Rechner sind ein gutes Maß. Jede Aufgabe endet nach 50 Minuten und legt ab, was fertig ist.
 - **Mesas lavapipe statt SwiftShader** (`tools/ci/lavapipe.sh`, `PAV_LAVAPIPE=1` in `viz3/test/lib.py`): 3 bis 15 Sekunden je Bild statt einer bis fünf Minuten. Ohne das geht kein Film an einem Abend.
 - **Probebilder auf dem eigenen Rechner:** `apt-get install mesa-vulkan-drivers`, dann `source tools/ci/lavapipe.sh`. Ein Garten öffnet sich so in 11 statt 240 Sekunden, ein Bild der Größe 1600 braucht 6 bis 8.
+- **Alte und neue Bilder in einem Film:** Der Planer entwirft mit jeder Fassung ein wenig anders. Was neben Bildern der ersten Fassung steht (`e0`, `e1`, `s1`: derselbe Naturgarten wie in `a1`, `a2`, `w0`, `ja`), ist darum mit dem Stand von damals gezeichnet (Zweig `film/h`, aef883322), nur die Szenen sind neu. Der Weg im Luftbild wird weggelassen („Weglassen“ unter den Funden), der Rasen des Films war immer leer.
+- **Leute auf mehreren Rechnern** (`m1`, der Abend mit Freunden): Sie sitzen überall gleich, aber das Feuer flackert anders. Die Teile überlappen sich um acht Bilder und gehen dort ineinander über (`freunde` in `film.py`).
 - Die Rechner teilen sich beide Konten, höchstens 20. `max-parallel` in `film.yml` so setzen, dass Prüfungen daneben Platz haben, und vorher `an-ratscher.md` lesen.
 
 ## Was ein Bild wie Film aussehen lässt
@@ -37,6 +46,7 @@ Der Arbeitsordner (`bilder/`, `karte/`, `ui/`, `ton/`, `musik/`, `murnau.json`) 
 ## Ton
 
 - Stimme: „Joana“ von ElevenLabs, ein Satz je Atemzug (`ton.SAGT`), jeder Satz auf gleiche Lautheit gebracht. **Kostenloser Plan: nur ohne kommerziellen Zweck und mit „elevenlabs.io“ im Titel und im Abspann, also gut für den Test. Für öffentliche Werbung müssen die Sätze in einem bezahlten Monat neu gesprochen werden; ein später bezahlter Monat gilt nicht für alte Aufnahmen** ([ElevenLabs](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform), gelesen am 1.1.2027).
+- **Die Aufnahme der zweiten Fassung** ist `ton/stimme2_roh.mp3` im Arbeitsordner (66 s, 1.240 Zeichen, in einem Zug, 2.1.2027). Der freie Monat war damit aufgebraucht: Ein anderer Schnitt verschiebt die Teile (`ton.SAGT`, `tonplan.STIMME`), neue Sätze gibt es erst wieder im nächsten Monat.
 - Musik: „Felicity“ von Scott Buckley, CC BY 4.0, Nennung im Abspann. Genau 80 Schläge, ein Takt sind 3,0 s. Geschnitten wird nur zwischen Phrasen mit demselben Bass (Liste im Kopf von `tonplan.py`).
 - Musik und Garten treten zurück, solange jemand spricht (14 und 18 dB leiser, `ton.mische`), gesamt −15 LUFS.
 - Geräusche: die des Planers (`viz3/dist/snd`), Klicks, Glocken und Rauschen aus `ton.py`.

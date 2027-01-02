@@ -7,9 +7,10 @@ from scipy.signal import butter, sosfilt, fftconvolve
 R = 48000; W = os.environ.get('FILMWERK', '/home/claude/work/produktfilm'); SND = os.environ.get('SND', '/home/claude/natur/entwurf/viz3/dist/snd'); Q = '/home/claude/work/film2/quellen'
 rng = np.random.default_rng(7); db = lambda v: 10 ** (v / 20)
 # the parts of the recording (seconds): what is said in one breath
-SAGT = {'vor1': (0.0, 2.87), 'vor2': (3.2, 4.75), 'adresse': (5.26, 6.82), 'findet': (7.24, 9.05), 'grenze': (9.24, 10.09), 'haus': (10.1, 10.92), 'baeume': (10.98, 11.72), 'sekunden': (12.03, 14.6), 'drei': (14.78, 15.68), 'klick': (16.0, 18.92), 'rosen': (19.06, 20.12), 'meer': (20.26, 21.24),
-        'kinder': (21.48, 22.28), 'wasser': (22.42, 23.22), 'geh': (23.5, 25.56), 'hoer': (25.75, 27.05), 'baum': (27.34, 28.44), 'weg': (28.56, 29.55), 'feuer': (29.69, 30.78), 'laube': (31.06, 32.23), 'sauna': (32.24, 33.16), 'glas': (33.18, 34.12), 'regen': (34.39, 35.74), 'sonne': (35.76, 37.2),
-        'bild': (37.48, 38.88), 'zieh': (39.0, 40.18), 'wachsen': (40.4, 42.34), 'fruehling': (42.48, 43.42), 'schnee': (43.46, 44.25), 'zehn': (44.48, 45.62), 'erntest': (45.84, 47.24), 'kostet': (47.4, 48.7), 'plan': (48.86, 50.26), 'dunkel': (50.54, 51.6), 'licht': (51.74, 52.62), 'dein': (52.85, 53.88), 'graebst': (54.06, 55.4)}
+SAGT = dict(normal=(0.0, 1.62), haus=(1.84, 4.32), sommer=(4.74, 6.98), gegraben=(7.22, 8.84), das=(9.2, 12.78), adresse=(13.05, 14.38), sucht=(14.6, 16.17), grenze=(16.17, 17.37), baeume=(17.5, 20.06), davor=(20.3, 21.79), faellt=(22.07, 24.82), rosen=(25.03, 25.82), sueden=(26.0, 27.33), kinder=(27.5, 28.73),
+    teich=(28.95, 29.87), schreber=(29.98, 31.46), lauf=(31.64, 34.27), baum=(34.55, 35.63), schieb=(35.77, 36.6), weg=(36.82, 38.07), feuer=(38.2, 39.87), matte=(40.15, 42.41), zieh=(42.67, 43.73), haengt=(43.72, 44.58), laube=(44.88, 48.24), sonne=(48.46, 50.4), winter=(50.53, 51.81), jahre=(52.0, 54.47),
+    kostet=(54.7, 56.84), druckst=(57.1, 58.78), steckst=(58.78, 60.65), freunde=(60.85, 62.6), name=(62.84, 63.8), probier=(63.94, 66.11))
+AUFNAHME = os.environ.get('AUFNAHME', 'stimme2_roh.mp3')  # (<work folder>/ton/; the first cut spoke stimme_roh.mp3, the short film about the pegs has its own folder with a file of that name)
 
 
 def lade(f):
@@ -46,6 +47,9 @@ def glocke(o):
 def plumps(o): t = zeit(0.7); f = 48 + 60 * np.exp(-t * 22); x = np.sin(2 * np.pi * np.cumsum(f) / R) * np.exp(-t * 9) + tief(rng.normal(size=len(t)), 700) * np.exp(-t * 26) * 1.3 + band(rng.normal(size=len(t)), 1500, 5000) * np.exp(-t * 14) * 0.10; return raum(stereo(x), 0.5, 0.12)
 def plopp(o): t = zeit(0.16); f = 420 + 620 * (1 - np.exp(-t * 38)); return raum(stereo(np.sin(2 * np.pi * np.cumsum(f) / R) * np.exp(-t * 30) * 0.7, o.get('p', 0)), 0.6, 0.2)
 def hammer(o): t = zeit(0.25); g = rng.uniform(0.9, 1.15); x = band(rng.normal(size=len(t)), 700 * g, 3800 * g) * np.exp(-t * 60) + np.sin(2 * np.pi * 310 * g * t) * np.exp(-t * 48) * 0.8 + np.sin(2 * np.pi * 2350 * g * t) * np.exp(-t * 75) * 0.25; return raum(stereo(x * 0.8, rng.uniform(-0.4, 0.4)), 0.7, 0.18)
+def schlegel(o):  # a wooden mallet on a wooden peg in the ground: what was recorded at a wedge, and the body below it
+    t = zeit(0.4); g = rng.uniform(0.96, 1.05); x = np.sin(2 * np.pi * 196 * g * t) * np.exp(-t * 30) * 0.95 + np.sin(2 * np.pi * 421 * g * t) * np.exp(-t * 44) * 0.5 + np.sin(2 * np.pi * 905 * g * t) * np.exp(-t * 85) * 0.22 + np.sin(2 * np.pi * np.cumsum(58 + 70 * np.exp(-t * 34)) / R) * np.exp(-t * 17) * 0.7
+    y = stereo(x, o.get('p', 0)); h = holen(f'{SND}/wedge_hit_0{o.get("n", 1)}.mp3')[:len(y)].astype(np.float64); y[:len(h)] += tief(h, 5200) * 1.5; return raum(y, 0.7, 0.16)
 def papier(o):
     s = o.get('s', 0.5); t = zeit(s); e = np.interp(t, np.linspace(0, s, 26), np.abs(rng.normal(size=26)) * np.sin(np.linspace(0.1, np.pi, 26)) + 0.05); return stereo(band(rng.normal(size=len(t)), 1400, 9000) * e * 0.55, 0.1)
 def streichholz(o): t = zeit(1.3); x = band(rng.normal(size=len(t)), 1800, 9000) * (np.exp(-((t - 0.09) / 0.05) ** 2) * 1.0 + np.clip((t - 0.16) / 0.07, 0, 1) * np.exp(-(t - 0.16).clip(0) * 4.2) * 0.9); return stereo(x * 0.6)
@@ -62,7 +66,7 @@ def aus_datei(o):
     x = x[:int(s * R)] if s else x; g = o.get('g')
     if g: i = np.arange(0, len(x) - 1, g); x = np.stack([np.interp(i, np.arange(len(x)), x[:, c]) for c in (0, 1)], 1)
     return x.copy()
-MACHT = dict(taste=taste, klick=klick, wusch=wusch, glocke=glocke, plumps=plumps, plopp=plopp, hammer=hammer, papier=papier, streichholz=streichholz, biene=biene, schwung=schwung, datei=aus_datei)
+MACHT = dict(taste=taste, klick=klick, wusch=wusch, glocke=glocke, plumps=plumps, plopp=plopp, hammer=hammer, schlegel=schlegel, papier=papier, streichholz=streichholz, biene=biene, schwung=schwung, datei=aus_datei)
 
 
 def blende(x, ein, aus_): n = len(x); e = np.ones(n); a, b = min(n, int(ein * R)), min(n, int(aus_ * R)); e[:a] *= np.sin(np.linspace(0, np.pi / 2, a)) if a else 1; e[n - b:] *= np.cos(np.linspace(0, np.pi / 2, b)) if b else 1; return x * (e[:, None] if x.ndim > 1 else e)
@@ -74,7 +78,7 @@ def pegel(x): return 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9)
 
 def mische(plan, D, ziel, still=False, abstand=14.0, spuren=None):
     """abstand: how many dB music and garden lie below the voice while somebody speaks (250 … 8000 Hz)"""
-    N = int(D * R); V, M, G, S = (np.zeros((N, 2)) for _ in range(4)); st = holen(W + '/ton/stimme_roh.mp3')
+    N = int(D * R); V, M, G, S = (np.zeros((N, 2)) for _ in range(4)); st = holen(next(f for f in (W + '/ton/' + AUFNAHME, W + '/ton/stimme_roh.mp3') if os.path.exists(f)))
     def rein(Z, t, x): i = int(round(t * R)); j = max(0, -i); i = max(0, i); x = x[j:]; n = min(len(x), N - i); Z[i:i + n] += x[:n] if n > 0 else 0
     saetze = []
     for t, was in plan['stimme']:  # (every sentence nearly as loud as the others: a little of the difference stays, that is how she speaks)
