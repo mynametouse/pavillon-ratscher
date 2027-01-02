@@ -119,6 +119,7 @@ try:
         if 'handy' in TEILE:
             M = Mensch(b, 'handy', handy=True); pg, E = M.pg, M.E; M.mach_mit('freunde'); M.bild('anfang'); garten_auf(M)
             ck('on the phone nothing opens by itself, the button calls', M.bis("MITMACHEN.frage === 'garten' && document.querySelector('.mm-knopf').classList.contains('mm-neu')", 60) and E("document.querySelector('.mm-karte').hidden")); M.ruhe(1500); M.bild('ruft')
+            L = E(SEITE.SCHICHTEN) if M.bis('window.DETAIL && DETAIL.ready', 60) else []; ck('lawn, gravel and road lie on the graphics card, no layer of the ground is black', len(L) == 7 and all(sum(q[1:4]) > 90 and q[4] > 250 for q in L) and L[0][2] > L[0][3] + 20, str(L))
             LIEGT = "(b => { b.style.visibility = 'visible'; const r = b.getBoundingClientRect(), L = []; for (const [i, j] of [[.1,.1],[.9,.1],[.5,.5],[.1,.9],[.9,.9]]) for (const e of document.elementsFromPoint(r.x + i * r.width, r.y + j * r.height)) if (!e.closest('#mitmachen') && e.closest('button,a,input,[role=button]')) L.push(e.closest('button,a,input,[role=button]').innerText.slice(0, 20)); return L; })(document.querySelector('.mm-knopf'))"
             ck('it lies on no button', not E(LIEGT), str(E(LIEGT))); M.note(4); M.ruhe(800); M.note(2, 'Mein Haus fehlt.')
             M.karte(); M.bild('karte'); M.tipp('.mm-karte [data-mm=klemmt]'); pg.fill('.mm-karte textarea', 'Finde die Vorschläge nicht'); M.tipp('.mm-karte [data-mm=aufgeben]'); M.ruhe(800)

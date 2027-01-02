@@ -6,7 +6,8 @@ What came of it: the compressed ones were not it. Now and then a layer of the gr
 the same again and again, on the slope with its walls: as it is · the ImageBitmap looked at before it goes up · its bytes instead of it · with the patch for the simulator (server.py).
 In nine of twelve loads the first layers were wiped, the later ones not: a fresh picture of which only a piece goes up is cleared by the driver first, and that happens after the first pieces have
 come. The plants' sheets (gbau/gb_staude.js) are filled like that, too. So from 11 on with ten kinds of plants in front of one's feet, and every piece compared with what lies on the card: as it is ·
-the whole picture filled once before its first piece ('leer') · one point sent ahead and waited for ('fertig', gl.finish)."""
+the whole picture filled once before its first piece ('leer') · one point sent ahead and waited for ('fertig', gl.finish). Neither was a cure: 'fertig' lost the ground in five of six, 'leer' some
+leaves in one of five. What is lost are always the first pieces. So the program looks after them now and sends again what is missing (core/bild_da.js); 'wieder' in the answer says how many."""
 import functools, http.server, json, os, sys, time
 port, folder, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]; os.makedirs(out, exist_ok=True); t0 = time.time()
 S = [('rgba', 'tex2fmt=rgba', ''), ('astc-wie-bisher', 'tex2fmt=astc', 'bisher'), ('astc-bleibt', 'tex2fmt=astc', 'bleibt'), ('astc-knapp', 'tex2fmt=astc', 'knapp'), ('etc2-wie-bisher', 'tex2fmt=etc2', 'bisher'), ('bilder', 'tex2=0', ''), ('astc-ohne', 'tex2fmt=astc', '')]
@@ -58,7 +59,7 @@ JS = """<script>(() => {
   };
   const stuecke = () => { const gl = GAME.R.getContext(), fb = gl.createFramebuffer(), aus = []; gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     for (const [t, x, y, w, h, m, g] of STUECKE) { gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); const px = new Uint8Array(w * h * 4); gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); aus.push([g.join('x'), w, h, Math.round(m), Math.round(mittel(px))]); }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); GAME.R.resetState(); E.stuecke = aus.length; E.weg = aus.filter(q => q[3] > 3 && q[4] < q[3] * 0.9 - 2); };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); GAME.R.resetState(); E.stuecke = aus.length; E.wieder = { boden: HOCH.S.wieder, blatt: GBSTAUDE.S && GBSTAUDE.S.wieder, frage: window.BILDDA && BILDDA.S }; E.weg = aus.filter(q => q[3] > 3 && q[4] < q[3] * 0.9 - 2); };
   // what really lies on the card: the smallest level of every layer, and of every picture something in the scene wears
   const mess = () => {
     const R = GAME.R, gl = R.getContext(), W = t => R.properties.get(t).__webglTexture, q = new Uint8Array(64), aus = { schicht: [], schwarz: [], alle: 0 }, fb = gl.createFramebuffer(), D = DETAIL.tex, H = new Map();

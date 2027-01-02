@@ -478,7 +478,10 @@ export const GGANSICHT = (() => {
           el: P.el,
         },
         fokus: fokusVon(sel),
-        ort: Number.isFinite(o.x) && Number.isFinite(o.y) ? { x: o.x, y: o.y, yaw: o.yaw, r: o.r, frei: o.frei } : null,
+        ort:
+          Number.isFinite(o.x) && Number.isFinite(o.y)
+            ? { x: o.x, y: o.y, yaw: o.yaw, r: o.r, az: o.az, el: o.el, frei: o.frei }
+            : null,
         ganz: !!o.ganz,
         garten: g,
         W: stage.clientWidth,
@@ -834,6 +837,17 @@ export const GGANSICHT = (() => {
     }
   }
   // what is chosen and would lie under that sheet glides into the free part of the picture above it
+  // planer (2.1.2027, a tester's way on a phone): the whole garden is no wider than a hand there, and a bench somebody puts into it seven points large – he taps, and nothing seems to
+  // happen. So the view goes up to what has just come, no nearer than to see what stands around it. What he still has in his hand goes down beside it with the next tap
+  function gesetzt(d) {
+    if (!d || !Number.isFinite(d.x) || !Number.isFinite(d.y) || P.mode !== 'orbit' || S.fl || !GGFINGER.an()) return;
+    const it = d.art === 'bau' && GBAU.state.items.at(-1),
+      B = it && GBAU.built(it),
+      gr = B ? Math.max(B.o.w, B.o.d) : d.art === 'pflanze' ? 2.5 : 6,
+      weit = Math.hypot(cam.position.x - d.x, cam.position.y - boden(d.x, d.y), cam.position.z + d.y),
+      r = GGAR.nahGenug({ gr, weit, hoch: stage.clientHeight, fov: cam.fov });
+    if (r) geh('vogel', { fokus: null, x: d.x, y: d.y, r, az: P.az, el: GGAR.clamp(P.el, 32, 60), frei: true });
+  }
   function freiMachen() {
     if (!S.on || P.mode !== 'orbit' || S.fl || !blatt()) return;
     const f = fokusVon(auswahl());
@@ -1223,6 +1237,7 @@ export const GGANSICHT = (() => {
     const frei = () => setTimeout(freiMachen, 90);
     S.aus.push(KERN.on('gg:auswahl', d => d && d.art && frei()));
     S.aus.push(KERN.on('gbau:zieht', d => d && d.ende && frei()));
+    S.aus.push(KERN.on('gg:gesetzt', gesetzt));
     // something taken from the library to be set: what is planned is shown again
     S.aus.push(
       KERN.on('gg:arm', d => {

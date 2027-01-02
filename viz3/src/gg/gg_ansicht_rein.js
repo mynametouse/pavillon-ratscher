@@ -238,6 +238,13 @@ export const GGAR = (() => {
   }
   // the Vogelblick: a chosen thing from the side with the freest view (wahl(ding, r) → { az, el }), from the walk over the walker and
   // looking the walker's way, from the plan around its centre; at first and from a plan of the whole garden: the whole garden
+  // how near one has to go to see what is gr metres large (a phone: hoch points high, and it stands weit metres away): so that it is as large as two fingertips; null when one sees it well
+  // enough from here
+  function nahGenug({ gr, weit, hoch, fov }) {
+    const je = hoch / (2 * Math.tan((fov * Math.PI) / 360)), // points a metre, a metre away
+      r = clamp((gr * je) / 80, 11, 34);
+    return (gr * je) / weit < 44 && r < 0.8 * weit ? r : null;
+  }
   function zielVogel(c, wahl, seite) {
     const P = c.P,
       g = c.garten,
@@ -279,8 +286,8 @@ export const GGAR = (() => {
         mode: 'orbit',
         tgt: [c.ort.x, c.ort.y, z(c.ort.x, c.ort.y) + 1],
         r: clamp(c.ort.r > 0 ? c.ort.r : 22, 4, rmax),
-        az: norm(eig.az ?? azG),
-        el: eig.el ?? 26,
+        az: norm(c.ort.az ?? eig.az ?? azG),
+        el: c.ort.el ?? eig.el ?? 26,
       });
     // (a picture higher than wide, a phone: from 20 m away it is a piece of lawn eleven metres across, so from farther)
     if (c.von === 'walk')
@@ -747,6 +754,7 @@ export const GGAR = (() => {
     R_GANZ,
     EL_GANZ,
     AZ_GANZ,
+    nahGenug,
     zielPlan,
     zielVogel,
     zielFuss,
