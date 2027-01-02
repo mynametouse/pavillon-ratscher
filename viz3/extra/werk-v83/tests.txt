@@ -2,8 +2,9 @@
 # Zuschnitt“, Bauheft, Bautagebuch, das Blatt fürs Wochenende, der Messzettel (gbau/gb_blatt.js: seite, text, zoom, passend). Auf Papier bleibt jedes Blatt A4 mit derselben Seitenzahl.
 # Zweite Runde: Die erste (Feature 53259248570 auf 2217a7d39) lief mit planer_papier, planer_pruefer, natur_papier:mappe, garten_heft, garten_aufbau, garten_listen, garten_listen_plan, garten_rahmen,
 # garten_assistent, natur_tagebuch, v25_praxis, natur_jahre und natur_handy:fenster,werkstatt. Danach geändert: zwei Zeilen im Kasten über den Pflanzen (grund/klima/standort_regal.js, nur im Planer)
-# und eine in game/walkable.js (eine Tür, die so gut wie offen ist, ist offen). Dafür diese kurze Liste.
+# und eine in game/walkable.js (eine Tür, die so gut wie offen ist, ist offen). Rot war nur garten_listen: Es erwartete die Projekte noch als bloßen Text. Dafür diese kurze Liste.
 #website
+garten_listen
 planer_klima_pflanzen
 planer_ideen_nutzen:wagen
 garten_oeffnung

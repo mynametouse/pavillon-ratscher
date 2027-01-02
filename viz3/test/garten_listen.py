@@ -190,7 +190,8 @@ with lib.browser() as b:
             print('popup', repr(ex)[:200], flush=True)
         open(os.path.join(OUT, 'projekte.txt'), 'w', encoding='utf-8').write(txt or E("GBPROJ.text(GGPROJEKTE.daten(), { datum: '9.12.2026' })"))
         ck('„Als Text“ opens the list as text: years, states, the plants, the whole',
-           txt.startswith('Projekte nach Jahren') and f'{H} (dieses Jahr)' in txt and 'Idee' in txt and 'Zusammen:' in txt, txt[:300])
+           # (since 2.1.2027 a page like the other lists: its buttons first, then the heading)
+           '\nProjekte nach Jahren\n' in txt and f'{H} (dieses Jahr)' in txt and 'Idee' in txt and 'Zusammen:' in txt, txt[:300])
 
         # ---- another draft has its own things; back, the years and states are there ----
         E("GBAU.draft('B')")
