@@ -9,7 +9,7 @@
 #   pinnwand.html, blick/     „Ideen“: the frame a public board is read in, the files of the small model that looks at pictures
 #   frei.html                 „Genau nachbauen“: lets one browser in, opened from the evaluation page
 #   probe/<name>.html         one page per probe/<name>.js: a part of the planner by itself, to try and to test (probe/probe.html is the page around it)
-# <script src="wache.js"></script> stands in every page as its very first script and is put into the page itself here (viz3/planer/wache.js)
+# <script src="wache.js"></script> stands in every page as its very first script and is put into the page itself here (viz3/planer/wache.js), behind the word to browsers that are too old (zu_alt.js)
 set -euo pipefail
 hier="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ziel="${1:?target folder missing}"
@@ -28,7 +28,8 @@ if h.count(a) != 1 or h.index(a) != h.index('<script'): sys.exit(f'{seite}: {a} 
 # (the second language, if there is one: viz3/extra/planer-englisch/bauen.mjs)
 kopf, tief = os.path.join(os.environ.get('SPRACHE', ''), 'kopf.html'), '../' if os.path.basename(os.path.dirname(ziel)) == 'probe' else ''
 kopf = open(kopf, encoding='utf8').read().replace('"sprache/', f'"{tief}sprache/') if os.path.exists(kopf) else ''
-h = h.replace(a, '<script>\n' + open(wache, encoding='utf8').read().replace('</script', '<\\/script') + '</script>' + kopf)
+skript = lambda f: '<script>\n' + open(f, encoding='utf8').read().replace('</script', '<\\/script') + '</script>'
+h = h.replace(a, skript(os.path.join(os.path.dirname(wache), 'zu_alt.js')) + skript(wache) + kopf)
 for q, wie in ((programm, 'src'), (programm.replace('.js', '.css'), 'href')):
     f = os.path.join(os.path.dirname(ziel), q)
     if os.path.exists(f): h = h.replace(f'{wie}="{q}"', f'{wie}="{q}?v={hashlib.sha1(open(f, "rb").read()).hexdigest()[:8]}"')

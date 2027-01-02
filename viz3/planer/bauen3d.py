@@ -207,6 +207,8 @@ def seite(js):
     # (the second language, if there is one: viz3/extra/planer-englisch/bauen.mjs; right behind the guard)
     englisch = os.path.join(ziel, 'sprache', 'kopf-3d.html')
     if os.path.exists(englisch): kopf = kopf.replace('</script>', '</script>' + lies(englisch), 1)
+    # (and before all of them: a browser that is too old is told so)
+    kopf = kopf.replace('<script>', skript(lies(os.path.join(HIER, 'zu_alt.js'))) + '<script>', 1)
     kopf += '</head><body>'
     ende_ = skript(listen()) + skript('window.LEICHT=%s;\n' % json.dumps(leichte(), separators=(',', ':')) + lies(os.path.join(BAU, 'leicht_seite.js')))
     ende_ += skript('window.PLANER_PROGRAMM=%s;Object.assign(window.PAV_BUILD,%s);window.PLANER_SCHAU=%s;window.PLANER_SCHAUFILM=%s;window.PLANER_SCHAUBILDER=%s;' % (json.dumps(js), json.dumps(marken(js)), json.dumps(sname), json.dumps(v(film) if os.path.exists(film) else ''), json.dumps(bilder or None))) + skript(lies(lader))
