@@ -6,3 +6,4 @@ planer_daumen:fenster
 planer_vollbild
 planer_schau:handy,ohne
 planer_schau:quer
+# (Stand 13:35)

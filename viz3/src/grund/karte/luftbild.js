@@ -62,7 +62,9 @@ export const LUFTBILD = (() => {
   // (and who looks at such a place for the first time is told how old the picture is)
   function alter(lon, lat) {
     const [q] = jahre(lon, lat);
-    return q ? T('Das Luftbild ist von {jahr}. Was seitdem gebaut oder gepflanzt wurde, fehlt darauf.', { jahr: q.jahr }) : '';
+    return q
+      ? T('Das Luftbild ist von {jahr}. Was seitdem gebaut oder gepflanzt wurde, fehlt darauf.', { jahr: q.jahr })
+      : '';
   }
   // The map below: streets, houses, names of places. Tiles, first row, then column
   const BASIS = {
