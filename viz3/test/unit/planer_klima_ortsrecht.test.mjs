@@ -155,6 +155,18 @@ test('without a neighbour law, and abroad, no hedge is told off', () => {
     });
 });
 
+test('in Italy the municipality is asked, and no German office or law is named', () => {
+  globalThis.GRUNDSTUECK = { ort: { land: 'IT' } };
+  const b = ORTSRECHT.baurat({ name: 'Laube', d: 1, f: huette, lang: 4 }).rat,
+    g = n => ORTSRECHT.genehmigung(Array.from({ length: n }, () => ({ typ: 'laube', name: 'Laube', f: huette })));
+  assert.deepEqual([b.slice(0, 2), ORTSRECHT.baurat({ name: 'Laube', d: 3, f: huette, lang: 4 })], [['hint', 'grenze-offen'], null]); // prettier-ignore
+  assert.match(b[3], /mindestens 3 m .*Art\. 873 Codice civile/);
+  assert.match(g(1)[2], /^Laube: Frag vor dem Bauen bei der Gemeinde/);
+  assert.match(g(2)[2], /die 2 geplanten Gebäude/);
+  for (const t of [b, g(1), g(2), ORTSRECHT.pergola()]) assert.ok(!/Bauamt|Baugesetz|Bundesland|§|in vielen Ländern/.test(t.join(' ')), t.join(' ')); // prettier-ignore
+  assert.equal(ORTSRECHT.heckenrat({ name: 'Hecke', h: 3, mitte: 0.1, tiefe: 0.6 }), null);
+});
+
 test('Thuringia: a building at the boundary is judged as before', () => {
   in_('TH', () => {
     const r = (d, f, lang = 4) => ORTSRECHT.baurat({ name: 'Laube', d, f: { ...huette, ...f }, lang });

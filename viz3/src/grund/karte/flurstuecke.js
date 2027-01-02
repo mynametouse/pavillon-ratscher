@@ -20,6 +20,7 @@ export const FLUR = (() => {
     CCBY = { lizenz: 'CC BY 4.0', link: 'https://creativecommons.org/licenses/by/4.0/deed.de' },
     AVE = 'ave:Flurstueck';
   // json: answers in GeoJSON, longitude first; grad: the box in degrees, too; srs: names the system the way this service wants it ('urn': only behind the box)
+  // abfrage: another kind of service (ArcGIS), asked for these fields; its answer is GeoJSON as well
   const L = {
     BW: { url: 'https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_LGL-BW_ALKIS', typ: 'nora:v_al_flurstueck', json: true, von: `© LGL-BW (${JAHR})`, ...BY20 }, // prettier-ignore
     BY: { bild: 'https://geoservices.bayern.de/od/wms/alkis/v1/parzellarkarte', ebene: 'by_alkis_parzellarkarte_farbe', linien: 'by_alkis_parzellarkarte_umr_schwarz', von: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de', ...CCBY }, // prettier-ignore
@@ -37,12 +38,15 @@ export const FLUR = (() => {
     SN: { url: 'https://geodienste.sachsen.de/aaa/public_alkis/vereinf/wfs', typ: AVE, srs: 'urn', von: 'Landesamt für Geobasisinformation Sachsen (GeoSN)', ...BY20 }, // prettier-ignore
     ST: { url: 'https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_ALKIS_WFS_OpenData/guest', typ: AVE, von: '© GeoBasis-DE / LVermGeo ST', ...BY20 }, // prettier-ignore
     TH: { url: 'https://www.geoproxy.geoportal-th.de/geoproxy/services/adv_alkis_wfs', typ: AVE, srs: 'urn', von: '© GDI-Th', ...CCBY }, // prettier-ignore
+    // (Italy's own service, wfs.cartografia.agenziaentrate.gov.it, lets no page of another site read its answers. The Region of Sicily hands the same map on to everybody)
+    SIZ: { url: 'https://map.sitr.regione.sicilia.it/gis/rest/services/catasto/cartografia_catastale/MapServer/4/query', abfrage: 'COMUNE,SEZIONE,FOGLIO,ALLEGATO,SVILUPPO,NUMERO,COMUNE_T', was: 'Grenze, amtliche Flurstücke (Catasto)', von: 'Agenzia delle Entrate, Regione Siciliana – S.I.T.R.', ...CCBY }, // prettier-ignore
   };
   const MAX = 1000;
   function adresse(land, [e0, n0, e1, n1], anzahl = MAX) {
     const q = L[land],
       zone = LAND.zone(land),
       epsg = 25800 + zone;
+    if (q.abfrage) return `${q.url}?where=1%3D1&geometry=${[e0, n0, e1, n1].map(v => v.toFixed(2)).join(',')}&geometryType=esriGeometryEnvelope&inSR=${epsg}&outSR=4326&spatialRel=esriSpatialRelIntersects&outFields=${q.abfrage}&returnGeometry=true&geometryPrecision=7&resultRecordCount=${anzahl}&f=geojson`; // prettier-ignore
     let box = [e0, n0, e1, n1].map(v => v.toFixed(2)).join(',') + (q.srs === 'urn' ? `,urn:ogc:def:crs:EPSG::${epsg}` : `,EPSG:${epsg}`); // prettier-ignore
     if (q.grad) {
       const E = [[e0, n0], [e1, n0], [e0, n1], [e1, n1]].map(p => GRUNDGEO.utmGrad(p[0], p[1], zone)), // prettier-ignore
@@ -88,19 +92,22 @@ export const FLUR = (() => {
     buchung: String(buchung ?? ''), // the mark of the entry it is registered with (Baden-Württemberg, Bremen): the same mark, one property. It names nobody
     recht: /^\s*(kein|false|nein|$)/i.test(String(recht ?? '')) ? '' : String(recht), // a land consolidation is under way
   });
+  // Italy: a number holds for one sheet of one town, and for the larger drawing beside it (allegato, sviluppo)
+  const katasto = p => (p.FOGLIO && p.NUMERO ? ['COMUNE', 'SEZIONE', 'FOGLIO', 'ALLEGATO', 'SVILUPPO', 'NUMERO'].map(k => String(p[k] ?? '').trim()).join('.') : ''); // prettier-ignore
   function liesJson(text, land) {
     const j = JSON.parse(text),
       zone = +((JSON.stringify(j.crs || '').match(/258(3[1-3])/) || [])[1] || LAND.zone(land));
     if (!Array.isArray(j.features)) throw new Error('keine Flurstücke in der Antwort');
     return j.features.map(f => {
       const p = f.properties || {},
-        kz = p.flurstueckskennzeichen || p.fsko || p.flstkennz || p.nationalCadastralReference || '',
+        kz = p.flurstueckskennzeichen || p.fsko || p.flstkennz || p.nationalCadastralReference || katasto(p),
         g = f.geometry || {},
         T = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
       return {
         id: kz || String(f.id || ''),
-        nummer: p.flurstueckstext || (p.zae ? p.zae + (p.nen ? '/' + p.nen : '') : '') || p.label || nummerAus(kz),
-        gemarkung: p.gemarkung_name || p.namgmk || p.gemarkung || '',
+        nummer: p.flurstueckstext || (p.zae ? p.zae + (p.nen ? '/' + p.nen : '') : '') || p.label || p.NUMERO || nummerAus(kz), // prettier-ignore
+        // (the sheet of the map stands in every Italian deed beside the number: „foglio 12, particella 34“)
+        gemarkung: p.FOGLIO ? [p.COMUNE_T, 'Foglio ' + p.FOGLIO].filter(Boolean).join(', ') : p.gemarkung_name || p.namgmk || p.gemarkung || '', // prettier-ignore
         gemeinde: p.gemeinde_name || p.namgem || p.gemeinde || '',
         flur: flurText(p.flurnummer ?? p.fln ?? p.flur),
         flaeche: ganz(p.amtliche_flaeche ?? p.afl ?? p.flaeche ?? p.areaValue),
@@ -284,7 +291,7 @@ export const FLUR = (() => {
     };
   }
   // (for the packet: the licences want it said that the data was worked on – turned into metres, joined, dragged)
-  const quelle = land => L[land] && { was: L[land].bild ? 'Grenze, abgelesen von der Parzellarkarte' : 'Grenze, amtliche Flurstücke (ALKIS)', von: L[land].von + ' (Daten bearbeitet)', lizenz: L[land].lizenz, stand: new Date().toISOString().slice(0, 10), link: L[land].link }; // prettier-ignore
+  const quelle = land => L[land] && { was: L[land].was || (L[land].bild ? 'Grenze, abgelesen von der Parzellarkarte' : 'Grenze, amtliche Flurstücke (ALKIS)'), von: L[land].von + ' (Daten bearbeitet)', lizenz: L[land].lizenz, stand: new Date().toISOString().slice(0, 10), link: L[land].link }; // prettier-ignore
   // the picture of the lines, over the photo; white with a dark edge, as the parcels of the other states are drawn
   function lage() {
     const HALB = Math.PI * 6378137;

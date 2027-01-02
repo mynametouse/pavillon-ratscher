@@ -20,6 +20,7 @@ Ansehen: `…/planer/probe/daten.html` (ein öffentlicher Garten je Bundesland, 
 | `osm.js` `OSM` | dasselbe aus OpenStreetMap, eine einzige Overpass-Anfrage |
 | `misch.js` `MISCH` | Doppeltes einmal, geteilt in `bestand` (auf dem Grundstück) und `umgebung` |
 | `passend.js` `PASSEND` | was die Quellen offen lassen: übliches Dach zu einem Umriss, Höhen ab dem Boden in der Hausmitte, Stützmauern so hoch wie der Hang, Beckenränder |
+| `sizilien.js` `SIZILIEN` | auf Sizilien statt `haeuser.js` und `basemap.js`: Gebäude des Katasters, Traufen, Mauern, Bäume der amtlichen Karte (`karte.md`, „Sizilien“) |
 | `muster.js` `MUSTER` | ein erfundener Ort, der antwortet wie die Dienste – für Tests und ohne Netz |
 
 ## Was man wissen muss

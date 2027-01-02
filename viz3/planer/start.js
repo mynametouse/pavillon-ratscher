@@ -172,7 +172,7 @@ async function suche() {
   try {
     const L = await SUCHE.finde(q);
     if (lauf !== suchLauf) return;
-    if (!L.length) return sag(sucheSagt, SUCHE.anlage(q) ? T('Diese Gartenanlage finde ich nicht. Versuch es mit der Straße davor, oder nur mit dem Ort.') : T('Dazu finde ich in Deutschland nichts. Prüf die Schreibweise, oder versuch es nur mit dem Ort.')); // prettier-ignore
+    if (!L.length) return sag(sucheSagt, SUCHE.anlage(q) ? T('Diese Gartenanlage finde ich nicht. Versuch es mit der Straße davor, oder nur mit dem Ort.') : T('Dazu finde ich in Deutschland und Italien nichts. Prüf die Schreibweise, oder versuch es nur mit dem Ort.')); // prettier-ignore
     if (L[0].art !== 'koordinaten') karte.quelle('suche', [SUCHE.QUELLE]);
     gefunden = L;
     treffer.hidden = false;
@@ -210,11 +210,20 @@ async function hin(t, knopf, getippt = '') {
   S.ort = t.ort || '';
   S.ortBei = [t.lon, t.lat, t.zoom >= NAH ? 400 : 0]; // (a village ends somewhere, and its neighbour begins)
   S.bundesland = t.bundesland;
-  if (!LAND.bei(t.lon, t.lat, 1).length) sag(sucheSagt, T('Dieser Ort liegt nicht in Deutschland. Luftbild und Grenzen gibt es hier noch nicht.')); // prettier-ignore
+  const dienst = LAND.dienste(t.lon, t.lat, 1)[0];
+  sag(sucheSagt, [
+    t.statt && T('„{strasse}“ finde ich auf keiner Karte. Hier ist {ort}, such dein Grundstück auf dem Bild.', { strasse: t.statt, ort: t.name }), // prettier-ignore
+    !dienst && t.land === 'IT' && T('In Italien gibt es Luftbild und Flurstücke hier bisher nur für Sizilien. Anderswo zeichnest du deine Grenze selbst auf der Karte.'), // prettier-ignore
+    !dienst && t.land !== 'IT' && T('Dieser Ort liegt weder in Deutschland noch in Italien. Luftbild und Grenzen gibt es hier noch nicht.'), // prettier-ignore
+    LUFTBILD.alter(t.lon, t.lat),
+  ].filter(Boolean).join(' ')); // prettier-ignore
   if (karte.modus() === 'karte') karte.modus('luftbild');
   // a house number: the surveying office has a point of its own for it (adresse.js). Where OpenStreetMap knows only the street, that one leads to the house
-  const nr = FLUR.LAND[t.bundesland] ? ADRESSE.gemeint(t.nr, ADRESSE.getippt(getippt, t.strasse)) : '',
-    punkt = nr ? ADRESSE.finde({ lon: t.lon, lat: t.lat, strasse: t.strasse, nr, weit: t.haus ? 250 : 1200 }) : null,
+  const nr = FLUR.LAND[t.bundesland] || dienst === 'SIZ' ? ADRESSE.gemeint(t.nr, ADRESSE.getippt(getippt, t.strasse)) : '', // prettier-ignore
+    punkt =
+      nr && dienst !== 'SIZ'
+        ? ADRESSE.finde({ lon: t.lon, lat: t.lat, strasse: t.strasse, nr, weit: t.haus ? 250 : 1200 })
+        : null,
     bis = ms => Promise.race([punkt, new Promise(ok => setTimeout(ok, ms))]);
   let amt = nr && !t.haus ? await bis(4000) : null;
   if (lauf !== hinLauf) return;
@@ -226,6 +235,11 @@ async function hin(t, knopf, getippt = '') {
   zeig(karte.ort().zoom >= NAH ? 2 : 1);
   // another place, another property: an address would not be taken and no line begun with the old border there. A house that is known by its number need not be far: two streets on is enough
   if (grenze.abstand(ort) > (nr && (amt || t.haus) ? 40 : zoom >= NAH ? 300 : 5000)) grenze.woanders();
+  // (nothing there to click on; whoever chose to draw by hand keeps it, here and at the next place)
+  if (!grenze.stand().P.length) {
+    if (!dienst && grenze.art() === 'klick') ((S.nurHand = true), grenze.art('zeichnen'));
+    else if (dienst && S.nurHand) ((S.nurHand = false), grenze.art('klick'));
+  }
   if (!nr) return;
   if (t.haus) amt = await bis(4000);
   if (lauf !== hinLauf || S.schritt !== 2 || grenze.art() !== 'klick' || !unberuehrt() || grenze.stand().wartet) return;
@@ -312,7 +326,7 @@ function schritt1() {
     el('p', {}, da ? T('Klick auf dem Bild dorthin, wo dein Garten liegt. Dann kommt es näher.') : T('Gib deine Adresse ein. Bei einem Schrebergarten reicht der Name der Anlage mit dem Ort.')), // prettier-ignore
     el('p', { class: 'leise' }, matchMedia('(pointer: coarse)').matches ? T('Du kannst auch in der Karte suchen: Ein Finger verschiebt sie, zwei Finger holen sie näher.') : T('Du kannst auch in der Karte suchen: Ziehen verschiebt sie, das Mausrad holt sie näher. Koordinaten gehen ebenso, zum Beispiel 50,9787 11,0328.')), // prettier-ignore
     el('ul', { class: 'proben' }, el('li', {}, T('Zum Ausprobieren:')), ...PROBEN.map(p => el('li', {}, el('button', { type: 'button', onclick: () => hin(p) }, p.name)))), // prettier-ignore
-    el('p', { class: 'leise' }, T('Die Suche fragt OpenStreetMap, die Bilder kommen von den Ämtern der Länder. Deine Grenze bleibt in diesem Browser.')) // prettier-ignore
+    el('p', { class: 'leise' }, T('Die Suche fragt OpenStreetMap, die Bilder kommen von den Ämtern der Länder und der Region Sizilien. Deine Grenze bleibt in diesem Browser.')) // prettier-ignore
   );
   unten.replaceChildren();
 }
@@ -321,6 +335,7 @@ const PROBEN = [
   { name: T('Park Sanssouci in Potsdam'), ort: 'Potsdam', bundesland: 'BB', lat: 52.4036, lon: 13.0386, zoom: 17.6 },
   { name: T('Großer Garten in Dresden'), ort: 'Dresden', bundesland: 'SN', lat: 51.0379, lon: 13.763, zoom: 17.6 },
   { name: T('Park an der Ilm in Weimar'), ort: 'Weimar', bundesland: 'TH', lat: 50.9737, lon: 11.3358, zoom: 17.6 },
+  { name: T('Botanischer Garten in Palermo'), ort: 'Palermo', land: 'IT', bundesland: null, lat: 38.1125, lon: 13.3733, zoom: 17.6 }, // prettier-ignore
 ];
 
 // step 2: the border. The panel is built once and then only changes its numbers, so that nothing jumps while a point is being dragged
@@ -395,7 +410,7 @@ function schritt2() {
 const hierIst = new Map(),
   genau = (...o) => o.map(v => v.toFixed(4)).join();
 function schreberHier({ lon, lat, zoom }) {
-  if (zoom < NAH) return false;
+  if (zoom < NAH || !LAND.bei(lon, lat, 0.5).length) return false;
   const k = genau(lon, lat);
   if (!hierIst.has(k)) {
     hierIst.set(k, false);
@@ -427,7 +442,7 @@ function neuZwei() {
   const g = grenze.stand(),
     { K } = zwei,
     w = karte.ort(),
-    laender = LAND.bei(w.lon, w.lat, 0.3),
+    laender = LAND.dienste(w.lon, w.lat, 0.3),
     bild = laender.length > 0 && !!FLUR.LAND[laender[0]].bild, // (no parcels there, only a picture of them)
     amt = (laender.length > 0 && sammler.stand(laender[0])) || {},
     stumm = amt.schlecht >= 2 || (amt.schlecht > 0 && !amt.gut && !g.laedt); // (right above a house one box is all that is asked)
@@ -450,6 +465,8 @@ function neuZwei() {
       s = T('Die amtlichen Grenzen {in} antworten gerade nicht. Zeichne deine Grenze selbst, oder versuch es später noch einmal.', { in: LAND.IN[laender[0]] }); // prettier-ignore
     else if (w.zoom < NAH)
       s = T('Zoom näher heran, bis die Grenzen der Flurstücke erscheinen. Dann klick auf dein Grundstück.'); // prettier-ignore
+    else if (!laender.length)
+      s = T('Hier gibt es keine Flurstücke zum Anklicken. Nimm „Selbst zeichnen“ und setz die Ecken auf der Karte.');
     else if (bild)
       s = T('Klick mitten auf dein Grundstück. {land} gibt die Flurstücke nur als Bild frei, darum liest der Planer die Grenze vom amtlichen Kartenbild ab, auf etwa 20 cm genau.', { land: LAND.NAME[laender[0]] }); // prettier-ignore
     else if ((schreber = schreberHier(w)))
@@ -506,7 +523,8 @@ function neuZwei() {
         karte.zeige(lon, lat, Math.max(karte.ort().zoom, 20));
       };
     // (drawing by hand is one of the two buttons above; here it goes near enough at the same time, where nothing was found)
-    const knoepfe = g.garten ? [g.garten.n > 1 && [() => grenze.garten('weiter'), T('Anderer Vorschlag')], [() => grenze.garten('ganz'), kg.teil ? T('Ganzes Grundstück') : T('Ganze Anlage')]] : [kg ? [selbst, T('Selbst zeichnen')] : [() => grenze.garten('teil'), T('Auf dem Luftbild suchen')]]; // prettier-ignore
+    const nurHand = g.S.some(q => q.land === 'SIZ'); // (what reads the hedges of a plot off the photo has learnt it in Germany)
+    const knoepfe = g.garten ? [g.garten.n > 1 && [() => grenze.garten('weiter'), T('Anderer Vorschlag')], [() => grenze.garten('ganz'), kg.teil ? T('Ganzes Grundstück') : T('Ganze Anlage')]] : [kg || nurHand ? [selbst, T('Selbst zeichnen')] : [() => grenze.garten('teil'), T('Auf dem Luftbild suchen')]]; // prettier-ignore
     zwei.kolonie.dataset.art = g.garten || !kg ? 'gezeichnet' : 'achtung';
     if (kg || g.teilbar) zwei.kolonie.replaceChildren(el('b', {}, was), ' ', ...(tu ? [el('span', {}, tu), ' '] : []), el('span', { class: 'reihe' }, ...knoepfe.filter(Boolean).map(([onclick, t]) => el('button', { type: 'button', onclick }, t)))); // prettier-ignore
   }
@@ -543,7 +561,7 @@ async function fertig(direkt) {
   S.gefunden = S.alt = null;
   const lon = (k[0] + k[2]) / 2,
     lat = (k[1] + k[3]) / 2,
-    nah = LAND.bei(lon, lat, 1.5);
+    nah = LAND.dienste(lon, lat, 1.5);
   // near a border of two states the coarse outlines do not know for sure: the parcel does, else OpenStreetMap is asked
   let land = (g.S[0] && g.S[0].land) || (nah.length === 1 && nah[0]) || null;
   const fern = q => (q ? Math.hypot(...GRUNDGEO.meter({ lon, lat }, q[0], q[1])) : Infinity),
@@ -552,14 +570,15 @@ async function fertig(direkt) {
   S.bei = [lon, lat];
   // which town: the search says it for what it found, not for wherever the map was moved to afterwards
   const da = S.ort && S.ortBei && fern(S.ortBei) < S.ortBei[2],
-    wo = nah.length && (!land || !(S.name || da)) ? SUCHE.wo(lat, lon) : null;
+    // (beyond both countries' services: which country is it?)
+    wo = !nah.length || !land || !(S.name || da) ? SUCHE.wo(lat, lon) : null;
   if (!land && nah.length) land = ((await wo) || {}).bundesland || nah[0];
   // (the day of the photo is known by now, as a rule; a slow service is not waited for)
   const [w] = await Promise.all([binnen(wo, 1500), land && binnen(LUFTBILD.tag(land, { lon, lat }), 1500)]);
   if (w && w.ort) ((S.ort = w.ort), (S.ortBei = [lon, lat, 400]));
   else if (!da && !(fern(S.ortBei) < 4000)) S.ort = '';
   S.name = S.name || hier(S.ort ? T('Garten in {ort}', { ort: S.ort }) : T('Mein Garten'));
-  const r = grenze.paket({ id: S.id, name: S.name, bundesland: land, quellen: [land && LUFTBILD.quelle(land, { lon, lat })].filter(Boolean) }); // prettier-ignore
+  const r = grenze.paket({ id: S.id, name: S.name, bundesland: land, staat: w && w.land, quellen: [land && LUFTBILD.quelle(land, { lon, lat })].filter(Boolean) }); // prettier-ignore
   if (!r || !r.paket) return grenze.sag((r && r.fehler[0]) || T('Die Grenze ist noch nicht geschlossen.'));
   S.paket = r.paket;
   zeig(3);
@@ -723,7 +742,7 @@ grenze.hoer(() => {
 });
 namen.hoer(merke);
 // far away the outlines of the states decide what is asked (laender_form.js); near by the photo and the parcels name their own
-const umrisse = () => karte.quelle('laender', karte.ort().zoom < LUFTBILD.AB && [LAND.QUELLE]);
+const umrisse = () => karte.quelle('laender', karte.ort().zoom < LUFTBILD.AB && LAND.staat(karte.ort().lon, karte.ort().lat) !== 'IT' && [LAND.QUELLE]); // prettier-ignore
 umrisse();
 karte.hoer('klick', ({ lonlat }) => {
   if (zwei) zwei.wo = lonlat;

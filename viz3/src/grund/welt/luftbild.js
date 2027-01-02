@@ -9,6 +9,7 @@
 import { BUILD } from '../../core/geo.js';
 import { T } from '../grund_text.js';
 import { RISS } from '../ablage/ablage_riss.js';
+import { KACHELFOTO } from '../karte/kachelfoto.js';
 import { LAND } from '../karte/laender.js';
 import { LUFTBILD } from '../karte/luftbild.js';
 import { LUFTREIN } from './luftbild_rein.js';
@@ -39,7 +40,7 @@ export const LUFTWELT = (() => {
   async function versuch(el, q) {
     let url = q.url;
     try {
-      const r = await fetch(q.url, { signal: AbortSignal.timeout(GEDULD) }),
+      const r = await KACHELFOTO.holen(q.url, { signal: AbortSignal.timeout(GEDULD) }),
         b = await r.blob();
       if (!r.ok || !/^image\//.test(b.type)) return false;
       url = URL.createObjectURL(b); // (once over the net, then for the plan and every card)
@@ -63,7 +64,7 @@ export const LUFTWELT = (() => {
     const wo = { ort: P.ort, kasten: [K.x0, K.y0, K.x1, K.y1], mProPx: K.mProPx },
       A = erfunden ? [] : LUFTBILD.ausschnitt(wo);
     if (!A.length)
-      return neu(false, erfunden ? T('Dieser Garten ist erfunden, darum gibt es kein Luftbild von ihm.') : T('Luftbilder gibt es bisher nur für Deutschland.')); // prettier-ignore
+      return neu(false, erfunden ? T('Dieser Garten ist erfunden, darum gibt es kein Luftbild von ihm.') : T('Luftbilder gibt es bisher nur für Deutschland und Sizilien.')); // prettier-ignore
     neu(false, T('Das Luftbild wird geholt …'));
     if (await LUFTBILD.reihum(wo, {}, q => versuch(el, q))) {
       neu(true, '');

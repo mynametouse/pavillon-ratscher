@@ -38,6 +38,7 @@ planer_gaeste:stufen,reihe,englisch
 planer_karte
 planer_tempo
 planer_karte_tueren
+planer_sizilien
 planer_grafik:programme
 planer_3d:l-form
 planer_klima_3d

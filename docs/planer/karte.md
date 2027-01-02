@@ -27,6 +27,7 @@ await LUFTBODEN.hole(); LUFTBODEN.farbe(x, y); // Foto als Boden rund ums Grunds
 |---|---|
 | `karte.js` | `KARTE`: Kacheln auf einer Leinwand, ziehen, zoomen, fliegen, Maßstab, Quellen, Ausfallhinweis |
 | `luftbild.js` | `LUFTBILD.LAND`: ein Eintrag je Land (WMS, Ebene, Infrarot, Vermerk, Lizenz); Grundkarte; `bild()`, `reihum()` (an der Landesgrenze ein Land nach dem anderen) |
+| `kachelfoto.js` | `KACHELFOTO`: Ausschnitte aus einem Foto, das es nur in Kacheln gibt (Sizilien) |
 | `auskunft.js` | Ein Dienst antwortet ohne Bild: Er wird einmal gefragt, was er hat (GetCapabilities), danach so, wie er will (Ebene, Koordinatensystem, Format) |
 | `aufnahme.js` | Tag der Aufnahme, eine Frage je 500 m (GetFeatureInfo). BY, BB, MV, RP, SN, TH nennen ihn, jedes in eigenen Worten |
 | `laender.js`, `laender_form.js` | `LAND.bei(lon, lat, km)`: welches Land, an der Grenze beide. `LAND.rund(lon, lat, km)`: wessen Boden so nah liegt (die Umrisse haben keine Löcher, für `bei` liegt ganz Berlin auch in Brandenburg). Umrisse auf etwa 150 m vereinfacht (VG250, © BKG, dl-de/by-2-0; der Vermerk steht am Kartenrand, solange kein Foto zu sehen ist), geschrieben von `viz3/extra/planer-karte/laender.mjs`; `… lan.json pruefe` fragt im ganzen Land nach und nennt jede Stelle mit falscher Antwort |
@@ -352,6 +353,40 @@ STECKBRIEF.ART[art]   // „amtlich“, „gemessen“, „berechnet“, „gesc
 Woher die festen Sätze kommen (gelesen am 28.12.2026): Hecken schneiden [§ 39 BNatSchG](https://www.gesetze-im-internet.de/bnatschg_2009/__39.html) (Bäume in Hausgärten sind ausgenommen), Gewässerrand [§ 38 WHG](https://www.gesetze-im-internet.de/whg_2009/__38.html) (außerorts 5 m, die Länder dürfen abweichen), Baumschutz [§ 29 BNatSchG](https://www.gesetze-im-internet.de/bnatschg_2009/__29.html) und die Gemeinden ([Beispiel Bayern](https://www.bayernportal.de/dokumente/leistung/18108301606)), Denkmäler [auch in der Umgebung](https://service.berlin.de/dienstleistung/329247/), Altlasten [Bodenschutzbehörde](https://www.umweltbundesamt.de/service/uba-fragen/wo-finde-ich-informationen-ob-ein-grundstueck), Baulasten [überall außer in Bayern](https://www.haufe.de/id/beitrag/baulast-21-landesbauordnungen-HI15741949.html), Leitungen [Merkblatt der Telekom](https://trassenauskunftkabel.telekom.de/tak/downloads/cable_protection), alte Vermessungen [Hinweise des bayerischen Amts](https://www.nabburg.bayernlab.bayern.de/mam/ldbv/dateien/eigentumsgrenzen_im_liegenschaftskataster_hinweise_f%C3%BCr_grundst%C3%BCckseigent%C3%BCmer.pdf).
 
 Prüfung: `planer_karte_steckbrief` (Einheiten: jede Zeile in allen 16 Ländern, die Beispielgärten, Ausland, leere Pakete).
+
+## Sizilien (2.1.2027)
+
+Der Planer geht auch auf Sizilien: suchen, Foto, Flurstück anklicken, Häuser, Gelände, 3D-Garten. Im übrigen Italien findet die Suche den Ort, die Karte wird selbst gezeichnet (`weltkarte.js`, Vektorkacheln von OpenFreeMap), und die
+Grenze zeichnet man von Hand. Deutsche Dienste, Gesetze und Ämter werden dort nicht gefragt und nicht genannt.
+
+`LAND.dienste(lon, lat, km)` und `LAND.dienstRund(…)` sagen, **wessen Dienste** gefragt werden: in Deutschland dasselbe wie `bei` und `rund`, auf Sizilien `['SIZ']`. `SIZ` ist kein Bundesland: `bei`, `RECHT`, `SCHUTZ`, `BPLAN` kennen es
+nicht, und im Paket steht `land: 'IT'`, `zeitzone: 'Europe/Rome'` und kein `bundesland`.
+
+| Was | Woher | Lizenz |
+|---|---|---|
+| **Luftbild 2022**, 47 cm je Bildpunkt | AGEA, `https://geoportale.agea.gov.it/image/rest/services/AgEA/Ortofoto_AgEA_2022/ImageServer/tile/{z}/{y}/{x}`, bis Stufe 18 | CC BY 4.0, [Note legali](https://geoportale.agea.gov.it/legal-notes) |
+| Luftbild 2012/2013, 25 cm | Region, `…/ortofoto/ortofoto_2013_25cm_sicilia/MapServer/export` | CC BY 4.0, [Bedingungen des Portals](https://www.sitr.regione.sicilia.it/geoportale/it/Home/Terms) |
+| Flurstücke (Catasto), laufend erneuert | `…/catasto/cartografia_catastale/MapServer/4/query`, Gebäude in Ebene 7 | CC BY 4.0, Agenzia delle Entrate |
+| Höhe der Traufen, Mauern, Zäune, einzelne Bäume, Becken | Carta Tecnica Regionale 1 : 10.000, `…/ctr_10000/ctr_2013_dbtrs/MapServer/identify` | CC BY 4.0 |
+| Gelände, 2 m, vom Flugzeug aus gemessen | `…/modelli_digitali/mdt_2013/ImageServer/exportImage` (GeoTIFF, Zahlen) | CC BY 4.0 |
+
+Alles außer dem neuen Foto liegt auf `https://map.sitr.regione.sicilia.it/gis/rest/services/`, dem Server der Region. Er antwortet jeder Webseite (`Access-Control-Allow-Origin: *`), AGEA ebenso (geprüft am 2.1.2027 für github.io und plotanica.de). Ein eigener
+Durchgang ist nicht nötig.
+
+- **Zwei Fotos:** Zu sehen ist zuerst das von 2022. Der Schalter „2022 | 2013, schärfer“ auf der Karte zeigt das ältere, auf dem man mehr erkennt. Alles andere, die Suche nach Bäumen, die Farben der Dächer, der Boden im 3D-Garten, geht nach dem neuen. Antwortet
+  AGEA nicht, springt das ältere von selbst ein. **Die Jahre stehen nur in `LUFTBILD.LAND.SIZ.stand` und `LUFTBILD.FRUEHER.SIZ13.stand`,** Schalter, Sätze, Quellenzeile und Paket folgen daraus. Kommt ein neuer Jahrgang: Adresse, `stand` und `von` ändern, fertig.
+- **AGEA gibt nur Kacheln** (256 Bildpunkte, `exportImage` liefert ein Schachbrett). `kachelfoto.js` macht daraus Ausschnitte mit einer Adresse wie bei jedem anderen Dienst; wer sie über `KACHELFOTO.holen` holt, bekommt ein fertiges Bild. Ab Stufe 19 kommt 404, die
+  Karte vergrößert dann. Auf dem Meer sind die Kacheln durchsichtig.
+- **Was die Lizenz sagt** (gelesen am 2.1.2027, der Text steckt in `assets/i18n/it.json` der Seite): Die RGB-Orthofotos im Format GeoTIFF, die man im Geoportal herunterladen kann, stehen zur Weiternutzung unter CC BY 4.0. Die Kacheln zeigen dieselben Fotos,
+  der Kacheldienst selbst wird in dem Satz nicht genannt. Verboten ist er nirgends, eine kurze Nachfrage bei AGEA schafft Klarheit.
+- **Das übrige Italien hätte AGEA auch:** Jede Region hat genau einen der Jahrgänge 2022, 2023 und 2024 (an zwölf Städten geprüft). Gebaut ist es nur für Sizilien.
+
+- **Die Agenzia delle Entrate selbst** (`wfs.cartografia.agenziaentrate.gov.it`) hat ganz Italien und CC BY 4.0, erlaubt aber keiner anderen Webseite, ihre Antwort zu lesen. Für Italien jenseits von Sizilien fehlen deshalb die Flurstücke.
+- **Die amtliche Karte kann ein paar Meter danebenliegen,** das sagt die Tafel beim Anklicken. Nach Art. 950 Codice civile gilt sie nur, wo nichts Besseres bekannt ist. Das Haus hat im Ort oft ein eigenes Flurstück, auch das steht dort.
+- **Dächer:** Ob ein Dach Ziegel hat oder eine Terrasse ist, steht in keiner der Karten. Es wird gelost, am Meer öfter flach, in den Bergen öfter mit Ziegeln, 18° geneigt.
+- **Vor einer Werbung für Sizilien:** Das Portal stellt alles unter CC BY 4.0, ältere Einträge nennen für das Zuschicken ganzer Dateien (Foto, Gelände) noch Gebühren. Die Dienste selbst sind ohne Bedingungen eingetragen. Eine kurze Mail an
+  area2.sitr@regione.sicilia.it klärt das verbindlich.
+- Nicht benutzt: Fotos der Region von 2019 und 2022 (kein Eintrag mit Bedingungen, das von 2019 gehört der AGEA), Google, Esri.
 
 ## Was die Dienste antworten
 

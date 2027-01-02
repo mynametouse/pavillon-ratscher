@@ -43,6 +43,7 @@ Ansehen: `…/planer/probe/klima.html` (ein öffentlicher Garten je Land, `?ort=
 
 Grenzabstände für Pflanzen: alle 16 Länder aus Gesetz oder Broschüre des Ministeriums (Saarland: Merkblätter zweier Gemeinden). Bremen, Hamburg und Mecklenburg-Vorpommern haben kein Nachbarrechtsgesetz (`kein: true`, `m: 0`); in Schleswig-Holstein zählt ein Drittel der Höhe (`anteil`).
 Bauten: Gartenhaus, Garage und Abstandsflächen für alle 16 Länder. Offen sind in Hamburg Terrassendach, Zaun, Mauer, Pool, Aufschüttung und Pergola, im Saarland das Terrassendach; dort steht „noch nicht geprüft, bitte beim Bauamt fragen“. Nie eine Zahl raten.
+Italien (`ort.land: 'IT'`): Kein deutsches Gesetz, gefragt wird bei der Gemeinde („Ufficio Tecnico“). Genannt werden nur die 3 m zwischen zwei Gebäuden aus Art. 873 Codice civile; für Bäume gilt Art. 892 (hohe 3 m, andere 1,5 m, Hecken, Sträucher und kleine Obstbäume 0,5 m), solange die Gemeinde nichts anderes vorschreibt, das rechnet der Berater noch nicht ([Text](https://www.studiotecnicopagliai.it/codice-civile-della-proprieta/), Abschrift).
 Wo die amtliche Seite vom Programm nicht lesbar war, stammt die Zahl aus einer Abschrift (gesetze.co, haufe.de); die Quelle sagt es dann: „Abschrift (nicht amtlich)“. `unsicher` im Datensatz heißt: nicht am ganzen Gesetzestext geprüft, der Satz sagt es dazu.
 
 ## Quellen

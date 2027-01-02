@@ -71,11 +71,14 @@ export const BAULOOK = (() => {
     'NW-N': { fachwerk: 0.05, klinker: 0.62, rot: 0.55, hell: 0.6 },
     'NW-S': { fachwerk: 0.18, klinker: 0.04, rot: 0.15, hell: 0.75, schiefer: 0.4, giebel: 0.3 },
     'BY-N': { fachwerk: 0.15, klinker: 0.02, rot: 0.85, hell: 0.55, laeden: 0.3, holz: 0.06 },
+    // Italy: all of it in sueden() below
+    IT: { klinker: 0, rot: 1, hell: 1, laeden: 0 },
   };
-  // the state of a place, or the part of it
+  // the state of a place, or the part of it, or the country
   function land(ort) {
     const l = (ort && ort.bundesland) || '',
       { lat, lon } = ort || {};
+    if (ort && ort.land === 'IT') return 'IT';
     if (!lat || !lon) return l;
     if (l === 'NI' && lat < 52.2) return 'NI-S';
     if (l === 'NW' && (lat > 51.65 || lon < 6.9)) return lon > 8.7 ? l : 'NW-N';
@@ -191,6 +194,38 @@ export const BAULOOK = (() => {
     L.ueberstand = [0.3, 0.25];
     if (L.dach.stoff === 'ziegel' && /flach|pult/.test(d.dach)) L.dach = { stoff: 'bitumen', farbe: f('#54534f') };
     L.laube = true; // (its doors and windows: bau_wand_plan.js)
+  }
+  // Italy, as far as Sicily: plaster in the colours of sand and ochre or the bare stone of the place, pale clay tiles that hardly reach beyond the wall, tall windows with wooden shutters;
+  // no timber framing, no slate, seldom a chimney
+  const SUED = {
+    PUTZ: ['#efe6d2', '#e9d9b6', '#e6cb9c', '#e0bd94', '#ead6c4', '#f1ece0', '#dcc7a5', '#e4bfa8'].map(h => f(h, 0.85)),
+    STEIN: ['#cbbb9a', '#bfae8c', '#d3c6aa'].map(h => f(h, 0.85)),
+    COPPI: ['#b98f68', '#c49c75', '#a97f5c', '#bd8a63', '#cbab86', '#b3835f'].map(h => f(h)),
+    LADEN: ['#4f6b52', '#6b4a33', '#7d5a3f', '#3f5a4a', '#8c8f86', '#5b6f7a'].map(h => f(h)),
+  };
+  function sueden(L, d, r, eins) {
+    const a = L.art,
+      wohnt = /^(wohnhaus|mehrfamilienhaus|oeffentlich)$/.test(a),
+      stein = a === 'scheune' ? r[1] < 0.75 : a === 'kirche' ? r[1] < 0.6 : a === 'wohnhaus' && L.alter === 'alt' && r[1] < 0.3; // prettier-ignore
+    if (a === 'gewaechshaus' || a === 'dach') return;
+    if (a !== 'gewerbe' || L.wand.stoff === 'putz') L.wand = stein ? { stoff: 'stein', farbe: eins(SUED.STEIN, r[2]) } : { stoff: 'putz', farbe: eins(SUED.PUTZ, r[2]) }; // prettier-ignore
+    L.sockel = { stoff: L.wand.stoff === 'stein' ? 'stein' : 'putz', farbe: L.wand.farbe.map(v => v * 0.78), hoehe: Math.min(0.3, L.sockel.hoehe) }; // prettier-ignore
+    L.eg = Math.min(L.eg, wohnt ? 0.18 : 0.08);
+    L.fachwerk = L.giebel = L.eck = null;
+    if (/^(ziegel|schiefer|eternit)$/.test(L.dach.stoff)) L.dach = { stoff: 'ziegel', farbe: eins(SUED.COPPI, r[5]) };
+    L.ueberstand = [0.25, 0.08];
+    L.holz = f('#8a6f55');
+    L.kamin = L.kamin && r[16] < 0.3;
+    L.bank = f('#cfc9bb');
+    L.tuer = eins([SUED.LADEN[1], SUED.LADEN[2], SUED.LADEN[0], SUED.LADEN[3]], r[8]);
+    if (wohnt) {
+      L.fenster = a === 'oeffentlich' ? L.fenster : { b: 1.05, h: 1.55, bruestung: 0.75, achse: 3 + r[14] * 0.6 };
+      L.sprossen = L.alter === 'alt' ? 1 : 0;
+      L.faschen = r[19] < 0.25 && L.wand.stoff === 'putz' ? L.wand.farbe.map(v => v * 0.55 + 0.4) : null;
+      L.laeden = a === 'wohnhaus' && r[17] < 0.6 ? eins(SUED.LADEN, r[18]) : null;
+      L.rollladen = !L.laeden;
+      L.rahmen = f(r[7] < 0.55 ? '#eceae4' : '#6b4a33');
+    } else L.tor = eins(SUED.LADEN, r[10]);
   }
   function von(d, { land = '', fern = false, stadt = false } = {}) {
     const s = saat(d),
@@ -383,6 +418,7 @@ export const BAULOOK = (() => {
       L.ueberstand = [0.05, 0.05];
     }
     if (a === 'schuppen' || a === 'scheune') L.bank = (L.eck || L.rahmen).map(v => v * 0.9);
+    if (land === 'IT') sueden(L, d, r, eins);
     // a house of trade: shop windows on the ground floor
     if (/^(wohn|mehr|oeff)/.test(a) && LADEN_WORT.test(d.funktion || '') && t > 4.4 && r[24] < 0.7)
       L.schaufenster = true;

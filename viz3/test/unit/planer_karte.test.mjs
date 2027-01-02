@@ -78,8 +78,9 @@ test('which state: public places, and near a border both', () => {
 });
 
 test('every state has a photo with source and licence, every parcel service too', () => {
-  assert.deepEqual(Object.keys(LUFTBILD.LAND).sort(), Object.keys(LAND.NAME).sort());
-  assert.deepEqual(Object.keys(FLUR.LAND).sort(), Object.keys(LAND.NAME).sort());
+  // (and Sicily: planer_karte_sizilien.test.mjs)
+  assert.deepEqual(Object.keys(LUFTBILD.LAND).sort(), [...Object.keys(LAND.NAME), 'SIZ'].sort());
+  assert.deepEqual(Object.keys(FLUR.LAND).sort(), [...Object.keys(LAND.NAME), 'SIZ'].sort());
   for (const [k, q] of [...Object.entries(LUFTBILD.LAND), ...Object.entries(FLUR.LAND)]) {
     assert.match(q.url || q.bild, /^https:\/\/[^?]+$/, k);
     assert.ok(q.von && q.lizenz, k);

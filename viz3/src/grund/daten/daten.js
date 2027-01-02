@@ -6,7 +6,7 @@
 //         adressen: [{ x, y, strasse, hausnummer, ort }], offen: [], messung: { ms, anfragen, bytes, teile: { haeuser: ms … }, unbekannt } }
 //     throws only when given up: NETZ.Fehler with art 'abbruch'
 //     zwischen: OpenStreetMap is often busy for up to a minute. When all the others are there first, it is called once with what there is (offen: ['osm']). Not abroad:
-//     there the houses come from OpenStreetMap, too, and the official services of Germany are not asked.
+//     there the houses come from OpenStreetMap, too, and the official services of Germany are not asked. Sicily has maps of its own (sizilien.js) and is shown early as well.
 //     daecher: true asks the official 3D houses, too (LoD2: the true roofs). Their licence („3D-Beta“, 2.3) wants them used with the service only and never stored: whoever
 //     keeps, saves or shares the result leaves it out. Then the houses are the outlines of the open map (CC BY 4.0) with the roof usual for their size.
 //   DATEN.paket({ id, name, ort, grenze }, result) → the packet, as GRUND.lies wants it         DATEN.groesse(packet) → bytes as text
@@ -21,6 +21,7 @@ import { MISCH } from './misch.js';
 import { NETZ } from './netz.js';
 import { OSM } from './osm.js';
 import { PASSEND } from './passend.js';
+import { SIZILIEN } from './sizilien.js';
 export const DATEN = (() => {
   const VOLL = 380000, // a packet stays below this (bytes)
     // how much of the bar each source has
@@ -55,6 +56,9 @@ export const DATEN = (() => {
       R = Math.round(Math.max(radius, weit + 40)),
       // the official services end at the German border (its outline is coarse: near it both sides are asked)
       amtlich = LAND.bei(ort.lon, ort.lat, 2).length > 0,
+      insel = LAND.sizilien(ort.lon, ort.lat),
+      // (Italy: its houses have low roofs of tiles or a terrace, whatever map knows them)
+      sueden = LAND.staat(ort.lon, ort.lat) === 'IT',
       nichts = async () => ({}),
       netz = o.netz || NETZ.mach({ holen, abbruch, entziffere, ...(pause ? { pause } : {}) }),
       stufe = { haeuser: 0, gelaende: 0, karte: 0, osm: 0 },
@@ -85,10 +89,12 @@ export const DATEN = (() => {
     // what is there, put together; offen: what is still under way
     function fuege(H, G, K, O, offen) {
       // (the map's outlines are full of detail but have no roof: they only fill the gaps)
+      const boden = G.gelaende ? GRUND.hoehe({ gelaende: G.gelaende }) : () => 0,
+        dort = h => SIZILIEN.haus(h, { boden, meer: G.gelaende ? (G.hoehe ?? null) : null });
       const { bestand, umgebung } = MISCH.zusammen(
         { grenze, radius: R },
         {
-          haeuser: [H.haeuser || [], (K.umrisse || []).map(ausUmriss), (O.haeuser || []).map(PASSEND.haus)].flatMap(PASSEND.huetten), // prettier-ignore
+          haeuser: sueden ? [...(K.haeuser || []), ...(O.haeuser || [])].map(dort) : [H.haeuser || [], (K.umrisse || []).map(ausUmriss), (O.haeuser || []).map(PASSEND.haus)].flatMap(PASSEND.huetten), // prettier-ignore
           listen: [K.dinge || [], O.dinge || []],
         }
       );
@@ -96,16 +102,17 @@ export const DATEN = (() => {
         ohne = alle.filter(h => h.quelle === 'osm' && h.hoeheGeschaetzt && !h.geschosse).length;
       if (!amtlich && ohne)
         hinweise.push(T('Bei {n} von {alle} Häusern steht in OpenStreetMap keine Höhe, sie ist nach der Größe geschätzt.', { n: ohne, alle: alle.length })); // prettier-ignore
-      const boden = G.gelaende ? GRUND.hoehe({ gelaende: G.gelaende }) : () => 0;
       const wasser = [...umgebung.wasser, ...bestand.filter(d => d.typ === 'wasser')],
         mauern = [...umgebung.linien, ...bestand].filter(d => d.typ === 'mauer' && d.linie),
         sitzt = d => PASSEND.gefasst(PASSEND.amWasser(PASSEND.amHang(d, boden), wasser), mauern, grenze);
-      bestand.forEach((d, i) => (bestand[i] = d.typ === 'haus' ? PASSEND.aufBoden(d, boden) : sitzt(d)));
+      // (there the eaves were measured above the sea and count from the middle of the house already: sizilien.js)
+      const steht = d => (sueden ? d : PASSEND.aufBoden(d, boden));
+      bestand.forEach((d, i) => (bestand[i] = d.typ === 'haus' ? steht(d) : sitzt(d)));
       for (const k of ['linien', 'wasser']) umgebung[k] = umgebung[k].map(sitzt);
       // what stands around needs its true faces only where its kind of roof does not tell them
       umgebung.haeuser = umgebung.haeuser.map(({ kennung, neigung, ...h }) => {
         if (h.flaechen && HAEUSER.einfach(h)) delete h.flaechen;
-        return PASSEND.aufBoden(h, boden);
+        return steht(h);
       });
       return schlank({
         gelaende: G.gelaende || null,
@@ -113,8 +120,8 @@ export const DATEN = (() => {
         bestand,
         umgebung,
         quellen: [H, G, K, O]
-          .map(r => r.quelle)
-          .filter(q => q && (q !== K.quelle || (K.dinge || []).length || (K.umrisse || []).length)),
+          .flatMap(r => r.quellen || r.quelle || [])
+          .filter(q => q !== K.quelle || (K.dinge || []).length || (K.umrisse || []).length),
         hinweise: [...new Set(hinweise)],
         adressen: K.adressen || [],
         offen,
@@ -126,14 +133,14 @@ export const DATEN = (() => {
         },
       });
     }
-    const osm = teil('osm', p => OSM.hole({ ort }, { ...p, haeuser: !amtlich }));
+    const osm = teil('osm', p => OSM.hole({ ort }, { ...p, haeuser: !amtlich && !insel }));
     osm.catch(() => {}); // (given up: the others throw first)
     const [H, G, K] = await Promise.all([
       teil('haeuser', amtlich && daecher ? p => HAEUSER.hole({ ort, grenze }, p) : nichts),
       teil('gelaende', p => GELAENDE.hole({ ort, grenze }, p)),
-      teil('karte', amtlich ? p => BASEMAP.hole({ ort }, p) : nichts),
+      teil('karte', insel ? p => SIZILIEN.hole({ ort }, p) : amtlich ? p => BASEMAP.hole({ ort }, p) : nichts),
     ]);
-    if (zwischen && amtlich && !teile.osm) zwischen(fuege(H, G, K, {}, ['osm']));
+    if (zwischen && (amtlich || insel) && !teile.osm) zwischen(fuege(H, G, K, {}, ['osm']));
     const O = await osm;
     meldung(T('Fertig'), 1);
     return fuege(H, G, K, O, []);

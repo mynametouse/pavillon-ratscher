@@ -11,6 +11,7 @@ import { KLEINGARTEN } from '../../gbau/gb_kleingarten.js';
 import { GRUNDGEO } from '../grund_geo.js';
 import { T } from '../grund_text.js';
 import { BUNDKACHEL } from './bundkachel.js';
+import { LAND } from './laender.js';
 export const KLEINKARTE = (() => {
   const { floor } = Math,
     QUELLE = { was: 'Kleingartenanlage', von: '© GeoBasis-DE / BKG', lizenz: 'CC BY 4.0', link: 'https://basemap.de' },
@@ -19,7 +20,10 @@ export const KLEINKARTE = (() => {
     GROSS = 1000, // m²: more than two plots of the most the law wants (400 m², § 3 Abs. 1)
     N = 7; // so many places along each side are asked
   const gross = m2 => m2 > GROSS;
+  // (its map ends at the border)
+  const daheim = (lon, lat) => LAND.bei(lon, lat, 2).length > 0;
   async function fuer({ ort, grenze }, { holen = (...a) => fetch(...a) } = {}) {
+    if (!daheim(ort.lon, ort.lat)) return null;
     const [w, o, s, n] = GBFORM.kasten(grenze),
       P = [];
     for (let i = 0; i < N; i++)
@@ -51,6 +55,7 @@ export const KLEINKARTE = (() => {
     return { name: String(L[0][0]).slice(0, 80), stand: new Date().toISOString().slice(0, 10) };
   }
   async function bei(lon, lat, { holen } = {}) {
+    if (!daheim(lon, lat)) return null;
     const p = GRUNDGEO.kachel(BUNDKACHEL.Z, lon, lat),
       [a, b] = p.map(floor);
     try {

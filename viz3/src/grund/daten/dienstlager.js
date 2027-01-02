@@ -6,6 +6,7 @@
 //   DIENSTLAGER.ueber(netz = fetch) → (address, { signal … }) → Response   as fetch: out of the store, else from the service, and then kept
 //   await DIENSTLAGER.voraus(address, { … }, netz) → true: it is there now, read by nobody        false: it is not (no store, a full one). Throws when the service does not answer
 // Only for what its licence lets everybody keep: the photos and heights of the states (dl-de, CC BY). The official 3D houses may be shown, but not kept (frisch.js): they never come here.
+import { KACHELFOTO } from '../karte/kachelfoto.js';
 export const DIENSTLAGER = (() => {
   const NAME = 'gp-dienste',
     VIELE = 24, // answers, three for a garden: the last eight, as its far land (ferne_lager.js)
@@ -46,7 +47,7 @@ export const DIENSTLAGER = (() => {
       return alt ? { r: alt, da: true } : { r, da: false };
     return { r, da: leg(L, url, gelesen ? r.clone() : r) };
   }
-  const netzwerk = (...a) => fetch(...a),
+  const netzwerk = KACHELFOTO.holen,
     ueber =
       (netz = netzwerk) =>
       async (url, o) =>
