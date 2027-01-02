@@ -50,6 +50,8 @@
 :root[data-handy] body[data-gg="1"][data-gg="1"][data-mode="walk"] #p-3d#p-3d>#gghin{top:var(--gd-o);left:calc(var(--gd-l) + 190px);right:calc(var(--gd-r) + 180px);margin-inline:auto}
 }
 
+:root[data-handy] body[data-gg="1"]:not([data-ggwb="1"]) #p-3d#p-3d>#ggtipp{left:var(--gd-l)!important;right:var(--gd-r);bottom:var(--gd-frei);max-width:440px;margin-inline:auto}
+:root[data-handy] body[data-gg="1"]:not([data-ggwb="1"],[data-mode="walk"]) #p-3d#p-3d:has(>:is(#gghin,#ggwerk):not([hidden]))>#ggtipp{bottom:calc(var(--gd-frei) + 82px)}
 /* (the scale gives way to what one is told) */
 :root[data-handy] body[data-gg="1"] #p-3d:has(>:is(#gghin,#ggwerk,#ggbib.zu):not([hidden]))>#topscale{visibility:hidden}
 
@@ -66,6 +68,7 @@
 :root[data-handy] #ggpop .gg-popx{top:0;z-index:4;width:48px;height:48px;margin:-6px -4px -42px 8px;border:0;border-radius:16px;background:var(--plate)}
 :root[data-handy] #ggpop .gg-popx svg{width:20px;height:20px}
 :root[data-handy] #ggpop .gg-popx+h4{top:-18px;margin:-18px -16px 8px;padding:25px 76px 16px 16px;background:var(--paper)}
+:root[data-handy] body[data-gg="1"] #p-3d>#ggpop{scroll-padding-top:66px}
 :root[data-handy] #ggpop h4{margin:22px 0 10px;font:700 19px/1.2 var(--f-display)}
 :root[data-handy] #ggpop :is(.gg-fein,small,summary){font-size:13px;line-height:1.4}
 :root[data-handy] #ggpop input[type="text"]{height:48px;padding:0 14px;border-radius:13px}
@@ -218,5 +221,7 @@
 }
 /* (while a sheet lies there the bars wait, and the garden steps back a little) */
 :root[data-handy] body[data-gg="1"] #p-3d:has(>:is(#ggpop,#ggzeit,#ggeig,#ggbib:not(.zu),.gg-fenster:not(#ggwb),.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggjahre,#ggvs,#ggassi,#ggbluete,#ggarbeiten,#ggernte):not([hidden],[data-away]),>#stage>#gggaeste:not([hidden])) :is(#joy,#actrow,#topscale,#gghebel,#gghin,#ggwerk){visibility:hidden!important}
+:root[data-handy] body[data-gg="1"] #p-3d:has(>:is(#ggpop,#ggzeit,#ggeig,#ggbib:not(.zu),.gg-fenster:not(#ggwb),.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggjahre,#ggvs,#ggassi,#ggbluete,#ggarbeiten,#ggernte):not([hidden],[data-away]),>#stage>#gggaeste:not([hidden]))>#ggtipp{visibility:hidden}
+@media (orientation:landscape){:root[data-handy] body[data-gg="1"] #p-3d:has(>:is(#ggpop,#ggzeit,#ggeig,#ggbib:not(.zu),.gg-fenster:not(#ggwb),.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggjahre,#ggvs,#ggassi,#ggbluete,#ggarbeiten,#ggernte):not([hidden],[data-away]),>#stage>#gggaeste:not([hidden]))>#ggtop .gd-k:not(.gd-name){visibility:hidden}}
 :root[data-handy] body[data-gg="1"] #p-3d:has(>:is(#ggpop,#ggbib:not(.zu)):not([hidden]))>#ggtop{visibility:hidden}
 :root[data-handy] body[data-gg="1"] #p-3d:has(>:is(#ggpop,#ggbib:not(.zu)):not([hidden]))::after{content:"";position:absolute;inset:0;z-index:10;background:rgb(14 18 10/.34);pointer-events:none}

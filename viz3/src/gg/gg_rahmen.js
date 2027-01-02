@@ -1266,6 +1266,8 @@ export const GG = (() => {
     if (G.pop !== k && window.GGNUR && window.GGNUR.an) window.GGNUR.setze(false); // natur-menue: asked for a window – the menus are back
     G.pop = G.pop === k ? null : k;
     render();
+    // (whatever is opened begins at its top)
+    if (G.pop && G.el.pop) G.el.pop.scrollTop = 0;
   }
   // (planer) what is in the plan, under what it is, equal things in one row: a click shows the first, the next click the next (gg/gg_teile.js)
   function teileListe(its, S) {

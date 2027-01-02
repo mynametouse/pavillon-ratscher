@@ -3,3 +3,6 @@
 planer_daumen:hoch
 planer_daumen:quer,voll
 planer_daumen:fenster
+planer_vollbild
+planer_schau:handy,ohne
+planer_schau:quer

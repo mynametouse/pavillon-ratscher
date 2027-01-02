@@ -144,6 +144,12 @@ In Apples Simulator ging das 3D-Bild beim Laden und beim Losgehen immer wieder w
     - `html { height: 100% }` bleibt 265 Punkte hoch, was die Leisten auch tun, ebenso `100svh`. Was den Schirm füllen soll, hängt an allen vier Kanten (`position:fixed; inset:0`).
 
     Wer an `html` oder `body` etwas ändert (Höhe, `overflow`, `position`), lässt den Finger noch einmal wischen: ein Push auf `handy/vollbild-<n>`.
+21. **Das Menü am Handy ist ein eigenes, kein zusammengeschobenes** (2.1.2027, `gg/gg_daumen.js`, `shell/css/daumen.css`). Falko, 11:04: „Die Buttons am Handy sind nämlich sehr klein … Vielleicht muss man das nochmal komplett am Handy überlegen, wie dort das Menüdesign aussehen würde.“ Vorher standen sieben Zeichen ohne Wort, 32 Punkte hoch, in der Leiste des Laptops. Jetzt gilt:
+    - **Unten, wo die Daumen sind,** steht, was man ständig braucht: Plan, Vogelblick, Zu Fuß, Bibliothek und „Mehr“, jedes Zeichen mit seinem Wort. Oben stehen nur der Name des Entwurfs mit dem, was er kostet, Rückgängig und Vollbild, frei in den Ecken. Quer geht keine Leiste mehr über die ganze Breite.
+    - **Alles andere steht unter „Mehr“:** große Kacheln für das Häufige, darunter die Werkzeuge mit einem Satz, was sie tun. Wer einen neuen Knopf für die Leiste des Laptops baut, bekommt ihn dort nicht von selbst: Er gehört in `GGDAUMEN.mehr`. Wo man als Nächstes hintippt, um zu einem Knopf zu kommen, sagt `GGDAUMEN.knopf('[data-…]')`; Lektionen und Clips fragen das.
+    - **Jedes Fenster ist ein Blatt:** hochkant von unten, quer von der Seite (die Bibliothek von links, alles andere von rechts), oben rechts ein Kreuz von 48 Punkten. So lange warten die Leisten, und der Garten rückt in die Mitte dessen, was frei bleibt (`GGBLATT`). Ein neues Fenster bekommt das, wenn es `.gg-fenster` heißt oder in den Listen von `daumen.css` und `gg_blatt.js` (`FENSTER`) steht.
+    - **Was man antippt, ist mindestens 44 Punkte hoch und breit,** die Leiste unten 56. Hinweise, die von selbst kommen, stehen über einem Blatt oder quer daneben, nie auf seinem Kreuz (`--gd-hinweis`, `--gd-hl`, `--gd-hr`).
+    - Geprüft in `planer_daumen` (375 × 664, 320 × 548, 812 × 265, 667 × 331): Der Test misst jeden Knopf, tippt jede Kachel an, schließt jedes Fenster mit seinem Kreuz und macht von jedem ein Bild. Wer an einem Fenster baut, sieht es sich dort an (`planer/<thema>` mit dieser Liste, Artefakt `out-1`).
 
 ## Der Weg eines Testers am Handy (2.1.2027)
 

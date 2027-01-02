@@ -70,6 +70,8 @@ export const GGEINLEKTION = (() => {
   function regal(fach, gruppe, fam, name) {
     const GG = window.GG;
     if (GG.armiert) return null;
+    const unten = H_() && !!q('#ggbib.zu') && q('#gghebel [data-gd="bibliothek"]');
+    if (da(unten)) return { ziel: unten, satz: 'Alles, was in den Garten kann, steht in der <b>Bibliothek</b>. Tippe unten darauf.' }; // prettier-ignore
     const zu = q('#ggbib.zu [data-bib="auf"]');
     if (da(zu))
       return {
@@ -394,7 +396,7 @@ export const GGEINLEKTION = (() => {
       id: 'ende',
       titel: 'Das war’s schon',
       satz: (c, mach, H) =>
-        `So entsteht hier ein ganzer Garten. ${H.uebt() ? `Was du probiert hast, liegt in <b>Entwurf ${GBAU.state.entw.cur}</b>, dein eigener ist unberührt.` : ''} Kosten, Listen und der Plan zum Drucken stehen oben rechts.`,
+        `So entsteht hier ein ganzer Garten. ${H.uebt() ? `Was du probiert hast, liegt in <b>Entwurf ${GBAU.state.entw.cur}</b>, dein eigener ist unberührt.` : ''} Kosten, Listen und der Plan zum Drucken stehen ${H_() ? 'unter <b>Mehr</b>' : 'oben rechts'}.`,
       ziel: () => null,
       fertig: () => false,
       async tu() {},
