@@ -40,6 +40,8 @@ function grundVon(status, e, mail) {
   const t = [e.code, e.message].filter(Boolean).join(': ').split(mail).join('…');
   if (/\bIP\b/.test(t))
     return 'Brevo lässt den Server der Website noch nicht herein. In Brevo unter „Sicherheit“, „Autorisierte IPs“ das Blockieren für API-Schlüssel ausschalten.';
+  if (/activat|permission_denied/i.test(t))
+    return 'Brevo hat den Versand für dieses Konto noch nicht freigeschaltet. Das geht in Brevo oben über das Fragezeichen, „Support und Tickets“, und dauert einen bis zwei Werktage.';
   if (status === 401) return 'Brevo nimmt den Schlüssel nicht an. Er muss mit xkeysib- anfangen.';
   if (/sender/i.test(t))
     return `Brevo kennt den Absender ${ABSENDER} noch nicht. In Brevo unter „Absender, Domains, IPs“ muss die Domain als authentifiziert dastehen.`;
@@ -61,7 +63,8 @@ export const BRIEFE = {
         const r = await (env.briefkasten || fetch)(AN, {
           method: 'POST',
           headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
-          body: JSON.stringify({ sender: { name: 'Falko von ' + NAME, email: ABSENDER }, ...(zurueck ? { replyTo: { email: zurueck } } : {}), to: [{ email: l.mail }], subject: B.betreff, textContent: B.text, tags: [l.art] }), // prettier-ignore
+          // (contactPixelTrackingConsent: who opens it is not to be noted down, where the account can do that)
+          body: JSON.stringify({ sender: { name: 'Falko von ' + NAME, email: ABSENDER }, ...(zurueck ? { replyTo: { email: zurueck } } : {}), to: [{ email: l.mail, contactPixelTrackingConsent: false }], subject: B.betreff, htmlContent: B.html, textContent: B.text, tags: [l.art] }), // prettier-ignore
           signal: AbortSignal.timeout(9000),
         });
         if (r.status === 201 || r.status === 202) return true;

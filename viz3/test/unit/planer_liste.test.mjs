@@ -197,14 +197,15 @@ function mitPost(H) {
   return H;
 }
 
-test('a mail at once to who signs up: text alone, no address a counting machine could take hold of, and answers go to Falko', async () => {
+test('a mail at once to who signs up: the same as text and as a page with a button, nothing fetched from anywhere, and answers go to Falko', async () => {
   const H = mitPost(haus()), F = await falko(H);
   H.t = BEGINN - 2 * TAG;
   const r = await H.dabei('anna@example.org', { von: 'verein' });
   assert.ok(r.j.ok && r.j.brief === true);
   assert.deepEqual(H.an(), ['eintrag anna@example.org']);
   const [d] = H.briefe;
-  assert.deepEqual(Object.keys(d).sort(), ['replyTo', 'sender', 'subject', 'tags', 'textContent', 'to']);
+  assert.deepEqual(Object.keys(d).sort(), ['htmlContent', 'replyTo', 'sender', 'subject', 'tags', 'textContent', 'to']);
+  assert.match(d.htmlContent, /<a href="https:\/\/[^"]+\/video"[^>]*>Film ansehen</);
   assert.deepEqual([d.sender.email, d.replyTo.email, d.to.length], [ABSENDER, 'erika@example.org', 1]);
   assert.match(d.textContent, /Am Montag, 4\. Januar geht es los/);
   assert.match(d.textContent, /automatisch/);
@@ -212,11 +213,17 @@ test('a mail at once to who signs up: text alone, no address a counting machine 
   for (const B of [brief('eintrag', { ab: 0 }), brief('link', { von: 'verein' })]) {
     assert.doesNotMatch(B.text, /https?:|<|\{|undefined/);
     assert.doesNotMatch(B.text, /(^|\n\n)Ich\b/);
+    assert.doesNotMatch(B.html, /<img|<script|<link|url\(|undefined|\{/);
+    for (const [, u] of B.html.matchAll(/(?:href|src)="([^"]*)"/g)) assert.match(u, /^https:\/\/[a-z.]+\/(video|los\/verein|impressum|datenschutz)$/);
     assert.ok(B.text.length < 1100 && B.betreff.length < 60);
   }
-  // once more the same address: the same answer, and no second mail
+  // once more the same address: the same answer, and no second mail on the same day; on the next one it may have got lost
   assert.equal((await H.dabei('anna@example.org')).j.brief, true);
   assert.equal(H.briefe.length, 1);
+  H.t += TAG;
+  for (let i = 0; i < 3; i++) await H.dabei('anna@example.org');
+  assert.deepEqual(H.an().splice(1), ['eintrag anna@example.org']);
+  H.briefe.length = 1;
   H.t = BEGINN + TAG;
   await H.dabei('bea@example.org');
   assert.match(H.briefe[1].textContent, /Sobald ein Platz frei ist/);
@@ -241,6 +248,7 @@ test('one click sends the link, and the day is remembered; what does not go out 
   assert.equal((await F('POST', 'verwaltung', { tu: 'liste', id: L[0].id, was: 'schick' })).j.n, 1);
   assert.deepEqual(H.an(), ['link a@example.org']);
   assert.match(H.briefe[0].textContent, /\/los\/verein\n/);
+  assert.match(H.briefe[0].htmlContent, /\/los\/verein"[^>]*>Meinen Garten öffnen</);
   H.zu = d => d.to[0].email.startsWith('kaputt') && [400, { code: 'invalid_parameter', message: 'email is not valid: kaputt@example.org' }];
   let r = await F('POST', 'verwaltung', { tu: 'liste', id: [L[2].id, L[1].id], was: 'schick' });
   assert.equal(r.s, 502);
@@ -288,6 +296,9 @@ test('by itself: from the day he has set, as many as he has set, who came first 
   assert.deepEqual(H.an().slice(5), ['link e@example.org']);
   await H.dabei('f@example.org');
   assert.deepEqual(H.an().slice(6), ['link f@example.org'], 'there is room: his link at once, and no second mail');
+  H.t += TAG;
+  for (let i = 0; i < 2; i++) await H.dabei('f@example.org');
+  assert.deepEqual(H.an().slice(7), ['link f@example.org'], 'who asks again, because nothing came, gets it once more');
   assert.match((await F('GET', 'verwaltung')).j.buch.map(b => b.was).join(), /Einladungen gehen von selbst hinaus, bis 6 Leute/);
 });
 

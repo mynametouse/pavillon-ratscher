@@ -43,22 +43,25 @@ export async function dabei(req, env, jetzt = Date.now()) {
       const { wert } = await db.prepare('INSERT INTO zaehler (name, wert, bis) VALUES (?1, 1, ?2) ON CONFLICT (name) DO UPDATE SET wert = wert + 1 RETURNING wert').bind('liste-' + Math.floor(jetzt / TAG), jetzt + 2 * TAG).first(); // prettier-ignore
       if (wert > JE_TAG) return nein(429, 'voll');
       await db.prepare('INSERT OR IGNORE INTO liste (id, mail, seit, von, hash) VALUES (?1, ?2, ?3, ?4, ?5)').bind(zufall(8), mail, jetzt, /^[a-z0-9-]{1,20}$/.test(von) ? von : '', await sha(token)).run(); // prettier-ignore
-      // (after the answer, so that nobody can tell by the time it takes who is on the list already)
-      if (BRIEFE.da(env)) await (env.spaeter || (p => p))(begruesse(env, db, mail, jetzt));
     }
+    // (after the answer)
+    if (BRIEFE.da(env)) await (env.spaeter || (p => p))(begruesse(env, db, mail, jetzt));
     return antwort({ ok: true, token, ...(BRIEFE.da(env) ? { brief: true } : {}) });
   });
 }
 
-// a mail to who has just signed up: his link, if there is room, otherwise that he is on the list and when it begins
+// A mail to who has just signed up: his link, if there is room, otherwise that he is on the list and when it begins. Who was on it already gets one all the same – perhaps the first one never
+// reached him, and so the page tells nobody who is on the list – but no address gets more than one in a day this way
 async function begruesse(env, db, mail, jetzt) {
   try {
+    const name = `post-${(await sha(mail)).slice(0, 24)}-${Math.floor(jetzt / TAG)}`,
+      { wert } = await db.prepare('INSERT INTO zaehler (name, wert, bis) VALUES (?1, 1, ?2) ON CONFLICT (name) DO UPDATE SET wert = wert + 1 RETURNING wert').bind(name, jetzt + 2 * TAG).first(); // prettier-ignore
     await BRIEFE.dran(env, db, jetzt);
-    const l = await db.prepare('SELECT geladen FROM liste WHERE mail = ?1').bind(mail).first();
-    if (l && !l.geladen) {
-      const ab = await db.prepare("SELECT wert FROM einstellung WHERE name = 'brief-ab'").first();
-      await BRIEFE.schick(env, db, [{ art: 'eintrag', mail, ab: ab ? +ab.wert : BEGINN }], jetzt);
-    }
+    const l = await db.prepare('SELECT id, geladen FROM liste WHERE mail = ?1').bind(mail).first();
+    if (!l || wert > 1 || l.geladen === jetzt) return; // (… or his link has just gone out)
+    if (l.geladen) return void (await BRIEFE.lade(env, db, [l.id], jetzt));
+    const ab = await db.prepare("SELECT wert FROM einstellung WHERE name = 'brief-ab'").first();
+    await BRIEFE.schick(env, db, [{ art: 'eintrag', mail, ab: ab ? +ab.wert : BEGINN }], jetzt);
   } catch (e) {
     // (he is on the list all the same)
   }
