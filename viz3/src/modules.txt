@@ -6,6 +6,7 @@
 boot/laden_zeit.js          # natur-laden where the time of the start goes: sums per section, module, callback, files – imports nothing (LADEZEIT)
 grund/sprache/finger.js     # planer the words of a page for fingers: tapping for clicking, over everything that is shown – imports nothing (FINGERWORT)
 boot/geraet.js              # V60 a phone, a tablet or a computer: whoever has fingers only gets the garden mode made for them, and its words (GERAET)
+grund/vollbild/vollbild.js  # planer the whole screen: the real thing where a browser gives it, on an iPhone the swipe that puts Safari's bars away – imports nothing of the program (VOLLBILD)
 boot/laden_bild.js          # natur-laden the calm loading screen: picture, bar, one sentence; follows the sections of the start (LADEBILD)
 boot/einfach.js             # planer: the simple view, every surface with a light of a few lines, for a graphics that gives up over the large programs – imports nothing (EINFACH)
 boot/ohne_3d.js             # V55 the browser gives no 3D picture: what has happened and what helps, instead of an empty page; after a crash while loading the simple view (OHNE3D)
