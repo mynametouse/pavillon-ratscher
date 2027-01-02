@@ -99,7 +99,7 @@ class Mensch:
         for k in range(5):
             # (a card that came by itself goes when a hint of the garden comes to lie under it: then it is opened once more, as anybody would)
             self.karte(); self.pg.wait_for_selector('.mm-karte .mm-skala')
-            try: self.pg.check(f'.mm-karte .mm-skala input[value="{n}"]', force=True, timeout=4000); break
+            try: self.pg.check(f'.mm-karte .mm-skala input[value="{n}"]', force=True, timeout=15000); break  # (Safari's engine on GitHub is busy with the garden for seconds)
             except Exception:
                 if k == 4: raise
         if text: self.pg.fill('.mm-karte textarea', text)
