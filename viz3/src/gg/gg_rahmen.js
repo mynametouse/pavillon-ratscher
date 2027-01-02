@@ -1394,14 +1394,7 @@ export const GG = (() => {
   }
   // (planer-pruefer: a sheet to print as the garden plan is one – gbau/gb_blatt.js)
   const textFenster = (titel, text) =>
-    fenster(
-      GBBLATT.seite({
-        titel: esc(titel),
-        unter: `${GBBLATT.garten()} · Entwurf ${GBAU.state.entw.cur}`,
-        rechts: 'Stand ' + new Date().toLocaleDateString('de-DE'),
-        inhalt: GBBLATT.zeilen(text),
-      })
-    );
+    fenster(GBBLATT.text(titel, text, `${GBBLATT.garten()} · Entwurf ${GBAU.state.entw.cur}`));
   // what the nursery has beside trees and shrubs: the perennials of the beds by kind, hedges, seed
   const stauden = () =>
     safe(

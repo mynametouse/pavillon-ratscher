@@ -92,6 +92,13 @@ with lib.browser() as b:
                 print('shot', name, flush=True)
             except Exception as e:
                 print('note no picture', name, repr(e)[:160], flush=True)
+        # ---- (2.1.2027) the same window as narrow as a phone: a page is as wide as the screen, below it three buttons one can hit; on paper it is A4 as before
+        h.set_viewport_size({'width': 375, 'height': 629}); h.wait_for_timeout(500)
+        q = h.evaluate("(() => { const s = document.querySelector('.seite').getBoundingClientRect(), K = [...document.querySelectorAll('.leiste button')].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect()); return [document.documentElement.scrollWidth, Math.round(s.left), Math.round(s.right), K.length, Math.min(...K.map(k => k.height)), Math.round(Math.max(...K.map(k => k.right))), Math.round(Math.min(...K.map(k => k.top)))]; })()")
+        ck('on a phone a page is as wide as the screen, „Zurück“ and „Drucken“ below it', q[0] <= 375 and 0 <= q[1] <= 12 and 363 <= q[2] <= 375 and q[3] == 3 and q[4] >= 44 and q[5] <= 375 and q[6] > 500, json.dumps(q))
+        try: h.screenshot(path=os.path.join(OUT, 'handy.png'), timeout=40000)
+        except Exception as e: print('note no picture', repr(e)[:160], flush=True)
+        h.set_viewport_size({'width': 1280, 'height': 800}); h.wait_for_timeout(300)
         # ---- one file to take along
         with h.expect_download(timeout=60000) as di:
             h.click('[data-heft="datei"]')

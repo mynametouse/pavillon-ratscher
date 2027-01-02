@@ -1031,7 +1031,9 @@ p b{font-weight:700}small,.lei{font-size:10pt}.lei{color:#4c4a45}
 .foto img{display:block;width:100%;height:105mm;object-fit:cover;border:.250mm solid #a9a59b}.foto figcaption{font-size:10pt;font-weight:700;line-height:7mm}
 .tel p{display:flex;align-items:flex-end;height:9mm}.tel span{width:70mm}.tel i{flex:1;border-bottom:.300mm solid #141414}
 .linien i{display:block;height:9mm;border-bottom:.200mm solid #a9a59b}
-.leiste{position:sticky;top:0;z-index:5;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px;background:#141414;color:#fff;font:400 15px/1.300 system-ui,sans-serif;align-items:center}.leiste button{font:600 15px system-ui,sans-serif;min-height:40px;padding:8px 18px;border:0;border-radius:8px;background:#fff;color:#141414;cursor:pointer}.leiste button.haupt{background:#f0a35a}
+.leiste{position:sticky;top:0;z-index:5;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px;background:#141414;color:#fff;font:400 15px/1.300 system-ui,sans-serif;align-items:center}.leiste button{font:600 15px system-ui,sans-serif;min-height:40px;padding:8px 18px;border:0;border-radius:8px;background:#fff;color:#141414;cursor:pointer}.leiste button.haupt{background:#f0a35a}.leiste :is(.weg,.kurz){display:none}
+@media screen{.seite{zoom:var(--gp-z,1)}}
+@media screen and (max-width:700px){body{padding-bottom:calc(80px + env(safe-area-inset-bottom))}.leiste{position:fixed;top:auto;right:0;bottom:0;left:0;flex-wrap:nowrap;justify-content:space-between;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}.leiste :is(.wie,.lang){display:none}.leiste :is(.weg,.kurz){display:inline}.leiste button{min-height:48px;padding:0 14px;white-space:nowrap}}
 @media print{body{background:#fff}.seite{margin:0;height:296.900mm}.seite:last-child{break-after:auto}.leiste{display:none!important}}`;
   // a phase's name for its tab: whole, up to „und“ or a comma, or cut
   function kurz(t, mm) {
@@ -1041,7 +1043,7 @@ p b{font-weight:700}small,.lei{font-size:10pt}.lei{color:#4c4a45}
     while (k.length > 3 && breite(k + '…', 10, true) > mm) k = k.slice(0, -1);
     return k + '…';
   }
-  // o: { leiste: html of the bar above the pages, datum }
+  // o: { leiste: html of the bar above the pages, datum, zoom: how large a sheet stands on this screen (GBBLATT.zoom) }
   function html(H, bilder, o = {}) {
     const n = H.seiten.length,
       REST =
@@ -1069,7 +1071,8 @@ p b{font-weight:700}small,.lei{font-size:10pt}.lei{color:#4c4a45}
       (_, k) => bilder.get(k) || `<p class="lei">Bild ${esc(k)} fehlt.</p>`
     );
     void n;
-    return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=840"><title>Bauheft – ${esc(H.name)}</title><style>${CSS}</style></head><body>${o.leiste || ''}${REST}\n${doc}</body></html>`;
+    // (o.zoom: a window of its own, opened on this device. A file somebody keeps is as wide as a sheet wherever it is opened)
+    return `<!doctype html><html lang="de"${o.zoom ? ` style="--gp-z:${o.zoom}"` : ''}><head><meta charset="utf-8"><meta name="viewport" content="${o.zoom ? 'width=device-width,initial-scale=1,viewport-fit=cover' : 'width=840'}"><title>Bauheft – ${esc(H.name)}</title><style>${CSS}</style></head><body>${o.leiste || ''}${REST}\n${doc}</body></html>`;
   }
   return { plane, html, breite, zeilen, CSS, HOCH, BREIT, SCHRITT, GBHEFTBILD };
 })();

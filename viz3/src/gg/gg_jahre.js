@@ -1323,7 +1323,7 @@ export const GGJAHRE = (() => {
     const j = U.an ? jahrIx() : SEITE.jahr === null ? 2 : SEITE.jahr,
       Z = zahlen(j),
       S = J.sicht(U.pl, j + 0.5),
-      maxW = Math.max(1, ...Z.P.woche);
+      maxW = Math.max(0.2, ...Z.P.woche); // (a small garden needs minutes, not hours: its columns were too low to see, 2.1.2027)
     let h = `<button type="button" class="gg-btn sm" data-akt="listen">‹ Plan &amp; Listen</button><h4 class="gj-h">Pflege und Ernte in zehn Jahren</h4>`;
     if (!U.pl.F.length && !U.pl.P.length)
       return (
@@ -1332,7 +1332,7 @@ export const GGJAHRE = (() => {
       );
     h += `<div class="gg-row gj-w">${[1, 2, 3, 5, 10].map(n => `<button type="button" class="gg-chip sm${n - 1 === j ? ' on' : ''}" data-akt="jahre:j${n - 1}" aria-pressed="${n - 1 === j}">${n}. Jahr</button>`).join('')}</div><div class="gg-row gj-w">${chips('data-akt', true)}</div>`;
     const m = Z.P.woche.indexOf(Math.max(...Z.P.woche));
-    h += `<p class="gj-satz"><b>${esc(J.stunden(Z.P.h))}</b> im ${j + 1}. Jahr, am meisten im ${MON[m]}: ${esc(woche(Z.P.woche[m]))}.</p>`;
+    h += `<p class="gj-satz"><b>${esc(J.stunden(Z.P.h))}</b> im ${j + 1}. Jahr, am meisten im ${MON[m]}: ${esc(Z.P.woche[m] < 0.1 ? 'ein paar Minuten die Woche' : woche(Z.P.woche[m]))}.</p>`;
     h += `<div class="gj-saeulen" role="img" aria-label="Stunden je Woche im Lauf des Jahres">${Z.P.woche.map((v, i) => `<span title="${MON[i]}: ${esc(woche(v))}"><i style="height:${Math.round((v / maxW) * 44) + 1}px"></i>${KURZ[i]}</span>`).join('')}</div>`;
     h += `<table class="gj-tab">${Z.P.aufgaben
       .filter(q => q.h >= 0.05)

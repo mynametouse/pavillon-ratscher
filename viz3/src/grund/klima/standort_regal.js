@@ -101,10 +101,14 @@ export const STANDORTREGAL = (() => {
         ? `<div class="gp-so-z">${knopf('ja', T('Nur was passt'), nurJa)}<small>${T('{ja} passen, {knapp} knapp, {nein} nicht', Z)}</small></div>`
         : '';
     if (gruppe) return zeile; // (a group is open: its cards need the room)
-    let h = `<p><b>${T('Was wächst hier?')}</b>${klima ? ' ' + esc(klima) : ''}</p>`;
+    // (a phone: the box was as high as four cards, and below it one saw the first two kinds of plants; there it says what one can do something about, the soil – 2.1.2027)
+    const wurzel = document.documentElement,
+      handy = !!wurzel && 'handy' in wurzel.dataset,
+      wo = `<b>${T('Was wächst hier?')}</b>`;
+    let h = handy && !fund ? '' : `<p>${wo}${klima ? ' ' + esc(klima) : ''}</p>`;
     h += fund
       ? `<p><b>${esc(fund.name)}.</b> ${esc(fund.text)} ${esc(fund.tun)} ${knopf('boden', T('Noch einmal prüfen'))}</p>`
-      : `<p>${boden ? esc(boden) : T('Drei kurze Fragen, dann weiß ich, was auf deinem Boden wächst.')} ${knopf('boden', boden ? T('Boden prüfen') : T('Boden bestimmen'))}</p>`;
+      : `<p>${handy ? wo + ' ' : ''}${boden ? esc(boden) : T('Drei kurze Fragen, dann weiß ich, was auf deinem Boden wächst.')} ${knopf('boden', boden ? T('Boden prüfen') : T('Boden bestimmen'))}</p>`;
     return `<div class="gp-so">${h}${zeile}</div>`;
   }
   function klick(t) {

@@ -191,7 +191,16 @@ with lib.browser() as b:
         ck(f'„{name}“ fits on its sheet, to scale', Z['breit'] <= 703 and abs(Z['leiste'] - 1) < 0.005 and 'Garten am Hang' in T and not re.search(r'NaN|undefined|Ratscher|Hildburghausen', T), json.dumps(Z) + ' ' + T[:80])
         if name == 'gartenplan':
             ck('the garden plan: what is there today, equal beds in one row, everything to buy once by the shop', all(w in T for w in ('Weg', 'Eingang', 'Einkaufen, nach Händler', 'Sägewerk, Holzhandel', 'dein Bauamt')) and re.search(r'Staudenbeet\s+18\s', T) and T.count('Lärchenbohlen 4 cm\t') == 1, T[:900])
-    dr.close(); E("GBAU.undo()")
+    dr.close()
+    # (2.1.2027) the same on a phone: a page to read – with the shopping list one stands in the shop
+    hy = b.new_page(viewport={'width': 375, 'height': 629})
+    for name, js in (('massplan', 'GBAU.massplan()'), ('materialliste', 'GBAU.listSeite()')):
+        hy.set_content(E(js)); hy.wait_for_timeout(200)
+        r = hy.evaluate("(() => { const K = [...document.querySelectorAll('.gp-druck, .gp-zu')].map(e => e.getBoundingClientRect()), k = [...document.querySelectorAll('td, p, h1, h2, h3')].filter(e => e.innerText.trim()).map(e => parseFloat(getComputedStyle(e).fontSize)); return [document.documentElement.scrollWidth, K.map(q => [Math.round(q.left), Math.round(q.right), Math.round(q.height)]), Math.min(...k)]; })()")
+        try: hy.screenshot(path=os.path.join(OUT, 'handy_' + name + '.png'), full_page=True)
+        except Exception as e: print('note no picture of', name, repr(e)[:120], flush=True)
+        ck(f'„{name}“ on a phone: as wide as the screen, letters one can read, two buttons one can hit', r[0] <= 375 and len(r[1]) == 2 and all(q[0] >= 0 and q[1] <= 375 and q[2] >= 44 for q in r[1]) and r[2] >= 13, json.dumps(r))
+    hy.close(); E("GBAU.undo()")
 
     # --- the short help
     E("window.FREEZE = false; document.querySelector('#ggtop [data-gg=menu]').click()"); pg.wait_for_timeout(500)

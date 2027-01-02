@@ -27,6 +27,7 @@ import { GBREGELN } from '../gbau/gb_regeln.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
 import { GBPROJ } from '../gbau/gb_projekte.js';
+import { GBBLATT } from '../gbau/gb_blatt.js';
 import { GBUMBAUREIN } from '../gbau/gb_umbau_rein.js';
 import { GBUMBAU } from '../gbau/gb_umbau.js';
 import { GGORD } from './gg_ordnung.js';
@@ -315,9 +316,7 @@ export const GGPROJEKTE = (() => {
     const w = window.open('', '_blank');
     if (!w) return void toast('Das Fenster wurde vom Browser blockiert.', 2600);
     w.document.write(
-      '<title>Projekte nach Jahren</title><pre style="font:13px/1.45 ui-monospace,monospace;white-space:pre-wrap;max-width:100ch;margin:24px auto;padding:0 16px">' +
-        esc(GBPROJ.text(daten(), { datum: new Date().toLocaleDateString('de-DE') })) +
-        '</pre>'
+      GBBLATT.text('Projekte nach Jahren', GBPROJ.text(daten(), { datum: new Date().toLocaleDateString('de-DE') }))
     );
     w.document.close();
   }

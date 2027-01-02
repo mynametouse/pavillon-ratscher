@@ -408,6 +408,7 @@ export function updateDoors(dt) {
     const d = DOOR[k];
     if (Math.abs(d.t - d.target) > 1e-3) {
       d.t += Math.sign(d.target - d.t) * Math.min(Math.abs(d.target - d.t), dt * (d.kind === 'flap' ? 1.1 : 1.5));
+      if (Math.abs(d.t - d.target) <= 1e-3) d.t = d.target; // (ten steps of a tenth are not quite one)
       moving = true;
       poseDoor(d);
       if (Math.abs(d.t - d.target) <= 1e-3) markDirty(true);

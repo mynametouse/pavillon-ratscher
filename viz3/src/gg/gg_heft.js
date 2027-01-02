@@ -12,9 +12,11 @@ import { markDirty } from '../core/assets.js';
 import { P } from '../game/walkable.js';
 import { toast } from '../audio/audio.js';
 import { KERN } from '../core/kern.js';
+import { GERAET } from '../boot/geraet.js';
 import { GPLAN } from '../gplan/gplan.js';
 import { GB3D } from '../gbau/gb_3d.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { GBBLATT } from '../gbau/gb_blatt.js';
 import { GBHEFTBILD } from '../gbau/gb_heft_bild.js';
 import { GBHEFTSEITEN } from '../gbau/gb_heft_seiten.js';
 export const GGHEFT = (() => {
@@ -224,7 +226,7 @@ export const GGHEFT = (() => {
 body{margin:0;display:grid;place-content:center;min-height:90vh;padding:24px;background:#fff;color:#141414;font:400 17px/1.5 Arial,Helvetica,sans-serif;text-align:center}h1{margin:0 0 4px;font-size:27px;letter-spacing:-.01em}p{margin:0 0 22px}.b{width:min(420px,80vw);height:12px;border:2px solid #141414;border-radius:3px;overflow:hidden;margin:0 auto 10px}.b i{display:block;width:0;height:100%;background:#f08a24}small{font-size:15px;color:#4c4a45}
 </style></head><body><main><h1>${esc(name)}</h1><p>Das Bauheft wird gezeichnet.</p><div class="b"><i id="balken"></i></div><small id="stand">Einen Augenblick …</small></main></body></html>`;
   const LEISTE = n =>
-    `<div class="leiste"><button type="button" class="haupt" data-heft="druck">Drucken oder als PDF sichern</button><button type="button" data-heft="datei">Als Datei sichern</button><span>${n} Seiten A4. Am besten beidseitig drucken, 100 %.</span></div>`;
+    `<div class="leiste"><button type="button" class="weg" data-heft="weg">Zurück</button><button type="button" class="haupt" data-heft="druck"><span class="lang">Drucken oder als PDF sichern</span><span class="kurz">Drucken, PDF</span></button><button type="button" data-heft="datei"><span class="lang">Als Datei sichern</span><span class="kurz">Als Datei</span></button><span class="wie">${n} Seiten A4. Am besten beidseitig drucken, 100 %.</span></div>`;
   const schreib = (w, html) => {
     w.document.open();
     w.document.write(html);
@@ -262,12 +264,15 @@ body{margin:0;display:grid;place-content:center;min-height:90vh;padding:24px;bac
         S.weg++;
         return;
       }
-      schreib(w, GBHEFTSEITEN.html(E.H, E.bilder, { leiste: LEISTE(E.H.seiten.length) }));
+      const zoom = GBBLATT.zoom(GERAET.finger ? window.innerWidth : w.innerWidth);
+      schreib(w, GBHEFTSEITEN.html(E.H, E.bilder, { leiste: LEISTE(E.H.seiten.length), zoom }));
+      GBBLATT.passend(w);
       // the clicks are answered from here: the page itself carries no script
       w.document.addEventListener('click', e => {
         const k = e.target && e.target.closest && e.target.closest('[data-heft]');
         if (!k) return;
         if (k.dataset.heft === 'druck') w.print();
+        else if (k.dataset.heft === 'weg') w.close();
         else {
           const datei = laden(E, w.document);
           k.textContent = 'Gesichert: ' + datei;

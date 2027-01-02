@@ -15,6 +15,7 @@
 // Every picture is taken in one go and everything put back in the same task: neither the view nor anything that moves ever sees the borrowed camera. Larger than the
 // window it is made of tiles.
 import * as THREE from 'three';
+import { GERAET } from '../boot/geraet.js';
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
 import { SAVE } from '../core/save.js';
@@ -647,7 +648,9 @@ export const GGPAPIER = (() => {
     if (!B || w.closed) return;
     await atem();
     D.grund = grund();
-    schreibe(BLATT.heft(D, E, B, { schrift, handy: safe(() => handy(D, E), null) }));
+    // (a phone's new window says its width only once the page stands in it: that of the garden is the same)
+    const zoom = BLATT.zoom(GERAET.finger ? window.innerWidth : w.innerWidth);
+    schreibe(BLATT.heft(D, E, B, { schrift, zoom, handy: safe(() => handy(D, E), null) }));
     // (the height of a line is only right once its typeface is there)
     await Promise.race([safe(() => w.document.fonts.ready, null), new Promise(r => setTimeout(r, 4000))]);
     BLATT.umbruch(w.document);

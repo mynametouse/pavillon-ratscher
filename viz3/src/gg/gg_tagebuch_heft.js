@@ -151,6 +151,9 @@ table{width:100%;border-collapse:collapse;margin-top:6mm;font-size:11pt}th{font:
 td{padding:2.6mm 2mm 2.6mm 0;border-bottom:.2mm solid #ddd4c0;vertical-align:top}td small{display:block;color:#8a8372;font-size:9.6pt;line-height:1.35}td.r,th.r{text-align:right;white-space:nowrap}tr.s td{border:0;font-weight:600;padding-top:4mm}
 .fein{margin-top:6mm;font-size:9.6pt;line-height:1.4;color:#8a8372}
 .leiste{position:sticky;top:0;z-index:2;display:flex;justify-content:center;align-items:center;gap:14px;padding:10px;background:#2b2822;color:#efe9da;font:400 14px/1.4 system-ui,sans-serif}.leiste button{height:36px;padding:0 18px;border:0;border-radius:9px;background:#8a5a2b;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer}
+.leiste :is(.weg,.kurz){display:none}
+@media screen{.b{zoom:var(--gp-z,1)}}
+@media screen and (max-width:700px){body{padding-bottom:calc(80px + env(safe-area-inset-bottom))}.leiste{position:fixed;top:auto;right:0;bottom:0;left:0;justify-content:space-between;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}.leiste :is(.wie,.lang){display:none}.leiste :is(.weg,.kurz){display:inline}.leiste button{height:48px;white-space:nowrap}.leiste .weg{background:#efe9da;color:#2b2822}}
 @media print{body{background:#fff}.b{margin:0;box-shadow:none}.leiste{display:none}}`;
   const absatz = t =>
     `<div class="t">${String(t || '')
@@ -227,9 +230,9 @@ td{padding:2.6mm 2mm 2.6mm 0;border-bottom:.2mm solid #ddd4c0;vertical-align:top
           )}${b.letzte ? `<tr class="s"><td>Zusammen</td><td class="r">${R.de(b.ges.stunden)}</td><td></td><td class="r">${R.eur(b.ges.kosten)}</td><td></td></tr>` : ''}</table><p class="fein">${b.je.some(q => q.plan && q.plan.alles > q.plan.eigen) ? 'Geschätzt nach dem Plan: Material von „mit eigenem Holz“ bis „alles gekauft“, Stunden als Faustwert für den Selbstbau.' : 'Geschätzt nach dem Plan: Material gekauft, Stunden als Faustwert für den Selbstbau.'}</p>`,
     };
     return (
-      `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Bautagebuch</title><style>${CSS}</style></head><body>` +
+      `<!doctype html><html lang="de" style="--gp-z:${o.zoom || 1}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Bautagebuch</title><style>${CSS}</style></head><body>` +
       (o.leiste
-        ? `<div class="leiste"><button type="button" data-heft="druck">Drucken oder als PDF sichern</button><span>${H.blaetter.length} Seiten A4</span></div>`
+        ? `<div class="leiste"><button type="button" class="weg" data-heft="weg">Zurück</button><button type="button" data-heft="druck"><span class="lang">Drucken oder als PDF sichern</span><span class="kurz">Drucken, PDF</span></button><span class="wie">${H.blaetter.length} Seiten A4</span></div>`
         : '') +
       H.blaetter
         .map(
