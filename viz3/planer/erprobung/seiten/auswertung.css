@@ -6,7 +6,7 @@
 .tuer input[type=password], .leiste select, .leiste input { min-height: 46px; padding: 0 14px; border: 1px solid var(--rand); border-radius: 11px; background: var(--feld); color: inherit; font: inherit; }
 .tuer .haken { margin-top: 6px; }
 .tuer .taste { margin-top: 12px; }
-#fehler { color: var(--schlecht); }
+#fehler, .warnung { color: var(--schlecht); }
 .leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .leiste .taste { min-height: 46px; padding: 0 18px; font-size: 16px; }
 .leiste span { flex: 1; }

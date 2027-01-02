@@ -31,7 +31,7 @@ STELL = """async ([t, n]) => { const f = GGSCHAU.frei(null), B = GPLAN.site().bo
   const K = await IDEEN.bau.baue(t); if (K.fehler) throw new Error(K.fehler); const R = await IDEEN.eigen.dazu(await IDEEN.bau.stueck(K, {})), M = R.mass, r = (v, u) => Math.max(u, +v.toFixed(1));
   return GBAU.add('ding', o[0], o[1], { az: 0, o: { w: r(M[0], .3), d: r(M[2], .3), h: r(M[1], .2), moebel: [{ d: IDEEN.eigen.id(R), x: 0, y: 0, az: 90 }] } }); }"""
 STEHT = "id => !!(window.GGINNEN && GGINNEN.dinge(id)[0] && GGINNEN.dinge(id)[0].g) && !!BAUSCHAU.ding(id)"
-def stell(pg, text, tueren=0): id = pg.evaluate(STELL, [text, 0]); pg.wait_for_function(STEHT, arg=id); pg.wait_for_function("([id, n]) => GB3D.LIVE.get(id).doors.length >= n", arg=[id, tueren]); return id
+def stell(pg, text, tueren=0): id = pg.evaluate(STELL, [text, 0]); pg.wait_for_function(STEHT, arg=id); pg.wait_for_function("([id, n]) => GB3D.LIVE.get(id).doors.length >= n && !(n && GGINNEN.dinge(id)[0].g.children.some(m => m.userData.blatt && m.visible))", arg=[id, tueren]); return id  # (… and the fixed leaves have gone: a slow machine takes its time)
 def waehle(pg, id): pg.evaluate("id => { GG.falt.setze('eig', true); GG.waehle('bau', id); }", id); pg.wait_for_selector('#ggeig [data-teil=schau]')
 # what of it is to be seen: its own bodies, those of the film, the crate and the heaps
 SICHT = "id => { const g = GGINNEN.dinge(id)[0].g, L = [0, 0, 0]; for (const n of g.children) { const k = n.name === 'bau-film' ? 1 : /^bau-(kiste|karton|haufen)/.test(n.name) ? 2 : 0; if (k || n.visible) L[k]++; } return L; }"

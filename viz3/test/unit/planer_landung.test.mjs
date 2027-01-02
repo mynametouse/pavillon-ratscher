@@ -34,7 +34,7 @@ test('the other pages of both websites and the mail to a tester take the name fr
   const S = join(ORT, '../seiten');
   for (const f of readdirSync(S).filter(f => f.endsWith('.html'))) assert.doesNotMatch(readFileSync(join(S, f), 'utf8'), /(class="marke"[^>]*>|<title>|title" content=")Gartenplaner/, f);
   const m = new URL(einladung('erika@example.org', '', 'https://beispiel.example/auswertung'));
-  assert.ok(m.searchParams.get('subject').includes(MARKE.name) && m.searchParams.get('body').includes(MARKE.name + ' testen'), m.searchParams.get('body'));
+  assert.ok(m.searchParams.get('subject').includes(MARKE.name) && m.searchParams.get('body').includes(MARKE.name) && m.searchParams.get('body').includes('https://beispiel.example/?von=landung'), m.searchParams.get('body'));
 });
 
 test('it lies beside the start page, and calls the root its address: there it stands while the test runs', () => {
