@@ -21,7 +21,9 @@ Falle beim Testen: Der Testserver schickt eine strenge Inhaltsrichtlinie mit. F�
 
 ## Erfunden (und so gemeint)
 Welche Frucht auf welchem Feld steht und wie die Felder liegen, wo in einem Wald der einzelne Baum steht und wie hoch er ist, Bäume in fremden Gärten, Dachform, Farben und Fenster der fernen Häuser, der Kirchturm. Immer gleich für denselben Ort.
-Jenseits der Grenze Deutschlands kennt die Karte nichts: dort entscheiden Höhe und Steilheit (`wildnis`). Die drei Beispiele bekommen ein ganz erfundenes Land (`ferne_muster.js`), passend zum Hang ihres Gartens; dafür wird niemand gefragt.
+Jenseits der Grenze Deutschlands kennt die deutsche Karte nichts: Liegt ein Garten noch im Land, entscheiden dort Höhe und Steilheit (`wildnis`). **Liegt er selbst im Ausland,** kommt die Karte aus OpenStreetMap (Vektorkacheln von OpenFreeMap, Schema OpenMapTiles, `FERNEDATEN.worte`): Meer, Flüsse, Wald, Weinberge, Obst, Straßen und Häuser. Zwischen den Häusern einer Stadt steht dort oft nichts, `bebaut` füllt das als Siedlung. Ein Fluss, der nur nach Regen läuft, ist ein Schotterbett. Deutsche Dienste werden dann nicht gefragt.
+
+Wo im Sommer kaum Regen fällt (`klima/sueden.js`, unter 90 mm von Juni bis August, Palermo hat 43), läuft das Jahr des Grases andersherum: Stroh von Ende Mai bis Oktober, grün im Winter, im Gebirge einen Monat später. Dasselbe gilt für den Boden und die Halme im Garten (`naht.py`). Die drei Beispiele bekommen ein ganz erfundenes Land (`ferne_muster.js`), passend zum Hang ihres Gartens; dafür wird niemand gefragt.
 
 ## Dateien (`viz3/src/grund/ferne/`)
 - `ferne_rein.js` Höhen, Netz, Klassen, Felder, Farben je Tag · `ferne_daten.js` Kacheln → LAND → Bild · `ferne_lager.js` Ablage · `ferne_muster.js` erfundenes Land · `ferne_dinge.js` wo Bäume und Häuser stehen

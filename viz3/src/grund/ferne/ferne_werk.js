@@ -25,6 +25,7 @@ import { FERNEDATEN } from './ferne_daten.js';
 import { FERNEDINGE } from './ferne_dinge.js';
 import { FERNELAGER } from './ferne_lager.js';
 import { FERNEMUSTER } from './ferne_muster.js';
+import { SUEDEN } from '../klima/sueden.js';
 export const FERNEWERK = (() => {
   const { K, rausch, zu } = FERNEREIN,
     // the pictures, one inside the other: points along an edge, half that edge in metres
@@ -99,9 +100,12 @@ export const FERNEWERK = (() => {
       ms = {},
       ort = P.ort,
       nn = ort.hoehe ?? 200,
+      land = ort.bundesland || (ort.land === 'IT' ? 'IT' : ''), // (how people build there: bau/bau_look.js)
       U = P.umgebung || {},
       // the crops' calendar is that of a place at 450 m: lower down the year is ahead
-      dort = d => d + Math.max(-12, Math.min(12, (450 - nn) * 0.03));
+      // (where the summers are dry klima/sueden.js knows the calendar)
+      dort = d => (SUEDEN.hier(P) ? d : d + Math.max(-12, Math.min(12, (450 - nn) * 0.03)));
+    FERNEREIN.fuer(P);
     let will = tag,
       bilder = null, // the classes of the land that stands
       rand = null, // where the picture of the nearest land is to fade into water: { i, a }
@@ -197,7 +201,7 @@ export const FERNEWERK = (() => {
         }
       });
       // what stands on it tree by tree (ferne_koerper.js draws it), and its shade
-      const baeume = await miss('baeume', () => nach(FERNEDINGE.baeume({ bilder: Bs.slice(0, 2), reihen: L.reihen, hoehe: h, frei: frei(u), land: ort.bundesland }))); // prettier-ignore
+      const baeume = await miss('baeume', () => nach(FERNEDINGE.baeume({ bilder: Bs.slice(0, 2), reihen: L.reihen, hoehe: h, frei: frei(u), land }))); // prettier-ignore
       FERNEDINGE.schatten(Bs.slice(0, 2), baeume);
       const netze = await miss('netz', () =>
           nach(FERNEREIN.netzen({ hoehe: h, hub: FERNEDINGE.krone({ bilder: Bs }), wasser: (x, y) => w(x, y) > 0 }))
@@ -216,7 +220,7 @@ export const FERNEWERK = (() => {
             FERNEDINGE.haeuser({
               nah: L.nah,
               hoehe: h,
-              land: ort.bundesland || '',
+              land,
               ohne: (x, y) =>
                 Math.hypot(x, y) < (U.radius || 0) * 0.98 || nahe.some(d => BAUDACH.innen(d.grundriss, x, y)),
             })

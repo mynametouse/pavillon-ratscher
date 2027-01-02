@@ -153,6 +153,16 @@ for (const [k, v] of Object.entries({
     'bewuchs/bewuchs.js': [
         ("if (QS.has('nobewuchs') || !window.RATSCHER || !RATSCHER.on) return S;", "if (QS.has('nobewuchs')) return S;"),
         ("if (!RATSCHER.ready || S.mode === 'aus') return;", "if (S.mode === 'aus') return;"),
+        # where the summers are dry, grass and flowers stand as they do here on another day (grund/klima/sueden.js); everywhere else the day stays as it is
+        ("import { KERN } from '../core/kern.js';\n", "import { KERN } from '../core/kern.js';\nimport { SUEDEN } from '../grund/klima/sueden.js';\n"),
+        ('    return (d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 1;\n', '    return SUEDEN.tag((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 1);\n'),
+    ],
+    # … and the ground under them turns to straw in May and is green again in November
+    'garden/boden_jahr.js': [
+        ("import { LAUBJAHR } from './laub_jahr.js';\n", "import { LAUBJAHR } from './laub_jahr.js';\nimport { SUEDEN } from '../grund/klima/sueden.js';\n"),
+        ('  function setze(d) {\n', '  function setze(heute) {\n    const d = SUEDEN.tag(heute),\n      boden = () => SUEDEN.boden(heute) || LAUBREIN.boden(d);\n'),
+        ('    J.w = LAUBREIN.boden(d).k;\n    const B = LAUBREIN.boden(d),', '    J.w = boden().k;\n    const B = boden(),'),
+        ('    S.doy = d;\n', '    S.doy = heute;\n'),
     ],
     'bewuchs/bw_karte.js': [
         ("import { LAGE } from '../core/gartenrahmen.js';\n", "import { LAGE } from '../core/gartenrahmen.js';\nimport { WUCHSWELT } from '../grund/welt/wuchs.js';\n"),

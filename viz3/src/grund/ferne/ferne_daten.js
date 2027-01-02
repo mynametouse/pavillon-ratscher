@@ -8,11 +8,14 @@
 //   *FERNEDATEN.lege(B, LAND, { paket, hoehe, nn })   paints the classes into a picture (FERNEREIN.bild), on top, near the garden, what the packet knows; hoehe(x, y),
 //          nn: the place above the sea – they say what grows beyond the border, where the map of Germany ends
 //   FERNEDATEN.packe(things, mass)     [{ id, v, breite, R: [[[x, y] …] …], hoch, was }] → { art, kind, breite, ringe, laenge, xy, mass, hoch, was, namen }
+//   FERNEDATEN.worte(MVT.lies(…))      a tile of OpenStreetMap (schema of OpenMapTiles) laid out as one of the German map, with our classes: beyond Germany that one is asked
 //   FERNEDATEN.V                       the shape of a LAND: one that was kept with another number is fetched again
 // Pitfalls: tiles overlap, what lies on their border comes twice – painted twice it is still one. The coarse map knows no meadows: their share is taken from the fine one.
 import { GRUNDGEO } from '../grund_geo.js';
 import { GELAENDE } from '../daten/gelaende.js';
 import { MVT } from '../daten/mvt.js';
+import { LAND as LAENDER } from '../karte/laender.js';
+import { SUEDEN } from '../klima/sueden.js';
 import { FERNEREIN } from './ferne_rein.js';
 export const FERNEDATEN = (() => {
   const { K, bild, flaeche, linie, raine, wildnis, wuerfel, rausch } = FERNEREIN,
@@ -25,10 +28,15 @@ export const FERNEDATEN = (() => {
     FEIN = { z: 12, halb: 1300, bis: 2700, mass: 0.25 }, // (its tiles are 6 km wide: they reach far beyond the square that is asked for)
     GROB = { z: 9, halb: 16384, bis: 16500, mass: 1.6 },
     NAH = { z: 13, halb: 700, bis: 950, mass: 0.15, dinge: true }, // (houses with their heights, rows of trees)
+    WELT = 'https://tiles.openfreemap.org/planet', // (its answer says where the tiles lie today)
+    WELTNAH = { ...NAH, z: 14 }, // (there single houses begin only here, rows of them one level above)
+    WELTFEIN = { ...FEIN, z: 13 },
     V = 2,
     QUELLEN = [
       { was: 'Gelände der weiten Landschaft', von: 'Mapterhorn, Geländemodelle der Bundesländer', lizenz: 'offene Daten, je Land (siehe Link)', stand: '', link: 'https://mapterhorn.com/attribution' },
       { was: 'Wald, Orte und Gewässer der weiten Landschaft', von: 'basemap.de / BKG', lizenz: 'CC BY 4.0', stand: '', link: 'https://basemap.de' },
+      { was: 'Gelände der weiten Landschaft', von: 'Mapterhorn, offene Geländemodelle', lizenz: 'offene Daten, je Land (siehe Link)', stand: '', link: 'https://mapterhorn.com/attribution' },
+      { was: 'Wald, Orte und Gewässer der weiten Landschaft', von: 'OpenFreeMap, © OpenMapTiles, © OpenStreetMap-Mitwirkende', lizenz: 'ODbL 1.0', stand: '', link: 'https://www.openstreetmap.org/copyright' },
     ]; // prettier-ignore
   const bereich = (ort, z, halb) => {
     const E = [[-halb, -halb], [halb, -halb], [halb, halb], [-halb, halb]].map(([x, y]) => GRUNDGEO.kachel(z, ...GRUNDGEO.grad(ort, x, y))); // prettier-ignore
@@ -180,6 +188,45 @@ export const FERNEDATEN = (() => {
       namen,
     };
   }
+  // ---------------- … and beyond Germany ----------------
+  RANG[K.acker] = 1;
+  // layer → what it says about a place → our class. What is not named here is not drawn
+  const WELTART = {
+      landcover: {
+        unter: { scrub: 'gehoelz', shrubbery: 'gehoelz', heath: 'moor', fell: 'moor', tundra: 'moor', orchard: 'obst', vineyard: 'wein', plant_nursery: 'gehoelz', park: 'gruen', garden: 'gruen', village_green: 'gruen', golf_course: 'gruen', recreation_ground: 'gruen', allotments: 'garten' },
+        klasse: { wood: 'mischwald', grass: 'wiese', farmland: 'acker', wetland: 'moor', sand: 'sand', rock: 'fels', ice: 'eis' },
+      },
+      landuse: {
+        unter: {},
+        klasse: { residential: 'siedlung', suburb: 'siedlung', commercial: 'industrie', retail: 'industrie', industrial: 'industrie', cemetery: 'gruen', quarry: 'fels', pitch: 'gruen', stadium: 'gruen', playground: 'gruen', railway: 'platz', bus_station: 'platz', zoo: 'gruen', theme_park: 'gruen', school: 'garten', university: 'garten', hospital: 'garten' },
+      },
+    }, // prettier-ignore
+    WELTWEG = { motorway: ['strasse', 12], trunk: ['strasse', 9], primary: ['strasse', 9], secondary: ['strasse', 7.5], tertiary: ['strasse', 6.5], minor: ['strasse', 5.5], service: ['strasse', 4], track: ['weg', 3], rail: ['platz', 7] }, // prettier-ignore
+    WELTEBENEN = ['landcover', 'landuse', 'water', 'waterway', 'transportation', 'building'];
+  function worte(E) {
+    const aus = {},
+      dazu = (ebene, von, f) => {
+        if (!E[von]) return;
+        const A = (aus[ebene] = aus[ebene] || { umfang: E[von].umfang, dinge: [] });
+        for (const d of E[von].dinge) {
+          const werte = f(d.werte);
+          if (werte) A.dinge.push({ art: d.art, geo: d.geo, werte });
+        }
+      },
+      art = n => w => {
+        const k = WELTART[n].unter[w.subclass] || WELTART[n].klasse[w.class];
+        return k && { id: K[k] };
+      },
+      // (a river that runs only after rain is a bed of stones all summer)
+      trocken = w => +w.intermittent === 1;
+    dazu('Siedlungsflaeche', 'landuse', art('landuse'));
+    dazu('Vegetationsflaeche', 'landcover', art('landcover'));
+    dazu('Gewaesserflaeche', 'water', w => w.class !== 'swimming_pool' && { id: trocken(w) ? K.fels : K.wasser });
+    dazu('Gewaesserlinie', 'waterway', w => /^(river|stream|canal)$/.test(w.class) && !trocken(w) && { weg: ['wasser', 2.4] }); // prettier-ignore
+    dazu('Verkehrslinie', 'transportation', w => w.brunnel !== 'tunnel' && WELTWEG[w.class] && { weg: WELTWEG[w.class] }); // prettier-ignore
+    dazu('Gebaeudeflaeche', 'building', w => ({ hoehe: +w.render_height || 0 }));
+    return aus;
+  }
   const REIHE = {
     'Baumreihe, Laubholz': 'laub',
     'Baumreihe, Nadelholz': 'nadel',
@@ -190,7 +237,8 @@ export const FERNEDATEN = (() => {
     Laubbaum: 'laub',
     Nadelbaum: 'nadel',
   };
-  async function karte(ort, { z, halb, bis, mass, dinge: genau }, netz, atem) {
+  // adresse: the tiles of the world instead of the German ones
+  async function karte(ort, { z, halb, bis, mass, dinge: genau }, netz, atem, adresse) {
     const [u0, u1, v0, v1] = bereich(ort, z, halb).map(Math.floor),
       L = [],
       reihen = [],
@@ -199,7 +247,9 @@ export const FERNEDATEN = (() => {
     for (let y = v0; y <= v1; y++) for (let x = u0; x <= u1; x++) je.push([x, y]);
     let da = 0;
     // (each is unpacked as it comes: eight of them at once would stop the page for a good while)
-    const roh = await Promise.all(je.map(([x, y]) => still(() => netz.hole(KARTE(z, x, y), 'bytes'), false)));
+    const roh = await Promise.all(
+      je.map(([x, y]) => still(() => netz.hole(adresse ? adresse(z, x, y) : KARTE(z, x, y), 'bytes'), false))
+    );
     for (let k = 0; k < je.length; k++) {
       if (roh[k] === false) continue;
       da++;
@@ -207,7 +257,9 @@ export const FERNEDATEN = (() => {
       await atem();
       const E = await still(
           async () =>
-            MVT.lies(await MVT.auf(roh[k]), genau ? [...EBENEN, 'Vegetationslinie', 'Vegetationspunkt'] : EBENEN),
+            adresse
+              ? worte(MVT.lies(await MVT.auf(roh[k]), WELTEBENEN))
+              : MVT.lies(await MVT.auf(roh[k]), genau ? [...EBENEN, 'Vegetationslinie', 'Vegetationspunkt'] : EBENEN),
           {}
         ),
         [X, Y] = je[k];
@@ -248,7 +300,7 @@ export const FERNEDATEN = (() => {
                   i = j;
                 }
           } else if (d.art === 'linie') {
-            const w = WEGE.get(kl);
+            const w = d.werte.weg || WEGE.get(kl);
             if (!w || /Tunnel/.test(d.werte.bauwerk || '')) continue;
             for (const g of d.geo) {
               const P = ort2m(g);
@@ -257,7 +309,7 @@ export const FERNEDATEN = (() => {
           } else if (d.art === 'flaeche') {
             const dach = ebene === 'Gebaeudeflaeche';
             if (dach && d.werte.lage && !/oberfl/i.test(d.werte.lage)) continue; // (underground)
-            const id = dach ? K.dach : ebene === 'Hintergrund' ? LAND : K[ART.get(kl)];
+            const id = dach ? K.dach : ebene === 'Hintergrund' ? LAND : (d.werte.id ?? K[ART.get(kl)]);
             if (id === undefined) continue;
             for (const g of d.geo) {
               if (genau && dach && !drin(g.aussen)) continue;
@@ -276,6 +328,8 @@ export const FERNEDATEN = (() => {
       }
     }
     if (!da) return null;
+    // (this map says what it knows, and nothing where it knows nothing: a country of no extent lets lege() ask the lie of the land there)
+    if (adresse) L.push({ id: LAND, v: 0, R: [[[0, 0], [0, 0], [0, 0]]] }); // prettier-ignore
     // the square (metres) in which the tiles are whole
     const [w, n] = GRUNDGEO.meter(ort, ...GRUNDGEO.kachelGrad(z, u0, v0)),
       [e, s] = GRUNDGEO.meter(ort, ...GRUNDGEO.kachelGrad(z, u1 + 1, v1 + 1));
@@ -289,12 +343,19 @@ export const FERNEDATEN = (() => {
 
   // ---------------- all of it ----------------
   async function hole(ort, { netz, atem = () => Promise.resolve() }) {
+    const fremd = !LAENDER.bei(ort.lon, ort.lat, 0.5).length,
+      // (a promise the three maps wait for; no description, no map)
+      wo = fremd && still(async () => (await netz.hole(WELT, 'json')).tiles[0], null),
+      karten = async K => {
+        const t = fremd && (await wo);
+        return fremd && !t ? null : karte(ort, K, netz, atem, t && ((z, x, y) => t.replace('{z}', z).replace('{x}', x).replace('{y}', y))); // prettier-ignore
+      };
     const [a, b, fein, grob, nah] = await Promise.all([
       feld(ort, FELDER[0], netz, atem),
       feld(ort, FELDER[1], netz, atem),
-      karte(ort, FEIN, netz, atem),
-      karte(ort, GROB, netz, atem),
-      karte(ort, NAH, netz, atem),
+      karten(fremd ? WELTFEIN : FEIN),
+      karten(GROB),
+      karten(fremd ? WELTNAH : NAH),
     ]);
     const H = [a, b].filter(Boolean);
     if (!H.length && !fein && !grob) return null;
@@ -308,12 +369,13 @@ export const FERNEDATEN = (() => {
         nah,
         reihen: (nah && nah.reihen) || [],
         kiste: fein && fein.kiste,
-        wiesen: 0.15,
-        quellen: [H.length && QUELLEN[0], (fein || grob) && QUELLEN[1]].filter(Boolean).map(q => ({ ...q })),
+        wiesen: fremd ? 0.3 : 0.15,
+        ...(fremd && { welt: true }),
+        quellen: [H.length && QUELLEN[fremd ? 2 : 0], (fein || grob) && QUELLEN[fremd ? 3 : 1]].filter(Boolean).map(q => ({ ...q })), // prettier-ignore
         ganz: H.length === 2 && [fein, grob, nah].every(q => q && q.ganz),
       };
     await atem();
-    if (fein) {
+    if (fein && !fremd) {
       const B = bild(270, FEIN.bis),
         [a, b, c, d] = kaestchen(B, L.kiste);
       male(B, fein);
@@ -368,10 +430,26 @@ export const FERNEDATEN = (() => {
   }
   const PAKET = { wald: 'mischwald', gehoelz: 'gehoelz', wiese: 'wiese', rasen: 'gruen', acker: 'acker', garten: 'garten', park: 'gruen', friedhof: 'gruen', obst: 'obst', wein: 'wein', sand: 'sand', schotter: 'platz', schilf: 'moor', moor: 'moor',
     heide: 'moor', parkplatz: 'platz', platz: 'platz', hof: 'platz', strasse: 'platz', spielplatz: 'gruen', sportplatz: 'gruen' }; // prettier-ignore
+  // the map of the world often knows houses and streets, but not that a town lies between them: (column, row) → is a good part of the 70 metres around built over?
+  function bebaut({ n, m, k }) {
+    const S = new Uint32Array((n + 1) * (n + 1)),
+      r = Math.max(2, Math.round(35 / m));
+    for (let j = 0; j < n; j++)
+      for (let q = 0, z = 0; q < n; q++) {
+        const c = k[j * n + q];
+        z += c === K.dach ? 2 : c === K.strasse ? 1 : 0;
+        S[(j + 1) * (n + 1) + q + 1] = S[j * (n + 1) + q + 1] + z;
+      }
+    return (q, j) => {
+      const [a, b, c, d] = [Math.max(0, q - r), Math.min(n, q + r + 1), Math.max(0, j - r), Math.min(n, j + r + 1)];
+      return S[d * (n + 1) + b] - S[c * (n + 1) + b] - S[d * (n + 1) + a] + S[c * (n + 1) + a] > 0.3 * (b - a) * (d - c); // prettier-ignore
+    };
+  }
   const kaestchen = ({ n, halb, m }, K) =>
     K.map((v, i) => Math.max(0, Math.min(n, i % 2 ? Math.floor((v + halb) / m) : Math.ceil((v + halb) / m))));
   function* lege(B, L, { paket, hoehe, nn = 200 } = {}) {
     const { n, halb, m } = B,
+      trocken = SUEDEN.hier(paket),
       // coarse to fine: each is painted where the next finer one is not whole
       L3 = [L.grob, halb < 3000 && L.fein, halb < 3000 && L.nah].filter(Boolean),
       voll = ([a, b, c, d]) => a <= -halb && b >= halb && c <= -halb && d >= halb;
@@ -407,16 +485,22 @@ export const FERNEDATEN = (() => {
       if (D.kiste && D !== L.grob) raine(B, kaestchen(B, D.kiste));
     }
     if (L.je) raine(B);
-    const d = Math.max(30, m);
+    const d = Math.max(30, m),
+      stadt = L.welt && m < 10 ? bebaut(B) : null;
+    yield;
     for (let j = 0, i = 0; j < n; j++) {
       if (j % 32 === 31) yield;
       for (let q = 0; q < n; q++, i++) {
         if (B.k[i] !== FREMD) continue;
+        if (stadt && stadt(q, j)) {
+          B.k[i] = K.siedlung;
+          continue;
+        }
         const x = (q + 0.5) * m - halb,
           y = (j + 0.5) * m - halb,
           h = hoehe ? hoehe(x, y) : 0,
           steil = hoehe ? Math.hypot(hoehe(x + d, y) - h, hoehe(x, y + d) - h) / d : 0;
-        B.k[i] = wildnis(nn + h, steil || 0, 0.6 * rausch(x / 700, y / 700) + 0.4 * rausch(x / 210 + 5, y / 210));
+        B.k[i] = wildnis(nn + h, steil || 0, 0.6 * rausch(x / 700, y / 700) + 0.4 * rausch(x / 210 + 5, y / 210), trocken); // prettier-ignore
       }
     }
     const U = paket && paket.umgebung;
@@ -432,5 +516,5 @@ export const FERNEDATEN = (() => {
       if (P) flaeche(B, [P], K.dach, Math.floor(wuerfel(Math.round(P[0][0]), Math.round(P[0][1]), 5) * 7.99));
     }
   }
-  return { V, hole, lege, packe, QUELLEN };
+  return { V, hole, lege, packe, worte, QUELLEN };
 })();

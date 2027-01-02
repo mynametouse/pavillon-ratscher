@@ -13,12 +13,14 @@
 //   FERNEREIN.flur(x, y)                       which field a place belongs to (a number): straight strips side by side, turned from one stretch of land to the next
 //   FERNEREIN.stelle({ neigung, gross })       for the fields from here on: the slope they follow, (x, y) → [dz/dx, dz/dy], and how large they are (1: some 3 ha)
 //   *FERNEREIN.streue(B, { wiesen, kiste })  fields, crowns and gardens within the classes      *FERNEREIN.male(B, doy) → RGBA (sRGB; a: 0 water … 118 open land … 255 wood)
-//   FERNEREIN.raine(B, part)                   narrow open land between roads is a green verge          FERNEREIN.wildnis(h, slope, 0 … 1) → class, where no map says it
+//   FERNEREIN.raine(B, part)                   narrow open land between roads is a green verge          FERNEREIN.wildnis(h, slope, 0 … 1, dry summers) → class, where no map says it
+//   FERNEREIN.fuer(packet)                     whose land it is from here on: its summers may be dry, then the grass has another year (klima/sueden.js)
 //   FERNEREIN.farbe(class, kind, doy)          [r, g, b] 0 … 255          FERNEREIN.FRUECHTE  the crops (kinds of class acker) out of bewuchs/bw_arten.js, with their shares
 // (functions with a star are generators: they pause every few milliseconds of work, so that the garden stays alive meanwhile)
 import { BWARTEN } from '../../bewuchs/bw_arten.js';
 import { BWPHAENO } from '../../bewuchs/bw_phaeno.js';
 import { LAUBREIN } from '../../garden/laub_jahr_rein.js';
+import { SUEDEN } from '../klima/sueden.js';
 export const FERNEREIN = (() => {
   const { floor, min, max, hypot, PI, round, abs } = Math,
     glatt = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t)),
@@ -458,15 +460,22 @@ export const FERNEREIN = (() => {
     HERBST = '#a8843c #8f6a35 #b5963f #7d5a33 #9c7a3a #c0a045 #86643a #a06a35'.split(' ').map(hex),
     KAHL = '#6d6353 #75695a #665d4f #7a6e5c #6a6052 #716656 #625a4d #776c5b'.split(' ').map(hex),
     WINTERLAUB = ['oakA', 'ash', 'oakB', 'aspen'];
-  let TAG = -1;
+  let TAG = -1,
+    PAKET = null; // whose land it is: where the summers are dry its year is another (klima/sueden.js)
+  function fuer(P) {
+    PAKET = P || null;
+    TAG = -1;
+  }
   const TAFEL = new Float32Array(NAMEN.length * 16 * 3); // sRGB of each class and kind today
   function tafel(doy) {
     const d = ((round(doy) - 1 + 366) % 366) + 1;
     if (d === TAG) return TAFEL;
     TAG = d;
-    const { k: welk, ton } = LAUBREIN.boden(d),
-      trocken = zu(195, 225, d) * (1 - zu(245, 270, d)), // the dry weeks of late summer
-      frisch = zu(95, 118, d) * (1 - zu(140, 165, d)),
+    const sued = SUEDEN.boden(d, PAKET),
+      g = SUEDEN.tag(d, PAKET), // (the same day, but there)
+      { k: welk, ton } = sued || LAUBREIN.boden(d),
+      trocken = zu(195, 225, g) * (1 - zu(245, 270, g)), // the dry weeks of late summer
+      frisch = zu(95, 118, g) * (1 - zu(140, 165, g)),
       gras = c => {
         let q = mische(c, [hell(c) * ton[0], hell(c) * ton[1], hell(c) * ton[2]], 0.8 * welk);
         q = mische(q, [q[0] * 0.86, q[1] * 1.1, q[2] * 0.72], frisch);
@@ -474,7 +483,8 @@ export const FERNEREIN = (() => {
       },
       laub = (c, v) => {
         // (each kind a few days ahead of the next one)
-        const Z = LAUBREIN.eigen(d, LAUBREIN.DORF[WINTERLAUB[v % 4]], (v - 4) * 1.5);
+        // (and where the summers are dry most of them never drop their leaves)
+        const Z = LAUBREIN.eigen(sued ? 200 : d, LAUBREIN.DORF[WINTERLAUB[v % 4]], (v - 4) * 1.5);
         let q = c;
         if (Z.phase === 'austrieb') q = mische([c[0] * 1.15, c[1] * 1.3, c[2] * 0.8], c, Z.f);
         if (Z.gelb) q = mische(c, mische(HERBST[v], hex('#7c5c3c'), 1 - Z.anteil), Z.gelb);
@@ -493,7 +503,7 @@ export const FERNEREIN = (() => {
       });
     const AB = BWARTEN.ackerboden;
     FRUECHTE.forEach(({ F }, v) => {
-      const N = BWPHAENO.cropNow(F, d),
+      const N = BWPHAENO.cropNow(F, sued ? Math.round(g) : d),
         p = N && N.p,
         erde = hex((p && AB[p.boden_art]) || AB.saatbett);
       let c = p ? mische(hex(p.farbe), erde, p.boden) : hex(AB.pflug);
@@ -614,7 +624,9 @@ export const FERNEREIN = (() => {
     }
   }
   // what probably grows where no map says it: h metres above the sea, the slope there, z: 0 … 1 from place to place
-  function wildnis(h, steil, z) {
+  // trocken: round the Mediterranean woods stand on the map, what it does not know is pasture, scrub and rock
+  function wildnis(h, steil, z, trocken) {
+    if (trocken) return h > 2300 || steil + 0.5 * z > 1.25 ? K.fels : steil * 0.9 + z * 0.8 > 0.62 ? K.moor : steil > 0.3 || h > 900 ? K.wiese : K.acker; // prettier-ignore
     if (h > 2050 + 300 * (z - 0.5) || steil > 1.3) return K.fels;
     if (h < 1750 + 200 * (z - 0.5) && steil * 1.8 + z * 0.75 > 0.72) return h > 850 ? K.nadelwald : K.mischwald;
     return h > 620 ? K.wiese : K.acker;
@@ -658,6 +670,7 @@ export const FERNEREIN = (() => {
     streue,
     raine,
     wildnis,
+    fuer,
     stelle,
     male,
     farbe,

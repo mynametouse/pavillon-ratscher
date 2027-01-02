@@ -10,6 +10,7 @@
 import { GBBAUMREIN } from '../../gbau/gb_baumart_rein.js';
 import { LAUBREIN } from '../../garden/laub_jahr_rein.js';
 import { GBBESTREIN } from '../../gbau/gb_bestand_rein.js';
+import { SUEDEN } from '../klima/sueden.js';
 export const BAUBAUMREIN = (() => {
   const LOOK = GBBAUMREIN.LOOK;
   // kind → its names, German and botanical; shapes the planner does not have go to the nearest one
@@ -95,6 +96,8 @@ export const BAUBAUMREIN = (() => {
       u = los(d.x || 0, d.y || 0, 11),
       blatt = rein(d.laub || d.blatt || d.leaf_type);
     if (d.typ === 'strauch' || (h && h < 3.2 && k < 3.5)) return 'busch';
+    // (where the summers are dry nobody has planted birches and spruces: oaks, pines, and what is tall and narrow is a cypress)
+    if (SUEDEN.hier()) return h && h / k > 2.1 ? 'thuja' : /nadel|needle|conif/.test(blatt) || (h > 9 && u < 0.35) ? 'kiefer' : u < 0.7 ? 'eiche' : 'tree'; // prettier-ignore
     if (/nadel|needle|conif/.test(blatt)) return u < 0.7 ? 'spruce' : 'kiefer';
     const laub = /laub|broad|decid/.test(blatt);
     if (h && !laub && h / k > 2.1 && u < 0.7) return 'spruce';

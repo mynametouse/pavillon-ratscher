@@ -49,6 +49,7 @@ export const FERNEDINGE = (() => {
       RP: 0.35,
       HE: 0.35,
       SL: 0.3,
+      IT: 1.4, // (no spruce at all)
     },
     HART = new Set([K.dach, K.strasse, K.weg, K.wasser, K.platz, K.industrie]);
   function* baeume({ bilder, reihen = [], hoehe, frei = () => true, land = '', weit = 640, max: grenze = 14000 }) {

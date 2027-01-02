@@ -383,6 +383,7 @@ Durchgang ist nicht nötig.
 
 - **Die Agenzia delle Entrate selbst** (`wfs.cartografia.agenziaentrate.gov.it`) hat ganz Italien und CC BY 4.0, erlaubt aber keiner anderen Webseite, ihre Antwort zu lesen. Für Italien jenseits von Sizilien fehlen deshalb die Flurstücke.
 - **Die amtliche Karte kann ein paar Meter danebenliegen,** das sagt die Tafel beim Anklicken. Nach Art. 950 Codice civile gilt sie nur, wo nichts Besseres bekannt ist. Das Haus hat im Ort oft ein eigenes Flurstück, auch das steht dort.
+- **Gras und Horizont:** Im Sommer ist die Wiese Stroh, im Winter grün (`klima/sueden.js`), und bis zum Horizont liegt das Land aus OpenStreetMap, mit dem Meer (`ferne.md`). Bäume, deren Art keiner kennt, sind dort Eiche, Kiefer oder Zypresse statt Birke und Fichte (`bau_baum_rein.js`).
 - **Dächer:** Ob ein Dach Ziegel hat oder eine Terrasse ist, steht in keiner der Karten. Es wird gelost, am Meer öfter flach, in den Bergen öfter mit Ziegeln, 18° geneigt.
 - **Vor einer Werbung für Sizilien:** Das Portal stellt alles unter CC BY 4.0, ältere Einträge nennen für das Zuschicken ganzer Dateien (Foto, Gelände) noch Gebühren. Die Dienste selbst sind ohne Bedingungen eingetragen. Eine kurze Mail an
   area2.sitr@regione.sicilia.it klärt das verbindlich.
