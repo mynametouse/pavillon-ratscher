@@ -1,7 +1,10 @@
 # werk-v84 (Falko, 2.1.2027, 1:35: „Optimiere auch insgesamt den Planer weiter am Handy“): In Apples iPhone-Simulator waren Mauern, Holz und Dächer ab wenigen Metern schwarz. Gepackte Bilder werden auf
 # Handy, Tablet und in Safari jetzt einmal geprüft, bevor das erste echte hinaufgeht (core/bild_da.js etc2(), core/assets.js TEX2). planer_bild_da stellt es mit drei Karten nach, einer heilen und zwei kaputten.
 # Der Planer und die Testseite werden ganz geprüft, auf planer/haupt und erprobung/naechster. „#website“ holt Bilder und Modelle der Website dazu.
+# garten_ansicht, garten_ansicht_gg: Wer zu Fuß kommt und einen kleinen Garten hat, sieht ihn im Plan jetzt ganz (gg/gg_ansicht_rein.js zielPlan); Falkos Garten ist größer, dort steht man weiter in der Mitte.
 #website
 planer_bild_da
 natur_handy:garten,fenster
 natur_handy:vorlage,speicher
+garten_ansicht
+garten_ansicht_gg
