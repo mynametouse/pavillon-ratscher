@@ -1,0 +1,14 @@
+# der Planer auf Sizilien (docs/planer/karte.md, „Sizilien“), und was in Deutschland bleiben muss, wie es war
+#website
+planer_sizilien:karte
+planer_sizilien:garten
+planer_sizilien:netz
+planer_karte
+planer_schreber
+planer_ferne:echt
+planer_ferne:ohne,see
+planer_karte_3d:foto
+planer_karte_dachform
+planer_klima_3d
+planer_jahrtag
+planer_daten
