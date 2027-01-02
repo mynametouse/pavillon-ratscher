@@ -1,0 +1,11 @@
+# What a push to handy/tempo-<n> measures (.github/workflows/handy.yml, jobs tempo-…), read by the shell.
+# the earlier state it is compared with
+VORHER=031230a45b5ff622c72bc7a80dce59824610204e
+# in Safari on a Mac (tools/handy/tempo_mess.js): vergleich (both states, the control left to itself) · kosten, posten or treppe (one state, WER=alt or neu: what a moving picture costs)
+PLAN=treppe
+WER=neu
+DAZU=
+# on Linux: whose largest posts are counted (neu, or nothing), which states are drawn side by side (or nothing)
+ZAEHL="neu"
+BILDER=alt,neu
+GARTEN=kiesgarten
