@@ -91,6 +91,7 @@ planer_programme_vor
 planer_haenger
 planer_scharf:handy
 planer_scharf:bild
+planer_scharf:gleich
 garten_zurueck:planer
 planer_ideen:sammlung
 planer_ideen:muster

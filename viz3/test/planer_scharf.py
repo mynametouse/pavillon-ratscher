@@ -2,13 +2,14 @@
 # garden moved in squares of 7 × 7 points)
 #   handy   an iPhone 12 mini whose card draws nothing here (tools/planer/tempo_zaehler.js) but says it is one: the sizes, upright and across; a browser that calls thirty times a second; a processor
 #           that is slow; a card that is slow; turned six times; the two lines of the report
+#   gleich  a shader is told only what it does not know yet, what wears the same one is drawn together (render/werte.js): the same picture as without
 #   bild    drawn for once (?fein=1): the buffers with one depth between them give the same picture again and again, the average of eight is that picture, only calmer
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_scharf
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 from planer_seite_hilfe import UA
-port = sys.argv[1]; OUT = lib.out('planer_scharf'); ck = lib.Checks('planer_scharf'); errs = []; TEILE = lib.parts(['handy', 'bild'])
+port = sys.argv[1]; OUT = lib.out('planer_scharf'); ck = lib.Checks('planer_scharf'); errs = []; TEILE = lib.parts(['handy', 'bild', 'gleich'])
 ZAEHLER = open(os.path.join(lib.ROOT, 'tools', 'planer', 'tempo_zaehler.js'), encoding='utf8').read()
 # the browser calls at most every so many ms (alle); while it moves every picture costs the processor so many ms (ms), … and the card so many for each point drawn per point of the page (je)
 BREMSE = """(() => { const raf = window.requestAnimationFrame.bind(window); let vor = -1e9; window.BREMSE = { alle: 0, ms: 0, je: 0 };
@@ -73,4 +74,21 @@ with lib.browser() as b:
         ck('drawn twice it is the same, with two depths as well', r['zweimal'] < 0.6 and r['beide'] < 0.6, str([r['zweimal'], r['beide']]))
         ck('the average begins with that picture, and eight of them are the same, only calmer', r['eins'] < 0.6 and r['mittel'] and r['mittel'] < 6 and r['rauh'][1] < r['rauh'][0] * 0.95 and not r['stand']['fehler'], str([r['eins'], r['mittel'], r['rauh'], r['stand']]))
         ck('the moving picture shows the same garden', r['bewegt'] < 8, str(r['bewegt'])); c.close()
+    if 'gleich' in TEILE:
+        # a shader is told only what it does not know yet, and what wears the same shader is drawn together (render/werte.js): the same picture as without, after pictures in motion, by day, with lamps, and by day again
+        c, pg = seite(b, leer=False); E = pg.evaluate; J = lambda s: json.loads(E(f'JSON.stringify({s})')); E("ENTEIN.vor(), 0"); pg.wait_for_function('ENTEIN.stand.plaetze.length', polling=300)
+        E("ENTEIN.zeige(ENTEIN.stand.plaetze.includes('kiesgarten') ? 'kiesgarten' : ENTEIN.stand.plaetze[0]), 0"); pg.wait_for_function('ENTEIN.stand.gezeigt && !ENTEIN.stand.wird && !GGIDEEN.laeuft && !GB3D.steigt()', polling=300)
+        pg.wait_for_function('!(window.BILDER && BILDER.offen()) && !(window.HOCH && HOCH.S.wartet > 0) && !PROGRAMME.S.offen', polling=300); pg.wait_for_timeout(4000)
+        for ort in ('vogel', 'fuss'):
+            E("GG.ansicht('vogel', { ganz: true })" if ort == 'vogel' else "(() => { const I = GBAU.state.items, m = v => v.sort((a, b) => a - b)[v.length >> 1]; GG.ansicht('fuss', { x: m(I.map(i => i.x)) + 2, y: m(I.map(i => i.y)) + 2, yaw: 220 }); })()"); pg.wait_for_timeout(5000)
+            for stunde in (840, 1300, 840) if ort == 'fuss' else (840,):
+                E(f"CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + {stunde}; DN.update(true); 0"); pg.wait_for_timeout(6000); E('window.FREEZE = true'); pg.wait_for_timeout(500)
+                r = E("""() => { const c = GAME.R.domElement, px = () => { const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; const g = k.getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; },
+                    weg = (a, b) => { let s = 0, n = 0; for (let i = 0; i < a.length; i += 4) { const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])); s += d; if (d > 12) n++; } return [+(s / (a.length / 4)).toFixed(3), +((n / (a.length / 4)) * 100).toFixed(3)]; },
+                    rund = () => { const P = GAME.P, az = P.az, yaw = P.yaw; for (let i = 1; i <= 6; i++) { P.az = az + 9 * i; P.yaw = yaw + 9 * i; GAME.applyCam ? GAME.applyCam() : 0; GAME.shot(); } P.az = az; P.yaw = yaw; GAME.shot(); };
+                  const r0 = WERTE.S.ruht; rund(); const ruht = WERTE.S.ruht - r0, a = px(); rund(); const b = px(); WERTE.ordne(false); rund(); const ohne = px(); WERTE.schalte(false); rund(); const alles = px(); WERTE.schalte(true); WERTE.ordne(true); rund(); const d = px();
+                  return { zweimal: weg(a, b), ohneReihe: weg(a, ohne), ohneWerte: weg(ohne, alles), beides: weg(a, alles), wieder: weg(a, d), ruht, lampen: GAME.scene && (() => { let n = 0; GAME.scene.traverseVisible(o => { if (o.isPointLight && o.intensity > 0) n++; }); return n; })(), gl: GAME.R.getContext().getError(), falsch: WERTE.pruefe().falsch.length }; }""")
+                lib.shot(pg, OUT, f'gleich_{ort}_{stunde}'); E('window.FREEZE = false'); grund = r['zweimal'][1] + 0.05
+                ck(f'{ort}, {stunde // 60} o’clock ({r["lampen"]} lamps lit): the same picture with and without', r['ruht'] > 500 and r['beides'][1] <= grund and r['ohneReihe'][1] <= grund and r['wieder'][1] <= grund and r['gl'] == 0 and r['falsch'] == 0, json.dumps(r))
+        c.close()
 ck.errors(errs, ['404']); ck.done()

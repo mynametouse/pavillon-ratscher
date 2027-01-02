@@ -1614,12 +1614,19 @@ export function loadModel(id, cb, matFix) {
 // render requests: a new frame (frame) and a new shadow map (shadow) are due – set through markDirty, cleared by the render loops
 // echt (render/standbild.js, 16.12.2026): something changed since the last frame – not only an animation that asked with
 // markDirty(false, true) (the water's ripples): a still picture's average starts anew then, otherwise it takes the frame as one more sample
-export const DIRTY = { frame: true, shadow: true, echt: true };
+export const DIRTY = { frame: true, shadow: true, echt: true, spaeter: false };
 window.DIRTY = DIRTY; // tests: who asks for a new frame or a new shadow map (scratch probes, viz3/test/leistung.py)
 export function markDirty(shadow, anim) {
   DIRTY.frame = true;
   if (shadow) DIRTY.shadow = true;
   if (!anim) DIRTY.echt = true; // standbild: anim – only something animated asks (the picture is the same otherwise)
+}
+// planer/scharf (2.1.2027): something near has been given a finer net, something far a coarser one. The shade it throws is as good as the same, and a new shadow map costs a phone half a picture
+// more: walking through a garden it was drawn anew more than once a second for nothing but that. There it waits until the view stands still (game/game.js); a computer draws it at once, as before
+export function schattenSpaeter() {
+  if (!GERAET.leicht) return markDirty(true);
+  markDirty();
+  DIRTY.spaeter = true;
 }
 // ---------- vegetation: one InstancedMesh per spatial cell, so frustum culling works; small detail additionally fades out of the draw list beyond maxD ----------
 // Inside the house (walls all round) the far rule is halved; near tree cells switch between full and thinned leaf cards (lod pairs).

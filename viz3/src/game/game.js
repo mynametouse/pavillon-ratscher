@@ -137,9 +137,10 @@ function frame0(now) {
   }
   ruf(now); // planer/scharf: how often the browser calls when nothing is drawn
   if (window.STANDBILD) STANDBILD.schau();
+  if (DIRTY.spaeter && now - MOTION.lastMove >= 160) DIRTY.shadow = true; // planer/scharf: core/assets.js schattenSpaeter
   if (DIRTY.shadow) {
     R.shadowMap.needsUpdate = true;
-    DIRTY.shadow = false;
+    DIRTY.shadow = DIRTY.spaeter = false;
     DIRTY.frame = true;
     DIRTY.echt = true; // standbild: a new shadow map is a change
   }

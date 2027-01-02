@@ -10,7 +10,8 @@
 import * as THREE from 'three';
 import { $, cam, scene, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
-import { markDirty } from '../core/assets.js';
+import { GERAET } from '../boot/geraet.js';
+import { markDirty, schattenSpaeter } from '../core/assets.js';
 import { SAVE } from '../core/save.js';
 import { PLAY, SFX } from '../game/play.js';
 import { CAM3, setView3 } from '../game/player.js';
@@ -53,6 +54,8 @@ export const GGERNTE = (() => {
     sig: '',
     ver: 0, // counts up with every harvest
     nahSig: '',
+    nahWas: '', // … without who is near
+    nahe: new Set(), // who is, by key
     lauf: null, // a picking under way
     raus: '', // the place whose plants are being pulled right now
     trage: false, // the basket goes along
@@ -381,7 +384,7 @@ export const GGERNTE = (() => {
       sitzVer;
     if (sig === U.sig && !jetzt) return U.L;
     U.sig = sig;
-    U.nahSig = '';
+    U.nahSig = U.nahWas = '';
     U.L = safe(sammle, []).map(pruefe);
     return U.L;
   }
@@ -462,14 +465,19 @@ export const GGERNTE = (() => {
       if (!(st.reif || st.gruen > 0 || st.warum === 'gerade') || o.key === weg) continue;
       const fr = stuecke(o);
       if (!fr.length) continue;
-      if (d < NAHW && tris < MAXT) {
+      // (planer/scharf: on a phone who is near stays near a little longer: every change makes both nets anew)
+      if (d < NAHW + (GERAET.leicht && U.nahe.has(o.key) ? 2.5 : 0) && tris < MAXT) {
         nah.push(o);
         for (const f of fr) tris += f.hoch ? 20 : B.proto(f.ding, f.o).idx.length / 3;
       } else fern.push(o);
     }
-    const sig = U.sig.length + ':' + U.ver + ':' + tag() + ':' + sitzVer + weg + nah.map(o => o.key).join();
+    const was = U.sig.length + ':' + U.ver + ':' + tag() + ':' + sitzVer + weg,
+      sig = was + nah.map(o => o.key).join();
     if (sig === U.nahSig && !gleich) return;
+    const nurNah = was === U.nahWas && !gleich;
     U.nahSig = sig;
+    U.nahWas = was;
+    U.nahe = new Set(nah.map(o => o.key));
     gruppe();
     B.setze(
       NAH,
@@ -481,7 +489,8 @@ export const GGERNTE = (() => {
     );
     U.n.netze++;
     U.n.ms = +(performance.now() - t0).toFixed(1);
-    markDirty(true);
+    if (nurNah) schattenSpaeter();
+    else markDirty(true);
   }
   // ---------------- the basket ----------------
   const K = { g: null, korb: null, inhalt: null, wo: '' };

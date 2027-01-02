@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { cam } from '../core/head.js';
 import { KERN } from '../core/kern.js';
-import { markDirty, VEG } from '../core/assets.js';
+import { schattenSpaeter, VEG } from '../core/assets.js';
 import { blattStoff } from '../garden/trees.js';
 import { BAUMLICHT } from '../garden/baum_licht.js';
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
@@ -294,7 +294,7 @@ export const GPHOLZ = (() => {
     blick();
     let anders = false;
     for (const s of SATZ.values()) if (s.n && s.verteile(false)) anders = true;
-    if (anders) markDirty(true);
+    if (anders) schattenSpaeter();
   }, 'gplan/gehoelz');
   function zustand() {
     const saetze = {};

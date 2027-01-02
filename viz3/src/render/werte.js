@@ -12,7 +12,7 @@
 //     and level: 78 of the 740 calls in the Vogelblick);
 //   · a mesh parked by a bundle (gbau/gb_buendel.js, render/farb_buendel.js: an own sphere no frustum meets) is left out at a glance.
 // The picture is the same. Only the scene itself; other scenes (thumbnails, previews) and the shadow pass go through three as before.
-// ?nowerte: all of it off.   WERTE.pruefe() (tests): the shared values really are the same for all materials of a shader.
+// ?nowerte: all of it off, ?noreihe: … but the order.   WERTE.pruefe() (tests): the shared values really are the same for all materials of a shader.
 import * as THREE from 'three';
 import { GERAET } from '../boot/geraet.js';
 import { QS, R, scene } from '../core/head.js';
@@ -240,7 +240,8 @@ export const WERTE = (() => {
       a.id - b.id
     );
   }
-  if (GERAET.leicht && !QS.has('noreihe')) R.setOpaqueSort(reihe);
+  const ordne = an => R.setOpaqueSort(an ? reihe : null);
+  ordne(GERAET.leicht && !QS.has('noreihe'));
   const F = THREE.Frustum.prototype,
     trifft = F.intersectsObject;
   function sieht(object) {
@@ -299,6 +300,6 @@ export const WERTE = (() => {
     });
     return { n, falsch };
   }
-  return { S, schalte, pruefe, ALLE };
+  return { S, schalte, ordne, pruefe, ALLE };
 })();
 window.WERTE = WERTE;
