@@ -85,6 +85,7 @@ test('only Falko reads it: not Claude, not the public site, not a stranger', asy
   const r = await alsClaude('GET'), j = await r.json();
   assert.ok(r.status === 200 && !('liste' in j) && !JSON.stringify(j).includes('@'));
   assert.equal(j.zahlen.liste, 1, 'how many, that is no secret');
+  assert.deepEqual(Object.keys(j.briefe).sort(), ['ab', 'bis', 'da', 'grund', 'heute'], 'whether the mails go out, and not to whom');
   const [{ id }] = await F.liste();
   assert.equal((await alsClaude('POST', { tu: 'liste', id, was: 'weg' })).status, 403);
   for (const [art, weg] of [['GET', 'dabei'], ['GET', 'dabei/mehr'], ['GET', 'dabei/alle'], ['POST', 'dabei/alle']]) assert.equal((await H.frage(art, weg, art === 'POST' ? {} : undefined)).s, 404, weg);

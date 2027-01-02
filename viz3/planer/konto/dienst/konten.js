@@ -217,7 +217,9 @@ async function verwaltung(req, env, jetzt, darf) {
     return antwort({
       funktionen: FUNKTIONEN.LISTE.map(({ id, name, was, seit }) => ({ id, name, was, ...FUNKTIONEN.wie(FUNKTIONEN.da(id), S), seit: S[id] ? S[id].seit : Date.parse(seit), haben: R.filter(r => r.funktion === id).length })),
       zahlen: { konten: K.length, tester: K.filter(k => k.test).length, gaerten: K.reduce((s, k) => s + k.gaerten, 0), liste: await LISTE.zahl(db) },
-      ...(falko ? { liste: await LISTE.alle(db), briefe: await BRIEFE.stand(env, db, jetzt), konten: K.map(k => ({ ...k, test: !!k.test, rechte: R.filter(r => r.konto === k.id).map(({ konto, ...r }) => r) })) } : {}),
+      // (Claude sees whether the mails go out, not to whom)
+      briefe: (({ antwort, absender, ...b }) => (falko ? { ...b, antwort, absender } : b))(await BRIEFE.stand(env, db, jetzt)),
+      ...(falko ? { liste: await LISTE.alle(db), konten: K.map(k => ({ ...k, test: !!k.test, rechte: R.filter(r => r.konto === k.id).map(({ konto, ...r }) => r) })) } : {}),
       einstellung: { offen: (await einst(db, 'offen')) || 'nein', freigabe: (await einst(db, 'freigabe')) || 'falko' },
       fassung: { test: env.FASSUNG || '', offen: (await einst(db, 'fassung-offen')) || '' },
       adresse: (await einst(db, 'adresse-offen')) || '',
