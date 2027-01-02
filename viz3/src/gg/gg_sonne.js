@@ -693,6 +693,9 @@ export const GGSONNE = (() => {
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-label', 'Jahreszeit und Tageszeit');
       if (INHALT) INHALT.bau(el);
+      // (a phone's sheet has a head like every other there: what it is, and a cross to close it)
+      if (INHALT && window.GGDAUMEN && window.GGDAUMEN.an())
+        el.insertAdjacentHTML('afterbegin', '<header class="gd-kopf"><b>Jahreszeit und Licht</b><button type="button" data-zu aria-label="Schließen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></header>'); // prettier-ignore
       el.addEventListener('click', e => {
         const b = e.target.closest('button');
         if (!b) return;

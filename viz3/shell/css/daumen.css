@@ -44,6 +44,10 @@
 :root[data-handy] body[data-gg="1"][data-gg="1"][data-mode="walk"]:not([data-gggenuss="1"]) #joy{left:calc(var(--gd-l) + 4px);bottom:calc(var(--gd-u) + 4px);width:108px;height:108px}
 :root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"],[data-ggnur="1"]) #p-3d#p-3d>#actrow{bottom:var(--gd-frei)!important}
 :root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"]) #p-3d#p-3d#p-3d#p-3d#p-3d>.toast.toast{top:var(--gd-o);left:calc(var(--gd-l) + 190px);right:calc(var(--gd-r) + 180px)}
+:root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"]) #p-3d#p-3d#p-3d#p-3d#p-3d:has(>:is(#ggpop,#ggzeit,#ggeig,#ggbib:not(.zu),.gg-fenster:not(#ggwb),.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggjahre,#ggvs,#ggassi):not([hidden],[data-away]))>.toast.toast{top:auto;bottom:12px;left:var(--gd-l);right:calc(min(530px,68%) + 12px);margin-inline:0 auto}
+:root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"]) #p-3d#p-3d#p-3d#p-3d#p-3d:has(>#ggbib:not(.zu,[hidden],[data-away]))>.toast.toast{left:calc(min(480px,64%) + 12px);right:var(--gd-r)}
+/* (the first card of a new garden has the whole height there) */
+:root[data-handy] body:has(>#gpankunft:not([hidden])) #ggtop .gd-name{visibility:hidden}
 :root[data-handy] body[data-gg="1"][data-gg="1"][data-mode="walk"] #p-3d#p-3d>#gghin{top:var(--gd-o);left:calc(var(--gd-l) + 190px);right:calc(var(--gd-r) + 180px);margin-inline:auto}
 }
 
@@ -69,6 +73,17 @@
 /* the season and the light */
 :root[data-handy] #ggzeit :is(.gg-btn,.gg-chip){height:auto;min-height:46px;padding:0 17px;border-radius:14px;font-size:15px}
 :root[data-handy] #ggzeit .gg-stim-b{font-size:12.5px!important}
+:root[data-handy] #ggzeit .gd-kopf{display:flex;align-items:center;justify-content:space-between;margin:-4px -4px 6px 0}
+:root[data-handy] #ggzeit .gd-kopf b{font:700 19px/1.2 var(--f-display)}
+:root[data-handy] #ggzeit .gd-kopf button{display:grid;place-items:center;flex:none;width:48px;height:48px;padding:0;border:0;border-radius:16px;background:var(--plate);color:var(--ink);cursor:pointer}
+:root[data-handy] #ggzeit .gd-kopf svg{width:20px;height:20px}
+:root[data-handy] #ggzeit .gg-jt-skala button{min-height:34px;font-size:13.5px}
+:root[data-handy] #ggzeit .gg-jt-skala button::after{inset:-5px 0 -6px}
+@media (orientation:landscape){
+:root[data-handy] #ggzeit .gd-kopf{position:sticky;top:0;z-index:2;float:right;margin:-6px -6px -42px 10px}
+:root[data-handy] #ggzeit .gd-kopf b{display:none}
+:root[data-handy] #ggzeit .gd-kopf+.gg-jt-t>.gg-jt-kopf{min-height:36px;padding-right:56px}
+}
 /* „Mehr“ */
 :root[data-handy] #ggpop .gd-kacheln{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 :root[data-handy] #ggpop .gd-kachel{display:flex;align-items:center;gap:11px;min-width:0;min-height:66px;padding:8px 8px 8px 13px;border:0;border-radius:17px;background:var(--plate);color:var(--ink);text-align:left;cursor:pointer}
