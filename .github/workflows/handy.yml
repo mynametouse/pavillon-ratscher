@@ -408,8 +408,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { welche: '0,1,2', kurz: a }
-          - { welche: '3,4,5,6', kurz: b }
+          - { welche: '7,7,7,7,7,7', kurz: pur }
+          - { welche: '8,8,8,8,8,8', kurz: bild }
+          - { welche: '9,9,9,9,9,9', kurz: bytes }
+          - { welche: '10,10,10,10,10', kurz: flicken }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
