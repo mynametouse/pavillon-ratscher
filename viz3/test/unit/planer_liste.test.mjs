@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { d1 } from '../../../tools/erprobung/d1.mjs';
 import { weiche } from '../../planer/konto/dienst/weiche.js';
 import { konten } from '../../planer/konto/dienst/konten.js';
+import { BEGINN, JE_TAG as POST } from '../../planer/konto/dienst/briefe.js';
+import { ABSENDER, brief } from '../../planer/konto/briefe_text.js';
 import { JE_TAG } from '../../planer/konto/dienst/liste.js';
 import { tor } from '../../planer/konto/dienst/tor.js';
 import { ENDE } from '../../planer/erprobung/dienst/schema.js';
@@ -14,7 +16,7 @@ const TAG = 864e5,
   IMP = 'Erika Muster\nMusterweg 1\n12345 Musterstadt\nerika@example.org';
 function haus() {
   const H = { t: T0, DB: d1(), KONTEN: d1() };
-  H.env = seite => ({ DB: seite === 'offen' ? undefined : H.DB, KONTEN: H.KONTEN, SEITE: seite, FASSUNG: 'stand-1' });
+  H.env = seite => ({ DB: seite === 'offen' ? undefined : H.DB, KONTEN: H.KONTEN, SEITE: seite, FASSUNG: 'stand-1', ...(H.post ? { BREVO_API_KEY: 'xkeysib-gespielt', briefkasten: H.post } : {}) });
   H.frage = async (art, weg, d, kopf = {}, seite = 'offen') => {
     const r = await weiche(new Request(`https://${seite}.example/api/${weg}`, { method: art, headers: { ...(d ? { 'content-type': 'application/json' } : {}), ...kopf }, ...(d ? { body: JSON.stringify(d) } : {}) }), H.env(seite), H.t);
     return { s: r.status, j: await r.json() };
@@ -83,6 +85,7 @@ test('only Falko reads it: not Claude, not the public site, not a stranger', asy
   const r = await alsClaude('GET'), j = await r.json();
   assert.ok(r.status === 200 && !('liste' in j) && !JSON.stringify(j).includes('@'));
   assert.equal(j.zahlen.liste, 1, 'how many, that is no secret');
+  assert.deepEqual(Object.keys(j.briefe).sort(), ['ab', 'bis', 'da', 'grund', 'heute'], 'whether the mails go out, and not to whom');
   const [{ id }] = await F.liste();
   assert.equal((await alsClaude('POST', { tu: 'liste', id, was: 'weg' })).status, 403);
   for (const [art, weg] of [['GET', 'dabei'], ['GET', 'dabei/mehr'], ['GET', 'dabei/alle'], ['POST', 'dabei/alle']]) assert.equal((await H.frage(art, weg, art === 'POST' ? {} : undefined)).s, 404, weg);
@@ -176,4 +179,146 @@ test('one address for everybody: once the site has been seen under its own name,
   assert.equal(await geh('https://garten.example/', de), '> /mittesten', 'the new one does not lead here yet');
   assert.equal(await geh('https://garten-de.example/', de), '> /mittesten');
   assert.deepEqual([await geh('https://garten.example/hilfe', de), await geh('https://www.garten-de.example/', de)], ['→ https://garten-de.example/hilfe', '→ https://garten-de.example/']);
+});
+
+// ---- the mails (konto/dienst/briefe.js): a played Brevo ----
+function mitPost(H) {
+  H.briefe = [];
+  H.zu = null;
+  H.post = async (adr, o) => {
+    const d = JSON.parse(o.body);
+    assert.equal(adr, 'https://api.brevo.com/v3/smtp/email');
+    assert.equal(o.headers['api-key'], 'xkeysib-gespielt');
+    if (H.zu && H.zu(d)) return new Response(JSON.stringify(H.zu(d)[1]), { status: H.zu(d)[0] });
+    H.briefe.push(d);
+    return new Response('{"messageId":"<1>"}', { status: 201 });
+  };
+  H.an = () => H.briefe.map(d => `${d.tags[0]} ${d.to.map(t => t.email)}`);
+  return H;
+}
+
+test('a mail at once to who signs up: the same as text and as a page with a button, nothing fetched from anywhere, and answers go to Falko', async () => {
+  const H = mitPost(haus()), F = await falko(H);
+  H.t = BEGINN - 2 * TAG;
+  const r = await H.dabei('anna@example.org', { von: 'verein' });
+  assert.ok(r.j.ok && r.j.brief === true);
+  assert.deepEqual(H.an(), ['eintrag anna@example.org']);
+  const [d] = H.briefe;
+  assert.deepEqual(Object.keys(d).sort(), ['htmlContent', 'replyTo', 'sender', 'subject', 'tags', 'textContent', 'to']);
+  assert.match(d.htmlContent, /<a href="https:\/\/[^"]+\/video"[^>]*>Film ansehen</);
+  assert.deepEqual([d.sender.email, d.replyTo.email, d.to.length], [ABSENDER, 'erika@example.org', 1]);
+  assert.match(d.textContent, /Am Montag, 4\. Januar geht es los/);
+  assert.match(d.textContent, /automatisch/);
+  assert.match(d.textContent, /\/impressum/);
+  for (const B of [brief('eintrag', { ab: 0 }), brief('link', { von: 'verein' })]) {
+    assert.doesNotMatch(B.text, /https?:|<|\{|undefined/);
+    assert.doesNotMatch(B.text, /(^|\n\n)Ich\b/);
+    assert.doesNotMatch(B.html, /<img|<script|<link|url\(|undefined|\{/);
+    for (const [, u] of B.html.matchAll(/(?:href|src)="([^"]*)"/g)) assert.match(u, /^https:\/\/[a-z.]+\/(video|los\/verein|impressum|datenschutz)$/);
+    assert.ok(B.text.length < 1100 && B.betreff.length < 60);
+  }
+  // once more the same address: the same answer, and no second mail on the same day; on the next one it may have got lost
+  assert.equal((await H.dabei('anna@example.org')).j.brief, true);
+  assert.equal(H.briefe.length, 1);
+  H.t += TAG;
+  for (let i = 0; i < 3; i++) await H.dabei('anna@example.org');
+  assert.deepEqual(H.an().splice(1), ['eintrag anna@example.org']);
+  H.briefe.length = 1;
+  H.t = BEGINN + TAG;
+  await H.dabei('bea@example.org');
+  assert.match(H.briefe[1].textContent, /Sobald ein Platz frei ist/);
+  assert.equal((await F('GET', 'verwaltung')).j.briefe.heute, 1);
+});
+
+test('without a key everything is as it was: nobody is written to, and the page does not say so', async () => {
+  const H = haus(), F = await falko(H);
+  assert.equal((await H.dabei('anna@example.org')).j.brief, undefined);
+  const { briefe, liste } = (await F('GET', 'verwaltung')).j;
+  assert.equal(briefe.da, false);
+  assert.equal((await F('POST', 'verwaltung', { tu: 'briefe', bis: 50, ab: T0 })).s, 400);
+  assert.equal((await F('POST', 'verwaltung', { tu: 'liste', id: liste[0].id, was: 'schick' })).s, 502);
+  assert.equal((await F.liste())[0].geladen, 0);
+});
+
+test('one click sends the link, and the day is remembered; what does not go out is not remembered, and he reads why', async () => {
+  const H = mitPost(haus()), F = await falko(H);
+  for (const n of ['a', 'kaputt', 'c']) await H.dabei(n + '@example.org', { von: n === 'a' ? 'verein' : '' });
+  H.briefe.length = 0;
+  const L = await F.liste();
+  assert.equal((await F('POST', 'verwaltung', { tu: 'liste', id: L[0].id, was: 'schick' })).j.n, 1);
+  assert.deepEqual(H.an(), ['link a@example.org']);
+  assert.match(H.briefe[0].textContent, /\/los\/verein\n/);
+  assert.match(H.briefe[0].htmlContent, /\/los\/verein"[^>]*>Meinen Garten öffnen</);
+  H.zu = d => d.to[0].email.startsWith('kaputt') && [400, { code: 'invalid_parameter', message: 'email is not valid: kaputt@example.org' }];
+  let r = await F('POST', 'verwaltung', { tu: 'liste', id: [L[2].id, L[1].id], was: 'schick' });
+  assert.equal(r.s, 502);
+  assert.doesNotMatch(r.j.grund, /kaputt@/);
+  assert.deepEqual((await F.liste()).map(l => !!l.geladen), [true, false, false]); // (the first of them failed: the others are not tried)
+  assert.match((await F('GET', 'verwaltung')).j.briefe.grund.was, /Brevo sagt: 400/);
+  r = await F('POST', 'verwaltung', { tu: 'liste', id: L[2].id, was: 'schick' });
+  assert.equal(r.s, 200);
+  assert.equal((await F('GET', 'verwaltung')).j.briefe.grund, null);
+  // once more to somebody who has it
+  H.t += TAG;
+  assert.equal((await F('POST', 'verwaltung', { tu: 'liste', id: L[0].id, was: 'schick' })).s, 200);
+  assert.equal((await F.liste())[0].geladen, H.t);
+  for (const [antwort, sagt] of [[[401, { code: 'unauthorized', message: 'We have detected you are using an unrecognised IP address 1.2.3.4' }], /Autorisierte IPs/], [[401, { code: 'unauthorized', message: 'Key not found' }], /xkeysib-/], [[400, { code: 'invalid_parameter', message: 'Sender is not valid' }], /authentifiziert/]]) { // prettier-ignore
+    H.zu = () => antwort;
+    assert.match((await F('POST', 'verwaltung', { tu: 'liste', id: L[1].id, was: 'schick' })).j.grund, sagt);
+  }
+  // nobody but Falko
+  assert.equal((await H.frage('POST', 'verwaltung', { tu: 'liste', id: L[1].id, was: 'schick' }, {}, 'test')).s, 401);
+});
+
+test('by itself: from the day he has set, as many as he has set, who came first comes first', async () => {
+  const H = mitPost(haus()), F = await falko(H);
+  H.t = BEGINN - TAG;
+  for (const n of 'abc') await H.dabei(n + '@example.org');
+  H.briefe.length = 0;
+  for (const falsch of [{ bis: -1, ab: BEGINN }, { bis: 5 }, { bis: 5, ab: 'morgen' }, { bis: 9999, ab: BEGINN }]) assert.equal((await F('POST', 'verwaltung', { tu: 'briefe', ...falsch })).s, 400);
+  assert.equal((await F('POST', 'verwaltung', { tu: 'briefe', bis: 4, ab: BEGINN })).j.n, 0);
+  await H.dabei('d@example.org');
+  assert.deepEqual(H.an(), ['eintrag d@example.org'], 'not before the day');
+  H.t = BEGINN + 1000;
+  H.briefe.length = 0;
+  // somebody visits the page: it is Monday, and those who waited get their link
+  const offen = { ...H.env('offen'), ASSETS: { fetch: async () => new Response('da') } }, echt = Date.now;
+  Date.now = () => H.t;
+  try {
+    for (let i = 0; i < 2; i++) assert.equal((await tor({ request: new Request('https://offen.example/'), env: offen, next: async () => new Response('da') })).status, 200);
+  } finally {
+    Date.now = echt;
+  }
+  assert.deepEqual(H.an(), ['a', 'b', 'c', 'd'].map(n => `link ${n}@example.org`));
+  await H.dabei('e@example.org');
+  assert.deepEqual(H.an().slice(4), ['eintrag e@example.org'], 'four are enough');
+  await F('POST', 'verwaltung', { tu: 'briefe', bis: 6, ab: BEGINN });
+  assert.deepEqual(H.an().slice(5), ['link e@example.org']);
+  await H.dabei('f@example.org');
+  assert.deepEqual(H.an().slice(6), ['link f@example.org'], 'there is room: his link at once, and no second mail');
+  H.t += TAG;
+  for (let i = 0; i < 2; i++) await H.dabei('f@example.org');
+  assert.deepEqual(H.an().slice(7), ['link f@example.org'], 'who asks again, because nothing came, gets it once more');
+  assert.match((await F('GET', 'verwaltung')).j.buch.map(b => b.was).join(), /Einladungen gehen von selbst hinaus, bis 6 Leute/);
+});
+
+test('not more in a day than cost nothing; both mails to himself to look at; the short address leads to the test', async () => {
+  const H = mitPost(haus()), F = await falko(H);
+  for (const art of ['eintrag', 'link']) assert.equal((await F('POST', 'verwaltung', { tu: 'briefe', probe: art })).s, 200);
+  assert.equal((await F('POST', 'verwaltung', { tu: 'briefe', probe: 'quatsch' })).s, 400);
+  assert.deepEqual(H.an(), ['eintrag erika@example.org', 'link erika@example.org']);
+  assert.equal((await F('POST', 'verwaltung', { tu: 'briefe', probe: 'link', an: 'halb@' })).s, 400);
+  assert.equal((await F('POST', 'verwaltung', { tu: 'briefe', probe: 'link', an: 'Ich@Example.org' })).s, 200);
+  assert.deepEqual(H.an().splice(2), ['link ich@example.org']);
+  H.briefe.length = 2;
+  await H.KONTEN.prepare("UPDATE zaehler SET wert = ?1 WHERE name LIKE 'brief-%'").bind(POST - 1).run();
+  await H.dabei('a@example.org');
+  await H.dabei('b@example.org');
+  assert.deepEqual(H.an().slice(2), ['eintrag a@example.org']);
+  assert.match((await F('GET', 'verwaltung')).j.briefe.grund.was, /kostenlosen E-Mails/);
+  for (const [weg, von] of [['/los', 'landung'], ['/los/verein', 'verein']]) {
+    const r = await tor({ request: new Request('https://offen.example' + weg), env: H.env('offen'), next: async () => new Response('zu') });
+    assert.deepEqual([r.status, r.headers.get('location')], [302, 'https://gartenprobe.pages.dev/?von=' + von]);
+  }
+  assert.equal(await (await tor({ request: new Request('https://offen.example/los/../x'), env: { ...H.env('offen'), ASSETS: { fetch: async () => new Response('bald') } }, next: async () => new Response('x') })).text(), 'bald');
 });

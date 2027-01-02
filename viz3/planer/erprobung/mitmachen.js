@@ -159,7 +159,7 @@ function los() {
     knopf.setAttribute('aria-label', frage ? 'Geschafft? Eine Frage dazu' : a ? wieviel(n) : ende ? 'Rückmeldung geben' : 'Zum Schluss: ein paar Fragen');
     fuell(knopf, zeichen(ende ? Z.sprech : Z.liste),
       HANDY ? E('b', {}, ende ? '' : frage ? '?' : a ? (S().ende ? 'Neu' : `${n + 1}/${AUFGABEN.length}`) : 'Ende')
-        : E('span', {}, frage ? 'Geschafft? Eine Frage' : a ? (S().ende ? wieviel(n) : E('span', {}, 'Aufgabe ', E('b', {}, String(n + 1)), ` von ${AUFGABEN.length}`)) : ende ? 'Rückmeldung' : 'Zum Schluss: 8 Fragen'));
+        : E('span', {}, frage ? 'Geschafft? Eine Frage' : a ? (S().ende ? wieviel(n) : E('span', {}, 'Aufgabe ', E('b', {}, String(n + 1)), ` von ${AUFGABEN.length}`)) : ende ? 'Rückmeldung' : `Zum Schluss: ${SCHLUSS.length} Fragen`));
     if (!karte.hidden) fuelle();
     setze();
   }
@@ -179,7 +179,7 @@ function los() {
     if (!a) {
       const ende = S().ende;
       fuell(karte, kopf(ende ? 'Alle Aufgaben geschafft' : 'Geschafft'),
-        E('h3', {}, ende ? 'Danke fürs Mitmachen!' : 'Zum Schluss: acht kurze Fragen'),
+        E('h3', {}, ende ? 'Danke fürs Mitmachen!' : `Zum Schluss: ${SCHLUSS.length} kurze Fragen`),
         E('p', {}, ende ? 'Plan ruhig weiter. Fällt dir noch etwas auf, schreib es mir.' : 'Zwei Minuten, dann ist der Test fertig.'),
         E('div', { class: 'mm-tasten' }, ende ? taste('Rückmeldung geben', { pri: true, weit: true, tu: 'melden', fn: () => melde() }) : taste('Fragen beantworten', { pri: true, weit: true, tu: 'schluss', fn: schluss })), fuss());
       return stelle(platz || [12, 12]);
@@ -200,7 +200,7 @@ function los() {
         E('div', { class: 'mm-tasten' }, taste(a.taste, { pri: true, weit: true, tu: 'konto', fn: () => W.PLANER_KONTO && W.PLANER_KONTO.oeffne('neu') }), taste(a.lieber, { tu: 'lieber', fn: () => fertig(a.id, { wie: 'ohne' }) })),
         E('div', { class: 'mm-punkte', 'aria-hidden': 'true' }, AUFGABEN.map(q => E('i', { class: erledigt(q.id) ? 'da' : q === a ? 'jetzt' : '' }))), fuss());
     else
-      fuell(karte, kopf(wieviel(n)), E('h3', {}, a.titel), E('p', {}, BAND && a.id !== 'garten' ? 'Öffne dazu deinen Garten, dort steht, was zu tun ist.' : a.text), a.ohne && E('p', { class: 'mm-leise' }, a.ohne), !BAND &&
+      fuell(karte, kopf(wieviel(n)), E('h3', {}, a.titel), E('p', {}, BAND && a.id !== 'garten' ? 'Öffne dazu deinen Garten, dort steht, was zu tun ist.' : (a.je && a.je[S().garten]) || a.text), !BAND &&
         E('div', { class: 'mm-tasten' }, taste('Geschafft', { pri: true, weit: true, tu: 'geschafft', fn: () => ((frage = a.id), zeichne()) }), taste('Klappt nicht', { tu: 'klemmt', fn: () => klemmt(a) })),
         E('div', { class: 'mm-punkte', 'aria-hidden': 'true' }, AUFGABEN.map(q => E('i', { class: erledigt(q.id) ? 'da' : q === a ? 'jetzt' : '' }))), fuss());
     stelle(platz || [12, 12]);
@@ -470,7 +470,10 @@ function los() {
   if (!(S().los || {}).garten) P.merk({ los: { garten: Date.now() } });
   zeichne();
   Promise.resolve(W.SEITE_ICH).then(i => {
-    AUFGABEN = ALLE.filter(a => !a.funktion || (i && i.an.includes(a.funktion)));
+    // (the map's page does not ask which functions are on; what the page before was told is kept, or one counts seven tasks here and six there)
+    let an = i && i.an;
+    try { an = an || JSON.parse(localStorage.getItem('gp-ich')); } catch (e) {}
+    AUFGABEN = ALLE.filter(a => !a.funktion || (an || []).includes(a.funktion));
     if (AUFGABEN.length < ALLE.length) zeichne();
   });
   // the card stands open at first and wherever somebody left it open

@@ -111,11 +111,9 @@ def ton_():
     import ton
     from ton import band, raum, stereo, zeit, rng
     R = ton.R; ton.SAGT = SAGT; f = lambda n: ton.SND + '/' + n + '.mp3'
-    def schlegel(o):  # a wooden mallet on a wooden peg in the ground: what was recorded at a wedge, and the body below it
-        t = zeit(0.4); g = rng.uniform(0.96, 1.05); x = np.sin(2 * np.pi * 196 * g * t) * np.exp(-t * 30) * 0.95 + np.sin(2 * np.pi * 421 * g * t) * np.exp(-t * 44) * 0.5 + np.sin(2 * np.pi * 905 * g * t) * np.exp(-t * 85) * 0.22 + np.sin(2 * np.pi * np.cumsum(58 + 70 * np.exp(-t * 34)) / R) * np.exp(-t * 17) * 0.7; y = stereo(x, o.get('p', 0)); h = ton.holen(f(f'wedge_hit_0{o.get("n", 1)}'))[:len(y)].astype(np.float64); y[:len(h)] += ton.tief(h, 5200) * 1.5; return raum(y, 0.7, 0.16)
     def zug(o):  # a tape that is pulled out of its reel
         s = o.get('s', 3.0); t = zeit(s); x = band(rng.normal(size=len(t)), 1900, 7200) * (0.35 + 0.65 * np.clip(np.sin(2 * np.pi * 31 * t + 2.2 * np.sin(2 * np.pi * 1.8 * t)), 0, 1) ** 2) * (0.7 + 0.3 * np.sin(2 * np.pi * 1.8 * t)); return stereo(x * 0.5, o.get('p', 0))
-    ton.MACHT.update(schlegel=schlegel, zug=zug)
+    ton.MACHT.update(zug=zug)
     bett = lambda t, bis, name, d, **o: (t, 'datei', d, dict(f=f(name), s=bis - t, bett=1, ein=o.pop('ein', 0.6), aus=o.pop('aus', 0.8), **o)); laut = lambda t, name, d, **o: (t, 'datei', d, dict(f=f(name), **o))
     schritte = lambda a, b, d, p=0.0, je=0.55, k=0: [laut(a + i * je, f'step_grass_{(i * 3 + k) % 8 + 1:02d}', d, p=p + (0.12 if i % 2 else -0.12)) for i in range(int((b - a) / je) + 1)]
     S = json.load(open(W + '/schlag.json')) if os.path.exists(W + '/schlag.json') else dict(p4=[0.75, 1.35, 1.95], p7b=[0.45, 1.05])

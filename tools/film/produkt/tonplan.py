@@ -3,67 +3,88 @@ import json, os, sys
 import numpy as np
 W, Z = sys.argv[1], sys.argv[2]; os.environ['FILMWERK'] = W
 import ton
-Q = ton.Q; SND = ton.SND; f = lambda n: SND + '/' + n + '.mp3'; TA = json.load(open(W + '/szenen/tasten.json')); D = 133.6
+from schnitt import AB as A, D
+Q = ton.Q; SND = ton.SND; f = lambda n: SND + '/' + n + '.mp3'; TA = json.load(open(W + '/szenen/tasten.json'))
 
-STIMME = [(0.9, 'vor1', 'Stell dir vor, du gehst durch deinen Garten.'), (5.0, 'vor2', 'Noch vor dem ersten Spatenstich.'), (12.75, 'adresse', 'Gib einfach deine Adresse ein.'), (20.35, 'findet', 'Der Planer findet dein Grundstück:'), (22.24, 'grenze', 'die Grenze, das Haus, die Bäume.'), (23.19, 'haus', None), (23.99, 'baeume', None),
-    (27.3, 'sekunden', 'Und Sekunden später steht alles vor dir.'), (30.9, 'drei', 'In 3D.'), (36.5, 'klick', 'Ein Klick, und ein ganzer Garten ist angelegt.'), (42.25, 'rosen', 'Voller Rosen.'), (45.25, 'meer', 'Wie am Mittelmeer.'), (48.4, 'kinder', 'Für Kinder.'), (51.4, 'wasser', 'Am Wasser.'),
-    (54.8, 'geh', 'Geh hindurch, als wärst du schon da.'), (60.5, 'hoer', 'Und hör, wer hier wohnt.'), (66.5, 'baum', 'Versetz den Baum.'), (69.5, 'weg', 'Zieh einen Weg.'), (72.6, 'feuer', 'Mach ein Feuer an.'), (75.3, 'bild', 'Ein Bild, das dir gefällt?'), (77.0, 'zieh', 'Zieh es einfach hinein.'),
-    (84.4, 'laube', 'Bau eine Laube, eine Sauna, ein Gewächshaus.'), (87.15, 'sauna', None), (88.65, 'glas', None), (91.75, 'regen', 'Mit Wasser aus dem Regen und Strom von der Sonne.'), (93.95, 'sonne', None), (96.4, 'wachsen', 'Und dann sieh ihm beim Wachsen zu.'), (100.55, 'schnee', 'Im Schnee.'), (102.85, 'fruehling', 'Im Frühling.'), (106.1, 'zehn', 'In zehn Jahren.'),
-    (108.3, 'erntest', 'Du siehst, was du erntest und was es kostet.'), (110.35, 'kostet', None), (112.05, 'plan', 'Und druckst deinen Plan.'), (114.9, 'dunkel', 'Wenn es dunkel wird, machst du Licht.'), (116.1, 'licht', None), (121.6, 'dein', 'Dein Garten.'), (123.2, 'graebst', 'Bevor du gräbst.')]
-MUSIK = [(0, 0, 36, 3.0, 0, 0.2), (36, 114, 138, -2.0, 0.03, 0.25), (60, 60, 84, -0.5, 0.03, 0.25), (84, 138, 162, -3.2, 0.03, 0.12), (108, 174, 201.5, -2.6, 0.03, 0.1)]
-KURVE = [(0, 0), (12, 0), (12.01, -2), (36, -0.5), (84, 0), (120, 0.5), (126, 2), (132, 1.5), (133.6, -14)]
+# what is said (second cut, the recording stimme2_roh.mp3): second of the film, the part of the recording, the sentence
+STIMME = [(0.45, 'normal', 'Ein ganz normaler Garten.'), (2.3, 'haus', 'Ein Haus, viel Rasen, ein paar Bäume.'), (4.75, 'sommer', 'Und so könnte er nächsten Sommer aussehen.'), (7.95, 'gegraben', 'Gegraben hat dafür noch niemand.'), (10.6, 'das', 'Das ist Plotanica, ein Planer für deinen eigenen Garten.'),
+    (14.7, 'adresse', 'Du gibst deine Adresse ein.'), (18.15, 'sucht', 'Der Planer sucht dein Grundstück,'), (21.95, 'grenze', 'zeichnet die Grenze ein'), (23.4, 'baeume', 'und schaut auf dem Luftbild nach, wo deine Bäume stehen.'), (30.0, 'davor', 'Kurz darauf stehst du davor.'),
+    (32.45, 'faellt', 'Fällt dir noch nichts ein, probierst du fertige Gärten durch.'), (37.1, 'rosen', 'Mit Rosen.'), (39.25, 'sueden', 'Mit Kräutern wie im Süden.'), (41.55, 'kinder', 'Mit Platz für die Kinder.'), (43.9, 'teich', 'Oder mit Teich.'), (46.25, 'schreber', 'Das geht auch im Schrebergarten.'),
+    (49.0, 'lauf', 'Lauf einmal durch, dann merkst du schnell, was noch fehlt.'), (54.1, 'baum', 'Der Baum steht im Weg?'), (55.4, 'schieb', 'Schieb ihn rüber.'), (57.25, 'weg', 'Hier gehört ein Weg hin.'), (59.5, 'feuer', 'Und dort hinten eine Feuerstelle.'),
+    (61.6, 'matte', 'Du hast irgendwo eine schöne Hängematte gesehen?'), (64.0, 'zieh', 'Zieh das Bild hinein,'), (66.85, 'haengt', 'und sie hängt da.'), (69.95, 'laube', 'Bei der Laube und beim Gewächshaus schaust du zu, wie sie gebaut werden.'), (77.6, 'sonne', 'Du siehst, wo nachmittags noch Sonne ist.'),
+    (83.0, 'winter', 'Wie es im Winter aussieht.'), (85.9, 'jahre', 'Und wie groß die Bäume in zehn Jahren sind.'), (90.82, 'kostet', 'Was das alles ungefähr kostet, steht dabei.'), (93.15, 'druckst', 'Am Ende druckst du den Plan aus'), (95.35, 'steckst', 'und steckst ihn draußen auf dem Rasen ab.'),
+    (99.6, 'freunde', 'Und dann lädst du Freunde ein.'), (104.2, 'name', 'Plotanica.'), (105.9, 'probier', 'Probier es mit deinem eigenen Garten aus.')]
+# (the music in whole phrases of 12 s, joined where the bass begins anew; its last 27.5 s are its own end)
+MUSIK = [(0, 0, 36, 3.0, 0, 0.2), (36, 114, 138, -2.0, 0.03, 0.25), (60, 60, 84, -0.5, 0.03, 0.25), (84, 174, 201.5, -2.6, 0.03, 0.1)]
+KURVE = [(0, -1), (4.6, 0), (14.2, 0), (14.3, -2), (36, -0.5), (84, 0), (99, 0.5), (104.2, 2), (109.9, 1.5), (D, -14)]
 bett = lambda t, bis, name, d, **o: (t, 'datei', d, dict(f=name, s=bis - t, bett=1, ein=o.pop('ein', 0.6), aus=o.pop('aus', 0.8), **o)); laut = lambda t, name, d, **o: (t, 'datei', d, dict(f=f(name) if '/' not in name else name, **o))
-TOENE = [bett(0, 10.6, f('amb_birds_day'), -11, ein=0.3, aus=2.2), laut(2.1, 'bird_blackbird_01', -17, p=0.5), laut(6.3, 'bird_robin_02', -18, p=-0.5), (1.0, 'biene', -25, dict(s=4.5, n=3, ein=0.8, aus=1.0)), bett(9.5, 12.2, f('amb_wind'), -17), (8.95, 'wusch', -21, dict(s=2.7, a=1500, b=260, spitze=0.45))]
-TOENE += [(12 + t, 'taste', -22, dict(p=-0.25)) for t in TA] + [(15.3, 'klick', -13, dict(p=0.1)), (15.95, 'wusch', -18, dict(s=3.6, a=140, b=1500, spitze=0.72)), (18.9, 'wusch', -24, dict(s=2.6, a=300, b=2600, spitze=0.5)), (21.7, 'wusch', -24, dict(s=1.5, a=500, b=4200)), (23.19, 'glocke', -20, dict(n=[80]))]
-TOENE += [(23.99 + 0.12 * i, 'glocke', -22, dict(n=[n])) for i, n in enumerate((85, 87, 89, 92, 94, 97, 99))]
-TOENE += [(28.2, 'schwung', -12, dict(s=1.6)), (29.2, 'wusch', -15, dict(s=2.4, a=160, b=3000, spitze=0.4)), (29.25, 'glocke', -17, dict(n=[73, 80, 85, 89], d=0.07)), (31.3, 'plumps', -17), bett(31.5, 42.4, f('amb_birds_day'), -15, ein=2.5), laut(34.2, 'bird_chaffinch_01', -20, p=0.4)]
-TOENE += [(36.15, 'wusch', -27, dict(s=0.6, a=400, b=2500)), (37.42, 'klick', -12, dict(p=-0.7)), (37.6, 'wusch', -15, dict(s=2.4, a=220, b=3600, spitze=0.45)), (37.65, 'glocke', -17, dict(n=[73, 77, 80, 85, 89, 92], d=0.1)), (39.75, 'wusch', -28, dict(s=0.6, a=2500, b=400))] + [(37.9 + 0.17 * i + 0.05 * (i % 3), 'plopp', -27, dict(p=((i * 37) % 11 - 5) / 7)) for i in range(11)]
-for t, n in ((42, (73, 77, 80, 87)), (45, (78, 82, 85, 89)), (48, (75, 80, 84, 87)), (51, (73, 80, 85, 92))): TOENE += [(t - 0.1, 'wusch', -17, dict(s=1.5, a=260, b=3800, spitze=0.4)), (t, 'glocke', -18, dict(n=list(n), d=0.07)), (t + 1.46, 'wusch', -27, dict(s=0.5, a=300, b=1800))]
-TOENE += [bett(43.4, 45.1, f('amb_birds_day'), -12), (43.5, 'biene', -24, dict(s=1.6, n=3, ein=0.2, aus=0.3)), bett(46.5, 48.1, f('nacht/grillen'), -15, ein=0.2, aus=0.3, g=1.5), bett(49.4, 51.1, f('amb_birds_day'), -13), bett(52.4, 54.4, Q + '/bach.wav', -10, ein=0.2, aus=0.5)]
-TOENE += [bett(54, 66.3, f('amb_birds_day'), -11), bett(54, 60.2, f('amb_wind'), -20)] + [laut(54.1 + (j + 0.5) / 1.75, f'step_{BODEN}_{(j * 3) % 6 + 1:02d}', -15, p=0.25 if j % 2 else -0.25) for BODEN in ('gravel',) for j in range(10)]
-TOENE += [(59.8, 'biene', -13.5, dict(s=3.4, n=6, ein=0.35, aus=0.5)), laut(62.6, 'bird_greattit_02', -14, p=0.3), laut(63.9, 'bird_robin_03', -15, p=-0.4), laut(65.0, 'bird_greattit_01', -16, p=0.5)]
-TOENE += [bett(66, 72.2, f('amb_birds_day'), -14), (66.15, 'klick', -18), (66.3, 'wusch', -18, dict(s=2.0, a=900, b=5200, spitze=0.4)), (68.45, 'plumps', -12)] + [(69.45 + 0.085 * i, 'papier', -26 + 4 * np.sin(i / 23 * np.pi), dict(s=0.16, p=0)) for i in range(23)] + [laut(69.5 + 0.27 * i, f'step_gravel_{i % 8 + 1:02d}', -21, p=-0.3 + 0.08 * i) for i in range(8)]
-TOENE += [(72.02, 'streichholz', -13), bett(72.3, 75.3, Q + '/feuer.wav', -8, ein=0.3, aus=0.5), bett(72, 75.3, f('nacht/grillen'), -19, ein=0.2, aus=0.4)]
-TOENE += [(75.05, 'plopp', -17), (76.0, 'wusch', -28, dict(s=0.6)), (76.55, 'klick', -17), (76.6, 'wusch', -21, dict(s=1.5, a=300, b=2400)), (77.95, 'plopp', -14, dict(p=0.4))] + [(78.4 + 0.1 * i, 'glocke', -21, dict(n=[n])) for i, n in enumerate((80, 85, 89))] + [(80.05, 'klick', -13, dict(p=0.5)), (80.95, 'glocke', -17, dict(n=[73, 80, 85, 89], d=0.08)), (80.9, 'wusch', -19, dict(s=1.2, a=260, b=3000, spitze=0.4)), bett(81, 84.2, f('amb_birds_day'), -11), laut(82.4, 'bird_blackbird_02', -18, p=-0.4)]
-TOENE += [laut(83.95, 'saw_cut_01', -19, s=1.1, ein=0.05, aus=0.2, p=-0.3)] + [(84.35 + 0.19 * i + 0.03 * (i % 2), 'hammer', -17) for i in range(12)] + [(t, 'plumps', d) for t, d in ((86.7, -14), (87.0, -13), (88.5, -14), (90.0, -13))] + [(t, 'glocke', -20, dict(n=list(n), d=0.05)) for t, n in ((87.0, (73, 80)), (88.5, (85, 92)), (90.0, (77, 85)))] + [bett(84, 91.7, f('amb_birds_day'), -16)]
-TOENE += [bett(91.4, 94.0, Q + '/regen.wav', -7, ein=0.15, aus=0.4), (91.6, 'plopp', -20, dict(p=0.2)), (92.4, 'plopp', -21, dict(p=-0.3)), (93.1, 'plopp', -20, dict(p=0.4)), (93.72, 'glocke', -17, dict(n=[73, 80, 85, 90, 92], d=0.06)), (93.7, 'schwung', -16, dict(s=1.6)), bett(93.8, 98.4, f('amb_birds_day'), -15)]
-TOENE += [bett(98.0, 101.8, f('amb_wind'), -9, ein=0.8, aus=0.9), (98.3, 'wusch', -21, dict(s=1.6, a=400, b=1800)), (99.85, 'wusch', -21, dict(s=1.8, a=300, b=1200)), (100.2, 'glocke', -23, dict(n=[97, 101, 104], d=0.23)), (101.9, 'wusch', -18, dict(s=1.6, a=300, b=3400)), bett(102, 108.3, f('amb_birds_day'), -11), laut(102.3, 'bird_blackbird_03', -15, p=0.3)] + [(96 + t, 'glocke', -20, dict(n=[n])) for t, n in ((7.5, 73), (7.95, 75), (8.4, 77), (8.8, 80), (9.15, 82), (9.45, 85), (9.7, 87), (9.95, 92))]
-TOENE += [(108.05, 'papier', -21, dict(s=0.35)), (108.9, 'papier', -23, dict(s=0.3)), laut(109.5, 'bird_chaffinch_02', -21, p=0.4)] + [(110.3 + 0.05 * i, 'taste', -30) for i in range(12)] + [(110.25, 'wusch', -25, dict(s=0.6, a=400, b=2500)), (110.95, 'glocke', -20, dict(n=[80, 85]))] + [(111.75 + 0.13 * i, 'papier', -14, dict(s=0.45)) for i in range(4)]
-TOENE += [bett(114, 117, f('amb_dusk'), -14, ein=0.5, aus=1.5), bett(115.2, 133.6, f('nacht/grillen'), -13, ein=2.5, aus=2.2), (116.55, 'klick', -18)] + [(116.6 + 0.16 * i, 'glocke', -21, dict(n=[n])) for i, n in enumerate((73, 77, 80, 85, 89, 92))] + [bett(119.5, 131, Q + '/feuer.wav', -19, ein=1.5, aus=3), laut(125.0, 'owl_01', -24, p=-0.6), (127.0, 'glocke', -17, dict(n=[73, 80, 85, 89], d=0.12))]
+T = lambda scene, u=0.0: A[scene] + u  # (a second of a scene as a second of the film)
+def waechst(t, lang, n=(73, 77, 80, 85, 89, 92), d=-17, viele=11):
+    """a garden runs over the lawn"""
+    return [(t - 1.0, 'schwung', d + 3, dict(s=1.5)), (t - 0.05, 'wusch', d + 2, dict(s=lang, a=200, b=3400, spitze=0.42)), (t, 'glocke', d, dict(n=list(n), d=0.1))] + [(t + 0.25 + 0.17 * i + 0.05 * (i % 3), 'plopp', d - 10, dict(p=((i * 37) % 11 - 5) / 7)) for i in range(viele)]
+TOENE = [bett(0, 14.6, f('amb_birds_day'), -11, ein=0.3, aus=1.6), laut(1.9, 'bird_blackbird_01', -18, p=0.5)] + waechst(4.75, 2.9) + [(7.4, 'wusch', -25, dict(s=0.9, a=300, b=1500)), (7.6, 'biene', -25, dict(s=3.0, n=3, ein=0.5, aus=0.8)), laut(9.4, 'bird_robin_02', -19, p=-0.5), (T('a1', 0.6), 'glocke', -20, dict(n=[73, 80, 85, 89], d=0.09)), bett(12.5, 15.0, f('amb_wind'), -18)]
+TOENE += [(T('adresse', t), 'taste', -22, dict(p=-0.25)) for t in TA] + [(T('adresse', 3.3), 'klick', -13, dict(p=0.1)), (T('flug', -0.2), 'wusch', -18, dict(s=3.0, a=140, b=1500, spitze=0.72)), (T('flug', 1.9), 'wusch', -24, dict(s=2.0, a=300, b=2600, spitze=0.5))]
+TOENE += [(T('erkannt', 0.46), 'wusch', -24, dict(s=1.5, a=500, b=4200)), (T('erkannt', 1.95), 'glocke', -20, dict(n=[80]))] + [(T('erkannt', 2.75 + 0.12 * i), 'glocke', -22, dict(n=[n])) for i, n in enumerate((85, 87, 89, 92, 94, 97, 99))]
+L0 = T('verwandlung', 0.76)  # (the photograph begins to stand up)
+TOENE += [(L0 - 1.04, 'schwung', -12, dict(s=1.6)), (L0 - 0.04, 'wusch', -15, dict(s=2.4, a=160, b=3000, spitze=0.4)), (L0 + 0.01, 'glocke', -17, dict(n=[73, 80, 85, 89], d=0.07)), (L0 + 2.06, 'plumps', -17), bett(L0 + 2.2, T('rosen', 0.35), f('amb_birds_day'), -15, ein=2.0), laut(T('verwandlung', 5.0), 'bird_chaffinch_01', -21, p=0.4)]
+TOENE += [(T('wahl', 0.11), 'wusch', -27, dict(s=0.6, a=400, b=2500)), (T('wahl', 1.07), 'klick', -12, dict(p=-0.7)), (T('wahl', 1.2), 'wusch', -15, dict(s=2.0, a=220, b=3600, spitze=0.45)), (T('wahl', 1.24), 'glocke', -17, dict(n=[73, 77, 80, 85, 89, 92], d=0.1)), (T('wahl', 2.8), 'wusch', -28, dict(s=0.6, a=2500, b=400))] + [(T('wahl', 1.45 + 0.13 * i + 0.04 * (i % 3)), 'plopp', -27, dict(p=((i * 37) % 11 - 5) / 7)) for i in range(11)]
+for n_, c in (('rosen', (73, 77, 80, 87)), ('meer', (78, 82, 85, 89)), ('kinder', (75, 80, 84, 87)), ('wasser', (73, 80, 85, 92))): TOENE += [(T(n_, -0.1), 'wusch', -17, dict(s=1.15, a=260, b=3800, spitze=0.4)), (T(n_), 'glocke', -18, dict(n=list(c), d=0.06)), (T(n_, 0.96), 'wusch', -27, dict(s=0.5, a=300, b=1800))]
+TOENE += [bett(T('rosen', 0.9), T('rosen', 2.35), f('amb_birds_day'), -12, ein=0.2, aus=0.3), (T('rosen', 1.0), 'biene', -24, dict(s=1.3, n=3, ein=0.2, aus=0.3)), bett(T('meer', 0.9), T('meer', 2.35), f('nacht/grillen'), -15, ein=0.2, aus=0.3, g=1.5), bett(T('kinder', 0.9), T('kinder', 2.35), f('amb_birds_day'), -13, ein=0.2, aus=0.3), bett(T('wasser', 0.9), T('wasser', 2.5), Q + '/bach.wav', -10, ein=0.2, aus=0.5)]
+TOENE += [bett(T('schreber'), T('gehen', 0.35), f('amb_birds_day'), -14, ein=0.3)] + waechst(T('schreber', 0.55), 2.0, (75, 80, 84, 87), -18, 8)
+TOENE += [bett(T('gehen', -0.25), T('baum', 0.3), f('amb_birds_day'), -11), bett(T('gehen', -0.25), T('biene', 0.1), f('amb_wind'), -20)] + [laut(T('gehen', 0.1) + (j + 0.5) / 1.75, f'step_gravel_{(j * 3) % 6 + 1:02d}', -15, p=0.25 if j % 2 else -0.25) for j in range(6)]
+TOENE += [(T('biene', -0.25), 'biene', -13.5, dict(s=2.0, n=6, ein=0.35, aus=0.4)), laut(T('biene', 0.7), 'bird_greattit_02', -17, p=0.3)]
+TOENE += [bett(T('baum', -0.1), T('feuer', 0.15), f('amb_birds_day'), -14), (T('baum', 0.15), 'klick', -18), (T('baum', 0.3), 'wusch', -18, dict(s=2.0, a=900, b=5200, spitze=0.4)), (T('baum', 2.45), 'plumps', -12)] + [(T('weg', 0.3 + 0.064 * i), 'papier', -26 + 4 * np.sin(i / 23 * np.pi), dict(s=0.16, p=0)) for i in range(23)] + [laut(T('weg', 0.4 + 0.24 * i), f'step_gravel_{i % 8 + 1:02d}', -21, p=-0.3 + 0.08 * i) for i in range(7)]
+TOENE += [(T('feuer', 0.02), 'streichholz', -13), bett(T('feuer', 0.3), T('idee', 0.2), Q + '/feuer.wav', -8, ein=0.3, aus=0.4), bett(T('feuer'), T('idee', 0.2), f('nacht/grillen'), -19, ein=0.2, aus=0.4)]
+TOENE += [(T('idee', 0.04), 'plopp', -17), (T('idee', 1.68), 'wusch', -28, dict(s=0.6)), (T('idee', 2.38), 'klick', -17), (T('idee', 2.4), 'wusch', -21, dict(s=1.1, a=300, b=2400)), (T('idee', 3.5), 'plopp', -14, dict(p=0.4))] + [(T('idee', 3.75 + 0.08 * i), 'glocke', -21, dict(n=[n])) for i, n in enumerate((80, 85, 89))] + [(T('idee', 4.83), 'klick', -13, dict(p=0.5))]
+TOENE += [(T('haengematte', -0.05), 'glocke', -17, dict(n=[73, 80, 85, 89], d=0.08)), (T('haengematte', -0.1), 'wusch', -19, dict(s=1.2, a=260, b=3000, spitze=0.4)), bett(T('haengematte'), T('laube', 0.25), f('amb_birds_day'), -11, ein=0.3, aus=0.4), laut(T('haengematte', 1.2), 'bird_blackbird_02', -18, p=-0.4)]
+TOENE += [laut(T('laube', -0.05), 'saw_cut_01', -19, s=1.1, ein=0.05, aus=0.2, p=-0.3)] + [(T('laube', 0.35 + 0.19 * i + 0.03 * (i % 2)), 'hammer', -17) for i in range(12)] + [(T('glas', -0.3), 'plumps', -14), (T('glas', 0.0), 'plumps', -14), (T('glas'), 'glocke', -20, dict(n=[85, 92], d=0.05)), bett(69.75, 74.4, f('amb_birds_day'), -16)]
+TOENE += [bett(74.15, 75.95, Q + '/regen.wav', -8, ein=0.15, aus=0.3), (74.5, 'plopp', -20, dict(p=0.2)), (75.2, 'plopp', -21, dict(p=-0.3)), (T('sonne', -0.03), 'glocke', -17, dict(n=[73, 80, 85, 90, 92], d=0.06)), (T('sonne', -0.05), 'schwung', -16, dict(s=1.6)), bett(75.8, 81.6, f('amb_birds_day'), -14)]
+TOENE += [(T('tag', 0.05), 'wusch', -24, dict(s=3.6, a=240, b=1500, spitze=0.55)), laut(79.9, 'bird_blackbird_01', -18, p=0.4)] + [(T('tag', 0.3 + 0.62 * i), 'glocke', -25, dict(n=[n])) for i, n in enumerate((80, 82, 85, 87, 85, 80))]
+J = lambda u: T('jahre', u - 2.0)  # (a second of the drawn scene; the film comes in at its second 2.0)
+TOENE += [bett(J(2.0), J(5.8), f('amb_wind'), -9, ein=0.8, aus=0.9), (J(2.3), 'wusch', -21, dict(s=1.6, a=400, b=1800)), (J(3.85), 'wusch', -21, dict(s=1.8, a=300, b=1200)), (J(4.2), 'glocke', -23, dict(n=[97, 101, 104], d=0.23)), (J(5.9), 'wusch', -18, dict(s=1.6, a=300, b=3400)), bett(J(6.0), 91.0, f('amb_birds_day'), -11), laut(J(6.3), 'bird_blackbird_03', -15, p=0.3)]
+TOENE += [(J(t), 'glocke', -20, dict(n=[n])) for t, n in ((7.5, 73), (7.95, 75), (8.4, 77), (8.8, 80), (9.15, 82), (9.45, 85), (9.7, 87), (9.95, 92))] + [laut(89.6, 'bird_chaffinch_02', -20, p=0.4), (T('ernte', 0.5), 'biene', -26, dict(s=1.0, n=2, ein=0.2, aus=0.3))]
+TOENE += [(T('kosten'), 'wusch', -25, dict(s=0.6, a=400, b=2500)), (T('kosten', 0.7), 'glocke', -20, dict(n=[80, 85]))] + [(T('kosten', 0.05 + 0.05 * i), 'taste', -30) for i in range(12)] + [(T('plan', 0.13 * i), 'papier', -14, dict(s=0.45)) for i in range(4)]
+TOENE += [bett(T('pflock'), 99.4, f('amb_birds_day'), -13, ein=0.3, aus=0.8)] + [(T('pflock', u), 'schlegel', -6.5, dict(n=i % 3 + 1, p=0.05)) for i, u in enumerate((0.43, 1.03))] + [q for q in waechst(T('pflock', 1.78), 1.9, (73, 80, 85, 89, 92), -18, 8) if q[1] != 'schwung']
+TOENE += [bett(T('freunde'), 106.5, Q + '/feuer.wav', -11, ein=0.4, aus=2.2), bett(T('freunde'), D, f('nacht/grillen'), -14, ein=0.6, aus=2.0), (T('schluss', 0.75), 'glocke', -17, dict(n=[73, 80, 85, 89], d=0.12)), laut(108.9, 'owl_01', -25, p=-0.6)]
+TOENE += [(T('freunde', 0.35 + 0.16 * i), 'glocke', -25, dict(n=[n])) for i, n in enumerate((73, 77, 80, 85))]
 PLAN = dict(stimme=[(t, w) for t, w, _ in STIMME], musik=MUSIK, kurve=KURVE, toene=TOENE)
 
 
 # the same in English, sentence by sentence (untertitel.en.vtt)
-ENGLISCH = """Imagine walking through your garden.
-Before the first spade goes in.
-Just type in your address.
-The planner finds your plot:
-its boundary, the house, the trees.
-And seconds later, it all stands before you.
-In 3D.
-One click, and a whole garden is laid out.
-Full of roses.
-Like the Mediterranean.
-For children.
-By the water.
-Walk through it as if you were already there.
-And hear who lives here.
-Move the tree.
-Draw a path.
-Light a fire.
-A picture you like?
-Just drag it in.
-Build a summer house, a sauna, a greenhouse.
-With water from the rain and power from the sun.
-And then watch it grow.
-In the snow.
-In spring.
-In ten years.
-You see what you will harvest and what it costs.
-And you print your plan.
-When it gets dark, you turn on the lights.
-Your garden.
-Before you dig.""".split('\n')
+ENGLISCH = """A perfectly ordinary garden.
+A house, a lot of lawn, a few trees.
+And this is how it could look next summer.
+Nobody has done any digging yet.
+This is Plotanica, a planner for your own garden.
+You type in your address.
+The planner looks for your plot,
+draws in the boundary
+and checks the aerial photo to see where your trees are.
+A moment later, you are standing in front of it.
+If you have no ideas yet, try out ready-made gardens.
+With roses.
+With herbs like in the south.
+With room for the children.
+Or with a pond.
+It works for an allotment, too.
+Walk through it once, and you soon notice what is missing.
+The tree is in the way?
+Push it aside.
+A path belongs here.
+And a fire pit over there.
+Have you seen a nice hammock somewhere?
+Drag the picture in,
+and there it hangs.
+You watch the summer house and the greenhouse being built.
+You can see where there is still sun in the afternoon.
+What it looks like in winter.
+And how big the trees will be in ten years.
+It also tells you roughly what it all costs.
+In the end, you print out the plan
+and mark it out on the lawn.
+And then you invite your friends.
+Plotanica.
+Try it with your own garden.""".split('\n')
 
 
 def texte():

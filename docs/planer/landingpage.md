@@ -24,23 +24,27 @@ Falko, 1.1.2027, 23:40: „… hüsche sie auf. mach den betrachtern wirklich lu
 
 | | Abschnitt | Was man sieht und anfassen kann | Welchen Zweifel er nimmt |
 |---|---|---|---|
-| 1 | „Geh heute durch deinen Garten von morgen.“ | Der Garten füllt den Bildschirm. Er geht einmal von selbst von heute über geplant bis zum Abend, dann zieht man an der Latte weiter, bis in den Winter. Am Laptop steht das Feld im Bild, am Handy gleich darunter | Was ist das? Wie wird es wirklich? |
-| 2 | „Andere Planer beginnen mit einem leeren Blatt. Dieser beginnt mit deinem Garten.“ | ein dunkler Raum mit dem Film der Minute, davor wie ein Abzug das Luftbild mit gelber Grenze. Am Laptop läuft er los, sobald man ihn sieht, am Handy auf einen Tipp | Muss ich alles ausmessen? |
-| 3 | „Ein Klick, und vor deinem Fenster liegt ein anderer Garten“ | der Blick aus dem Haus: Heute, Selbstversorger, Modern, Naturgarten | Ich habe keine Ideen, ich kann nicht entwerfen |
-| 4 | „Was dir gefällt, bringst du mit“ | Pinnwand, Erkennen, die Ecke im Garten; am Handy zum Schieben | Meine Bilder passen nicht zu meinem Garten |
-| 5 | „Lad schon mal Gäste ein“ | ein Bild von Rand zu Rand: Gäste am Feuer, eine Gitarre | Wofür mache ich das alles? |
-| 6 | „Zum Schluss liegt der Plan auf dem Tisch“ | die gedruckten Blätter | Und dann? Was kostet es, wie baue ich es? |
-| 7 | „Was du weißt, bevor du anfängst“ | sechs große Zeilen; die zwanzig kleinen klappen unter „Alles, was er kann“ auf | Mehr wissen wollen |
-| 8 | „Er ist fast fertig. Jetzt fehlt dein Garten.“ | vier Schritte des Tests, was man davon hat, und offen, was er noch nicht kann | Was wollen die von mir? |
+| 1 | „Schau dir deinen neuen Garten an, bevor du ihn anlegst.“ | Der Garten füllt den Bildschirm. Er geht einmal von selbst von heute über geplant bis zum Abend, dann zieht man an der Latte weiter, bis in den Winter. Dazu das Feld zum Mittesten und „Film ansehen“ | Was ist das? Wie wird es wirklich? |
+| 2 | „In zwei Minuten siehst du, wie es geht“ | der ganze Film, mitten auf der Seite, mit Ton und Kapiteln zum Springen | Wie geht das vor sich? |
+| 3 | „Dein Grundstück ist schon drin“ | das Luftbild mit gelber Grenze | Muss ich alles ausmessen? |
+| 4 | „Noch keine Idee? Probier fertige Gärten aus.“ | der Blick aus dem Haus: Heute, Selbstversorger, Modern, Naturgarten | Ich habe keine Ideen, ich kann nicht entwerfen |
+| 5 | „Irgendwo etwas Schönes gesehen? Bring es mit.“ | Pinnwand, Erkennen, die Ecke im Garten; am Handy zum Schieben | Meine Bilder passen nicht zu meinem Garten |
+| 6 | „Lad ruhig schon mal Gäste ein“ | ein Bild von Rand zu Rand: Gäste am Feuer, eine Gitarre | Wofür mache ich das alles? |
+| 7 | „Fragen, die man besser vorher klärt“ | sechs große Zeilen; die zwanzig kleinen klappen unter „Alles, was er kann“ auf | Mehr wissen wollen |
+| 8 | „Mach beim Test mit“ | was man davon hat, und offen, was er noch nicht kann | Was wollen die von mir? |
 | 9 | „Gut zu wissen“ | sechs Fragen zum Aufklappen: Kosten, Gerät, E-Mail, Daten, Bauen, kein Garten | Haken? |
-| 10 | „Erst hindurchgehen, dann graben.“ | der Weg zum erleuchteten Haus, dasselbe Feld noch einmal | |
+| 10 | „Probier es mit deinem Garten aus“ | der Weg zum erleuchteten Haus, dasselbe Feld noch einmal | |
+
+**Die Sätze** (neu am 2.1.2027, Falko, 1:16: „… ohne nach reiner KI-Sprache zu klingen“): Jede Überschrift sagt, was darunter steht. Der Text erklärt, wie man es einem Nachbarn erklären würde. Keine Sprüche aus zwei Gegensätzen („Kein X, sondern Y“, „heute … morgen“), keine Reihen aus einzelnen Wörtern. Das gilt auch für E-Mails, Aufgaben, Hilfe und den Planer selbst (F24 in `von-falko.md`).
+
+**Ein Film, eine Seite** (Falko, 2.1.2027, 1:16 und 1:23): Der lange Film steht in der Landingpage, `/video` führt zu ihm (`/#film`). Er beginnt mit dem Tipp selbst, mit Ton; der Knopf geht mit demselben Tipp weg, ein Ring sagt, dass er lädt (`startseite/kino.js`). Länge und Kapitel stehen in `viz3/planer/film.js`, die Dateien auf dem Zweig `filme-planer` (`produktfilm.md`).
 
 Der Knopf „Mittesten“ geht mit, am Handy breit am unteren Rand, am Laptop klein in der Ecke, außer wo ein Feld zu sehen ist. Gelb wie eine Lampe ist nur, was man zum Mitmachen drückt.
 
 **Wie es gemacht ist** (`viz3/planer/erprobung/startseite/`):
 
 - **Der erste Bildschirm:** vier Bilder genau übereinander, in `landung.css` mischt sie eine einzige Zahl, `--w` (0 heute, 1 geplant, 2 Abend, 3 Winter). Der geplante Garten kommt als Welle von der Terrasse her, wie im Planer. `landung.js` bewegt die Zahl: einmal von selbst, bis jemand die Latte anfasst, danach mit Finger, Maus und Pfeiltasten; losgelassen rastet sie ein. Wer weniger Bewegung eingestellt hat, sieht gleich den Abend.
-- **Wenig zu laden:** Am Handy kommen für den ersten Bildschirm 355 KB Bilder, am Laptop 645 KB. Der Film (5 oder 11 MB) und sein Abspieler kommen erst auf dem Weg dorthin. Grenzen dafür stehen in `planer_landung.test.mjs`, auch dass kein Bild herumliegt, das niemand zeigt.
+- **Wenig zu laden:** Am Handy kommen für den ersten Bildschirm 355 KB Bilder, am Laptop 645 KB. Vom Film (25 MB) kommt erst etwas, wenn er fast zu sehen ist, und dann nur sein Anfang. Grenzen dafür stehen in `planer_landung.test.mjs`, auch dass kein Bild herumliegt, das niemand zeigt.
 - **Die Bilder neu aufnehmen** (nach großen Änderungen am Aussehen des Planers): `dreh/stand.py quer` und `dreh/stand.py hoch`, dann `dreh/stand.py packen`. Jede Ansicht gibt es quer für den Laptop und hochkant für das Handy. Vorbereiten wie beim Film (`startseite.md`, „Neu drehen“), ein Bild dauert etwa eine halbe Minute.
 - **Nur hier:** `start.css`, `start.js` und `index.html` gehören der normalen Startseite und sind unverändert, sie behält auch ihre Bilder.
 
@@ -51,10 +55,19 @@ Der Knopf „Mittesten“ geht mit, am Handy breit am unteren Rand, am Laptop kl
 1. **Eine E-Mail-Adresse, ein Knopf.** Mehr wird vorher nicht gefragt. Darunter steht: nur für diesen Test, danach gelöscht.
 2. **An derselben Stelle:** „Danke, du stehst auf der Liste.“ Und drei Fragen, freiwillig, mit je einem Tipp: Welcher Garten? Womit planst du? Was hast du vor? Dann ein Knopf zum Weitersagen.
 3. **Die Einladung.** In der Auswertung steht der Reiter „Anmeldungen“: Adresse, Garten, Gerät, woher, seit wann. „Die nächsten 10 einladen“ oder „Einladen“ bei einem Einzelnen öffnet das eigene Mailprogramm mit fertigem Text und Link und merkt sich das Datum; bei mehreren stehen die Adressen in der Blindkopie. Das kostet nichts und reicht für fünfzig Leute.
-4. **Der Test** wie gehabt: Begrüßung mit Einwilligung, sieben kleine Aufgaben, acht Fragen am Schluss, rund 30 Minuten.
+4. **Der Test** wie gehabt: Begrüßung mit Einwilligung, sieben kleine Aufgaben, neun Fragen am Schluss, rund 30 Minuten.
 5. **Die Rückmeldung** wie gehabt: an jeder Stelle ein Knopf, Claude fasst zusammen, Falko klickt „Verbessern“. Noch nicht gebaut, aber es lohnt sich: dass der Tester erfährt, was daraus wurde, etwa eine Liste „Was sich durch euch geändert hat“ auf der Testseite. Die Landingpage verspricht das darum nicht.
 
-**Später von selbst:** Cloudflare verschickt E-Mails an beliebige Empfänger nur mit „Workers Paid“, 3.000 im Monat sind dann enthalten ([Preise](https://developers.cloudflare.com/email-service/platform/pricing/), gelesen am 1.1.2027); dieser Tarif kostet nach meiner Kenntnis 5 $ im Monat. Nötig ist vorher die eigene Domain. Dann geht sofort eine Bestätigung hinaus und der Link auf Knopfdruck. Das kostet Geld, also entscheidet Falko.
+### Die E-Mails
+
+Falko, 2.1.2027, 0:33: „Kannst du auch automatisch Einladungsmails schicken?“ Seit dem 2. Januar, 1:40, gehen sie von selbst hinaus, über **Brevo** (kostenlos bis 300 am Tag, Server in der EU).
+
+- **Bestätigung:** sofort, sobald sich jemand einträgt. Wer schon auf der Liste steht und sich noch einmal einträgt, bekommt sie noch einmal, höchstens einmal am Tag.
+- **Einladung mit Link:** auf Klick in der Auswertung, oder von selbst, bis so viele eingeladen sind, wie Falko unter „Anmeldungen“ einstellt („Von selbst einladen“, am Anfang 0). Von selbst heißt: Der nächste Besuch der Seite nach 8 Uhr stößt es an, eine eigene Uhr hat der Dienst nicht.
+- **Was darin steht:** `konto/briefe_text.js`, als Text und als einfache Seite mit einem Knopf. Kein Bild, keine fremde Schrift. Jede sagt, dass sie automatisch kam, und wie man sich austrägt. **Neue Worte zeigt man Falko, bevor sie hinausgehen.**
+- **Absender** ist `hallo@plotanica.de`, Antworten gehen an die Adresse im Impressum (für plotanica.de selbst gibt es keinen Posteingang).
+- **Schlüssel:** nur als GitHub-Secret `BREVO_API_KEY`, der Ablauf legt ihn bei Cloudflare ab. Ohne ihn bleibt alles beim Alten: Falko schickt die Einladung aus seinem eigenen Mailprogramm.
+- **Kurze Adressen:** `plotanica.de/los` führt zum Test, `/los/verein` merkt sich, woher jemand kam, `/video` führt zum Film.
 
 **Was Tester davon haben** (stimmt heute schon): Der Garten gehört ihnen, mit einem Konto planen sie nach dem Test weiter. Sie drucken ihren Plan. Und sie bestimmen mit, was als Nächstes besser wird. Vorschlag, den nur Falko machen kann: Wer mittestet, nutzt den Planer auch später kostenlos.
 
@@ -139,7 +152,7 @@ Die eigene Weiterleitung von INWX ersetzt die Schritte 2 bis 4 nicht, sie [kann 
 
 ## Was noch nötig ist, bevor sie hinausgeht
 
-Gebaut und geprüft ist alles auf `planer/startseite`. Es ist zu, bis Falko es öffnet.
+Erledigt: Die Seite ist seit dem 2. Januar 2027, 0:23, unter plotanica.de offen, man kann sich eintragen. Die Liste bleibt stehen, falls noch einmal eine solche Seite hinausgeht.
 
 | | Was | Wer |
 |---|---|---|
@@ -162,7 +175,7 @@ Gern dazu, wenn Falko mag: ein Satz und vielleicht ein Foto, wer das baut und wa
 - **Wo:** `konto/dienst/liste.js`, Tabelle `liste` in der Datenbank der Konten. Falko liest sie in der Auswertung (`erprobung/anmeldungen.js`), Claude bekommt nur die Zahl. Keine IP-Adresse, kein Name des Browsers. Am Tag nach `ENDE` (`erprobung/dienst/schema.js`, 31. März 2027) leert der Dienst sie mit der ersten Frage, die irgendwer stellt.
 - **Das Tor** (`konto/dienst/tor.js`) hat drei Stellungen, ein Schalter in der Auswertung: `nein` zu · `liste` nur die Landingpage, man kann sich eintragen, der Planer zeigt weiter „bald“ · `ja` alles offen, vorn steht die Startseite, und `/mittesten` führt dorthin. Zum Wechsel braucht es keinen neuen Stand: Gebaut werden immer beide Seiten (`index.html`, `mittesten.html`).
 - **Antwortet niemand** oder ist zu, sagt die Seite „Die Anmeldung öffnet in den nächsten Tagen“ und behält nichts.
-- **Prüfen:** `node --test viz3/test/unit/planer_landung.test.mjs viz3/test/unit/planer_liste.test.mjs`, im Browser `planer_landung` (Laptop, Handy, Falkos Reiter, die eigene Domain; 52 Prüfungen, eine halbe Minute).
+- **Prüfen:** `node --test viz3/test/unit/planer_landung.test.mjs viz3/test/unit/planer_liste.test.mjs`, im Browser `planer_landung` (Laptop, Handy, Falkos Reiter, die eigene Domain; 53 Prüfungen, eine halbe Minute).
 
 ## Weitersagen: drei Texte
 

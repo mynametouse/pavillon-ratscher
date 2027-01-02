@@ -4,8 +4,12 @@ export const AUFGABEN = [
     id: 'garten',
     kurz: 'Garten finden',
     titel: 'Finde deinen Garten',
-    text: 'Such deine Adresse, prüf die Grenze und öffne den Garten in 3D. Ein Schrebergarten geht genauso.',
-    ohne: 'Du hast keinen Garten? Dann nimm den von Freunden oder eins der Beispiele.',
+    text: 'Such deine Adresse, prüf die Grenze und öffne den Garten in 3D.',
+    // (what he said he has, GAERTEN below)
+    je: {
+      schreber: 'Such die Straße an deiner Gartenanlage, tipp deinen Garten an und öffne ihn in 3D.',
+      keiner: 'Nimm den Garten von Freunden oder eins der Beispiele weiter unten und öffne ihn in 3D.',
+    },
   },
   {
     id: 'stimmt',
@@ -75,6 +79,13 @@ export const SCHLUSS = [
     art: 'wahl',
     frage: 'Was wäre dir so ein Planer wert, einmal bezahlt?',
     wahl: [['0', 'Nichts'], ['10', 'Bis 10 €'], ['30', 'Bis 30 €'], ['60', 'Bis 60 €'], ['mehr', 'Mehr'], ['weiss', 'Weiß nicht']],
+  },
+  // (Falko, 2.1.2027, 1:37: a platform for gardeners and planners who can be asked to build it – this is the number it stands on, docs/planer/plattform.md)
+  {
+    id: 'bauen',
+    art: 'wahl',
+    frage: 'Wer soll deinen Garten anlegen?',
+    wahl: [['ich', 'Ich selbst'], ['betrieb', 'Ein Betrieb'], ['beides', 'Beides'], ['weiss', 'Weiß ich noch nicht']],
   },
   { id: 'mail', art: 'mail', frage: 'Darf ich nachfragen? Dann schreib hier deine E-Mail hin.', dazu: 'Muss nicht sein. Sie steht dann neben deinen Antworten und wird mit ihnen gelöscht.' },
 ];

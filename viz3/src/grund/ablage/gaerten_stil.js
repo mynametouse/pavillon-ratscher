@@ -15,7 +15,9 @@ export const GAERTENSTIL = `
 .gp-gaerten h2{font:700 26px/1.15 var(--f-display,"Zen Kaku Gothic New",system-ui,"Segoe UI",sans-serif);letter-spacing:-.01em;text-wrap:balance}
 .gp-kopf h2,.gp-marke{flex:1}
 .gp-marke{font:700 18px/1.2 var(--f-display,"Zen Kaku Gothic New",system-ui,"Segoe UI",sans-serif);letter-spacing:-.01em}
-@media (max-width:560px){.gp-kopf{flex-wrap:wrap;gap:8px}.gp-kopf h2{flex-basis:100%}.gp-kopf .gp-knopf,.gp-kopf .gp-sprache.gp-sprache{padding:0 10px;font-size:13px}}
+.gp-schmaldatei{display:none}
+/* a telephone: one row at the top, and the field for the address on the first screen */
+@media (max-width:560px){.gp-gaerten{padding-top:12px}.gp-kopf{flex-wrap:wrap;gap:8px;margin-bottom:12px}.gp-kopf h2{flex:1 1 auto}.gp-kopf .gp-knopf,.gp-kopf .gp-sprache.gp-sprache{height:38px;padding:0 12px;font-size:13.5px}.gp-kopf [data-tu=oeffne]{display:none}.gp-schmaldatei{display:inline-flex}}
 
 /* the first visit: the garden fills the page, the panel lies on it as the panels do in the 3D garden */
 .gp-held{position:relative;display:grid;align-items:center;min-height:clamp(306px,calc(100vh - 345px),640px);padding:18px;border-radius:14px;overflow:hidden;background:#8f9f78}
@@ -42,10 +44,13 @@ export const GAERTENSTIL = `
 @media (prefers-reduced-motion:no-preference){.gp-bild img{transition:opacity .7s}}
 @media (max-width:700px){
 .gp-held{display:block;min-height:0;padding:0;overflow:visible;background:none}
-.gp-bild{position:relative;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:#8f9f78}
-.gp-tafel{width:auto;margin:-26px 10px 0;padding:20px 18px 18px}
+.gp-bild{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#8f9f78}
+.gp-tafel{width:auto;margin:-30px 10px 0;padding:18px 18px 12px}
+.gp-tafel h2{font-size:24px}
+.gp-tafel p{margin:6px 0 14px}
+.gp-tafel .gp-neu{margin-top:8px}
 .gp-zeit{top:12px;right:12px;bottom:auto}
-.gp-gaerten .gp-film{right:auto;left:12px;top:auto;bottom:38px}
+.gp-gaerten .gp-film{right:auto;left:12px;top:auto;bottom:42px}
 }
 .gp-knopf{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 14px;border:1px solid var(--r);border-radius:9px;background:var(--f);font-weight:500!important;white-space:nowrap}
 .gp-knopf:hover{border-color:var(--l)}

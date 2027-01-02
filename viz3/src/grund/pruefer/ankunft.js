@@ -64,12 +64,16 @@ export const ANKUNFT = (() => {
       m = da && !schmal ? r.left + r.width / 2 : innerWidth / 2;
     Object.assign(S.el.style, { width: b + 'px', left: Math.max(12, Math.min(innerWidth - b - 12, m - b / 2)) + 'px', bottom: innerHeight - (da ? r.top : innerHeight - 70) + 12 + 'px' }); // prettier-ignore
   }
+  // on a phone the card takes the lower half of the picture: the plot is moved above it, and comes back when the card is gone (gg/gg_ansicht.js, blatt)
+  const rahme = () => innerWidth <= 700 && safe(() => window.GG.ansichtNow() === 'vogel' && !geplant() && window.GGANSICHT.geh('vogel', { ganz: true })); // prettier-ignore
   function zu() {
     if (!S.el) return false;
     clearInterval(S.uhr);
     removeEventListener('resize', platz);
     S.el.remove();
     S.el = null;
+    // (who has turned or moved the garden meanwhile keeps his view)
+    if (window.GGANSICHT && window.GGANSICHT.unberuehrt && window.GGANSICHT.unberuehrt()) rahme();
     return true;
   }
   // the garden he has chosen while it loaded, or the first of the shelf: they stand there in the order of what suits the plot
@@ -123,6 +127,7 @@ export const ANKUNFT = (() => {
     document.body.append(S.el);
     platz();
     addEventListener('resize', platz);
+    rahme();
     safe(() => SAVE.set(KEY, { v: 1 }));
     // somebody has begun, in whatever way: it is not needed any more. (Who is being shown how things are done finds it again afterwards, unless he tries one of them at once)
     const zeigt = () => !!(window.GGZEIG && window.GGZEIG.offen);

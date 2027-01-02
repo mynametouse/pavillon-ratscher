@@ -3,12 +3,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { einladung } from '../../planer/erprobung/anmeldungen.js';
 import { ENDE } from '../../planer/erprobung/dienst/schema.js';
 import { FRAGEN } from '../../planer/erprobung/startseite/fragen.js';
+import { FILM } from '../../planer/film.js';
 
 const ORT = new URL('../../planer/erprobung/startseite/', import.meta.url).pathname,
   lies = f => readFileSync(join(ORT, f), 'utf8'),
@@ -34,21 +35,21 @@ test('the other pages of both websites and the mail to a tester take the name fr
   const S = join(ORT, '../seiten');
   for (const f of readdirSync(S).filter(f => f.endsWith('.html'))) assert.doesNotMatch(readFileSync(join(S, f), 'utf8'), /(class="marke"[^>]*>|<title>|title" content=")Gartenplaner/, f);
   const m = new URL(einladung('erika@example.org', '', 'https://beispiel.example/auswertung'));
-  assert.ok(m.searchParams.get('subject').includes(MARKE.name) && m.searchParams.get('body').includes(MARKE.name + ' testen'), m.searchParams.get('body'));
+  assert.ok(m.searchParams.get('subject').includes(MARKE.name) && m.searchParams.get('body').includes(MARKE.name) && m.searchParams.get('body').includes('https://beispiel.example/?von=landung'), m.searchParams.get('body'));
 });
 
 test('it lies beside the start page, and calls the root its address: there it stands while the test runs', () => {
-  assert.match(SEITE, /<h1 id="titel">Geh heute durch deinen Garten von morgen\.<\/h1>/);
+  assert.match(SEITE, /<h1 id="titel">Schau dir deinen neuen Garten an, bevor du ihn anlegst\.<\/h1>/);
   assert.ok(SEITE.includes(`<link rel="canonical" href="${MARKE.adresse || 'https://beispiel.example'}/">`));
   assert.match(SEITE, /<form class="adresse dabei"/);
   assert.match(TEST('index.html'), /<form class="adresse"/);
   assert.doesNotMatch(TEST('index.html'), /mittesten|adresse dabei|dabei\.js/);
 });
 
-test('what both pages have is written once: the minute, the sheets on the table, the foot', () => {
+test('what both pages have is written once: the sheets on the table, the foot', () => {
   const S = lies('index.html'),
     T = [...S.matchAll(/<!--TEIL (\w+)-->\n(.*?)<!--\/TEIL-->/gs)];
-  assert.deepEqual(T.map(m => m[1]), ['minute', 'mappe', 'unten']); // prettier-ignore
+  assert.deepEqual(T.map(m => m[1]), ['mappe', 'unten']); // prettier-ignore
   for (const [, n, t] of T) {
     assert.ok(lies('landung.html').includes(`{{TEIL ${n}}}`), n);
     const zeile = t.trim().split('\n').find(z => z.length > 90 && !z.includes('<!--')).trim(); // prettier-ignore
@@ -86,13 +87,27 @@ test('the first view: four pictures of one place, exactly over each other, and l
     const schwer = B.reduce((s, b) => s + b[4], 0);
     assert.ok(schwer < grenze, schwer + ' bytes');
   }
-  // (the film and its player come when somebody is on the way to them: landung.js)
-  assert.doesNotMatch(SEITE, /start\/start\.js|\.mp4|<video/);
-  assert.match(TEST('start/landung.js'), /start\.js/);
+  // (the film is fetched when somebody is on the way to it, kino.js; where there is none, nothing of it is on the page)
+  assert.doesNotMatch(SEITE, /start\/start\.js|\.mp4|<video|#film/);
+});
+
+test('the film stands in its place, with its sound: two files at most, the places one can jump to, and no second player', () => {
+  const ort = join(Z, 'mitfilm', 'planer', 'film');
+  mkdirSync(ort, { recursive: true });
+  for (const f of ['planer.mp4', 'planer-klein.mp4', 'planer-fein.mp4']) writeFileSync(join(ort, f), 'x');
+  const S = setz('mitfilm', 'https://beispiel.example/')('mittesten.html');
+  assert.equal([...S.matchAll(/<video /g)].length, 1);
+  assert.deepEqual([...S.matchAll(/<source src="planer\/film\/([^"]+)"/g)].map(m => m[1]), ['planer-fein.mp4', 'planer-klein.mp4']);
+  assert.match(S, /preload="none"/);
+  const K = [...S.matchAll(/data-t="(\d+)"><small>(\d+:\d\d)<\/small> ([^<]+)</g)];
+  assert.deepEqual(K.map(m => +m[1]), FILM.kapitel.map(k => k[0]));
+  assert.ok(K.length > 4 && K.every((m, i) => +m[1] < FILM.dauer && (!i || +m[1] > +K[i - 1][1])));
+  assert.equal([...S.matchAll(/href="#film"/g)].length, 1);
+  assert.doesNotMatch(S, /\{\{|minute/);
 });
 
 test('no picture lies there that nobody shows', () => {
-  const alles = SEITE + TEST('index.html') + TEST('start/start.css') + TEST('start/landung.css');
+  const alles = lies('landung.html') + SEITE + TEST('index.html') + TEST('start/start.css') + TEST('start/landung.css');
   assert.deepEqual(readdirSync(join(ORT, 'bilder')).filter(f => !alles.includes('/' + f)), []); // prettier-ignore
 });
 
@@ -102,7 +117,7 @@ test('it says what is so: the day the addresses go, what does not work yet, and 
   assert.ok(sichtbar.includes(`Spätestens am ${tag} wird sie gelöscht`), tag);
   assert.match(sichtbar, /Das kann er noch nicht/);
   assert.match(sichtbar, /Schätzungen/);
-  assert.match(sichtbar, /Dafür geht das Bild hinaus, aber nur mit deinem Ja\./);
+  assert.match(sichtbar, /Nur dafür verlässt das Bild deinen Computer, und nur, wenn du zustimmst\./);
   assert.doesNotMatch(sichtbar, /kostenlos|gratis|garantiert|rechtszeitig|nur noch|limitiert|exklusiv|revolution|einzigartig|der einzige|\bwir\b|\bunser/i);
   // (a field that asks for an e-mail address stands beside it: the place where somebody lives is called otherwise)
   assert.doesNotMatch(SEITE.slice(SEITE.indexOf('<h1'), SEITE.indexOf('<form')), /Deine Adresse/);

@@ -158,6 +158,7 @@ else if (was === 'holen') {
   console.log([
     ...v.funktionen.map(f => `${f.id} [${WORT[f.stand]}, seit ${new Date(f.seit).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}] ${f.name}${f.probe === 'einige' ? ' · auf der Testseite nur für einzelne' : ''}${f.haben ? ` · ${f.haben} Konten haben sie eigens` : ''}${probe(w, f.id) ? '\n   ' + probe(w, f.id).satz : ''}`),
     `Freigeben darf: ${v.einstellung.freigabe === 'claude' ? 'auch Claude' : 'nur Falko'} · Öffentliche Seite: ${v.einstellung.offen === 'ja' ? 'offen' : 'geschlossen'} ${v.adresse}`,
+    ...(v.briefe ? [`E-Mails: ${v.briefe.da ? `über Brevo, heute ${v.briefe.heute}, von selbst bis ${v.briefe.bis} Leute${v.briefe.grund ? ` · ging nicht hinaus (${new Date(v.briefe.grund.t).toLocaleString('de-DE', { timeZone: 'Europe/Berlin' })}): ${v.briefe.grund.was}` : ''}` : 'aus Falkos eigenem Postfach'} · auf der Liste: ${v.zahlen.liste}`] : []),
     `Konten: ${v.zahlen.konten}, davon ${v.zahlen.tester} aus dem Test, ${v.zahlen.gaerten} Gärten · Fassung Testseite: ${v.fassung.test || '?'} · öffentliche Seite: ${v.fassung.offen || 'noch keine'}`,
   ].join('\n'));
 } else if (was === 'freigeben' || was === 'zurueck') {

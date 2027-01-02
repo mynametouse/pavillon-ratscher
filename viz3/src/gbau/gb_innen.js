@@ -1423,6 +1423,37 @@ export const GBINNEN = (() => {
     },
   };
   if (GBBAU.EXT) GBBAU.EXT.innen = HOOK;
+  // ---- planer „Ideen“ (F23): what one uses is on the same side of a wall as oneself ----
+  // the walls of a building in its own frame, [x0, x1, y0, y1, how high they go]. What stands in its room is none, nor is a post; a house out of a picture lists its own
+  const waende = B => {
+    const { hw, hd } = B.innen.raum,
+      aussen = ([x0, x1, y0, y1]) => x0 < -hw - 0.02 || x1 > hw + 0.02 || y0 < -hd - 0.02 || y1 > hd + 0.02;
+    return (
+      B.innen.offen ||
+      B.cols
+        .filter(c => aussen(c) && Math.max(c[1] - c[0], c[3] - c[2]) > 0.3)
+        .map(([x0, x1, y0, y1, , z]) => [x0, x1, y0, y1, z])
+    );
+  };
+  // is a wall of the building B between two places of its frame, h metres over its ground, or a door that is shut (zu(door) says so)
+  function wand(B, [x, y], [u, v], h, zu) {
+    // (do the ways from here to there and from p to q cross)
+    const schneidet = (px, py, qx, qy) => {
+      const d = (u - x) * (qy - py) - (v - y) * (qx - px);
+      if (Math.abs(d) < 1e-9) return false;
+      const s = ((px - x) * (qy - py) - (py - y) * (qx - px)) / d,
+        t = ((px - x) * (v - y) - (py - y) * (u - x)) / d;
+      return s > 0 && s < 1 && t >= 0 && t <= 1;
+    };
+    return (
+      waende(B).some(([x0, x1, y0, y1, z]) => z > h && (schneidet(x0, y0, x1, y1) || schneidet(x0, y1, x1, y0))) ||
+      B.doors.some(d => {
+        const a = rad(d.dreh || 0),
+          w = (d.dir || 1) * d.w;
+        return schneidet(d.x, d.y, d.x + Math.cos(a) * w, d.y + Math.sin(a) * w) && zu(d);
+      })
+    );
+  }
   // the furnishing in effect of a building: B.innen (or null for a type this module does not furnish)
   const von = (typ, o) => {
     const B = GBBAU.build(typ, o || {});
@@ -1566,6 +1597,7 @@ export const GBINNEN = (() => {
     nutzen,
     stelle,
     nutzenR: nutzenVon, // the use points of a room and a list (gg/gg_nutzen.js: from B.innen without building again)
+    wand,
     pruefeR, // the notes of a room and a list
     saetze,
     raeume, // natur-innen

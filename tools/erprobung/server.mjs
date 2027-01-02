@@ -2,10 +2,11 @@
 // One of the planner's two websites on this machine, with the very services that run on Cloudflare: node --no-warnings tools/erprobung/server.mjs <project of bauen.py> [port] [database file]
 // It answers as Cloudflare Pages does: /planer/garten.html leads to /planer/garten, unknown addresses get 404.html with 404, _redirects holds. From the environment: KONTEN a file for the
 // database of the accounts (two servers that share it are the test site and the public one) · DINGE one for the library of rebuilt things · SEITE=offen the public one · ZUGANG a folder instead of the branch erprobung-zugang
-// EIGEN the public site's own address (konto/dienst/tor.js), when something is to lead there
+// EIGEN the public site's own address (konto/dienst/tor.js), when something is to lead there · TEILE=ja parts of files are handed out, as under a domain of one's own (…pages.dev sends whole ones only)
+// BRIEFE a file: the mails to the testers „go out“, each of them one line of it (nothing ever leaves from here); an address with „kaputt“ in it is refused as Brevo would
 // SPIEL a file with a building plan: „Genau nachbauen“ is open, and a played Claude answers with it, piece by piece (the real one is never asked from here)
 import http from 'node:http';
-import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import { appendFileSync, createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { d1 } from './d1.mjs';
 import { weiche } from '../../viz3/planer/konto/dienst/weiche.js';
@@ -20,6 +21,7 @@ const [, , projekt, port = '9471', datei] = process.argv,
     SEITE: offen ? 'offen' : 'test',
     FASSUNG: 'hier',
     ADRESSE: process.env.EIGEN || '',
+    ...(process.env.BRIEFE ? { BREVO_API_KEY: 'xkeysib-gespielt', TESTSEITE: process.env.TESTSEITE, briefkasten: post } : {}),
     ...(process.env.SPIEL ? { ANTHROPIC_API_KEY: 'sk-ant-gespielt', holen: spiel } : {}),
     ZUGANG: async n => { try { return JSON.parse(readFileSync(path.join(process.env.ZUGANG || '/nirgends', n + '.json'), 'utf8')); } catch (e) { return null; } },
   },
@@ -27,6 +29,12 @@ const [, , projekt, port = '9471', datei] = process.argv,
   weiter = new Map(readFileSync(path.join(wurzel, '_redirects'), 'utf8').split('\n').filter(Boolean).map(z => z.split(/\s+/)).map(([v, n]) => [v, n])),
   dienst = JSON.parse(readFileSync(path.join(wurzel, '_routes.json'), 'utf8')).include;
 export const fehlt = new Set();
+async function post(adr, o) {
+  const d = JSON.parse(o.body);
+  if (d.to[0].email.includes('kaputt')) return new Response(JSON.stringify({ code: 'invalid_parameter', message: `Sending to ${d.to[0].email} is not possible` }), { status: 400 });
+  appendFileSync(process.env.BRIEFE, JSON.stringify({ adr, schluessel: o.headers['api-key'], ...d }) + '\n');
+  return new Response('{"messageId":"<1@gespielt>"}', { status: 201 });
+}
 async function spiel(adr, o) {
   const d = JSON.parse(o.body), text = readFileSync(process.env.SPIEL, 'utf8'), takt = +process.env.TAKT || 4;
   console.log(`spiel ${o.headers['x-api-key'] === 'sk-ant-gespielt'} ${d.model} ${d.messages.map(m => m.role).join()} ${o.body.length}`);
@@ -58,8 +66,15 @@ http
     if (api && process.env.STUMM) return a.writeHead(503).end();
     // (only the addresses named in _routes.json are work for a service)
     if (!dienst.some(m => (m.endsWith('*') ? url.pathname.startsWith(m.slice(0, -1)) : url.pathname === m))) {
-      const { s, k, f } = datei_von(url);
-      a.writeHead(s, { ...k, ...(f ? { 'content-length': statSync(f).size } : {}) });
+      const { s, k, f } = datei_von(url),
+        n = f ? statSync(f).size : 0,
+        t = process.env.TEILE && s === 200 && /^bytes=(\d+)-(\d*)$/.exec(q.headers.range || '');
+      if (t && +t[1] < n) {
+        const von = +t[1], bis = Math.min(n - 1, t[2] ? +t[2] : n - 1);
+        a.writeHead(206, { ...k, 'content-length': bis - von + 1, 'content-range': `bytes ${von}-${bis}/${n}`, 'accept-ranges': 'bytes' });
+        return createReadStream(f, { start: von, end: bis }).pipe(a);
+      }
+      a.writeHead(s, { ...k, ...(f ? { 'content-length': n } : {}) });
       return f ? createReadStream(f).pipe(a) : a.end();
     }
     const T = [];

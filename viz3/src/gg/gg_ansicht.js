@@ -349,10 +349,13 @@ export const GGANSICHT = (() => {
   }
   // what covers the picture at its sides (px)
   // how high the properties reach from below where they are a sheet over the whole width (a phone, shell/css/ruhig.css); else 0
+  // (and the card of the first moment in a garden, grund/pruefer/ankunft.js: the plot stands above it, not behind it)
   function blatt() {
-    const el = window.GG && window.GG.on && window.GG.el && window.GG.el.eig,
-      q = el && !el.hidden && el.offsetWidth >= stage.clientWidth * 0.9 ? el.getBoundingClientRect() : null;
-    return q && q.height ? cv.getBoundingClientRect().bottom - q.top : 0;
+    const hoch = el => {
+      const q = el && !el.hidden && el.offsetWidth >= stage.clientWidth * 0.9 ? el.getBoundingClientRect() : null;
+      return q && q.height ? cv.getBoundingClientRect().bottom - q.top : 0;
+    };
+    return window.GG && window.GG.on ? Math.max(hoch(window.GG.el && window.GG.el.eig), hoch($('gpankunft'))) : 0;
   }
   function raender() {
     const G = window.GG;
@@ -1308,6 +1311,7 @@ export const GGANSICHT = (() => {
     },
     // v25-erleben: … asked for many places at once: (x, y) → may one stand there
     eigeneKamera, // v25-erleben
+    unberuehrt: () => unberuehrt(), // does the view still show what the last change of view set? (grund/pruefer/ankunft.js)
     steht: () => {
       const L = stehLage();
       return (x, y) => GGAR.stehFrei(x, y, L);

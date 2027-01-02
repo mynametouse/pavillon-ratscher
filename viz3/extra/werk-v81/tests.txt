@@ -1,0 +1,8 @@
+# werk-v81 (Falko, 2.1.2027, 1:35: „Optimiere auch insgesamt den Planer weiter am Handy“, und der Rest von F23): Worte unter den Zeichen und größere Tippflächen am Handy, der Vogelblick nach dem Gehen;
+# durch keine Wand eines geplanten Hauses wird etwas angeboten, Dinge in einem nachgebauten Haus stehen auf seinem Boden.
+# Der Planer und die Testseite werden ganz geprüft, auf planer/haupt und erprobung/naechster.
+# Erster Lauf 53240690833 auf 88c93d16b: alles grün bis auf natur_menue:fenster, und dort kannte nur der Test „So geht's“ noch nicht als Fenster über die ganze Seite. Seitdem ist an Falkos Garten
+# nichts geändert, darum läuft hier nur noch dieser eine. Vorher standen hier: natur_bildidee:link,haus · natur_einfuehrung · natur_handy · natur_verweilen · natur_geniessen · natur_innen:kurz ·
+# natur_drinnen · natur_szenen · natur_ernte · natur_menue · natur_zufuss:gefangen,eng,treffen · garten_klar · garten_oeffnung · garten_anbau · ohne_3d · garten_ansicht · garten_ansicht_gg.
+#website
+natur_menue:fenster

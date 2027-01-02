@@ -104,12 +104,12 @@ try:
             n = E('GBAU.state.items.length'); M.tipp('#mitmachen dialog [data-mm=schicken]'); M.ruhe(3500); ck('what is typed there does not move the garden', E('GBAU.state.items.length') == n and E("GG.ansichtNow()") == 'vogel')
             # the end
             M.karte(); M.tipp('.mm-karte [data-mm=schluss]'); pg.wait_for_selector('#mitmachen dialog'); M.bild('schluss'); ck('the end waits for its two questions', E("document.querySelector('[data-mm=abschicken]').disabled"))
-            for f, w in (('kann', 6), ('leicht', 5), ('wirklich', 'ja'), ('wert', '30')): pg.check(f'input[name=mm-{f}][value="{w}"]', force=True)
+            for f, w in (('kann', 6), ('leicht', 5), ('wirklich', 'ja'), ('wert', '30'), ('bauen', 'beides')): pg.check(f'input[name=mm-{f}][value="{w}"]', force=True)
             pg.fill('#mm-gut', 'Der Abend im Garten'); pg.fill('#mm-mail', 'test@example.org'); M.tipp('[data-mm=abschicken]'); M.ruhe(3500); M.bild('ende')
             ck('everything has gone out', M.bis('MITMACHEN.P.offen() === 0', 40), E('MITMACHEN.P.offen()'))
             A = {a['id']: a for a in art('aufgabe')}; ck('all seven tasks are in the database, noticed by themselves', len(A) == 7 and all(a['wie'] == 'erkannt' for k, a in A.items() if k != 'stimmt'), json.dumps({k: [a['note'], a['wie'], a.get('dauer')] for k, a in A.items()}))
             m = art('meldung'); ck('the message with report and garden', len(m) == 1 and m[0]['garten'].startswith(W + 'planer/#garten=') and 'Fehlerbericht' in m[0]['bericht'] and m[0]['bild'] is True, json.dumps(m)[:300])
-            ck('the picture lies by itself', db('SELECT length(daten) FROM bild')[0][0] > 3000); s = art('schluss'); ck('the last questions', len(s) == 1 and s[0]['kann'] == 6 and s[0]['wert'] == '30', json.dumps(s))
+            ck('the picture lies by itself', db('SELECT length(daten) FROM bild')[0][0] > 3000); s = art('schluss'); ck('the last questions', len(s) == 1 and s[0]['kann'] == 6 and s[0]['wert'] == '30' and s[0]['bauen'] == 'beides', json.dumps(s))
             ck('who came by which invitation', db('SELECT von FROM leute WHERE id = ?', ich) == [('verein',)]); alles = json.dumps([z[0] for z in db("SELECT daten FROM post WHERE art NOT IN ('meldung')")])
             import re
             ck('no place on earth in anything that was sent by itself', not re.search(r'\d{2}\.\d{4,}', alles), str(re.findall(r'.{20}\d{2}\.\d{4,}.{10}', alles)[:3]))

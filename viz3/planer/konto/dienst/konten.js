@@ -16,10 +16,12 @@
 // For Falko, logged in to the administration of the test site (and in part for Claude, by signature: dienst.js `darf`):
 //   GET    /api/verwaltung                       → { funktionen, zahlen, konten, einstellung, buch, fassung, adresse }          Claude gets the numbers, not the people
 //   POST   /api/verwaltung       { tu: 'funktion', id, stand, probe } · { tu: 'recht', konto: id | 'tester', funktion, an, bis } · { tu: 'konto', id, was: 'passwort' | 'weg' }
-//                                · { tu: 'einstellung', offen: 'ja' | 'nein', freigabe: 'falko' | 'claude' }
+//                                · { tu: 'einstellung', offen: 'ja' | 'nein', freigabe: 'falko' | 'claude' } · { tu: 'briefe', bis, ab } how many are invited by themselves, and from when on
+//                                · { tu: 'briefe', probe: 'eintrag' | 'link', an } one of the mails to himself to look at, otherwise at the address of the imprint
 // The service never opens a garden, and it keeps nothing about the caller: no address (IP), no name of the browser.
 import { FUNKTIONEN } from '../../../src/grund/funktionen.js';
 import { adresse } from '../schluessel.js';
+import { BRIEFE } from './briefe.js';
 import { LISTE, vorbei } from './liste.js';
 import { RUHE, SCHEMA } from './schema.js';
 import { TAG, antwort, ganz, gleich, lies, mitTabellen, nein, sha, zufall } from './kleines.js';
@@ -207,12 +209,16 @@ async function verwaltung(req, env, jetzt, darf) {
   const falko = f.wer === 'falko',
     S = await schalter(db);
   if (req.method === 'GET') {
+    // (who is to be invited by himself and still waits: looked at whenever Falko looks)
+    if (falko) await (env.spaeter || (p => p))(BRIEFE.dran(env, db, jetzt).catch(() => 0));
     const alle = async sql => (await db.prepare(sql).all()).results,
       K = await alle('SELECT k.id, k.mail, k.seit, k.zuletzt, k.test, (SELECT COUNT(*) FROM garten g WHERE g.konto = k.id AND g.weg = 0) AS gaerten FROM konto k ORDER BY k.seit DESC'),
       R = (await alle('SELECT konto, funktion, woher, bis FROM recht')).filter(r => r.bis === null || r.bis > jetzt);
     return antwort({
       funktionen: FUNKTIONEN.LISTE.map(({ id, name, was, seit }) => ({ id, name, was, ...FUNKTIONEN.wie(FUNKTIONEN.da(id), S), seit: S[id] ? S[id].seit : Date.parse(seit), haben: R.filter(r => r.funktion === id).length })),
       zahlen: { konten: K.length, tester: K.filter(k => k.test).length, gaerten: K.reduce((s, k) => s + k.gaerten, 0), liste: await LISTE.zahl(db) },
+      // (Claude sees whether the mails go out, not to whom)
+      briefe: (({ antwort, absender, ...b }) => (falko ? { ...b, antwort, absender } : b))(await BRIEFE.stand(env, db, jetzt)),
       ...(falko ? { liste: await LISTE.alle(db), konten: K.map(k => ({ ...k, test: !!k.test, rechte: R.filter(r => r.konto === k.id).map(({ konto, ...r }) => r) })) } : {}),
       einstellung: { offen: (await einst(db, 'offen')) || 'nein', freigabe: (await einst(db, 'freigabe')) || 'falko' },
       fassung: { test: env.FASSUNG || '', offen: (await einst(db, 'fassung-offen')) || '' },
@@ -247,7 +253,21 @@ async function verwaltung(req, env, jetzt, darf) {
     return antwort({ ok: true });
   }
   if (!falko) return nein(403, 'Das darf nur Falko.');
-  if (q.tu === 'liste') return LISTE.tu(db, q, jetzt);
+  if (q.tu === 'liste') return LISTE.tu(db, q, jetzt, env);
+  if (q.tu === 'briefe') {
+    if (!BRIEFE.da(env)) return nein(400, 'Der Schlüssel von Brevo fehlt noch.');
+    if (q.probe) {
+      const { antwort: imp, ab } = await BRIEFE.stand(env, db, jetzt),
+        an = adresse(q.an || imp);
+      if (!['eintrag', 'link'].includes(q.probe) || !an) return nein(400, an ? 'falsche Form' : 'Diese E-Mail-Adresse stimmt nicht.');
+      const [, grund] = await BRIEFE.schick(env, db, [{ art: q.probe, mail: an, ab }], jetzt);
+      return grund ? nein(502, grund) : antwort({ ok: true });
+    }
+    if (!ganz(q.bis, 0, 500) || !ganz(q.ab, Date.UTC(2026, 11, 1), jetzt + 365 * TAG)) return nein(400, 'falsche Form');
+    const wann = new Date(q.ab).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+    await db.batch([setze(db, 'brief-bis', String(q.bis)), setze(db, 'brief-ab', String(q.ab)), buche(db, jetzt, 'falko', q.bis ? `Einladungen gehen von selbst hinaus, bis ${q.bis} Leute, ab ${wann} Uhr` : 'Einladungen gehen nur noch auf Klick hinaus')]);
+    return antwort({ ok: true, n: await BRIEFE.dran(env, db, jetzt) });
+  }
   if (q.tu === 'recht') {
     const F = FUNKTIONEN.da(q.funktion),
       bis = q.bis == null ? null : ganz(q.bis, jetzt, jetzt + 3660 * TAG) ? q.bis : 0;

@@ -100,6 +100,8 @@ def main():
             vor = f"<script>window.PLANER_VORHER=id=>import(new URL('{k}',document.baseURI).href).then(m=>m.vorher(id))</script>" if f == 'garten' else ''
             if f == 'index' and not kino: vor = '<script>window.PLANER_FILM=false</script>'
             i = t.index('<script'); t = t[:i] + ICH + vor + '\n' + t[i:]
+        # (the page's own name: what it writes itself asks for it, grund/ablage/gaerten.js)
+        if f != 'garten': t = t.replace('<title>', f'<script>window.PLANER_NAME={json.dumps(MARKE)}</script>\n<title>', 1).replace('<title>Gartenplaner für', f'<title>{MARKE}: Gartenplaner für').replace('· Gartenplaner</title>', f'· {MARKE}</title>')
         # (the page fills itself: ours is moved behind that)
         if f in ('index', 'alles'): dazu = f'<nav class="er-recht">{recht}<a href="../hilfe" target="_blank" rel="noopener">Hilfe</a><a href="../quellen" target="_blank" rel="noopener">Quellen</a></nav><style>.er-recht{{display:flex;flex-wrap:wrap;gap:4px 20px;max-width:1360px;margin:0 auto;padding:4px clamp(16px,3.6vw,48px) 90px;font:400 13px/1.6 "IBM Plex Sans",system-ui,sans-serif}}.er-recht a{{color:var(--muted,#5f635a);text-underline-offset:3px}}</style><script type="module">document.body.append(document.querySelector(".er-recht"))</script>' + dazu
         if f == 'neu':
@@ -117,7 +119,11 @@ def main():
             i = t.find(a)
             if i < 0: ende('planer/garten.html: the line „Garten teilen“ of the menu is gone')
             j = t.index('</a>', i) + 4
-            t = t[:j] + '\n          <a class="mresume" href="#" role="button" data-gp-konto data-mclose hidden>Mein Konto</a>\n          ' + recht.replace('<a ', '<a class="mresume" ') + t[j:]
+            t = t[:j] + '\n          <a class="mresume" href="#" role="button" data-gp-konto data-mclose hidden>Mein Konto</a>' + t[j:]
+            # (privacy and imprint last and small, below „Hilfe“: among the things one does they were two of eleven equal buttons)
+            i = t.find('data-go="hilfe"', j); j = t.find('</nav>', i) + 6
+            if i < 0 or j < 6: ende('planer/garten.html: no „Hilfe“ in the menu any more')
+            t = t[:j] + f'\n          <p class="er-recht">{recht}</p><style>.er-recht{{display:flex;justify-content:center;gap:8px;margin:2px 0 0;font:400 13px/1 var(--f-body,"IBM Plex Sans",system-ui,sans-serif)}}.er-recht a{{padding:15px 12px;color:var(--muted,#5b6157);text-underline-offset:3px}}</style>' + t[j:]
             for alt, neu in ({} if VORSCHAU else NEUER_NAME).items():
                 alt, neu = alt.split('/')[1], neu.split('/')[1]
                 if t.count(f'"{alt}"') < 1: ende(f'planer/garten.html does not name {alt} any more')
@@ -138,7 +144,9 @@ def main():
         schreib(p, vorschau(t.replace('</body>', dazu + '</body>'), '../', V))
 
     # ---- imprint, privacy, sources ----
-    W = {'V': V, 'NAME': MARKE, 'FILM': 'ja' if kino else '', 'ADRESSE': ADRESSE, 'LOESCHEN': LOESCHEN, 'STAND': time.strftime('%d.%m.%Y')}
+    # (who sends the mails to the testers: konto/dienst/briefe.js, if there is a key for it)
+    POST = 'Die Bestätigung und die Einladung verschickt in seinem Auftrag die Brevo GmbH, Köpenicker Straße 126, 10179 Berlin. Sie bekommt dafür deine E-Mail-Adresse und den Text der E-Mail. Ihre Server stehen in Deutschland, Frankreich und Belgien. Brevo zählt dabei mit, wie oft E-Mails geöffnet und Links darin angeklickt werden. Abschalten lässt sich das dort nicht, ausgewertet wird es hier nicht.' if os.environ.get('BREVO_API_KEY') else 'Die Einladung geht über sein eigenes E-Mail-Postfach.'
+    W = {'V': V, 'POST': POST, 'NAME': MARKE, 'FILM': 'ja' if kino else '', 'ADRESSE': ADRESSE, 'LOESCHEN': LOESCHEN, 'STAND': time.strftime('%d.%m.%Y')}
     for p in glob.glob(HIER + '/seiten/*'):
         n0 = os.path.basename(p)
         if n0 in (('index.html', 'auswertung.html', 'auswertung.css') if OFFEN else ('bald.html',)): continue
@@ -182,7 +190,7 @@ def main():
 """)
     # (only these addresses are counted as work of the service, everything else is a plain file: free, and as many as one likes)
     # (the public site also asks whether it is open yet: konto/dienst/tor.js)
-    schreib(os.path.join(ziel, '_routes.json'), json.dumps({'version': 1, 'include': ['/api/*', '/impressum', '/datenschutz'] + (['/', '/planer/', '/planer/index', '/planer/neu', '/planer/garten', '/planer/alles', '/hilfe', '/mittesten'] if OFFEN else []), 'exclude': []}))
+    schreib(os.path.join(ziel, '_routes.json'), json.dumps({'version': 1, 'include': ['/api/*', '/impressum', '/datenschutz'] + (['/', '/planer/', '/planer/index', '/planer/neu', '/planer/garten', '/planer/alles', '/hilfe', '/mittesten', '/video', '/los', '/los/*'] if OFFEN else []), 'exclude': []}))
     schreib(os.path.join(ziel, 'robots.txt'), 'User-agent: *\nDisallow: /\n')
     dienste(projekt)
     datenbank = lambda b, n, i: f'\n[[d1_databases]]\nbinding = "{b}"\ndatabase_name = "{n}"\ndatabase_id = "{U(i, "ortlich")}"\n'

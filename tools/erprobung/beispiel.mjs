@@ -54,7 +54,7 @@ for (let p = 0; p < 23; p++) {
   sag('tempo', { fps: Math.round(8 + z() * 52), karte: w(['Intel UHD 620', 'Apple GPU', 'NVIDIA RTX 3060', 'Mali-G715']) });
   if (p < FREI.length) sag('meldung', { art: FREI[p][0], text: FREI[p][1], seite: 'garten' });
   if (z() < 0.15) sag('fehler', { text: 'Failed to fetch dynamically imported module', mal: 1 });
-  if (weit >= 6) sag('schluss', { kann: 4 + Math.floor(z() * 4), leicht: 3 + Math.floor(z() * 5), wirklich: w(['ja', 'eher', 'eher', 'kaum']), wert: w(['0', '10', '30', '30', '60', 'weiss']), gut: w(GUT), fehlt: w(FEHLT), mail: z() < 0.3 ? 'erika@example.org' : undefined });
+  if (weit >= 6) sag('schluss', { kann: 4 + Math.floor(z() * 4), leicht: 3 + Math.floor(z() * 5), wirklich: w(['ja', 'eher', 'eher', 'kaum']), wert: w(['0', '10', '30', '30', '60', 'weiss']), bauen: w(['ich', 'ich', 'betrieb', 'beides', 'beides', 'weiss']), gut: w(GUT), fehlt: w(FEHLT), mail: z() < 0.3 ? 'erika@example.org' : undefined });
   const von = w(['probelauf', 'freunde', 'freunde', 'verein', 'offen']);
   await frage('POST', 'post', { id, von, L: L.slice(0, 1) }, {}, L[0].t);
   await frage('POST', 'post', { id, von, L: L.slice(1) }, {}, t);

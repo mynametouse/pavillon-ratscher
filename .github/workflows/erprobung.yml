@@ -61,7 +61,7 @@ jobs:
       fail-fast: false
       matrix:
         welcher: [chromium, firefox, webkit]
-        teil: ['seiten,konten', laptop, handy, echt, 'konto:regal,verwaltung', 'konto:garten']
+        teil: ['seiten,konten', laptop, handy, echt, 'konto:regal,verwaltung', 'konto:garten', landung]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -94,7 +94,7 @@ jobs:
           STILLE: 9
         run: |
           set +e +o pipefail
-          xvfb-run -a python viz3/test/run.py --serve ${{ startsWith(matrix.teil, 'konto:') && format('planer_{0}', matrix.teil) || format('planer_erprobung:{0}', matrix.teil) }} 2>&1 | tee "$RUNNER_TEMP/lauf.txt"; s=${PIPESTATUS[0]}
+          xvfb-run -a python viz3/test/run.py --serve ${{ (startsWith(matrix.teil, 'konto:') || matrix.teil == 'landung') && format('planer_{0}', matrix.teil) || format('planer_erprobung:{0}', matrix.teil) }} 2>&1 | tee "$RUNNER_TEMP/lauf.txt"; s=${PIPESTATUS[0]}
           grep -E '^FAIL' "$RUNNER_TEMP/lauf.txt" | head -8 | cut -c1-1500 | sed "s/^/::error title=${{ matrix.welcher }} ${{ matrix.teil }}::/"
           grep -hE 'DIENSTE' out/run/*.log | cut -c1-900 | sed "s/^/::notice title=${{ matrix.welcher }}::/"
           exit $s
@@ -124,6 +124,8 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
       PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+      # (the mails to the testers: both sites have it, the sign-up stands on the public one and the list on the other)
+      BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -172,6 +174,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.R2_ACCOUNT_ID }}
       WRANGLER_SEND_METRICS: 'false'
+      BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
     steps:
       - uses: actions/checkout@v4
         with:

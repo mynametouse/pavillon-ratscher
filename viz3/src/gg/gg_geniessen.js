@@ -451,6 +451,7 @@ export const GGGENUSS = (() => {
       // (a building of today taken away in the draft: nothing of it is there – as in game/play.js)
       if (window.GBBEST && !/^(door:gbau:|gg|gb|linien:|genuss)/.test(a.id || '') && window.GBBEST.inWeg(p[0], p[1]))
         continue;
+      if (window.GGNUTZEN && window.GGNUTZEN.hinterWand(p[0], p[1], a.id)) continue; // (nor through a wall)
       L.push({ id: a.id, p: [p[0], p[1], Number.isFinite(p[2]) ? p[2] : P.feet + 0.9], r, prio: a.prio || 0, a });
     }
     cam.getWorldDirection(_r);

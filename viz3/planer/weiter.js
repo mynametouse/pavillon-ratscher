@@ -249,7 +249,7 @@ function funde(el, karte, paket, o) {
     const noch = [
       [rest, 10, T('Einen Augenblick, Wege und Zäune kommen noch. Ein zweiter Klick öffnet sofort.')],
       [hoefe, 6, T('Einen Augenblick, Höfe und Wege kommen noch. Ein zweiter Klick öffnet sofort.')],
-      [fern, 3, T('Einen Augenblick, die Lauben ringsum kommen noch. Ein zweiter Klick öffnet sofort.')],
+      [fern, 8, T('Einen Augenblick, die Lauben ringsum kommen noch. Ein zweiter Klick öffnet sofort.')],
     ].filter(q => q[0]);
     if (noch.length && F && !wartet) {
       wartet = haelt = true;

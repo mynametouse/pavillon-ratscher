@@ -1,5 +1,5 @@
 // The sign-up of the landing page (docs/planer/landingpage.md). An e-mail address goes to the service, two or three questions may follow on the same spot. Where the service is not there, or
-// closed, the page says so, and nothing is kept: neither here nor there. What the service answers: { ok, token } or { ok: false, grund: 'mail' | 'zu' | 'voll' }.
+// closed, the page says so, and nothing is kept: neither here nor there. What the service answers: { ok, token, brief: a mail is on its way } or { ok: false, grund: 'mail' | 'zu' | 'voll' }.
 import { adresse } from '../../konto/schluessel.js';
 import { FRAGEN } from './fragen.js';
 const $ = (s, o = document) => o.querySelector(s),
@@ -39,16 +39,18 @@ for (const f of alle('form.dabei')) {
     taste.disabled = true;
     const r = await frag('api/dabei', { mail, von });
     taste.disabled = false;
-    if (r.ok) danke(f, mail, r.token);
+    if (r.ok) danke(f, mail, r);
     else (sage(r.grund), r.grund === 'mail' && feld.focus());
   });
 }
 
 // ---- the same spot afterwards: where the link goes, two or three questions, and the page to pass on ----
-function danke(form, mail, token) {
+function danke(form, mail, { token, brief }) {
   const d = $('#danke').content.firstElementChild.cloneNode(true),
     f = $('form', d);
   $('i', d).textContent = mail;
+  if (brief) $('span', d).textContent = 'Eine E-Mail ist unterwegs an';
+  $('.spam', d).hidden = !brief;
   for (const k of alle('.knoepfe', d))
     for (const [id, name] of FRAGEN[k.dataset.frage]) {
       const l = document.createElement('label'),
@@ -90,14 +92,14 @@ async function weiter(b) {
   }
 }
 
-// ---- on a telephone the button goes along while no field is to be seen ----
+// ---- on a telephone the button goes along while neither a field nor the film is to be seen ----
 const mit = $('.unterwegs'),
   zuSehen = new Set(),
   augen = new IntersectionObserver(E => {
     for (const e of E) zuSehen[e.isIntersecting ? 'add' : 'delete'](e.target);
     mit.hidden = zuSehen.size > 0;
   });
-for (const f of alle('form.dabei span')) augen.observe(f); // (the field and its button: the form itself touches the screen's edge before anything of it is to be seen)
+for (const f of alle('form.dabei span, #saal')) augen.observe(f); // (the field and its button: the form itself touches the screen's edge before anything of it is to be seen)
 for (const a of alle('a[href="#mail"]'))
   a.addEventListener('click', e => {
     const feld = $('#mail');

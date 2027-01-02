@@ -173,7 +173,7 @@ export const ALLESSEITE = (() => {
         E(
           'header',
           { class: 'gp-kopf' },
-          E('div', { class: 'gp-marke' }, E('a', { href: './', style: 'color:inherit;text-decoration:none' }, T('Gartenplaner'))), // prettier-ignore
+          E('div', { class: 'gp-marke' }, E('a', { href: './', style: 'color:inherit;text-decoration:none' }, window.PLANER_NAME || T('Gartenplaner'))), // prettier-ignore
           knopf(T('Meine Gärten'), { tu: 'gaerten', onclick: () => (location.href = './') })
         ),
         E(

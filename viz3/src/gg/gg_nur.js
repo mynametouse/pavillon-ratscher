@@ -245,10 +245,14 @@ export const GGNUR = (() => {
       if (body.dataset.ggFlug || besetzt()) return;
       clearInterval(t);
       GG.hinweis(WORT);
-      setTimeout(() => {
-        const h = GG.el.hin && GG.el.hin.textContent;
-        if (h && /schaut sich um/.test(h)) GG.hinweis(null);
-      }, 11000);
+      // (it goes with the walk: over the plan there is no circle)
+      const bis = performance.now() + 11000,
+        u = setInterval(() => {
+          if (GG.on && GG.ansichtNow() === 'fuss' && performance.now() < bis) return;
+          clearInterval(u);
+          const h = GG.el.hin && GG.el.hin.textContent;
+          if (h && /schaut sich um/.test(h)) GG.hinweis(null);
+        }, 300);
     }, 300);
   }
   (window.GGQ = window.GGQ || []).push(g => {
