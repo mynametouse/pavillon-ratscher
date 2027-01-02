@@ -266,6 +266,11 @@ test('the plan: over the walker, round what the Vogelblick looked at, the whole 
   assert.deepEqual([w.mode, w.tx, w.ty], ['top', 6, 12]);
   assert.ok(w.th >= 30 && w.th <= 64, 'over the walker, near enough to see what is around: ' + w.th);
   assert.equal(G.zielPlan({ ...c0, von: 'walk', P, planAlt: { tx: 1, ty: 2, th: 22 } }).th, 30);
+  // a garden small enough to be seen whole from there (an allotment on a phone) is shown whole, with the walker in it; not when he is somewhere else
+  const laube = { ...c0, garten: { ...GARTEN, w: 18, h: 21, cx: 5, cy: 9 }, W: 375, H: 629, rand: { l: 0, r: 0, t: 116, b: 70 }, von: 'walk', P, daheim: true }, // prettier-ignore
+    l = G.zielPlan(laube);
+  assert.ok(l.ganz && l.th < 56 && l.ty > 9, JSON.stringify(l));
+  assert.deepEqual([G.zielPlan({ ...laube, daheim: false }).tx, G.zielPlan({ ...laube, garten: GARTEN }).tx], [6, 6]);
   // the Vogelblick came from the plan and was not moved: the plan is exactly as it was left – unless a thing is looked at
   const Pz = { ...P, tgt: [-3, -20, 1], r: 24 },
     back = G.zielPlan({ ...c0, von: 'orbit', P: Pz, planAlt: { tx: -3.2, ty: -19.5, th: 41 }, planZurueck: true });

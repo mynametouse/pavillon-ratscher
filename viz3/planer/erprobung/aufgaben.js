@@ -7,7 +7,8 @@ export const AUFGABEN = [
     text: 'Such deine Adresse, prüf die Grenze und öffne den Garten in 3D.',
     // (what he said he has, GAERTEN below)
     je: {
-      schreber: 'Such die Straße an deiner Gartenanlage, tipp deinen Garten an und öffne ihn in 3D.',
+      schreber: 'Such deine Gartenanlage mit Namen und Ort, tipp deinen Garten an und öffne ihn in 3D.',
+      hof: 'Such deine Adresse. Ist nur ein Teil davon deiner, zeichne ihn mit „Selbst zeichnen“ nach. Öffne ihn dann in 3D.',
       keiner: 'Nimm den Garten von Freunden oder eins der Beispiele weiter unten und öffne ihn in 3D.',
     },
   },

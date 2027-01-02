@@ -16,7 +16,7 @@ Am 30.12.2026 fragte Falko (F9): „Und funktioniert er auch für kleinere Schre
 
 | Wo | Was man sieht |
 |---|---|
-| Schritt 2, über einer Anlage | „Hier liegen Schrebergärten. Klick mitten in deinen.“ |
+| Schritt 2, über einer Anlage | „Hier liegen Schrebergärten. Such deinen auf dem Bild und klick mitten hinein.“ Ebenso, wenn jemand eine Adresse sucht und dort eine ganze Anlage liegt: Gewählt ist dann noch nichts |
 | … nach dem Klick | der einzelne Garten mit seiner Fläche, dazu „In OpenStreetMap eingezeichnet.“ oder „Vom Luftbild abgelesen.“ und die Bitte, die Linie anzusehen. Daneben „Anderer Vorschlag“, „Selbst zeichnen“, „Ganze Anlage“ |
 | … mehrere Flurstücke, oder „Ganze Anlage“ | „Das sind mehrere Gärten der Schrebergartenanlage „…“.“, daneben „Selbst zeichnen“ |
 | … nichts erkannt, oder kein Luftbild | Es steht dort, und „Selbst zeichnen“ geht so nah heran, dass man Lauben und Hecken sieht |

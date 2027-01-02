@@ -69,6 +69,7 @@ planer_schreber
 planer_schreber_laube
 planer_hecken
 planer_klein
+planer_zu_alt
 planer_hang:hang,wiese
 planer_ideen:haus
 natur_pflaster:planer

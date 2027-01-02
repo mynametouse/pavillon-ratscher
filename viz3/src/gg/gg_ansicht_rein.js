@@ -226,7 +226,12 @@ export const GGAR = (() => {
       alt = c.planAlt && c.planAlt.th > 0 ? c.planAlt.th : 0;
     if (c.ganz) return { mode: 'top', tx: G.tx, ty: G.ty, th: G.th, ganz: true };
     if (c.ort) return { mode: 'top', tx: c.ort.x, ty: c.ort.y, th: lim(alt ? Math.min(alt, 44) : 44) };
-    if (c.von === 'walk') return { mode: 'top', tx: P.x, ty: P.y, th: clamp(alt || 56, 30, 64) };
+    if (c.von === 'walk') {
+      const th = clamp(alt || 56, 30, 64);
+      // (a small garden that fits into that picture is shown whole, with oneself in it: on a phone an allotment lay half under the bar above, 2.1.2027)
+      if (c.daheim && G.th <= th) return { mode: 'top', tx: G.tx, ty: G.ty, th: G.th, ganz: true };
+      return { mode: 'top', tx: P.x, ty: P.y, th };
+    }
     if (c.von === 'orbit' && c.planZurueck && alt && !c.fokus)
       return { mode: 'top', tx: c.planAlt.tx, ty: c.planAlt.ty, th: alt, zurueck: true };
     if (c.von === 'orbit') {

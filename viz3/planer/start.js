@@ -172,7 +172,7 @@ async function suche() {
   try {
     const L = await SUCHE.finde(q);
     if (lauf !== suchLauf) return;
-    if (!L.length) return sag(sucheSagt, T('Dazu finde ich in Deutschland nichts. Prüf die Schreibweise, oder versuch es nur mit dem Ort.')); // prettier-ignore
+    if (!L.length) return sag(sucheSagt, SUCHE.anlage(q) ? T('Diese Gartenanlage finde ich nicht. Versuch es mit der Straße davor, oder nur mit dem Ort.') : T('Dazu finde ich in Deutschland nichts. Prüf die Schreibweise, oder versuch es nur mit dem Ort.')); // prettier-ignore
     if (L[0].art !== 'koordinaten') karte.quelle('suche', [SUCHE.QUELLE]);
     gefunden = L;
     treffer.hidden = false;
@@ -184,7 +184,7 @@ async function suche() {
         el('li', {}, el('button', { type: 'button', onclick: e => hin(t, e.currentTarget, q) }, el('b', {}, t.name), el('small', {}, t.dazu))) // prettier-ignore
       )
     );
-    treffer.classList.remove('auf');
+    treffer.classList.remove('auf', 'knapp');
     hin(L[0], treffer.querySelector('li:not(.oder) button'), q);
   } catch (e) {
     if (lauf === suchLauf) sag(sucheSagt, e.message);
@@ -261,6 +261,19 @@ function ganzImBild(ort) {
   if (Math.min(x0, y0, r.width - x1, r.height - y1) < 20)
     karte.passe([w, s, o, n], { rand: 70, hoechstens: karte.ort().zoom });
 }
+// The guess from an address is there. A large parcel may be a whole colony of allotments, and nobody’s garden is that large: then nothing is chosen, the map goes near enough to see the single gardens, and
+// one clicks one’s own (a tester’s way on a phone, 2.1.2027: 46,000 m² were taken, each garden in it ten points wide). Any other parcel is shown whole
+async function zeigGeraten(ort) {
+  const g = grenze.stand(),
+    bald = new Promise(ok => setTimeout(ok, 2500)),
+    k = KLEINKARTE.gross(g.flaeche) && (await Promise.race([frageKolonie(g), bald]));
+  if (S.schritt !== 2 || grenze.stand().S !== g.S) return; // (the person has gone on by now)
+  if (!k) return ganzImBild(ort);
+  grenze.leere();
+  hierIst.set(genau(...ort), true);
+  karte.nadel(ort);
+  karte.zeige(...ort, schmal() ? 18.4 : 19, { reise: true });
+}
 // what lies on the picture at its edges, with the lengths that stand beside the border: on a phone the switches above and the two buttons for the zoom (Falko, 2.1.2027: the way on a phone)
 const schmal = () => karte.el.clientWidth < 560,
   RAND = () => (schmal() ? { l: 36, r: 68, t: 74, b: 42 } : 70);
@@ -292,9 +305,11 @@ function zeig(n) {
   ({ 1: schritt1, 2: schritt2, 3: schritt3, 4: schritt4 })[n]();
 }
 function schritt1() {
+  // (a town or a village was found: the rest of the way is on the picture)
+  const da = treffer.querySelector('[aria-current]');
   rolle.replaceChildren(
     el('h1', {}, T('Wo liegt dein Garten?')),
-    el('p', {}, T('Gib den Ort oder die Adresse ein. Dann siehst du dein Grundstück von oben.')),
+    el('p', {}, da ? T('Klick auf dem Bild dorthin, wo dein Garten liegt. Dann kommt es näher.') : T('Gib deine Adresse ein. Bei einem Schrebergarten reicht der Name der Anlage mit dem Ort.')), // prettier-ignore
     el('p', { class: 'leise' }, matchMedia('(pointer: coarse)').matches ? T('Du kannst auch in der Karte suchen: Ein Finger verschiebt sie, zwei Finger holen sie näher.') : T('Du kannst auch in der Karte suchen: Ziehen verschiebt sie, das Mausrad holt sie näher. Koordinaten gehen ebenso, zum Beispiel 50,9787 11,0328.')), // prettier-ignore
     el('ul', { class: 'proben' }, el('li', {}, T('Zum Ausprobieren:')), ...PROBEN.map(p => el('li', {}, el('button', { type: 'button', onclick: () => hin(p) }, p.name)))), // prettier-ignore
     el('p', { class: 'leise' }, T('Die Suche fragt OpenStreetMap, die Bilder kommen von den Ämtern der Länder. Deine Grenze bleibt in diesem Browser.')) // prettier-ignore
@@ -312,7 +327,7 @@ const PROBEN = [
 let zwei = null;
 const zahl = v => T('{v}', { v: v < 100 ? Math.round(v * 10) / 10 : Math.round(v) });
 function schritt2() {
-  const satz = el('p', {}),
+  const satz = el('p', { class: 'satz' }),
     meldung = el('p', { class: 'meldung', hidden: true, role: 'status' }),
     flaeche = el('dd', {}),
     umfang = el('dd', {}),
@@ -377,10 +392,11 @@ function schritt2() {
   neuZwei();
 }
 // V65: does the middle of the map lie in a colony of allotments? (one tile of the federal map, kept; asked where single gardens can be seen)
-const hierIst = new Map();
+const hierIst = new Map(),
+  genau = (...o) => o.map(v => v.toFixed(4)).join();
 function schreberHier({ lon, lat, zoom }) {
   if (zoom < NAH) return false;
-  const k = [lon, lat].map(v => v.toFixed(4)).join();
+  const k = genau(lon, lat);
   if (!hierIst.has(k)) {
     hierIst.set(k, false);
     KLEINKARTE.bei(lon, lat).then(q => q && (hierIst.set(k, true), neuZwei()));
@@ -388,15 +404,21 @@ function schreberHier({ lon, lat, zoom }) {
   return hierIst.get(k);
 }
 // a colony of allotments is one large parcel in the register, nobody's own garden stands there: chosen parcels → what the federal map says of them
-const kolonien = new WeakMap();
+const kolonien = new WeakMap(),
+  gefragt = new WeakMap();
+function frageKolonie(g) {
+  if (!gefragt.has(g.S))
+    gefragt.set(
+      g.S,
+      KLEINKARTE.fuer({ ort: g.o, grenze: g.P }).then(k => (k && (kolonien.set(g.S, k), neuZwei()), k))
+    );
+  return gefragt.get(g.S);
+}
 function kolonieVon(g) {
   if (g.garten) return g.garten;
   if (!g.zu || g.kreuzt || g.hand || !g.S.length || !KLEINKARTE.gross(g.flaeche)) return null;
-  if (!kolonien.has(g.S)) {
-    kolonien.set(g.S, null);
-    KLEINKARTE.fuer({ ort: g.o, grenze: g.P }).then(k => k && (kolonien.set(g.S, k), neuZwei()));
-  }
-  return kolonien.get(g.S);
+  frageKolonie(g);
+  return kolonien.get(g.S) || null;
 }
 function neuZwei() {
   if (S.schritt !== 2 || !zwei) return;
@@ -411,7 +433,8 @@ function neuZwei() {
     stumm = amt.schlecht >= 2 || (amt.schlecht > 0 && !amt.gut && !g.laedt); // (right above a house one box is all that is asked)
   K.klick.setAttribute('aria-pressed', String(g.art === 'klick'));
   K.zeichnen.setAttribute('aria-pressed', String(g.art === 'zeichnen'));
-  let s;
+  let s,
+    schreber = false; // (over a colony, and nothing chosen yet)
   if (g.sucht) s = T('Hier liegen Schrebergärten. Deiner wird auf dem Luftbild gesucht …');
   else if (g.kreuzt)
     s = T('Die roten Seiten kreuzen sich. Zieh einen ihrer Punkte weg, dann stimmt die Fläche wieder.');
@@ -429,7 +452,8 @@ function neuZwei() {
       s = T('Zoom näher heran, bis die Grenzen der Flurstücke erscheinen. Dann klick auf dein Grundstück.'); // prettier-ignore
     else if (bild)
       s = T('Klick mitten auf dein Grundstück. {land} gibt die Flurstücke nur als Bild frei, darum liest der Planer die Grenze vom amtlichen Kartenbild ab, auf etwa 20 cm genau.', { land: LAND.NAME[laender[0]] }); // prettier-ignore
-    else if (schreberHier(w)) s = T('Hier liegen Schrebergärten. Klick mitten in deinen.');
+    else if ((schreber = schreberHier(w)))
+      s = T('Hier liegen Schrebergärten. Such deinen auf dem Bild und klick mitten hinein.');
     else if (g.laedt) s = T('Die amtlichen Grenzen kommen gleich. Dann klick auf dein Grundstück.');
     else s = T('Klick auf dein Grundstück. Gehören mehrere Flurstücke dazu, klick sie nacheinander an.');
   } else if (!g.P.length) s = T('Klick die Ecken deines Grundstücks der Reihe nach an.');
@@ -437,9 +461,11 @@ function neuZwei() {
   else s = T('Weiter bis zur letzten Ecke. Ein Klick auf den ersten Punkt schließt die Grenze, Enter auch.');
   if (zwei.satz.textContent !== s) zwei.satz.textContent = s;
   // (found: the room is needed for the numbers; only other places of that name stay, until the person has made this one theirs)
-  const andere = treffer.querySelectorAll('li:not(.hier, .oder)').length;
-  treffer.hidden = g.P.length > 0 && !(g.adresse && andere);
-  treffer.classList.toggle('knapp', g.P.length > 0);
+  // (on a phone the same before that: what is to be done now must be read there, not what was typed a moment ago)
+  const andere = treffer.querySelectorAll('li:not(.hier, .oder)').length,
+    eng = g.P.length > 0 || schmal();
+  treffer.hidden = eng && !(andere && (g.adresse || !g.P.length));
+  treffer.classList.toggle('knapp', eng);
   treffer.classList.toggle('viele', andere > 1);
   tafel.dataset.da = g.zu && !g.kreuzt ? '1' : '';
   zwei.masse.hidden = !g.P.length;
@@ -459,12 +485,12 @@ function neuZwei() {
     kk = kg ? [kg.name, kg.wie, kg.n, kg.i, kg.teil, g.sucht].join() : g.teilbar && 'teilbar' + g.sucht;
   zwei.frage.textContent = S.alt
     ? T('Grenze ändern')
-    : kg || g.sucht
+    : kg || g.sucht || schreber
       ? T('Welcher Garten ist es?')
       : T('Welches Grundstück ist es?');
   zwei.weiter.textContent = S.alt
     ? T('Grenze übernehmen')
-    : g.garten
+    : g.garten || schreber
       ? T('Das ist mein Garten')
       : T('Das ist mein Grundstück');
   if (zwei.kg !== kk) {
@@ -688,7 +714,7 @@ grenze.hoer(() => {
   if (geraten && grenze.stand().P.length) {
     const ort = geraten;
     geraten = null;
-    if (unberuehrt()) ganzImBild(ort);
+    if (unberuehrt()) zeigGeraten(ort);
   }
   if (grenze.stand().P.length) karte.nadel(null);
   const q = [...new Set([...grenze.stand().S.map(f => f.land), ...[...sammler.flaechen.values()].slice(-1).map(f => f.land)])]; // prettier-ignore
@@ -699,7 +725,11 @@ namen.hoer(merke);
 // far away the outlines of the states decide what is asked (laender_form.js); near by the photo and the parcels name their own
 const umrisse = () => karte.quelle('laender', karte.ort().zoom < LUFTBILD.AB && [LAND.QUELLE]);
 umrisse();
-karte.hoer('klick', ({ lonlat }) => zwei && (zwei.wo = lonlat));
+karte.hoer('klick', ({ lonlat }) => {
+  if (zwei) zwei.wo = lonlat;
+  // (too far away to choose anything: a click leads there)
+  if (S.schritt === 1) karte.zeige(...lonlat, Math.min(18.4, karte.ort().zoom + 3), { reise: true });
+});
 karte.hoer('ruht', w => {
   umrisse();
   // near enough to see a single property: the second question. Far away again without a border: back to the first

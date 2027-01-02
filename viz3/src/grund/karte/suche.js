@@ -2,6 +2,7 @@
 //   SUCHE.koordinaten('50,4991 10,7692') → { lat, lon } | null      decimal (with point or comma), degrees and minutes, UTM 32U …, links of maps with a place in them
 //   SUCHE.finde(text, { holen }) → [{ name, dazu, lat, lon, zoom, kasten?, ort, bundesland, art, haus, strasse, nr }]      coordinates at once, else Nominatim (OpenStreetMap)
 //       haus: a single house was found; strasse, nr: its address ('' where there is none), for the official address points (adresse.js)
+//   SUCHE.anlage(text) → the question in the service’s own words when a colony of allotments is meant („KGV Seilbahn, Parzelle 12, Leipzig“ → „Kleingartenanlage Seilbahn, Leipzig“) | ''
 //   SUCHE.wo(lat, lon, { holen }) → { ort, bundesland } | null      which town and state is this? (asked for the place to about 100 m, that is enough)
 // Rules of the service (operations.osmfoundation.org/policies/nominatim): asked only when the person presses Enter, never while typing, at most once a second (a second
 // try when nothing came), answers are kept, the source is named. Another service takes its place by SUCHE.dienst = 'https://…'; SUCHE.dienst = '' switches it off (coordinates still work).
@@ -171,8 +172,10 @@ export const SUCHE = (() => {
       kasten = k.length === 4 && k.every(Number.isFinite) ? [k[2], k[0], k[3], k[1]] : null,
       rang = +q.place_rank || 0;
     // a house: right above it; a street: its length; a place: near enough for the photo to appear
+    // (a colony: near enough to tell its gardens apart, however large it is)
     const weit = kasten ? Math.max((kasten[2] - kasten[0]) * 0.63, kasten[3] - kasten[1]) * 111200 : 100,
-      zoom = rang >= 28 || nr ? 19 : Math.max(15.6, Math.min(18.5, Math.log2((156543 * 0.63 * 700) / Math.max(60, weit)))); // prettier-ignore
+      ab = q.type === 'allotments' ? 17.8 : 15.6,
+      zoom = rang >= 28 || nr ? 19 : Math.max(ab, Math.min(18.5, Math.log2((156543 * 0.63 * 700) / Math.max(60, weit)))); // prettier-ignore
     return { name, dazu: dazu.join(', '), lat: +q.lat, lon: +q.lon, zoom, kasten, ort, bundesland: land(a), art: q.addresstype || q.type, haus: !!nr, strasse: weg, nr }; // prettier-ignore
   }
   // Some houses are entered with their number in the name of the street („Musterweg 6“ and no house number), and would be shown from far above like a street. What the person has typed
@@ -183,6 +186,20 @@ export const SUCHE = (() => {
     if (!new RegExp(`(^|\\D)${m[2]}\\s?${m[3]}($|[^\\da-z])`, 'i').test(q)) return t;
     return { ...t, strasse: m[1], nr: m[2] + m[3], haus: true, zoom: 19 };
   }
+  // An allotment has no address, one knows the name of its colony. Clubs write it in twenty ways (KGV, KGA, Gartenverein, Schrebergärten …), the map has it in yet another, and no map knows the number of a
+  // plot. The service has one word for all such places, whatever they are called there: „Kleingartenanlage“ (tried with real names, 2.1.2027: „KGV …“ found a helipad, „Kleingartenverein …“ a town far away)
+  const ENDE = '(?=$|[\\s,.;)])',
+    VEREIN = new RegExp(`(^|[\\s,(])(?:d?kgv|kga|(?:dauer)?klein(?:garten|gärtner)(?:verein|anlage|kolonie|sparte|park|gemeinschaft|gelände)?|kleingärten|schreber(?:garten(?:verein|anlage|kolonie)?|gärten|verein)|garten(?:verein|anlage|kolonie|sparte)|lauben(?:kolonie|verein|gelände))${ENDE}`, 'gi'), // prettier-ignore
+    PARZELLE = new RegExp(`(^|[\\s,(])(?:parzelle|pz|garten-?(?:nummer|nr)?|gartennummer|nummer|nr)\\.?\\s*(?:nr\\.?\\s*)?\\d{1,4}\\s?[a-z]?${ENDE}`, 'gi'), // prettier-ignore
+    EV = new RegExp(`(^|[\\s,(])e\\.?\\s?v${ENDE}\\.?`, 'gi'),
+    STRASSE = /(^|[\s,])(am|an de[mnr]|auf de[mnr]|beim?|bei den|hinter de[mnr]|im|neben de[mnr]|zu[mr]?|zu den)\s$/i; // („Am Schrebergarten 5“ is a street)
+  function anlage(text) {
+    const q = String(text || '').replace(/["„“”»«]/g, ' '),
+      ohne = q.replace(VEREIN, (wort, vor, i) => (STRASSE.test(q.slice(0, i) + vor) ? wort : vor + ' '));
+    if (ohne === q) return '';
+    const rest = ohne.replace(PARZELLE, '$1 ').replace(EV, '$1 ').replace(/\s+/g, ' ').replace(/(?:\s*,)+/g, ',').replace(/^[\s,]+|[\s,]+$/g, ''); // prettier-ignore
+    return rest ? 'Kleingartenanlage ' + rest : '';
+  }
   async function finde(text, { holen = (...a) => fetch(...a) } = {}) {
     const k = koordinaten(text);
     if (k) return [{ name: T('{lat}, {lon}', { lat: k.lat.toFixed(5), lon: k.lon.toFixed(5) }), dazu: T('Koordinaten'), ...k, zoom: 19, kasten: null, ort: '', bundesland: LAND.bei(k.lon, k.lat, 0)[0] || null, art: 'koordinaten', haus: false, strasse: '', nr: '' }]; // prettier-ignore
@@ -190,7 +207,10 @@ export const SUCHE = (() => {
       .trim()
       .replace(/\s+/g, ' ');
     if (q.length < 2) return [];
-    const L = await frage('/search?' + new URLSearchParams({ q, format: 'jsonv2', countrycodes: 'de', addressdetails: '1', limit: '8', 'accept-language': 'de' }), holen, 15000, '/api/?' + new URLSearchParams({ q, lang: 'de', limit: '8', bbox: '5.8,47.2,15.1,55.1' })); // prettier-ignore
+    const frag = q => frage('/search?' + new URLSearchParams({ q, format: 'jsonv2', countrycodes: 'de', addressdetails: '1', limit: '8', 'accept-language': 'de' }), holen, 15000, '/api/?' + new URLSearchParams({ q, lang: 'de', limit: '8', bbox: '5.8,47.2,15.1,55.1' })); // prettier-ignore
+    const seine = anlage(q);
+    let L = seine ? await frag(seine) : [];
+    if (!(Array.isArray(L) && L.length)) L = await frag(q);
     // (the same street comes in pieces, a town as a point and as an area: once is enough)
     const da = new Set();
     return (Array.isArray(L) ? L : [])
@@ -211,5 +231,5 @@ export const SUCHE = (() => {
     }
   }
   const QUELLE = { text: 'Ortssuche © OpenStreetMap-Mitwirkende', link: 'https://www.openstreetmap.org/copyright' };
-  return Object.assign(suche, { koordinaten, finde, wo, treffer, vonPhoton, QUELLE });
+  return Object.assign(suche, { koordinaten, anlage, finde, wo, treffer, vonPhoton, QUELLE });
 })();

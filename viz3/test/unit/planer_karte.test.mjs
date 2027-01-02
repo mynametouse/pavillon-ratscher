@@ -294,6 +294,35 @@ test('the search: one request at a time, a second apart, answers are kept, a fai
   await assert.rejects(SUCHE.finde('Irgendwo', { holen: async () => ({ ok: false, status: 500 }) }), /Ortssuche antwortet gerade nicht/); // prettier-ignore
 });
 
+test('the search: an allotment is looked for by the name of its colony, in the one word the service knows for all of them', async () => {
+  for (const [t, wird] of [
+    ['KGV Seilbahn, Parzelle 12, Musterstadt', 'Kleingartenanlage Seilbahn, Musterstadt'],
+    ['KGV „Abendruh“ e. V. Musterstadt', 'Kleingartenanlage Abendruh Musterstadt'],
+    ['Kleingärtnerverein Abendruh, Musterstadt', 'Kleingartenanlage Abendruh, Musterstadt'],
+    ['Garten 12, KGA Abendruh Musterstadt', 'Kleingartenanlage Abendruh Musterstadt'],
+    ['Laubenkolonie Abendruh, Garten Nr. 7 b, Musterstadt', 'Kleingartenanlage Abendruh, Musterstadt'],
+    ['Schrebergärten Musterstadt', 'Kleingartenanlage Musterstadt'],
+    // (streets, a park, and nothing but the word)
+    ['Am Schrebergarten 5, Musterstadt', ''],
+    ['Zur Gartenanlage 3, Musterstadt', ''],
+    ['Kleingartenweg 3, Musterstadt', ''],
+    ['Gartenstraße 12, Musterstadt', ''],
+    ['Großer Garten, Musterstadt', ''],
+    ['Kleingartenanlage', ''],
+  ]) assert.equal(SUCHE.anlage(t), wird, t); // prettier-ignore
+  const Q = [],
+    holen = da => async u => {
+      const q = new URL(u).searchParams.get('q');
+      Q.push(q);
+      return { ok: true, json: async () => (da(q) ? [{ lat: '51', lon: '12', name: 'Abendruh e.V.', place_rank: 24, type: 'allotments', address: { city: 'Musterstadt', state: 'Sachsen' }, boundingbox: ['50.99', '51.01', '11.99', '12.01'] }] : []) }; // prettier-ignore
+    };
+  const [a] = await SUCHE.finde('KGV Abendruh, Parzelle 3, Musterstadt', { holen: holen(q => /^Klein/.test(q)) });
+  assert.deepEqual(Q, ['Kleingartenanlage Abendruh, Musterstadt'], 'one question is enough');
+  assert.ok(a.name === 'Abendruh e.V.' && a.zoom >= 17.5, 'near enough to tell its gardens apart: ' + a.zoom);
+  await SUCHE.finde('KGV Morgenrot, Musterstadt', { holen: holen(() => false) });
+  assert.deepEqual(Q.slice(1), ['Kleingartenanlage Morgenrot, Musterstadt', 'KGV Morgenrot, Musterstadt'], 'nothing there: as it was typed'); // prettier-ignore
+});
+
 test('the search did not get through: one more try a second later, not when the service says no', async () => {
   const mach = (...A) => {
       const Z = [];

@@ -5,6 +5,14 @@ Falko, 30.12.2026, 18:09 (F9): „Und funktioniert er auch für kleinere Schrebe
 **Vorher:** nein. Das Kataster kennt eine Anlage als ein großes Flurstück, ein Klick nahm 30.000 m². Man konnte seinen Garten nur von Hand zeichnen.
 **Jetzt:** Ein Klick meint den Garten darunter. Nach ein bis zwei Sekunden steht seine Grenze da, mit Maßen und Fläche, und man zieht sie zurecht.
 
+## Wie man seine Anlage findet
+
+Ein Schrebergarten hat keine Adresse. Man kennt den Namen der Anlage, und jeder schreibt ihn anders: KGV, KGA, Gartenverein, Schrebergärten, mit Parzelle, mit „e. V.“. So gefragt findet die Ortssuche oft nichts oder etwas Falsches („KGV …“ einen Hubschrauberlandeplatz, „Kleingartenverein …“ eine Anlage in einer anderen Stadt). Sie kennt aber ein Wort für alle solchen Orte, gleich wie sie dort heißen: „Kleingartenanlage“. Darum schreibt `SUCHE.anlage` die Frage um („KGV Seilbahn, Parzelle 12, Leipzig“ → „Kleingartenanlage Seilbahn, Leipzig“) und fragt erst danach mit den Worten des Nutzers. Elf Schreibweisen für sechs Orte ausprobiert: Vorher führten drei hin, jetzt zehn; die elfte Anlage kennt die Karte nicht. Dann steht da: „Versuch es mit der Straße davor, oder nur mit dem Ort.“
+
+**Auch eine Adresse führt oft in eine Anlage** (das Vereinsheim, die Straße davor). Bis V83 nahm der Planer dann das ganze Flurstück, zum Beispiel 46.000 m², und zeigte es so klein, dass jeder Garten am Handy zehn Punkte breit war. Jetzt ist nichts gewählt, die Karte geht nah heran, und es wird nach dem eigenen Garten gefragt (`zeigGeraten` in `planer/start.js`). Wer die ganze Anlage will, tippt einen Garten an und nimmt dann „Ganze Anlage“.
+
+Wurde nur ein Ort gefunden, führt ein Klick auf das Bild dorthin und näher heran.
+
 ## Woher die Grenze kommt
 
 1. **Ist hier überhaupt eine Anlage?** Gefragt wird nur bei einem Flurstück über 1.000 m² oder wenn gar keins kommt. Zuerst die Karte des Bundes (basemap.de, eine Kachel), dann OpenStreetMap: Manche Anlagen stehen nur dort, zum Beispiel in München und Nürnberg. Kleine eigene Flurstücke bleiben, wie das Amt sie kennt (in Stuttgart zum Beispiel sind viele Gärten einzeln eingetragen).

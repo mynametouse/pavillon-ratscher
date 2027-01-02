@@ -12,6 +12,7 @@ import { LADEBILDER } from '../boot/laden_bilder.js';
 import { LADEVORRAT } from '../boot/laden_vorrat.js';
 import { OHNE3D } from '../boot/ohne_3d.js';
 import { LATE } from './late.js';
+import { BILDDA } from './bild_da.js';
 import { SAVE } from './save.js';
 import { LAGE } from './gartenrahmen.js';
 import { vergroebert } from './grob.js'; // altlasten
@@ -374,6 +375,7 @@ export const TEX2 = (() => {
       if (c.dxtSupported && !R.extensions.has('WEBGL_compressed_texture_s3tc_srgb')) c.dxtSupported = false;
       c.etc1Supported = false; // ETC1 has no sRGB variant – ETC2 covers the same files
       c.pvrtcSupported = false;
+      if (c.etc2Supported && BILDDA.an && !BILDDA.etc2()) c.etc2Supported = false; // (they do not arrive here as they should: the colours go up unpacked, core/bild_da.js)
       S.gpu = Object.keys(c).filter(k => c[k]);
       // ?tex2fmt=astc|bc7|bc1|etc2|rgba: one target family only (comparisons; rgba = transcoded to plain RGBA, nothing compressed)
       const ff = (location.search.match(/[?&]tex2fmt=(astc|bc7|bc1|etc2|rgba)/) || [])[1],
@@ -519,6 +521,7 @@ export const TEX2 = (() => {
         r.t = 0;
         r.L.forEach((l, i) => (l.d = m2[i].data));
         for (const q of T) q.needsUpdate = true;
+        markDirty(); // (a garden that stands still is not drawn: until somebody moved, stone and wood were one plain colour, 2.1.2027)
         warte();
       });
     };

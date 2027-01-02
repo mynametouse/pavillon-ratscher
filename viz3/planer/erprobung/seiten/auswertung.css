@@ -25,6 +25,8 @@
 .noten td:not(:first-child), .noten th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 .noten .stufen { display: inline-flex; gap: 2px; align-items: flex-end; height: 26px; vertical-align: middle; }
 .noten .stufen i { width: 12px; min-height: 2px; border-radius: 2px 2px 0 0; background: var(--rand); }
+/* on a phone: the words whole, the little columns away – who did it, what mark, how many, how many not, how long */
+@media (max-width: 760px) { .noten { font-size: 14px; } .noten :is(th, td) { hyphens: none; -webkit-hyphens: none; padding-right: 9px; } .noten :is(th, td):last-child { padding-right: 0; } .noten td:not(:nth-child(5)) { white-space: nowrap; } .noten :is(th, td):nth-child(3), .noten small { display: none; } }
 .schwach { color: var(--schlecht); font-weight: 600; }
 .zettel { display: grid; gap: 0; margin-top: 12px; }
 .zettel article { padding: 14px 0; border-bottom: 1px solid var(--line); }
@@ -69,6 +71,7 @@
 .reiter ~ h2:first-of-type { margin-top: 0; }
 .schalter { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 16px; align-items: center; margin-top: 12px; }
 .schalter .filter { margin-top: 0; }
+.schalter + .leiste { margin-top: 18px; }
 .zettel .filter button { min-height: 40px; margin: 0; padding: 0 15px; border: 1px solid var(--rand); font-size: 15px; text-decoration: none; }
 .zettel .filter button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--auf); }
 .tu select, .themen input[type=text] { min-height: 42px; max-width: 100%; margin-top: 8px; padding: 0 12px; border: 1px solid var(--rand); border-radius: 10px; background: var(--feld); color: inherit; font: inherit; font-size: 16px; }

@@ -146,7 +146,7 @@ def main():
     # ---- imprint, privacy, sources ----
     # (who sends the mails to the testers: konto/dienst/briefe.js, if there is a key for it)
     POST = 'Die Bestätigung und die Einladung verschickt in seinem Auftrag die Brevo GmbH, Köpenicker Straße 126, 10179 Berlin. Sie bekommt dafür deine E-Mail-Adresse und den Text der E-Mail. Ihre Server stehen in Deutschland, Frankreich und Belgien. Brevo zählt dabei mit, wie oft E-Mails geöffnet und Links darin angeklickt werden. Abschalten lässt sich das dort nicht, ausgewertet wird es hier nicht.' if os.environ.get('BREVO_API_KEY') else 'Die Einladung geht über sein eigenes E-Mail-Postfach.'
-    W = {'V': V, 'POST': POST, 'NAME': MARKE, 'FILM': 'ja' if kino else '', 'ADRESSE': ADRESSE, 'LOESCHEN': LOESCHEN, 'STAND': time.strftime('%d.%m.%Y')}
+    W = {'V': V, 'ZU_ALT': lies(os.path.join(HIER, '..', 'zu_alt.js')), 'POST': POST, 'NAME': MARKE, 'FILM': 'ja' if kino else '', 'ADRESSE': ADRESSE, 'LOESCHEN': LOESCHEN, 'STAND': time.strftime('%d.%m.%Y')}
     for p in glob.glob(HIER + '/seiten/*'):
         n0 = os.path.basename(p)
         if n0 in (('index.html', 'auswertung.html', 'auswertung.css') if OFFEN else ('bald.html',)): continue

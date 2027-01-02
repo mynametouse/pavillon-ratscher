@@ -4,7 +4,7 @@
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
-from planer_seite_hilfe import SCHICHTEN
+from planer_seite_hilfe import SCHICHTEN, UA
 port = sys.argv[1]; OUT = lib.out('planer_bild_da'); ck = lib.Checks('planer_bild_da'); errs = []
 WEG = """(() => { const P = WebGL2RenderingContext.prototype, s2 = P.texSubImage2D, s3 = P.texSubImage3D, st = P.texStorage2D, G = new Map(); window.VERLUST = { boden: 0, blatt: 0 }; window.STUECKE = [];
   P.texStorage2D = function (t, l, f, w, h) { st.apply(this, arguments); if (t === this.TEXTURE_2D) G.set(this.getParameter(this.TEXTURE_BINDING_2D), [w, h]); };
@@ -31,4 +31,15 @@ with lib.browser() as b:
         weg = pg.evaluate(DA); ck(f'{wie}: every leaf lies on the card as it was painted', not weg and pg.evaluate('STUECKE.length') > 20, str([len(weg), weg[:4], pg.evaluate('STUECKE.length')]))
         if wie == 'laptop': ck('laptop: nothing is asked there', pg.evaluate('BILDDA.S.fragen') == 0, '')
         pg.screenshot(path=os.path.join(OUT, wie + '.png')); c.close()
+    # pictures packed as ETC2 do not arrive as they should in Apple's simulator (2.1.2027: stone, wood and roofs were black from afar): asked once, with a picture whose every level has a grey of its own, and
+    # then the colours go up unpacked. The cards here do not know ETC2: a picture of it goes up in the colour of its first block instead, and from the second round on as badly as there
+    ETC = "(() => { const P = WebGL2RenderingContext.prototype, g = P.getExtension, st = P.texStorage2D, c = P.compressedTexSubImage2D, da = f => f >= 0x9270 && f <= 0x9279, E = { COMPRESSED_RGB8_ETC2: 0x9274, COMPRESSED_SRGB8_ETC2: 0x9275, COMPRESSED_RGBA8_ETC2_EAC: 0x9278, COMPRESSED_SRGB8_ALPHA8_ETC2_EAC: 0x9279 }; P.getExtension = function (n) { return n === 'WEBGL_compressed_texture_etc' ? E : g.call(this, n); }; P.texStorage2D = function (t, l, f, w, h) { return st.call(this, t, l, da(f) ? (f === 0x9275 || f === 0x9279 ? this.SRGB8_ALPHA8 : this.RGBA8) : f, w, h); }; P.compressedTexSubImage2D = function (...a) { if (!da(a[6])) return c.apply(this, a); if (WIE !== 'heil' && a[1] > 0) return; const d = new Uint8Array(a[4] * a[5] * 4).fill(255); for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) d[i + k] = WIE === 'wirr' ? (i * 7) % 256 : Math.min(255, (a[7][k] >> 4) * 17 + 2); P.texSubImage2D.call(this, ...a.slice(0, 6), this.RGBA, this.UNSIGNED_BYTE, d); }; })();"
+    for wie in ('heil', 'halb', 'wirr'):
+        c = b.new_context(viewport={'width': 375, 'height': 629}, is_mobile=True, has_touch=True, device_scale_factor=1, user_agent=UA, bypass_csp=True); pg = c.new_page(); pg.set_default_timeout(150000); pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
+        pg.add_init_script(ETC.replace('WIE', json.dumps(wie)))
+        pg.goto(f'http://localhost:{port}/planer/garten.html?beispiel=eben&gg&novoegel&tex2fmt=etc2', wait_until='commit'); pg.wait_for_function('window.PAV_LOADED && window.TEX2 && window.BILDDA', polling=60)
+        r = pg.evaluate("[BILDDA.S.etc2, TEX2.gpu, TEX2.fmt, BILDDA.S.fehler, TEX2.why, BILDDA.S.grau]")
+        if wie == 'heil': ck('ETC2 arrives whole: it is used', r[0] is True and 'etc2Supported' in (r[1] or []) and 'ETC2' in r[2] and not r[3], str(r))
+        else: ck(f'ETC2 does not arrive as it should ({wie}): no picture goes up like that', r[0] is False and 'etc2Supported' not in (r[1] or []) and not any(k.startswith('ETC2') for k in r[2]) and not r[3], str(r))
+        c.close()
 ck.errors(errs, ['404']); ck.done()
