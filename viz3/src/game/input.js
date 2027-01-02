@@ -288,6 +288,8 @@ function setFull(v) {
   if (wie === 'api') v ? VOLLBILD.los() : VOLLBILD.zurueck();
 }
 VOLLBILD.hoer(zeigeFull);
+// (this page fills the screen and never scrolls: an iPhone turned on its side puts Safari's bars away by itself then)
+VOLLBILD.bereit();
 // (opened from a phone's home screen it has the whole screen already)
 if ($('fullbtn') && VOLLBILD.art() === 'app') $('fullbtn').hidden = true;
 $('fullbtn')?.addEventListener('click', () => setFull(document.body.dataset.full !== '1'));

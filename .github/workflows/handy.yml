@@ -118,7 +118,7 @@ jobs:
   # the general planner: built on Linux (a Mac is slow at that and seldom free), walked through on a Mac
   planer-bau:
     name: Planer bauen
-    if: ${{ startsWith(github.ref_name, 'handy/planer') || startsWith(github.ref_name, 'handy/tester') || startsWith(github.ref_name, 'handy/mac') || startsWith(github.ref_name, 'handy/android') || startsWith(github.ref_name, 'handy/probe-bild') }}
+    if: ${{ startsWith(github.ref_name, 'handy/planer') || startsWith(github.ref_name, 'handy/tester') || startsWith(github.ref_name, 'handy/mac') || startsWith(github.ref_name, 'handy/android') || startsWith(github.ref_name, 'handy/probe-bild') || (startsWith(github.ref_name, 'handy/vollbild') && endsWith(github.ref_name, '-garten')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -136,7 +136,7 @@ jobs:
           bash tools/ci/eigenes.sh viz3/dist
           npm ci --prefix viz3 --no-audit --no-fund
           bash viz3/planer/bauen.sh viz3/dist/planer
-          if [[ "$GITHUB_REF_NAME" != handy/planer* && "$GITHUB_REF_NAME" != handy/probe-bild* ]]; then pip install -q pillow; python3 viz3/planer/erprobung/bauen.py projekt && tar -czf planer.tgz projekt; ls -la planer.tgz; exit; fi
+          if [[ "$GITHUB_REF_NAME" != handy/planer* && "$GITHUB_REF_NAME" != handy/probe-bild* && "$GITHUB_REF_NAME" != handy/vollbild* ]]; then pip install -q pillow; python3 viz3/planer/erprobung/bauen.py projekt && tar -czf planer.tgz projekt; ls -la planer.tgz; exit; fi
           tar -C viz3/dist -czf planer.tgz $(cd viz3/dist && ls -d basis bewuchs chars ferne gaerten gartenplaner gbau grass hdri models modus nah natur piper sky snd tex tex2 tiere tree wetter planer 2>/dev/null)
           ls -la planer.tgz
       - uses: actions/upload-artifact@v4
@@ -435,10 +435,11 @@ jobs:
 
   # branches handy/vollbild-<n>: a real finger (Apple's own UI tests: tools/handy/finger/) swipes, taps and turns the phone over a small page. Do Safari's bars go away, do they stay away,
   # how do they come back? One phone, a few minutes. Two kinds of Mac are asked for, because GitHub often has none of one kind for a quarter of an hour: whoever comes first does the work,
-  # the other goes home at once. (An Intel Mac is too slow for the finger: after nine minutes its simulator was still not ready to be touched, 2.1.2027)
+  # the other goes home at once. A branch handy/vollbild-<n>-garten takes the 3D garden itself instead of the small page (ten minutes). (An Intel Mac is too slow for the finger: after nine minutes its simulator was still not ready to be touched, 2.1.2027)
   finger:
     name: Ein echter Finger in Safari (${{ matrix.mac }})
-    if: ${{ startsWith(github.ref_name, 'handy/vollbild') }}
+    needs: planer-bau
+    if: ${{ always() && startsWith(github.ref_name, 'handy/vollbild') && needs.planer-bau.result != 'failure' }}
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 25
     permissions:
@@ -463,11 +464,16 @@ jobs:
             viz3/src
             viz3/shell
             viz3/planer/symbol
+      - if: steps.wer.outputs.ich == 'ja' && endsWith(github.ref_name, '-garten')
+        uses: actions/download-artifact@v4
+        with:
+          name: planer-bau
       - name: Wischen, tippen, drehen
         if: steps.wer.outputs.ich == 'ja'
         run: |
-          mkdir -p out
-          bash tools/handy/finger/finger.sh tools/handy/finger/vollbild.txt out "iPhone 12 mini" 600
+          mkdir -p out; W=vollbild
+          if [ -f planer.tgz ]; then W=garten; mkdir seite && tar -C seite -xzf planer.tgz; export ORDNER=$PWD/seite ADRESSE='/planer/garten.html?beispiel=eben&gg&novoegel'; fi
+          bash tools/handy/finger/finger.sh tools/handy/finger/$W.txt out "iPhone 12 mini" 600
       - uses: actions/upload-artifact@v4
         if: always() && steps.wer.outputs.ich == 'ja'
         with:

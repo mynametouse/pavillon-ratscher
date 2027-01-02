@@ -31,10 +31,11 @@ class Seite:
         if init: self.pg.add_init_script(init)
         self.cdp = self.ctx.new_cdp_session(self.pg)
     def auf(self, adresse='garten.html?beispiel=eben', programm=False):
-        if not programm: self.pg.route('**/garten-*.js', lambda r: None)  # (never answered: the page stands there as while it loads)
+        if not programm: self.pg.route('**/garten-*.js', lambda r: r.fulfill(status=200, content_type='text/javascript', body=''))  # (nothing in it: the page stands there as while it loads)
         self.pg.goto(W + adresse, wait_until='commit'); self.pg.wait_for_selector('#stage', state='attached')
         if not programm: self.pg.add_script_tag(content=MODUL)
-        self.pg.evaluate("window.__gehoert = []; VOLLBILD.hoer(v => __gehoert.push(v)); 0") if not programm else None
+        # (the garden mode, which has no head over the garden)
+        if not programm: self.pg.evaluate("document.body.dataset.gbmodus = '1'; window.__gehoert = []; VOLLBILD.hoer(v => __gehoert.push(v)); 0")
         return self
     def stand(self): return self.pg.evaluate(STAND)
     def los(self): self.pg.evaluate("window.__sagt = undefined; VOLLBILD.schalte().then(v => (window.__sagt = v)); 0"); self.pg.wait_for_timeout(300)
