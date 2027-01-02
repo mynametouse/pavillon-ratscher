@@ -115,4 +115,34 @@
   P.szene('l3', 6.4, async () => {
     await P.garten('abendgarten'); P.sommer(); GGFERTIG.abend(true); GGABEND.sofort(); P.uhr(1318); const A = welt([24, -1, 7.5, 1, -4, 1.0, 46, 25]), B = welt([31, 0, 15, -6, -4, 10, 46, 40]); return { proben: 3, blende: 0.003, kam: k => { const u = P.ruhig(k, 0.4); return A.map((v, i) => v + (B[i] - v) * u); } };
   });
+  // ---- the second cut (Falko, 2.1.2027, 1:16: „… aus diversen Perspektiven … um Lust und Interesse zu wecken und relevante Features zeigt“) ----
+  // one day over the garden, from seven in the morning till half past eight: the shadows walk over the lawn, the camera hardly moves
+  P.szene('s1', 5.4, async () => {
+    await steht('naturgarten', 430); const von = 430, bis = 1232, K = zwei([24.4, 4.4, 10.4, 1.6, -0.4, 0.4, 45, 24], [23.2, 5.4, 10.9, 1.9, -0.2, 0.3, 44, 24]);
+    return { proben: 3, blende: 0.003, kam: K, dt: 0.001, je: (n, k) => { P.uhr(von + (bis - von) * (0.5 * k + 0.5 * P.ruhig(k, 0.3))); P.schatten(); } };
+  });
+  // friends round the fire, a quarter to ten: they have brought rugs, a fire bowl and a guitar (the planner's own garden party, GGGAESTE); the camera comes nearer and goes round them a little.
+  // (the guests are drawn on several machines: the parts overlap by eight pictures, film.py lays them over each other there)
+  P.szene('m1', 4.72, async () => {
+    await P.garten('abendgarten'); P.sommer(); GGFERTIG.abend(true); GGABEND.sofort(); P.uhr(1303); const F0 = GGGAESTE; F0.schalte(true); F0.S.immer = true; F0.lade('grill', 6, { k: 5, still: true }); await P.warte(() => F0.S.stand === 'laeuft', 90);
+    const F = F0.S.F; F.wirt = null; GBGAESTE.durch(F, 1303); F.E.length = 0; for (const f of F0.S.figs) if (f) f.bz = undefined; P.step(3); await P.warte(() => GGGAFIG.S.da >= F.G.length, 200, 0.0001); GGABEND.alle(true); GGABEND.sofort(); P.step(6, 0.03);
+    const f = F.P0.feuer, K = [[67, 6.2, 1.55, 1.08, 47], [84, 5.05, 1.28, 0.98, 46]]; P.sag('Feuer', JSON.stringify(f), 'Gäste', JSON.stringify(F.G.map(a => [+a.x.toFixed(1), +a.y.toFixed(1)])));
+    return { proben: 4, blende: 0.012, kam: k => { const u = geh(k), [g, r, h, z, fov] = K[0].map((v, i) => v + (K[1][i] - v) * u), a = (g * Math.PI) / 180; return welt([f.x + Math.sin(a) * r, f.y + Math.cos(a) * r, h, f.x, f.y, z, fov, r]); } };
+  });
+  // an allotment (the planner's own example `schrebergarten`: an invented plot of 300 m²): today, and with a garden laid over it. qa before, qb after, on one way of the camera, which comes down meanwhile
+  for (const [n, id] of [['qa', ''], ['qb', 'bauerngarten']])
+    P.szene(n, 3.2, async () => {
+      if (id) await steht(id, 620); else { P.sommer(); P.uhr(620); } const G = SITE.garden, M = G.reduce((s, q) => [s[0] + q[0] / G.length, s[1] + q[1] / G.length], [0, 0]), p = { x: SITE.start.pos[0], y: SITE.start.pos[1] }, a = Math.atan2(p.x - M[0], p.y - M[1]), R = Math.max(...G.map(q => Math.hypot(q[0] - M[0], q[1] - M[1])));
+      P.sag('Parzelle', M.map(v => +v.toFixed(1)).join(), +R.toFixed(1), +((a * 180) / Math.PI).toFixed(0)); const c = P.g(...M), w = k => { const u = geh(k), b = a + (0.4 - 0.16 * u), r = R * (1.5 - 0.3 * u); return [M[0] + Math.sin(b) * r, M[1] + Math.cos(b) * r, c + R * (0.85 - 0.33 * u), M[0], M[1], c + 0.2 + 0.2 * u, 45, r * 1.05]; };
+      return { proben: 3, blende: 0.004, kam: w, fern: n === 'qb' && [M[0] - Math.sin(a) * R * 0.5, M[1] - Math.cos(a) * R * 0.5, 24] };
+    });
+  // ==== trial pictures, to choose from (each picture another place) ====
+  const P0 = { x: 19.58, y: -2.77, yaw: 263 }, ZK = [[-4.2, -1.6, 1.7, 7, 0, 1.5, 54, 8], [-2.2, -1.2, 1.5, 7, 0.1, 1.45, 52, 6], [-0.35, -0.8, 1.35, 7, 0.2, 1.4, 52, 5], [0.5, 0.9, 1.3, 7, -0.4, 1.4, 52, 5.4], [-3.2, 1.6, 2.6, 7, 0.4, 1.2, 52, 9], [-1.5, 2.4, 2.0, 7, 0, 1.3, 54, 7]];
+  for (const [n, id] of [['z0', ''], ['z1', 'naturgarten']]) P.szene(n, 12 / 25, async () => { if (id) { await steht(id, 385); P.sag('platz', JSON.stringify([0, 1].map(platz))); } else { P.sommer(); P.uhr(385); } return { proben: 4, blende: 0.006, kam: k => am(P0, ZK[Math.round(k * 11) % 6]), je: i => { if (i === 0 || i === 6) { P.uhr(i ? 1236 : 385); P.schatten(); P.step(30, 0.05); } } }; });
+  P.szene('z2', 9 / 25, async () => {
+    await P.garten('abendgarten'); P.sommer(); GGFERTIG.abend(true); GGABEND.sofort(); P.uhr(1303); const F0 = GGGAESTE; F0.schalte(true); F0.S.immer = true; F0.lade('grill', 6, { k: 5, still: true }); await P.warte(() => F0.S.stand === 'laeuft', 90);
+    const F = F0.S.F; F.wirt = null; GBGAESTE.durch(F, 1303); F.E.length = 0; for (const f of F0.S.figs) if (f) f.bz = undefined; P.step(3); await P.warte(() => GGGAFIG.S.da >= F.G.length, 200, 0.0001); GGABEND.alle(true); GGABEND.sofort(); P.step(6, 0.03);
+    const f = F.P0.feuer; P.sag('Feuer', JSON.stringify(f)); const Q = [[184, 5.6, 1.5], [192, 5.4, 1.45], [200, 5.2, 1.4], [206, 5.0, 1.35], [196, 4.4, 1.2], [76, 5.2, 1.3], [284, 5.0, 1.4], [292, 5.0, 1.4], [300, 4.8, 1.35]];
+    return { proben: 4, blende: 0.01, kam: k => { const [g, r, h] = Q[Math.round(k * 8)], a = (g * Math.PI) / 180; return welt([f.x + Math.sin(a) * r, f.y + Math.cos(a) * r, h, f.x, f.y, 0.85, 48, r]); } };
+  });
 })();
