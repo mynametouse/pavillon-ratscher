@@ -314,11 +314,15 @@ test('the search: an allotment is looked for by the name of its colony, in the o
     holen = da => async u => {
       const q = new URL(u).searchParams.get('q');
       Q.push(q);
-      return { ok: true, json: async () => (da(q) ? [{ lat: '51', lon: '12', name: 'Abendruh e.V.', place_rank: 24, type: 'allotments', address: { city: 'Musterstadt', state: 'Sachsen' }, boundingbox: ['50.99', '51.01', '11.99', '12.01'] }] : []) }; // prettier-ignore
+      return { ok: true, json: async () => (da(q) ? [{ lat: '51', lon: '12', name: 'Abendruh e.V.', place_rank: 24, type: 'allotments', address: { city: 'Musterstadt', state: 'Sachsen', road: 'Musterweg', house_number: '91-93' }, boundingbox: ['50.99', '51.01', '11.99', '12.01'] }] : []) }; // prettier-ignore
     };
   const [a] = await SUCHE.finde('KGV Abendruh, Parzelle 3, Musterstadt', { holen: holen(q => /^Klein/.test(q)) });
   assert.deepEqual(Q, ['Kleingartenanlage Abendruh, Musterstadt'], 'one question is enough');
-  assert.ok(a.name === 'Abendruh e.V.' && a.zoom >= 17.5, 'near enough to tell its gardens apart: ' + a.zoom);
+  assert.ok(
+    a.name === 'Abendruh e.V.' && a.zoom >= 17.5 && a.zoom < 19,
+    'near enough to tell its gardens apart: ' + a.zoom
+  );
+  assert.deepEqual([a.haus, a.nr, a.strasse, a.dazu], [false, '', '', 'Musterstadt, Sachsen'], 'the address of the club house is nobody’s garden'); // prettier-ignore
   await SUCHE.finde('KGV Morgenrot, Musterstadt', { holen: holen(() => false) });
   assert.deepEqual(Q.slice(1), ['Kleingartenanlage Morgenrot, Musterstadt', 'KGV Morgenrot, Musterstadt'], 'nothing there: as it was typed'); // prettier-ignore
 });

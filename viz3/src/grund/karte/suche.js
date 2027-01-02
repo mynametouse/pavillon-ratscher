@@ -154,12 +154,11 @@ export const SUCHE = (() => {
   function treffer(q) {
     const a = q.address || {},
       ort = stadt(a),
-      nr = String(a.house_number || ''),
+      // (a colony of allotments may have the number of its club house: that is nobody's garden, so it is a place and no address)
+      kolonie = q.type === 'allotments',
+      nr = kolonie ? '' : String(a.house_number || ''),
       weg =
-        a.road ||
-        a.pedestrian ||
-        a.footway ||
-        a.path ||
+        (!kolonie && (a.road || a.pedestrian || a.footway || a.path)) ||
         (nr && (a.place || a.hamlet || a.isolated_dwelling || a.village)) ||
         '', // (houses of a hamlet have numbers, but often no street)
       strasse = [weg, nr].filter(Boolean).join(' '),
@@ -174,7 +173,7 @@ export const SUCHE = (() => {
     // a house: right above it; a street: its length; a place: near enough for the photo to appear
     // (a colony: near enough to tell its gardens apart, however large it is)
     const weit = kasten ? Math.max((kasten[2] - kasten[0]) * 0.63, kasten[3] - kasten[1]) * 111200 : 100,
-      ab = q.type === 'allotments' ? 17.8 : 15.6,
+      ab = kolonie ? 17.8 : 15.6,
       zoom = rang >= 28 || nr ? 19 : Math.max(ab, Math.min(18.5, Math.log2((156543 * 0.63 * 700) / Math.max(60, weit)))); // prettier-ignore
     return { name, dazu: dazu.join(', '), lat: +q.lat, lon: +q.lon, zoom, kasten, ort, bundesland: land(a), art: q.addresstype || q.type, haus: !!nr, strasse: weg, nr }; // prettier-ignore
   }
