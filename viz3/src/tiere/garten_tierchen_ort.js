@@ -2,6 +2,9 @@
 // A robin on the back of the bench, a tit on the ridge, a lizard on the wall's top stone, a squirrel on the bark: each touches what is really
 // drawn there. A ray straight down onto the thing's own meshes says where its top is; a trunk is cut into slices once, so that whoever climbs
 // it follows its lean and its girth. The grass comes from the vegetation's own map and year (bewuchs/), with what was mown.
+// On a phone the rays have a share of the time and no more (darf): a bird that looked for a seat cast thirty-six in one picture, a frog that looked for the edge of its pond a hundred and more, each
+// through all corners of a thing, some of them fetched back from the graphics card – and the walk stood still for a tenth of a second and longer. Whoever gets no ray now finds nothing now; the
+// search for a seat goes on where it stopped.
 //   GTORT.boden(x, y)            the ground, or a low floor on it (terrace, slab, deck: at most 45 cm)
 //   GTORT.gras(x, y, doy)        how high the grass stands there (m); 0 on paving, paths, earth
 //   GTORT.oben(root, x, y)       { z, n: [x, y, z] } the topmost solid surface of a group at (x, y), or null
@@ -10,14 +13,16 @@
 //   GTORT.amStamm(t, ang, h)     { x, y, nx, ny, lx, ly }: the bark in the direction ang (from east, counter-clockwise) at the height h, lx, ly the lean
 import * as THREE from 'three';
 import { KERN } from '../core/kern.js';
+import { GERAET } from '../boot/geraet.js';
 import { surfaces } from '../game/walkable.js';
 import { CLOCK } from '../time/clock.js';
 import { GRASS } from '../garden/grass.js';
 import { BAUMREG } from '../garden/trees.js';
+import { MOTION } from '../render/render.js';
 import { BWKARTE } from '../bewuchs/bw_karte.js';
 import { BWPHAENO } from '../bewuchs/bw_phaeno.js';
 export const GTORT = (() => {
-  const S = { strahlen: 0, staemme: 0 };
+  const S = { strahlen: 0, staemme: 0, warten: 0 }; // warten: rays that were not allowed
   const TAU = Math.PI * 2;
   function boden(x, y) {
     let g = KERN.ground(x, y);
@@ -41,6 +46,19 @@ export const GTORT = (() => {
     }
     return Number.isFinite(h) ? h : 0;
   }
+  // a phone: a tenth of the time while the view moves, half of it while it stands still; what is not used adds up, to a few milliseconds
+  let rest = 3,
+    restT = 0;
+  function darf() {
+    if (!GERAET.leicht) return true;
+    const t = performance.now(),
+      bewegt = t - MOTION.lastMove < 250;
+    rest = Math.min(bewegt ? 3 : 12, rest + (t - restT) * (bewegt ? 0.1 : 0.5));
+    restT = t;
+    if (rest > 0) return true;
+    S.warten++;
+    return false;
+  }
   const ray = new THREE.Raycaster(),
     _o = new THREE.Vector3(),
     _d = new THREE.Vector3(0, -1, 0),
@@ -52,8 +70,9 @@ export const GTORT = (() => {
     return !!m && m.visible !== false && (!m.transparent || /wasser/.test(m.name || ''));
   };
   function oben(root, x, y, von = 14) {
-    if (!root) return null;
+    if (!root || !darf()) return null;
     S.strahlen++;
+    const t = performance.now();
     _o.set(x, von, -y);
     ray.set(_o, _d);
     ray.near = 0;
@@ -63,6 +82,8 @@ export const GTORT = (() => {
       T = ray.intersectObject(root, true);
     } catch (e) {
       return null; // (a mesh whose geometry is not there yet)
+    } finally {
+      rest -= performance.now() - t;
     }
     for (const h of T) {
       if (!h.object.isMesh || !h.face || !fest(h.object)) continue;
@@ -78,7 +99,7 @@ export const GTORT = (() => {
   function offen(q, n = 2) {
     if (!q.root) return [];
     const L = q.offen || (q.offen = []);
-    for (let k = 0; k < n && L.length < 14 && (q.gesucht = (q.gesucht || 0) + 1) < 60; k++) {
+    for (let k = 0; k < n && L.length < 14 && darf() && (q.gesucht = (q.gesucht || 0) + 1) < 60; k++) {
       const w = Math.random() * 6.2832,
         r = 0.35 + 0.5 * Math.sqrt(Math.random()),
         p = welt(q, Math.cos(w) * q.hx * r, Math.sin(w) * q.hy * r),
@@ -102,17 +123,23 @@ export const GTORT = (() => {
   function warte(q) {
     if (!q.root) return null;
     if (!q.warten) q.warten = [];
-    if (q.warten.length < 4 && (q.versuche = (q.versuche || 0) + 1) < 12) {
+    if (q.warten.length < 4 && (q.versuche || 0) < 11) {
       // of a few places the highest one: the ridge, the back of the bench, the top stone
-      let b = null;
-      for (let k = 0; k < (q.dach ? 9 : 6); k++) {
+      const n = q.dach ? 9 : 6,
+        such = q.such || (q.such = { k: 0, b: null });
+      for (; such.k < n && darf(); such.k++) {
         const lx = (Math.random() * 2 - 1) * q.hx * 0.92,
-          ly = q.dach ? ((k / 8) * 2 - 1) * q.hy * 0.9 : (Math.random() * 2 - 1) * q.hy * 0.92,
+          ly = q.dach ? ((such.k / 8) * 2 - 1) * q.hy * 0.9 : (Math.random() * 2 - 1) * q.hy * 0.92,
           p = welt(q, lx, ly),
           h = oben(q.root, p[0], p[1]);
-        if (h && h.n[2] > (q.dach ? 0.45 : 0.6) && h.z > 0.22 && (!b || h.z > b.z)) b = { x: p[0], y: p[1], z: h.z };
+        if (h && h.n[2] > (q.dach ? 0.45 : 0.6) && h.z > 0.22 && (!such.b || h.z > such.b.z))
+          such.b = { x: p[0], y: p[1], z: h.z };
       }
-      if (b) q.warten.push(b);
+      if (such.k >= n) {
+        q.versuche = (q.versuche || 0) + 1;
+        q.such = null;
+        if (such.b) q.warten.push(such.b);
+      }
     }
     return q.warten.length ? q.warten[Math.floor(Math.random() * q.warten.length)] : null;
   }
