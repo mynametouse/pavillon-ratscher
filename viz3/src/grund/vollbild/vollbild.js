@@ -5,8 +5,17 @@
 //                       'wisch'   Safari on an iPhone does not, but it puts its bars away when a page is scrolled by a real finger
 //                       'app'     opened from the home screen: there are no bars      ''   nothing helps (a page shown inside another app): no button then
 //   VOLLBILD.an()       is it full now?
-//   VOLLBILD.los()      fills the screen, .zurueck() gives it back; both within a tap      .schalte()   the one or the other
+//   VOLLBILD.los()      fills the screen, .zurueck() gives it back; both within a tap, both → promise of .an()      .schalte()   the one or the other
 //   VOLLBILD.hoer(fn)   → off; fn(an) is called at every change, also when somebody leaves by himself (Escape, a gesture, a tap at the upper edge, the phone turned)
+//   css: --voll-oben    on <html> while Safari's bars are away: the strip along the upper edge that is still hers, a tap there brings the bars back. Nothing to tap belongs there
+//
+// What Safari does (iOS 26.5, iPhone 12 mini, a real finger: tools/handy/finger/, 2.1.2027):
+//   · on its side with two tabs the page is 265 points high, without the bars 375. 100svh and 100lvh say both, and html { height: 100% } stays 265 whatever the bars do: only what is fixed to all
+//     four edges fills the screen
+//   · the bars go as soon as a finger scrolls the page, and they stay away as long as the page is longer than the screen. It need not scroll for that: with overflow hidden no drag on the garden,
+//     however fast, no list pulled beyond its end brings them back
+//   · a page that gets short has them back within a tenth of a second, without a finger: that is .zurueck()
+//   · a tap at the upper edge brings them back, and so does turning the phone upright. Turned to its other side they stay away
 import { VOLLBILDREIN as RN } from './vollbild_rein.js';
 export const VOLLBILD = (() => {
   const D = document,
@@ -14,7 +23,19 @@ export const VOLLBILD = (() => {
     N = navigator,
     HOERER = new Set(),
     mq = q => !!(window.matchMedia && matchMedia(q).matches),
-    S = { an: false, el: null, voll: false, fertig: null, uhr: 0 };
+    S = {
+      an: false,
+      voll: false,
+      el: null,
+      finger: 0,
+      breit: 0,
+      vorher: 0,
+      wisch: 0,
+      fehl: 0,
+      fertig: null,
+      uhr: 0,
+      probe: 0,
+    };
   const art = () =>
     RN.art({
       ua: N.userAgent,
@@ -36,10 +57,11 @@ export const VOLLBILD = (() => {
   };
 
   // ---------------- Safari on an iPhone: how high the page is now, without its bars, with them ----------------
+  // (not innerHeight: that gets smaller too when somebody enlarges the page with two fingers)
   let latten = null;
   function hoehen() {
     if (!latten) {
-      latten = ['100lvh', '100svh'].map(h => {
+      latten = ['100dvh', '100lvh', '100svh'].map(h => {
         const e = D.createElement('i');
         e.style.cssText = `position:fixed;left:0;top:0;width:0;height:${h};visibility:hidden;pointer-events:none`;
         e.setAttribute('aria-hidden', 'true');
@@ -47,7 +69,8 @@ export const VOLLBILD = (() => {
         return e;
       });
     }
-    return { hoch: window.innerHeight, gross: latten[0].offsetHeight, klein: latten[1].offsetHeight };
+    const [hoch, gross, klein] = latten.map(e => e.offsetHeight);
+    return { hoch, gross, klein, vorher: S.vorher };
   }
   const frei = () => RN.frei(hoehen());
 
@@ -67,29 +90,41 @@ export const VOLLBILD = (() => {
       }
   }
 
-  // The page of the garden never scrolls, so Safari has no reason to put its bars away. For one swipe it does: the page gets long, the garden stands still in it (body fixed), and over it lies
-  // a sheet that says what to do. Once the bars are gone the page is held where it is: nothing scrolls any more, so nothing brings them back.
-  const CSS = `
-html.gp-lang,html.gp-voll{height:auto!important;overscroll-behavior:none}
+  // The garden's page never scrolls, so Safari has no reason to put its bars away. For one swipe it does: the page gets long (gp-lang), the garden stands still in it (body fixed), and over it
+  // lies a sheet that says what to do. Once the bars are gone the page stays long, but nothing scrolls any more (gp-voll). On the way back it is short, and the garden follows the bars down (gp-heim)
+  const KLASSEN = ['gp-lang', 'gp-voll', 'gp-heim'],
+    CSS = `
+html:is(.gp-lang,.gp-voll,.gp-heim){height:auto!important;overscroll-behavior:none}
 html.gp-lang{overflow:hidden scroll!important}
-html.gp-voll{overflow:hidden!important}
+html:is(.gp-voll,.gp-heim){overflow:hidden!important}
+html.gp-voll{--voll-oben:22px}
 html:is(.gp-lang,.gp-voll)::after{content:"";display:block;height:300vh}
-html:is(.gp-lang,.gp-voll)>body{position:fixed!important;inset:0!important;width:auto!important;height:auto!important}
-#gpvoll{position:fixed;inset:0;z-index:2147483000;display:grid;place-content:center;justify-items:center;gap:10px;box-sizing:border-box;padding:max(14px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));background:rgb(20 22 17/.8);color:#fbf7ec;font:400 16px/1.4 var(--f-body,"IBM Plex Sans",system-ui,-apple-system,sans-serif);text-align:center;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-#gpvoll p{margin:0;max-width:34em;text-wrap:balance}
-#gpvoll .gv-satz{font-size:20px;font-weight:600;line-height:1.3}
-#gpvoll .gv-klein{font-size:14px;color:#d9d5c6}
-#gpvoll button{min-height:48px;padding:0 24px;border:0;border-radius:24px;background:#fbf7ec;color:#23241f;font:600 16px/1 inherit;font-family:inherit}
-#gpvoll svg{display:block;width:56px;height:84px;fill:none;stroke:#fbf7ec;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-@media (prefers-reduced-motion:no-preference){#gpvoll .gv-hand{animation:gv-hand 1.9s cubic-bezier(.4,0,.3,1) infinite}@keyframes gv-hand{0%{transform:translateY(20px);opacity:0}18%{transform:translateY(20px);opacity:1}64%{transform:translateY(-14px);opacity:1}88%,100%{transform:translateY(-14px);opacity:0}}}`;
+html:is(.gp-lang,.gp-voll,.gp-heim)>body{position:fixed!important;inset:0!important;width:auto!important;height:auto!important}
+#gpvoll{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;box-sizing:border-box;padding:max(12px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));overflow:hidden;background:rgb(20 22 17/.84);color:#fbf7ec;font:400 16px/1.4 var(--f-body,"IBM Plex Sans",system-ui,-apple-system,sans-serif);text-align:center;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#gpvoll>div{max-width:396px}
+#gpvoll p{margin:0;text-wrap:balance}
+#gpvoll .gv-satz{font-size:21px;font-weight:600;line-height:1.3}
+#gpvoll .gv-klein{margin-top:14px;font-size:14.5px;color:#dcd8ca}
+#gpvoll button{min-height:48px;margin-top:16px;padding:0 24px;border:1.5px solid rgb(251 247 236/.6);border-radius:24px;background:none;color:inherit;font:600 16px/1 inherit;font-family:inherit}
+#gpvoll svg{flex:none;display:block;width:112px;height:210px}
+@media (orientation:landscape){#gpvoll{flex-direction:row;gap:38px;text-align:left}#gpvoll svg{height:min(210px,100%)}#gpvoll .gv-klein{margin-top:12px}}
+#gpvoll .gv-hand{transform:translateY(-30px)}
+@media (prefers-reduced-motion:no-preference){#gpvoll .gv-hand{animation:gv-hand 2.1s cubic-bezier(.45,0,.25,1) infinite}#gpvoll .gv-spur{transform-origin:0 158px;animation:gv-spur 2.1s cubic-bezier(.45,0,.25,1) infinite}@keyframes gv-hand{0%,8%{transform:translateY(34px);opacity:0}22%{transform:translateY(34px);opacity:1}70%{transform:translateY(-30px);opacity:1}86%,100%{transform:translateY(-30px);opacity:0}}@keyframes gv-spur{0%,22%{transform:scaleY(.2);opacity:0}30%{opacity:1}70%{transform:scaleY(1);opacity:1}86%,100%{transform:scaleY(1);opacity:0}}}`;
+  // a finger that goes up, its track behind it
   const HAND =
-    '<svg viewBox="0 0 56 84" aria-hidden="true"><path d="M28 12V2m-5 5 5-5 5 5" opacity=".75"/><g class="gv-hand"><path d="M24 58V30a4.500 4.500 0 0 1 9 0v17l11 2.600a6 6 0 0 1 4.600 5.800V64c0 10-6 16-15.500 16H30c-5 0-8.500-2-11.500-6L11 62.500c-2.400-3.800 2.300-7.500 5.500-4.500z" fill="#23241f"/></g></svg>';
+    '<svg viewBox="0 0 96 180" aria-hidden="true"><defs><linearGradient id="gv-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf7ec" stop-opacity=".5"/><stop offset="1" stop-color="#fbf7ec" stop-opacity="0"/></linearGradient></defs><path d="m38 13 10-9 10 9" fill="none" stroke="#fbf7ec" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/><rect class="gv-spur" x="38" y="24" width="20" height="134" rx="10" fill="url(#gv-g)"/><g class="gv-hand"><path d="M42.500 124V79.500a5.500 5.500 0 0 1 11 0V107v-5a5 5 0 0 1 10 0v6-3a4.800 4.800 0 0 1 9.600 0v5-2a4.400 4.400 0 0 1 8.800 0V129c0 13-7.500 21-20 21h-4c-7.500 0-12.500-3-16.500-9.500L30.100 128c-2.600-4.200 2.900-8.400 6.400-5z" fill="#fbf7ec" stroke="#fbf7ec" stroke-width="2.600" stroke-linejoin="round"/><path d="M53.500 107v9M63.500 108v8M73.100 110v6" stroke="#3a3d33" stroke-width="2.200" stroke-linecap="round" fill="none"/></g></svg>';
   const E = (was, klasse, text) => {
     const e = D.createElement(was);
     if (klasse) e.className = klasse;
     if (text) e.textContent = text;
     return e;
   };
+  // (whoever draws the garden listens to „resize“: should the page have another height now although the window has not, it is told all the same)
+  function setze(klasse) {
+    const h = D.body.clientHeight;
+    for (const k of KLASSEN) H.classList.toggle(k, k === klasse);
+    if (D.body.clientHeight !== h) window.dispatchEvent(new Event('resize'));
+  }
   function zeige() {
     if (!D.getElementById('gp-voll-stil')) {
       const s = E('style');
@@ -97,69 +132,110 @@ html:is(.gp-lang,.gp-voll)>body{position:fixed!important;inset:0!important;width
       s.textContent = CSS;
       D.head.append(s);
     }
-    const el = E('div');
+    const el = E('div'),
+      text = E('div'),
+      nicht = E('button', '', 'Nicht jetzt');
     el.id = 'gpvoll';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-label', 'Vollbild');
     el.innerHTML = HAND;
-    const nicht = E('button', '', 'Nicht jetzt');
     nicht.type = 'button';
     nicht.addEventListener('click', () => ende(false));
-    el.append(
-      E('p', 'gv-satz', 'Wisch einmal nach oben, dann verschwinden die Leisten von Safari.'),
+    text.append(
+      E('p', 'gv-satz', RN.safari(N.userAgent) ? 'Wisch einmal nach oben, dann verschwinden die Leisten von Safari.' : 'Wisch einmal nach oben, dann verschwinden die Leisten des Browsers.'), // prettier-ignore
       nicht,
-      E('p', 'gv-klein', 'Ganz ohne Leisten: unten auf „Teilen“, dann „Zum Home-Bildschirm“.')
+      E('p', 'gv-klein', 'Ganz ohne Leisten: auf „Teilen“ tippen, dann auf „Mehr anzeigen“ und „Zum Home-Bildschirm“.')
     );
+    el.append(text);
     // (what is swiped here does not turn the garden behind it)
     for (const k of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'click', 'dblclick', 'contextmenu', 'touchstart', 'touchmove'])
       el.addEventListener(k, e => e.stopPropagation(), { passive: true }); // prettier-ignore
     for (const k of ['touchstart', 'touchend', 'touchcancel'])
-      el.addEventListener(k, e => ((S.finger = e.touches.length), pruef()), { passive: true });
+      el.addEventListener(
+        k,
+        e => {
+          S.finger = e.touches.length;
+          if (k === 'touchstart') ((S.wisch = window.scrollY), clearTimeout(S.probe));
+          // swiped, and the bars are still there a moment later: once more; then it is said that they stay
+          else if (!S.finger && window.scrollY - S.wisch > 20) S.probe = setTimeout(nochmal, 1200);
+          pruef();
+        },
+        { passive: true }
+      );
     D.body.append(el);
     S.el = el;
-    H.classList.add('gp-lang');
+    S.fehl = 0;
+    S.vorher = hoehen().hoch;
+    S.breit = window.innerWidth;
+    setze('gp-lang');
   }
-  // the bars are gone, and the finger is off the glass: whoever takes the long page away under a finger gets them back
+  function nochmal() {
+    if (!S.el || S.finger || frei()) return;
+    S.fehl++;
+    S.el.querySelector('.gv-satz').textContent =
+      S.fehl < 2 ? 'Wisch noch einmal nach oben, mit etwas mehr Schwung.' : 'Hier bleiben die Leisten leider stehen.';
+  }
+  // the bars are gone, and the finger is off the glass: whoever takes the sheet away under a finger pulls the garden along
   function pruef() {
     clearTimeout(S.uhr);
     if (S.el && !S.finger && frei()) S.uhr = setTimeout(() => (S.finger || !frei() ? pruef() : ende(true)), 250);
   }
   function ende(gut) {
-    clearTimeout(S.uhr);
+    for (const u of [S.uhr, S.probe]) clearTimeout(u);
     if (S.el) S.el.remove();
     S.el = null;
-    S.voll = !!gut;
-    H.classList.remove('gp-lang');
-    H.classList.toggle('gp-voll', S.voll);
-    if (!gut) window.scrollTo(0, 0);
+    S.finger = 0;
+    if (gut) {
+      S.voll = true;
+      setze('gp-voll');
+      // (the swipe runs on for a second: after that the page stands at its beginning again, as everything in it expects)
+      const null0 = () => S.voll && window.scrollTo(0, 0);
+      window.addEventListener('scrollend', null0, { once: true });
+      setTimeout(null0, 2200);
+    } else heim();
     const f = S.fertig;
     S.fertig = null;
     sag();
     if (f) f(!!gut);
   }
-  // the page has another height: the bars went, or they came back (a tap at the upper edge, the phone turned)
+  function heim() {
+    const t0 = Date.now();
+    S.voll = false;
+    window.scrollTo(0, 0);
+    setze('gp-heim');
+    (function warte() {
+      const { hoch, klein } = hoehen();
+      if (S.el || S.voll) return;
+      if (hoch > klein + 2 && Date.now() - t0 < 900) return void (S.uhr = setTimeout(warte, 60));
+      S.vorher = S.breit = 0;
+      setze('');
+      sag();
+    })();
+  }
+  // the page has another height: the bars went, or they came back
   function groesse() {
-    if (S.el) pruef();
-    else if (S.voll && !frei()) ende(false);
-    else sag();
+    // (the phone was turned: what its height was before says nothing any more)
+    if (S.breit && S.breit !== window.innerWidth) ((S.breit = window.innerWidth), (S.vorher = hoehen().hoch));
+    if (S.el) return pruef();
+    if (S.voll && !frei()) heim();
+    sag();
   }
 
   function los() {
+    if (S.el) ende(false);
     if (an()) return Promise.resolve(true);
     const a = art();
     if (a === 'api') return ruf(H, H.requestFullscreen || H.webkitRequestFullscreen, { navigationUI: 'hide' });
     if (a !== 'wisch') return Promise.resolve(false);
-    if (!S.el) zeige();
-    return new Promise(f => {
-      const vor = S.fertig;
-      S.fertig = v => (vor && vor(v), f(v));
-    });
+    zeige();
+    return new Promise(f => (S.fertig = f));
   }
   function zurueck() {
     if (echt()) return ruf(D, D.exitFullscreen || D.webkitExitFullscreen);
-    if (S.el || S.voll) ende(false);
-    return Promise.resolve(an());
+    if (S.el) ende(false);
+    else if (S.voll) heim();
+    return new Promise(f => setTimeout(() => f(an()), art() === 'wisch' ? 400 : 0));
   }
   const schalte = () => (an() ? zurueck() : los());
   function hoer(fn) {

@@ -26,7 +26,7 @@ header.top{display:none}
 <div id="stage"><canvas id="cv"></canvas></div>
 <div id="liste"></div>
 <input id="feld" placeholder="Feld">
-<button type="button" id="voll">Vollbild</button>
+<button type="button" id="voll">Vollbild an</button>
 </section>
 </main>
 <script type="module">
@@ -46,7 +46,7 @@ function mass() {
   return { w: innerWidth, h: innerHeight, lvh: L.lvh.offsetHeight, svh: L.svh.offsetHeight, dvh: L.dvh.offsetHeight, vh: L.vh.offsetHeight, html: H.clientHeight, htmlh: r(H.getBoundingClientRect().height), body: [r(b.top), r(b.height)], stage: [r(s.left), r(s.top), r(s.width), r(s.height)], cv: [cv.width, cv.height],
     sy: r(scrollY), sh: D.scrollingElement.scrollHeight, vv: vv ? [r(vv.width), r(vv.height), r(vv.offsetTop), r(vv.pageTop), r(vv.scale)] : null, rand: [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(px),
     out: [outerWidth, outerHeight], scr: [screen.width, screen.height, screen.availWidth, screen.availHeight], o: (screen.orientation || {}).type, allein: navigator.standalone === true, dm: ['standalone', 'fullscreen', 'minimal-ui', 'browser'].find(k => matchMedia(`(display-mode: ${k})`).matches),
-    art: VOLLBILD.art(), an: VOLLBILD.an(), klasse: H.className, blatt: !!D.getElementById('gpvoll'), hier: location.pathname + location.search + location.hash.slice(0, 60), lager: lager(), keks: D.cookie };
+    art: VOLLBILD.art(), an: VOLLBILD.an(), klasse: H.className, blatt: !!D.getElementById('gpvoll'), hier: location.pathname + location.search + location.hash.slice(0, 60), lager: lager(), keks: D.cookie, hash: location.hash.length, oben: getComputedStyle(H).getPropertyValue('--voll-oben') };
 }
 const frei = m => m.lvh - m.svh > 8 ? m.h > m.lvh - 4 : m.h > Math.min(screen.width, screen.height) - 4;
 function mess(e, immer = true) {
