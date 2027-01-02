@@ -50,7 +50,7 @@ export const GAERTENSTIL = `
 .gp-tafel p{margin:6px 0 14px}
 .gp-tafel .gp-neu{margin-top:8px}
 .gp-zeit{top:12px;right:12px;bottom:auto}
-.gp-gaerten .gp-film{right:auto;left:12px;top:12px}
+.gp-gaerten .gp-film{right:auto;left:12px;top:auto;bottom:42px}
 }
 .gp-knopf{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 14px;border:1px solid var(--r);border-radius:9px;background:var(--f);font-weight:500!important;white-space:nowrap}
 .gp-knopf:hover{border-color:var(--l)}
