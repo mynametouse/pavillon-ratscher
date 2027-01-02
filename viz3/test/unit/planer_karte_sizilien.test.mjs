@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GRUNDGEO } from '../../src/grund/grund_geo.js';
+import { KACHELFOTO } from '../../src/grund/karte/kachelfoto.js';
 import { LAND } from '../../src/grund/karte/laender.js';
 import { LUFTBILD } from '../../src/grund/karte/luftbild.js';
 import { FLUR } from '../../src/grund/karte/flurstuecke.js';
@@ -39,19 +40,87 @@ test('which country is this? Sicily has services of its own, and is no German st
   assert.deepEqual([LAND.NAME.SIZ, LAND.name('SIZ'), LAND.IN.SIZ, LAND.zone('SIZ')], [undefined, 'Sizilien', 'auf Sizilien', 33]); // prettier-ignore
 });
 
-test('the photo and the land register of the Region: how they are asked', () => {
+test('two photos: the newest first, the sharper one behind a switch, every year written down once', () => {
   const ort = { lat: 38.1122, lon: 13.3738 }, // the botanical garden of Palermo
-    [q] = LUFTBILD.ausschnitt({ ort, kasten: [-50, -50, 50, 50], mProPx: 0.25 }),
-    p = new URL(q.url).searchParams;
-  assert.deepEqual([q.land, q.b, q.h, p.get('size'), p.get('bboxSR'), p.get('imageSR'), p.get('format'), p.get('f')], ['SIZ', 400, 400, '400,400', '3857', '3857', 'jpg', 'image']); // prettier-ignore
-  const [w, s, o, n] = p.get('bbox').split(',').map(Number);
+    [neu, alt, ...mehr] = LUFTBILD.ausschnitt({ ort, kasten: [-50, -50, 50, 50], mProPx: 0.25 });
+  assert.deepEqual([neu.land, alt.land, mehr.length, neu.b, neu.h], ['SIZ', 'SIZ13', 0, 400, 400]);
+  assert.deepEqual([neu, alt].map(q => LUFTBILD.name(q.quelle)), ['Luftbild © AGEA, Ortofoto 2022, CC BY 4.0', 'Luftbild 2012/2013 Regione Siciliana, S.I.T.R., CC BY 4.0']); // prettier-ignore
+  assert.deepEqual(LUFTBILD.jahre(ort.lon, ort.lat), [{ land: 'SIZ', jahr: '2022' }, { land: 'SIZ13', jahr: '2013' }]); // prettier-ignore
+  assert.match(LUFTBILD.alter(ort.lon, ort.lat), /^Das Luftbild ist von 2022\. /);
+  for (const [lon, lat] of [[11.33, 50.98], [12.49, 41.89], [2.35, 48.86]]) assert.deepEqual([LUFTBILD.jahre(lon, lat), LUFTBILD.alter(lon, lat)], [[], '']); // prettier-ignore
+  const p = new URL(alt.url).searchParams,
+    [w, s, o, n] = p.get('bbox').split(',').map(Number);
+  assert.deepEqual([p.get('size'), p.get('bboxSR'), p.get('imageSR'), p.get('format'), p.get('f')], ['400,400', '3857', '3857', 'jpg', 'image']); // prettier-ignore
   assert.ok(Math.abs((o - w) / GRUNDGEO.streckung(38.1122) - 100) < 0.2 && Math.abs(n - s - (o - w)) < 1);
-  assert.match(LUFTBILD.name(q.quelle), /^Luftbild 2012\/2013 Regione Siciliana, S\.I\.T\.R\., CC BY 4\.0$/);
-  const lage = LUFTBILD.lagen().find(l => l.id === 'luftbild'),
-    [x, y] = GRUNDGEO.kachel(17, 13.3738, 38.1122).map(Math.floor),
-    A = lage.adressen(17, x, y);
-  assert.deepEqual([A.length, A[0].quelle, A[0].lesbar, typeof A[0].faerbe], [1, 'SIZ', true, 'function']);
-  assert.deepEqual(lage.adressen(17, ...GRUNDGEO.kachel(17, 12.49, 41.89).map(Math.floor)), [], 'no photo of Rome');
+});
+
+test('on the map: tiles of the new photo, the old one where it does not answer or when somebody wants it', () => {
+  let aelter = false;
+  const L = LUFTBILD.lagen({ aelter: () => aelter }),
+    [alt, neu] = ['luftbild', 'luftbild-kacheln'].map(id => L.find(l => l.id === id)),
+    wer = (lon, lat) => [alt, neu].map(l => l.wo(lon, lat)),
+    K = (z, lon, lat) => [z, ...GRUNDGEO.kachel(z, lon, lat).map(Math.floor)];
+  assert.deepEqual([wer(13.3738, 38.1122), wer(11.33, 50.98), wer(12.49, 41.89)], [[false, true], [true, false], [true, false]]); // prettier-ignore
+  aelter = true;
+  assert.deepEqual([wer(13.3738, 38.1122), wer(11.33, 50.98)], [[true, false], [true, false]], 'in Germany there is one'); // prettier-ignore
+  const [z, x, y] = K(18, 13.3738, 38.1122),
+    [a, ...mehr] = neu.adressen(z, x, y);
+  assert.deepEqual([a.quelle, mehr.length, a.lesbar], ['SIZ', 0, true]);
+  assert.ok(a.url.endsWith(`/Ortofoto_AgEA_2022/ImageServer/tile/18/${y}/${x}`), a.url);
+  assert.equal(a.sonst.quelle, 'SIZ13');
+  assert.match(a.sonst.url, /ortofoto_2013_25cm_sicilia.*size=256,256/);
+  const b = alt.adressen(...K(17, 13.3738, 38.1122));
+  assert.deepEqual([b.length, b[0].quelle, b[0].lesbar, typeof b[0].faerbe], [1, 'SIZ13', true, 'function']);
+  assert.deepEqual(
+    [alt, neu].map(l => l.adressen(...K(17, 12.49, 41.89))),
+    [[], []],
+    'no photo of Rome'
+  );
+  assert.deepEqual(neu.adressen(...K(17, 11.33, 50.98)), [], 'nobody asks Italy for a garden in Weimar');
+});
+
+test('a piece of a photo that only comes in tiles: an address like any other, one picture out of them', async () => {
+  const [q] = LUFTBILD.ausschnitt({ ort: { lat: 38.1122, lon: 13.3738 }, kasten: [-120, -100, 120, 100], mProPx: 0.2 }),
+    T = KACHELFOTO.teile(q.url),
+    [x, y, w, h] = T.feld;
+  assert.deepEqual([T.b, T.h], [1200, 1000]);
+  // (47 cm a pixel, the finest there is: 240 m are 511 of them)
+  assert.ok(Math.abs(w - 511) < 2 && Math.abs(h - 426) < 2 && x >= 0 && y >= 0 && x + w <= T.breit && y + h <= T.hoch, T.feld); // prettier-ignore
+  assert.ok(T.teile.length <= 9 && T.teile.every(t => /\/tile\/18\/\d+\/\d+$/.test(t.url)));
+  assert.equal(T.teile.length, (T.breit / 256) * (T.hoch / 256));
+  const grob = KACHELFOTO.teile(LUFTBILD.adresse('SIZ', [0, 0, 4000, 4000], [500, 500]));
+  assert.match(grob.teile[0].url, /\/tile\/14\//, 'no finer than it is wanted');
+  assert.equal(KACHELFOTO.teile('https://example.org/wms?SERVICE=WMS&LAYERS=a'), null);
+
+  const alt = [globalThis.createImageBitmap, globalThis.OffscreenCanvas],
+    gemalt = [];
+  try {
+    globalThis.createImageBitmap = async () => ({ close() {} });
+    globalThis.OffscreenCanvas = class {
+      getContext() {
+        return { drawImage: (b, ...wo) => gemalt.push(wo) };
+      }
+      async convertToBlob({ type }) {
+        return new Blob(['x'], { type });
+      }
+    };
+    const gefragt = [],
+      dienst = (loch, tot) => async url => (gefragt.push(url), new Response(new Blob(['x'], { type: url.endsWith(loch) ? 'image/png' : 'image/jpeg' }), { status: url.endsWith(tot) ? 500 : 200 })), // prettier-ignore
+      letzte = T.teile.at(-1).url.slice(-7);
+    const r = await KACHELFOTO.ueber(dienst('#', '#'))(q.url);
+    assert.deepEqual([r.headers.get('content-type'), gefragt.length, gemalt.length], ['image/jpeg', T.teile.length, T.teile.length + 1]); // prettier-ignore
+    assert.deepEqual(gemalt.at(-1), [...T.feld, 0, 0, 1200, 1000], 'the piece out of them comes last');
+    assert.equal((await KACHELFOTO.ueber(dienst(letzte, '#'))(q.url)).headers.get('content-type'), 'image/png', 'the sea stays open'); // prettier-ignore
+    await assert.rejects(KACHELFOTO.ueber(dienst('#', letzte))(q.url), /HTTP 500/, 'half a photo is none');
+    gefragt.length = 0;
+    await KACHELFOTO.ueber(dienst('#', '#'))('https://example.org/wms?a=1');
+    assert.deepEqual(gefragt, ['https://example.org/wms?a=1'], 'every other address as it is');
+  } finally {
+    [globalThis.createImageBitmap, globalThis.OffscreenCanvas] = alt;
+  }
+});
+
+test('the land register of the Region: how it is asked', () => {
   const f = new URL(FLUR.adresse('SIZ', GRUNDGEO.utm(13.373, 38.111, 33).concat(GRUNDGEO.utm(13.375, 38.113, 33)))).searchParams; // prettier-ignore
   assert.deepEqual([f.get('inSR'), f.get('outSR'), f.get('f'), f.get('geometry').split(',').length], ['25833', '4326', 'geojson', 4]); // prettier-ignore
   assert.match(FLUR.quelle('SIZ').was, /^Grenze, amtliche Flurstücke \(Catasto\)$/);

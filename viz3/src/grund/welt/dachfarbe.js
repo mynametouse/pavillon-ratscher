@@ -30,7 +30,7 @@ export const DACHFARBE = (() => {
     HELL = [[63, 65, 69], [106, 108, 109], [179, 180, 175]], // prettier-ignore
     // (Sicily: terraces of light stone, and tiles of pale clay)
     SUED = [['#67645f', '#8b877f', '#b3aea3'], ['#7d6753', '#9f8469', '#c2a684'], ['#93623f', '#b47c53', '#cd9d72']].map(L => L.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)))), // prettier-ignore
-    faecher = (h, land) => (land === 'SIZ' ? SUED : h.funktion === 'laube' ? [HELL, ...FAECHER.slice(1)] : FAECHER);
+    faecher = (h, land) => (/^SIZ/.test(land) ? SUED : h.funktion === 'laube' ? [HELL, ...FAECHER.slice(1)] : FAECHER);
   const lin = Float64Array.from({ length: 256 }, (_, v) => (v <= 10 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4)),
     hell = (d, p) => 0.2126 * d[p] + 0.7152 * d[p + 1] + 0.0722 * d[p + 2],
     // a leaf is green and not bluish, as old copper is

@@ -9,6 +9,7 @@
 import { BUILD } from '../../core/geo.js';
 import { T } from '../grund_text.js';
 import { RISS } from '../ablage/ablage_riss.js';
+import { KACHELFOTO } from '../karte/kachelfoto.js';
 import { LAND } from '../karte/laender.js';
 import { LUFTBILD } from '../karte/luftbild.js';
 import { LUFTREIN } from './luftbild_rein.js';
@@ -39,7 +40,7 @@ export const LUFTWELT = (() => {
   async function versuch(el, q) {
     let url = q.url;
     try {
-      const r = await fetch(q.url, { signal: AbortSignal.timeout(GEDULD) }),
+      const r = await KACHELFOTO.holen(q.url, { signal: AbortSignal.timeout(GEDULD) }),
         b = await r.blob();
       if (!r.ok || !/^image\//.test(b.type)) return false;
       url = URL.createObjectURL(b); // (once over the net, then for the plan and every card)

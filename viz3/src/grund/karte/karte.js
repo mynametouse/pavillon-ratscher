@@ -10,7 +10,7 @@
 //       first. Who uses up a pointerdown gets every pointermove up to the pointerup, and the map does not slide.
 //       Of a press that nobody used up and that did not drag the map, the layers get the pointerup, too; then it is a 'klick'.
 //   karte.hoer('bewegt' | 'ruht' | 'klick' | 'zeiger' | 'stoerung' | 'modus', fn) → weg()     klick: { lonlat, px, e }, a press without a drag that no layer used up
-//   karte.modus('luftbild' | 'karte')   .bild({ ort, kasten: [w, s, o, n] in metres around ort, mProPx, infrarot })  the photo as pixels (luftbild.js)
+//   karte.modus('luftbild' | 'karte')   .aelter(true | false)  the older photo of a place that has two   .bild({ ort, kasten: [w, s, o, n] in metres around ort, mProPx, infrarot })  the photo as pixels (luftbild.js)
 //   karte.welt([lon, lat]) → [0 … 1, 0 … 1]   .ausWelt([u, v]) → [px, py]     for layers with many points: the first once, the second every time
 //   karte.platz([x0, y0, x1, y1], immer) → bool      while drawing: is this box still free of writing? Then it is taken. immer: taken in any case
 //   karte.nadel([lon, lat] | null) → where the needle stands: „this is what you looked for“; without an argument it only tells
@@ -84,6 +84,7 @@ export const KARTE = (() => {
       H = 1,
       dpr = 1,
       modus = o.modus || 'luftbild',
+      aelter = false, // where there are two photos: the older one, which shows more
       rahmenId = 0,
       vor = 0,
       ruhe = 0,
@@ -110,7 +111,7 @@ export const KARTE = (() => {
     // ---------------- tiles ----------------
     // (beyond the border the map is drawn here, weltkarte.js: only for whoever looks there, in Germany nobody asks for it)
     const weltkarte = WELTKARTE.baue(),
-      lagen = [weltkarte.lage, ...LUFTBILD.lagen(), ...(o.lagen || [])],
+      lagen = [weltkarte.lage, ...LUFTBILD.lagen({ aelter: () => aelter }), ...(o.lagen || [])],
       vorrat = new Map(), // key → { bilder: [Image], offen, da, fehlt, t0, zuletzt }
       warte = [];
     const laufend = {}; // layer → pictures on their way. Each has its own places: a photo service that hangs must not hold up the map below it
@@ -737,6 +738,30 @@ export const KARTE = (() => {
         luftbild: knopf(wahl, T('Luftbild'), '', () => setzModus('luftbild')),
         karte: knopf(wahl, T('Karte'), '', () => setzModus('karte')),
       };
+    // two photos of a place (Sicily): the newest is shown, the older one shows more. Each says its year
+    const jahre = mach('div', 'gk-seg', knoepfe);
+    jahre.hidden = true;
+    let jahreVon = '';
+    function zeigJahre() {
+      const J = modus === 'luftbild' && z >= LUFTBILD.AB ? LUFTBILD.jahre(ort().lon, ort().lat) : [],
+        was = J.map(q => q.land).join();
+      jahre.hidden = !J.length;
+      if (J.length && was !== jahreVon) {
+        jahreVon = was;
+        jahre.textContent = '';
+        J.forEach(({ jahr }, i) => knopf(jahre, i ? T('{jahr}, schärfer', { jahr }) : jahr, i ? T('Das ältere Luftbild, auf dem man mehr erkennt') : T('Das neueste Luftbild'), () => setzJahr(!!i))); // prettier-ignore
+      }
+      [...jahre.children].forEach((b, i) => b.setAttribute('aria-pressed', String(!!i === aelter)));
+    }
+    function setzJahr(alt) {
+      if (alt !== undefined && alt !== aelter) {
+        aelter = alt;
+        sagHinweis('');
+        neu();
+      }
+      fuss();
+      return aelter;
+    }
     const lupe = mach('div', 'gk-seg auf', knoepfe);
     knopf(lupe, '+', T('Näher heran'), () => zoomeUm(1));
     knopf(lupe, '−', T('Weiter weg'), () => zoomeUm(-1));
@@ -773,6 +798,7 @@ export const KARTE = (() => {
         lang = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1e3, 2e3, 5e3, 1e4, 2e4, 5e4, 1e5, 2e5].filter(v => v / mpp <= 120).pop() || 1; // prettier-ignore
       massText.textContent = lang < 1000 ? T('{m} m', { m: lang }) : T('{km} km', { km: lang / 1000 });
       massStrich.style.width = Math.round(lang / mpp) + 'px';
+      zeigJahre();
       const Q = [];
       const nimm = q => q && !Q.some(p => p.text === q.text) && Q.push(q);
       for (const L of sichtbar().reverse()) L.quellen(ort(), wessen(L)).forEach(nimm);
@@ -807,7 +833,7 @@ export const KARTE = (() => {
       if (tat) knopf(hinweis, tat, '', tu);
     }
     hoer('stoerung', s => {
-      if (s.lage !== 'luftbild') return;
+      if (!/^luftbild/.test(s.lage)) return;
       if (s.gut) sagHinweis('');
       else if (s.langsam) sagHinweis(LUFTBILD.langsam(s.quelle));
       else
@@ -881,6 +907,7 @@ export const KARTE = (() => {
         return knopf(s, text, titel, tu);
       },
       modus: setzModus,
+      aelter: setzJahr,
       bild: w => LUFTBILD.bild(w),
       schicht(s) {
         schichten.push(s);

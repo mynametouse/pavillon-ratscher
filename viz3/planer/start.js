@@ -215,7 +215,7 @@ async function hin(t, knopf, getippt = '') {
     t.statt && T('„{strasse}“ finde ich auf keiner Karte. Hier ist {ort}, such dein Grundstück auf dem Bild.', { strasse: t.statt, ort: t.name }), // prettier-ignore
     !dienst && t.land === 'IT' && T('In Italien gibt es Luftbild und Flurstücke hier bisher nur für Sizilien. Anderswo zeichnest du deine Grenze selbst auf der Karte.'), // prettier-ignore
     !dienst && t.land !== 'IT' && T('Dieser Ort liegt weder in Deutschland noch in Italien. Luftbild und Grenzen gibt es hier noch nicht.'), // prettier-ignore
-    dienst === 'SIZ' && T('Das Luftbild von Sizilien ist von 2012 oder 2013. Was seitdem gebaut oder gepflanzt wurde, fehlt darauf.'), // prettier-ignore
+    LUFTBILD.alter(t.lon, t.lat),
   ].filter(Boolean).join(' ')); // prettier-ignore
   if (karte.modus() === 'karte') karte.modus('luftbild');
   // a house number: the surveying office has a point of its own for it (adresse.js). Where OpenStreetMap knows only the street, that one leads to the house

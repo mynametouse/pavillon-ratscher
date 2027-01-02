@@ -696,5 +696,6 @@
 "Foglio {0}",
 "(Daten bearbeitet)",
 "Regione Siciliana – S.I.T.R., Carta Tecnica Regionale (Daten bearbeitet)",
-"https://map.sitr.regione.sicilia.it/gis/rest/services/modelli_digitali/mdt_2013/ImageServer/exportImage?bbox={0}&bboxSR=3857&imageSR=3857&size={1},{2}&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&compression=LZ77&f=image"
+"https://map.sitr.regione.sicilia.it/gis/rest/services/modelli_digitali/mdt_2013/ImageServer/exportImage?bbox={0}&bboxSR=3857&imageSR=3857&size={1},{2}&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&compression=LZ77&f=image",
+"{0}{1}{2}&gross={3},{4}&bis={5}"
 ]

@@ -7,6 +7,7 @@
 //       With them the photo of the land round it and the heights measured from the air (1 MB), whose services let nobody keep an answer: put into a store of ours (dienstlager.js)
 //   VORAB.alle(packet) → all its houses, and those around     VORAB.frage(packet, netz) → the official houses there, HAEUSER.hole's answer
 //   VORAB.umland(packet) → the piece of that photo, for LUFTBILD.bild      VORAB.hoehen(packet) → the piece of those heights, for OBERFLAECHE.hole
+import { KACHELFOTO } from '../karte/kachelfoto.js';
 import { LAND } from '../karte/laender.js';
 import { LUFTBILD } from '../karte/luftbild.js';
 import { OBERFLAECHE } from '../karte/oberflaeche.js';
@@ -38,7 +39,7 @@ export const VORAB = (() => {
   async function bilder(paket, holen, abbruch) {
     if (!paket.ort || !LAND.dienste(paket.ort.lon, paket.ort.lat, 1.5).length || !(await DIENSTLAGER.da())) return;
     const netz = (u, o) => holen(u, { ...o, ...(abbruch && { signal: abbruch }) }),
-      foto = async () => DIENSTLAGER.voraus(LUFTBILD.ausschnitt(umland(paket))[0].url, {}, netz);
+      foto = async () => DIENSTLAGER.voraus(LUFTBILD.ausschnitt(umland(paket))[0].url, {}, KACHELFOTO.ueber(netz));
     await Promise.allSettled([foto(), OBERFLAECHE.hole(hoehen(paket), { holen: DIENSTLAGER.ueber(netz) })]);
   }
 

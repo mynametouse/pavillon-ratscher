@@ -63,7 +63,7 @@ export const LUFTBODEN = (() => {
     LUFTREIN.dunst(data);
     // (a photo of March is made a photo of June, a piece at a time: the page goes on drawing)
     // (Sicily: taken in the dry months, what is yellow there is summer)
-    const kalt = (LUFTBILD.LAND[b.land] || {}).sommer ? 0 : LUFTREIN.winter(data),
+    const kalt = (LUFTBILD.eintrag(b.land) || {}).sommer ? 0 : LUFTREIN.winter(data),
       mitte = LUFTREIN.mittel(data);
     for (let i = 0; i < w * h; i += 320000) {
       const bis = Math.min(w * h, i + 320000);
