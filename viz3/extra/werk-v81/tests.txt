@@ -18,3 +18,5 @@ garten_klar
 garten_oeffnung
 garten_anbau
 ohne_3d
+garten_ansicht
+garten_ansicht_gg
