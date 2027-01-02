@@ -1,9 +1,9 @@
 // The scenes drawn upright for the film of the loading screen (docs/planer/tempo.md, „Der hochkante Film“), in the planner's own invented garden `eben`. Put into the open garden by
 // viz3/test/film_hoch.py, behind produkt.js (PF) and with hoch_wuchs.js (HW) from the page's first moment. 30 pictures a second; the camera stands still: what moves is the garden.
-//   HOCH.oeffne(name) → number of pictures      HOCH.bild(n) → { bild: JPEG, fern?: PNG }      HOCH.vorher() → JPEG of the garden without what is planned
+//   HOCHFILM.oeffne(name) → number of pictures      HOCHFILM.bild(n) → { bild: JPEG, fern?: PNG }      HOCHFILM.vorher() → JPEG of the garden without what is planned
 (() => {
   const P = PF,
-    H = (window.HOCH = { S: {}, FPS: 30, proben: 2 });
+    H = (window.HOCHFILM = { S: {}, FPS: 30, proben: 2 });
   H.szene = (name, sek, f) => (H.S[name] = { name, sek, f });
   H.zahl = name => Math.round(H.S[name].sek * H.FPS);
   H.oeffne = async name => {
@@ -86,7 +86,18 @@
     P.sommer();
     P.uhr(min);
     await P.licht();
-    await P.laden();
+    await bereit();
+  };
+  // every picture a mesh asks for has come and lies on the graphics card (the planner's own counters, grund/tempo/)
+  const bereit = async () => {
+    for (let i = 0; i < 2; i++) {
+      GAME.shot();
+      await P.warte(
+        () => (!window.BILDER || BILDER.offen() === 0) && (!window.HOCH || !HOCH.S || !HOCH.S.wartet),
+        20,
+        1e-4
+      );
+    }
   };
   function schatten() {
     GAME.R.shadowMap.needsUpdate = true;
@@ -210,7 +221,7 @@
         return [X, Y, P.g(X, Y) + z];
       };
     await P.licht();
-    await P.laden();
+    await bereit();
     if (window.GBBUENDEL) GBBUENDEL.zieht(id);
     for (const c of L.group.children) c.visible = false;
     const G = new THREE.Group();
@@ -302,7 +313,7 @@
         P.step(24, 0.05);
         await P.licht();
         if (window.GBSTAUDE) GBSTAUDE.fertig();
-        await P.laden();
+        await bereit();
       },
     };
   });

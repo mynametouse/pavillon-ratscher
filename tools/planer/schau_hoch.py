@@ -76,13 +76,23 @@ def welle(vorher, nachher, fern, k, breit, glanz):
     r = -breit + (1 + 2 * breit) * k; a = np.clip((r - fern) / breit, 0, 1); a = (a * a * (3 - 2 * a))[..., None]; y = vorher.astype(np.float32) * (1 - a) + nachher.astype(np.float32) * a
     if glanz: y = y + np.exp(-((fern - r) / (breit * 0.55)) ** 2)[..., None] * glanz * min(1, 5 * k, 5 * (1 - k)) * np.float32([205, 232, 255]) * (0.42 + y / 520)
     return np.clip(y, 0, 255).astype(np.uint8)
-def gaerten(t):
-    """an allotment, today and planned"""
-    n = min(78, 6 + int(t * 18)); k = weich((t - 0.55) / 2.5); K = (640, 0, 810); v = licht(schnitt(lies('qa', min(55, n)), *K), 'tag')
-    if k <= 0: return v
-    q = licht(schnitt(lies('qb', n), *K), 'tag')
-    if k >= 1: return q
-    m = cv2.imread(f'{W}/bilder2/film_produkt/qb_m/{n:04d}.png', cv2.IMREAD_UNCHANGED)[..., 0].astype(np.float32) / 255; return welle(v, q, cv2.GaussianBlur(schnitt(cv2.merge([m * 255] * 3).astype(np.uint8), *K)[..., 0].astype(np.float32) / 255, (0, 0), 4), k, 0.13, 0.3)
+def waechst(t, ab=0.4):
+    """a garden comes onto the empty lawn, drawn with everything in it growing (hoch.js, scene `w`): behind the front of the wave lies the ground of the new garden, before it the lawn of today;
+    what has come to rest is taken from one picture of the whole, out of many samples"""
+    v, f = ganz('w_vorher'), ganz('w_fertig'); s = t - ab
+    if s <= 10 / 30: return licht(v, 'tag')
+    if s >= 106 / 30 + 0.02: return licht(f, 'tag')
+    n = min(53.0, max(5.0, s * 15)); i = min(52, int(n)); k = n - i; q = misch(ganz('w', 2 * i), ganz('w', 2 * i + 2), k); m = misch(ferne(2 * i), ferne(2 * i + 2), k) * 32.0
+    a = stufe((12.5 * (s - 0.04) - m) / 2.8); b = stufe((s - m / 12.5 - 1.3) / 0.3); y = v * (1 - a) + q * a; y = y * (1 - b) + f * b; return licht(np.clip(y, 0, 255).astype(np.uint8), 'tag')
+def stufe(k): k = np.clip(k, 0, 1); return (k * k * (3 - 2 * k))[..., None]
+def ganz(name, n=None):
+    """a picture drawn upright, in the size of the film"""
+    k = ('ganz', name, n)
+    if k not in _c:
+        if len(_c) > 8: _c.pop(next(q for q in _c if q[1] not in ('w_vorher', 'w_fertig')))
+        f = f'{ROH}/{name}.jpg' if n is None else f'{ROH}/{name}/{n:04d}.jpg'; im = cv2.imread(f); _c[k] = cv2.resize(im, (B, H), interpolation=cv2.INTER_AREA) if im is not None else sys.exit(f'{f} is not there: viz3/test/film_hoch.py')
+    return _c[k]
+def ferne(n): return cv2.GaussianBlur(cv2.resize(cv2.imread(f'{ROH}/w_m/{n:04d}.png', cv2.IMREAD_UNCHANGED)[..., 0].astype(np.float32) / 255, (B, H), interpolation=cv2.INTER_AREA), (0, 0), 2)
 def gehen(t):
     """up the steps, into the garden"""
     n = 22 + int(round(t * FPS)); return licht(schnitt(lies('f1', min(144, n)), 470 + 10 * t, 0, 810), 'tag')
@@ -95,11 +105,12 @@ def weg(t):
     j = min(84, max(3, 3 + int(round((t - 0.1) * FPS)))); P = spur('g2'); x, y, b = zug([(0.0, 640, 60, 720), (1.1, 610, 150, 694)], t); im = licht(schnitt(lies('g2', j), x, y, b), 'tag'); p = P[min(84, j)]; s = B / b
     X, Y = (p[0] * 1920 - x) * s, (p[1] * 1080 - y) * s; an = weich((t - 0.1) / 0.3) * (1 - weich((t - 2.75) / 0.35)); auf = weich((t - 0.35) / 0.2) * (1 - weich((t - 2.6) / 0.2)); return finger(im, X, Y, an, auf, (t - 0.45) / 0.55)
 def bauen(t):
-    n = 5 + int(t / 3.9 * 84); return licht(schnitt(lies('h1', min(89, n)), 470, 0, 810), 'tag')
-JAHR = [(0.0, 0), (0.55, 1), (1.05, 2), (1.6, 3), (2.1, 4), (2.35, 5), (2.55, 6), (2.75, 7), (2.95, 8), (3.15, 9), (3.35, 10), (3.55, 11)]
+    """a garden house out of 293 parts, each goes from the pile to its place (hoch.js, scene `h`)"""
+    return licht(ganz('h', min(116, max(0, int(round(t * FPS))))), 'tag')
+JAHR = [(0.0, 0), (0.4, 1), (0.95, 2), (1.6, 3), (2.05, 4), (2.35, 5), (2.55, 6), (2.75, 7), (2.95, 8), (3.15, 9), (3.35, 10), (3.55, 11)]  # (second, picture: summer, autumn, winter, spring, then the years)
 def jahre(t):
     """a year, then nine more"""
-    i = max(j for j, q in enumerate(JAHR) if q[0] <= t + 1e-6); d = 0.42 if JAHR[i][1] < 5 else 0.2; k = weich((t - JAHR[i][0]) / d) if i else 1; s = 760 - 14 * t; bild = lambda q: licht(schnitt(lies(f'jahr_{q:02d}', 0), 640 - 2 * t, 30, s), 'winter' if q == 2 else 'tag'); return misch(bild(JAHR[max(0, i - 1)][1]), bild(JAHR[i][1]), k)
+    i = max(j for j, q in enumerate(JAHR) if q[0] <= t + 1e-6); d = 0.3 if JAHR[i][1] < 5 else 0.2; k = weich((t - JAHR[i][0]) / d) if i else 1; s = 760 - 14 * t; bild = lambda q: licht(schnitt(lies(f'jahr_{q:02d}', 0), 640 - 2 * t, 30, s), 'winter' if q == 2 else 'tag'); return misch(bild(JAHR[max(0, i - 1)][1]), bild(JAHR[i][1]), k)
 TEILE_M1 = [(0, 29), (22, 59), (52, 88), (81, 117)]  # (drawn on four machines, the guests a little different on each: the parts go over into each other)
 def freunde(n):
     L = [i for i, (a, e) in enumerate(TEILE_M1) if a <= n <= e]; y = lies(f'm1_{L[0]}', n)
@@ -110,7 +121,7 @@ def abend(t):
     def a(): return licht(schnitt(lies('l1', min(152, 62 + int(t * 45))), 600, 0, 810), 'abend')
     def b(): return licht(schnitt(freunde(min(117, int((t - 1.7) * FPS))), 540, 0, 810), 'abend')
     k = weich((t - 1.75) / 0.4); return a() if k <= 0 else b() if k >= 1 else misch(a(), b(), k)
-KAPITEL = [('gaerten', 4.2, 3.9, gaerten), ('gehen', 4.0, 1.2, gehen), ('baum', 3.6, 1.6, baum), ('weg', 3.6, 1.9, weg), ('bauen', 4.2, 2.4, bauen), ('jahre', 4.2, 4.0, jahre), ('licht', 4.4, 3.4, abend)]
+KAPITEL = [('gaerten', 4.3, 4.1, waechst), ('gehen', 4.0, 1.2, gehen), ('baum', 3.6, 1.6, baum), ('weg', 3.6, 1.9, weg), ('bauen', 4.2, 2.4, bauen), ('jahre', 4.2, 4.0, jahre), ('licht', 4.4, 3.4, abend)]
 
 
 # ---- pictures in, a film out ----
@@ -120,11 +131,15 @@ def mache(id, sek, f):
     z = f'{ROH}/{id}.mp4'; p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{B}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '10', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', z + '.teil.mp4'], stdin=subprocess.PIPE)
     for n in range(round(sek * FPS)): p.stdin.write(f(n / FPS).tobytes())
     p.stdin.close(); assert p.wait() == 0; os.replace(z + '.teil.mp4', z); print(f'{id:8s} {sek:.1f} s', flush=True)
-# every kind of picture (I, P, B) is packed equally well: otherwise leaves are sharp in every fourth picture and soft between, and a tree seems to flicker (so it did in the product film on a phone)
-GLEICH = 'pbratio=1.0:ipratio=1.15:qcomp=0.68:aq-mode=3:aq-strength=0.8:bframes=6:b-adapt=2:ref=6:rc-lookahead=60:deblock=1,0:colorprim=bt709:transfer=bt709:colormatrix=bt709'
+# No pictures of the kind B: each of those is softer than the ones it stands between, so in a film this small every leaf is sharp four to eight times a second, and a tree seems to flicker
+# (as in the product film on a phone, Falko, 2.1.2027). Measured on the walk, same size: the sharpness of the crowns jumps by 0.10 from picture to picture instead of 0.91
+GLEICH = 'bframes=0:ipratio=1.15:qcomp=0.68:aq-mode=3:aq-strength=0.8:ref=6:rc-lookahead=60:deblock=1,0:colorprim=bt709:transfer=bt709:colormatrix=bt709'
 def fuege():
     L, t = [], 0.0
-    for id, sek, bild, _ in KAPITEL: L.append((id, t, bild)); t += round(sek * FPS) / FPS
+    for id, sek, bild, _ in KAPITEL:
+        n = int(subprocess.run(['ffprobe', '-v', 'error', '-count_packets', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', f'{ROH}/{id}.mp4'], capture_output=True, text=True, check=True).stdout.strip().strip(','))
+        if n != round(sek * FPS): print(f'{id}: {n / FPS:.2f} s long, the table says {sek} s: make it anew')
+        L.append((id, t, min(bild, n / FPS - 0.1))); t += n / FPS
     with tempfile.TemporaryDirectory() as tmp:
         open(f'{tmp}/l.txt', 'w').write(''.join(f"file '{os.path.abspath(f'{ROH}/{q[0]}.mp4')}'\n" for q in KAPITEL)); ff('-f', 'concat', '-safe', '0', '-i', f'{tmp}/l.txt', '-c', 'copy', f'{tmp}/ganz.mp4')
         rate = int(GROSS * 8 / t); w = ['-i', f'{tmp}/ganz.mp4', '-an', '-vf', 'hqdn3d=1.2:1.0:2.5:2.5', '-c:v', 'libx264', '-preset', 'veryfast' if PROBE else 'slow', '-profile:v', 'high', '-level', '3.1', '-pix_fmt', 'yuv420p', '-b:v', str(rate), '-maxrate', str(int(rate * 2.4)), '-bufsize', str(rate * 4), '-g', '900', '-keyint_min', '30', '-sc_threshold', '0', '-force_key_frames', ','.join(f'{q[1]:.3f}' for q in L), '-x264-params', GLEICH]

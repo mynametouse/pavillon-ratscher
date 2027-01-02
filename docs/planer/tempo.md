@@ -101,7 +101,7 @@ Falko, 19:27: „Entwickle einen coolen, interessanten Ladebildschirm der die Us
 | `schau_bild.js` `SCHAUBILD` | malt Luftbild, Licht und Zahlen auf eine Leinwand: `male(t)`. Ohne Luftbild dunkle Linien über dem hellen Plan |
 | `schau_arbeiter.js` | der Helfer neben der Seite, wird `lazy/schau-<Prüfsumme>.js` (`bauen3d.py`). Läuft weiter, während die Seite rechnet; Browser ohne `OffscreenCanvas` behalten den Plan |
 | `schau.js` `SCHAU` | in der Seite: Sätze, Bühne, Film oder Bilder, Anfang und Ende |
-| `schau_kapitel.js`, `schau/` | Anfangszeiten, `schau.mp4` (960 × 540, stumm, höchstens 5 MB) und ein Bild je Kapitel. Schreibt `tools/planer/schau_schneiden.py` |
+| `schau_kapitel.js`, `schau/` | Anfangszeiten, `schau.mp4` (960 × 540, stumm, höchstens 5 MB) und ein Bild je Kapitel. Schreibt `tools/planer/schau_schneiden.py`. Dazu für Handys `hoch.mp4` und `hoch/`, siehe unten |
 
 **Regeln**
 
@@ -113,6 +113,21 @@ Falko, 19:27: „Entwickle einen coolen, interessanten Ladebildschirm der die Us
 - **Keine fremden Grundstücke:** Im Film nur öffentliche Orte und erfundene Gärten.
 
 **Neu schneiden:** `python3 tools/planer/schau_schneiden.py <Ordner mit den Szenen des Produktfilms> [--streng]` schreibt Film, Bilder und Anfangszeiten zusammen (`--streng`: jede Szene muss da sein). Fehlt `schau.mp4`, kommen die Bilder. **Ein Kapitel dazu:** eine Zeile in `SAETZE` und eine in `KAPITEL` des Werkzeugs. Ansehen: `garten.html?beispiel=eben&neu&schau=<Nummer>`. Tests: `planer_schau.py`, `unit/planer_schau.test.mjs`.
+
+### Am Handy: der hochkante Film (2.1.2027)
+
+Falko, 11:04, am iPhone 12 mini: „… ist das Video beim Laden am Handy im Querformat und schwer zu sehen und viel zu klein dadurch. Und überhaupt ist etwas unklar, dass das jetzt gerade ein Video ist. Man denkt, das würde schon losgehen.“ Der Film des Laptops zeigt den Planer bei der Arbeit, mit allen Knöpfen: Auf 351 × 197 Punkten las man nichts davon, und Knöpfe im Bild sehen aus wie das laufende Programm.
+
+- **Wer mit dem Finger bedient** (`pointer: coarse`), bekommt `schau/hoch.mp4`: 3:4, sieben Kapitel, darin nur Gärten und eine runde Fingerspitze, wo etwas von Hand geschieht. Eigene Sätze (`SCHAUREIN.HOCH`), weil darin anderes zu sehen ist. Ein Tablet nimmt den der beiden Filme, der mehr von seinem Platz füllt (`aufrecht`). Ein Laptop behält alles, wie es war.
+- **Man sieht, was läuft und was lädt:** Der Film hat einen hellen Rahmen und die Aufschrift „Film ohne Ton“ („Ein paar Bilder“, wo der Film nicht kommt). Neben dem Balken steht „Dein Garten lädt noch“ und eine Zahl. Sie wird vom Balken abgelesen, nicht gerechnet: Jeder Abschnitt des Starts hat darin den Anteil der Zeit, den er hier beim letzten Mal brauchte (`boot/laden_bild.js`).
+- **Wo alles steht,** sagt `SCHAUREIN.buehne` für drei Lagen: `hoch` (so breit wie das Handy, auf 375 × 664 Punkten 351 × 468; mit der Auswahl darunter oben und unten beschnitten), `quer` (Film links, so hoch wie das Fenster, daneben Satz, Auswahl und Balken, ab 230 Punkten Höhe) und `breit`. Was zählt, steht im Film deshalb im mittleren Drittel. Dreht jemand das Handy, legt `laden.js` `lege()` Plan, Licht und Film neu.
+- **Ansehen:** `garten.html?beispiel=eben&neu&schau` im Handyformat; ohne `neu` und nach dem ersten Besuch steht die Auswahl nicht da. Tests: `planer_schau:handy`, `:quer` (ohne 3D-Garten, eine Minute).
+
+**Neu schneiden:** `python3 tools/planer/schau_hoch.py <Arbeitsordner des Produktfilms> [kapitel,kapitel | alles | fuegen]`. Jedes Kapitel ist eine Funktion `t → Bild`; die meisten sind hochkant aus den Bildern des Produktfilms geschnitten (1080 Zeilen geben 810 × 1080 her).
+
+- **Zwei sind neu gezeichnet** (`tools/film/szenen/hoch.js`, `viz3/test/film_hoch.py`, Beispielgarten `eben`, die Kamera steht), weil darin sonst Dinge einfach erschienen wären. `w`: Ein Garten wächst auf den leeren Rasen. `hoch_wuchs.js` gibt jedem Zeichenprogramm ein paar Zeilen mit, und hinter einer Welle werden Wege Korn für Korn gelegt, Hecken, Blumen und Bäume wachsen aus dem Boden, Möbel werden hingestellt. `h`: Eine Laube entsteht aus ihren 293 Teilen, jedes geht vom Stapel an seinen Platz. In der Szene des Produktfilms standen alle zwei Bilder andere Leute an anderer Stelle.
+- **Gezeichnet wird in kurzen Stücken:** `SEK=170` hört nach so vielen Sekunden auf, was fertig ist, bleibt liegen. Der gelegte Garten wird daneben aufgehoben (`garten_<vorlage>.json`), dann geht die nächste Runde gleich los.
+- **Ein Baum, der flackert, kommt vom Packen.** x264 macht Bilder der Art B weicher als ihre Nachbarn; bei wenig Datenrate ist das Laub dann mehrmals in der Sekunde scharf und wieder weich. Ohne B-Bilder (`bframes=0`) springt die Schärfe der Kronen von Bild zu Bild um 0,10 statt 0,91, bei gleicher Größe.
 
 **„Film ansehen“ auf der Startseite** (`src/grund/ablage/film_fenster.js`): Wo der Produktfilm liegt, wie lang er ist und welche Untertitel er hat, steht nur in `planer/film.js`; steht dort `da: false`, gibt es keinen Knopf. Auf kleinen Schirmen und beim Datensparen kommt die kleine Fassung. Wie er auf die Seiten kommt: `docs/planer/produktfilm.md`, „Auf die Startseite“.
 
