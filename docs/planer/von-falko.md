@@ -10,6 +10,17 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
 
+## F24 · 2.1.2027, 0:29 bis 1:16 · Einladen, E-Mails von selbst, ein Film auf der Landingpage, Sprache ohne KI-Klang
+
+> 0:29: „Super bitte für die ersten Tester eine nette einladung schreiben mit Link zur webpage und Video-link“
+> 0:33: „Kannst du auch automatisch einldungsmails schicken?“
+> 1:16: „Ok, es ist etwas umständlich das längere Video und die landingpage getrennt zu halten. Da muss es besser gehen. Prüfe auch nochmal das längere Video selbst und ob es aus diversen Perspektiven nicht verbessert werden kann um Lust und Interesse zu wecken und relevante Features zeigt. Prüfe auch nochmal Sprache und Verständlichkeit auf der webpage und auch sonst und nutze nötige skills dazu für höchste Qualität die wirklich gut passt zum Produkt ohne nach reiner Ki Sprache zu klingen“
+
+**Was das für dich heißt**
+
+- **Der Ratscher-Chat baut das,** du brauchst nichts zu tun. Bis dahin bitte nicht an die Dateien der Landingpage (Liste in `an-planer.md`, 2.1., 1:30).
+- **Als Regel für alle Texte, die jemand liest:** so, wie man es einem Nachbarn erklären würde. Ganze Sätze, Alltagswörter, ein Beispiel statt eines Versprechens. Keine Sprüche aus zwei Gegensätzen („Kein X, sondern Y“, „heute … morgen“), keine Reihen aus einzelnen Wörtern, keine Überschrift, die schön klingt und nichts sagt.
+
 ## F23 · 1.1.2027, 20:56 · Dinge aus Bildern benutzen, Gebäude aus Bildern begehen, beim Aufbau zusehen
 
 > „finde auch einen weg aus bildern erstellte objekte interaktionsfähig und gebäude begehbar zu machen. auch eine möglichkeit beim aufbau zuzuschauen soweit möglich – möglichst effizient, wie das bei bestehenden gebäuden der fall ist. es müssen hier ggf. keine personen sein, die bauen, aber trotzdem eine möglichkeit, um zu sehen, wie es stück um stück sinnvoll entsteht und warum. Außer natürlich es sind dinge, die man so im ganzen kauft bzw. geliefert bekommt.“ (Tippfehler berichtigt)
