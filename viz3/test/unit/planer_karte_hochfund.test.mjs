@@ -169,10 +169,17 @@ test('heights reckoned from photos help the finds of the photo, and add what is 
     [8, 0.6, undefined],
     'much that is bare is missing in such heights'
   );
-  assert.ok(neu.quelle === 'hoehen' && neu.sicher <= 0.6 && neu.krone >= 2, liste(neu));
+  assert.ok(
+    neu.quelle === 'hoehen' && neu.sicher < 0.5 && neu.krone >= 2,
+    'what only they show is asked about: ' + liste(neu)
+  );
   assert.match(L.quelle.was, /Luftbildern/);
   assert.match(L.satz, /Luftbildern berechnet/);
   assert.equal(L.kahl, true, 'there a bare tree is missing in the heights as well');
+  // something tall stands there, but a guess of the photo does not become a certainty by it (it may be a lorry, or the rim of the next tree)
+  const K = H().R,
+    Q = bei(await finde([foto('baum', -6.5, 3.4, 2.5, 4, 0.2)], { ...H(), R: { ...K, H: K.H.map(h => (h > 3 ? h : 0)) } }), -6.5, 3.4); // prettier-ignore
+  assert.ok(Q.sicher >= 0.2 && Q.sicher < 0.5, liste(Q));
   // lower than the crown lets expect: the guess stays the guess
   const M = bei(await finde([foto('baum', 8, -4, 9, 11, 0.6)], H()), 8, -4);
   assert.ok(M.hoehe === 11 && !M.gemessen, liste(M));

@@ -1,0 +1,7 @@
+# werk-nutzen (Falko, 1.1.2027, 20:56, F23): Dinge aus Bildern benutzen und Gebäude daraus betreten (docs/planer/ideen-bauen.md). „#website“ holt Bilder und Modelle der Website dazu.
+#website
+planer_ideen_nutzen:bank
+planer_ideen_nutzen:haus
+planer_ideen_nutzen:klotz
+planer_ideen_nutzen:wagen
+planer_ideen:bau

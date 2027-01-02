@@ -41,7 +41,8 @@ function los() {
   document.head.append(E('style', { id: 'mitmachen-stil' }, STIL));
   const wurzel = E('div', { id: 'mitmachen', 'data-sprache-frei': '' }),
     knopf = E('button', { type: 'button', class: 'mm-knopf', 'data-mm': 'knopf', 'aria-expanded': 'false', onclick: () => (karte.hidden ? auf() : zu()) }),
-    karte = E('section', { class: 'mm-karte', role: 'region', 'aria-label': 'Test', hidden: true });
+    // (what he does in it may make it larger: only what comes after that lies under it)
+    karte = E('section', { class: 'mm-karte', role: 'region', 'aria-label': 'Test', hidden: true, onclick: () => setTimeout(() => (lagFrei = !karte.hidden && liegtFrei()), 80) });
   wurzel.append(knopf, karte);
   // (on „Meine Gärten“ the task is a strip at the very top of the page: there is no picture to float on, and it is the first thing somebody has to know)
   const BAND = SEITE === 'start';
@@ -113,12 +114,13 @@ function los() {
   }
   let platz = null,
     daheim = 0,
-    vonSelbst = false; // (the card came by itself: it goes by itself as soon as it lies on something)
+    vonSelbst = false, // (the card came by itself: it goes by itself as soon as it lies on something)
+    lagFrei = false; // (somebody opened it where nothing was: what opens under it afterwards is what he wants to see now. 2.1.2027: it lay on „Genau nachbauen“ in the window „Ideen“)
+  const liegtFrei = () => (k => frei(k.left, k.top, k.width, k.height))(karte.getBoundingClientRect());
   function setze() {
     if (document.hidden || knopf.hidden || BAND) return;
-    if (vonSelbst && !karte.hidden && !karte.contains(document.activeElement)) {
-      const k = karte.getBoundingClientRect();
-      if (!frei(k.left, k.top, k.width, k.height)) {
+    if ((vonSelbst || (lagFrei && !HANDY && !karte.matches(':hover'))) && !karte.hidden && !karte.contains(document.activeElement)) {
+      if (!liegtFrei()) {
         // (a hint of the garden's that goes by itself, as a rule: a question somebody has already seen comes back once it has gone, but not again and again)
         if (performance.now() - aufSeit > 900 && ++gewichen <= 3) gefragt = '';
         return zu(true);
@@ -215,11 +217,9 @@ function los() {
     knopf.setAttribute('aria-expanded', 'true');
     fuelle();
     zeichne();
-    if (vonSelbst) {
-      // opened by itself: only where it covers nothing, otherwise the button alone says so
-      const k = karte.getBoundingClientRect();
-      if (!frei(k.left, k.top, k.width, k.height)) return zu(true);
-    }
+    // opened by itself: only where it covers nothing, otherwise the button alone says so
+    lagFrei = liegtFrei();
+    if (vonSelbst && !lagFrei) return zu(true);
     if (!vonSelbst) P.merk({ klappt: true });
   }
   function zu(selbst) {

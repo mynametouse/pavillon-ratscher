@@ -108,12 +108,14 @@
 "Somebody tapped on one thing in it{0}, about {1} % from the left and {2} % from the top of this picture; the thin pink ring marks that place and is not part of the photo (more than one ring: all of them are on that same thing).",
 "Write the plan from which a program builds exactly that thing in 3D, whole, to be walked round: back, underside and inside too.",
 "The whole thing is meant, with all that belongs to it (legs, wheels, a frame, a roof, ropes, what stands in it), and nothing else of the photo.",
-"Joints, boards and cladding end where their wall ends, none sticks out at a corner. - Before you answer, walk round it in your mind: on every side, the hidden ones too, the cladding reaches from corner to corner and from the ground to the roof. - After \"guess\" add \"price\":[from,to]: what just such a thing costs new in Germany today, in euros, ready to use as in the photo.",
+"Joints, boards and cladding end where their wall ends, none sticks out at a corner. - Before you answer, walk round it in your mind: on every side, the hidden ones too, the cladding reaches from corner to corner and from the ground to the roof. - A building one can enter: walls all round with the opening for its door left free, a floor, a ceiling or the underside of the roof.",
+"The leaf of a door is a group of its own that stands closed in that opening, two leaves are two groups. - After \"guess\" add \"price\":[from,to]: what just such a thing costs new in Germany today, in euros, ready to use as in the photo.",
+"An honest span, no wish: a designer's garden house is not a tool shed. - Then \"made\": \"bought\" if it comes whole (a chair, a lamp, a pot, a grill), \"kit\" if it comes in parts that one only puts together, \"built\" if somebody builds it there (a garden house, a pergola, a brick oven). - Unless it is \"bought\", then \"steps\": 3 to 9, in the order in which one really builds it, [{\"name\":\"1 to 3 words in {0}\",\"why\":\"one plain sentence in {1} for somebody who has never built anything: why this comes now\"},...]: what carries comes before what it carries, a roof before what must stay dry, loose things last.",
+"Every entry in \"parts\" then ends with \"step\": the number of its step, from 1; entries inside \"groups\" need none. - Then \"use\": [...], what one can do with it, only what is really there, often nothing: {\"do\":\"sit\",\"at\":[x,y,z],\"turn\":0,\"wide\":1.2} \"at\" the middle of the seat, on top of it; \"turn\" where one looks: 0 to z, 90 to x; one entry for each chair, one for a whole bench. \"lie\" in the same way. {\"do\":\"light\",\"mat\":\"the glow one switches on\"} {\"do\":\"fire\",\"at\":[x,y,z]} {\"do\":\"door\",\"group\":\"its leaf\",\"hinge\":[x,z],\"open\":95} the upright axis it turns about, degrees seen from above, counted from x to z; or \"slide\":[dx,dz] instead of both. {\"do\":\"room\",\"from\":[x,z],\"to\":[x,z],\"floor\":y,\"high\":h} the free room inside, between the inner faces of its walls.",
 "A recess has its depth, a door its joints, hinges and handle.",
 "A post or wall is one whole body and its panels lie on it: in a joint one sees the dark of that body, never daylight.",
 "Smooth panels without a grain are \"plastic\", \"gloss\" 0.2. - \"color\" is the thing's own colour in plain daylight, not what the photo shows: dusk and shade make everything darker and bluer, lamps make it orange.",
 "Joints, boards and cladding end where their wall ends, none sticks out at a corner. - After \"guess\" add \"price\":[from,to]: what just such a thing costs new in Germany today, in euros, ready to use as in the photo.",
-"An honest span, no wish: a designer's garden house is not a tool shed.",
 "Somebody tapped on one thing in it{0}. Write the plan from which a program builds exactly that thing in 3D, whole, to be walked round: back, underside and inside too.",
 "More about this: - What only shows behind, above, before or beside the thing is no part of it: a tree behind a roof, a hedge, grass, the terrace or deck it stands on, water, steps, a railing, lanterns and pots around it.",
 "Follow the edge of a roof: green above it that hangs in the air or belongs to a tree is not planted on it. - A building: find its upright corners and where its level edges run to, and from that its real width, depth and height.",
@@ -680,5 +682,6 @@
 "Bitte schick noch die Bauanleitung für {n}, in derselben Form als JSON.",
 "Bearer {0}",
 "die Nummern",
-"Please send the building plan for {n} too, in the same form as JSON."
+"Please send the building plan for {n} too, in the same form as JSON.",
+"Deutsch"
 ]

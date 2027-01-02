@@ -1368,9 +1368,13 @@ export const GBINNEN = (() => {
         const d = ding(e.d),
           h = huelle(e, R);
         // natur-szenen: an arch, a string of lights between two posts is solid only where it says so (d.fest, in its own frame)
-        if (h && d.fest && e.az === 90)
+        if (h && d.fest && e.az === 90) {
           for (const f of d.fest) K.col(e.x + f[0], e.x + f[1], e.y + f[2], e.y + f[3], B.zf + h[4], B.zf + f[4]);
-        else if (h && amBoden(d, h) && h[5] - h[4] > 0.12) K.col(h[0], h[1], h[2], h[3], B.zf + h[4], B.zf + h[5]);
+          // (planer „Ideen“: a building out of a picture has its floor and its doors, grund/ideen/id_eigen.js)
+          for (const f of d.boeden || []) K.walk(e.x + f[0], e.x + f[1], e.y + f[2], e.y + f[3], B.zf + f[4]);
+          for (const q of d.tueren || [])
+            B.doors.push({ ...q, x: e.x + q.x, y: e.y + q.y, dir: 1, z0: B.zf + q.z0, z1: B.zf + q.z1 });
+        } else if (h && amBoden(d, h) && h[5] - h[4] > 0.12) K.col(h[0], h[1], h[2], h[3], B.zf + h[4], B.zf + h[5]);
       }
       // natur-innen: a stove's flue goes on from its pipe through ceiling and roof → where the smoke comes out
       const rohre = {};

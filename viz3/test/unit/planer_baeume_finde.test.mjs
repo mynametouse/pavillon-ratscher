@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BAEUME } from '../../src/grund/baeume/baeume_finde.js';
 import { HECKEN } from '../../src/grund/baeume/baeume_hecken.js';
+import { HECKENNETZ } from '../../src/grund/baeume/hecken_netz.js';
 import { MUSTER } from '../../src/grund/baeume/baeume_muster.js';
 import { RASTER } from '../../src/grund/baeume/baeume_raster.js';
 
@@ -93,6 +94,106 @@ test('eight drawn gardens: seven of ten trees, nineteen of twenty sure ones righ
   console.log(`# trees found ${da} of ${alle}, sure ${sicher}, of these wrong ${falsch}`);
   assert.ok(da > 0.7 * alle, `${da} of ${alle}`);
   assert.ok(falsch <= 0.05 * sicher, `${falsch} of ${sicher}`);
+});
+
+// what the net that knows the ground would say of an invented garden (auge.js, baeume): how much like a tree, a roof, a lawn every half metre looks, never quite sure and with a grain of its own
+function netz(g, gruen, [da, sonst] = [0.8, 0.06]) {
+  const { bild: b } = g,
+    m = 0.5,
+    [w, h] = [b.data.width, b.data.height].map(n => Math.floor((n * b.mProPx) / m)),
+    [P, dach, rasen] = [0, 0, 0].map(() => new Float32Array(w * h)),
+    B = g.wahrheit.filter(d => d.krone),
+    H = haeuser(g);
+  for (let j = 0, q = 0; j < h; j++)
+    for (let i = 0; i < w; i++, q++) {
+      const [x, y] = [b.x0 + (i + 0.5) * m, b.y0 - (j + 0.5) * m];
+      P[q] = (B.some(t => Math.hypot(t.x - x, t.y - y) < 0.48 * t.krone) ? da : sonst) + 0.06 * Math.sin(q * 1.7) * Math.cos(j * 2.3); // prettier-ignore
+      dach[q] = H.some(d => BAEUME.GBFORM.drin(d.grundriss, x, y)) ? 0.95 : 0.02;
+      rasen[q] = Math.max(0, 1 - P[q] - dach[q]);
+    }
+  return { P, dach, rasen, gruen, b: w, h, m, x0: b.x0, y0: b.y0 };
+}
+test('trees without leaves: the net sees them, the marks of leaves do not; in leaf nothing gets worse', () => {
+  const zaehle = (kahl, mit) => {
+    const Q = { da: 0, alle: 0, sicher: 0, falsch: 0, kahl: 0 };
+    for (let nr = 21; nr < 29; nr++) {
+      const g = MUSTER.garten(nr, { kahl }),
+        L = BAEUME.finde(g.bild, { haeuser: haeuser(g), grenze: g.paket.grenze, ...(mit && { baum: netz(g, kahl ? 0.01 : 0.15, mit) }) }); // prettier-ignore
+      Q.kahl += !!L.kahl;
+      for (const t of g.wahrheit)
+        if (t.typ === 'baum' && imBild(g, t)) {
+          Q.alle++;
+          if (L.some(d => d.typ !== 'hecke' && Math.hypot(d.x - t.x, d.y - t.y) < 0.4 * t.krone)) Q.da++;
+        }
+      for (const f of L)
+        if (f.typ !== 'hecke' && f.sicher >= 0.5) {
+          Q.sicher++;
+          if (!g.wahrheit.some(t => t.typ !== 'hecke' && Math.hypot(f.x - t.x, f.y - t.y) < 0.55 * t.krone)) Q.falsch++;
+        }
+    }
+    return Q;
+  };
+  const [ohne, mit, blass, laub] = [zaehle(true), zaehle(true, [0.8, 0.06]), zaehle(true, [0.45, 0.1]), zaehle(false, [0.8, 0.06])], // prettier-ignore
+    sag = JSON.stringify({ ohne, mit, blass, laub });
+  console.log('# ' + sag);
+  assert.ok(mit.da > 0.9 * mit.alle && mit.da > ohne.da + 10 && mit.sicher > 1.5 * ohne.sicher, sag);
+  assert.ok(blass.da > ohne.da, 'also where the net is not sure of itself: ' + sag);
+  assert.ok(laub.da > 0.85 * laub.alle && laub.falsch <= 0.03 * laub.sicher && mit.falsch <= 0.05 * mit.sicher, sag);
+  // whether they are bare is read from the green of the net's trees
+  assert.deepEqual([mit.kahl, laub.kahl], [8, 0]);
+});
+
+test('a tree the search has not named: the place says that one is there, a click on it tells how wide', () => {
+  const g = MUSTER.garten(1, { kahl: true }),
+    { bild } = g;
+  assert.equal(BAEUME.laubig(bild, 0, 0), 0, 'nobody has looked at the photo yet');
+  BAEUME.finde(bild, { haeuser: haeuser(g), grenze: g.paket.grenze, baum: netz(g, 0.01) });
+  const B = g.wahrheit.filter(d => d.typ === 'baum' && d.krone > 3 && imBild(g, d));
+  for (const t of B.slice(0, 5)) {
+    assert.ok(BAEUME.laubig(bild, t.x, t.y) > 0.4, `${t.art}: ${BAEUME.laubig(bild, t.x, t.y)}`);
+    const k = BAEUME.krone(bild, t.x + 0.3, t.y - 0.3, {});
+    assert.deepEqual([k.typ, k.x, k.y], ['baum', +(t.x + 0.3).toFixed(2), +(t.y - 0.3).toFixed(2)], 'its middle is where the click was'); // prettier-ignore
+    assert.ok(k.krone > 0.6 * t.krone && k.krone < 1.6 * t.krone, `${t.art}: ${k.krone} for ${t.krone}`);
+  }
+  // one that is marked already is not meant a second time
+  const t = B[0],
+    neben = BAEUME.krone(bild, t.x + 0.3, t.y, { ohne: [t] });
+  assert.ok(!neben || neben.krone < 0.6 * t.krone, JSON.stringify([t, neben]));
+  assert.ok(BAEUME.laubig(bild, 2, -8) < 0.15, 'the lawn');
+  assert.equal(BAEUME.krone(bild, 2, -8, {}), null);
+});
+
+test('the trees of the ground’s net may come a moment later than the hedges, but nobody waits long for them', async () => {
+  const g = MUSTER.garten(1, { kahl: true }),
+    o = { haeuser: haeuser(g), grenze: g.paket.grenze, holen: async () => ({ ok: false, status: 404 }) },
+    spaet = (v, ms) => new Promise(ok => setTimeout(ok, ms, v)),
+    n = L => L.filter(d => d.krone && d.sicher >= 0.5).length,
+    zeit = async f => {
+      const t = performance.now(),
+        L = await f();
+      return [performance.now() - t, L];
+    },
+    ohne = n(await HECKENNETZ.finde(g.bild, o)),
+    mit = n(await HECKENNETZ.finde(MUSTER.garten(1, { kahl: true }).bild, { ...o, baum: spaet(netz(g, 0.01), 300) })),
+    [t, L] = await zeit(() => HECKENNETZ.finde(MUSTER.garten(1, { kahl: true }).bild, { ...o, baum: new Promise(() => {}) })); // prettier-ignore
+  assert.ok(mit > ohne, `${mit} ${ohne}`);
+  assert.ok(n(L) === ohne && t > 1900 && t < 12000, `${Math.round(t)} ms`);
+  assert.equal(
+    n(await HECKENNETZ.finde(MUSTER.garten(1, { kahl: true }).bild, { ...o, baum: null })),
+    ohne,
+    'no such map'
+  );
+  // the map of the hedges begun before is taken, and where it did not come it is asked for once more
+  const { bild } = MUSTER.garten(1),
+    geholt = [],
+    holen = async url => (geholt.push(url), { ok: false, status: 404 });
+  HECKENNETZ.voraus(bild, { holen });
+  HECKENNETZ.voraus(bild, { holen });
+  await spaet(0, 20);
+  const einmal = geholt.length;
+  assert.ok(einmal > 0 && einmal <= 2, String(geholt));
+  await HECKENNETZ.finde(bild, { ...o, holen });
+  assert.equal(geholt.length, 2 * einmal);
 });
 
 test('no tree stands on a roof, and every find says where it comes from', () => {

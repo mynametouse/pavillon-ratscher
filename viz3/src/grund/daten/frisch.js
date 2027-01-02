@@ -6,7 +6,8 @@
 //       the very same if nothing came. Never throws
 //   FRISCH.lege(packet, houses, quelle, sicht?) → a new packet: every house of the open map that an official one covers has its shape. Names stay, so what was planned finds its house;
 //       so do the doors somebody has set, each at the part of the house it is nearest to. What the official model does not have yet looks as the photo, the heights measured from the air
-//       (five states give them away: karte/oberflaeche.js, dachhoch.js) and its neighbours tell (nachbardach.js)
+//       (five states give them away: karte/oberflaeche.js, dachhoch.js) and its neighbours tell (nachbardach.js). The sheds and garages near by get the roof the photo or the heights show
+//       clearly (kleinblick.js)
 //   FRISCH.geprueft(official houses, sicht?) → the same without roofs that cannot be right: a tree over a garage, a slope on a flat roof (passend.js, dachprobe.js). What was put right or is
 //       in doubt says dachGeschaetzt. sicht: what the photo shows of a house, DACHLICHT.mach(photo, houses)
 //   FRISCH.voraus, FRISCH.offen: frisch_vorab.js
@@ -21,6 +22,8 @@ import { DACHPROBE } from './dachprobe.js';
 import { DIENSTLAGER } from './dienstlager.js';
 import { VORAB } from './frisch_vorab.js';
 import { HAEUSER } from './haeuser.js';
+import { KLEINBLICK } from './kleinblick.js';
+import { KLEINDACH } from './kleindach.js';
 import { MISCH } from './misch.js';
 import { NACHBARDACH } from './nachbardach.js';
 import { NETZ } from './netz.js';
@@ -144,6 +147,29 @@ export const FRISCH = (() => {
     return tausche(paket, d => [wie.get(d) || d]);
   }
 
+  // The sheds, garages and huts that stand by themselves: what the offices say of their roofs is often a box, or flat where two slopes are to be seen. What the photo shows clearly counts more, and
+  // where nobody has measured them the fine heights do (kleinblick.js). A pent roof nobody knows the direction of falls away from the house it leans against
+  const WENIGE = 14, // the nearest: looking at one takes 20 to 30 ms
+    SCHRAEG = /^(sattel|walm|zelt|krueppelwalm|mansard|rund)$/;
+  async function kleine(paket, foto, R, boden) {
+    const H = alle(paket),
+      weit = h => Math.hypot(...GBFORM.mitte(h.grundriss)),
+      L = H.filter(h => KLEINDACH.klein(h) && !h.geaendert && h.quelle !== 'hand' && h.funktion !== 'laube' && !SCHRAEG.test(h.dach || '')), // prettier-ignore
+      frei = L.filter(h => !KLEINDACH.lehnt(h, H)).sort((a, b) => weit(a) - weit(b)).slice(0, WENIGE), // prettier-ignore
+      sieht = KLEINBLICK.foto(foto),
+      misst = R && KLEINBLICK.hoehen(R, boden),
+      wie = new Map();
+    for (const h of L) if (h.dach === 'pult' && h.az === undefined) wie.set(h, { ...h, az: KLEINDACH.mit(h, 'pult', KLEINDACH.ueblich(h, 'pult', H)).az }); // prettier-ignore
+    await STUECK.weise(frei, h => {
+      const weiss = h.dach && h.dach !== 'unbekannt' && !h.dachGeschaetzt,
+        r = KLEINBLICK.rat(h, { sieht, misst: weiss ? null : misst });
+      if (!r || !r.sicher) return;
+      const { flaechen, neigung, ...o } = h; // eslint-disable-line no-unused-vars
+      wie.set(h, { ...o, ...KLEINDACH.mit(h, SCHRAEG.test(r.dach) ? 'sattel' : r.dach, KLEINDACH.weg(r) ?? r.az), ...r, sicher: h.sicher, dachGeschaetzt: true }); // prettier-ignore
+    });
+    return wie.size ? tausche(paket, d => [wie.get(d) || d]) : paket;
+  }
+
   async function hole(paket, { zeit = 6000, foto = null, ...netz } = {}) {
     const da = noetig(paket);
     if (!da && !huetten(paket).length) return paket;
@@ -167,7 +193,7 @@ export const FRISCH = (() => {
       // (the official model did not come: the photo and the heights alone tell the forms of the houses they show)
       if (p === paket && !sicht && !hoch) return paket;
       if (hoch) await STUECK.weise(alle(p).filter(offen), hoch);
-      const q = await gedeckt(schlank(await mitBlick(sicht, s => neue(p, s, hoch))), await bild);
+      const q = await kleine(await gedeckt(schlank(await mitBlick(sicht, s => neue(p, s, hoch))), await bild), await bild, R, paket.gelaende ? GRUND.hoehe(paket) : undefined); // prettier-ignore
       return hoch ? { ...q, quellen: [...(q.quellen || []), vonOben(R)] } : q;
     } catch (e) {
       return paket;

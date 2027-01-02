@@ -38,7 +38,7 @@ def loeschen():
 
 def setze(ziel, adresse=''):
     start = os.path.join(ziel, 'start'); shutil.rmtree(start, ignore_errors=True); os.makedirs(start)
-    adresse = (MARKE['adresse'] or adresse).rstrip('/'); T = {z: seite(f) for z, f in SEITEN.items()}; dazu = ['dabei.js']; film = os.path.exists(os.path.join(ziel, 'planer', 'film', 'planer.mp4'))
+    adresse = (MARKE['adresse'] or adresse).rstrip('/'); T = {z: seite(f) for z, f in SEITEN.items()}; dazu = ['dabei.js', 'landung.js']; film = os.path.exists(os.path.join(ziel, 'planer', 'film', 'planer.mp4'))
     if os.path.exists(EINGANG): dazu.append('ideen.js'); T['index.html'] = T['index.html'].replace(' id="idee"', ' id="idee" data-eingang')
     if film: dazu.append('film.js')
     for f in dazu: packe(f, start)

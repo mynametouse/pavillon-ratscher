@@ -1,0 +1,24 @@
+# werk-v80 (Falko, 1.1.2027, 20:56, F23, und sein eigener Test um 18:17): Dinge aus Bildern benutzen, hineingehen, beim Aufbau zusehen; „So geht's“ mit kurzen Clips; der Film „Wozu Pflöcke?“
+# Der Planer und die Testseite werden ganz geprüft, auf planer/haupt und erprobung/naechster. „#website“ holt Bilder und Modelle der Website dazu.
+#website
+natur_bildidee:tuer,quellen
+natur_bildidee:ecke,raum,foto
+natur_bildidee:link,haus
+planer_zeigen:falko
+natur_einfuehrung
+natur_ordnung
+natur_handy:garten,fenster
+natur_handy:werkstatt,geniessen
+natur_verweilen
+natur_geniessen
+natur_innen:kurz
+natur_szenen
+natur_budget
+natur_zufuss:gefangen,eng,treffen
+garten_schau
+garten_aufbau
+garten_klar
+garten_huelle
+garten_oeffnung
+garten_anbau
+ohne_3d

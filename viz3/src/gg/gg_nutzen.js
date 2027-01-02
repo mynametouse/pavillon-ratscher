@@ -10,6 +10,7 @@
 // and oil lamps are lit by hand. In the mode on foot and in the open world alike.
 import { KERN } from '../core/kern.js';
 import { markDirty } from '../core/assets.js';
+import { DOORS } from '../core/geo.js';
 import { PLAY, SFX } from '../game/play.js';
 import { P } from '../game/walkable.js';
 import { CLOCK } from '../time/clock.js';
@@ -131,11 +132,41 @@ export const GGNUTZEN = (() => {
   KERN.tick(dt => {
     uhr += dt;
   }, 'gg/gg_nutzen:uhr');
+  // planer „Ideen“: a house out of a picture says itself where its walls are (gbau/gb_innen.js offen): is one of them, or a closed door, between here and there
+  function dazwischen(l, n) {
+    const [x, y] = zuLokal(l, P.x, P.y),
+      h = P.feet - l.gz + 1,
+      schneidet = (ax, ay, bx, by) => {
+        // (do the ways from here to there and from a to b cross)
+        const d = (n.x - x) * (by - ay) - (n.y - y) * (bx - ax);
+        if (Math.abs(d) < 1e-9) return false;
+        const u = ((ax - x) * (by - ay) - (ay - y) * (bx - ax)) / d,
+          v = ((ax - x) * (n.y - y) - (ay - y) * (n.x - x)) / d;
+        return u > 0 && u < 1 && v >= 0 && v <= 1;
+      };
+    for (const [x0, x1, y0, y1, z] of l.B.innen.offen || [])
+      if (z > h && (schneidet(x0, y0, x1, y1) || schneidet(x0, y1, x1, y0))) return true;
+    return l.B.doors.some(d => {
+      const D = DOORS['gbau:' + l.it.id + ':' + d.key],
+        a = ((d.dreh || 0) * Math.PI) / 180;
+      return !!D && D.t < 0.5 && schneidet(d.x, d.y, d.x + Math.cos(a) * d.w, d.y + Math.sin(a) * d.w);
+    });
+  }
+  // … and before its door E is the door: a wagon has its lamp right beside it
+  const vorTuer = l =>
+    l.it.typ === 'ding' &&
+    l.doors.some(k => {
+      const d = DOORS[k],
+        [x, y] = d ? [d.pos[0] - P.x, d.pos[1] - P.y] : [9, 9],
+        w = (P.yaw * Math.PI) / 180;
+      return Math.hypot(x, y) < 1.3 && x * Math.sin(w) + y * Math.cos(w) > 0.5 * Math.hypot(x, y);
+    });
   // inside a closed building one uses what is inside, on its porch or outside what is there – not through the wall
   function seite(id, n) {
     const l = lebt(id),
       R = l && l.B.innen && l.B.innen.raum,
       p = P;
+    if (l && l.it.typ === 'ding' && l.doors.length) return !dazwischen(l, n); // planer „Ideen“
     if (!R || !R.tuer || !p) return true;
     const innenPunkt = Math.abs(n.x) <= R.hw + 0.05 && Math.abs(n.y) <= R.hd + 0.05,
       [lx, ly] = zuLokal(l, p.x, p.y),
@@ -500,7 +531,8 @@ export const GGNUTZEN = (() => {
       },
       label: () => {
         const l = lebt(id);
-        if (!l || PLAY.seat || !seite(id, n.schalter ? { x: n.schalter[0], y: n.schalter[1] } : n)) return null;
+        if (!l || PLAY.seat || !seite(id, n.schalter ? { x: n.schalter[0], y: n.schalter[1] } : n) || vorTuer(l))
+          return null;
         if (elektrisch) return lp.an ? 'Licht aus' : 'Licht an';
         const nm = (d && d.zuend) || (d && d.id === 'laterne' ? 'Laterne' : 'Lampe'); // natur-aussen: zuend – what one lights
         return lp.an ? nm + ' löschen' : nm + ' anzünden';

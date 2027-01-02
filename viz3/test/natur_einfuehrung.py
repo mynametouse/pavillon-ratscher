@@ -64,7 +64,7 @@ with lib.browser() as b:
     ck('it offers the film and the three areas, each to try and to be shown', all(w in t for w in ('Willkommen im Garten', 'Der Film', 'Garten', 'Werkstatt', 'Genießen')) and t.count('Selbst probieren') == 3 and 'Rundgang' in t and t.count('Film, 4 min') == 3, t[:200]); r = J("[...document.querySelectorAll('#ggeinhub section')].map(e => new Set([...e.querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().top))).size)"); ck('its three buttons in one row each', r == [1, 1, 1], str(r))
     r = J("[...document.querySelectorAll('#ggeinhub .geh-k')].map(e => { const q = e.getBoundingClientRect(); return [q.left, q.top, innerWidth - q.right, innerHeight - q.bottom, e.scrollHeight - e.clientHeight]; })[0]"); ck('all of it fits his window, nothing has to be scrolled', min(r[:4]) >= 0 and r[4] <= 2, str(r))
     pg.keyboard.press('Escape'); steps(2); ck('Esc closes it', not J("GGEIN.offen"))
-    klick('#gghebel [data-hilfe]'); steps(3); klick('#ggpop [data-akt="einf"]'); steps(2); ck('it is behind „?“', J("GGEIN.offen")); pg.keyboard.press('Escape'); steps(2)
+    klick('#gghebel [data-hilfe]'); steps(3); klick('#gpzeig [data-zeig="einf"]'); steps(2); ck('it is behind „?“', J("GGEIN.offen")); pg.keyboard.press('Escape'); steps(2)
     r = J("GG.funktionen ? GG.funktionen().some(f => f.id === 'einf') : null"); ck('… and in the search', r in (True, None), str(r))
 
     # ---- the garden, with one's own hand ----
@@ -167,7 +167,7 @@ with lib.browser() as b:
     E("GGEINFILM.ende(); 0"); pg.wait_for_timeout(300); t = E("document.querySelector('#ggfilm .gf-ende').innerText"); ck('after it one tries it, or sees the next one', all(w in t for w in ('Selbst probieren', 'Garten planen', 'Genießen')) and 'Film: Werkstatt' not in t, t[:200])
     pg.keyboard.press('Escape'); steps(2); ck('Esc: back in the window again', not J("GGEINFILM.an") and J("GGEIN.offen")); pg.keyboard.press('Escape'); steps(2)
     # „Was ist neu?“ names them, first what the newest version brought
-    E("GGNEU.zeige(); 0"); steps(3); t = E("(document.querySelector('#ggneu') || document.body).innerText"); bild('neu'); ck('„Was ist neu?“ leads to the boards, and says that there is a film', 'Bretter' in t and 'Film' in t, t[:420])  # (six cards of the newest version: gg/gg_neu.js); E("GGNEU.zu(); 0")
+    E("GGNEU.zeige(); 0"); steps(3); t = E("(document.querySelector('#ggneu') || document.body).innerText"); bild('neu'); ck('„Was ist neu?“ leads to the short clips, and says what came last', 'Clips' in t and 'Aufbau' in t, t[:420])  # (six cards of the newest version: gg/gg_neu.js); E("GGNEU.zu(); 0")
 
     # ---- a stroke that begins on a bar marks none of its words ----
     p = mitte('#ggbib'); pg.mouse.move(p[0], p[1] + 200); pg.mouse.down(); pg.mouse.move(700, 300, steps=6); pg.mouse.up(); steps(2); t = E("String(getSelection())"); ck('a stroke that begins on a bar marks none of its words', not t.strip(), t[:80])

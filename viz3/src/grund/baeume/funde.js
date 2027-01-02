@@ -11,9 +11,10 @@
 //     namen   what is new gets none of these names (FUNDEREIN.neu)
 //     hausfrage  () → false: a plot without a house is none that lacks one (an allotment); neu: the panel once more, when that has changed
 //     dazu    what a slow service brings later (FUNDEREIN.dazu)      notiz: a sentence of the page's own in the panel, with a busy sign or without
-// What the list does: funde_rein.js (pure). The doors of the house: karte/tueren.js, which gets the mouse and the keys from here. What stands along the border, and which roof the house has
-// where no office says so: nachfrage.js.
-// How it is worked: a click chooses; the chosen thing has ✓ and ✕ beside it, its rim or its corners are pulled, its middle moves it;
+// What the list does: funde_rein.js (pure). The doors of the house: karte/tueren.js, which gets the mouse and the keys from here. What stands along the border, which roof the house has where no
+// office says so, and which one the shed: nachfrage.js. No more than three questions are asked in all, the most important first (dreiFragen).
+// How it is worked: a click chooses; the chosen thing has ✓ and ✕ beside it, its rim or its corners are pulled, its middle moves it; a click on a tree nobody has marked sets it there
+// (tippen.js), and what the photo has wrongly suggested has a ✕ on its rim as soon as the mouse is over it: one click each;
 // a tool stays in the hand until Esc. Enter: right, on to the next uncertain one; Entf: away, on to the next; Strg+Z, Strg+Y; arrows push by 10 cm (Umschalt: 1 m).
 import { GRUNDGEO } from '../grund_geo.js';
 import { T } from '../grund_text.js';
@@ -23,7 +24,9 @@ import { FUNDESTIL } from './funde_stil.js';
 import { BAEUME } from './baeume_finde.js';
 import { TUEREN } from '../karte/tueren.js';
 import { VORAB } from '../daten/frisch_vorab.js';
+import { KLEINDACH } from '../daten/kleindach.js';
 import { NACHFRAGE } from './nachfrage.js';
+import { TIPPEN } from './tippen.js';
 export const FUNDE = (() => {
   const UM = 15, // m around the border that are looked at, too
     WARTE = 25, // s: a photo that is not there by then does not come any more (the infrared one, which is only a help: ROT)
@@ -130,9 +133,11 @@ export const FUNDE = (() => {
       kahl = false, // the finder saw trees without leaves on the photo
       durch = false, // the uncertain ones were gone through
       dran = 0, // which of the open questions stands in the panel
+      jetzt = '', // … its name
       keins = false, // no house stands here, somebody has said so
       kommt = false, // more things are on their way (the notice at the foot says so)
-      knoepfe = [], // the round buttons beside the chosen thing, as drawn: { was, x, y }
+      knoepfe = [], // the round buttons, as drawn: { was, x, y, r }, with an id the ✕ of the thing under the mouse
+      kamher = [0, 0], // … and where that sits on what is no crown: beside the place where the mouse came over it
       spaeter = null, // the second look at the photo is still going on: its promise
       aus = false;
 
@@ -171,7 +176,7 @@ export const FUNDE = (() => {
     }
     // the thing chosen by going through them has to be seen well; the map moves as little as that takes, and goes back when all are done
     let blick = null;
-    function hinsehen(id) {
+    function hinsehen(id, px = 13) {
       const d = Z.ding(id);
       if (!d) return;
       const L = lage(),
@@ -179,10 +184,10 @@ export const FUNDE = (() => {
         a = L.auf(K[0], K[3]),
         b = L.auf(K[1], K[2]),
         gross = Math.max(b[0] - a[0], b[1] - a[1]);
-      if (gross >= 13 && a[0] > 12 && a[1] > 44 && b[0] < breit() - 12 && b[1] < hoch() - 12) return;
+      if (gross >= px && a[0] > 12 && a[1] > 44 && b[0] < breit() - 12 && b[1] < hoch() - 12) return;
       blick = blick || [...L.vom([breit() / 2, hoch() / 2]), L.mass];
       const m = F.mitte(d);
-      zeige(m[0], m[1], gross < 13 ? L.mass * Math.min(2.5, 26 / Math.max(4, gross)) : L.mass);
+      zeige(m[0], m[1], gross < px ? L.mass * Math.min(3, (2 * px) / Math.max(4, gross)) : L.mass);
     }
     function zurueckblicken() {
       if (blick) zeige(...blick);
@@ -265,6 +270,7 @@ export const FUNDE = (() => {
       g.strokeStyle = 'rgba(255,255,255,.62)';
       g.lineWidth = 1;
       if (d.flaechen) for (const f of d.flaechen) (pfad(g, L, f), g.stroke());
+      else if (d.dach === 'pult' && zahl(d.az)) gefaelle(g, L, d);
       else if (/sattel|walm|mansard/.test(d.dach || '') && zahl(d.az) && d.first > d.traufe) {
         const m = F.mitte(d),
           a = (d.az * Math.PI) / 180,
@@ -278,6 +284,23 @@ export const FUNDE = (() => {
       }
     }
     const zahl = Number.isFinite;
+    // a pent roof: an arrow to its low side, where there is room for one
+    function gefaelle(g, L, d) {
+      const w = (KLEINDACH.weg(d) * Math.PI) / 180,
+        u = [Math.sin(w), Math.cos(w)],
+        m = F.mitte(d),
+        weit = d.grundriss.map(q => (q[0] - m[0]) * u[0] + (q[1] - m[1]) * u[1]),
+        l = 0.3 * (Math.max(...weit) - Math.min(...weit)),
+        [a, b] = [-l, l].map(t => L.auf(m[0] + u[0] * t, m[1] + u[1] * t)),
+        px = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (px < 9) return;
+      const [x, y] = [(b[0] - a[0]) / px, (b[1] - a[1]) / px],
+        k = Math.min(8, 0.4 * px);
+      g.beginPath();
+      (g.moveTo(...a), g.lineTo(...b));
+      for (const s of [1, -1]) (g.moveTo(...b), g.lineTo(b[0] - k * (x + s * 0.8 * y), b[1] - k * (y - s * 0.8 * x)));
+      linie(g, '#fff', 1.8);
+    }
     function schild(g, x, y, text, dunkel) {
       g.font = '600 12px "IBM Plex Sans", system-ui, sans-serif';
       g.textAlign = 'center';
@@ -356,33 +379,45 @@ export const FUNDE = (() => {
       }
       m = Math.max(38, Math.min(breit() - 38, m));
       y = Math.max(20, Math.min(hoch() - 20, y));
-      W.forEach((was, i) => {
-        const x = m + (i - (W.length - 1) / 2) * 38;
-        knoepfe.push({ was, x, y });
-        g.beginPath();
-        g.arc(x, y, 15, 0, 7);
-        g.fillStyle = was === 'ja' ? '#3f7a37' : '#fff';
-        g.shadowColor = 'rgba(0,0,0,.45)';
-        g.shadowBlur = 6;
-        g.shadowOffsetY = 1;
-        g.fill();
-        g.shadowColor = 'transparent';
-        g.shadowBlur = g.shadowOffsetY = 0;
-        g.beginPath();
-        if (was === 'ja') (g.moveTo(x - 6, y + 0.5), g.lineTo(x - 1.8, y + 5), g.lineTo(x + 6.5, y - 5));
-        else (g.moveTo(x - 5, y - 5), g.lineTo(x + 5, y + 5), g.moveTo(x + 5, y - 5), g.lineTo(x - 5, y + 5));
-        g.strokeStyle = was === 'ja' ? '#fff' : '#9c3a2a';
-        g.lineWidth = 2.4;
-        g.lineCap = g.lineJoin = 'round';
-        g.stroke();
-      });
+      W.forEach((was, i) => rund(g, { was, x: m + (i - (W.length - 1) / 2) * 38, y, r: 15 }));
     }
+    function rund(g, k) {
+      const { was, x, y, r } = k,
+        a = r / 3;
+      knoepfe.push(k);
+      g.beginPath();
+      g.arc(x, y, r, 0, 7);
+      g.fillStyle = was === 'ja' ? '#3f7a37' : '#fff';
+      g.shadowColor = 'rgba(0,0,0,.45)';
+      g.shadowBlur = 6;
+      g.shadowOffsetY = 1;
+      g.fill();
+      g.shadowColor = 'transparent';
+      g.shadowBlur = g.shadowOffsetY = 0;
+      g.beginPath();
+      if (was === 'ja') (g.moveTo(x - 6, y + 0.5), g.lineTo(x - 1.8, y + 5), g.lineTo(x + 6.5, y - 5));
+      else (g.moveTo(x - a, y - a), g.lineTo(x + a, y + a), g.moveTo(x + a, y - a), g.lineTo(x - a, y + a));
+      g.strokeStyle = was === 'ja' ? '#fff' : '#9c3a2a';
+      g.lineWidth = 2.4;
+      g.lineCap = g.lineJoin = 'round';
+      g.stroke();
+    }
+    // What the photo or the heights have suggested and nobody has said yes to: with the mouse over it a ✕ sits on its rim, where the „?“ was, and that of a hedge, a way or a shed beside the
+    // place where the pointer came over it. One click, and it is gone (a finger has no such thing: it chooses, and has the ✕ then)
+    const wegbar = d => d && d.sicher !== 1 && /^(luftbild|hoehen)$/.test(d.quelle);
+    function wegknopf(g, L, d) {
+      if (!wegbar(d) || TUER.offen || TIPP.ort) return;
+      const r = d.krone ? amRand(L, d) : 0,
+        [x, y] = r ? L.auf(d.x, d.y).map((v, i) => v + (i ? -r : r)) : kamher;
+      rund(g, { was: 'weg', id: d.id, x: Math.max(14, Math.min(breit() - 14, x)), y: Math.max(14, Math.min(hoch() - 14, y)), r: 11 }); // prettier-ignore
+    }
+    const amRand = (L, d) => Math.max(5, (d.krone / 2) * L.mass) * 0.74 + 3;
     function frage(g, L, d) {
       const m = F.mitte(d),
         p = L.auf(m[0], m[1]);
       if (d.krone) {
         // on the rim, so that one sees what it is about
-        const r = Math.max(5, (d.krone / 2) * L.mass) * 0.74 + 3;
+        const r = amRand(L, d);
         p[0] += r;
         p[1] -= r;
       }
@@ -420,29 +455,39 @@ export const FUNDE = (() => {
       for (const d of Z.aussen) male1(g, L, d, 'aussen');
       pfad(g, L, G);
       linie(g, GELB, 2.2);
-      if ((!sucht || FRAGEN.gewaehlt) && !wahl && !werkzeug)
-        FRAGEN.male(g, (P, breite) => (pfad(g, L, P, false), linie(g, GELB, breite)));
+      if ((!sucht || FRAGEN.gewaehlt) && !wahl && !werkzeug && jetzt !== 'klein')
+        FRAGEN.male((P, breite) => (pfad(g, L, P, false), linie(g, GELB, breite)));
       const D = Z.dinge
         .filter(d => d.id !== wahl)
         .sort((a, b) => REIHE.indexOf(a.typ) - REIHE.indexOf(b.typ) || (b.krone || 0) - (a.krone || 0));
       for (const d of D) male1(g, L, d, d.id === ueber && !werkzeug ? 'ueber' : '');
-      for (const d of D) if (F.unsicher(d)) frage(g, L, d);
+      for (const d of D) if (F.unsicher(d) && !(d.id === ueber && !werkzeug && wegbar(d))) frage(g, L, d);
       if (!sucht && !wahl && !werkzeug) for (const q of FRAGEN.angekreuzt().haken) haken(g, ...L.auf(...q));
+      const gemeint = jetzt === 'klein' && !wahl && !werkzeug && FRAGEN.gemeint;
+      if (gemeint) {
+        pfad(g, L, gemeint.grundriss);
+        g.fillStyle = 'rgba(255,210,74,.2)';
+        g.fill();
+        linie(g, GELB, 3.6);
+        if (gemeint.dach === 'pult' && zahl(gemeint.az)) gefaelle(g, L, gemeint);
+      }
       const d = wahl && Z.ding(wahl);
       // (the doors lie on the chosen house, too, but beneath its handles)
       if (d) (male1(g, L, d, 'wahl'), stiel(g, L, d));
       TUER.male(g, L);
       if (strich) maleStrich(g, L);
       else if (geist && werkzeug) maleGeist(g, L);
+      if (TIPP.ort) (ring(g, L.auf(...TIPP.ort), 6, true), TIPP.male(L));
+      const u = ueber && ueber !== wahl && !werkzeug && !zieh && Z.ding(ueber);
       if (d) {
         griffe(g, L, d);
         if (zieh && zieh.bewegt) massSchild(g, L, d);
         rundknoepfe(g, L, d);
       } else {
         knoepfe = [];
-        const u = ueber && !werkzeug && !zieh && Z.ding(ueber);
         if (u) schild(g, ...ueberDing(L, u, 15), beschreibe(u), true);
       }
+      if (u) wegknopf(g, L, u);
     }
     function maleStrich(g, L) {
       const P = strich.slice(),
@@ -563,7 +608,8 @@ export const FUNDE = (() => {
 
     const knopf = (tu, text, klasse, fn, t) =>
       h('button', { type: 'button', class: `gp-fu-k ${klasse}`, 'data-tu': tu, onclick: fn }, text, t && taste(t));
-    function auswahl(k, name, liste, leer) {
+    // (dazu: a button beside it)
+    function auswahl(k, name, liste, leer, dazu) {
       const d = Z.ding(wahl),
         jetzt = d[k] ?? '',
         opt = ([id, n]) => h('option', { value: id, selected: id === jetzt }, T(n)),
@@ -574,13 +620,34 @@ export const FUNDE = (() => {
       // a tree that is a shrub, and the other way round
       if (d.krone) L.push(h('option', { value: '#' }, d.typ === 'baum' ? T('Kein Baum, ein Strauch') : T('Kein Strauch, ein Baum'))); // prettier-ignore
       const s = h('select', { 'data-feld': k, onchange: () => waehleArt(s, k) }, L);
-      return h('label', { class: 'gp-fu-zeile' }, h('span', {}, T(name)), s);
+      return dazu
+        ? h('div', { class: 'gp-fu-zeile gp-fu-samt' }, h('label', {}, h('span', {}, T(name)), s), dazu)
+        : h('label', { class: 'gp-fu-zeile' }, h('span', {}, T(name)), s);
+    }
+    // the roof of what is small or was drawn by hand: which way it falls, which way its ridge runs, a click turns it on
+    const drehbar = d => KLEINDACH.weg(d) !== null && !d.flaechen && (KLEINDACH.klein(d) || F.formbar(d));
+    function drehe() {
+      const d = Z.ding(wahl),
+        L = KLEINDACH.wege(d, d.dach),
+        w = KLEINDACH.weg(d),
+        i = L.reduce((p, v, k) => (fern(v, w) < fern(L[p], w) ? k : p), 0);
+      Z.aendere(wahl, KLEINDACH.mit(d, d.dach, L[(i + 1) % L.length]));
+      neu();
+    }
+    const fern = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+    function dreher() {
+      const b = h('button', { type: 'button', class: 'gp-fu-k gp-fu-dreher', 'data-tu': 'drehen', 'aria-label': T('Dach drehen'), title: T('Dach drehen'), onclick: drehe }); // prettier-ignore
+      b.innerHTML =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.200-5.100M19 3v5h-5"/></svg>';
+      return b;
     }
     const artDerLinie = d =>
       h('label', { class: 'gp-fu-zeile' }, h('span', {}, T('Was')),
         h('select', { 'data-feld': 'typ', onchange: e => (Z.wird(wahl, e.target.value), e.target.blur(), neu()) }, ['hecke', 'zaun', 'mauer'].map(t => h('option', { value: t, selected: t === d.typ }, T(NAME[t]))))); // prettier-ignore
     function waehleArt(s, k) {
       if (s.value === '#') Z.andersrum(wahl);
+      else if (k === 'dach' && /^(flach|pult|sattel)$/.test(s.value) && KLEINDACH.klein(Z.ding(wahl)))
+        Z.aendere(wahl, KLEINDACH.mit(Z.ding(wahl), s.value, KLEINDACH.ueblich(Z.ding(wahl), s.value, Z.haeuser()))); // prettier-ignore
       else Z.aendere(wahl, { [k]: s.value });
       s.blur(); // (Enter means the thing again)
       neu();
@@ -675,7 +742,7 @@ export const FUNDE = (() => {
       else if (d.typ === 'zaun') Z1.push(auswahl('art', 'Art', F.ARTEN.zaun, 'weiß ich nicht'));
       else if (d.typ === 'weg') Z1.push(auswahl('belag', 'Belag', F.ARTEN.weg, 'weiß ich nicht'));
       else if (F.belegt(d)) Z1.push(auswahl('art', 'Was', F.ARTEN.belegt, ''), auswahl('belag', 'Belag', F.ARTEN.weg, '')); // prettier-ignore
-      else if (d.typ === 'haus') Z1.push(...(F.formbar(d) ? gebaut(d) : []), auswahl('dach', 'Dach', F.ARTEN.dach, d.dach && d.dach !== 'unbekannt' ? '' : 'weiß ich nicht')); // prettier-ignore
+      else if (d.typ === 'haus') Z1.push(...(F.formbar(d) ? gebaut(d) : []), auswahl('dach', 'Dach', F.ARTEN.dach, d.dach && d.dach !== 'unbekannt' ? '' : 'weiß ich nicht', drehbar(d) && dreher())); // prettier-ignore
       const M = { krone: d.typ === 'baum' ? 'Krone' : 'Breite', hoehe: 'Höhe', breite: 'Breite', traufe: 'Wand', first: 'First' }; // prettier-ignore
       for (const k in F.REGLER[d.typ]) if (k !== 'breite' || d.linie) Z1.push(regler(k, M[k])); // (a yard-like way is an outline: it has no one width)
       const unsicher = F.unsicher(d);
@@ -732,13 +799,13 @@ export const FUNDE = (() => {
       const auch = messung && messung.satz ? ' ' + messung.satz : '';
       if (!jahr && !kahl) return auch ? h('p', { class: 'gp-fu-herkunft' }, auch.trim()) : null;
       const satz = !jahr
-        ? T('Auf dem Luftbild sind die Laubbäume kahl, schau genau hin.')
+        ? T('Auf dem Luftbild sind die Laubbäume kahl. Fehlt einer, klick ihn an.')
         : mon
           ? kahl
-            ? T('Luftbild vom {wann}: Laubbäume sind da kahl, schau genau hin.', { wann })
+            ? T('Luftbild vom {wann}: Laubbäume sind da kahl. Fehlt einer, klick ihn an.', { wann })
             : T('Luftbild vom {wann}. Was danach kam, fehlt darauf.', { wann })
           : kahl
-            ? T('Luftbild von {jahr}: Laubbäume sind da kahl, schau genau hin.', { jahr })
+            ? T('Luftbild von {jahr}: Laubbäume sind da kahl. Fehlt einer, klick ihn an.', { jahr })
             : T('Luftbild von {jahr}. Was danach kam, fehlt darauf.', { jahr });
       return h('p', { class: 'gp-fu-herkunft' }, satz + auch);
     }
@@ -754,8 +821,10 @@ export const FUNDE = (() => {
       );
     }
     // what is still uncertain comes along; how much that is, is known when everything has come
+    // (where nobody asks about it in the panel, here is the way to go through it)
+    let ungefragt = false;
     function mitkommt(n) {
-      bleibt.textContent = n.offen === 1 ? T('Das eine Unsichere kommt mit.') : T('Die {n} Unsicheren kommen mit.', { n: n.offen }); // prettier-ignore
+      bleibt.replaceChildren(n.offen === 1 ? T('Das eine Unsichere kommt mit.') : T('Die {n} Unsicheren kommen mit.', { n: n.offen }), ...(ungefragt ? [' ', h('button', { type: 'button', class: 'gp-fu-link', 'data-tu': 'ansehen', onclick: () => weiterZu(true) }, T('Ansehen'))] : [])); // prettier-ignore
       bleibt.hidden = sucht || kommt || !n.offen;
     }
     function neu() {
@@ -766,17 +835,20 @@ export const FUNDE = (() => {
         w = WERKZEUG.find(q => q[0] === werkzeug);
       zahlEl.textContent = !sucht ? zaehlsatz(n) : wahl ? T('Ich suche Bäume und Hecken …') : '';
       zeigeBoden();
-      // one question at a time, while nothing else is chosen: whether there is a house where no map knows one, what stands along the border (nachfrage.js), what the photo leaves uncertain (the card above, mitteKarte), where one goes
-      // into the garden (karte/tueren.js), which roof. All at once they were taller than a laptop's window
-      // (while the photo is looked at, everything that does not hang on it can be done already: doors, roof, a side of the border, a thing by hand)
+      // one question at a time, while nothing else is chosen: whether there is a house where no map knows one, what stands along the border (nachfrage.js), which roof the house has, and the shed,
+      // what the photo leaves uncertain (the card above, mitteKarte), where one goes into the garden (karte/tueren.js). All at once they were taller than a laptop's window
+      // (while the photo is looked at, everything that does not hang on it can be done already: doors, roofs, a side of the border, a thing by hand)
       const frei = !wahl && !werkzeug,
-        t = frei && !FRAGEN.gewaehlt && TUER.tafel(),
-        { ring, dach } = frei ? FRAGEN.tafeln() : {},
-        zweifel = frei && !sucht && !ausfall && !FRAGEN.gewaehlt && n.offen > 0 && karteEl,
-        Q = [frei && !sucht && !FRAGEN.gewaehlt && keinHaus(n), (!sucht || FRAGEN.gewaehlt) && ring, zweifel, t, dach].filter(Boolean); // prettier-ignore
-      dran = Q.length && !FRAGEN.gewaehlt ? dran % Q.length : 0;
-      const q = Q[dran],
-        naechste = () => h('button', { type: 'button', class: 'gp-fu-link', 'data-tu': 'frage', onclick: () => (dran++, neu()) }, T('Nächste Frage')); // prettier-ignore
+        eine = FRAGEN.gewaehlt, // (a side of the border was clicked: that one alone)
+        { ring, dach, klein } = frei ? FRAGEN.tafeln() : {},
+        zweifel = frei && !sucht && !ausfall && !eine && n.offen > 0 && karteEl,
+        Q = !frei ? [] : eine ? [['ringsum', ring]] : dreiFragen({ haus: !sucht && keinHaus(n), ringsum: !sucht && ring, dach, klein, zweifel, tuer: TUER.tafel() }), // prettier-ignore
+        mitten = FRAGEN.mitten ? Q.findIndex(([name]) => name === 'klein') : -1;
+      dran = !Q.length || eine ? 0 : mitten >= 0 ? mitten : dran % Q.length;
+      jetzt = Q.length ? Q[dran][0] : '';
+      ungefragt = !!zweifel && !Q.some(([name]) => name === 'zweifel');
+      const q = Q.length ? Q[dran][1] : undefined,
+        naechste = () => h('button', { type: 'button', class: 'gp-fu-link', 'data-tu': 'frage', onclick: () => (FRAGEN.mitten ? FRAGEN.zu(true) : dran++, neu()) }, T('Nächste Frage')); // prettier-ignore
       if (!schiebt) {
         const a = document.activeElement,
           feld = a && karteEl.contains(a) && a.dataset.feld;
@@ -791,7 +863,7 @@ export const FUNDE = (() => {
               q,
               Q.length > 1 && h('div', { class: 'gp-fr-n' }, T('Frage {n} von {alle}', { n: dran + 1, alle: Q.length }), naechste()), // prettier-ignore
               // (of when the photo is, and how high things were found to be: it stands in the card that is hidden now, and may be the only one there)
-              !zweifel && !ausfall && !sucht && stand(),
+              !(zweifel && !ungefragt) && !ausfall && !sucht && stand(),
             ]
           : []),
       ].filter(Boolean);
@@ -800,7 +872,7 @@ export const FUNDE = (() => {
       for (const b of wz.children) b.setAttribute('aria-pressed', String(b.dataset.wz === werkzeug));
       // (how the chosen tool is used stands in the card above, unless that shows a thing or the search)
       const leise = !!w && (sucht || !!wahl);
-      tipp.textContent = leise ? T(w[3]) : T('Fehlt etwas? Setz es dazu.');
+      tipp.textContent = leise ? T(w[3]) : T('Fehlt etwas? Klick im Bild darauf.');
       tipp.classList.toggle('leise', leise);
       leiste.classList.toggle('gewaehlt', !!wahl);
       bZur.disabled = !Z.kann.zurueck;
@@ -808,11 +880,22 @@ export const FUNDE = (() => {
       mitkommt(n);
       ebene.neu();
     }
+    // No more than three questions in all, those that were answered counted, the most important first. What falls away is no loss: every door has its sign on the photo, and what is uncertain its „?“
+    const DREI = 3,
+      RANG = ['haus', 'ringsum', 'dach', 'klein', 'zweifel', 'tuer'],
+      gestellt = new Set();
+    function dreiFragen(offen) {
+      const fertig = [...gestellt].filter(name => !offen[name]).length,
+        L = RANG.filter(name => offen[name]).slice(0, Math.max(0, DREI - fertig));
+      for (const name of L) gestellt.add(name);
+      return L.map(name => [name, offen[name]]);
+    }
 
     // ---------------- what one does ----------------
     const waehle = id => {
       wahl = id;
       ueber = null;
+      TIPP.zu();
       TUER.zu();
       FRAGEN.zu();
       neu();
@@ -854,6 +937,7 @@ export const FUNDE = (() => {
       werkzeug = w;
       strich = geist = null;
       if (w) wahl = null;
+      TIPP.zu();
       TUER.zu();
       FRAGEN.zu();
       zeigerForm();
@@ -879,16 +963,38 @@ export const FUNDE = (() => {
     function kroneBei(p, typ) {
       let k = null;
       try {
-        k = bild && BAEUME.krone ? BAEUME.krone(bild, p[0], p[1], { typ }) : null;
+        k = bild && BAEUME.krone ? BAEUME.krone(bild, p[0], p[1], { typ, ohne: Z.dinge.filter(d => d.krone) }) : null; // prettier-ignore
         if (messung && messung.krone) k = messung.krone(p[0], p[1], typ, k);
       } catch {
         k = null;
       }
+      typ ||= (k && k.typ) || 'baum';
       const usual = F.groesse(typ).k;
       if (!k || !(k.krone > 0)) return { typ, x: p[0], y: p[1], krone: usual };
       if (typ === 'strauch' && k.krone > 4) return { typ, x: p[0], y: p[1], krone: usual };
       return { typ, x: k.x, y: k.y, krone: k.krone, ...(k.hoehe ? { hoehe: k.hoehe } : {}), ...(k.gemessen ? { gemessen: k.gemessen } : {}) }; // prettier-ignore
     }
+    // Does the photo show a tree at a place of the plot where nothing is marked? It says little there, or the search would have named it: two in three of those it has missed are set by a
+    // click at once, about the others the click asks what stands there (TIPPEN)
+    const SIEHT = 0.15,
+      aufGrund = p => GBFORM.abstand(G, p[0], p[1]) > -1, // (so far beyond the border a trunk is still one's own)
+      baumDa = p => !sucht && !!bild && aufGrund(p) && BAEUME.laubig(bild, p[0], p[1]) >= SIEHT,
+      // (a meadow or a yard lies beneath a tree)
+      ueberGrund = id => !id || Z.ding(id).typ === 'flaeche';
+    const TIPP = TIPPEN.baue(karte, {
+      krone: p => (baumDa(p) ? kroneBei(p) : null),
+      darf: aufGrund,
+      arten: WERKZEUG.filter(([id]) => /^(baum|strauch|hecke|schuppen)$/.test(id)),
+      setze: d => ((wahl = Z.hier(d) || Z.setze(d)), TUER.zu(), FRAGEN.zu(), neu()),
+      waehle(was, p) {
+        // (a hedge is a line: its first point is there)
+        if (was === 'hecke') (nimm(was), (strich = [fangen(p, lage()).p]));
+        else wahl = Z.setze(was === 'schuppen' ? F.gebaeude(was, p[0], p[1], undefined, undefined, Z.winkel(p[0], p[1], false)) : kroneBei(p, was)); // prettier-ignore
+        neu();
+      },
+      zurueck: () => ((wahl = null), Z.zurueck()),
+      neu: () => neu(),
+    });
     const fangen = (p, L) => Z.fang(p, 10 / L.mass) || { p, art: '' };
     const BAUT = { haus: 'wohnhaus', schuppen: 'schuppen' }; // tool → kind of building
     const neuerBau = (p, q) => {
@@ -931,7 +1037,8 @@ export const FUNDE = (() => {
       });
     // the two questions of nachfrage.js: the roof only for a house nobody has true data of (those with „offen“ get theirs in the garden, daten/frisch.js)
     // … or whose official roof the photo and the houses beside it speak against (daten/dachprobe.js)
-    const ohneDach = d => d && (!d.dach || d.dach === 'unbekannt') && !d.flaechen && !d.geaendert && !VORAB.offen(d),
+    const kennt = dach => !!dach && dach !== 'unbekannt',
+      ohneDach = d => d && !kennt(d.dach) && !d.flaechen && !d.geaendert && !VORAB.offen(d),
       zweifel = d => d && d.quelle === 'lod2' && d.dachGeschaetzt && !d.geaendert,
       FRAGEN = NACHFRAGE.baue({
         Z,
@@ -941,6 +1048,13 @@ export const FUNDE = (() => {
           const [d] = Z.dinge.filter(fragbar).sort((a, b) => GBFORM.inhalt(b.grundriss) - GBFORM.inhalt(a.grundriss));
           return ohneDach(d) || zweifel(d) ? d : null;
         },
+        // the largest small building on the map or the photo whose roof nobody has told; a garage or a carport, which is flat more often than not, after a shed half its size
+        klein() {
+          const L = Z.dinge.filter(d => KLEINDACH.klein(d) && !F.unsicher(d) && !d.geaendert && !d.dachGefragt && /^(basemap|osm|luftbild|hoehen)$/.test(d.quelle) && (d.dachGeschaetzt || !kennt(d.dach)) && !/wohn|ferien|buero|kirche/.test(d.funktion || '')), // prettier-ignore
+            wert = d => GBFORM.inhalt(d.grundriss) * (/garage|carport|ueberdachung/.test(d.funktion || '') ? 0.5 : 1);
+          return L.length ? L.reduce((a, b) => (wert(b) > wert(a) ? b : a)) : null;
+        },
+        hin: id => (id ? hinsehen(id, 44) : zurueckblicken()),
         neu,
       });
     // a side of the border under a place, where nothing else is meant (a meadow that ends there is not, and a hedge that is ticked in the question about the border means its side)
@@ -962,7 +1076,7 @@ export const FUNDE = (() => {
     // ---------------- the pointer ----------------
     const zeigerForm = f => (karte.el.style.cursor = f || (werkzeug ? 'crosshair' : ''));
     const FORM = { krone: 'ew-resize', mitte: 'move', punkt: 'grab', neu: 'copy', ecke: 'nwse-resize', dreh: 'grab' };
-    const knopfBei = px => knoepfe.find(k => Math.hypot(px[0] - k.x, px[1] - k.y) <= 17);
+    const knopfBei = px => knoepfe.find(k => Math.hypot(px[0] - k.x, px[1] - k.y) <= k.r + 2);
     // the handle of the chosen thing under the pointer; with a tool in the hand its middle is free for the next one
     function griffBei(p, L) {
       const d = wahl && Z.ding(wahl);
@@ -974,7 +1088,7 @@ export const FUNDE = (() => {
     function runter(ev, p, L) {
       if (ev.e && ev.e.button) return false;
       const k = knopfBei(ev.px);
-      if (k) return ((zieh = { teil: 'knopf', was: k.was, px: ev.px }), true);
+      if (k) return ((zieh = { teil: 'knopf', was: k.was, id: k.id, px: ev.px }), true);
       const t = tuerBei(ev);
       if (t) {
         zieh = { teil: 'tuer', t, war: TUER.offen, px: ev.px };
@@ -1046,8 +1160,11 @@ export const FUNDE = (() => {
       }
       if (z.teil === 'knopf') {
         const k = knopfBei(ev.px);
-        if (k && k.was === z.was) entscheide(z.was);
-        return;
+        if (!k || k.was !== z.was || k.id !== z.id) return;
+        if (!k.id) return entscheide(z.was);
+        Z.weg(k.id);
+        ueber = null;
+        return neu();
       }
       if (z.teil === 'setzen') {
         const d = geist && geist.d,
@@ -1113,12 +1230,18 @@ export const FUNDE = (() => {
         t = !k && tuerBei(ev),
         g = !t && griffBei(p, L),
         w = !k && !t && (!g || amHaus(g)) && !TUER.offen && wandBei(p, L),
-        id = (!t && !w && Z.treffer(p[0], p[1], 6 / L.mass)[0]) || null;
+        da = (!t && !w && Z.treffer(p[0], p[1], 6 / L.mass)[0]) || null,
+        // (on the way to its ✕ the thing stays meant)
+        weg = knoepfe.find(q => q.id && Math.hypot(ev.px[0] - q.x, ev.px[1] - q.y) < 26),
+        id = k && k.id ? k.id : da || (weg && !g && !t ? weg.id : null);
       const s = !k && !t && !g && !w && seiteBei(p, L, id),
         rand = FRAGEN.schwebe(s ? p : null, s);
-      zeigerForm(k ? 'pointer' : t ? 'grab' : g && !w ? FORM[g.teil] : w || id || FRAGEN.ueber ? 'pointer' : '');
+      // (a tree nobody has marked: a click sets it)
+      const neuer = !k && !t && !g && !w && !FRAGEN.ueber && !TUER.offen && !TIPP.ort && ueberGrund(id) && baumDa(p);
+      zeigerForm(k ? 'pointer' : t ? 'grab' : g && !w ? FORM[g.teil] : neuer ? 'copy' : w || id || FRAGEN.ueber ? 'pointer' : ''); // prettier-ignore
       const anders = TUER.schwebe(t || w || null) || rand;
       if (id !== ueber || anders) {
+        if (id !== ueber) kamher = [ev.px[0] + 15, ev.px[1] - 15];
         ueber = id;
         ebene.neu();
       }
@@ -1145,8 +1268,15 @@ export const FUNDE = (() => {
             id = Z.treffer(p[0], p[1], 6 / L.mass)[0] || null,
             s = !w && seiteBei(p, L, id);
           if (s && FRAGEN.klick(p, ev.e && ev.e.pointerType === 'touch' ? 1.6 * s : s))
-            ((wahl = ueber = null), TUER.zu(), neu());
-          else {
+            ((wahl = ueber = null), TIPP.zu(), TUER.zu(), neu());
+          // (a choice that stands open is closed by a click beside it, and nothing else)
+          else if (
+            w ||
+            TUER.offen ||
+            FRAGEN.gewaehlt ||
+            (id ? !ueberGrund(id) || !baumDa(p) : sucht) ||
+            !TIPP.klick(p, !!wahl)
+          ) {
             waehle(w ? null : id);
             if (w) TUER.frage(w);
           }
@@ -1154,6 +1284,7 @@ export const FUNDE = (() => {
         return false;
       }
       if (ev.typ === 'dblclick') {
+        if (TIPP.doppelt()) return false; // (it meant the map)
         if (tuerBei(ev) || TUER.offen) return true;
         if (werkzeug && linig(werkzeug) && strich && strich.length === 1 && werkzeug !== 'weg') {
           const s = Z.seite(p, 14 / L.mass);
@@ -1179,6 +1310,7 @@ export const FUNDE = (() => {
       if (strg && e.key.toLowerCase() === 'z') return (fertig(), schritt(e.shiftKey ? 1 : -1));
       if (strg && e.key.toLowerCase() === 'y') return (fertig(), schritt(1));
       if (strg || e.altKey) return;
+      if (TIPP.taste(e)) return fertig();
       if (!(t && t.closest && t.closest('button, a')) && TUER.taste(e)) return fertig();
       if (e.key === 'Enter') {
         // (a button reached with the keyboard does its own work)
@@ -1198,7 +1330,7 @@ export const FUNDE = (() => {
         } else if (strich) ((strich = null), neu());
         else if (werkzeug) nimm(null);
         else if (wahl) waehle(null);
-        else if (FRAGEN.zu()) neu();
+        else if (FRAGEN.zu(true)) neu();
         else return;
         fertig();
       } else if (wahl && /^Arrow/.test(e.key) && !(t && t.type === 'range')) {
@@ -1289,6 +1421,7 @@ export const FUNDE = (() => {
         aus = true;
         clearTimeout(warteGeist);
         document.removeEventListener('keydown', tasten);
+        TIPP.zu();
         TUER.weg();
         ebene.weg();
         karte.el.style.cursor = '';

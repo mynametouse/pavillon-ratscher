@@ -1,7 +1,8 @@
 // probe: „Das habe ich gefunden“ on an invented aerial photo, with a stand-in for the map (…/planer/probe/baeume.html?garten=2). No service is asked for anything.
 //   ?finder=wahrheit   the suggestions are the truth of the invented garden, every fourth one uncertain (for the test of the page)     ?unterlage=0   there is no photo
 //   ?finder=netz       the finder with the net that sees hedges, as the planner uses it (baeume/hecken_netz.js)     ?dauer=5   looking takes five seconds longer
-//   ?finder=auge       … and the second look, which brings yards, ways and sheds a moment later (baeume/auge.js)     ?boden=1    the photo shows a drive and a shed no map knows
+//   ?finder=auge       … and the second look, which brings yards, ways and sheds a moment later (baeume/auge.js), and the trees as that net sees them (&baum=0: without)
+//   ?boden=1           the photo shows a drive and a shed no map knows
 //   ?spaeter=5         … that moment takes five seconds longer
 // window.PROBE: { karte, funde, paket, wahrheit, fertig: the packet „Weiter“ has handed over, noch(paket): the step once more with that packet,
 //   unterlage(): from now on there is a photo, lies }
@@ -30,7 +31,8 @@ else if (Q.get('finder') === 'netz') o.finde = (b, f) => HECKENNETZ.finde(b, { .
 else if (Q.get('finder') === 'auge') {
   const holen = p => fetch('../' + p),
     wissen = async () => (await new Promise(ok => setTimeout(ok, 1000 * (Q.get('spaeter') || 0))), { wege: [{ typ: 'weg', linie: [[-30, 27], [30, 27]], breite: 6 }] }); // prettier-ignore
-  o.finde = AUGE.samt((b, f) => HECKENNETZ.finde(b, { ...f, holen }), wissen, { holen });
+  const mit = Q.get('baum') !== '0';
+  o.finde = AUGE.samt((b, f) => HECKENNETZ.finde(b, { ...f, holen, ...(mit && { baum: AUGE.baeume(b, { grenze: f.grenze, infrarot: f.infrarot, holen }) }) }), wissen, { holen }); // prettier-ignore
 }
 if (Q.get('dauer')) {
   const f = o.finde || BAEUME.finde;

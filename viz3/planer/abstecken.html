@@ -46,6 +46,18 @@ button { cursor: pointer; touch-action: manipulation }
 .steht { display: block; width: calc(100% - 32px); min-height: 54px; margin: 8px 16px 12px; border: 0; border-radius: 6px; background: var(--tinte); color: #fff; font-size: 19px; font-weight: 600 }
 .steht.auf { background: #fff; box-shadow: inset 0 0 0 2px var(--tinte); color: var(--tinte) }
 
+/* what the pegs are good for: large the first time, afterwards a button at the end (abstecken_film.js) */
+.wozu { padding: 0 16px 22px }
+.wozu .film { position: relative; aspect-ratio: 16 / 9; margin: 0 -16px; overflow: hidden; background: #2b2d26 }
+.wozu .film > :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.wozu .los { position: absolute; bottom: 14px; left: 16px; display: inline-flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 18px 0 15px; border: 0; border-radius: 6px; background: #fff; font-size: 18px; font-weight: 600 }
+.wozu .los[hidden] { display: none }
+.wozu .los svg { display: block; width: 18px; height: 18px }
+.wozu .los small { color: var(--leise); font-size: 15px; font-weight: 400 }
+.wozu h2 { padding: 16px 0 4px; border: 0; font-size: 23px }
+.wozu p { padding-bottom: 8px }
+.wozu .gut { min-height: 48px; margin-top: 4px; padding: 0 22px; border: 0; border-radius: 6px; background: var(--grund); font-weight: 600 }
+
 /* the list */
 main { padding: 0 16px 24px; padding-bottom: max(24px, env(safe-area-inset-bottom)) }
 section { padding-top: 26px; scroll-margin-top: 46vh }
@@ -102,6 +114,8 @@ ul { padding: 0; list-style: none }
   .jetzt { position: static; display: flex; flex: 1; flex-direction: column; min-height: 0; border: 0; box-shadow: none }
   .jetzt svg { flex: 1; min-height: 0; height: auto }
   main { min-height: 100vh; background: #fff }
+  .wozu { padding: 16px 0 6px }
+  .wozu .film { margin: 0; border-radius: 8px }
   section { scroll-margin-top: 0 }
   .pflock { scroll-margin-top: 80px }
   .aufs { display: flex; gap: 18px; align-items: center; padding: 14px 16px; border-top: 1px solid var(--linie) }

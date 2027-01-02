@@ -1,7 +1,9 @@
 // planer: the pegs of a garden on the phone, to tick off outside (…/planer/abstecken.html#<letters>). The letters hold the whole list (src/gg/gg_papier_absteck_liste.js): nothing is asked of a
 // server, and what was opened once is kept in this browser with its ticks, under gp-absteck:<sum of the letters>. Without letters the page shows the lists it has kept.
 // Above: the peg one is at, its two lengths as large as they go, where it stands, one button. Below: all of them in the order of the work. Whoever ticks one is led to the next.
+// What the pegs are good for is said the first time, above all of it (abstecken_film.js).
 import { GGABSTECKLISTE as L } from '../src/gg/gg_papier_absteck_liste.js';
+import { WOZU } from './abstecken_film.js';
 
 const E = (tag, a = {}, ...K) => {
   const e = document.createElement(tag);
@@ -133,6 +135,10 @@ function liste() {
   bild.setAttribute('role', 'img');
   bild.setAttribute('aria-label', 'Wo der Pflock steht');
 
+  // ---------------- what it is good for: above the peg, at the table above the list ----------------
+  const wozuHin = el => (breit.matches ? main.prepend(el) : oben.before(el)),
+    wozu = WOZU(E, { neu: !H.size, wohin: el => wozuHin(el) });
+
   // ---------------- below: all of them ----------------
   const Z = [], // the rows, as P
     KOPF = new Map(); // step → how far
@@ -195,7 +201,8 @@ function liste() {
       'div',
       { class: 'fuss' },
       E('label', {}, E('input', { type: 'checkbox', checked: S.wach, onchange: e => ((S.wach = e.target.checked), sichere(), S.wach ? wach() : schlaf()) }), 'Bildschirm anlassen'), // prettier-ignore
-      E('button', { type: 'button', onclick: weiter }, 'Liste weitergeben')
+      E('button', { type: 'button', onclick: weiter }, 'Liste weitergeben'),
+      wozu.knopf
     )
   );
 
@@ -234,7 +241,13 @@ function liste() {
     muster || ''
   );
   // (the window made wide or narrow: the peg one is at changes its place)
-  breit.addEventListener('change', () => (breit.matches ? document.querySelector('.kopf').after(oben) : main.before(oben), male(true))); // prettier-ignore
+  breit.addEventListener('change', () => {
+    breit.matches ? document.querySelector('.kopf').after(oben) : main.before(oben);
+    const w = document.querySelector('.wozu');
+    if (w) wozuHin(w);
+    male(true);
+  });
+  if (wozu.el) wozuHin(wozu.el);
 
   // ---------------- what a click does ----------------
   function hake(i, an) {

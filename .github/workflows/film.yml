@@ -1,5 +1,6 @@
 # The pictures of the product film (docs/planer/produktfilm.md), drawn by the planner itself on many machines at once: branch film/<name>, one machine for each line of
-# tools/film/produkt/teile.txt („<scene>/<from>-<to>“; „@<artifact>“ in its first line: what the official services answered, kept by a run of film_produkt:karte). Nothing is published from here.
+# tools/film/produkt/teile.txt („<scene>/<from>-<to>[-<step>]“; „@<artifact>“ in its first line: what the official services answered, kept by a run of film_produkt:karte; „@-“: nothing of that is
+# needed, the scenes play in one of the planner's examples). Nothing is published from here.
 name: Produktfilm
 
 on:
@@ -40,7 +41,7 @@ jobs:
     timeout-minutes: 50
     strategy:
       fail-fast: false
-      max-parallel: 12
+      max-parallel: 4
       matrix:
         teil: ${{ fromJSON(needs.liste.outputs.teile) }}
     steps:
@@ -66,8 +67,13 @@ jobs:
           timeout 300 python -m playwright install chromium
           source tools/ci/lavapipe.sh
       - name: Bauen
-        run: bash viz3/planer/bauen.sh viz3/dist/planer
+        env:
+          TEIL: ${{ matrix.teil }}
+        run: |
+          bash viz3/planer/bauen.sh viz3/dist/planer
+          case "$TEIL" in *falko*|natur_*|garten_*) python3 viz3/build.py --fast ;; esac
       - name: Was die Ämter antworteten
+        if: needs.liste.outputs.fundus != '-'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -77,11 +83,14 @@ jobs:
         env:
           # the last version: larger, and more pictures of the lens for each picture of the film (tools/film/produkt/teile.txt, second line „# BREIT=1920 MAL=1.5“)
           FEIN: ${{ needs.liste.outputs.fein }}
+          TEIL: ${{ matrix.teil }}
+        # (a line with a colon names another script, „film_zeigen:umsehen“: a clip of „So geht's“, docs/planer/zeigen.md; so does one that is the name of a test)
         run: |
           [ -n "$FEIN" ] && export $FEIN
           set -o pipefail
           export HAR="$(find "$RUNNER_TEMP/fundus" -name murnau.zip | head -1)"
-          timeout 2700 python viz3/test/run.py --serve "film_produkt:${{ matrix.teil }}" 2>&1 | grep -v '^$' | cut -c1-260
+          case "$TEIL" in *:*) was="$TEIL" ;; *) if [ -f "viz3/test/$TEIL.py" ]; then was="$TEIL"; else was="film_produkt:$TEIL"; fi ;; esac
+          timeout 2700 python viz3/test/run.py --serve "$was" 2>&1 | grep -v '^$' | cut -c1-900
       - name: Name
         id: n
         if: always()

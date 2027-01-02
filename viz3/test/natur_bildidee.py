@@ -8,11 +8,12 @@
 #   tuer   „Genau nachbauen“ (Falko, 1.1.2027: „für mich und die Tester“): he opens a link once, from then on his own garden asks the door of the test website too (played here)
 #   quellen  his own boards at Pinterest by his name, a pin through the service of the test website (F20; everything else of it: planer_ideen_quellen)
 #   link   what was built after a picture goes along when he shows his garden to somebody: in the link, and in the file (V75)
-#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9361 --serve natur_bildidee[:ecke|raum|foto|tuer|quellen|link]
+#   haus   a garden house out of a picture (F23, 1.1.2027, 20:56): one walks into it, and watches how it comes to be (everything else of it: planer_ideen_nutzen, planer_ideen_aufbau)
+#   bash tools/browser_lock.sh python3 viz3/test/run.py --port 9361 --serve natur_bildidee[:ecke|raum|foto|tuer|quellen|link|haus]
 import base64, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
-port = sys.argv[1]; TEILE = lib.parts(['ecke', 'raum', 'foto', 'tuer', 'quellen', 'link']); OUT = lib.out('natur_bildidee'); ck = lib.Checks('natur_bildidee'); errs = []; NETZ = []
+port = sys.argv[1]; TEILE = lib.parts(['ecke', 'raum', 'foto', 'tuer', 'quellen', 'link', 'haus']); OUT = lib.out('natur_bildidee'); ck = lib.Checks('natur_bildidee'); errs = []; NETZ = []
 BILDER = os.path.join(lib.ROOT, 'viz3', 'planer', 'beispiele', 'bilder'); foto = lambda n: open(os.path.join(BILDER, n + '.webp'), 'rb').read()
 # (on the website the planner's folder lies beside this garden; where only this garden was built, its models come from the source)
 DA = os.path.join(lib.ROOT, 'viz3', 'dist', 'planer', 'blick')
@@ -71,6 +72,22 @@ with lib.browser() as b:
         D = J("GBAU.state.items.flatMap(i => (i.o && i.o.moebel) || []).map(m => m.d)"); ck('it stands in the garden', E('GBAU.state.items.length') > n and any(re.match('eigen-[mb]', d) for d in D), D); steps(8); pg.wait_for_timeout(1200); steps(3); bild('06-steht')
         ck('nothing of the picture went anywhere', not fremd() and all(m == 'GET' for m, _ in NETZ), fremd()[:3]); nr = next((d.split('-')[-1] for d in D if re.match('eigen-[mb]', d)), '')
         ck('after a reload', auf()); q = E(f"(async () => {{ for (let i = 0; i < 60 && !IDEEN.eigen.von('{nr}'); i++) await new Promise(r => setTimeout(r, 250)); const R = IDEEN.eigen.von('{nr}'); return R ? [!!(R.raum || R.plan), !!(R.bild && R.bild.size > 500), GBAU.state.items.some(i => JSON.stringify(i.o || '').includes('{nr}'))] : null; }})()"); ck('… it is still there, body and picture', q and all(q), q)
+
+    if 'haus' in TEILE:
+        PLAN = open(os.path.join(lib.ROOT, 'viz3', 'extra', 'planer-ideen', 'plaene', 'gartenhaus.json'), encoding='utf8').read()
+        # (where there is the most room, inside the fence)
+        nr = E("""async t => { const f = GGSCHAU.frei(null), B = GPLAN.site().boundary, X = B.map(p => p[0]), Y = B.map(p => p[1]); let o = null;
+          for (let x = Math.min(...X); x < Math.max(...X); x++) for (let y = Math.min(...Y); y < Math.max(...Y); y++) { let m = 0; for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) m += f(x + i, y + j); if (!o || m > o[2]) o = [x, y, m]; }
+          const K = await IDEEN.bau.baue(t); if (K.fehler) throw new Error(K.fehler); const R = await IDEEN.eigen.dazu(await IDEEN.bau.stueck(K, {})), M = R.mass, r = v => Math.max(.3, +v.toFixed(1));
+          return GBAU.add('ding', o[0], o[1], { az: 90, genau: true, o: { w: r(M[0]), d: r(M[2]), h: r(M[1]), moebel: [{ d: IDEEN.eigen.id(R), x: 0, y: 0, az: 90 }] } }); }""", PLAN)
+        E("""nr => { window.HAUS = { D: () => Object.values(DOORS).filter(d => d.gbau === nr), n: D => [-D.a[1] * D.sign, D.a[0] * D.sign],
+          vor(l) { const D = HAUS.D()[0], n = HAUS.n(D), P = GAME.P; P.mode = 'walk'; P.x = D.pos[0] + n[0] * l; P.y = D.pos[1] + n[1] * l; P.feet = KERN.ground(P.x, P.y) || 0; P.vz = 0; P.air = false; P.yaw = P.body = (Math.atan2(-n[0], -n[1]) * 180 / Math.PI + 360) % 360; P.pitch = -6; GAME.step(.1); return 0; },
+          wo() { const D = HAUS.D()[0], n = HAUS.n(D); return +((GAME.P.x - D.pos[0]) * n[0] + (GAME.P.y - D.pos[1]) * n[1]).toFixed(2); } }; }""", nr)
+        ck('a garden house out of a picture: its leaves hang on their hinges', bis('HAUS.D().length >= 6', 90), E('HAUS.D().length')); steps(6)
+        E("IDEEN.zeige(false); GG.waehle(null); GG.ansicht('fuss'); 0"); bis('!GGANSICHT.fliegt && GG.ansichtNow() === "fuss" && !!window.PLAY', 40); E('HAUS.vor(1.5)'); ck('before its door: E opens it', bis("PLAY.best && PLAY.best.label() === 'Tür öffnen'", 10), E("PLAY.best ? PLAY.best.label() : ''")); bild('10-haus')
+        pg.keyboard.press('e'); ck('it opens', bis('HAUS.D()[0].t === 1', 20), E('HAUS.D()[0].t')); E('HAUS.vor(1.5)'); E('GAME.step(1.8, 1); 0'); ck('one walks in', E('HAUS.wo()') < -.5, E('HAUS.wo()')); bild('11-drinnen')
+        E("GG.ansicht('vogel'); 0"); bis('!GGANSICHT.fliegt && GG.ansichtNow() === "vogel"', 40); E(f"GG.falt.setze('eig', true); GG.waehle('bau', {json.dumps(nr)}); 0"); ck('chosen, it has „Zuschauen“', bis("!!document.querySelector('#ggeig [data-schau=zu]')", 30)); pg.click('#ggeig [data-schau=zu]'); ck('the film of it begins with what carries everything', bis("(k => k && k.innerText.includes('Fundament'))(document.querySelector('#ggschau .gg-schau-karte'))", 40), E("(k => k && k.innerText)(document.querySelector('#ggschau .gg-schau-karte'))"))
+        q = J("(B => ({ N: B.N, da: B.F.da, alle: B.F.teile.length }))(GGSCHAU.B)"); E('GGSCHAU.B.spiel(false); GGSCHAU.B.zu(4); GGSCHAU.B.springe(); 0'); steps(2); z = E('GGSCHAU.B.F.da'); ck('piece by piece, in steps', q['N'] >= 5 and q['alle'] > 50 and q['da'] < z < q['alle'], [q, z]); bild('12-aufbau'); pg.keyboard.press('Escape'); ck('Esc ends it, and it stands there whole', bis("!GGSCHAU.an && !document.querySelector('#ggschau')", 20)); E(f'GBAU.remove({json.dumps(nr)}); GG.waehle(null); 0'); steps(4)
 
     if 'foto' in TEILE:
         E('IDEEN.zeige(false); 0'); steps(2); bringe('drop', [('garten.webp', 'image/webp', foto('ecke-teich-tag'))], .2); ck('a file on the left: a photo of one’s own garden, the notebook has it', bis("window.GGTAGEBUCH && (GGTAGEBUCH.an || document.body.dataset.ggtb === '1')", 30) and not E('IDEEN.U.an')); bild('07-tagebuch')
@@ -167,7 +184,7 @@ with lib.browser() as b:
         pg.click('#gpideen [data-id=pinbild]'); ok = bis("IDEEN.U.seite === 'idee' && !IDEEN.U.warte && !!IDEEN.werk.lauf(IDEEN.U.I).bild", 90); ck('a pin comes through the service of the test website, with his number, and can be read', ok and E('IDEEN.werk.lauf(IDEEN.U.I).bild.lesbar') and any(f'/api/holebild?id={NR}&u=https%3A%2F%2Fi.pinimg.com%2F736x%2F' in u for u in HOLT), HOLT[-2:])
     if 'link' in TEILE:
         PLAN = open(os.path.join(lib.ROOT, 'viz3', 'extra', 'planer-ideen', 'plaene', 'gartenhaus.json'), encoding='utf-8').read(); E("p => IDEEN.nimm({ text: p }).then(() => 0)", PLAN); ck('a thing after a plan', bis("IDEEN.U.seite === 'ding' && IDEEN.ding.S.bau === 'da' && !IDEEN.ding.S.denkt", 90)); n = E('GBAU.state.items.length')
-        for _ in range(3):
+        for _ in range(9):  # (two clicks; a slow machine needs its time between them)
             k = pg.locator('#gpideen [data-id=dhin]')
             if k.count() and E('GBAU.state.items.length') == n: k.first.click(); bis(f'GBAU.state.items.length > {n}', 8)
         IT = "GBAU.state.items.find(i => i.typ === 'ding' && /^eigen-b/.test(((i.o.moebel || [])[0] || {}).d || ''))"; TEIL = "(it => { const L = it && GB3D.LIVE.get(it.id); let n = 0; L && L.group.traverse(o => { if (o.isMesh) n += (o.geometry.index || o.geometry.attributes.position).count / 3; }); return Math.round(n); })(" + IT + ")"

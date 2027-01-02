@@ -70,6 +70,12 @@ function funde(el, karte, paket, o) {
       haeuser: lauben ? lauben.andere : [],
     };
   }
+  // Where the nets see hedges and trees, bare ones too, they know from the photo alone: they begin as soon as it is there, while the offices still look for the houses, and the search is over sooner
+  const baeume = (bild, infrarot) => bild && AUGE.baeume(bild, { grenze: paket.grenze, infrarot });
+  foto.bild.then(bild => aus || (bild && HECKENNETZ.voraus(bild)));
+  Promise.all([foto.bild, Promise.race([foto.rot, new Promise(ok => setTimeout(ok, 6000, null))])])
+    .then(([bild, rot]) => aus || baeume(bild, rot && rot.data))
+    .catch(() => {});
   // (only a part of the photo is to be searched: „Grundstück ändern“)
   function nur(L) {
     if (o.nur && L) for (let i = L.length; i--;) if (!o.nur(...FUNDEREIN.mitte(L[i]))) L.splice(i, 1);
@@ -79,7 +85,7 @@ function funde(el, karte, paket, o) {
     if (gesehen && !(await hoch)) hoch = HOCHFUND.fuer(paket);
     gesehen = true;
     const sucht = SCHREBERLAUBE.samt(huetten, (b, w) => HOCHFUND.finde(b, w, hoch, { ort: paket.ort, sucht: HECKENNETZ.finde })), // prettier-ignore
-      L = await AUGE.samt(sucht, wissen)(bild, f);
+      L = await AUGE.samt(sucht, wissen)(bild, { ...f, baum: baeume(bild, f.infrarot) });
     nur(L);
     if (L && L.spaeter) {
       const p = (hoefe = L.spaeter = L.spaeter.then(nur));

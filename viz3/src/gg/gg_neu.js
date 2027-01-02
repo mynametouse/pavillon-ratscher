@@ -62,14 +62,6 @@ export const GGNEU = (() => {
   // V56 (Falko, 28.12.2026, 0:51: „… individuelle Vorschläge fürs gesamte Grundstück …“; 9:45: „der Privatgarten … ist sozusagen einer von vielen allgemeinen Gärten“)
   // V57 (Falko, 28.12.2026, 15:52: „Ich hätte gerne eine Vorlagenbibliothek“): four more themes in it, for this garden the one with the gravel
   // V59 (Falko, 29.12.2026, 23:34: „Werde besser! Baue alles besser“): what the general planner had learnt meanwhile, and the garden on paper with its timetable
-  // V58 (Falko, 29.12.2026, 20:25: „… sodass man diese Vorgehensweise … im Film … sehen kann“): the block of whole panels, told with the large board, whatever is chosen in „Fertigung“
-  const ganz = () => {
-    const { l, b, h } = window.FBLOCK.GROESSEN[2];
-    return window.GGFERTIGUNG.block({
-      wege: window.FABLAUF.GANZ.wege,
-      B: Object.assign({}, window.GGFKETTE.Z.B, { l, b, h }),
-    });
-  };
   // V60 (Falko, 30.12.2026, 0:54: „… einer vollständigen Version die fürs Handy geeignet ist z.b. für iPhone 12mini“)
   // V61 (Falko, 29.12.2026, 23:34: „Werde besser! Baue alles besser“): from one garden of the shelf to the next, and back
   // V62 (the same message): in the garden the network is thin
@@ -77,39 +69,44 @@ export const GGNEU = (() => {
   // V64 (Falko, 30.12.2026, 12:41: „Arbeite weiter zur allgemeinen Verbesserung des Tools“): what grows is there as a plant on every device, and one walks in as on the card's picture
   // V66 (Falko, 30.12.2026, 21:53: „Manchmal geht es auch wirklich nur um den Garten auf einem Grundstück“)
   // V65 (Falko, 30.12.2026, 18:27: „Ich finde dieses Anfassen auf dem First-Person-View etwas schwierig zu steuern … Also umstellen und alles Mögliche“; 20:10: „Anfassen praktisch machen“)
+  // V78 (Falko, 1.1.2027, 19:20: „am Laptop hat man ja meistens keine Maus, sondern man benutzt … einfach nur das Trackpad“)
+  // V80 (Falko, 1.1.2027, 20:56: „… aus bildern erstellte objekte interaktionsfähig … beim aufbau zuzuschauen … um zu sehen wie es stück um stück sinnvoll entsteht und warum“; his own test at
+  // 18:17: at the beginning explanations with a picture or a film were missing)
+  const zeig = id => () => window.GGZEIG && window.GGZEIG.auf(id);
   const NEUES = [
     {
-      name: 'Umstellen, wo du stehst',
+      name: 'So geht’s, in kurzen Clips',
+      satz: 'Jede Funktion in ein paar Sekunden, dann gleich selbst ausprobieren. Später immer unter „?“',
+      bild: idee('zeigen'),
+      hin: zeig('umsehen'),
+    },
+    {
+      name: 'Aus einem Bild in deinen Garten',
+      satz: 'Bild suchen oder einfügen, das Ding antippen, genau nachbauen lassen',
+      bild: idee('bild'),
+      hin: () => window.IDEEN && window.IDEEN.zeige(true),
+    },
+    {
+      name: 'Beim Aufbau zusehen',
+      satz: 'Auch ein Ding aus einem Bild entsteht Stück für Stück, und jeder Schritt sagt, warum er jetzt kommt',
+      bild: idee('aufbau'),
+      hin: zeig('bauen'),
+    },
+    {
+      name: 'Tür auf und hinein',
       satz: GGFINGER.an()
-        ? 'Auch was heute schon dasteht: antippen, „Umstellen“, ziehen, hinstellen'
-        : 'Auch Bank, Baum und Hütte von heute: ein Klick nimmt, ein Klick stellt hin',
-      bild: idee('umstellen'),
-      // (into the garden that lies there; else first to the shelf to choose one)
-      hin: GG => (window.GGFERTIG && window.GGFERTIG.hin(0)) || GG.bibliothek.zeige('gaerten'),
+        ? 'Nachgebaute Häuser kann man betreten, auf Bänken kann man sitzen: davor stehen und tippen'
+        : 'Nachgebaute Häuser kann man betreten, auf Bänken kann man sitzen: davor stehen, Taste E',
+      bild: idee('hinein'),
+      hin: zeig('gehen'),
     },
     {
-      name: 'Nur der Garten',
-      satz: 'Ein Schalter im Regal „Gärten“: Vor dem Haus bleibt alles, wie es heute ist',
-      bild: idee('nur'),
-      hin: regal('gaerten'),
-    },
-    {
-      name: 'Vorschläge, die man lesen kann',
-      satz: 'Die Namen stehen im Plan, und zu jedem Platz steht, warum er dort liegt',
-      bild: idee('lesen'),
-      hin: GG => (window.ENTEIN ? window.ENTEIN.oeffne() : GG.bibliothek.zeige('gaerten')),
-    },
-    {
-      name: 'Pflaster, Klinker, Rasengitter',
-      satz: 'Einfahrt oder Terrasse ziehen. Ein Auto zum Hinstellen zeigt, ob der Platz reicht',
-      bild: idee('pflaster'),
-      hin: regal('wege', 'Wege und Plätze'),
-    },
-    {
-      name: 'Bretter aus ganzen Platten',
-      satz: 'Im Film kommen die Leute durchs Tor, setzen Brille und Gehörschutz auf und laden den Wagen von Hand',
-      bild: idee('leute'),
-      hin: ganz,
+      name: GGFINGER.an() ? 'Ziehen dreht, Tippen wählt' : 'Ziehen dreht, ein Klick wählt',
+      satz: GGFINGER.an()
+        ? 'Verschoben wird nur, was vorher angetippt ist'
+        : 'Verschoben wird nur, was vorher angeklickt ist. Der Mauspfeil bleibt frei, auch zu Fuß',
+      bild: idee('steuern'),
+      hin: zeig('umstellen'),
     },
     {
       name: 'Anderen Garten planen',
@@ -121,7 +118,7 @@ export const GGNEU = (() => {
   // two lists since V26 (before, six cards for every version piled up): what the garden can do, for who opens it for the first time, and what the
   // newest version brought, for who has planned here before – from there one gets to the other. The next version replaces its cards and VERSION, the lines below stay
   // as they are: the general planner (viz3/planer/naht.py) finds its place by them.
-  const VERSION = 'V66',
+  const VERSION = 'V80',
     LISTEN = [
       { v: VERSION, L: KANN },
       { v: VERSION, L: NEUES },

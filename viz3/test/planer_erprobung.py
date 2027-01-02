@@ -85,6 +85,9 @@ try:
             # six: the link
             E("PLANER_TEILEN()"); ck('sharing is noticed', M.bis("(MITMACHEN.P.da().S || {}).mitnehmen", 30)); pg.keyboard.press('Escape'); M.ruhe(2500); M.note(6)
             # (until 1.1.2027 the runtime that reads a picture lay on the big website only, and here nothing in a picture was known)
+            # (2.1.2027: a card somebody had opened himself lay on the window he opened after that, right over „Genau nachbauen“)
+            if not E("document.querySelector('.mm-karte').hidden"): M.tipp('.mm-karte [data-mm=zu]'); M.ruhe(400)
+            M.tipp('.mm-knopf'); M.ruhe(1600); da = not E("document.querySelector('.mm-karte').hidden"); E("IDEEN.zeige(true); 0"); ck('a window that opens under the card sends it away, its button stays', da and M.bis("document.querySelector('.mm-karte').hidden && !document.querySelector('.mm-knopf').hidden", 15), str(da)); E("IDEEN.zeige(false); 0"); M.ruhe(500)
             M.idee(baut=True); Z = dict(db("SELECT name, wert FROM zaehler WHERE name LIKE 'nachbau-%'"))
             if os.environ.get('BROWSER', 'chromium') == 'chromium' or Z: ck('it was counted once: this tester, this day, this month – and nothing else is kept of it', len(Z) == 3 and set(Z.values()) == {1} and not any('/9j/' in json.dumps(z) for z in db('SELECT daten FROM post')), str(Z))
             if Z: L = haus.frage('dinge')['L']; ck('… and its plan stands in the library for everybody, among the things of its kind', len(L) == 1 and L[0][2] == 'dinge/sitzen', str(L)[:300])

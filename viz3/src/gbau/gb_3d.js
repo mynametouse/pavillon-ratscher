@@ -1513,6 +1513,7 @@ export const GB3D = (() => {
     (PFL.has(it.typ) ? '|w' + GBKARTEN.woche() + (GBKARTEN.bereit ? '' : '-') : '') +
     (LINIE(it) ? '|h' + (GBKARTEN.woche() >> 1) : '') +
     (PFL.has(it.typ) && window.GGERNTE ? GGERNTE.schluessel(it.id) : '') + // natur-ernte: what was harvested here
+    (it.typ === 'ding' && window.IDEIGEN ? window.IDEIGEN.stand(it) : '') + // planer „Ideen“: a thing out of a picture knows what one does with it once it is built
     (GBWEG.leicht === it.id ? '|leicht' : ''); // natur-wege
   const rotOf = it => {
     const a = (it.az * Math.PI) / 180;
@@ -1744,13 +1745,15 @@ export const GB3D = (() => {
         h = d.z1 - d.z0,
         leaf = d.teile // natur-haeuser
           ? ausTeilen(d.teile, o)
-          : d.ln
-            ? GBLINBILD.torblatt(d, m => mat(m, o)) // natur-linien: … in the make of its fence
-            : d.tor
-              ? torLeaf(d.w, h, o, d.dir) // garten-zaeune (V21e): a gate's leaf of pales
-              : d.glass
-                ? glassLeaf(d.w, h)
-                : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
+          : d.blatt // (planer „Ideen“: a house out of a picture has its own)
+            ? d.blatt()
+            : d.ln
+              ? GBLINBILD.torblatt(d, m => mat(m, o)) // natur-linien: … in the make of its fence
+              : d.tor
+                ? torLeaf(d.w, h, o, d.dir) // garten-zaeune (V21e): a gate's leaf of pales
+                : d.glass
+                  ? glassLeaf(d.w, h)
+                  : boardLeaf(d.w, h, { mat: mat(o.wand === 'deckel' ? 'fassV' : 'fassH', o) }),
         [hx, hy] = toSite(r, d.x, d.y),
         rt = d.dreh ? gedreht(r, { x: d.x, y: d.y, w: d.dreh }) : r, // natur-linien: a gate somewhere along a curve
         a = [d.dir * rt.c, d.dir * rt.s],
@@ -1769,7 +1772,8 @@ export const GB3D = (() => {
       if (d.schiebt) schieben(D, d, r, hx, hy, a, L.gz); // natur-haeuser
       D.label = d.tor ? 'Tor' : d.name || 'Tür'; // natur-haeuser: d.name
       D.gbau = L.it.id;
-      if (!d.tor && (o.qEisen || o.qSprossen || o.qHolz || o.budget)) GBB3D.tuer(leaf, d, h, o, k => mat(k, o)); // natur-budget: ledges, smith's ironwork, glazing bars
+      if (!d.tor && !d.blatt && (o.qEisen || o.qSprossen || o.qHolz || o.budget))
+        GBB3D.tuer(leaf, d, h, o, k => mat(k, o)); // natur-budget: ledges, smith's ironwork, glazing bars
       L.doors.push(key);
     }
   }

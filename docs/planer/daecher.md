@@ -51,6 +51,29 @@ Von den 93 fallen 40 um weniger als 15°. Elf der 16 sind Reihenhäuser in Schwe
 - Es bleiben: Türme und Kapellen, Ferienhäuser mit Dach bis zum Boden, Treppentürme und Aufzüge am größeren Haus, das über die Garage gezogene Hausdach, Wohnhäuser ab 40 m² (die prüft der nächste Abschnitt).
 - Niedersachsen und Bayern kennen keine Garagen, nur „Gebäude für Wirtschaft oder Gewerbe“: unter 40 m² gelten sie als Nebengebäude.
 
+## Das Dach vom Schuppen: fragen und sehen (1.1.2027, `daten/kleindach.js`, `daten/kleinblick.js`)
+
+Falko in seinem eigenen Test: Das Dach vom Schuppen wurde gar nicht erkannt.
+
+**Woran es lag.** Unter 40 m² hat niemand hingesehen: `DACHPROBE` und `NACHBARDACH` beginnen bei 40 m². Was nur die Karte oder das Foto kennt, bekam ein Pultdach ohne Richtung oder ein flaches. Was amtlich steht, ist ein Kasten (Berlin und Mecklenburg-Vorpommern: jeder fünfte freistehende, unter 15 m² fast jeder zweite) oder ein Dach aus wenigen Messpunkten. Und gefragt wurde nur nach dem Dach des Hauses.
+
+**Die Frage in Schritt 3** (`baeume/nachfrage.js`): „Welches Dach hat der Schuppen?“ mit Flachdach, Pultdach, Satteldach, „Weiß nicht“; danach „Wohin fällt das Dach ab?“ mit vier Bildern genau dieses Schuppens, so gedreht wie auf dem Foto, oder „Wie liegt der First?“ mit zwei.
+
+- Gefragt wird einmal, nach dem größten kleinen Gebäude auf dem Grundstück, dessen Dach niemand genannt hat (Garage und Carport zählen halb, sie sind meist flach). Die anderen: anklicken, im Feld steht „Dach“ und daneben ein Knopf, der es dreht.
+- Jeder Klick gilt sofort und steht so in 3D; der Pfeil auf dem Foto zeigt die tiefe Seite. Bis jemand die Richtung nennt, fällt das Dach über die kurze Seite und weg vom Haus, an dem es lehnt (so sind 105 von 126 und 159 von 185 amtliche).
+- „Weiß nicht“ erfindet nichts: Das amtliche Dach darf noch kommen, und niemand fragt wieder (`dachGefragt`). Eine Antwort trägt `geaendert`, `frisch.js` lässt sie stehen.
+- **Höchstens drei Fragen insgesamt,** beantwortete zählen mit (`dreiFragen` in `baeume/funde.js`). Reihenfolge: steht hier ein Haus, Grenze, Dach des Hauses, Dach des Schuppens, was auf dem Foto unsicher ist, Terrassentür. Was wegfällt, bleibt auf dem Foto zu sehen; für das Unsichere steht unten „Ansehen“.
+
+**Was die Daten von selbst hergeben,** beim Öffnen des 3D-Gartens (`FRISCH`, die 14 nächsten, die für sich stehen; 20 bis 30 ms je Gebäude):
+
+| Zeuge | Was er sagt | Nachgezählt |
+|---|---|---|
+| Luftbild: dem Netz `DACHLICHT` so groß gezeigt wie ein Haus (110 m²), nur wenn ein First klar ist und kein Laub darüber liegt | Giebel längs oder quer, Walm, Zelt. Ein Pultdach sieht von oben aus wie ein flaches | 248 Gebäude an 36 öffentlichen Orten in zehn Ländern, mit dem Auge gelesen. 147 sind zu sehen: 124 mit einer Fläche, 19 Giebel, 4 Walme. Erkannt: 11 Giebel samt First und 2 Walme, falsch 1 von 124. Das amtliche Modell kennt 15 der 19 Giebel; vier stehen dort flach, zwei davon verbessert das Foto |
+| Höhen in Zellen bis 50 cm (Sachsen) | flach, Pult mit der tiefen Seite, Giebel, dazu Traufe und First | 177 vermessene kleine Gebäude: bei 61 ist er sicher, 58 davon stimmen mit dem amtlichen Dach überein, die tiefe Seite immer |
+| Höhen in Zellen von 1 m (BB, BE, MV; NW ließ sich von hier nicht prüfen) | nur ein Hinweis, wird nicht gezeigt | flach oder geneigt stimmt zu 71 von 100, so oft wie „immer flach“ |
+
+Nichts davon wird gespeichert, es gilt wie jedes amtliche Dach nur für die Anzeige. Die Richter wiegen 30 kB und kommen erst mit dem 3D-Garten; Schritt 3 lädt nur `kleindach.js` (Form, Höhen, Richtungen, Zeichnungen). Tests: `planer_daten_kleindach`, `planer_daten_frisch`, im Browser `planer_baeume`.
+
 ## Häuser ab 40 m²: `DACHPROBE` (`daten/dachprobe.js`)
 
 Kein einzelnes Merkmal trennt gut: 7° können ein flacher Walm sein oder ein welliges Flachdach. Darum wiegen mehrere Zeugen zusammen, wie sicher eine Neigung ist:

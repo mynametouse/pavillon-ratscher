@@ -1,0 +1,9 @@
+# werk-erkennen (Falko, 1.1.2027, F22): kahle Bäume, ein Klick setzt einen fehlenden Baum, ein Klick nimmt einen falschen weg; das Dach vom Schuppen. Alles, was Schritt 3 zeigt
+planer_baeume
+planer_boden
+planer_hecken
+planer_karte_tueren
+planer_karte_hoehen
+planer_schreber_laube
+planer_aendern
+planer_weg

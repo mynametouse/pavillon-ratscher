@@ -206,15 +206,6 @@ body[data-gg="1"]:not([data-ggsel=""]) #gghebel,body[data-gg="1"]:not([data-ggse
 body[data-gg="1"]:not([data-ggsel=""]) #ggpop:not([data-k="entwplus"]):not([data-k="hilfe"]){right:336px}
 }
 /* garten-klar: the „?“ – over the lever, in the free part of the picture */
-#ggpop[data-k="hilfe"]{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 58px);left:324px;right:12px;margin-inline:auto;width:min(440px,calc(100% - 348px));max-height:calc(100% - 150px)}
-body[data-gg="1"]:not([data-ggsel=""]) #ggpop[data-k="hilfe"]{right:336px;width:min(440px,calc(100% - 672px))}
-#ggbib.zu~#ggpop[data-k="hilfe"]{left:12px}
-#ggpop[data-k="hilfe"]{background:var(--paper)}
-#ggpop[data-k="hilfe"] h4{margin-bottom:10px}
-#ggpop .gg-hilfe{display:grid;grid-template-columns:max-content 1fr;gap:5px 14px;margin:0;font-size:12.5px;line-height:1.4}
-#ggpop .gg-hilfe dt{font-weight:600}
-#ggpop .gg-hilfe dd{margin:0;color:var(--muted)}
-#ggpop .gg-hilfe .gg-key{min-width:18px;height:18px;padding:0 4px;color:var(--ink);vertical-align:1px}
 #ggpop h4{margin:14px 0 6px;font:700 14px/1.2 var(--f-display)}
 #ggpop h4:first-of-type{margin-top:0;padding-right:30px}
 #ggpop p{margin:4px 0}
