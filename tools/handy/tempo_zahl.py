@@ -2,7 +2,7 @@
 stays. Calls, triangles, who they belong to, the page's own callbacks and its busiest functions. Milliseconds are this machine's and only good for comparing.
     python tools/handy/tempo_zahl.py <folder with planer/ … > <out> seite <plan> <wer> [extra query]      the page of tools/handy/tempo_mess.js, as Safari gets it on the Mac
     python tools/handy/tempo_zahl.py <folder> <out> wer <state: '' alt namen> [garden]                     the largest posts at four places (viz3/planer/bauen3d.py … --schnell for names: 'namen')"""
-import collections, json, os, subprocess, sys, time
+import collections, json, os, re, subprocess, sys, time
 HIER = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HIER, '..', '..')); sys.path[:0] = [os.path.join(ROOT, 'viz3', 'test')]; import lib
 folder, out, was = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]), sys.argv[3]; os.makedirs(out, exist_ok=True); PORT = int(os.environ.get('PORT', '9471')); lies = lambda p: open(p, encoding='utf8').read()
 UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
@@ -74,5 +74,8 @@ try:
         if was == 'seite': seite(b, *sys.argv[4:7])
         else: posten(b, sys.argv[4], sys.argv[5] if len(sys.argv) > 5 else '')
 finally: srv.terminate()
-if was == 'seite': subprocess.run([sys.executable, os.path.join(HIER, 'probe_tempo.py'), '--tafel', out])
+if was == 'seite':
+    subprocess.run([sys.executable, os.path.join(HIER, 'probe_tempo.py'), '--tafel', out]); L = lies(os.path.join(out, 'probe.jsonl')) if os.path.exists(os.path.join(out, 'probe.jsonl')) else ''
+    if '"Abbruch"' in L or '"fertig"' not in L or re.search(r'"fehler": \[[^\]]|"glFehler": [1-9]', L): errs.append('NOT THROUGH, or with errors')
 for e in errs[:12]: print(e)
+sys.exit(1 if errs else 0)

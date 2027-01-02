@@ -16,10 +16,12 @@
 // The composer renders into its own buffers for a sample (renderToScreen off), the sample goes into the average (two half-float
 // targets, ping-pong), the average is copied to the screen; both little programs are compiled while loading – no shader program is
 // added while the view stands. The camera's shift is taken back after every sample (cam.view as before).
+// planer/scharf (2.1.2027): a phone draws its still picture four times as fine now (render/render.js sizeStill). There one target is enough, the card itself lays the sample over the average;
+// and no sample is asked for while the card still works at the one before: what it took is known from a mark behind it (S.karte), and decides with the page's own time how many follow.
 import * as THREE from 'three';
 import { cam, OFFLINE, QS, R } from '../core/head.js';
 import { LOAD, whenLoaded } from '../core/assets.js';
-import { GLINFO, MOTION, RENDER, renderFrame, warmUp } from './render.js';
+import { GLINFO, MOTION, RENDER, renderFrame, SPARSAM, warmUp } from './render.js';
 
 const MAXN = { hoch: 16, mittel: 12, schnell: 8 }; // samples of one still view per tier
 const S = {
@@ -31,6 +33,7 @@ const S = {
   warten: 300, // ms after the still frame before the first extra sample (a pause between two drags draws nothing more)
   amin: 1 / 8, // the least weight of a new sample in the running average (model and plan views, while something animates)
   ms: 0, // one sample's time (running mean)
+  karte: 0, // … and what the card took for the last one, on a phone (ms, as well as one can tell from one call of the browser to the next)
   limit: 200, // ms: a card that needs longer for one still frame gets no further samples (the frame loop would stand for seconds –
   // software graphics behind a test's renderer name, a weak device)
   proben: 0, // samples drawn since loading
@@ -61,6 +64,15 @@ const copyM = new THREE.ShaderMaterial({
   depthWrite: false,
   toneMapped: false,
 });
+// (a phone: so much of the sample as it counts, the rest of what lies there)
+const legM = SPARSAM ? copyM.clone() : null;
+if (legM)
+  Object.assign(legM, {
+    name: 'standbild-legen',
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.ConstantAlphaFactor,
+    blendDst: THREE.OneMinusConstantAlphaFactor,
+  });
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blendM);
 quad.frustumCulled = false;
 const qscene = new THREE.Scene();
@@ -95,7 +107,7 @@ function ziele(w, h) {
   if (rtB) rtB.dispose();
   const o = { type: THREE.HalfFloatType, depthBuffer: false, stencilBuffer: false };
   rtA = new THREE.WebGLRenderTarget(w, h, o);
-  rtB = new THREE.WebGLRenderTarget(w, h, o);
+  if (!SPARSAM) rtB = new THREE.WebGLRenderTarget(w, h, o);
   S.k = 0;
 }
 // one sample: the composer's picture with the camera shifted, into the average (weight a), the average onto the screen
@@ -116,22 +128,33 @@ function probe(a) {
   }
   const src = C.readBuffer;
   ziele(src.width, src.height);
-  const prev = R.getRenderTarget();
+  const prev = R.getRenderTarget(),
+    ac = R.autoClear;
   try {
-    quad.material = blendM;
-    blendM.uniforms.tAcc.value = rtA.texture;
-    blendM.uniforms.tNew.value = src.texture;
-    blendM.uniforms.w.value = S.k === 0 ? 1 : a;
-    R.setRenderTarget(rtB);
-    R.render(qscene, qcam);
-    const t = rtA;
-    rtA = rtB;
-    rtB = t;
+    if (legM) {
+      quad.material = legM;
+      legM.uniforms.tAcc.value = src.texture;
+      legM.blendAlpha = S.k === 0 ? 1 : a;
+      R.autoClear = false;
+      R.setRenderTarget(rtA);
+      R.render(qscene, qcam);
+    } else {
+      quad.material = blendM;
+      blendM.uniforms.tAcc.value = rtA.texture;
+      blendM.uniforms.tNew.value = src.texture;
+      blendM.uniforms.w.value = S.k === 0 ? 1 : a;
+      R.setRenderTarget(rtB);
+      R.render(qscene, qcam);
+      const t = rtA;
+      rtA = rtB;
+      rtB = t;
+    }
     quad.material = copyM;
     copyM.uniforms.tAcc.value = rtA.texture;
     R.setRenderTarget(null);
     R.render(qscene, qcam);
   } finally {
+    R.autoClear = ac;
     R.setRenderTarget(prev);
   }
   S.k++;
@@ -139,11 +162,35 @@ function probe(a) {
   S.proben++;
   const dt = S.t - t0;
   S.ms = S.ms ? S.ms * 0.8 + dt * 0.2 : dt;
+  if (SPARSAM) setzeMarke();
+}
+// a phone: a mark behind the sample in the row of the graphics, asked after at every call of the browser (schau), never waited for. The card was done somewhere between the last time the answer
+// was no and now
+let marke = null,
+  markeT = 0,
+  neinT = 0;
+function setzeMarke() {
+  const gl = R.getContext();
+  if (marke || !gl.fenceSync) return;
+  marke = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  markeT = neinT = performance.now();
+}
+function schau() {
+  if (!marke) return;
+  const gl = R.getContext(),
+    jetzt = performance.now();
+  if (!gl.isContextLost() && jetzt - markeT < 3000 && gl.clientWaitSync(marke, 0, 0) === gl.TIMEOUT_EXPIRED) {
+    neinT = jetzt;
+    return;
+  }
+  gl.deleteSync(marke);
+  marke = null;
+  S.karte = MOTION.stillKarte = (neinT + jetzt) / 2 - markeT;
 }
 // how many samples this still view gets: the tier's count, at most about 1.2 s of the card's work for one still frame
 function anzahl() {
   const max = MAXN[RENDER.tier] || 8,
-    one = Math.max(S.ms || MOTION.stillMs || 30, 20);
+    one = Math.max(S.ms || MOTION.stillMs || 30, S.karte, 20);
   if (one > S.limit) return 1;
   return Math.max(4, Math.min(max, Math.round(1200 / one)));
 }
@@ -172,9 +219,9 @@ export const STANDBILD = {
   },
   // nothing asked for a frame (game/game.js): one more sample while this still view has fewer than its count
   weiter(now) {
-    if (S.k === 0 || S.k >= S.n || !bereit()) return false;
+    if (marke || S.k === 0 || S.k >= S.n || !bereit()) return false;
     if (now - S.t0 < S.warten) return false;
-    if (S.ms > S.limit) {
+    if (Math.max(S.ms, S.karte) > S.limit) {
       S.n = S.k; // too slow for more (measured on the samples of this view)
       return false;
     }
@@ -189,6 +236,7 @@ export const STANDBILD = {
       return false;
     }
   },
+  schau, // every call of the browser (game/game.js)
   // the view moves: a moving frame was drawn – the average starts anew with the next still frame
   halt() {
     S.k = 0;
@@ -203,6 +251,7 @@ export const STANDBILD = {
       k: S.k,
       n: S.n,
       ms: +S.ms.toFixed(1),
+      karte: Math.round(S.karte),
       proben: S.proben,
       ansichten: S.ansichten,
       ziel: rtA ? [rtA.width, rtA.height] : null,
@@ -216,7 +265,7 @@ window.STANDBILD = STANDBILD;
 whenLoaded(() => {
   if (!S.an) return;
   try {
-    quad.material = blendM;
+    quad.material = legM || blendM;
     warmUp(quad);
     quad.material = copyM;
     const prev = R.getRenderTarget();

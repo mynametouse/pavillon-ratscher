@@ -7,7 +7,7 @@ import { KERN } from '../core/kern.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { markDirty } from '../core/assets.js';
 import { COL } from '../core/geo.js';
-import { RENDER, sizeMotion } from '../render/render.js';
+import { RENDER, sizeMotion, sizeStill } from '../render/render.js';
 import { cellItems, CG, doorCols, P, phOk, surfaces, toLocal } from './walkable.js';
 import { CAM3 } from './player.js';
 Object.assign(LATE, { applyCam, resize }); // functions for modules that load earlier: render/render.js
@@ -224,6 +224,7 @@ export function resize() {
   const w = stage.clientWidth,
     h = stage.clientHeight;
   if (!w || !h) return;
+  sizeStill(); // planer/scharf
   R.setSize(w, h, false);
   if (RENDER.composer) RENDER.composer.setSize(w, h);
   sizeMotion();

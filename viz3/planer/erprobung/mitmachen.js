@@ -442,7 +442,7 @@ function los() {
       }
       t1 = t;
       if (t - t0 < 5000 && !document.hidden) return requestAnimationFrame(bild);
-      if (t - t0 > 3000) P.sag('tempo', { fps: Math.round((n / (t - t0)) * 1000), stocker: lang, stufe: sicher(() => W.RENDER.tier), karte: sicher(() => W.GLINFO.renderer), ansicht: lage().ansicht });
+      if (t - t0 > 3000) P.sag('tempo', { fps: Math.round((n / (t - t0)) * 1000), stocker: lang, stufe: sicher(() => W.RENDER.tier), karte: sicher(() => W.GLINFO.renderer), ansicht: lage().ansicht, bild: sicher(() => W.BILDSTAND.zeilen().join(' · ')) });
     };
     requestAnimationFrame(bild);
   }

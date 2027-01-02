@@ -4,11 +4,12 @@
 //   ?plan=kosten     one state of the program: what does a moving picture cost, and what of it hangs on the number of its points?
 //   ?plan=vergleich  two states, one after the other on the same machine (alt, neu): the control left to itself, at four places
 //   ?plan=kurz       … the first place only (to try this page itself)
+//   ?plan=bilder     nothing is timed: each place as one still picture, as the average of eight (render/standbild.js) and as a moving one (on a machine that draws with its processor: dazu=fein=1)
 (() => {
   const Q = new URLSearchParams(location.search),
     PLAN = Q.get('plan') || 'kosten',
     GARTEN = Q.get('garten') || 'kiesgarten',
-    WER = (Q.get('wer') || (PLAN === 'vergleich' ? 'alt,neu' : 'alt')).split(','),
+    WER = (Q.get('wer') || (PLAN === 'kosten' ? 'alt' : 'alt,neu')).split(','),
     f = document.querySelector('iframe'),
     LAGEN = { hoch: [375, 629], quer: [812, 265] },
     warte = ms => new Promise(r => setTimeout(r, ms)),
@@ -168,7 +169,7 @@
       leinwand: [c.width, c.height],
       bewegt: ziel(),
       stufen: verlauf.join(''),
-      ...(W.BILDREGLER ? { regler: W.BILDREGLER.stand() } : {}),
+      ...(W.BILDSTAND ? { regler: W.BILDSTAND.stand() } : {}),
       ...(aus || {}),
     };
     fetch('/misst?0', { method: 'POST' }).catch(() => {});
@@ -345,8 +346,49 @@
         await bild(o, 'still');
         await bild(o, 'bewegt');
         await warte(500);
-        await auto(o, nur ? 4 : 14);
+        await auto(o, nur ? 4 : 10);
       }
+  }
+  // the same places as pictures, the page's own loop standing still
+  async function bilder() {
+    const gl = W.GAME.R.getContext();
+    for (const l of ['hoch', 'quer']) {
+      dreh(l);
+      await warte(1500);
+      for (const o of ['vogel', 'fuss']) {
+        await geh(o);
+        await warte(3000);
+        W.FREEZE = true;
+        await warte(300);
+        await bild(o, 'still');
+        const S = W.STANDBILD,
+          P = S.S;
+        Object.assign(P, { an: true, warten: 0, limit: 1e9 });
+        S.still(W.performance.now(), false);
+        let url = '';
+        for (let i = 0; i < 400 && !url; i++) {
+          P.n = 8;
+          if (S.schau) S.schau();
+          if (S.weiter(W.performance.now() + 1000) && P.k >= 8) url = W.GAME.R.domElement.toDataURL('image/jpeg', 0.92);
+          await warte(25);
+        }
+        if (url) await fetch('/bild?' + [wer, l, o, 'mittel'].join('-'), { method: 'POST', body: url });
+        else F.push(`no average of ${o} ${l}: ${JSON.stringify(S.state())}`);
+        await bild(o, 'bewegt');
+        const c = W.GAME.R.domElement,
+          e = gl.getError();
+        await sag({
+          was: 'Bild ' + o,
+          leinwand: [c.width, c.height],
+          still: [W.GAME.RENDER.composer.renderTarget1.width, W.GAME.RENDER.composer.renderTarget1.height],
+          bewegt: ziel(),
+          stand: S.state(),
+          glFehler: e,
+        });
+        W.FREEZE = false;
+        await warte(300);
+      }
+    }
   }
   // turned six times: what was made for the other way round has to go (the sizes of the processes stand in speicher.txt)
   async function wende() {
@@ -367,7 +409,10 @@
         await lege(GARTEN);
         await kosten();
       } else if (PLAN === 'kurz') await vergleich(true);
-      else {
+      else if (PLAN === 'bilder') {
+        await lege(GARTEN);
+        await bilder();
+      } else {
         await vergleich();
         dreh('hoch');
         await lege(GARTEN);

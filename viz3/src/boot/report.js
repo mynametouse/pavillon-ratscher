@@ -9,7 +9,7 @@ import { HAENGER } from './haenger.js';
 import { SAVE } from '../core/save.js';
 import { DPR, HQ0 } from '../core/head.js';
 import { LOADLOG } from '../core/assets.js';
-import { GLINFO, RENDER } from '../render/render.js';
+import { BILDSTAND, GLINFO, RENDER } from '../render/render.js';
 import { P } from '../game/walkable.js';
 import { placeName } from '../game/player.js';
 
@@ -50,6 +50,8 @@ export const REPORT = (() => {
         ' · Texturen ' +
         get(() => (window.TEXHALF && window.TEXHALF.level ? '1/' + 2 ** window.TEXHALF.level + ' Kante' : 'voll'))
     );
+    // planer/scharf: how finely it draws, standing and moving, how quickly the moving pictures come, and why it stays as it is
+    L.push(...get(() => BILDSTAND.zeilen(), []));
     L.push(
       'Geladen: ' +
         get(() => (window.PAV_LOADED ? 'ja' : 'nein')) +

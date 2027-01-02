@@ -463,6 +463,34 @@ jobs:
           retention-days: 1
           compression-level: 0
 
+  # (a Mac is asked for only when the page goes through here, and draws the same as before)
+  tempo-bild:
+    name: Tempo am Handy, in Bildern
+    needs: tempo-bau
+    if: ${{ startsWith(github.ref_name, 'handy/tempo') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tempo-bau
+      - run: |
+          pip install -q playwright pillow; timeout 300 python -m playwright install chromium; source tools/ci/lavapipe.sh; source tools/handy/tempo.txt
+          mkdir -p out/kurz out/bilder seite && tar -C seite -xzf planer.tgz && rm planer.tgz
+          python tools/handy/tempo_zahl.py seite out/kurz seite kurz neu 2>&1 | tee out/kurz.txt; test "${PIPESTATUS[0]}" = 0
+          MALT=1 python tools/handy/tempo_zahl.py seite out/bilder seite bilder "$BILDER" "garten=$GARTEN&dazu=fein%3D1%26standbild%3Dan" 2>&1 | tee out/bilder.txt; test "${PIPESTATUS[0]}" = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tempo-bild
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 3
+
   tempo-zahl:
     name: Tempo am Handy, gezählt
     needs: tempo-bau
@@ -480,8 +508,8 @@ jobs:
       - run: |
           pip install -q playwright pillow; timeout 300 python -m playwright install chromium; source tools/ci/lavapipe.sh; source tools/handy/tempo.txt
           mkdir -p out/seite out/wer seite && tar -C seite -xzf planer.tgz && rm planer.tgz
-          for W in $ZAEHL; do python tools/handy/tempo_zahl.py seite out/wer wer "${W/neu/namen}" $GARTEN 2>&1 | tee -a out/wer.txt; done
-          python tools/handy/tempo_zahl.py seite out/seite seite "$PLAN" "$WER" 2>&1 | tee out/seite.txt
+          for W in ${ZAEHL:-}; do python tools/handy/tempo_zahl.py seite out/wer wer "${W/neu/namen}" $GARTEN 2>&1 | tee -a out/wer.txt; done
+          python tools/handy/tempo_zahl.py seite out/seite seite "$PLAN" "$WER" "garten=$GARTEN" 2>&1 | tee out/seite.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -492,9 +520,9 @@ jobs:
 
   tempo:
     name: Tempo am Handy, in Safari
-    needs: tempo-bau
+    needs: [tempo-bau, tempo-bild]
     if: ${{ startsWith(github.ref_name, 'handy/tempo') }}
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
