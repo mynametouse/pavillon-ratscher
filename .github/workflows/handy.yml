@@ -118,7 +118,7 @@ jobs:
   # the general planner: built on Linux (a Mac is slow at that and seldom free), walked through on a Mac
   planer-bau:
     name: Planer bauen
-    if: ${{ startsWith(github.ref_name, 'handy/planer') || startsWith(github.ref_name, 'handy/tester') || startsWith(github.ref_name, 'handy/mac') || startsWith(github.ref_name, 'handy/android') }}
+    if: ${{ startsWith(github.ref_name, 'handy/planer') || startsWith(github.ref_name, 'handy/tester') || startsWith(github.ref_name, 'handy/mac') || startsWith(github.ref_name, 'handy/android') || startsWith(github.ref_name, 'handy/probe-bild') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -136,7 +136,7 @@ jobs:
           bash tools/ci/eigenes.sh viz3/dist
           npm ci --prefix viz3 --no-audit --no-fund
           bash viz3/planer/bauen.sh viz3/dist/planer
-          if [[ "$GITHUB_REF_NAME" != handy/planer* ]]; then pip install -q pillow; python3 viz3/planer/erprobung/bauen.py projekt && tar -czf planer.tgz projekt; ls -la planer.tgz; exit; fi
+          if [[ "$GITHUB_REF_NAME" != handy/planer* && "$GITHUB_REF_NAME" != handy/probe-bild* ]]; then pip install -q pillow; python3 viz3/planer/erprobung/bauen.py projekt && tar -czf planer.tgz projekt; ls -la planer.tgz; exit; fi
           tar -C viz3/dist -czf planer.tgz $(cd viz3/dist && ls -d basis bewuchs chars ferne gaerten gartenplaner gbau grass hdri models modus nah natur piper sky snd tex tex2 tiere tree wetter planer 2>/dev/null)
           ls -la planer.tgz
       - uses: actions/upload-artifact@v4
@@ -374,7 +374,7 @@ jobs:
   # branches handy/probe…: one question to Safari itself, in two small pages (does a page that is left while it writes keep the next one waiting for the database?)
   probe:
     name: Eine Frage an Safari
-    if: ${{ startsWith(github.ref_name, 'handy/probe') }}
+    if: ${{ startsWith(github.ref_name, 'handy/probe') && !startsWith(github.ref_name, 'handy/probe-bild') }}
     runs-on: macos-15
     timeout-minutes: 20
     steps:
@@ -396,3 +396,39 @@ jobs:
           path: out/
           if-no-files-found: ignore
           retention-days: 2
+
+  # handy/probe-bild…: the same garden with its compressed pictures handed over in several ways (which does Safari draw black?)
+  probe-bild:
+    name: Welche Bilder Safari schwarz zeichnet (${{ matrix.welche }})
+    needs: planer-bau
+    if: ${{ startsWith(github.ref_name, 'handy/probe-bild') }}
+    runs-on: macos-15
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { welche: '0,1,2', kurz: a }
+          - { welche: '3,4,5,6', kurz: b }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: planer-bau
+      - name: Derselbe Garten, mehrere Wege
+        run: |
+          mkdir -p out seite && tar -C seite -xzf planer.tgz
+          python tools/handy/probe_bild.py 9361 seite out "${{ matrix.welche }}" & S=$!
+          sleep 2; curl -sI http://localhost:9361/planer/index.html | head -1
+          KURZ=ja bash tools/handy/simulator.sh "http://localhost:9361/planer/garten.html" out "iPhone 12 mini" 1500 || true
+          kill $S; cat out/probe.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe-bild-${{ matrix.kurz }}
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 3
