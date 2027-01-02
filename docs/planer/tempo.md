@@ -182,6 +182,39 @@ Zeit bis zum ersten Bild, je zwei Läufe in Chrome auf GitHubs Windows-Rechner, 
 - **Dabei gefunden:** Verschwand ein Ding, während sein Programm noch entstand, galt es bis zum Ende des Besuchs als offen. Jeder Garten, den jemand danach legte, ging deshalb erst nach der längsten Wartezeit von 2,2 Sekunden auf. Das kam in jeder zweiten Öffnung vor, ohne einen Klick.
 - **Prüfen:** `planer_haenger` (Browser). Er zählt Programme, auf die die Seite wartet (`TEMPO.gewartet` in `tools/planer/tempo_zaehler.js`), keine Zeit.
 
+## Am Handy (2.1.2027)
+
+Falkos iPhone 12 mini zeigte den Garten beim Gehen in Quadraten von 7 × 7 Punkten. Was seither gilt, steht in `docs/features/auf-dem-handy.md`, Regel 20. Hier steht, wie man es misst und was dabei herauskam.
+
+| iPhone 12 mini in Safari | vorher | jetzt |
+|---|---|---|
+| hochkant (375 × 629 Punkte), stehend | 375 × 629 | 750 × 1258 |
+| hochkant, bewegt | 215 × 362, nach zwei Sekunden 157 × 264 | 562 × 943, schlimmstenfalls 300 × 503 |
+| quer mit den Browserleisten (812 × 265), stehend | 812 × 265 | 1624 × 530 |
+| quer, bewegt | 470 × 153, nach zwei Sekunden 341 × 111 | 1218 × 397, schlimmstenfalls 649 × 212 |
+| Puffer auf der Karte, hochkant (gerechnet) | 21 MB | 60 MB |
+| … von der Startseite des Handys aus (375 × 812) | 27 MB | 77 MB |
+| … iPhone 15 Pro Max ebenso, iPad, iPad Pro 12,9 | 35, 72, 116 MB | 83, 129, 131 MB |
+
+- **Die Seite selbst wird nicht schwerer.** In Safari im Simulator brauchte sie mit einem gelegten Kiesgarten höchstens 1044 MB, vorher 1184 (zwei Läufe, das schwankt um hundert MB). Die Puffer liegen in Safaris Zeichenprozess, nicht in der Seite.
+- **Siebenmal gedreht** liegen auf der Karte dieselben 79,4 MB an Zielen wie vorher (`planer_scharf:handy`).
+- **Die Steuerung am Schreibtisch nachgerechnet** (`unit/feinheit_rein`: jemand geht und dreht sich, jedes Bild kostet von selbst bis zu einem Drittel mehr oder weniger, 40 Läufe zu fünf Minuten). Ist das Rechnen das Langsame, war sie ohne Gegenprobe mehr als die halbe Zeit gröber als nötig, mit ihr unter 15 Prozent. Ist die Karte das Langsame, findet sie ihre Stufe in beiden Fällen.
+
+**Messen.** Ein Push auf `handy/tempo-<n>` baut diesen Stand und den von vorher (`tools/handy/tempo.txt` sagt, welcher das ist und was gemessen wird).
+- **Gezählt auf Linux** (`tools/handy/tempo_zahl.py`): Aufrufe, Dreiecke, wem sie gehören, jeder Ruf an die Grafik mit Namen, Fragen, auf deren Antwort die Seite warten muss, lange Bilder, späte Programme. Gezeichnet wird dabei nichts. Dazu beide Stände Bild für Bild nebeneinander.
+- **In Safari im iPhone-Simulator** (`tools/handy/tempo_mess.js` auf einem Mac von GitHub, eine Viertelstunde): `treppe` geht immer denselben Weg, reihum mit anderer Auflösung. `posten` zeichnet acht Bilder hintereinander und wartet auf die Karte. `vergleich` lässt beide Stände nacheinander laufen.
+
+**Der Simulator ist kein iPhone.** Ein Bild braucht dort 30 bis 55 ms, gleich, ob es 42.000 oder 530.000 Punkte hat, und gleich, ob man alle Bäume, die Ferne oder alles Gepflanzte weglässt. Was dort dauert, ist der Weg des fertigen Bildes auf den Schirm in einem virtuellen Mac mit drei Kernen. Bilder in der Sekunde sagen dort also nichts über ein echtes Telefon. Zwei Dinge lassen sich trotzdem ablesen:
+
+| ein bewegtes Bild vom Kiesgarten, ohne den Weg auf den Schirm | 0,5 | 1 | 1,5 | 2 | 3 Bildpunkte je Punkt |
+|---|---|---|---|---|---|
+| Vogelblick hochkant, ms | 8,3 | 11,0 | 12,8 | 19,3 | 28,1 |
+| zu Fuß quer, ms | 10,1 | 13,6 | 14,8 | 21,3 | 34,6 |
+
+Neunmal so viele Punkte wie bei 0,5 kosten bei 1,5 also nur die Hälfte mehr, und darum fängt es dort an. Und die alte Steuerung stand in Safari an allen acht Orten auf der gröbsten Stufe, obwohl das nichts brachte. Die neue bleibt auf 1,5 oder 1,25 oder geht nach einer Probe dorthin zurück.
+
+**Ob es auf einem echten iPhone flüssig ist, und wenn nicht, woran es liegt, sagen die zwei Zeilen im Fehlerbericht** (☰ → Einstellungen). Steht dort „öfter als 30-mal in der Sekunde zeigt der Browser kein Bild“, ist es der Stromsparmodus. Steht „weniger Bildpunkte halfen nicht“, ist es das Rechnen; die Zahl dahinter sagt, wie viel davon die Seite selbst braucht.
+
 ## Vom Klick „Passt so, in 3D öffnen“ bis zum ersten Bild (1.1.2027)
 
 Abgegangen mit den echten Diensten an einem öffentlichen Ort am Wannsee (Museum, 7.900 m²): 3 Häuser, 36 Bäume, 19 Wege, ringsum 23 Häuser und 124 Bäume, daneben der See. Hier, ohne Zeichnen: **5,1 statt 13,4 Sekunden.** Die Beispiele zeigen davon nichts: Keines liegt an einem See, und für erfundene Orte fragt der Garten kein Luftbild.

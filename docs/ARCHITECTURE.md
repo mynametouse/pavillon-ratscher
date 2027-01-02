@@ -117,7 +117,7 @@ Oberfläche Deutsch.
 
 `game/game.js` `frame()`: Physik (Gehen, Kollision, Türen – `game/walkable.js`), `cam3Update`, `adaptExposure`, dann alle `TICKS` (Liste von
 Pro-Frame-Funktionen, `window.TICKS.push(dt => …)`). **Gezeichnet wird nur, wenn etwas `markDirty()` gerufen hat**: in Bewegung billige
-Frames (geringere Auflösung, ohne AO), im Stand ein volles Bild. `markDirty(true)` zeichnet zusätzlich die Schattenkarte der Sonne neu
+Frames (geringere Auflösung, ohne AO; wie gering, entscheidet `render/feinheit_rein.js` danach, ob es hilft), im Stand ein volles Bild. `markDirty(true)` zeichnet zusätzlich die Schattenkarte der Sonne neu
 (nur bei Änderungen an Statischem oder Sonnenstand). Tests setzen `window.FREEZE = true` und treiben die Welt mit `GAME.step(sek)`
 (Physik + TICKS, ohne Zeichnen), Bilder mit `GAME.shot()`.
 

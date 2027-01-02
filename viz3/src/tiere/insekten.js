@@ -22,6 +22,7 @@
 import * as THREE from 'three';
 import { cam, COARSE, QS, R as GL, scene, stage } from '../core/head.js';
 import { KERN } from '../core/kern.js';
+import { GERAET } from '../boot/geraet.js';
 import { SAVE } from '../core/save.js';
 import { LAGE } from '../core/gartenrahmen.js';
 import { markDirty } from '../core/assets.js';
@@ -1314,7 +1315,10 @@ export const INSEKTEN = (() => {
       U.uSMw.value.set(1, CSMU.P[1] || 1, 0.0006);
     } else U.uSMw.value.x = 0;
     U.uZ.value = S.zeit;
-    U.uPx.value = (stage.clientHeight || 700) / (2 * Math.tan((cam.fov * Math.PI) / 360));
+    // (planer/scharf: a phone draws up to two points for one of the page)
+    U.uPx.value =
+      ((stage.clientHeight || 700) * (GERAET.finger ? GL.getPixelRatio() : 1)) /
+      (2 * Math.tan((cam.fov * Math.PI) / 360));
   }
   const _fr = new THREE.Frustum(),
     _pm = new THREE.Matrix4(),

@@ -1,7 +1,7 @@
 // ---------- performance test: about 15 s, six typical views with the camera turning; reports frame rate, slow frames, GPU, resolution ----------
 import { $, DPR, R, VARIANT } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
-import { MLEVELS, MOTION, RENDER, renderFrame, TIERS } from './render.js';
+import { BILDSTAND, MLEVELS, MOTION, RENDER, renderFrame, TIERS } from './render.js';
 import { P } from '../game/walkable.js';
 import { go } from '../game/player.js';
 import { toast } from '../audio/audio.js';
@@ -85,6 +85,7 @@ export async function perfTest() {
     `Grafik: ${gpuName()}`,
     `Stufe „${TIERS[RENDER.tier].label}“ · Bild ${c.width} × ${c.height} Pixel (Skalierung ${pr.toFixed(2)}, Bildschirm ${DPR.toFixed(2)}) · beim Bewegen Stufe ${MOTION.level} (${MOTION.level ? Math.round((MLEVELS[MOTION.level] || 1) * 100) + ' % Auflösung, ohne Effekte' : 'volle Qualität'})`,
     ...rows,
+    ...BILDSTAND.zeilen(), // planer/scharf
     `Rechenzeit JavaScript je Bild: ${(jsSum / Math.max(1, jsN)).toFixed(1)} ms · Zeichenaufrufe Ø ${Math.round(calls / views.length)} · Dreiecke Ø ${(tris / views.length / 1e6).toFixed(2)} Mio (alle Durchgänge eines scharfen Bildes)`,
     `Browser: ${navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 120)}`,
   ].join('\n');

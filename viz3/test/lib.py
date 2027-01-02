@@ -259,7 +259,8 @@ class Checks:
 # feat/ruckler: the shader programs now ([name, key] each, without those of things that arrive on their own) and, between two such lists, the new ones
 # with what is different in the key of the nearest one that was there before (three: getProgramCacheKey) – a test that counts says which one came late
 def progs_liste(pg):
-    return json.loads(pg.evaluate("JSON.stringify(GAME.R.info.programs.filter(p => !p.pavAnkunft).map(p => [p.name, String(p.cacheKey)]))"))
+    # (one without a name says what it is by what it is told: its uniforms)
+    return json.loads(pg.evaluate("JSON.stringify(GAME.R.info.programs.filter(p => !p.pavAnkunft).map(p => [p.name || '(' + Object.keys(p.getUniforms().map).slice(0, 9).join(' ') + ')', String(p.cacheKey)]))"))
 
 
 def progs_neu(vorher, nachher):

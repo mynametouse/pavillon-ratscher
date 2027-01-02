@@ -26,15 +26,33 @@ import { PORTION } from '../boot/laden_portion.js'; // V64
 import { GERAET } from '../boot/geraet.js';
 import { MATRIZEN } from '../core/matrizen.js'; // v25-fluss
 import { PROGRAMME } from './programme.js'; // v25-fluss
+import { FEINREIN } from './feinheit_rein.js'; // planer/scharf
 // v25-fluss: three says „level zero“ in the smoothing of the edges with a bias, for Direct3D a lookup with screen derivatives: it unrolled the four searches
 // along an edge. These pictures have one level – the same pixels
 for (const S of [SMAAWeightsShader, SMAABlendShader])
   S.fragmentShader = S.fragmentShader.replace(/texture2D\( (\w+), (.+?), 0\.0 \)/g, 'textureLod( $1, $2, 0.0 )');
+// V16b2: what draws the pictures. A software renderer (no graphics card: SwiftShader, Windows' "Microsoft Basic Render Driver", llvmpipe)
+// draws every frame on the processor – seconds per frame at full size. There the lightest tier is set at once and nothing is timed:
+// timing six frames per tier took minutes and looked like a hang at "100 %" (22.10.2026).
+export const GLINFO = (() => {
+  let r = '';
+  try {
+    const gl = R.getContext(),
+      d = gl.getExtension('WEBGL_debug_renderer_info');
+    r = String((d && gl.getParameter(d.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || '');
+  } catch (e) {}
+  return { renderer: r, soft: /swiftshader|basic render|llvmpipe|softpipe|software/i.test(r) };
+})();
+LATE.GLINFO = GLINFO;
+window.GLINFO = GLINFO;
 export const TIERS = {
   hoch: { label: 'hoch', pr: Math.min(DPR, 1.5), ao: 'Medium' },
   mittel: { label: 'mittel', pr: Math.min(DPR, 1.0), ao: 'Performance' },
   schnell: { label: 'schnell', pr: Math.min(DPR, 1.0) * 0.8, ao: null },
 };
+// planer/scharf (2.1.2027): a phone and a tablet draw finer than that, still and moving, as fine as their page is large (render/feinheit_rein.js dichte; sizeStill, sizeMotion). What these tiers
+// say about points does not hold there. Not where the processor draws (the tests: four times the points take four times as long); ?fein=1 there too, ?fein=0 as it was
+const FEIN = !OFFLINE && (QS.has('fein') ? QS.get('fein') !== '0' : GERAET.finger && !GLINFO.soft);
 export const TIER_ORDER = ['hoch', 'mittel', 'schnell'];
 export let TIER_USER = null;
 try {
@@ -59,10 +77,37 @@ export const RENDER = {
     return this.tier !== 'schnell';
   },
 };
+const seite = () => [
+  Math.max(2, stage.clientWidth || window.innerWidth),
+  Math.max(2, stage.clientHeight || window.innerHeight),
+];
+// the simple view stays at one point for one, and the soft shade in the corners takes as many buffers again (chosen by hand only)
+const fein = () => (OHNE3D.einfach ? 1 : TIERS[RENDER.tier].ao ? 1.5 : undefined);
+// … and its buffers are made for less memory (GERAET.leicht). Of a composer's two only the one the scene is drawn into needs a depth of its own, four bytes a point. three hands the two on from
+// pass to pass and begins the next picture with whichever it ended with (three passes over the still picture: the other one each time), so every picture puts them back first. With the soft
+// shade both keep theirs: what somebody holds in his hand is drawn after it (game/play.js)
+export const SPARSAM = GERAET.leicht && !OFFLINE;
+function sparsam(comp) {
+  if (!SPARSAM) return;
+  const male = comp.render;
+  comp.render = function (dt) {
+    this.writeBuffer = this.renderTarget1;
+    this.readBuffer = this.renderTarget2;
+    male.call(this, dt);
+  };
+  tiefe(comp, false);
+}
+function tiefe(comp, beide) {
+  const t = comp.renderTarget1;
+  if (!SPARSAM || t.depthBuffer === beide) return;
+  t.depthBuffer = beide;
+  t.dispose();
+}
 function buildComposer() {
-  const w = Math.max(2, stage.clientWidth || window.innerWidth),
-    h = Math.max(2, stage.clientHeight || window.innerHeight);
+  const [w, h] = seite();
+  if (FEIN) R.setPixelRatio(FEINREIN.dichte(w, h, DPR, fein()).still);
   const comp = new EffectComposer(R);
+  sparsam(comp);
   RENDER.composer = comp;
   const rp = new RenderPass(scene, cam);
   comp.addPass(rp);
@@ -89,6 +134,8 @@ function buildComposer() {
   comp.addPass(gradePass());
   try {
     const sm = new SMAAPass(w * R.getPixelRatio(), h * R.getPixelRatio());
+    // (where an edge runs and how much of it a point takes: a byte each is what the method was made for, three takes two)
+    if (SPARSAM) for (const t of [sm.edgesRT, sm.weightsRT]) t.texture.type = THREE.UnsignedByteType;
     comp.addPass(sm);
     RENDER.smaa = sm;
   } catch (e) {
@@ -129,7 +176,9 @@ function gradePass() {
 buildComposer();
 // ---- motion quality: while the camera moves, frames come from a cheaper path (lower resolution, no ambient occlusion, no SMAA);
 // as soon as it stands still for a moment, one full-quality frame. The motion resolution adapts to the measured frame rate (target ≥ 50 fps). ----
-export const MLEVELS = [0, 1.0, 0.85, 0.72, 0.6, 0.5]; // 0 = moving frames in full quality (fast GPUs); then resolution factors of the still quality
+export const MLEVELS = [0, 1.0, 0.85, 0.72, 0.6, 0.5]; // 0 = moving frames in full quality (fast GPUs); then resolution factors of the still quality (on a phone: sizeStill)
+// which of them: render/feinheit_rein.js judges it by the distance of the moving pictures, and whether the last step brought anything. A phone never moves in full quality by itself
+const REGLER = FEINREIN.regler({ letzte: MLEVELS.length - 1, ...(FEIN && { erste: 1, geduld: 2, gegen: true }) });
 export const MOTION = {
   comp: null,
   level: 2,
@@ -138,11 +187,7 @@ export const MOTION = {
   stillDue: false,
   lastStill: -1e9,
   stillMs: 30,
-  buf: [],
-  lastT: 0,
-  lastDown: -1e9,
-  lastUp: -1e9,
-  upWait: 5000,
+  stillKarte: 0, // planer/scharf: what the card itself takes for a still picture, where somebody asked (render/standbild.js, a phone)
   sig: new Float64Array(8),
   frames: 0,
   // feat/cockpit: the player's choice „Beim Bewegen“ (null: automatic) and the level the automatic chose at load (setMotionUser)
@@ -154,13 +199,27 @@ function buildMotion() {
   comp.addPass(new RenderPass(scene, cam));
   comp.addPass(new OutputPass());
   comp.addPass(gradePass());
+  sparsam(comp);
   MOTION.comp = comp;
   sizeMotion();
 }
+// planer/scharf: how finely a phone draws the page as large as it is now: the still picture, and the steps of the moving one as parts of it. Called with every change of size (game/camera.js
+// resize) and of tier. What was made for the other way round goes with it: every buffer of another size gives back what it had (three: setSize), the average of the still picture too
+// (render/standbild.js)
+export function sizeStill() {
+  if (!FEIN) return;
+  const D = FEINREIN.dichte(...seite(), DPR, fein()),
+    C = RENDER.composer;
+  for (const k in TIERS) TIERS[k].pr = D.still;
+  MLEVELS.splice(0, MLEVELS.length, 0, ...D.bewegt.slice(1).map(v => v / D.still));
+  REGLER.S.letzte = MLEVELS.length - 1;
+  MOTION.level = Math.min(MOTION.level, MLEVELS.length - 1);
+  if (C && C._pixelRatio !== D.still) C.setPixelRatio(D.still);
+  if (R.getPixelRatio() !== D.still) R.setPixelRatio(D.still);
+}
 export function sizeMotion() {
   if (!MOTION.comp) return;
-  const w = Math.max(2, stage.clientWidth || window.innerWidth),
-    h = Math.max(2, stage.clientHeight || window.innerHeight);
+  const [w, h] = seite();
   const f = MLEVELS[MOTION.level] || 1;
   MOTION.comp.setPixelRatio(OFFLINE ? 1 : Math.max(0.42, TIERS[RENDER.tier].pr * f));
   MOTION.comp.setSize(w, h);
@@ -177,7 +236,7 @@ export function setMotionUser(l) {
   MOTION.user = l == null || !Number.isFinite(l) ? null : Math.max(0, Math.min(MLEVELS.length - 1, Math.round(l)));
   if (!LOAD.ready || OFFLINE) return;
   setMotionLevel(MOTION.user != null ? MOTION.user : MOTION.auto);
-  MOTION.buf = [];
+  REGLER.neu();
   markDirty(true);
 }
 // camera signature: did the view change since the last frame?
@@ -193,30 +252,21 @@ export function camMoved() {
   }
   return m;
 }
-// adapt the motion resolution: median of the last 30 intervals between consecutive moving frames
+// a moving picture comes: the resolution follows the distance of the last thirty (render/feinheit_rein.js)
 export function motionTrack(now) {
-  const dt = now - MOTION.lastT;
-  MOTION.lastT = now;
-  if (dt > 0 && dt < 250) MOTION.buf.push(dt);
-  if (MOTION.buf.length < 30) return;
-  const b = MOTION.buf.sort((p, q) => p - q),
-    med = b[b.length >> 1];
-  MOTION.buf = [];
-  if (TIER_USER === 'fix' || MOTION.user != null) return; // feat/cockpit: a level chosen by hand stays
-  // V17g: a step up that has to be taken back within 4 s doubles the wait before the next try (up to a minute) – the level swung between two
-  // steps every few seconds, each change a new render target (a stutter) and a jump in sharpness
-  // V39b: a film is looked at, not walked through: thirty pictures a second are enough for it, but it stays sharp
-  const film = now < MOTION.bis,
-    tiefst = film ? 3 : MLEVELS.length - 1;
-  if (film && MOTION.level > tiefst) return setMotionLevel(tiefst);
-  if (med > (film ? 42 : 20.5) && MOTION.level < tiefst) {
-    setMotionLevel(MOTION.level + 1);
-    if (now - MOTION.lastUp < 4000) MOTION.upWait = Math.min(60000, MOTION.upWait * 2);
-    MOTION.lastDown = now;
-  } else if (med < 17.6 && MOTION.level > 0 && now - MOTION.lastDown > MOTION.upWait && now - MOTION.lastUp > 2500) {
-    setMotionLevel(MOTION.level - 1);
-    MOTION.lastUp = now;
-  }
+  // feat/cockpit: a level chosen by hand stays
+  const fest = TIER_USER === 'fix' || MOTION.user != null,
+    l = REGLER.bild(now, MOTION.level, now < MOTION.bis, fest);
+  if (!fest) setMotionLevel(l);
+}
+// planer/scharf: the page's own work for a moving picture (ms), and how often the browser calls while nothing is drawn: two calls without a picture between them (game/game.js)
+export const motionWork = ms => REGLER.arbeit(ms);
+let rufT = 0,
+  rufN = -1;
+export function ruf(now) {
+  if (rufT && rufN === MOTION.frames) REGLER.takt(now - rufT);
+  rufT = now;
+  rufN = MOTION.frames;
 }
 buildMotion();
 // the sun's shadow map size the page started with (garden/env.js: 4096² on computers, 2048² on phones and tablets)
@@ -224,6 +274,7 @@ const SHS0 = sun.shadow.mapSize.x;
 export function applyTier(name, save) {
   const T = TIERS[name] || TIERS.mittel;
   RENDER.tier = name;
+  sizeStill();
   // V17g: below „hoch“ a smaller sun shadow map (2048², „schnell“ 1024²: onboard graphics fill every texel of each new one), the trees'
   // coarser levels and the thinner lawn nearer, small things drawn less far
   {
@@ -245,6 +296,7 @@ export function applyTier(name, save) {
     RENDER.ao.enabled = aoOn;
     if (aoOn) RENDER.ao.setQualityMode(T.ao);
   }
+  if (RENDER.composer) tiefe(RENDER.composer, aoOn);
   if (RENDER.rp) RENDER.rp.enabled = !aoOn;
   // garten-echt (16.12.2026): the still picture is computed at the composer's own pixel ratio (set once at the start) – on „schnell“ a
   // smaller canvas (0.8) only blurred it without saving work; moving pictures keep the tier's smaller size (sizeMotion)
@@ -304,20 +356,6 @@ MATRIZEN.szene(scene); // v25-fluss
 }
 // ---- GPU preparation while the loading screen is visible: compile every shader in parallel, upload every texture, then time a few frames ----
 const nextFrame = () => LADETAKT.bild(); // v25-fluss: also while nobody looks
-// V16b2: what draws the pictures. A software renderer (no graphics card: SwiftShader, Windows' "Microsoft Basic Render Driver", llvmpipe)
-// draws every frame on the processor – seconds per frame at full size. There the lightest tier is set at once and nothing is timed:
-// timing six frames per tier took minutes and looked like a hang at "100 %" (Falko, 22.10.2026).
-export const GLINFO = (() => {
-  let r = '';
-  try {
-    const gl = R.getContext(),
-      d = gl.getExtension('WEBGL_debug_renderer_info');
-    r = String((d && gl.getParameter(d.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || '');
-  } catch (e) {}
-  return { renderer: r, soft: /swiftshader|basic render|llvmpipe|softpipe|software/i.test(r) };
-})();
-LATE.GLINFO = GLINFO;
-window.GLINFO = GLINFO;
 if (GLINFO.soft) PROGRAMME.aus(); // v25-fluss: no graphics card – everything made before the first picture, as before
 // V16b3: decided at once, not only after loading – every frame on a software renderer is cheap from the start
 if (GLINFO.soft && !TIER_USER && !OFFLINE && RENDER.tier !== 'schnell') applyTier('schnell', false);
@@ -753,11 +791,15 @@ export async function prepareGPU(say, vorBild) {
   }
   LOAD.alive = performance.now();
   await nextFrame();
-  if (GERAET.portion && !OFFLINE)
+  if (GERAET.portion && !OFFLINE) {
+    // (planer/scharf: what these pictures are for does not hang on their size)
+    if (FEIN) RENDER.composer.setPixelRatio(0.5);
     await PORTION.bild(scene, R.getContext(), () => {
       R.shadowMap.needsUpdate = true;
       renderFrame(vorab());
     });
+    if (FEIN) RENDER.composer.setPixelRatio(R.getPixelRatio());
+  }
   R.shadowMap.needsUpdate = true;
   renderFrame(vorab());
   if (GERAET.portion) await PORTION.abwarten(R.getContext());
@@ -804,7 +846,7 @@ export async function prepareGPU(say, vorBild) {
   {
     const ms = soft ? 999 : (RENDER.bench && Object.values(RENDER.bench).pop()) || 30;
     MOTION.stillMs = Math.min(ms, 400);
-    MOTION.auto = OFFLINE ? 0 : ms <= 12 ? 0 : ms <= 18 ? 1 : ms <= 26 ? 2 : ms <= 36 ? 3 : 4;
+    MOTION.auto = OFFLINE ? 0 : FEIN ? 1 : ms <= 12 ? 0 : ms <= 18 ? 1 : ms <= 26 ? 2 : ms <= 36 ? 3 : 4;
     // feat/cockpit: or the level chosen by hand (Menü → Einstellungen → Grafik „Beim Bewegen“)
     setMotionLevel(MOTION.user != null && !OFFLINE ? MOTION.user : MOTION.auto);
   }
@@ -1160,3 +1202,22 @@ export function giApply() {
 window.giApply = giApply;
 window.GI = GI;
 window.FIGSH = FIGSH;
+// planer/scharf: what it does just now and why: for the report (boot/report.js), the performance test (render/perf.js), the testers' page (planer/erprobung/mitmachen.js)
+export const BILDSTAND = {
+  stand() {
+    const C = RENDER.composer,
+      M = MOTION.level > 0 ? MOTION.comp : C,
+      g = c => [Math.floor(c.renderTarget1.width), Math.floor(c.renderTarget1.height), c._pixelRatio];
+    return {
+      still: g(C),
+      bewegt: g(M),
+      stufe: MOTION.level,
+      stufen: MLEVELS.length - 1,
+      ...REGLER.stand(),
+      karte: Math.round(MOTION.stillKarte),
+    };
+  },
+  zeilen: () => FEINREIN.zeilen(BILDSTAND.stand()),
+};
+window.BILDSTAND = BILDSTAND;
+window.MOTION = MOTION; // (tests, tools/handy/tempo_mess.js)
