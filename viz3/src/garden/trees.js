@@ -88,6 +88,7 @@ function gestalt(t, k) {
     lg = t.leavesMesh.geometry;
   bg.computeBoundingBox();
   lg.computeBoundingBox();
+  if (k.look && k.look.flach) BAUMKRONE.flach([bg, lg], lg.boundingBox.max.y, k.look.flach); // (a stone pine)
   const bb = bg.boundingBox.clone().union(lg.boundingBox);
   const H = bb.max.y - Math.max(0, bb.min.y),
     Rr = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2;
@@ -97,6 +98,7 @@ function gestalt(t, k) {
   BAUMKRONE.laub(lg, F, k.look);
   const fuss = (k.look && k.look.fuss) ?? BAUMKRONE.STANDARD.fuss;
   BAUMKRONE.wurzel(bg, t.branchMeta, H, fuss, k.seed);
+  if (k.look && k.look.knorrig) BAUMKRONE.knorrig(bg, t.branchMeta, k.look.knorrig); // (an olive)
   BAUMKRONE.rinde(bg, F, H, k.look);
   BAUMKRONE.knoten(bg, t.branchMeta, H, k.look && k.look.knoten);
   if (k.viertel != null) BAUMARTEN.viertel(lg, k.viertel); // (a quarter of a picture of four: the hedge)
@@ -278,6 +280,7 @@ const STUFEN = [
   [0.22, 1.96],
 ];
 export function treeLeafLevels(K) {
+  if (K.fest) return K.gbStufen; // (a palm, a cactus: built three times over, gbau/gb_suedform_rein.js)
   if (!K.lgFar) K.lgFar = thinCards(K.lg, ...STUFEN[0]);
   if (!K.lgFar2) K.lgFar2 = thinCards(K.lg, ...STUFEN[1]);
   // (the same corners in every level: only where they lie differs – the rest is there once)

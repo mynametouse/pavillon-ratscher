@@ -20,6 +20,7 @@ import { GPBLFORM } from './gp_bluete_form.js';
 import { GPBLNAH } from './gp_bluete_nah.js'; // v26-blick
 import { ARTENNEU } from '../grund/klima/arten_neu.js'; // V54
 import { GPHOLZ } from './gp_gehoelz.js'; // V55
+import { GPGEHOELZ } from './gp_gehoelz_rein.js';
 export const GP3D = (() => {
   const S = { built: false, G: null, kinds: {}, meshes: {}, ncol: 0, stats: {}, karten: null, kartenCode: null };
   // garten-pflanzen (V20s), natur-stauden: the perennials, herbs, vegetables, bulbs and ground covers of the plan stand as the plants of the planned beds do
@@ -256,8 +257,10 @@ export const GP3D = (() => {
   function leafColour(p, s, seed, avg) {
     const C = M.colours(p, s.month),
       k = 0.92 + 0.14 * M.hash01(seed + 'c'),
+      silber = s.leaf === 'voll' && shapeOf(p) !== 'herb' && GPGEHOELZ.wie(p).silber,
       // V54: a cherry grown for its flowers, a forsythia: in April the crown has the colour of its blossom, the leaves come after it
       decke = s.bloom && C.bloom ? GPBLFORM.wie(p.id).decke || 0 : 0;
+    if (silber) return tint(C.leaf, avg, k);
     if (decke) return tint('#' + tmp.set(C.leaf).lerp(new THREE.Color(C.bloom), decke).getHexString(), avg, k, 0, 9);
     if (s.leaf === 'austrieb')
       return tint('#' + tmp.set(C.leaf).lerp(new THREE.Color('#b9d97a'), 0.45).getHexString(), avg, k, 1);
@@ -273,6 +276,11 @@ export const GP3D = (() => {
     const [a, b] = p.bluete.monate;
     return s.month === (/apfel|aprikose/.test(p.id) ? b : a);
   }
+  // … and what has a picture of its own for that time: an almond on bare wood, a bougainvillea in its bracts all summer
+  const eigeneBluete = (p, s) => {
+    const v = s.bloom && GPGEHOELZ.wie(p).voll;
+    return !!v && M.inMonths(s.month, v[1]);
+  };
   // how large the crown of leaves is drawn while they come and fall (v26-blick: in April at 0.93 instead of 0.85 – the boughs stuck out of it like spears)
   const laubMass = k => (k <= 0.01 ? 0 : 1 - 0.3 * (1 - k) * (1 - k));
   const WAHL = new Map(); // natur-jahre
@@ -469,7 +477,8 @@ export const GP3D = (() => {
         // (V54: a magnolia opens its flowers on bare wood)
         kk = se.bloom && se.leaf === 'austrieb' && GPBLFORM.wie(e.p.id).kahl ? 0 : laubMass(se.k);
       const small = sh === 'herb',
-        voll = !small && vollBluete(e.p, se),
+        eigen = !small && eigeneBluete(e.p, se),
+        voll = !small && (eigen || vollBluete(e.p, se)),
         EG = !o.flott && !e.pot && window.GGERNTE; // natur-ernte: real fruit, hung on the leaves of this very crown (gg/gg_ernte.js)
       // (V55: where one sees it – among all the cards of a dense crown most of it hung inside)
       if (EG) EG.sitze(e, spitzen(K.gpLeaf), m4);
@@ -483,7 +492,7 @@ export const GP3D = (() => {
           K.gpLeaf,
           kk > 0.5 && kk < 1 ? mB.compose(V(e.x, e.y, z0), q, sc.set(sx * kk, sy, sx * kk)) : m4,
           Math.round(THREE.MathUtils.clamp(c.r * c.r * (small ? 60 : 22), small ? 5 : 14, 150) * F.n * (e.bluete || 1)), // (natur-jahre)
-          voll ? 0 : F.s, // (V55: a white crown needs no bunches from afar; near by its own flowers open on it)
+          voll && !eigen ? 0 : eigen ? F.s * 0.5 : F.s, // (V55: a white crown needs no bunches from afar; near by its own flowers open on it)
           C.bloom,
           e.seed,
           mitte,
@@ -515,7 +524,7 @@ export const GP3D = (() => {
           e.seed + 'f'
         );
       // (V55: a crown without leaves is a bush of bare twigs, a fruit tree in full bloom a white cloud: its cards stay, with another picture)
-      const bild = small ? '' : kk <= 0 ? 'reisig' : voll ? 'bluete' : '';
+      const bild = small ? '' : eigen ? 'eigen' : kk <= 0 ? 'reisig' : voll ? 'bluete' : '';
       if (!bild && kk < 1) m4.compose(V(e.x, e.y, z0), q, sc.set(sx * kk, sy * (kk ? 1 : 0), sx * kk));
       setze(mH, m4, bild ? null : leafColour(e.p, se, e.seed, K.avg), bild);
     };

@@ -44,7 +44,7 @@ export const GPGIFT = (() => {
     GUT = liste('stieleiche esskastanie hasel felsenbirne kornelkirsche mispel vogelkirsche suesskirsche-regina suesskirsche-namare himbeere-herbst himbeere-sommer johannisbeere-gold roter-hartriegel krokus'), // prettier-ignore
     // … and what two others call „ungiftig“: das = the list in „Achtung giftig!“, Aktion Das Sichere Haus, 2024 (roses too, they prick; its „Kräuter“ are left out but for mint), gbo = Giftzentrale Bonn
     AUCHGUT = { kapuzinerkresse: 'das', ringelblume: 'das', sonnenblume: 'das', lavendel: 'das', minze: 'das', garteneibisch: 'gbo' }, // prettier-ignore
-    STACHLIG = liste('weissdorn schlehe hundsrose sanddorn-weiblich sanddorn-maennlich stachelbeere berberitze beetrose kletterrose brennnessel'), // prettier-ignore
+    STACHLIG = liste('weissdorn schlehe hundsrose sanddorn-weiblich sanddorn-maennlich stachelbeere berberitze beetrose kletterrose brennnessel zitronenbaum dattelpalme zwergpalme feigenkaktus agave bougainvillea'), // prettier-ignore
     KINDER = liste('sandkasten schaukel baumhaus wackelbruecke murmelbahn sz-tipi kinderzelt sz-sandspielzeug kindertisch al-trampolin al-rutsche al-spielturm al-kletterkuppel al-wippe al-spielhaus al-planschbecken'), // prettier-ignore
     TIERE = liste('al-kaninchenstall al-hundehuette pf-huehner'),
     neu = ARTENNEU.mehr;

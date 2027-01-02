@@ -17,6 +17,8 @@
 //   BAUMKRONE.knoten(geo, meta, H, n)  n knot holes in the trunk (after rinde)
 //   BAUMKRONE.wurzel(geo, meta, H, f, saat)  the trunk's foot swings out into roots (before rinde; meta: the kit's rings, eztree/tree.js branchMeta)
 //   BAUMKRONE.fuss(geo, ng, f)     … and the same, plainly, for the coarser levels (garden/trees.js barkLOD)
+//   BAUMKRONE.flach(geos, H, [ab, k])  a stone pine's umbrella: what stands higher than ab · H is pressed to k of its height above that (look.flach, before everything else)
+//   BAUMKRONE.knorrig(geo, meta, k)  an old olive's trunk: deep furrows that turn round it (look.knorrig, before rinde; the coarser levels are taken from it)
 //   BAUMKRONE.rinde(geo, F, H, o)  colours of its bark: shade in the crown, moss, damp, lichen
 import * as THREE from 'three';
 export const BAUMKRONE = (() => {
@@ -451,6 +453,74 @@ export const BAUMKRONE = (() => {
       }
     return dazu(geo, A, idx);
   }
+  function flach(geos, H, [ab, k]) {
+    const y0 = ab * H;
+    for (const g of geos) {
+      const P = g.attributes.position;
+      for (let i = 0; i < P.count; i++) {
+        const y = P.getY(i) - y0;
+        if (y > 0) P.setY(i, y0 + y * (k + (1 - k) * Math.exp((-6 * y) / H)));
+      }
+      g.computeBoundingBox();
+    }
+  }
+  // an old olive is no pole: lobes run up its trunk and wind round it, half parted from each other, and its foot is twice as wide and goes into the ground. The thick boughs are a little so.
+  // Every ring keeps its middle, only its corners move in and out. k: how deep the furrows are, a share of the radius
+  function knorrig(geo, meta, k) {
+    const P = geo.attributes.position,
+      N = geo.attributes.normal;
+    for (const [off, sec, seg, lv] of meta || []) {
+      if (lv > 1 || seg < 6) continue;
+      const tief = lv ? k * 0.5 : k,
+        at = (i, j) => off + i * (seg + 1) + j;
+      for (let i = 0; i <= sec; i++) {
+        const u = i / sec,
+          c = [0, 0, 0],
+          w = 2.1 * u + off * 0.37,
+          fuss = lv ? 0 : 0.55 * Math.pow(1 - u, 6);
+        for (let j = 0; j < seg; j++) {
+          c[0] += P.getX(at(i, j)) / seg;
+          c[1] += P.getY(at(i, j)) / seg;
+          c[2] += P.getZ(at(i, j)) / seg;
+        }
+        for (let j = 0; j <= seg; j++) {
+          const a = ((j % seg) / seg) * 6.2832,
+            welle =
+              0.5 * Math.cos(3 * (a + w)) +
+              0.34 * Math.cos(2 * a - 1.4 * w + 1) +
+              0.24 * Math.cos(5 * (a + 0.7 * w) + 2),
+            f = 1 + tief * welle * (1 - 0.35 * u) + fuss * (1 + 0.8 * welle),
+            v = at(i, j);
+          P.setXYZ(
+            v,
+            c[0] + (P.getX(v) - c[0]) * f,
+            c[1] + (P.getY(v) - c[1]) * f - (i || lv ? 0 : 0.6),
+            c[2] + (P.getZ(v) - c[2]) * f
+          );
+        }
+      }
+      // which way the bark looks now: across the way round and the way up
+      for (let i = 0; i <= sec; i++)
+        for (let j = 0; j <= seg; j++) {
+          const A = at(i, (j + 1) % seg),
+            B = at(i, (j + seg - 1) % seg),
+            C = at(Math.min(sec, i + 1), j),
+            D = at(Math.max(0, i - 1), j),
+            ax = P.getX(A) - P.getX(B),
+            ay = P.getY(A) - P.getY(B),
+            az = P.getZ(A) - P.getZ(B),
+            bx = P.getX(C) - P.getX(D),
+            by = P.getY(C) - P.getY(D),
+            bz = P.getZ(C) - P.getZ(D),
+            x = by * az - bz * ay,
+            y = bz * ax - bx * az,
+            z = bx * ay - by * ax,
+            l = Math.hypot(x, y, z) || 1;
+          N.setXYZ(at(i, j), x / l, y / l, z / l);
+        }
+    }
+    return geo;
+  }
   // the coarser levels (their first ring is the trunk's foot: ng sides): simply wider on the ground
   function fuss(geo, ng, f) {
     const P = geo.attributes.position;
@@ -527,5 +597,5 @@ export const BAUMKRONE = (() => {
     }
     return dazu(geo, A, idx);
   }
-  return { STANDARD, licht, laub, rinde, wurzel, fuss, knoten, rausch, hash };
+  return { STANDARD, licht, laub, rinde, wurzel, flach, knorrig, fuss, knoten, rausch, hash };
 })();

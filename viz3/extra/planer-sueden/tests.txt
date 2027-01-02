@@ -1,0 +1,7 @@
+# die Pflanzen Siziliens (src/grund/klima/arten_sued.js, src/gbau/gb_sued*.js): Regal, Gestalt von nah und fern, Juni und Januar
+#website
+planer_sueden:regal
+planer_sueden:reihe
+planer_sueden:nah
+planer_sueden:karten
+planer_klima_pflanzen

@@ -3,6 +3,7 @@
 // a whole plant in the form of pflanzen.json (gplan_schema.js), so `arten` can simply be put behind the 137; the boundary category (nachbarrecht) is there too.
 // mehr[id]: { giftig (as gplan/gp_gift.js has it: 'stark' | 'giftig' | 'leicht', by the lists of the Bundesinstitut für Risikobewertung where they have the plant; null: the source says nothing – that is not „harmless“), giftig_text, heimisch, invasiv, trocken (0 … 3 how well it stands drought),
 //   hitze (0 … 2), modell (the kind of 3D plant that stands for it), hinweis }      Sources and what is estimated: docs/planer/klima.md
+import { ARTENSUED } from './arten_sued.js';
 /* prettier-ignore */
 export const ARTENNEU = {
   stand: '2026-12-27',
@@ -203,3 +204,7 @@ export const ARTENNEU = {
     "oregano": {"giftig":null,"giftig_text":null,"heimisch":true,"invasiv":null,"trocken":3,"hitze":2,"modell":"oregano","hinweis":null},
   },
 };
+// what grows in the gardens of Sicily comes behind them, for everybody who asks for ARTENNEU (arten_sued.js)
+Object.assign(ARTENNEU.quellen, ARTENSUED.quellen);
+ARTENNEU.arten.push(...ARTENSUED.arten);
+Object.assign(ARTENNEU.mehr, ARTENSUED.mehr);

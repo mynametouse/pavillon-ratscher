@@ -62,6 +62,10 @@ export const GPBLDATEN = {
     herbstaster: ['korb', '#d8a62a', 2, 0, 2], astilbe: ['rispe', '#b83a5c', 2, 0, 1], pfingstrose: ['rose', '#e0b84a', 2, 2, 1], bergenie: ['glocke', '#e6a0c0', 2, 0, 2], herbstanemone: ['schale', '#e0b02a', 2, 0, 1],
     margerite: ['korb', '#e0ac22', 2, 0, 1], 'sonnenhut-gelb': ['korb', '#2e1c12', 2, 0, 1], christrose: ['schale', '#dcc84a', 2, 0, 2], chinaschilf: ['rispe', '#d8c7a4', 1, 0, 0], lampenputzergras: ['aehre', '#c8b09a', 1, 0, 0],
     tulpe: ['tulpe', '#3a2a1a', 2, 0, 0], krokus: ['schale', '#e07a1c', 2, 0, 2], gurke: ['trichter', '#d89a1a', 0, 0, 2], paprika: ['stern', '#d8d8c0', 0, 0, 1], basilikum: ['aehre', '#f0f0e8', 0, 1, 2], oregano: ['dolde', '#9a5a86', 2, 1, 2],
+    // the gardens of Sicily: grund/klima/arten_sued.js
+    olivenbaum: ['rispe', '#e8e2b0', 1, 0, 0], zitronenbaum: ['stern', '#e9d36a', 2, 2, 2], orangenbaum: ['stern', '#e9d36a', 2, 2, 2], mandelbaum: ['schale', '#c04a62', 2, 1, 2],
+    saeulenzypresse: ['kaetzchen', '#a08a50', 0, 0, 0], pinie: ['kaetzchen', '#c8a42a', 0, 0, 0], dattelpalme: ['rispe', '#e0cf8a', 1, 0, 1], zwergpalme: ['rispe', '#d8c040', 1, 0, 1],
+    feigenkaktus: ['schale', '#e8d060', 2, 0, 2], agave: ['rispe', '#c8c860', 0, 0, 0], oleander: ['schale', '#f0c8b8', 2, 1, 0], bougainvillea: ['schale', '#f6efd0', 2, 0, 0],
     radieschen: ['kreuz', '#e8d8e0', 0, 0, 0], kohlrabi: ['kreuz', '#e0cc4a', 0, 0, 0], 'rote-bete': ['traube', '#8aa05a', 0, 0, 0], spinat: ['kaetzchen', '#9aa86a', 0, 0, 0],
   },
   // the garden's trees of today (site.js: their kind) – what everyone sees blooming on the plot already; days for about 400 m

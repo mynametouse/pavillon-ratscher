@@ -30,7 +30,7 @@ export const PASST = (() => {
     const luft = k.tmin - p.frosthaerte_c,
       w = { hart: grad(p.frosthaerte_c), hier: grad(k.tmin) };
     if (luft >= 3) return { passt: 'ja', kurz: T('winterhart bis {hart}', w) };
-    const klein = p.schicht !== 'baum' && p.schicht !== 'kleinbaum';
+    const klein = p.kuebel || (p.schicht !== 'baum' && p.schicht !== 'kleinbaum'); // (an olive, a lemon: small trees that live in a tub for decades)
     if (luft >= -3)
       return { passt: 'knapp', text: T('Verträgt nur bis {hart}, hier werden es im Winter {hier}: geschützter Platz und Winterschutz.', w) }; // prettier-ignore
     return {

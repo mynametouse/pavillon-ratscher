@@ -2,18 +2,19 @@
 // One place for the trees that stand today (gbau/gb_baumart.js) and those of a plan (gplan/gplan_3d.js; Falko, 28.12.2026: „neue Baumsorten … die sollen auch im
 // Privatgartenprojekt zur Verfügung stehen“): a shape is grown once, when the first of them needs it (a few hundredths of a second), whoever asks.
 //   GBBAUMFORM.form(name)   the kit's kind of that shape { bg, bgMid, bgFar, lg, gbStufen: its leaves near, from 30 m, from 110 m, bark, leaf, depth, H, R, … } or null: a key of
-//                           GBBAUMREIN.BAU, or one of the garden's own (garden/trees.js TREES)
+//                           GBBAUMREIN.BAU, one of GBSUEDFORM.FORM (palms, prickly pear, agave: K.fest, they have no boughs), or one of the garden's own (garden/trees.js TREES)
 //   GBBAUMFORM.da(name)     is it grown already?
 //   GBBAUMFORM.kleid(L)     L = { form, bild?, laub, rinde? } (GBBAUMREIN.LOOK) → { stoff: a leaf material of its own in the colour that makes the crown look like `laub`, grund: its
 //                           picture, farbe: that colour, mittel: the mean of its leaves as they are shown (linear), rinde: its bark, tiefe: the material of its leaves' shadow }
 //   GBBAUMFORM.S            { gebaut: how many shapes, ms: the longest of them } (tests)
 import * as THREE from 'three';
 import { patchSV } from '../core/assets.js';
-import { buildTreeKind, treeLeafLevels, TREES } from '../garden/trees.js';
+import { blattStoff, buildTreeKind, treeLeafLevels, TREES } from '../garden/trees.js';
 import { BAUMARTEN } from '../garden/baum_arten.js';
 import { BAUMLICHT } from '../garden/baum_licht.js';
 import { getBarkTexture, getLeafTexture } from '../eztree/textures.js';
 import { GBBAUMREIN } from './gb_baumart_rein.js';
+import { GBSUEDFORM } from './gb_suedform_rein.js';
 export const GBBAUMFORM = (() => {
   const { BAU, stofffarbe } = GBBAUMREIN,
     HILF = { karten: BAUMARTEN.karten, wuchs: BAUMARTEN.wuchs, borke: BAUMARTEN.borke, kraft: BAUMARTEN.kraft },
@@ -85,6 +86,51 @@ export const GBBAUMFORM = (() => {
       }
     },
   };
+  // what has no boughs: its solid net in the place of the bark, its fronds in that of the leaves, both in the leaves' shader program – the solid one lies „flat“ (nothing of it dissolves when
+  // seen from its edge) and without the grain that stands for small leaves far away
+  function ohneAeste(name) {
+    const F = GBSUEDFORM.baue(name),
+      netz = N => {
+        const g = new THREE.BufferGeometry(),
+          q = N || { pos: new Float32Array(9), nor: new Float32Array(9), uv: new Float32Array(6), col: new Float32Array(9), idx: new Uint16Array(0) }; // prettier-ignore
+        for (const [n, A, k] of [
+          ['position', q.pos, 3],
+          ['normal', q.nor, 3],
+          ['uv', q.uv, 2],
+          ['color', q.col, 3],
+        ])
+          g.setAttribute(n, new THREE.BufferAttribute(A, k));
+        g.setIndex(new THREE.BufferAttribute(q.idx, 1));
+        g.computeBoundingBox();
+        g.computeBoundingSphere();
+        return g;
+      },
+      [bg, bgMid, bgFar] = F.fest.map(netz),
+      gbStufen = F.laub.map(netz),
+      bild = getLeafTexture(F.bild),
+      eigen = () => blattStoff(bild, 0xffffff, { px: 256 }),
+      bark = blattStoff(getLeafTexture(F.haut || F.bild), 0xffffff, { px: 256, flach: 1 });
+    bark.userData.korn.value = [0, 0, 50, 0];
+    // where its blossom and fruit sit (gplan/gplan_3d.js spitzen asks for it)
+    Object.assign(gbStufen[0].userData, { gpSpitzen: F.sitze, gpKahl: F.sitze, gpKarte: 0 });
+    return {
+      fest: true,
+      bg,
+      bgMid,
+      bgFar,
+      lg: gbStufen[0],
+      gbStufen,
+      bark,
+      leaf: eigen(),
+      depth: new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: bild, alphaTest: 0.5 }),
+      H: F.H,
+      R: F.R,
+      items: [],
+      hoch: F.hoch,
+      strauch: false,
+      eigen,
+    };
+  }
   function form(name) {
     if (FORM.has(name)) return FORM.get(name);
     const t0 = performance.now(),
@@ -103,9 +149,11 @@ export const GBBAUMFORM = (() => {
             raum: B.raum,
             mod: o => B.mod(o, HILF),
           })
-        : TREES[name] || null;
+        : GBSUEDFORM.FORM[name]
+          ? ohneAeste(name)
+          : TREES[name] || null;
       if (K && B && B.nach) NACH[B.nach](K);
-      if (K) K.gbStufen = treeLeafLevels(K);
+      if (K && !K.fest) K.gbStufen = treeLeafLevels(K);
     } catch (e) {
       console.warn('Baumform', name, e);
       K = null;
@@ -120,9 +168,9 @@ export const GBBAUMFORM = (() => {
   function kleid(L) {
     const K = form(L.form),
       bild = L.bild || null,
-      eigen = BAU[L.form] ? null : bild, // (a shape grown here has its picture already)
+      eigen = BAU[L.form] || K.fest ? null : bild, // (a shape grown here has its picture already)
       stoff = K.eigen();
-    if (bild && !(BAU[L.form] && bild === 'pine')) stoff.map = getLeafTexture(bild);
+    if (bild && !K.fest && !(BAU[L.form] && bild === 'pine')) stoff.map = getLeafTexture(bild);
     const nenn = bild || BILD[L.form] || (K.strauch ? 'laub_hecke' : 'laub_rund'),
       farbe = stofffarbe(nenn, L.laub);
     stoff.color.setRGB(...farbe);

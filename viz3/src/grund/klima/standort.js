@@ -4,7 +4,8 @@
 //   STANDORT.hier({ ort })                 for a page without a packet (V56: Falko's own garden)
 //   STANDORT.klima()  .boden()             as KLIMA and BODEN give them, or null        .setze({ klima, boden })  what was found out later goes into the packet
 //   STANDORT.urteil(p)                     → PASST.pflanze of this place, or null       .kopf() → [the climate, the soil], a line each
-//   STANDORT.reihe(list, nurJa)            → the plants, what suits first               .zahlen(list) → { ja, knapp, nein }
+//   STANDORT.reihe(list, nurJa)            → the plants, what suits first (and where it is mild – .mild(klima) – what comes from the Mediterranean – .sued(p) – before the rest)
+//   .zahlen(list)                          → { ja, knapp, nein }
 //   the adviser   rat([{ p, items }])      → [[level, items, text, why, key] …], one for all plants with the same trouble
 //                 frostblueht(p)           may its blossom freeze here, one year in ten? (true while nobody knows)      frostsatz() → ''      bodenwort(p) → 'passt zu deinem Lehmboden' | ''
 //                 bodenart(soil)           → 'Lehmboden, kalkhaltig, pH 6,5'        bodennass(soil) → 'Das Grundwasser steht hier oft hoch.' | ''
@@ -17,7 +18,10 @@ import { T } from '../grund_text.js';
 export const STANDORT = (() => {
   // of the plants from the first garden only what their table does not say (trocken, hitze as in arten_neu.js): an ostrich fern „prefers constant moisture“,
   // plants.ces.ncsu.edu/plants/onoclea-struthiopteris, read 2026-12-28
-  const ALTE = { straussenfarn: { trocken: 0 } };
+  const ALTE = { straussenfarn: { trocken: 0 } },
+    // what the library had already and the gardens round the Mediterranean are full of (arten_sued.js says it of its own)
+    SUED = new Set('feige lavendel rosmarin salbei thymian oregano basilikum wein-venus wein-regent maulbeere garteneibisch aprikose pfirsich nektarine tomate paprika zucchini'.split(' ')), // prettier-ignore
+    sued = p => SUED.has(p.id) || !!(ARTENNEU.mehr[p.id] || {}).sued;
   const RANG = { ja: 0, knapp: 1, nein: 2 },
     paket = () => globalThis.GRUNDSTUECK || OHNE;
   let OHNE = null, // { ort } a page without a packet says where its garden lies (hier)
@@ -55,10 +59,14 @@ export const STANDORT = (() => {
   const grund = (p, was) => ((urteil(p) || {}).gruende || []).find(g => g.was === was);
 
   // ---------------- the shelf ----------------
+  // (the coldest night of a winter is above −4 °C: the coasts of the Mediterranean and most of Sicily. There an olive stands before a lime, in Germany behind everything that suits as well)
+  const mild = k => !!k && k.tmin >= -4;
   function reihe(L, nurJa) {
-    if (!klima() && !boden()) return L.slice();
-    const S = L.map(p => [RANG[urteil(p).passt], p]);
-    return S.filter(s => !nurJa || !s[0]).sort((a, b) => a[0] - b[0]).map(s => s[1]); // prettier-ignore
+    const k = klima();
+    if (!k && !boden()) return L.slice();
+    const m = mild(k),
+      S = L.map(p => [RANG[urteil(p).passt], sued(p) === m || (!m && !(ARTENNEU.mehr[p.id] || {}).sued) ? 0 : 1, p]);
+    return S.filter(s => !nurJa || !s[0]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(s => s[2]); // prettier-ignore
   }
   function zahlen(L) {
     const Z = { ja: 0, knapp: 0, nein: 0 };
@@ -189,6 +197,8 @@ export const STANDORT = (() => {
   };
   return {
     hier,
+    sued,
+    mild,
     klima,
     boden,
     setze,

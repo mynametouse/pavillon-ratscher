@@ -1636,6 +1636,67 @@ export const GPEFORM = (() => {
     }
   });
   def('blutpflaume', [0.0125, 0.026, 12], pflaume(0.0125, 0.026, '#4f1024', '#8d4c62', '#7e1a2e'));
+  // ---- the gardens of Sicily (grund/klima/arten_sued.js)
+  // a lemon: an egg with a nipple at its end (below, it hangs), the skin full of pores; an orange: a ball, a little flat, with the green star of its stalk
+  const ZITRONE = [
+    [0, 0],
+    [0.0052, 0.0014],
+    [0.0082, 0.006],
+    [0.0135, 0.0105],
+    [0.0225, 0.0185],
+    [0.0282, 0.0305],
+    [0.0292, 0.042],
+    [0.0262, 0.0555],
+    [0.0185, 0.0665],
+    [0.0095, 0.0722],
+    [0.0046, 0.075],
+    [0, 0.0752],
+  ];
+  const agrume = (prof, seg, schale, tief, gruen) => (G, M, R, o) => {
+    const k = R() * 9,
+      g = 0.92 + 0.16 * R(),
+      unreif = o && o.reif !== undefined ? 1 - o.reif : 0;
+    dreh(G, mal(M, gross(g)), prof, seg, (t, a) => hell(mf(mf(lin(schale), lin(tief), rausch(a * 2.4, t * 6, 2, k) * 0.55), lin(gruen), min(0.9, unreif + glatt(0.9, 1, t) * 0.5)), t < 0.06 ? 0.84 : 1), { wo: (a, t) => 1 + 0.012 * sin(a * 7 + t * 19 + k) }); // prettier-ignore
+    const h = prof[prof.length - 1][1] * g;
+    rohr(G, M, [[0, h - 0.001, 0], [0.0012, h + 0.007, 0.001], [0.0036, h + 0.016, 0.002]], 0.0019, 5, () => hell(GRUEN, 0.9)); // prettier-ignore
+  };
+  def('zitrone', [0.029, 0.075, 120], agrume(ZITRONE, 14, '#efc920', '#e3b31a', '#7f9a34'));
+  def('orange', [0.038, 0.07, 190], agrume([[0, 0.0006], [0.012, 0.0008], [0.024, 0.0068], [0.0335, 0.0178], [0.038, 0.0325], [0.0362, 0.0475], [0.028, 0.0615], [0.0155, 0.0692], [0.0048, 0.071], [0, 0.0702]], 15, '#ee8417', '#db6a0e', '#7d8f30')); // prettier-ignore
+  // olives: two or three at one stalk, green, turning violet, black
+  def('olive', [0.018, 0.026, 9], (G, M, R, o) => {
+    const reif = o && o.reif !== undefined ? o.reif : 1,
+      n = 2 + floor(R() * 2);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + R(),
+        q = [cos(a) * 0.009, 0.001 + 0.006 * R(), sin(a) * 0.009],
+        r = 0.0068 * (0.9 + 0.2 * R()),
+        ton = reif * (0.55 + 0.6 * R()),
+        f = mf(mf(lin('#8a9a4a'), lin('#6a3f52'), min(1, ton * 1.5)), lin('#2a2130'), glatt(0.55, 1, ton));
+      dreh(G, mal(M, an(...q)), kugelProf(r, 0.02, 7), 9, t => hell(f, 0.86 + 0.24 * t));
+      rohr(G, M, [[q[0], q[1] + 0.0195, q[2]], [q[0] * 0.5, 0.0245, q[2] * 0.5], [0, 0.031, 0]], 0.0007, 3, () => GRUEN); // prettier-ignore
+    }
+  });
+  // a ripe almond: the grey-green furry husk has split, the pale shell shows in the gap
+  def('mandel', [0.014, 0.038, 6], (G, M, R) => {
+    const k = R() * 9;
+    dreh(G, mal(M, gross(1, 1, 0.68)), [[0, 0], [0.0062, 0.0022], [0.0108, 0.0085], [0.0136, 0.0175], [0.0126, 0.0265], [0.0078, 0.034], [0.0028, 0.0378], [0, 0.0384]], 14, (t, a) => (abs(Math.sin((a + 0.2) / 2)) < 0.16 && t > 0.08 && t < 0.9 ? mf(lin('#c79a63'), lin('#e0bd88'), rausch(a * 9, t * 9, 3, k)) : hell(mf(lin('#97a374'), lin('#b9bd94'), rausch(a * 3, t * 5, 1, k)), 0.86 + 0.2 * t)), { wo: a => (abs(Math.sin((a + 0.2) / 2)) < 0.16 ? 0.9 : 1) }); // prettier-ignore
+  });
+  // a prickly pear: a small barrel, hollow above, with its cushions of bristles in rows – red, orange or yellow
+  def('kaktusfeige', [0.026, 0.072, 130], (G, M, R, o) => {
+    const k = R() * 9,
+      W = [['#b5283a', '#8a1a30'], ['#d8622a', '#b8401e'], ['#e0a52c', '#c8801c']][((o && o.k) ?? floor(R() * 3)) % 3], // prettier-ignore
+      prof = [[0, 0], [0.0125, 0.0022], [0.0195, 0.0125], [0.0242, 0.0285], [0.0262, 0.046], [0.0246, 0.0605], [0.0206, 0.0695], [0.0172, 0.0712], [0.01, 0.0662], [0, 0.0648]]; // prettier-ignore
+    dreh(G, M, prof, 13, (t, a) =>
+      hell(mf(lin(W[0]), lin(W[1]), rausch(a * 2, t * 4, 2, k)), t > 0.86 ? 0.66 : 0.9 + 0.2 * t)
+    );
+    for (let j = 0; j < 4; j++)
+      for (let i = 0; i < 6; i++) {
+        const a = ((i + (j % 2) / 2) / 6) * TAU,
+          y = 0.016 + j * 0.0148,
+          r = [0.0212, 0.0246, 0.0262, 0.0236][j];
+        dreh(G, mal(M, reihe(an(cos(a) * r, y, sin(a) * r), um.y(-a), um.z(-PI / 2))), [[0.0017, -0.0004], [0.0013, 0.0011], [0, 0.0024]], 4, () => lin('#d9c48c')); // prettier-ignore
+      }
+  });
   def('kuerbis', [0.082, 0.125, 1300], (G, M, R) => {
     const c = lin('#d85f16'),
       s = 0.9 + 0.2 * R();

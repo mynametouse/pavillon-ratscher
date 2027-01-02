@@ -55,6 +55,7 @@ const PLANT_KEYS = {
   name: 1,
   art: 1,
   sorte: 0,
+  such: 0, // other names one may look for (Italian ones, older ones): only the search reads them
   unterlage: 0,
   form: 0,
   schicht: 1,
@@ -176,6 +177,7 @@ function validatePlants(db, rules) {
     C.str(at + '.name', p.name);
     C.str(at + '.art', p.art);
     C.strOrNull(at + '.sorte', p.sorte);
+    C.strOrNull(at + '.such', p.such);
     C.strOrNull(at + '.unterlage', p.unterlage);
     if (p.form !== undefined && p.form !== null) C.oneOf(at + '.form', p.form, E.FORM);
     C.oneOf(at + '.schicht', p.schicht, E.SCHICHT);

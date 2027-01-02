@@ -58,6 +58,8 @@ gbau/gb_fremd.js            # v25-haerte what a saved plan holds that this versi
 gbau/gb_behalten.js         # planer/ladegewicht what stood there a moment ago is not worked out again (GBBEHALTEN): a garden taken back, another draft – pure, tested in test/unit
 gbau/gb_lage.js             # lage what the planner's modules share with the garden at its real place: rounding and headings along the garden, the border, computing in the drawing, stored plans (GBLAGE)
 gbau/gb_bestand_rein.js     # feat/garten-bestand2 the garden of today put right: the format in the plan of the site (trees, small things, buildings), sizes – pure (GBBESTREIN)
+gbau/gb_suedlaub_rein.js    # the leaves of the south as lists of shapes, painted in the page: olive, citrus, palm fronds … – pure (GBSUEDLAUB)
+gbau/gb_suedbaum_rein.js    # the trees and shrubs of the south: olive, citrus, cypress, stone pine, almond, oleander – data only (GBSUEDBAUM)
 gbau/gb_baumart_rein.js     # v27-arten how each kind of tree and shrub that already stands looks: shape, leaves, bark, days, blossom – data only (GBBAUMREIN)
 gbau/gb_baumschmuck_rein.js # v27-arten blossom and fruit of the trees that already stand: a crown's bunches as one net of small plates – pure, imports nothing (GBSCHMUCK)
 garden/heute_frueh.js       # garten-richtig the trees of today put right, read from this browser's plan before the ground is painted (HEUTEFIX)
@@ -277,6 +279,7 @@ gplan/gp_kalender.js       # qwen/gartenkalender the garden calendar: per month 
 gplan/gp_ranke.js           # qwen/ranke-rechnung the shape of the climbing vine: main shoot winding round the support, arms along the grid, side shoots, places of the leaves – pure (GPRANKE)
 gplan/gp_jahre_daten.js     # natur-jahre rates of growth, care, harvest, bloom with their sources – data (GPJDAT)
 gplan/gp_bluete_nah.js      # v26-blick the blossoms of the planned trees and shrubs: simple bunches far away, each plant's own flowers near by (GPBLNAH)
+gbau/gb_suedform_rein.js    # plants without boughs, corner by corner: date palm, dwarf palm, prickly pear, agave – pure (GBSUEDFORM)
 gbau/gb_baumform.js         # the shapes of trees and shrubs, grown once for the standing ones and those of a plan, and what they wear: leaves, bark (GBBAUMFORM)
 gplan/gp_gehoelz_rein.js    # V55 which shape, leaves and bark each planned tree or shrub has – pure (GPGEHOELZ)
 gplan/gp_gehoelz.js         # V55 the planned trees and shrubs, drawn: one set a kind, near, middle, far, bare twigs in winter (GPHOLZ)

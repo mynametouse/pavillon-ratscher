@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { GPGEHOELZ } from '../../src/gplan/gp_gehoelz_rein.js';
 import { GBBAUMREIN } from '../../src/gbau/gb_baumart_rein.js';
+import { GBSUEDFORM } from '../../src/gbau/gb_suedform_rein.js';
 import { GPMODEL as M } from '../../src/gplan/gplan_model.js';
 import { ARTENNEU } from '../../src/grund/klima/arten_neu.js';
 const P = JSON.parse(
@@ -27,7 +28,7 @@ test('every tree, shrub and climber of the library is named in the table, and it
       `${p.id} is not in the table`
     );
     assert.ok(typeof n === 'object' || LOOK[n], `${p.id}: no look ${n}`);
-    assert.ok(BAU[L.form] || GARTEN.includes(L.form), `${p.id}: no shape ${L.form}`);
+    assert.ok(BAU[L.form] || GBSUEDFORM.FORM[L.form] || GARTEN.includes(L.form), `${p.id}: no shape ${L.form}`);
     assert.ok(!L.bild || MITTEL[L.bild], `${p.id}: no picture ${L.bild}`);
     // (the hedge's shapes show a quarter of a picture of four: with another picture they would show a quarter of a twig)
     assert.ok(!(BAU[L.form] && BAU[L.form].viertel != null && L.bild), `${p.id}: ${L.form} with a whole picture`);
@@ -55,7 +56,9 @@ test('a young tree is the whip from the nursery, a shrub, a conifer and a holly 
   for (const p of HOLZ) {
     const h = M.sizeAt(p, 0).h,
       L = GPGEHOELZ.wie(p, h);
-    if (/laubbaum|obstbaum/.test(p.darstellung.typ) && M.isTree(p) && h < GPGEHOELZ.JUNG)
+    // (a palm has no whip: it begins as a tuft of fronds on the ground)
+    if (GPGEHOELZ.WIE[p.id]?.klein) assert.equal(L.form, GPGEHOELZ.WIE[p.id].klein[0], p.id);
+    else if (/laubbaum|obstbaum/.test(p.darstellung.typ) && M.isTree(p) && h < GPGEHOELZ.JUNG)
       assert.equal(L.form, 'jung', p.id);
     else assert.notEqual(L.form, 'jung', p.id);
   }

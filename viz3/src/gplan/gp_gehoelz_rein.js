@@ -109,6 +109,20 @@ export const GPGEHOELZ = (() => {
     kletterrose: { form: 'kletter', bild: 'laub_rund' },
     clematis: { form: 'kletter', bild: 'laub_rund' },
     blauregen: { form: 'kletter', bild: 'laub_esche' },
+    // ---- the south (grund/klima/arten_sued.js). klein: [the shape it has while it is lower than so many metres], voll: [the picture its crown wears in full blossom, its months],
+    // silber: its leaves keep the colour the data say – the greens of a German crown are evened out, an olive's grey is what it is known by
+    olivenbaum: { form: 'olive', bild: 'sued_olive', silber: true },
+    zitronenbaum: { form: 'zitrus', bild: 'sued_zitrus' },
+    orangenbaum: { form: 'zitrus', bild: 'sued_zitrus' },
+    mandelbaum: { form: 'mandel', bild: 'laub_weide', voll: ['sued_mandelbluete', [1, 2]] },
+    saeulenzypresse: { form: 'zypresse', bild: 'sued_zypresse' },
+    pinie: { form: 'pinie', bild: 'sued_pinie' },
+    dattelpalme: { form: 'palme', bild: 'sued_wedel', klein: ['palmejung', 4.5] },
+    zwergpalme: { form: 'zwergpalme', bild: 'sued_faecher', silber: true },
+    feigenkaktus: { form: 'opuntie', bild: 'sued_kaktus' },
+    agave: { form: 'agave', bild: 'sued_kaktus' },
+    oleander: { form: 'oleander', bild: 'sued_oleander' },
+    bougainvillea: { form: 'bougainvillea', bild: 'sued_bougainlaub', voll: ['sued_bougainvillea', [4, 11]] },
   };
   // what nobody has named: by its habit
   const KRONE = {
@@ -139,17 +153,21 @@ export const GPGEHOELZ = (() => {
   function wie(p, h = 99) {
     const baum = p.schicht === 'baum' || p.schicht === 'kleinbaum',
       // (a conifer and a holly are bushy from the first day)
-      jung = baum && /laubbaum|obstbaum/.test((p.darstellung || {}).typ) && h < JUNG,
-      k = p.id + (jung ? '|jung' : '');
+      n = name(p),
+      q = typeof n === 'string' ? LOOK[n] : n,
+      klein = !!q.klein && h < q.klein[1],
+      // (… and a palm is one: it has no whip)
+      jung = baum && !q.klein && /laubbaum|obstbaum/.test((p.darstellung || {}).typ) && h < JUNG,
+      k = p.id + (jung ? '|jung' : klein ? '|klein' : '');
     let L = MERK.get(k);
     if (L) return L;
-    const n = name(p),
-      q = typeof n === 'string' ? LOOK[n] : n;
     L = {
-      form: jung ? 'jung' : q.form,
+      form: jung ? 'jung' : klein ? q.klein[0] : q.form,
       bild: q.bild || null,
       laub: (p.darstellung || {}).laub || q.laub || '#5a6e45',
       rinde: q.rinde || null,
+      voll: q.voll || null,
+      silber: !!q.silber,
     };
     if (jung && !L.bild)
       L.bild =
@@ -157,6 +175,7 @@ export const GPGEHOELZ = (() => {
           q.form
         ] || 'laub_rund';
     L.key = [L.form, L.bild || '', (L.rinde || []).join('/')].join('|');
+    if (L.voll) L.key += '|' + L.voll[0];
     MERK.set(k, L);
     return L;
   }

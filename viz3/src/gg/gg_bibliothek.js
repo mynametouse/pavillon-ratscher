@@ -301,7 +301,7 @@ import { GGDAUMEN } from './gg_daumen.js';
             ? [`${de(F.h)} m`, ...ex].join(' · ') + '\n' + platz(p)
             : `${de(F.h)} m · ${platz(p)}${ex.length ? ' · ' + ex.join(' · ') : ''}`,
           text: [p.art, p.text].filter(Boolean).join(' – '),
-          such: [p.art, p.sorte, (p.funktionen || []).join(' '), M.LAYER[layer], GPGIFT.such(p)].join(' '),
+          such: [p.art, p.sorte, p.such, (p.funktionen || []).join(' '), M.LAYER[layer], GPGIFT.such(p)].join(' '),
         });
       }
     // (v27-insel: the plant islands among the corners are what the guilds were, with beds, a way and a seat – one card per kind of thing)

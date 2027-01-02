@@ -161,10 +161,10 @@ test('one line about the soil of the garden, in the plant’s tips', () => {
   in_(ohneBoden(SAND), () => assert.equal(STANDORT.bodenwort(art('hasel')), ''));
 });
 
-test('the sixty are in the plant data, once, with their sources, and the program takes them', () => {
+test('the new ones are in the plant data, once, with their sources, and the program takes them', () => {
   const d = STANDORT.daten(roh()),
     ids = d.pflanzen.arten.map(a => a.id);
-  assert.equal(ids.length, 197);
+  assert.equal(ids.length, 137 + ARTENNEU.arten.length);
   assert.equal(new Set(ids).size, ids.length);
   for (const a of ARTENNEU.arten) for (const q of a.quellen) assert.ok(d.pflanzen.quellen[q], a.id + ': ' + q);
   assert.deepEqual(GPSCHEMA.validatePlants(d.pflanzen, d.regeln).errors, []);
@@ -172,7 +172,7 @@ test('the sixty are in the plant data, once, with their sources, and the program
   const db = GPMODEL.index(d);
   assert.ok(db.byId.get('birke') && db.byId.get('hasel'));
   // twice is not double
-  assert.equal(STANDORT.daten(d).pflanzen.arten.length, 197);
+  assert.equal(STANDORT.daten(d).pflanzen.arten.length, 137 + ARTENNEU.arten.length);
 });
 
 test('no word of the other garden is left, and every rule of the list still has its place', () => {

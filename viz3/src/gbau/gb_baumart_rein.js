@@ -11,6 +11,8 @@
 //   GBBAUMREIN.BAU[form]   a shape of its own: { preset, seed, hoch, look, mod(o, H) } for buildTreeKind (H: the helpers of BAUMARTEN), nach?: a last touch
 //   GBBAUMREIN.MITTEL      the mean colour of each leaf picture (linear, measured once)
 //   GBBAUMREIN.stofffarbe(bild, laub)   → [r, g, b] the material's colour that makes a crown with that picture look like `laub` (linear)
+import { GBSUEDBAUM } from './gb_suedbaum_rein.js';
+import { GBSUEDLAUB } from './gb_suedlaub_rein.js';
 export const GBBAUMREIN = (() => {
   const LJ = {
     eiche: { aus: 8, herbst: 8, gold: [3.6, 1.3, 0.4], braun: [3.0, 1.0, 0.4] },
@@ -1095,6 +1097,7 @@ export const GBBAUMREIN = (() => {
   BAU.linde = { ...BAU.dom, seed: 1222 };
   BAU.pflaume = { ...BAU.apfel, seed: 1666 };
   BAU.pappel = { ...BAU.kuppel, seed: 2203 };
+  Object.assign(BAU, GBSUEDBAUM.BAU); // the Mediterranean: olive, citrus, cypress, stone pine …
   // the mean colour of the leaf pictures where there is leaf (linear) – measured once, so that nothing has to be read back from a picture in the page
   const MITTEL = {
     laub_eiche: [0.0987, 0.1764, 0.0301],
@@ -1104,6 +1107,7 @@ export const GBBAUMREIN = (() => {
     laub_weide: [0.1507, 0.1997, 0.063],
     laub_hecke: [0.0855, 0.164, 0.0231],
     pine: [0.1182, 0.1805, 0.0308],
+    ...GBSUEDLAUB.MITTEL,
   };
   const SATT = 0.62; // (garden/baum_licht.js: how much of a picture's saturation its material leaves)
   const linear = h =>

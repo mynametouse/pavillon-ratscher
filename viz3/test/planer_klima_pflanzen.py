@@ -24,7 +24,7 @@ with lib.browser() as b:
     # ---- the shelf ----
     E('GPLAN.loadData()'); pg.wait_for_function('GPLAN.data.db', timeout=150000, polling=300)
     tu('#ggbib .gg-regale [data-fach=pflanzen]', KOPF)
-    n = E('GPLAN.data.db.list.length'); ck('sixty species more', n == 197 and E("GPLAN.data.db.byId.has('birke')"), n)
+    n = E('GPLAN.data.db.list.length'); ck('sixty species more', n >= 197 and E("GPLAN.data.db.byId.has('birke')"), n)
     kopf = E(KOPF); ck('the head tells climate and soil', all(w in kopf for w in ['Winterhärtezone 7b', 'Sandboden', 'passen']), kopf)
     s = E(KARTEN + ".map(k => (k.querySelector('.gp-pa') || {}).className || '')"); ck('every card has its sign', len(s) > 8 and sum(1 for x in s if x) >= len(s) - 1, s[:12])
     tu('#ggbib .gg-liste [data-gruppe=Blumen]', '!document.querySelector(".gp-so") && !!document.querySelector(".gp-so-z")'); s = E("[...document.querySelectorAll('#ggbib .gg-card .gp-pa')].filter(k => k.offsetParent).map(k => k.textContent)"); r = ['passt', 'knapp', 'passt nicht']

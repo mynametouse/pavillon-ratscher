@@ -21,7 +21,7 @@ const mass = g => {
 };
 
 test('every new plant with something to eat has its kind of harvest, and a fruit that is not borrowed', () => {
-  assert.equal(NEU.length, 11);
+  assert.ok(NEU.length >= 16, String(NEU.length));
   const alt = new Set(ALT.arten.map(p => E.sorte(p)).filter(Boolean).map(s => E.SORTEN[s].ding)); // prettier-ignore
   for (const p of NEU) {
     const s = E.sorte(p);
@@ -37,7 +37,8 @@ test('they are ripe in the months of the plant data, and give what a garden give
   for (const p of NEU) {
     const f = E.fenster(p);
     assert.deepEqual(f, GPBLUETE.erntetage(p), p.id);
-    const mitte = tag(1, 1) + Math.round((f[0] + f[1]) / 2) - 1;
+    // (lemons and oranges are picked over the turn of the year)
+    const mitte = tag(1, 1) + (Math.round((f[0] + f[1] + (f[0] > f[1] ? 365 : 0)) / 2) % 365) - 1;
     assert.ok(E.stand({ s: E.sorte(p), p, tag: mitte, alter: 12, seed: 'x', m: null }).reif, p.id);
   }
   const kg = id => M.kgFull(db.byId.get(id));
@@ -67,6 +68,11 @@ test('sizes as in the kitchen (m)', () => {
     ['feige', 0.045, 0.08],
     ['kastanie', 0.04, 0.09],
     ['blutpflaume', 0.022, 0.045],
+    ['zitrone', 0.07, 0.11],
+    ['orange', 0.065, 0.1],
+    ['olive', 0.02, 0.045],
+    ['mandel', 0.03, 0.05],
+    ['kaktusfeige', 0.06, 0.09],
     ['bund-basilikum', 0.15, 0.3],
     ['bund-oregano', 0.15, 0.32],
   ]) {

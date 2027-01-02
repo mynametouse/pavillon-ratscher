@@ -7,7 +7,8 @@
 //   const S = GPHOLZ.satz(p, h)   the set of a plant h metres high – S.da: its shape is grown; if not, it is asked for, and GPHOLZ.neu() is called when all that were asked for are there
 //       S.H, S.R: height and radius of the shape, S.laub: its leaves near (blossom and fruit sit on them), S.mittel: THREE.Color, the mean of its leaves as they are shown
 //   GPHOLZ.beginne(group)         a new drawing: every set is empty
-//   S.stelle(m4 of the boughs, m4 of the leaves, colour, bild)               one plant more; bild: '' leaves in that colour, 'reisig' bare twigs, 'bluete' all blossom
+//   S.stelle(m4 of the boughs, m4 of the leaves, colour, bild)               one plant more; bild: '' leaves in that colour, 'reisig' bare twigs, 'bluete' all blossom, 'eigen' all
+//                                                                            blossom in the picture of its kind (GPGEHOELZ.WIE voll: an almond, a bougainvillea)
 //   GPHOLZ.fertig()               … done: what stands where near and far is worked out, now and whenever the camera has moved a step
 //   GPHOLZ.topf(p, h)             { bg, lg, rinde, stoff, tiefe, H, R, mittel, key } for a plant in a container (grown at once)
 //   GPHOLZ.wachse(p, h)           its shape ahead of time      GPHOLZ.jetzt()   everything asked for at once (tests, pictures)
@@ -20,7 +21,7 @@ import { blattStoff } from '../garden/trees.js';
 import { BAUMLICHT } from '../garden/baum_licht.js';
 import { LAUBREIN } from '../garden/laub_jahr_rein.js';
 import { LAUBJAHR } from '../garden/laub_jahr.js';
-import { leafTextureLater } from '../eztree/textures.js';
+import { getLeafTexture, leafTextureLater } from '../eztree/textures.js';
 import { GBBAUMFORM } from '../gbau/gb_baumform.js';
 import { GPGEHOELZ } from './gp_gehoelz_rein.js';
 export const GPHOLZ = (() => {
@@ -44,6 +45,10 @@ export const GPHOLZ = (() => {
     },
     bluete: { datei: 'laub_bluete', korn: 'laub', anteil: 1, ton: [0.92, 0.92, 0.92], stoff: null },
   };
+  // (… and the pictures of a single kind, painted in the page: one a name)
+  const EIGEN = {},
+    eigen = name => EIGEN[name] || (EIGEN[name] = { korn: 'laub', anteil: 1, ton: [0.96, 0.96, 0.96], stoff: blattStoff(getLeafTexture(name), 0xffffff) }), // prettier-ignore
+    ART = ['', 'reisig', 'bluete', 'eigen'];
   // what a look wears, once: the shape, its materials, the mean colour of its leaves
   const KLEID = new Map();
   function kleid(L) {
@@ -123,10 +128,14 @@ export const GPHOLZ = (() => {
       this.MB.set(mb.elements, i * 16);
       this.ML.set(ml.elements, i * 16);
       if (bild) {
-        hole(ANDERS[bild]);
-        this.F.set([...ANDERS[bild].ton, bild === 'reisig' ? 1 : 2], i * 4);
+        const A = this.anders(bild);
+        hole(A);
+        this.F.set([...A.ton, ART.indexOf(bild)], i * 4);
       } else this.F.set([farbe.r, farbe.g, farbe.b, 0], i * 4);
       return i;
+    }
+    anders(art) {
+      return art === 'eigen' ? eigen(this.L.voll[0]) : ANDERS[art];
     }
     netz(geo, stoff, name, j) {
       const m = new THREE.InstancedMesh(geo, stoff, this.kap);
@@ -144,6 +153,8 @@ export const GPHOLZ = (() => {
         const b = this.netz(k.bg[j], k.rinde, 'Holz', j),
           l = this.netz(k.lg[j], k.stoff, 'Laub', j);
         l.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.kap * 3).fill(1), 3);
+        // (a palm's trunk is drawn by the program of the leaves, and that one has a colour for each plant)
+        if (k.K.fest) b.instanceColor = l.instanceColor.clone();
         l.customDepthMaterial = k.tiefe;
         b.castShadow = l.castShadow = j < 2;
         return [b, l, {}];
@@ -152,14 +163,14 @@ export const GPHOLZ = (() => {
     // the same cards with another picture; of bare twigs only a few of them
     andere(j, art) {
       const e = this.lv[j][2],
-        A = ANDERS[art];
+        A = this.anders(art);
       if (e[art] || !A.stoff) return e[art] || null;
       const g = A.anteil < 1 ? LAUBJAHR.zwillingNeu(this.k.lg[j]) || this.k.lg[j] : this.k.lg[j],
         n = g.userData.laubKarten | 0;
       if (n && A.anteil < 1) g.setDrawRange(0, Math.round(n * A.anteil) * 6);
       const m = (e[art] = this.netz(g, A.stoff, art, j));
       m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.kap * 3).fill(1), 3);
-      m.castShadow = art === 'bluete' && j < 2;
+      m.castShadow = art !== 'reisig' && j < 2;
       return m;
     }
     // which plant in which set of nets; alles: new places, not only another distance → something changed
@@ -196,13 +207,13 @@ export const GPHOLZ = (() => {
           b.instanceMatrix.array.set(MB.subarray(o, o + 16), b.count++ * 16);
           const art = F[i * 4 + 3];
           if (art) {
-            const m = this.andere(j, art === 1 ? 'reisig' : 'bluete');
+            const m = this.andere(j, ART[art]);
             if (m) dazu(m, i);
           } else if (ML[o + 5] || ML[o + 4] || ML[o + 6]) dazu(l, i);
         }
         for (const m of [b, l, ...Object.values(a)]) {
-          m.visible = m.count > 0;
-          if (!m.count) continue;
+          m.visible = m.count > 0 && m.geometry.index.count > 0; // (an agave has no leaves beside itself, a young palm no trunk)
+          if (!m.visible) continue;
           m.instanceMatrix.needsUpdate = true;
           if (m.instanceColor) m.instanceColor.needsUpdate = true;
           m.computeBoundingSphere();
@@ -301,12 +312,12 @@ export const GPHOLZ = (() => {
     let netze = 0;
     for (const s of SATZ.values()) {
       const Z = [0, 0, 0];
-      const B = [0, 0, 0];
+      const B = [0, 0, 0, 0];
       for (let i = 0; i < s.n; i++) {
         Z[s.stufe[i]]++;
         B[s.F[i * 4 + 3]]++;
       }
-      if (s.n) saetze[s.key] = { n: s.n, stufen: Z, kahl: B[1], bluete: B[2] };
+      if (s.n) saetze[s.key] = { n: s.n, stufen: Z, kahl: B[1], bluete: B[2] + B[3] };
       if (s.lv) for (const [b, l, a] of s.lv) for (const m of [b, l, ...Object.values(a)]) if (m.visible) netze++;
     }
     return { saetze, netze, warten: WARTE.size, gebaut: GBBAUMFORM.S.gebaut, ms: GBBAUMFORM.S.ms };

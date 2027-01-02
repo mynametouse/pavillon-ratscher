@@ -120,6 +120,12 @@ export const GPEDAT = {
     feige: ['pfirsich', { n: 'Feigen', e: 'Feige', ding: 'feige', g: 45, alle: 4, sitz: ['strauch', 0.35, 0.9, 0.42, 14], reif: 'weich, der Hals knickt nach unten', tipp: 'Sie reift nicht nach. Der Milchsaft reizt die Haut, also Handschuhe anziehen.' }],
     esskastanie: ['haselnuss', { n: 'Esskastanien', e: 'Handvoll', ding: 'kastanie', g: 40, alle: 4, reif: 'die stachelige Hülle ist aufgeplatzt', tipp: 'Täglich aufsammeln. Vor dem Rösten kreuzweise einschneiden, sonst platzen sie.' }],
     blutpflaume: ['mirabelle', { n: 'Blutpflaumen', e: 'Blutpflaume', ding: 'blutpflaume', g: 12, tat: 'pfluecken', sitz: ['krone', 0.2, 0.85, 0.95, 24], reif: 'dunkelrot und weich', tipp: 'Gut für Gelee. Die Kerne nicht mitkochen, sie sind giftig.' }],
+    // the gardens of Sicily (grund/klima/arten_sued.js)
+    zitrone: ['apfel', { n: 'Zitronen', e: 'Zitrone', ding: 'zitrone', g: 120, alle: 14, sitz: ['krone', 0.15, 0.9, 0.95, 44], gruen: 40, reif: 'rundum gelb und schwer in der Hand', tipp: 'Mit der Schere schneiden, nicht abreißen. Am Baum halten sie länger als in der Küche.' }],
+    orange: ['apfel', { n: 'Orangen', e: 'Orange', ding: 'orange', g: 190, alle: 14, sitz: ['krone', 0.15, 0.9, 0.95, 52], gruen: 40, reif: 'orange bis zum Stiel, und eine zum Kosten ist süß', tipp: 'Sie reifen nach dem Pflücken nicht nach, also erst kosten.' }],
+    olive: ['mirabelle', { n: 'Oliven', e: 'Handvoll', ding: 'olive', g: 30, alle: 14, sitz: ['krone', 0.15, 0.9, 0.95, 70], gruen: 30, reif: 'violett bis schwarz', tipp: 'Ein Netz unter den Baum legen und die Zweige mit den Fingern abstreifen. Roh sind sie bitter.' }],
+    mandel: ['mirabelle', { n: 'Mandeln', e: 'Mandel', ding: 'mandel', g: 6, alle: 10, sitz: ['krone', 0.2, 0.9, 0.95, 56], reif: 'die grüne Hülle ist aufgeplatzt', tipp: 'Ein Tuch auslegen und die Äste schütteln, danach die Mandeln in der Sonne trocknen.' }],
+    kaktusfeige: ['feige', { n: 'Kaktusfeigen', e: 'Kaktusfeige', ding: 'kaktusfeige', g: 130, alle: 7, sitz: ['strauch', 0.2, 1, 0.5, 46], reif: 'kräftig gefärbt, gibt ein wenig nach', tipp: 'Nur mit dicken Handschuhen und einer Zange anfassen. Dann unter Wasser abbürsten und schälen.' }],
   },
   // the planner's plants → their kind of harvest (an id that begins like the key; the longest key wins)
   VON: {
@@ -137,6 +143,7 @@ export const GPEDAT = {
     etagenzwiebel: 'etagenzwiebel', suessdolde: 'suessdolde', knoblauchsrauke: 'knoblauchsrauke', brennnessel: 'brennnessel', giersch: 'giersch', pimpinelle: 'pimpinelle', kuemmel: 'kuemmel', maedesuess: 'maedesuess', gundermann: 'gundermann',
     taubnessel: 'taubnessel', taglilie: 'taglilie', funkie: 'funkie', straussenfarn: 'farnspitzen',
     gurke: 'gurke', paprika: 'paprika', radieschen: 'radieschen', kohlrabi: 'kohlrabi', 'rote-bete': 'rote-bete', spinat: 'spinat', basilikum: 'basilikum', oregano: 'oregano', feige: 'feige', esskastanie: 'esskastanie', blutpflaume: 'blutpflaume',
+    zitronenbaum: 'zitrone', orangenbaum: 'orange', olivenbaum: 'olive', mandelbaum: 'mandel', feigenkaktus: 'kaktusfeige',
   },
   // harvests the plant data do not know: chives and woodruff are only listed as companions there
   ZUSATZ: { schnittlauch: { monate: [4, 10], text: 'Halme laufend' }, waldmeister: { monate: [4, 5], text: 'kurz vor der Blüte' } },
