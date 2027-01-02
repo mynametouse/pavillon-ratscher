@@ -25,8 +25,8 @@ plutil -create binary1 "$P/.GlobalPreferences.plist"; plutil -insert AppleLangua
 xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b | tail -1; echo "an nach $SECONDS s"
 wait $BAU; if [ "$(cat "$TMP/bau")" != 0 ]; then grep -E 'error|warning: ' "$OUT/bau.txt" | sort -u | head -40; echo "BAUT NICHT"; kill $S; xcrun simctl delete "$ID"; exit 1; fi
 echo "gebaut nach $SECONDS s"
-# (two pages: with one alone Safari shows no row of tabs when the phone lies on its side)
-xcrun simctl openurl "$ID" "http://localhost:$PORT/finger/leer.html"; sleep 10; xcrun simctl openurl "$ID" "http://localhost:$PORT${ADRESSE:-/}"; sleep 5
+# (other pages first: with one alone Safari shows no row of tabs when the phone lies on its side, and the first one is often lost while she starts)
+xcrun simctl openurl "$ID" "http://localhost:$PORT/finger/leer.html"; sleep 10; xcrun simctl openurl "$ID" "http://localhost:$PORT/finger/leer.html?noch"; sleep 5; xcrun simctl openurl "$ID" "http://localhost:$PORT${ADRESSE:-/}"; sleep 5
 TEST_RUNNER_OUT="$OUT" TEST_RUNNER_WEG="$WEG" TEST_RUNNER_SEK="$SEK" xcodebuild test-without-building -xctestrun "$(ls "$TMP"/dd/Build/Products/*.xctestrun | head -1)" -destination "id=$ID" > "$OUT/lauf.txt" 2>&1 & L=$!
 ( sleep $((SEK + 120)); kill $L 2> /dev/null ) & W=$!
 wait $L; kill $W 2> /dev/null

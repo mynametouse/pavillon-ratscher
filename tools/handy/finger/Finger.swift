@@ -90,6 +90,16 @@ final class Finger: XCTestCase {
     return nil
   }
 
+  // (an element that is covered ends the whole test when it is asked for a tap: then the place where it stands gets one, and what stands below the screen is pulled up first)
+  @MainActor private func druecke(_ app: XCUIApplication, _ e: XCUIElement) {
+    for _ in 0..<3 where !e.isHittable && e.frame.midY > app.frame.maxY - 30 {
+      let f = app.frame
+      zieh(app, [Double(f.width) * 0.5, Double(f.height) * 0.8, Double(f.width) * 0.5, Double(f.height) * 0.45], 500, 0.1)
+      warte(0.6)
+    }
+    if e.isHittable { e.tap() } else { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+  }
+
   // are the bars away? the page says so itself
   @MainActor private func voll(_ app: XCUIApplication) {
     for k in 1...3 {
@@ -144,7 +154,7 @@ final class Finger: XCTestCase {
       case "drueck":
         if let e = finde(app, rest, 4) {
           notiz("      \(e.elementType.rawValue) „\(e.label)“ \(e.frame)")
-          e.tap()
+          druecke(app, e)
         } else {
           notiz("      NOT THERE")
         }

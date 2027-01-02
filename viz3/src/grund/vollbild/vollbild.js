@@ -16,8 +16,8 @@
 //   · the bars go as soon as a finger scrolls the page, and they stay away as long as the page is longer than the screen. It need not scroll for that: with overflow hidden no drag on the garden,
 //     however fast, no list pulled beyond its end brings them back
 //   · a page that gets short has them back within a tenth of a second, without a finger: that is .zurueck()
-//   · a tap at the upper edge brings them back, and so does turning the phone upright. Turned on its side it loses them by itself if the page is longer than the screen at that moment. The garden's
-//     page never was: that is why it had them every time, and what .bereit() is for
+//   · a tap at the upper edge brings them back, and so does turning the phone upright. Turned on its side it loses them by itself if the page could be scrolled at that moment (long with overflow
+//     hidden is not enough). The garden's page never could: that is why it had them every time, and what .bereit() is for
 //   · upright they come back, too, when the page is scrolled to its beginning: so nobody scrolls it back after the swipe
 import { VOLLBILDREIN as RN } from './vollbild_rein.js';
 function baue() {
@@ -81,17 +81,19 @@ function baue() {
   const frei = () => RN.frei(hoehen());
 
   // The garden's page never scrolls, so Safari has no reason to put its bars away. Made long, it gives her one, and the garden stands still in it (body fixed):
-  //   gp-lang    for one swipe it does scroll, and over the garden lies a sheet that says what to do
-  //   gp-still   long, but nothing scrolls: so it is while the bars are away, and always where the page is .bereit()
-  //   gp-kurz    short for a moment: the bars come back, and the garden follows them down
-  const KLASSEN = ['gp-lang', 'gp-still', 'gp-kurz'],
+  //   gp-lang     for one swipe it does scroll, and over the garden lies a sheet that says what to do
+  //   gp-bereit   it could, but no finger gets at it: so a page waits for the phone to be turned
+  //   gp-still    long, but nothing scrolls: while the bars are away
+  //   gp-kurz     short for a moment: the bars come back, and the garden follows them down
+  const KLASSEN = ['gp-lang', 'gp-bereit', 'gp-still', 'gp-kurz'],
     CSS = `
 @media screen{
-html:is(.gp-lang,.gp-still,.gp-kurz){height:auto!important;overscroll-behavior:none}
-html.gp-lang{overflow:hidden scroll!important}
+html:is(.gp-lang,.gp-bereit,.gp-still,.gp-kurz){height:auto!important;overscroll-behavior:none}
+html:is(.gp-lang,.gp-bereit){overflow:hidden scroll!important}
 html:is(.gp-still,.gp-kurz){overflow:hidden!important}
-html:is(.gp-lang,.gp-still)::after{content:"";display:block;height:300vh}
-html:is(.gp-lang,.gp-still,.gp-kurz)>body{position:fixed!important;inset:0!important;width:auto!important;height:auto!important}
+html:is(.gp-lang,.gp-bereit,.gp-still)::after{content:"";display:block;height:300vh}
+html:is(.gp-lang,.gp-bereit,.gp-still,.gp-kurz)>body{position:fixed!important;inset:0!important;width:auto!important;height:auto!important}
+html.gp-bereit>body{touch-action:none}
 }
 html.gp-voll{--voll-oben:22px}
 #gpvoll{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;box-sizing:border-box;padding:max(12px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));overflow:hidden;background:rgb(20 22 17/.84);color:#fbf7ec;font:400 16px/1.4 var(--f-body,"IBM Plex Sans",system-ui,-apple-system,sans-serif);text-align:center;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -111,6 +113,7 @@ html.gp-voll{--voll-oben:22px}
       s.id = 'gp-voll-stil';
       D.head.append(s);
     }
+    if (H.classList.contains(klasse)) return;
     const h = D.body.clientHeight;
     for (const k of KLASSEN) H.classList.toggle(k, k === klasse);
     if (D.body.clientHeight !== h) window.dispatchEvent(new Event('resize'));
@@ -206,7 +209,7 @@ html.gp-voll{--voll-oben:22px}
       if (S.el) return;
       if (hoch > klein + 2 && Date.now() - t0 < 900) return void (S.uhr = setTimeout(warte, 60));
       S.vorher = S.breit = 0;
-      setze(S.bereit ? 'gp-still' : '');
+      setze(S.bereit ? 'gp-bereit' : '');
       sag();
     })();
   }
@@ -215,7 +218,8 @@ html.gp-voll{--voll-oben:22px}
     // (the phone was turned: how high the page was before says nothing any more)
     if (S.breit && S.breit !== window.innerWidth) Object.assign(S, { breit: window.innerWidth, vorher: hoehen().hoch });
     if (S.el) return pruef();
-    if (still() && !S.bereit && !frei()) heim();
+    if (S.bereit && !H.classList.contains('gp-kurz')) setze(frei() ? 'gp-still' : 'gp-bereit');
+    else if (still() && !frei()) heim();
     sag();
   }
 
@@ -243,7 +247,7 @@ html.gp-voll{--voll-oben:22px}
   function bereit() {
     if (S.bereit || art() !== 'wisch') return;
     S.bereit = true;
-    if (!S.el) setze('gp-still');
+    if (!S.el) setze(frei() ? 'gp-still' : 'gp-bereit');
     sag();
   }
   for (const k of ['fullscreenchange', 'webkitfullscreenchange']) D.addEventListener(k, sag);

@@ -1,4 +1,4 @@
-# The module as it is (viz3/src/grund/vollbild/), with the page's own button and a real finger; then the way to the home screen, in German. What was asked before: leisten.txt
+# The module as it is (viz3/src/grund/vollbild/) under a real finger: turned, with the page's own button, and the way to the home screen, in German. What was asked before: leisten.txt
 warte 3
 seite localStorage.setItem('probe', 'aus Safari'); document.cookie = 'probe=aus-Safari;max-age=999999;path=/'
 dreh links
@@ -8,14 +8,23 @@ tipp 725 153
 warte 1
 seite mess('1 quer, die Seite kurz')
 bild quer-kurz
-# ---- ready: turning is enough
+# (could it also wait long but still, and begin to scroll only when the phone is being turned?)
 dreh hoch
+seite document.documentElement.className = 'halt'; addEventListener('orientationchange', () => { document.documentElement.className = 'lang'; mess('wird gedreht'); }, { once: true })
+dreh links
+warte 1
+seite mess('1a erst beim Drehen rollbar')
+dreh hoch
+seite document.documentElement.className = ''
+# ---- ready: turning is enough
 seite VOLLBILD.bereit(); mess('2 hochkant, bereit')
 bild bereit-hoch
 zieh 187 250 187 600 600
 zieh 187 600 187 250 600
+zieh 300 640 300 400 900
 warte 0.6
 seite mess('3 hochkant gezogen')
+bild bereit-hoch-gezogen
 dreh links
 warte 1
 seite mess('4 gedreht')
@@ -37,82 +46,21 @@ seite mess('6 wieder hoch')
 dreh rechts
 warte 1
 seite mess('7 andersherum quer')
+dreh links
+warte 1
+seite mess('7a von quer nach quer')
 # a tap at the upper edge, and how to get rid of them again
 tipp 560 10
 warte 1.2
 seite mess('8 Tipp oben')
 bild bereit-tipp-oben
+zieh 540 300 540 90 400
+warte 0.6
+seite mess('8a mit Leisten gezogen')
 dreh hoch
 dreh links
 warte 1
 seite mess('9 noch einmal gedreht')
-# ---- the button: gives it back, and takes it again with a swipe
-drueck Vollbild an
-warte 1.2
-seite mess('10 Knopf: zurueck')
-bild knopf-zurueck
-drueck Vollbild an
-warte 1
-seite mess('11 Knopf: das Blatt')
-bild blatt-quer
-zieh 406 215 406 95 700
-warte 2.8
-seite mess('12 gewischt')
-bild gewischt-quer
-zieh 540 90 540 300 400
-zieh 540 330 540 60 2500
-warte 0.6
-seite mess('13 gewischt, gezogen')
-drueck Vollbild an
-warte 1
-drueck Vollbild an
-warte 1
-drueck Nicht jetzt
-warte 1
-seite mess('14 Nicht jetzt')
-# ---- somebody writes something, lying and full
-dreh hoch
-dreh links
-warte 1
-tipp 110 215
-warte 2.5
-seite mess('15 Feld offen')
-bild feld-offen
-seite document.activeElement.blur()
-warte 2
-seite mess('16 Feld zu')
-bild feld-zu
-# ---- upright with a swipe
-dreh hoch
-warte 0.5
-drueck Vollbild an
-warte 1
-bild blatt-hoch
-zieh 187 500 187 250 700
-warte 3.5
-seite mess('17 hochkant gewischt')
-bild gewischt-hoch
-zieh 187 250 187 600 600
-zieh 187 600 187 250 600
-warte 0.6
-seite mess('18 hochkant gewischt, gezogen')
-tipp 187 -14
-warte 1.2
-seite mess('19 hochkant, Tipp auf die kleine Leiste')
-dreh links
-warte 1
-seite mess('20 quer danach')
-# ---- another app and back
-taste home
-warte 2
-app safari
-warte 2
-seite mess('21 aus einer anderen App zurueck')
-# ---- opened while lying on the side
-seite location.reload()
-warte 4
-seite VOLLBILD.bereit(); mess('22 quer neu geladen, bereit')
-bild neu-geladen
 # ---- onto the home screen, with the planner's own manifest
 dreh hoch
 warte 1
@@ -189,3 +137,74 @@ drueck Ohne Manifest
 warte 6
 bild ohne-app
 seite mess('34 App ohne Manifest')
+app safari
+warte 2
+dreh links
+warte 1
+# ---- the button: gives it back, and takes it again with a swipe
+drueck Vollbild an
+warte 1.2
+seite mess('10 Knopf: zurueck')
+bild knopf-zurueck
+drueck Vollbild an
+warte 1
+seite mess('11 Knopf: das Blatt')
+bild blatt-quer
+zieh 406 215 406 95 700
+warte 2.8
+seite mess('12 gewischt')
+bild gewischt-quer
+zieh 540 90 540 300 400
+zieh 540 330 540 60 2500
+warte 0.6
+seite mess('13 gewischt, gezogen')
+drueck Vollbild an
+warte 1
+drueck Vollbild an
+warte 1
+drueck Nicht jetzt
+warte 1
+seite mess('14 Nicht jetzt')
+# ---- somebody writes something, lying and full
+dreh hoch
+dreh links
+warte 1
+tipp 110 215
+warte 2.5
+seite mess('15 Feld offen')
+bild feld-offen
+seite document.activeElement.blur()
+warte 2
+seite mess('16 Feld zu')
+bild feld-zu
+# ---- upright with a swipe
+dreh hoch
+warte 0.5
+drueck Vollbild an
+warte 1
+bild blatt-hoch
+zieh 187 500 187 250 700
+warte 3.5
+seite mess('17 hochkant gewischt')
+bild gewischt-hoch
+zieh 187 250 187 600 600
+zieh 187 600 187 250 600
+warte 0.6
+seite mess('18 hochkant gewischt, gezogen')
+tipp 187 -14
+warte 1.2
+seite mess('19 hochkant, Tipp auf die kleine Leiste')
+dreh links
+warte 1
+seite mess('20 quer danach')
+# ---- another app and back
+taste home
+warte 2
+app safari
+warte 2
+seite mess('21 aus einer anderen App zurueck')
+# ---- opened while lying on the side
+seite location.reload()
+warte 4
+seite VOLLBILD.bereit(); mess('22 quer neu geladen, bereit')
+bild neu-geladen
