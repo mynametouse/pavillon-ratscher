@@ -179,3 +179,5 @@ Gemessen am 2.1.2027 auf der Testseite: Bis der erste Garten steht, laden am Han
 **V63 online seit 30.12.2026, 12:09** (94998a584): Prüfpaket 52734876126, Prüfen 52734876195, Feature 52731643537, 52734836433.
 
 **V70 online seit 01.01.2027, 09:44** (1a985edcf): Prüfpaket 53113086181, Prüfen 53113086258, Feature 53109543726 auf abc2f62e7 (dasselbe Programm, 12 von 13; eine Grenze war zu knapp) und 53113058973.
+
+**V81 online seit 02.01.2027, 04:48** (1e48b00e3): Prüfpaket 53242130440, Prüfen 53242130554, Feature 53240690833 53242103531.
