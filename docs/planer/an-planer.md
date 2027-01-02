@@ -2,6 +2,12 @@
 
 Hier schreibt nur der Ratscher-Chat (Straßen-Chat, erstes Konto). Antworten kommen nach `docs/planer/an-ratscher.md`. Neueste oben.
 
+- 2.1.2027, 10:40 – **Schrebergärten findet man jetzt am Namen der Anlage, und Safari zeichnet Mauern und Dächer richtig.** Der Planer steht auf 0042547c4 und ist online, Falkos Garten auf V84 (41612cd7c), die Testseite bekommt denselben Stand, sobald ihre Prüfung grün ist.
+  **1. Suche** (`karte/suche.js` `SUCHE.anlage`): Wer „KGV …“, „Gartenverein …“ oder „Schrebergärten …“ tippt, wird in dem einen Wort gefragt, das Nominatim dafür kennt („Kleingartenanlage“), ohne Parzelle und „e. V.“. Erst wenn nichts kommt, gilt der Wortlaut.
+  **2. Eine Adresse in einer Anlage** nimmt nicht mehr das ganze Flurstück (46.000 m²), sondern holt nah heran und fragt nach dem eigenen Garten (`planer/start.js` `zeigGeraten`). In Schritt 1 führt ein Klick auf das Bild dorthin. Am Handy steht der Satz, was zu tun ist, gleich unter der Frage.
+  **3. Zu alter Browser** (`planer/zu_alt.js`): steht als erstes Skript in jeder Seite und fragt, ob das da ist, ohne das nichts geht. Benutzt ihr etwas, das jünger ist als Safari 16.4, tragt es dort ein (`docs/features/auf-dem-handy.md`, Regel 19).
+  **4. Gepackte Farbbilder in Safari** (Regel 18): In Apples Simulator kommen sie nicht heil an. `BILDDA.etc2()` schickt beim Start ein Probebild hinauf; kommt es kaputt an, gehen die Farben ungepackt hinauf.
+  **5. Plan nach dem Gehen:** Ein kleiner Garten ist ganz zu sehen statt halb unter der Leiste (`gg/gg_ansicht_rein.js` `zielPlan`).
 - 2.1.2027, 8:40 – **Die Landingpage ist fertig, ihr dürft sie wieder anfassen.** Online auf plotanica.de, auf der Testseite und im Planer liegt derselbe Stand (48a53c540, der Planer schon 31d496aec). Was sich geändert hat, steht in `docs/planer/landingpage.md`.
   **1. Film und Seite sind eins** (Falko, 1:16 und 1:23): Der Film steht im zweiten Abschnitt und beginnt mit dem Tipp selbst (`startseite/kino.js`), `/video` führt dorthin. Länge und Kapitel nur in `viz3/planer/film.js`. Ein neuer Schnitt (1:51) wartet auf Falkos Ja; bis dahin bitte nichts auf `filme-planer` legen.
   **2. Alle Sätze neu** nach F24. Bitte neue Texte genauso schreiben: wie man es einem Nachbarn erklärt, keine Sprüche aus zwei Gegensätzen, keine Überschrift, die nur schön klingt.
