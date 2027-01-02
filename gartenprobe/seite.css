@@ -12,7 +12,6 @@ a:hover { text-decoration-color: currentColor; }
 :is(a, button, input, select, summary):focus-visible { outline: 2px solid var(--larch); outline-offset: 3px; }
 h1, h2, h3 { margin: 0; font-family: var(--anzeige); font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
 h1 { font-size: clamp(29px, 4.4vw, 40px); line-height: 1.12; }
-.held h1 { font-size: clamp(29px, 4vw, 35px); }
 h2 { margin-top: 42px; font-size: 24px; line-height: 1.25; }
 h3 { margin-top: 24px; font-size: 18px; }
 p, ul, ol { margin: 10px 0 0; }
@@ -27,12 +26,14 @@ li + li { margin-top: 6px; }
 .taste:disabled { opacity: .4; cursor: default; }
 .taste.leicht { background: transparent; color: inherit; border-color: var(--rand); }
 
-/* welcome */
-.held { position: relative; display: grid; align-items: end; min-height: min(560px, 74vh); padding: 26px; border-radius: 18px; overflow: hidden; background: #3a3b30 url(planer/beispiele/start/garten-abend.webp) 62% 50% / cover; }
-.held div { max-width: 486px; padding: 24px 26px 26px; border-radius: 14px; background: var(--paper); }
-.held p { font-size: 18px; }
-.held .los { max-width: none; margin-top: 20px; padding: 0; border-radius: 0; background: none; gap: 10px; }
-.held .los .taste { padding-inline: 22px; }
+/* welcome: the garden in the evening, what it is about, and the one thing to fill in – all of it in the first view, on a telephone with half a push */
+.held { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 472px); gap: 30px 48px; align-items: center; min-height: min(560px, 82vh); padding: 30px; border-radius: 18px; overflow: hidden; background: linear-gradient(90deg, rgb(15 22 36 / .84), rgb(15 22 36 / .55) 55%, rgb(15 22 36 / .2)), #3a3b30 url(planer/beispiele/start/garten-abend.webp) 62% 50% / cover; }
+.worum { color: #fff; }
+.worum p { font-size: 18px; text-shadow: 0 1px 8px rgb(15 22 36 / .6); }
+.worum .los { gap: 10px; }
+.worum .los:not(:has(> :not([hidden]))) { display: none; }
+.worum .taste { border-color: #ffd25e; background: #ffd25e; color: #23241f; }
+.worum .taste.leicht { border-color: rgb(255 255 255 / .6); background: rgb(15 22 36 / .35); color: #fff; }
 .taste small { margin-left: 7px; font-size: 15px; font-weight: 400; opacity: .72; }
 .film { width: min(1080px, 100vw - 24px, (100vh - 92px) * 16 / 9); max-width: none; max-height: none; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: #14150f; color: #f1f2ec; }
 .film::backdrop { background: rgb(12 13 9 / .78); }
@@ -45,10 +46,12 @@ li + li { margin-top: 6px; }
 .schritte img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 12px; }
 .schritte b { display: block; margin-top: 12px; font: 700 18px/1.3 var(--anzeige); }
 .schritte p { margin-top: 3px; }
-.dabei { margin-top: 48px; padding: 30px 32px 32px; border-radius: 18px; background: var(--blatt); }
-.dabei h2 { margin-top: 0; }
-.dabei .zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 40px; }
-.dabei fieldset { margin: 26px 0 0; padding: 0; border: 0; }
+.dabei { padding: 24px 26px 26px; border-radius: 14px; background: var(--blatt); }
+.dabei fieldset { margin: 0; padding: 0; border: 0; }
+.dabei > .hinweis { margin: 0 0 18px; }
+.dabei .leise { margin-left: 37px; }
+details.genau { margin: 2px 0 0 37px; border: 0 !important; font-size: 15px; }
+.genau summary { display: inline-block; padding: 8px 0; font-weight: 500; text-decoration: underline; text-decoration-color: var(--rand); text-underline-offset: 3px; }
 .dabei legend { padding: 0; font-weight: 600; }
 .wahl { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 11px; }
 .wahl label { position: relative; }
@@ -57,7 +60,7 @@ li + li { margin-top: 6px; }
 .wahl input:hover + span { border-color: var(--ink); }
 .wahl input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--auf); font-weight: 600; }
 .wahl input:focus-visible + span { outline: 2px solid var(--larch); outline-offset: 3px; }
-.haken { display: flex; gap: 13px; align-items: flex-start; margin-top: 24px; cursor: pointer; }
+.haken { display: flex; gap: 13px; align-items: flex-start; margin-top: 22px; line-height: 1.45; cursor: pointer; }
 .haken input { flex: none; width: 24px; height: 24px; margin: 1px 0 0; accent-color: var(--ink); }
 .los { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 24px; }
 .hinweis { margin-top: 18px; padding: 14px 18px; border-radius: 12px; background: var(--warn); }
@@ -65,13 +68,17 @@ li + li { margin-top: 6px; }
 [hidden] { display: none !important; }
 @media (max-width: 760px) {
   body { font-size: 16px; }
-  .held { min-height: 0; padding: 0; border-radius: 0; margin-inline: -18px; background: none; }
-  .held::before { content: ''; display: block; height: 46vw; background: #3a3b30 url(planer/beispiele/start/garten-abend.webp) 60% 50% / cover; }
-  .held div { padding: 22px 18px 0; border-radius: 0; background: none; }
-  .held p { font-size: 17px; }
-  .schritte, .dabei .zwei { grid-template-columns: 1fr; }
-  .schritte { gap: 24px; }
-  .dabei { margin-inline: -18px; padding: 26px 18px 28px; border-radius: 0; }
+  .held { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; margin-inline: -18px; padding: 0; border-radius: 0; background: none; }
+  .worum { padding: 26px 18px 24px; background: linear-gradient(180deg, rgb(15 22 36 / .62), rgb(15 22 36 / .78)), #3a3b30 url(planer/beispiele/start/garten-abend.webp) 60% 50% / cover; }
+  .worum h1 { font-size: 29px; }
+  .worum p { font-size: 16.5px; line-height: 1.45; }
+  .schritte { grid-template-columns: 1fr; gap: 22px; }
+  .schritte li { display: grid; grid-template-columns: 116px minmax(0, 1fr); column-gap: 16px; align-content: start; }
+  .schritte img { grid-row: 1 / span 2; aspect-ratio: 1; }
+  .schritte b { margin-top: 2px; }
+  .dabei { padding: 22px 18px 24px; border-radius: 0; }
+  .wahl { display: grid; grid-template-columns: 1fr 1fr; }
+  .wahl span { padding: 0 8px; text-align: center; }
   .los .taste { width: 100%; }
 }
 
