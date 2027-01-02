@@ -246,3 +246,9 @@ p { margin: 0 0 10px }
   /* (its buttons stay one row: „Punkt löschen“ comes where „Wiederholen“ has nothing to do) */
   .werkzeug:has(button:nth-child(3):not([hidden])) button:nth-child(2):disabled { display: none }
 }
+/* (an iPhone that shows everything larger is 320 points wide) */
+@media (max-width: 345px) {
+  .kopf { gap: 5px; padding: 0 10px }
+  .schritte button { padding: 0 3px }
+  .werkzeug button:nth-child(2):disabled { display: none }
+}

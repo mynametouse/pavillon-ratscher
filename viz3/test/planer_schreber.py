@@ -79,6 +79,7 @@ with lib.browser() as b:
         z = pg.evaluate('PLANER.karte.ort()'); ck('… near enough to hit it', z['zoom'] >= 18.3 and abs(z['lat'] - LAT) < 1e-4 and abs(z['lon'] - LON) < 1e-4, z)
         x, y = mitte(GAERTEN[0, 0]); p = pg.evaluate("p => { const q = PLANER.karte.aufBild(p), r = PLANER.karte.el.getBoundingClientRect(); return [q[0] + r.left, q[1] + r.top]; }", list(ort(x, y))); (pg.touchscreen.tap if kw else pg.mouse.click)(*p); gefunden(pg); s = stand(pg); bild(pg, f'5-adresse-{wo}-garten')
         ck('… and one click there finds it', bool(s.get('garten')) and gleich(ring(pg), GAERTEN[0, 0]) > .75, [s['flaeche'], sagt(pg)[:200]])
+        if kw: pg.set_viewport_size({'width': 320, 'height': 548}); pg.wait_for_timeout(500); bild(pg, '5-adresse-320'); ck('an iPhone that shows everything larger (320 points): nothing sticks out at the side', pg.evaluate('document.documentElement.scrollWidth') <= 320, pg.evaluate('document.documentElement.scrollWidth'))
         ctx.close()
 
     # ---- no photo: it is said, and one draws it oneself ----
