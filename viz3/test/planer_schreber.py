@@ -37,7 +37,7 @@ M.EIN_STUECK[:] = [(LON, LAT, 120)]; M.BELAG[:] = [(LAT, LON, FARBEN)]; M.OSM = 
 with lib.browser() as b:
     ctx, pg, G = seite(b); pg.goto(f'{URL}#ort={LAT},{LON},19.3', wait_until='load'); ruhe(pg)
     pg.wait_for_function("document.querySelector('#tafel').innerText.includes('Hier liegen Schrebergärten')"); bild(pg, '1-anlage')
-    ck('over a colony the planner says so and asks for a click into one’s own', 'Klick mitten in deinen' in sagt(pg), sagt(pg)[:200])
+    ck('over a colony the planner says so and asks for a click into one’s own', 'klick mitten hinein' in sagt(pg) and 'Welcher Garten ist es?' in sagt(pg), sagt(pg)[:200])
     werte = []
     for i, (wo, dx, dy) in enumerate([((0, 0), 0, 0), ((2, -1), 2, 4), ((-3, 1), -3, -5), ((1, 1), 1, 6)]):
         x, y = mitte(GAERTEN[wo]); d = dreh(dx, dy); pg.evaluate('p => PLANER.karte.zeige(p[0], p[1], 19.6, { sofort: true })', list(ort(x + 4, y - 3))); ruhe(pg); klick(pg, x + d[0], y + d[1]); gefunden(pg); s = stand(pg); werte.append(round(gleich(ring(pg), GAERTEN[wo]), 2) if s.get('garten') else 0); bild(pg, f'2-garten-{i + 1}')
@@ -68,6 +68,18 @@ with lib.browser() as b:
     M.OSM = [{'type': 'way', 'id': 1, 'tags': {'allotments': 'plot', 'ref': '17'}, 'geometry': [dict(zip(('lon', 'lat'), ort(*p))) for p in GAERTEN[1, 0] + GAERTEN[1, 0][:1]]}]
     ctx, pg, G = seite(b); pg.goto(f'{URL}#ort={LAT},{LON},19.6', wait_until='load'); ruhe(pg); klick(pg, *mitte(GAERTEN[1, 0])); gefunden(pg); s = stand(pg); bild(pg, '3-osm')
     ck('drawn in OpenStreetMap: exactly that one, with its number', s['garten'] and s['garten']['wie'] == 'osm' and gleich(ring(pg), GAERTEN[1, 0]) > .97 and 'die Nummer 17' in sagt(pg), [s.get('garten'), sagt(pg)[:500]]); ctx.close(); M.OSM = []
+
+    # ---- somebody searches the address of the colony: all of it is nobody’s garden, so nothing is taken, and the map goes near enough to see one’s own (a tester’s way on a phone, 2.1.2027) ----
+    M.HAEUSER['musterweg 170'] = [M.haus(170, LAT, LON)]
+    for wo, kw in (('laptop', {}), ('handy', {'viewport': {'width': 375, 'height': 629}, 'is_mobile': True, 'has_touch': True})):
+        ctx, pg, G = seite(b, **kw); pg.goto(URL, wait_until='load'); pg.wait_for_function('window.PLANER'); pg.fill('.suche input', 'Musterweg 170'); pg.press('.suche input', 'Enter')
+        pg.wait_for_function("(g => g.zu || document.querySelector('#tafel').innerText.includes('Hier liegen Schrebergärten'))(PLANER.grenze.stand())"); pg.wait_for_timeout(3500); ruhe(pg); s = stand(pg); t = sagt(pg); bild(pg, f'5-adresse-{wo}')
+        ck(f'{wo}: the address of a colony takes no 57,600 m², it asks for one’s own garden', not s['P'] and 'Hier liegen Schrebergärten' in t and 'Welcher Garten ist es?' in t and pg.is_disabled('.unten .haupt'), [len(s['P']), t[:300]])
+        u = pg.evaluate("(() => { const r = q => document.querySelector(q).getBoundingClientRect(), s = r('.rolle .satz'); return [s.top, s.bottom, r('.rolle').bottom, r('.werkzeug').top]; })()"); ck('… and that sentence can be read without scrolling', u[1] <= min(u[2], u[3]) + 1, u)
+        z = pg.evaluate('PLANER.karte.ort()'); ck('… near enough to hit it', z['zoom'] >= 18.3 and abs(z['lat'] - LAT) < 1e-4 and abs(z['lon'] - LON) < 1e-4, z)
+        x, y = mitte(GAERTEN[0, 0]); p = pg.evaluate("p => { const q = PLANER.karte.aufBild(p), r = PLANER.karte.el.getBoundingClientRect(); return [q[0] + r.left, q[1] + r.top]; }", list(ort(x, y))); (pg.touchscreen.tap if kw else pg.mouse.click)(*p); gefunden(pg); s = stand(pg); bild(pg, f'5-adresse-{wo}-garten')
+        ck('… and one click there finds it', bool(s.get('garten')) and gleich(ring(pg), GAERTEN[0, 0]) > .75, [s['flaeche'], sagt(pg)[:200]])
+        ctx.close()
 
     # ---- no photo: it is said, and one draws it oneself ----
     ctx, pg, G = seite(b, aus=('luftbild',)); pg.goto(f'{URL}#ort={LAT},{LON},19.6', wait_until='load'); pg.wait_for_function('window.PLANER && !PLANER.sammler.laedt()'); pg.wait_for_timeout(1500); klick(pg, *mitte(GAERTEN[1, 0])); pg.wait_for_function('PLANER.grenze.stand().S.length === 1 && !PLANER.grenze.stand().sucht'); pg.wait_for_timeout(300)

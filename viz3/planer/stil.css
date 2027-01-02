@@ -227,6 +227,13 @@ p { margin: 0 0 10px }
   .tafel[data-schritt="2"] .masse > div { display: flex; align-items: baseline; gap: 7px }
   .tafel[data-schritt="2"] .masse dd { font-size: 18px }
   .tafel[data-schritt="2"] .masse dd small { font-size: 14px }
+  /* (none yet: the sentence that says what to do stands right below the question) */
+  .tafel[data-schritt="2"]:not([data-da="1"]) .rolle { display: flex; flex-direction: column }
+  .tafel[data-schritt="2"]:not([data-da="1"]) .rolle > * { flex: none; order: 3 }
+  .tafel[data-schritt="2"]:not([data-da="1"]) .rolle > h1 { order: 0 }
+  .tafel[data-schritt="2"]:not([data-da="1"]) .rolle > .satz { order: 1; margin-block: 2px 10px }
+  .tafel[data-schritt="2"]:not([data-da="1"]) .rolle > .wahl { order: 2 }
+  .tafel[data-schritt="2"]:not([data-da="1"]) .rolle > .werkzeug { order: 9 }
   /* (a border is there: what was found comes first, how to change it after that) */
   .tafel[data-schritt="2"][data-da="1"] .rolle { display: flex; flex-direction: column }
   .tafel[data-schritt="2"][data-da="1"] .rolle > * { flex: none; order: 3 }
