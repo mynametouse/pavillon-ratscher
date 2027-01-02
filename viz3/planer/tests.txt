@@ -77,6 +77,7 @@ natur_zufuss:planer
 planer_ankunft:laptop
 planer_daumen:hoch
 planer_daumen:quer,voll
+planer_daumen:fenster
 planer_ankunft:handy
 planer_zeigen:laptop
 planer_zeigen:handy

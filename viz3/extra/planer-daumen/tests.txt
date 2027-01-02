@@ -2,3 +2,4 @@
 #website
 planer_daumen:hoch
 planer_daumen:quer,voll
+planer_daumen:fenster

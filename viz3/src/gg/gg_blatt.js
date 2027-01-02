@@ -13,6 +13,8 @@ export const GGBLATT = (() => {
     // the windows that are sheets; more of them can be named here
     BLATT = ['ggwb'],
     STAND = ['klein', 'halb', 'ganz'],
+    // … and what else may lie there: as high as it is
+    FENSTER = ':scope>:is(.gg-fenster,.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggzeit,#ggpop,#ggjahre,#ggvs,#ggassi)',
     feld = () => $('p-3d') || document.body,
     an = () => GERAET.handy && window.innerHeight > window.innerWidth,
     sieht = e => !!e && !e.hidden && e.offsetHeight > 0;
@@ -66,6 +68,15 @@ export const GGBLATT = (() => {
             // (its box is measured in the picture as it is shifted now)
             mitte = (D[1] + D[3]) / 2 + S.ist;
           if (r.width > W * 0.7 && o > H * 0.35) soll = Math.max(0, Math.min(H * 0.32, mitte - (o + S.oben) / 2));
+        } else {
+          // (V85: every window comes from below there, css/daumen.css: the garden moves into the middle of what it leaves free)
+          const u = F.getBoundingClientRect().bottom;
+          let hoch = 0;
+          for (const e of F.querySelectorAll(FENSTER)) {
+            const r = sieht(e) && e.getBoundingClientRect();
+            if (r && r.width > W * 0.7 && Math.abs(r.bottom - u) < 3) hoch = Math.max(hoch, r.height);
+          }
+          if (hoch > 90 && hoch < H * 0.72) soll = Math.max(0, (hoch - S.oben) / 2);
         }
       }
     }

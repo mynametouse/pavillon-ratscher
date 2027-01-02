@@ -3,13 +3,14 @@
 #          „Mehr“ opens what it says; the library opens, folds and lays a garden; back and forward
 #   quer   812 × 265 and 667 × 331 points, held across: no bar over the whole width, the same buttons, the windows come from the side, a card is in sight when the library opens
 #   voll   the button for the full screen: there when the browser can do it, it tells how it stands, and the garden fills the screen
+#   fenster  every window of a tool is a sheet: from below when the phone is held upright, from the side when it is held across; its cross is large and free, the garden stands above it
 # (a tablet and a laptop keep their bar: planer_zeigen, planer_pruefer)
 #   bash viz3/planer/bauen.sh viz3/dist/planer && bash tools/browser_lock.sh python3 viz3/test/run.py --serve planer_daumen:hoch
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 from planer_seite_hilfe import Mensch
-TEILE = lib.parts(['hoch', 'quer', 'voll']); OUT = lib.out('planer_daumen'); ck = lib.Checks('planer_daumen'); errs = []; W = f'http://localhost:{sys.argv[1]}/'
+TEILE = lib.parts(['hoch', 'quer', 'voll', 'fenster']); OUT = lib.out('planer_daumen'); ck = lib.Checks('planer_daumen'); errs = []; W = f'http://localhost:{sys.argv[1]}/'
 # what one can tap now: too small, out of the picture, or with something else lying on it
 ENG = """() => { const L = [], B = innerWidth, H = innerHeight, sieht = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.opacity !== '0' && r.bottom > 1 && r.right > 1 && r.top < H - 1 && r.left < B - 1; },
     rollt = e => { for (let p = e.parentElement; p && p.id !== 'p-3d'; p = p.parentElement) { const s = getComputedStyle(p); if (/auto|scroll/.test(s.overflowX + s.overflowY) && (p.scrollWidth > p.clientWidth + 1 || p.scrollHeight > p.clientHeight + 1)) return p; } return null; };
@@ -63,5 +64,17 @@ with lib.browser() as b:
         M = auf(b, 'voll', 375, 664); E = M.E; da = E("VOLLBILD.art()"); ck('voll: there is a button for it', bool(da) and E("!!document.querySelector('#ggtop [data-gd=voll]')"), da)
         if da == 'api':
             tipp(M, '#ggtop [data-gd=voll]', 900); ck('voll: a tap fills the screen', M.bis('VOLLBILD.an()', 20)); ck('voll: … and the button says so', M.bis("document.querySelector('#ggtop [data-gd=voll]').getAttribute('aria-pressed') === 'true'", 20)); tipp(M, '#ggtop [data-gd=voll]', 900); ck('voll: another gives it back', M.bis("!VOLLBILD.an() && document.querySelector('#ggtop [data-gd=voll]').getAttribute('aria-pressed') === 'false'", 20))
+        M.ctx.close()
+    if 'fenster' in TEILE:
+        M = auf(b, 'fenster', 375, 664); E = M.E; L = json.loads(E("JSON.stringify(GGORD && Object.entries(GGORD.WERKZEUG).flatMap(([id, w]) => w.still ? [] : w.teile || [id]))")) if E('!!window.GGORD') else ['vorher', 'luftbild', 'jahre', 'gaeste', 'messen', 'sonne', 'zonen', 'pfade', 'miteinander', 'essen', 'tiere', 'aufbau', 'bluete', 'arbeiten', 'ernte', 'wochenende', 'projekte', 'tagebuch', 'pflege', 'versorgung']
+        for w, h, wie in ((375, 664, 'hoch'), (812, 265, 'quer')):
+            M.pg.set_viewport_size({'width': w, 'height': h}); M.ruhe(800); krumm = {}
+            for id in L:
+                if id in ('entwurf', 'rundgang', 'verweilen', 'musik', 'tagebuch'): continue
+                E(f"GG.ansichtNow() === 'vogel' || GG.ansicht('vogel'); GG.tue({json.dumps(id)}); 0"); M.ruhe(1300); M.bild(f'{wie}_{id}')
+                r = json.loads(E("""JSON.stringify((k => { if (!k) return null; const r = k.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y), f = k.closest('.gg-fenster,#p-3d>*').getBoundingClientRect(); return { kreuz: [Math.round(r.width), Math.round(r.height)], frei: k.contains(t), auf: t && ((t.closest('[id]') || {}).id || t.className), rand: [f.left, f.top, innerWidth - f.right, innerHeight - f.bottom].map(Math.round) }; })([...document.querySelectorAll('#p-3d .gg-kopf-x, #p-3d .gg-tb-x, #p-3d .gg-fenster:not([hidden]) header .gg-sq')].filter(e => e.getClientRects().length).pop()))"""))
+                if r and (min(r['kreuz']) < 44 or not r['frei'] or min(r['rand']) < -1): krumm[id] = r
+                E("GG.zuFenster(); for (let i = 0; i < 5 && GGFENSTER.offen().length; i++) GGFENSTER.esc(); for (const w of GG.gemeldet) if (w.offen && w.offen()) w.zu(); [...document.querySelectorAll('#ggwerk button')].forEach(b => b.click()); 0"); M.ruhe(400)
+            ck(f'fenster {wie}: each has a large cross that is free, and stays in the picture', not krumm, json.dumps(krumm, ensure_ascii=False)[:1500])
         M.ctx.close()
 ck('no errors', not errs, errs[:4]); ck.done()
