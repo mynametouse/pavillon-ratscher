@@ -82,5 +82,5 @@ export function VERWALTUNG({ E, frage, zweimal, neu, probe = () => null, dazu = 
       E('div', { class: 'zettel themen' }, L.slice(0, 60).map(karte)),
     ];
   }
-  return { hole: async () => (v = await frage('verwaltung')), anmeldungen: () => anmeldungen({ E, v, tu, zweimal, tag, viele }), funktionen, konten, get da() { return !!v; } };
+  return { hole: async () => (v = await frage('verwaltung')), anmeldungen: () => anmeldungen({ E, v, tu, zweimal, tag, viele, reihe }), funktionen, konten, get da() { return !!v; } };
 }

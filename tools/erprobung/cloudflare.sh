@@ -48,6 +48,11 @@ for H in Pixabay Pexels; do
     printf '%s' "${!K}" | tr -d '[:space:]' | $W pages secret put "$K" --project-name "$N" > /dev/null && echo "::notice title=Bildsuche::Der Schlüssel für $H liegt bei der Testseite." || echo "::warning title=Bildsuche::Der Schlüssel für $H ließ sich nicht ablegen."
   fi
 done
+# the key for the mails to the testers (konto/dienst/briefe.js): both sites have it, because one signs up on the public one and Falko invites on the other
+if [ -n "${BREVO_API_KEY:-}" ]; then
+  printf '%s' "$BREVO_API_KEY" | tr -d '[:space:]' | $W pages secret put BREVO_API_KEY --project-name "$N" > /dev/null && echo "::notice title=E-Mails::Der Schlüssel für Brevo liegt bei der Seite." || echo "::warning title=E-Mails::Der Schlüssel für Brevo ließ sich nicht hinterlegen."
+  case "$(printf '%s' "$BREVO_API_KEY" | tr -d '[:space:]' | cut -c1-9)" in xkeysib-*) ;; *) echo "::warning title=E-Mails::Das ist kein API-Schlüssel von Brevo (er beginnt mit xkeysib-, ein SMTP-Schlüssel mit xsmtpsib-)." ;; esac
+else echo "::notice title=E-Mails::Das Secret BREVO_API_KEY fehlt noch, Falko lädt aus seinem eigenen Postfach ein."; fi
 (cd "$P" && $W pages deploy --project-name "$N" --branch main --commit-dirty=true | tail -3)
 # does it answer, with its databases?
 for i in $(seq 1 24); do

@@ -138,7 +138,9 @@ def main():
         schreib(p, vorschau(t.replace('</body>', dazu + '</body>'), '../', V))
 
     # ---- imprint, privacy, sources ----
-    W = {'V': V, 'NAME': MARKE, 'FILM': 'ja' if kino else '', 'ADRESSE': ADRESSE, 'LOESCHEN': LOESCHEN, 'STAND': time.strftime('%d.%m.%Y')}
+    # (who sends the mails to the testers: konto/dienst/briefe.js, if there is a key for it)
+    POST = 'Die Bestätigung und die Einladung verschickt in seinem Auftrag die Brevo GmbH, Köpenicker Straße 126, 10179 Berlin. Sie bekommt dafür deine E-Mail-Adresse und den Text der E-Mail. Ihre Server stehen in Deutschland, Frankreich und Belgien.' if os.environ.get('BREVO_API_KEY') else 'Die Einladung geht über sein eigenes E-Mail-Postfach.'
+    W = {'V': V, 'POST': POST, 'NAME': MARKE, 'FILM': 'ja' if kino else '', 'ADRESSE': ADRESSE, 'LOESCHEN': LOESCHEN, 'STAND': time.strftime('%d.%m.%Y')}
     for p in glob.glob(HIER + '/seiten/*'):
         n0 = os.path.basename(p)
         if n0 in (('index.html', 'auswertung.html', 'auswertung.css') if OFFEN else ('bald.html',)): continue
@@ -182,7 +184,7 @@ def main():
 """)
     # (only these addresses are counted as work of the service, everything else is a plain file: free, and as many as one likes)
     # (the public site also asks whether it is open yet: konto/dienst/tor.js)
-    schreib(os.path.join(ziel, '_routes.json'), json.dumps({'version': 1, 'include': ['/api/*', '/impressum', '/datenschutz'] + (['/', '/planer/', '/planer/index', '/planer/neu', '/planer/garten', '/planer/alles', '/hilfe', '/mittesten'] if OFFEN else []), 'exclude': []}))
+    schreib(os.path.join(ziel, '_routes.json'), json.dumps({'version': 1, 'include': ['/api/*', '/impressum', '/datenschutz'] + (['/', '/planer/', '/planer/index', '/planer/neu', '/planer/garten', '/planer/alles', '/hilfe', '/mittesten', '/los', '/los/*'] if OFFEN else []), 'exclude': []}))
     schreib(os.path.join(ziel, 'robots.txt'), 'User-agent: *\nDisallow: /\n')
     dienste(projekt)
     datenbank = lambda b, n, i: f'\n[[d1_databases]]\nbinding = "{b}"\ndatabase_name = "{n}"\ndatabase_id = "{U(i, "ortlich")}"\n'
