@@ -275,10 +275,7 @@ export const GGZEIG = (() => {
     zeichnen: fach('wege'),
     bild: { tu: () => window.IDEEN && window.IDEEN.zeige(true), ring: () => null },
     licht: {
-      tu: () => {
-        const b = q('#ggtop [data-knopf="jahreszeit"]');
-        if (b && !q('#ggzeit')) b.click();
-      },
+      tu: G => q('#ggzeit') || G.tue('jahreszeit'),
       ring: () => q('#ggzeit'),
     },
     ernte: { tu: G => G.tue('gartenjahr'), ring: () => null },

@@ -6,6 +6,7 @@
 //   GGDAUMEN.an()                          is this a phone?
 //   GGDAUMEN.oben(Z) .unten(Z) .mehr(Z)    the bar above, the one below, the sheet „Mehr“, as HTML. Z is what the frame knows (gg/gg_rahmen.js), and its signs: Z.ic(name, size)
 //   GGDAUMEN.klick(e, Z)                   a tap on one of the buttons that exist only here → true when it was one
+//   GGDAUMEN.knopf('[data-gg="listen"]')   the element one taps next to get to that button: itself, or „Mehr“ (the lessons and the clips point there)
 // The buttons carry the marks they carry on a laptop (data-gg, data-v, data-knopf …): the frame, the clips and the lessons find them by these.
 import { VOLLBILD } from '../grund/vollbild/vollbild.js';
 export const GGDAUMEN = (() => {
@@ -75,6 +76,14 @@ export const GGDAUMEN = (() => {
       `<div class="gd-fuss">${Z.fuss.map(([wie, wort]) => `<button type="button" class="gg-btn" ${wie}>${wort}</button>`).join('')}</div>`
     ); // prettier-ignore
   }
+  // what one taps to get to a button that stands in the bar on a laptop (a selector without its bar): the button itself where it is to be seen, its tile in the open „Mehr“, before that „Mehr“
+  const sieht = e => !!e && e.getClientRects().length > 0;
+  function knopf(was) {
+    const L = [
+      ...document.querySelectorAll(`#ggtop ${was},#gghebel ${was},#ggpop:not([hidden])[data-k="mehr"] ${was}`),
+    ];
+    return L.find(sieht) || (an() ? document.querySelector('#gghebel [data-gd="mehr"]') : null);
+  }
   function klick(e, Z) {
     const b = e.target.closest && e.target.closest('[data-gd]');
     if (!b) return false;
@@ -84,5 +93,6 @@ export const GGDAUMEN = (() => {
     else if (a === 'bibliothek') Z.bibliothek();
     return true;
   }
-  return { an, oben, unten, mehr, klick, hoer: fn => VOLLBILD.hoer(fn) };
+  return { an, oben, unten, mehr, klick, knopf, hoer: fn => VOLLBILD.hoer(fn) };
 })();
+if (typeof window !== 'undefined') window.GGDAUMEN = GGDAUMEN;

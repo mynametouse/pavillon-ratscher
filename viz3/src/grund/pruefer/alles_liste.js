@@ -49,7 +49,7 @@ export const ALLES = (() => {
           id: 'aendern',
           name: T('Grundstück später ändern'),
           satz: T('Grenze falsch, Baum gefällt, Haus fertig? Auf der Karte berichtigen. Dein Entwurf bleibt.'),
-          weg: T('Startseite, die drei Punkte auf deinem Garten, oder im Garten das Menü oben links'),
+          weg: T('Startseite, die drei Punkte auf deinem Garten, oder im Garten das Menü'),
           fehlt: T('Nur auf echten Grundstücken, die Beispiele hier sind erfunden.'),
           seite: './',
         },
@@ -292,7 +292,7 @@ export const ALLES = (() => {
           finger: T(
             'Im Suchfeld steht „ungiftig“. Schreib dort „giftig“, dann siehst du, was nicht neben den Sandkasten gehört.'
           ),
-          weg: T('oben links das Feld „Suchen“ und oben „Hinweise“'),
+          weg: T('das Feld „Suchen“ in der Bibliothek, und „Hinweise“'),
           auf: ['suche', 'ungiftig'],
           braucht: 'platz',
         },
@@ -300,8 +300,8 @@ export const ALLES = (() => {
           id: 'suchen',
           name: T('Suchen statt blättern'),
           satz: T('Die Suche kennt Alltagswörter und verzeiht Tippfehler: Carport, Kirschbaum, Sonnenliege.'),
-          tu: T('Schreib oben links in das Feld, was dir fehlt.'),
-          weg: T('oben links das Feld „Suchen“'),
+          tu: T('Schreib in das Feld „Suchen“, was dir fehlt.'),
+          weg: T('das Feld „Suchen“ in der Bibliothek'),
           auf: ['suche', 'Carport'],
           braucht: 'platz',
         },
@@ -317,7 +317,7 @@ export const ALLES = (() => {
           tu: T(
             'Zieh an den beiden Streifen entlang: oben durch das Jahr, darunter durch den Tag. Oder klick auf „Herbst“, „Abend“ oder „Schnee“.'
           ),
-          weg: T('oben auf Tag und Uhrzeit'),
+          weg: T('oben auf Tag und Uhrzeit, am Handy unter „Mehr“'),
           auf: ['tu', 'zeit'],
           braucht: 'garten',
         },
@@ -329,9 +329,9 @@ export const ALLES = (() => {
             'Klick oben auf „Genießen“. Mit W, A, S, D gehst du, mit E benutzt du etwas, mit Esc kommst du zurück.'
           ),
           finger: T(
-            'Tipp oben auf das Blatt. Der Kreis unten links geht, Wischen schaut sich um, unten rechts geht es zurück.'
+            'Unten unter „Mehr“ steht „Genießen“, tipp es an. Der Kreis unten links geht, Wischen schaut sich um, unten rechts geht es zurück.'
           ),
-          weg: T('oben „Genießen“'),
+          weg: T('oben „Genießen“, am Handy unter „Mehr“'),
           auf: ['tu', 'nichts'],
           da: '#ggtop [data-bereich="geniessen"]',
           braucht: 'garten',
@@ -531,7 +531,7 @@ export const ALLES = (() => {
           name: T('Teilen'),
           satz: T('Ein Link oder eine Datei: Wer sie öffnet, geht durch deinen Garten.'),
           tu: T('Kopier den Link, oder sichere die Datei. Beides öffnet den Garten auf jedem Rechner.'),
-          weg: T('Menü oben links, „Garten teilen“'),
+          weg: T('im Menü „Garten teilen“, am Handy unter „Mehr“'),
           fehlt: T('Sehr große Gärten gehen nur als Datei.'),
           auf: ['tu', 'teilen'],
           braucht: 'garten',
@@ -541,7 +541,7 @@ export const ALLES = (() => {
           name: T('Tempo auf deinem Rechner'),
           satz: T('Ein Test von einer Viertelminute sagt, wie flüssig der Garten läuft.'),
           tu: T('Klick auf „Leistungstest“ und warte, bis der Text dasteht. „Ergebnis kopieren“ nimmt ihn mit.'),
-          weg: T('Menü oben links, „Hilfe“'),
+          weg: T('im Menü unter „Hilfe“, am Handy über „Mehr“ und „Einstellungen“'),
           auf: ['tu', 'tempo'],
           da: '#perfbtn',
           braucht: 'garten',
@@ -553,7 +553,7 @@ export const ALLES = (() => {
           tu: T(
             'Klick auf „Einfache Ansicht“: Der Garten lädt neu und läuft leichter. Noch ein Klick nimmt sie zurück.'
           ),
-          weg: T('Menü oben links, „Einstellungen“, „Grafik“'),
+          weg: T('im Menü unter „Einstellungen“, „Grafik“, am Handy über „Mehr“'),
           auf: ['tu', 'einfach'],
           da: '#einfachbtn',
         },

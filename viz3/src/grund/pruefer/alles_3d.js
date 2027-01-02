@@ -50,7 +50,7 @@ export const ALLES3D = (() => {
       ['tuer', 'terrasse', 'tor'].some(art => HAUSWAHL.sieh(d.id, art));
     },
     zufuss: () => GG.ansicht('fuss'), // V65: … and there one looks at a thing and clicks (gg/gg_zufuss.js)
-    zeit: () => $('ggtop').querySelector('[data-knopf="jahreszeit"]').click(),
+    zeit: () => GG.tue('jahreszeit'),
     teilen: () => PLANER_TEILEN(),
     tempo() {
       HUD.setMenu(true);
@@ -215,7 +215,9 @@ body:has(>#gpalles) .entw{bottom:var(--ga-h,60px)}
     await sorge(e);
     if (!(await warte(bereit)) || !noch()) return false;
     AUF[e.auf[0]](...e.auf.slice(1));
-    ring(e.da || (/^(regal|suche)$/.test(e.auf[0]) ? '#ggbib' : null));
+    // (a phone has under „Mehr“ what stands in the bar of a laptop)
+    const mehr = e.da && e.da.startsWith('#ggtop ') && window.GGDAUMEN && window.GGDAUMEN.an();
+    ring(mehr ? '#gghebel [data-gd="mehr"]' : e.da || (/^(regal|suche)$/.test(e.auf[0]) ? '#ggbib' : null));
     return (S.offen = true);
   }
 

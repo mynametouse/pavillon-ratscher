@@ -14,6 +14,7 @@ import { P } from '../game/walkable.js';
 import { PLAY } from '../game/play.js';
 import { CLOCK } from '../time/clock.js';
 import { GBAU } from '../gbau/gb_modus.js';
+import { GGDAUMEN } from './gg_daumen.js';
 import { GGEINREIN as RN } from './gg_einf_rein.js';
 export const GGEINLEKTION = (() => {
   const q = s => document.querySelector(s),
@@ -21,6 +22,17 @@ export const GGEINLEKTION = (() => {
     T = t => `<kbd>${t}</kbd>`,
     // (v60) with fingers there is neither a key nor the wheel of a mouse: the same step in other words
     F = () => !!(window.GGFINGER && window.GGFINGER.an()),
+    // (a phone has a bar of its own, gg/gg_daumen.js: what stands at the top on a laptop lies under „Mehr“ – the pointer shows that first, then the tile)
+    H_ = () => GGDAUMEN.an(),
+    offen = () => !!q('#ggpop:not([hidden])[data-k="mehr"]'),
+    knopf = was => GGDAUMEN.knopf(was),
+    hin = async (H, was) => {
+      if (H_() && !offen()) {
+        await H.klick(() => knopf(was));
+        await H.warte(0.7);
+      }
+      await H.klick(() => knopf(was));
+    },
     safe = (f, d) => {
       try {
         return f();
@@ -282,18 +294,22 @@ export const GGEINLEKTION = (() => {
       },
       satz: (c, mach) =>
         !mach
-          ? 'Oben stehen Jahreszeit und Licht: Morgennebel, Abendlicht, Herbst oder Schnee.'
+          ? `${H_() ? 'Unter „Mehr“' : 'Oben'} stehen Jahreszeit und Licht: Morgennebel, Abendlicht, Herbst oder Schnee.`
           : da(q('#ggzeit'))
             ? F()
               ? 'Tippe auf <b>Abendlicht</b>. Oder nimm Herbst oder Schnee.'
               : 'Klick auf <b>Abendlicht</b>. Oder nimm Herbst oder Schnee.'
-            : F()
-              ? 'Oben stellst du Jahreszeit und Licht ein. Tippe auf das Zeichen.'
-              : 'Oben stellst du Jahreszeit und Licht ein. Klick auf das Zeichen.',
-      ziel: () => (da(q('#ggzeit')) ? q('#ggzeit [data-stim="abend"]') : q('#ggtop [data-knopf="jahreszeit"]')),
+            : H_()
+              ? offen()
+                ? 'Tippe auf <b>Jahreszeit und Licht</b>.'
+                : 'Jahreszeit und Licht stehen unter <b>Mehr</b>. Tippe unten darauf.'
+              : F()
+                ? 'Oben stellst du Jahreszeit und Licht ein. Tippe auf das Zeichen.'
+                : 'Oben stellst du Jahreszeit und Licht ein. Klick auf das Zeichen.',
+      ziel: () => (da(q('#ggzeit')) ? q('#ggzeit [data-stim="abend"]') : knopf('[data-knopf="jahreszeit"]')),
       fertig: c => licht() !== c.war,
       async tu(H) {
-        if (!da(q('#ggzeit'))) await H.klick(() => q('#ggtop [data-knopf="jahreszeit"]'));
+        if (!da(q('#ggzeit'))) await hin(H, '[data-knopf="jahreszeit"]');
         await H.warte(0.6);
         await H.klick(() => q('#ggzeit [data-stim="abend"]'));
         await H.warte(1.4);
@@ -398,10 +414,10 @@ export const GGEINLEKTION = (() => {
       id: 'bereich',
       titel: 'Der Bereich Werkstatt',
       geht: () => !WB().S.an,
-      satz: () => (F() ? 'Oben links wechselst du zwischen Garten, Werkstatt und Genießen. Tippe auf die <b>Werkstatt</b>.' : 'Oben links wechselst du zwischen Garten, Werkstatt und Genießen. Klick auf <b>Werkstatt</b>.'), // prettier-ignore
-      ziel: () => q('#ggtop [data-bereich="werkstatt"]'),
+      satz: () => (H_() ? (offen() ? 'Tippe auf die <b>Werkstatt</b>.' : 'Die Werkstatt steht unter <b>Mehr</b>. Tippe unten darauf.') : F() ? 'Oben links wechselst du zwischen Garten, Werkstatt und Genießen. Tippe auf die <b>Werkstatt</b>.' : 'Oben links wechselst du zwischen Garten, Werkstatt und Genießen. Klick auf <b>Werkstatt</b>.'), // prettier-ignore
+      ziel: () => knopf('[data-bereich="werkstatt"]'),
       fertig: () => WB().S.an,
-      tu: H => H.klick(() => q('#ggtop [data-bereich="werkstatt"]')),
+      tu: H => hin(H, '[data-bereich="werkstatt"]'),
     },
     {
       id: 'wahl',
@@ -505,10 +521,10 @@ export const GGEINLEKTION = (() => {
       id: 'rein',
       titel: 'Einfach hineingehen',
       geht: () => !GN().an,
-      satz: () => (F() ? 'Tippe oben auf das Blatt, <b>Genießen</b>. Alle Menüs verschwinden, und du stehst im Garten.' : 'Klick oben auf <b>Genießen</b>. Alle Menüs verschwinden, und du stehst im Garten.'), // prettier-ignore
-      ziel: () => q('#ggtop [data-bereich="geniessen"]'),
+      satz: () => (H_() ? (offen() ? 'Tippe auf <b>Genießen</b>. Alle Menüs verschwinden, und du stehst im Garten.' : 'Tippe unten auf <b>Mehr</b>, dort steht <b>Genießen</b>.') : F() ? 'Tippe oben auf das Blatt, <b>Genießen</b>. Alle Menüs verschwinden, und du stehst im Garten.' : 'Klick oben auf <b>Genießen</b>. Alle Menüs verschwinden, und du stehst im Garten.'), // prettier-ignore
+      ziel: () => knopf('[data-bereich="geniessen"]'),
       fertig: () => GN().an,
-      tu: H => H.klick(() => q('#ggtop [data-bereich="geniessen"]')),
+      tu: H => hin(H, '[data-bereich="geniessen"]'),
     },
     {
       id: 'gehen',
