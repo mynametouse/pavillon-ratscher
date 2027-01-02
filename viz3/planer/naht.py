@@ -222,6 +222,8 @@ for (const [k, v] of Object.entries({
     'time/clock.js': [('const S = { t: 7 * 60 + 30, rate:', 'const S = { t: 15 * 60 + 10, rate:')],
     'time/daynight.js': [
         ('  const LAT = 50.4705,\n    LON = 10.7801,', '  const LAT = window.GRUNDSTUECK.ort.lat,\n    LON = window.GRUNDSTUECK.ort.lon,'),
+        # the garden's calendar is the one of the season one can still plant in: this year's, from October on the next (a plant set in January 2027 was told it would be planted in 2026)
+        ('    DAY0 = Date.UTC(2026, 5, 1) / 864e5; // game day 1 = Monday, 1 June 2026', '    JETZT = new Date(),\n    DAY0 = Date.UTC(JETZT.getFullYear() + (JETZT.getMonth() > 8 ? 1 : 0), 5, 1) / 864e5;'),
         # the sky of the next hours is fetched ahead, but not before the garden stands there (grund/tempo/bilder.js asks for it then)
         ('    if (nx) skyLoad(nx);', '    if (nx && window.PAV_LOADED) skyLoad(nx);'),
         ('    if (nx) envLoad(nx);', '    if (nx && window.PAV_LOADED) envLoad(nx);'),

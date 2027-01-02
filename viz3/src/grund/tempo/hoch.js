@@ -10,9 +10,10 @@ import * as THREE from 'three';
 import { R, scene } from '../../core/head.js';
 import { LADEBILDER } from '../../boot/laden_bilder.js';
 import { LADETAKT } from '../../boot/laden_takt.js';
+import { BILDDA } from '../../core/bild_da.js';
 import { FEIN } from './fein.js';
 export const HOCH = (() => {
-  const S = { n: 0, wartet: 0 },
+  const S = { n: 0, wartet: 0, wieder: 0 },
     W = [],
     IMMER = new Set(),
     KARTEN = ['map', 'normalMap', 'roughnessMap', 'aoMap', 'metalnessMap', 'alphaMap', 'bumpMap'];
@@ -106,6 +107,19 @@ export const HOCH = (() => {
     }
     laeuft = false;
   }
+  // (Safari loses a layer that comes as an ImageBitmap more often than one that comes as plain numbers: eleven gardens of seventeen had a black lawn in Apple's simulator, and none of six;
+  // 2.1.2027, core/bild_da.js)
+  let flaeche = null;
+  function zahlen(bm, n) {
+    if (!flaeche) {
+      const c = document.createElement('canvas');
+      c.width = c.height = n;
+      flaeche = c.getContext('2d', { willReadFrequently: true });
+    }
+    flaeche.clearRect(0, 0, n, n);
+    flaeche.drawImage(bm, 0, 0);
+    return new Uint8Array(flaeche.getImageData(0, 0, n, n).data.buffer);
+  }
   async function schichten(files, n) {
     const LEICHT = window.LEICHT,
       gl = R.getContext(),
@@ -127,8 +141,8 @@ export const HOCH = (() => {
     while (!window.PAV_LOADED) await LADETAKT.warte(60);
     R.initTexture(t);
     const auf = () => R.state.bindTexture(A, R.properties.get(t).__webglTexture);
-    for (const [i, h] of holen.entries()) {
-      let bm = await packe(await h);
+    const ab = async i => {
+      let bm = await packe(await holen[i]);
       if (!bm && leicht[i]) {
         LEICHT.fehlt(leicht[i]);
         bm = await packe(await hol(files[i]));
@@ -138,13 +152,29 @@ export const HOCH = (() => {
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
       // (a photo that is missing: a grey, which the shaders take for „no detail“)
-      gl.texSubImage3D(A, 0, 0, 0, i, n, n, 1, gl.RGBA, gl.UNSIGNED_BYTE, bm || new Uint8Array(n * n * 4).fill(128));
+      const px = !bm ? new Uint8Array(n * n * 4).fill(128) : BILDDA.an ? zahlen(bm, n) : bm;
+      gl.texSubImage3D(A, 0, 0, 0, i, n, n, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
       if (bm) bm.close();
       S.n++;
       await LADETAKT.bild();
+    };
+    for (const i of files.keys()) await ab(i);
+    const stufen = () => {
+      auf();
+      gl.generateMipmap(A);
+    };
+    stufen();
+    // are they all there, near and from far away, and whole? What is missing goes up once more (BILDDA: only where that happens; the smallest level is the mean of a layer, and a photo lets
+    // nothing through)
+    const punkte = files.flatMap((f, z) => [{ x: n >> 1, y: n >> 1, z }, { x: 0, y: 0, z, stufe: Math.round(Math.log2(n)), voll: !!f }]); // prettier-ignore
+    for (let k = 0; BILDDA.an && k < 6; k++) {
+      const L = await BILDDA.fehlt(t, punkte);
+      if (!L.length) break;
+      S.wieder += L.length;
+      for (const z of new Set(L.map(p => p.z))) await ab(z);
+      stufen();
     }
-    auf();
-    gl.generateMipmap(A);
+    flaeche = null;
     R.state.unbindTexture();
     return t;
   }

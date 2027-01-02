@@ -339,6 +339,15 @@ test("the Vogelblick: the whole garden at first, round the plan's centre, over t
   const pl = G.zielVogel({ ...c0, von: 'top', P, ort: { x: 7, y: -9 } }),
     pr = G.zielVogel({ ...c0, von: 'top', P, ort: { x: 7, y: -9, r: 12 } });
   assert.deepEqual([pl.tgt, pl.r, pl.el, pr.r], [[7, -9, 1.5], 22, 26, 12]);
+  // … seen from a side asked for
+  const ps = G.zielVogel({
+    ...c0,
+    von: 'orbit',
+    P,
+    eigen: { az: 80, el: 44 },
+    ort: { x: 7, y: -9, r: 12, az: 130, el: 35 },
+  });
+  assert.deepEqual([ps.az, ps.el, ps.r], [130, 35, 12]);
   const zo = G.zielVogel({ ...c0, von: 'top', P });
   assert.deepEqual([zo.tgt[0], zo.tgt[1], zo.r], [4, -20, 18]);
   // what the user turned the view to is kept
@@ -925,4 +934,22 @@ test('two fingers on a trackpad are told from a wheel, and which way they go sta
   const s = lauf([[6, 1, 0], [9, 2, 16], [2, 20, 32]]); // prettier-ignore
   assert.deepEqual([s.pad, s.achse], [true, 'x'], 'began sideways: it goes on turning');
   assert.equal(lauf([[1, 6, 0], [2, 9, 16]]).achse, 'y'); // prettier-ignore
+});
+
+test('on a phone one goes up to what has just been put down, as near as it takes to see it', () => {
+  const H = { hoch: 629, fov: 45 },
+    groesse = (gr, r) => (gr * 629) / (2 * r * Math.tan(22.5 * RAD));
+  // a bench of 1.8 m in a garden seen from 75 m: a few points; from where one goes to it is as large as two fingertips
+  const r = G.nahGenug({ gr: 1.8, weit: 75, ...H });
+  assert.ok(groesse(1.8, 75) < 20 && near(groesse(1.8, r), 80, 1e-6), r);
+  // a lantern: no nearer than to see what stands around it; a whole corner: with what is beside it
+  assert.equal(G.nahGenug({ gr: 0.3, weit: 75, ...H }), 11);
+  assert.equal(G.nahGenug({ gr: 9, weit: 400, ...H }), 34);
+  // near already, or large enough: the view stays where it is
+  assert.equal(G.nahGenug({ gr: 1.8, weit: r * 1.1, ...H }), null);
+  assert.equal(G.nahGenug({ gr: 6, weit: 75, ...H }), null);
+  // (something chosen is gone up to only when no finger could move it from here)
+  assert.ok(groesse(1.8, 36) > 30 && groesse(1.8, 36) < 44);
+  assert.equal(G.nahGenug({ gr: 1.8, weit: 36, ...H, ab: 30 }), null);
+  assert.ok(G.nahGenug({ gr: 1.8, weit: 36, ...H }) < 20);
 });

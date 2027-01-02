@@ -3,11 +3,16 @@
 The same example garden once for each line of S: the compressed pictures in another format (?tex2fmt=, core/assets.js) or handed over in another way; each time one picture of the garden
 (<out>/<name>.jpg) and a line in <out>/probe.jsonl. Through: <out>/fertig.
 What came of it: the compressed ones were not it. Now and then a layer of the ground's array stays black (core/detail.js, HOCH.schichten: lawn, gravel, asphalt), in one load of five. So from 7 on
-the same again and again, on the slope with its walls: as it is · the ImageBitmap looked at before it goes up · its bytes instead of it · with the patch for the simulator (server.py)."""
+the same again and again, on the slope with its walls: as it is · the ImageBitmap looked at before it goes up · its bytes instead of it · with the patch for the simulator (server.py).
+In nine of twelve loads the first layers were wiped, the later ones not: a fresh picture of which only a piece goes up is cleared by the driver first, and that happens after the first pieces have
+come. The plants' sheets (gbau/gb_staude.js) are filled like that, too. So from 11 on with ten kinds of plants in front of one's feet, and every piece compared with what lies on the card: as it is ·
+the whole picture filled once before its first piece ('leer') · one point sent ahead and waited for ('fertig', gl.finish). Neither was a cure: 'fertig' lost the ground in five of six, 'leer' some
+leaves in one of five. What is lost are always the first pieces. So the program looks after them now and sends again what is missing (core/bild_da.js); 'wieder' in the answer says how many."""
 import functools, http.server, json, os, sys, time
 port, folder, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]; os.makedirs(out, exist_ok=True); t0 = time.time()
 S = [('rgba', 'tex2fmt=rgba', ''), ('astc-wie-bisher', 'tex2fmt=astc', 'bisher'), ('astc-bleibt', 'tex2fmt=astc', 'bleibt'), ('astc-knapp', 'tex2fmt=astc', 'knapp'), ('etc2-wie-bisher', 'tex2fmt=etc2', 'bisher'), ('bilder', 'tex2=0', ''), ('astc-ohne', 'tex2fmt=astc', '')]
-S = [(*q, '') for q in S] + [('feld-pur', 'tex2fmt=astc', '', 'pur'), ('feld-bild', 'tex2fmt=astc', '', 'bild'), ('feld-bytes', 'tex2fmt=astc', '', 'bytes'), ('feld-flicken', 'tex2fmt=astc', 'bisher', 'pur')]
+S = [(*q, '') for q in S] + [('feld-pur', 'tex2fmt=astc', '', 'pur'), ('feld-bild', 'tex2fmt=astc', '', 'bild'), ('feld-bytes', 'tex2fmt=astc', '', 'bytes'), ('feld-flicken', 'tex2fmt=astc', 'bisher', 'pur')] + [
+    ('blatt-' + w, 'tex2fmt=astc', '', w) for w in ('stueck', 'leer', 'fertig')]
 S = [(f'{S[int(k)][0]}-{i}', *S[int(k)][1:]) for i, k in enumerate(sys.argv[4].split(','))] if len(sys.argv) > 4 else S
 JS = """<script>(() => {
   const S = %s, k = +(sessionStorage.probe || 0), [name, q, wie, feld] = S[k] || S[0], ADR = k => 'garten.html?beispiel=' + (S[k][3] ? 'hang' : 'eben') + '&gg&novoegel&' + S[k][1], t0 = performance.now(), E = { name, k, F: [], gl: {}, n: 0 };
@@ -35,6 +40,26 @@ JS = """<script>(() => {
     } else if (feld) E.feld.push([a[4], b && b.constructor.name]);
     return s3.apply(this, a);
   };
+  // pieces that go up into a picture that has been made empty, and the cures for it
+  const s2 = P.texSubImage2D, st2 = P.texStorage2D, GR = new Map(), STUECKE = [], pflanzt = ['stueck', 'leer', 'fertig'].includes(feld), mittel = d => { let m = 0, n = 0; for (let i = 0; i < d.length; i += 4) (m += d[i] + d[i + 1] + d[i + 2] + d[i + 3]), (n += 4); return m / n; };
+  P.texStorage2D = function (t, l, f, w, h) { st2.apply(this, arguments); if (pflanzt && t === this.TEXTURE_2D) GR.set(this.getParameter(this.TEXTURE_BINDING_2D), [w, h]); };
+  P.texSubImage2D = function (...a) {
+    if (pflanzt && ArrayBuffer.isView(a[8]) && a[1] === 0) { const t = this.getParameter(this.TEXTURE_BINDING_2D), g = GR.get(t); if (g && (a[4] < g[0] || a[5] < g[1]) && a[4] * a[5] > 4) STUECKE.push([t, a[2], a[3], a[4], a[5], mittel(a[8]), g]); }
+    return s2.apply(this, a);
+  };
+  if (pflanzt) { const u = setInterval(() => { if (!window.GAME || !GAME.R) return; clearInterval(u); const R = GAME.R, i0 = R.initTexture.bind(R), da = new WeakSet();
+    R.initTexture = t => { i0(t); if (feld === 'stueck' || da.has(t) || !t.source || t.source.dataReady !== false) return; da.add(t);
+      const gl = R.getContext(), z = t.isDataArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, { width: w, height: h, depth: d } = t.image, t0 = performance.now(); R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(z, R.properties.get(t).__webglTexture);
+      for (const k of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(k, false); const [b, c, e] = feld === 'leer' ? [w, h, d] : [1, 1, 1], px = new Uint8Array(b * c * (t.isDataArrayTexture ? e : 1) * 4);
+      if (t.isDataArrayTexture) s3.call(gl, z, 0, 0, 0, 0, b, c, e, gl.RGBA, gl.UNSIGNED_BYTE, px); else s2.call(gl, z, 0, 0, 0, b, c, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      if (feld === 'fertig') gl.finish(); (E.kur = E.kur || []).push([t.name || 'boden', w, h, Math.round(performance.now() - t0)]); }; }, 5); }
+  const pflanze = async () => {
+    const warte = ms => new Promise(f => setTimeout(f, ms)), L = GPLAN.data.db.plants || [...GPLAN.data.db.byId.values()], da = ['lavendel', 'sonnenhut', 'salbei', 'rittersporn', 'katzenminze', 'frauenmantel', 'fetthenne', 'storchschnabel', 'pfingstrose', 'reitgras', 'phlox', 'aster'].map(n => L.find(p => (p.id + ' ' + p.name).toLowerCase().includes(n))).filter(Boolean), [mx, my] = SITE.mitte;
+    da.forEach((p, i) => GPLAN.add(p.id, mx - 3 + (i %% 4) * 0.9, my + 2 + Math.floor(i / 4) * 0.8)); GPLAN.setShow(true); await warte(1500); GG.ansicht('fuss', { x: mx - 1.6, y: my, yaw: 0 }); await warte(14000); GAME.setView3(false); await warte(4000); E.gepflanzt = da.map(p => p.id);
+  };
+  const stuecke = () => { const gl = GAME.R.getContext(), fb = gl.createFramebuffer(), aus = []; gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    for (const [t, x, y, w, h, m, g] of STUECKE) { gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); const px = new Uint8Array(w * h * 4); gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); aus.push([g.join('x'), w, h, Math.round(m), Math.round(mittel(px))]); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); GAME.R.resetState(); E.stuecke = aus.length; E.wieder = { boden: HOCH.S.wieder, blatt: GBSTAUDE.S && GBSTAUDE.S.wieder, frage: window.BILDDA && BILDDA.S }; E.weg = aus.filter(q => q[3] > 3 && q[4] < q[3] * 0.9 - 2); };
   // what really lies on the card: the smallest level of every layer, and of every picture something in the scene wears
   const mess = () => {
     const R = GAME.R, gl = R.getContext(), W = t => R.properties.get(t).__webglTexture, q = new Uint8Array(64), aus = { schicht: [], schwarz: [], alle: 0 }, fb = gl.createFramebuffer(), D = DETAIL.tex, H = new Map();
@@ -54,7 +79,7 @@ JS = """<script>(() => {
   let da = 0, aus = false; const uhr = setInterval(async () => {
     if (aus) return; const t = performance.now() - t0;
     if (!da && window.PAV_LOADED && window.GG && GG.on && !document.body.dataset.ankommen) da = t;
-    if (da && (feld ? window.DETAIL && DETAIL.ready && t - da > 15000 : t - da > 30000)) { aus = true; try { GAME.shot(); await sag('/bild?' + name, document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.85)); if (feld) E.mass = mess(); await weiter('through'); } catch (e) { E.F.push(String(e).slice(0, 200)); weiter('error'); } }
+    if (da && !aus && (feld ? window.DETAIL && DETAIL.ready && t - da > 15000 : t - da > 30000)) { aus = true; try { if (pflanzt) { await pflanze(); stuecke(); } GAME.shot(); await sag('/bild?' + name, document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.85)); if (feld) E.mass = mess(); await weiter('through'); } catch (e) { E.F.push(String(e).slice(0, 200)); weiter('error'); } }
     else if (t > 260000) { aus = true; weiter('too long'); }
   }, 1000);
 })();</script>""" % json.dumps(S)

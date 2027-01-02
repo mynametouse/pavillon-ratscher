@@ -10,6 +10,10 @@ def baue(wohin, **env):
     print(r.stdout.strip()[-300:], r.stderr.strip()[-600:], flush=True); return r.returncode == 0
 
 
+# the mean colour of every layer of the ground (core/detail.js) as it lies on the graphics card: its smallest level. Black is a layer that got lost on the way (Safari, 2.1.2027: grund/tempo/hoch.js)
+SCHICHTEN = """() => { const R = GAME.R, gl = R.getContext(), D = DETAIL.tex, q = new Uint8Array(4), fb = gl.createFramebuffer(), L = []; gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  for (let i = 0; i < D.image.depth; i++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, R.properties.get(D).__webglTexture, Math.log2(D.image.width), i); q.fill(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, q); L.push([DETAIL.names[i], ...q]); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); R.resetState(); return L; }"""
 class Haus:
     """a folder with the databases, and one server for each site that is asked for"""
     def __init__(self, OUT, port):

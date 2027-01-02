@@ -107,8 +107,9 @@ function los() {
         const c = getComputedStyle(e);
         if (c.pointerEvents === 'none' || c.visibility === 'hidden') continue;
         if (e.matches(beruehrt) || e.closest(beruehrt)) return false;
-        // something with a ground of its own that does not fill the page: a bar, a card
-        if (SEITE !== 'start' && SEITE !== 'alles' && (c.backgroundColor !== 'rgba(0, 0, 0, 0)' || c.backdropFilter !== 'none') && klein) return false;
+        // something with a ground of its own that does not fill the page: a bar, a card – and a list that fills a phone over the garden (2.1.2027: the button lay on the prices)
+        const fenster = HANDY && SEITE === 'garten' && !e.contains(document.querySelector('#stage canvas'));
+        if (SEITE !== 'start' && SEITE !== 'alles' && (c.backgroundColor !== 'rgba(0, 0, 0, 0)' || c.backdropFilter !== 'none') && (klein || fenster)) return false;
       }
     return true;
   }

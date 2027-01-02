@@ -399,7 +399,7 @@ jobs:
 
   # handy/probe-bild…: the same garden with its compressed pictures handed over in several ways (which does Safari draw black?)
   probe-bild:
-    name: Welche Bilder Safari schwarz zeichnet (${{ matrix.welche }})
+    name: Welche Bilder Safari schwarz zeichnet (${{ matrix.kurz }})
     needs: planer-bau
     if: ${{ startsWith(github.ref_name, 'handy/probe-bild') }}
     runs-on: macos-15
@@ -408,10 +408,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { welche: '7,7,7,7,7,7', kurz: pur }
-          - { welche: '8,8,8,8,8,8', kurz: bild }
-          - { welche: '9,9,9,9,9,9', kurz: bytes }
-          - { welche: '10,10,10,10,10', kurz: flicken }
+          - { welche: '11,11,11,11,11,11,11', kurz: a }
+          - { welche: '11,11,11,11,11,11,11', kurz: b }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
