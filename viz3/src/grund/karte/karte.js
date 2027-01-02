@@ -21,6 +21,7 @@ import { T } from '../grund_text.js';
 import { LAND } from './laender.js';
 import { LUFTBILD } from './luftbild.js';
 import { stil } from './stil.js';
+import { WELTKARTE } from './weltkarte.js';
 export const KARTE = (() => {
   const CSS = `
 .gk{--gkp:var(--papier,#f6f7f3);--gkt:var(--tinte,#23241f);--gkl:var(--linie,#cfd3c8);position:absolute;inset:0;overflow:hidden;background:#dfe3d6;touch-action:none;outline:none;user-select:none;-webkit-user-select:none;font:400 13px/1.4 var(--gk-schrift,"IBM Plex Sans",system-ui,"Segoe UI",Roboto,sans-serif);color:var(--gkt)}
@@ -107,7 +108,9 @@ export const KARTE = (() => {
     const sag = (name, was) => ohren[name] && [...ohren[name]].forEach(fn => fn(was));
 
     // ---------------- tiles ----------------
-    const lagen = [...LUFTBILD.lagen(), ...(o.lagen || [])],
+    // (beyond the border the map is drawn here, weltkarte.js: only for whoever looks there, in Germany nobody asks for it)
+    const weltkarte = WELTKARTE.baue(),
+      lagen = [weltkarte.lage, ...LUFTBILD.lagen(), ...(o.lagen || [])],
       vorrat = new Map(), // key → { bilder: [Image], offen, da, fehlt, t0, zuletzt }
       warte = [];
     const laufend = {}; // layer → pictures on their way. Each has its own places: a photo service that hangs must not hold up the map below it
@@ -152,7 +155,8 @@ export const KARTE = (() => {
         q = quelleVon(a.quelle);
       laufend[lage] = (laufend[lage] || 0) + 1;
       const b = new W.Image();
-      let uhr = 0;
+      let uhr = 0,
+        gemalt = null;
       const ende = gut => {
         W.clearTimeout(uhr);
         b.onload = b.onerror = null;
@@ -164,7 +168,7 @@ export const KARTE = (() => {
           return lade(k, (k.A[i] = a.sonst), i);
         }
         k.offen--;
-        if (gut) k.bilder[i] = k.L.faerbe ? k.L.faerbe(b) : b;
+        if (gut) k.bilder[i] = gemalt || (a.faerbe || k.L.faerbe || (q => q))(b);
         else k.schlecht = (k.schlecht || 0) + 1;
         if (!k.offen) {
           // (the lowest one is white where its state ends: without all those above it the map shows instead)
@@ -180,8 +184,14 @@ export const KARTE = (() => {
       // (it has not answered a moment ago: not asked again at once, the map below shows meanwhile)
       if (q.still && W.performance.now() < q.wieder) return void W.setTimeout(ende, 0, false);
       if (!q.gut && !q.uhr) q.uhr = W.setTimeout(() => !q.gut && !q.still && !tot && sag('stoerung', { lage, quelle: a.quelle, langsam: true }), 6000); // prettier-ignore
+      if (a.mal) {
+        let da = false;
+        const fertig = c => da || ((da = true), (gemalt = c || null), ende(!!c));
+        uhr = W.setTimeout(fertig, GEDULD, null);
+        return void a.mal().then(fertig, () => fertig(null));
+      }
       b.decoding = 'async';
-      if (k.L.lesbar) b.crossOrigin = 'anonymous';
+      if (k.L.lesbar || a.lesbar) b.crossOrigin = 'anonymous';
       b.onload = () => (b.decode ? b.decode().then(() => ende(true)).catch(() => ende(b.naturalWidth > 0)) : ende(true)); // prettier-ignore
       b.onerror = () => ende(false);
       uhr = W.setTimeout(() => ende(false), GEDULD);
@@ -306,15 +316,18 @@ export const KARTE = (() => {
       g.globalAlpha = 1;
       return weiter;
     }
+    // (a layer that is only for some countries: where the middle of the picture lies decides)
+    const hier = (L, w) => !L.wo || L.wo(...ausweltGrad(w));
     // is a layer complete over the whole picture? Then nothing below it has to be drawn or loaded
     function deckend(L) {
-      if (L.deckt(z, modus) < 1) return false;
+      if (L.deckt(z, modus) < 1 || (L.reicht && !L.reicht(kastenGrad()))) return false;
       const tz = stufe(L, z),
         R = bereich(tz, m, z);
       for (let y = R.y0; y <= R.y1; y++)
         for (let x = R.x0; x <= R.x1; x++) {
           const k = vorrat.get(schluessel(L, tz, ((x % R.n) + R.n) % R.n, y));
           if (!(k && k.da && !k.offen && k.t0 && W.performance.now() - k.t0 > 240 && !k.schlecht)) return false;
+          if (k.bilder.some(b => b && b.luecken)) return false; // (the sea is the map's)
         }
       return true;
     }
@@ -332,7 +345,7 @@ export const KARTE = (() => {
     }
     // the layers that can be seen: what lies under a complete one is left out
     function sichtbar() {
-      const A = lagen.filter(L => L.deckt(z, modus) > 0);
+      const A = lagen.filter(L => L.deckt(z, modus) > 0 && hier(L, m));
       let unten = 0;
       A.forEach((L, i) => {
         if (L.dicht && deckend(L)) unten = i;
@@ -543,7 +556,7 @@ export const KARTE = (() => {
       return new Promise(fertig => {
         // what will be seen there is fetched right away
         for (const L of lagen)
-          if (L.deckt(z1, modus) > 0) {
+          if (L.deckt(z1, modus) > 0 && hier(L, m1)) {
             const tz = stufe(L, z1),
               R = bereich(tz, m1, z1);
             if (L.dicht || !lagen.some(q => q.dicht && q.deckt(z1, modus) >= 1))
@@ -841,6 +854,7 @@ export const KARTE = (() => {
 
     const karte = {
       el: kiste,
+      weltkarte,
       aufBild,
       vomBild,
       welt,

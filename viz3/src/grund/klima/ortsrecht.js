@@ -26,7 +26,9 @@ export const ORTSRECHT = (() => {
     const l = ((globalThis.GRUNDSTUECK || {}).ort || {}).bundesland;
     return RECHT.LAENDER.includes(l) && !kolonie() ? l : '';
   };
-  const wo = () => RECHT.wo(land());
+  const wo = () => RECHT.wo(land()),
+    // (the numbers of Italy's civil code stand in docs/planer/klima.md; who is asked there is the municipality)
+    italien = () => ((globalThis.GRUNDSTUECK || {}).ort || {}).land === 'IT';
 
   // ---------------- hedges ----------------
   // is there a field beside these places (without them: anywhere beside the plot)? null: nobody knows what lies next door
@@ -87,6 +89,8 @@ export const ORTSRECHT = (() => {
       rat = (stufe, key, text, warum, anGrenze = 0) => ({ anGrenze, rat: [stufe, key, T(text, w), warum] }),
       nah = '{name}: {d} m von der Grenze.';
     if (kolonie()) return rat('hint', 'grenze-offen', '{name}: {d} m vom Rand deines Gartens.', T('Wie viel Abstand nötig ist, steht in der Gartenordnung des Vereins.')); // prettier-ignore
+    if (italien())
+      return rat('hint', 'grenze-offen', nah, T('In Italien müssen zwischen zwei Gebäuden mindestens 3 m liegen (Art. 873 Codice civile), und die Gemeinde kann mehr verlangen. Frag vorher dort, im „Ufficio Tecnico“, und am besten auch die Nachbarn.')); // prettier-ignore
     if (!g)
       return rat('hint', 'grenze-offen', nah, T('Wie nah ein Bau an die Grenze darf, regelt das Recht vor Ort. Frag vorher beim Bauamt und am besten auch die Nachbarn.')); // prettier-ignore
     if (!f.geschlossen)
@@ -114,6 +118,14 @@ export const ORTSRECHT = (() => {
     const n = B.length,
       w = { n, name: B[0].name, wo: wo() },
       aus = (stufe, text, ...warum) => [stufe, 'aussenbereich', T(text, w), warum.join(' ')];
+    if (italien())
+      return aus(
+        'hint',
+        n > 1
+          ? 'Baugenehmigung: Frag vor dem Bauen bei der Gemeinde („Ufficio Tecnico“), ob die {n} geplanten Gebäude eine brauchen.'
+          : '{name}: Frag vor dem Bauen bei der Gemeinde („Ufficio Tecnico“), ob es dafür eine Genehmigung braucht.',
+        T('Was ohne Genehmigung geht, legen in Italien Staat, Region und Gemeinde fest. Dieser Hinweis ersetzt keine Rechtsberatung.') // prettier-ignore
+      );
     if (!land())
       return aus(
         'hint',

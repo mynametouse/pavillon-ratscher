@@ -353,6 +353,30 @@ Woher die festen Sätze kommen (gelesen am 28.12.2026): Hecken schneiden [§ 39 
 
 Prüfung: `planer_karte_steckbrief` (Einheiten: jede Zeile in allen 16 Ländern, die Beispielgärten, Ausland, leere Pakete).
 
+## Sizilien (2.1.2027)
+
+Der Planer geht auch auf Sizilien: suchen, Foto, Flurstück anklicken, Häuser, Gelände, 3D-Garten. Im übrigen Italien findet die Suche den Ort, die Karte wird selbst gezeichnet (`weltkarte.js`, Vektorkacheln von OpenFreeMap), und die
+Grenze zeichnet man von Hand. Deutsche Dienste, Gesetze und Ämter werden dort nicht gefragt und nicht genannt.
+
+`LAND.dienste(lon, lat, km)` und `LAND.dienstRund(…)` sagen, **wessen Dienste** gefragt werden: in Deutschland dasselbe wie `bei` und `rund`, auf Sizilien `['SIZ']`. `SIZ` ist kein Bundesland: `bei`, `RECHT`, `SCHUTZ`, `BPLAN` kennen es
+nicht, und im Paket steht `land: 'IT'`, `zeitzone: 'Europe/Rome'` und kein `bundesland`.
+
+| Was | Woher | Lizenz |
+|---|---|---|
+| Luftbild 2012/2013, 25 cm | `…/ortofoto/ortofoto_2013_25cm_sicilia/MapServer/export` | CC BY 4.0, [Bedingungen des Portals](https://www.sitr.regione.sicilia.it/geoportale/it/Home/Terms) |
+| Flurstücke (Catasto), laufend erneuert | `…/catasto/cartografia_catastale/MapServer/4/query`, Gebäude in Ebene 7 | CC BY 4.0, Agenzia delle Entrate |
+| Höhe der Traufen, Mauern, Zäune, einzelne Bäume, Becken | Carta Tecnica Regionale 1 : 10.000, `…/ctr_10000/ctr_2013_dbtrs/MapServer/identify` | CC BY 4.0 |
+| Gelände, 2 m, vom Flugzeug aus gemessen | `…/modelli_digitali/mdt_2013/ImageServer/exportImage` (GeoTIFF, Zahlen) | CC BY 4.0 |
+
+Alle auf `https://map.sitr.regione.sicilia.it/gis/rest/services/`, dem Server der Region. Er antwortet jeder Webseite (`Access-Control-Allow-Origin: *`, geprüft am 2.1.2027 für github.io und plotanica.de), ein eigener Durchgang ist nicht nötig.
+
+- **Die Agenzia delle Entrate selbst** (`wfs.cartografia.agenziaentrate.gov.it`) hat ganz Italien und CC BY 4.0, erlaubt aber keiner anderen Webseite, ihre Antwort zu lesen. Für Italien jenseits von Sizilien fehlen deshalb die Flurstücke.
+- **Die amtliche Karte kann ein paar Meter danebenliegen,** das sagt die Tafel beim Anklicken. Nach Art. 950 Codice civile gilt sie nur, wo nichts Besseres bekannt ist. Das Haus hat im Ort oft ein eigenes Flurstück, auch das steht dort.
+- **Dächer:** Ob ein Dach Ziegel hat oder eine Terrasse ist, steht in keiner der Karten. Es wird gelost, am Meer öfter flach, in den Bergen öfter mit Ziegeln, 18° geneigt.
+- **Vor einer Werbung für Sizilien:** Das Portal stellt alles unter CC BY 4.0, ältere Einträge nennen für das Zuschicken ganzer Dateien (Foto, Gelände) noch Gebühren. Die Dienste selbst sind ohne Bedingungen eingetragen. Eine kurze Mail an
+  area2.sitr@regione.sicilia.it klärt das verbindlich.
+- Nicht benutzt: Fotos der Region von 2019 und 2022 (kein Eintrag mit Bedingungen, 2019 gehört der AGEA), Google, Esri.
+
 ## Was die Dienste antworten
 
 Gefragt am 27.12.2026, je ein öffentlicher Park: mit Chromium auf GitHub und von einem Anschluss zu Hause (alle 16 Länder, je 0,4 bis 2,2 s).

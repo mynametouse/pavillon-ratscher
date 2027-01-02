@@ -63,7 +63,7 @@ export const LUFTWELT = (() => {
     const wo = { ort: P.ort, kasten: [K.x0, K.y0, K.x1, K.y1], mProPx: K.mProPx },
       A = erfunden ? [] : LUFTBILD.ausschnitt(wo);
     if (!A.length)
-      return neu(false, erfunden ? T('Dieser Garten ist erfunden, darum gibt es kein Luftbild von ihm.') : T('Luftbilder gibt es bisher nur für Deutschland.')); // prettier-ignore
+      return neu(false, erfunden ? T('Dieser Garten ist erfunden, darum gibt es kein Luftbild von ihm.') : T('Luftbilder gibt es bisher nur für Deutschland und Sizilien.')); // prettier-ignore
     neu(false, T('Das Luftbild wird geholt …'));
     if (await LUFTBILD.reihum(wo, {}, q => versuch(el, q))) {
       neu(true, '');

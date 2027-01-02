@@ -11,12 +11,30 @@
 //   – Whole cm are the last rounding: they leave a slope an error of about 0.4 cm per m, more than smoothing does.
 //   – Pictures begin in the north, the fields of the packet in the south. The middle of a pixel is at + 0.5.
 //   – In Germany zoom 16 is everywhere (0.7 … 0.8 m per pixel, a tile 350 … 415 m wide), 17 only here and there: nobody asks for it.
+//   – Sicily is asked first at the service of its Region (stueck), which sends one piece of 32-bit numbers; what it does not know comes from the tiles as everywhere.
 //   – The second source is 25 m data in 1/256 m: no stairs, but its tiles are a few cm off each other at their borders, and woods and houses look like gentle hills.
 import { GBFORM } from '../../gbau/gb_form.js';
 import { GRUNDGEO } from '../grund_geo.js';
 import { GRUND } from '../grund_schema.js';
 import { T } from '../grund_text.js';
+import { LAND } from '../karte/laender.js';
+import { OBERFLAECHE } from '../karte/oberflaeche.js';
 export const GELAENDE = (() => {
+  // Sicily has measured its ground from the air (laser, 2 m, 2012/2013): hills terraced for a thousand years, of which a map with a point every 10 m knows nothing. Its service cuts out the very piece that is
+  // wanted (stueck), as numbers and not as colours: GeoTIFF, metres
+  const SIZILIEN = {
+    stueck: ([w, s, o, n], b, h) => `https://map.sitr.regione.sicilia.it/gis/rest/services/modelli_digitali/mdt_2013/ImageServer/exportImage?bbox=${[w, s, o, n].map(v => v.toFixed(3)).join()}&bboxSR=3857&imageSR=3857&size=${b},${h}&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&compression=LZ77&f=image`, // prettier-ignore
+    px: 512,
+    fein: 15, // (1.9 m a pixel there)
+    grob: 13,
+    quelle: {
+      was: 'Gelände',
+      von: 'Regione Siciliana – S.I.T.R., MDT 2 m, Volo ATA 2012/2013',
+      lizenz: 'CC BY 4.0',
+      stand: '2013',
+      link: 'https://www.sitr.regione.sicilia.it/geoportale/it/Home/Terms',
+    },
+  };
   // in the order they are asked. px: pixels per tile, fein … grob: the finest and the coarsest zoom worth asking for
   const DIENSTE = [
     {
@@ -215,6 +233,7 @@ export const GELAENDE = (() => {
   // service does not answer.
   // da(u, v): are there heights at the four pixels around the place? One in a narrow gap is mended and counts, a missing tile or a wide hole is left to a coarser zoom.
   async function raster(D, z, K, pixel, lade) {
+    if (D.stueck) return stueck(D, z, K, lade);
     const g = D.px,
       [X0, X1, Y0, Y1] = [K[0] - 2, K[1] + 2, K[2] - 2, K[3] + 2].map(v => Math.floor(v / g)),
       b = X1 - X0 + 1,
@@ -240,6 +259,27 @@ export const GELAENDE = (() => {
     });
     const f = glatt(roh, w, h, Math.min(...T.map(t => (t ? t.q : 1))));
     if (D.raster || z <= D.grob) weich(f, w, h, Math.min(SAUM / 3, WEICH / pixel));
+    return leser(roh, f, w, h, u0, v0);
+  }
+  // … of a service that cuts out just this piece: one answer and no tiles
+  async function stueck(D, z, K, lade) {
+    const welt = 2 ** z * D.px,
+      halb = Math.PI * 6378137,
+      u0 = Math.floor(K[0]) - SAUM,
+      u1 = Math.ceil(K[1]) + SAUM,
+      v0 = Math.floor(K[2]) - SAUM,
+      v1 = Math.ceil(K[3]) + SAUM,
+      [w, h] = [u1 - u0, v1 - v0],
+      x = u => (u / welt) * 2 * halb - halb,
+      t = w > 3000 || h > 3000 ? null : await lade(D, D.stueck([x(u0), -x(v1), x(u1), -x(v0)], w, h));
+    if (!t) return t; // (null: nothing there, false: no answer)
+    if (t.b !== w || t.h !== h) return false;
+    // (the sea and what was not flown over come as a number far below all seas, or as none)
+    const roh = Float64Array.from(t.H, v => (v > -500 && v < 9000 ? v : NaN));
+    if (roh.every(v => v !== v)) return null;
+    return leser(roh, glatt(roh, w, h, 0.01), w, h, u0, v0);
+  }
+  function leser(roh, f, w, h, u0, v0) {
     const gut = (x, y) => x >= 0 && y >= 0 && x < w && y < h && !Number.isNaN(roh[y * w + x]),
       heil = (x, y) => gut(x, y) || (gut(x - 2, y) && gut(x + 2, y)) || (gut(x, y - 2) && gut(x, y + 2));
     return {
@@ -329,8 +369,13 @@ export const GELAENDE = (() => {
     async function kachel(D, url) {
       let k = false;
       try {
-        k = await netz.hole(url, 'bild');
-        if (k) k = k.w === D.px && k.h === D.px && entziffere(k);
+        if (D.stueck) {
+          const b = await netz.hole(url, 'bytes');
+          k = b && b.length ? OBERFLAECHE.tiff(b.slice().buffer) : null;
+        } else {
+          k = await netz.hole(url, 'bild');
+          if (k) k = k.w === D.px && k.h === D.px && entziffere(k);
+        }
       } catch (e) {
         if (e && e.art === 'abbruch') throw e;
         k = false;
@@ -339,11 +384,11 @@ export const GELAENDE = (() => {
       return k;
     }
     const lade = (D, z, x, y) => {
-      const url = D.url(z, x, y);
+      const url = D.stueck ? z : D.url(z, x, y);
       if (!da.has(url)) da.set(url, kachel(D, url)); // (each once)
       return da.get(url);
     };
-    for (const D of DIENSTE) {
+    for (const D of LAND.sizilien(ort.lon, ort.lat) ? [SIZILIEN, ...DIENSTE] : DIENSTE) {
       const [N, F] = await Promise.all([feld(D, ort, nah, lade), feld(D, ort, weit, lade)]);
       if (!N) {
         stumm = stumm || N === false;

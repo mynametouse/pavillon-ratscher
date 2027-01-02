@@ -28,7 +28,9 @@ export const DACHFARBE = (() => {
     ].map(L => L.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)))),
     // (a hut has felt, corrugated sheets or plastic above it, no tiles: what is light there is nearly white)
     HELL = [[63, 65, 69], [106, 108, 109], [179, 180, 175]], // prettier-ignore
-    faecher = h => (h.funktion === 'laube' ? [HELL, ...FAECHER.slice(1)] : FAECHER);
+    // (Sicily: terraces of light stone, and tiles of pale clay)
+    SUED = [['#67645f', '#8b877f', '#b3aea3'], ['#7d6753', '#9f8469', '#c2a684'], ['#93623f', '#b47c53', '#cd9d72']].map(L => L.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)))), // prettier-ignore
+    faecher = (h, land) => (land === 'SIZ' ? SUED : h.funktion === 'laube' ? [HELL, ...FAECHER.slice(1)] : FAECHER);
   const lin = Float64Array.from({ length: 256 }, (_, v) => (v <= 10 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4)),
     hell = (d, p) => 0.2126 * d[p] + 0.7152 * d[p + 1] + 0.0722 * d[p + 2],
     // a leaf is green and not bluish, as old copper is
@@ -151,11 +153,11 @@ export const DACHFARBE = (() => {
     const m = massstab(klar.map(q => q.s)),
       weg = (a, b) => hypot(a.o[0] + a.o[1] - b.o[0] - b.o[1], a.o[2] + a.o[3] - b.o[2] - b.o[3]) / 2,
       neu = new Map();
-    for (const q of klar) neu.set(q.h, { ...q.h, dachfarbe: ton(q.s, m, faecher(q.h)) });
+    for (const q of klar) neu.set(q.h, { ...q.h, dachfarbe: ton(q.s, m, faecher(q.h, B.land)) });
     for (const q of da) {
       if (q.s) continue;
       const n = klar.reduce((a, b) => (weg(q, b) < weg(q, a) ? b : a));
-      if (weg(q, n) <= NAH) neu.set(q.h, { ...q.h, dachfarbe: ton(n.s, m, faecher(q.h)), dachfarbeGeschaetzt: true }); // prettier-ignore
+      if (weg(q, n) <= NAH) neu.set(q.h, { ...q.h, dachfarbe: ton(n.s, m, faecher(q.h, B.land)), dachfarbeGeschaetzt: true }); // prettier-ignore
     }
     const wie = L => L.map(d => neu.get(d) || d);
     return {
@@ -178,7 +180,7 @@ export const DACHFARBE = (() => {
   async function hole({ ort, grenze, quellen }, { bild = w => LUFTBILD.bild(w, { holen: DIENSTLAGER.ueber() }) } = {}) {
     try {
       // (an invented garden lies in a public park: the photo there has nothing to do with it)
-      if (!ort || (quellen || []).some(q => /^erfunden/.test(q.von || '')) || !LAND.bei(ort.lon, ort.lat, 1.5).length) return null; // prettier-ignore
+      if (!ort || (quellen || []).some(q => /^erfunden/.test(q.von || '')) || !LAND.dienste(ort.lon, ort.lat, 1.5).length) return null; // prettier-ignore
       return await bild(VORAB.umland({ ort, grenze }));
     } catch (e) {
       return null;

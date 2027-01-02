@@ -319,7 +319,7 @@ export function ortVon(p) {
     planAufGrund: true, // the plan from above lies on the land as it is, not on the level of 0: world/siteplan.js, world/plan_grund.js
     eigenHolz: false, // no forest and no saw of one's own: what things cost is what one buys (gbau/gb_liste.js eigenes)
     titel: String(p.name || 'Mein Garten'), // over what is printed (gbau/gb_blatt.js)
-    bauamt: 'dein Bauamt',
+    bauamt: p.ort && p.ort.land === 'IT' ? 'deine Gemeinde' : 'dein Bauamt',
     kleingarten: p.kleingarten || null, // a plot in a colony of allotments, another law holds: gbau/gb_kleingarten.js
     heute: heuteVon(p),
     tempo: true, // the first picture waits only for what it shows (grund/tempo/an.js)

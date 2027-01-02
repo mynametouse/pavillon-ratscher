@@ -482,7 +482,7 @@ export const STECKBRIEF = (() => {
       if (!da('wsg')) L.push(frage(T('Wasserschutz'), T('Ob hier ein Wasserschutzgebiet gilt, sagt die Wasserbehörde beim Landkreis oder bei der Stadt.'))); // prettier-ignore
       const bau = frei(land).filter(([, r]) => !r).map(([was]) => was); // prettier-ignore
       if (bau.length) L.push(frage(T('Genehmigung'), T('Ob du für {was} eine Genehmigung brauchst, sagt das Bauamt.', { was: reihe(bau) }))); // prettier-ignore
-    } else L.push(frage(T('Regeln vor Ort'), T('Amtliche Karten und Gesetze kennt der Planer nur für Deutschland. Was du hier bauen und pflanzen darfst, sagt die Gemeinde.'))); // prettier-ignore
+    } else L.push(frage(T('Regeln vor Ort'), T('Gesetze und Schutzgebiete kennt der Planer nur für Deutschland. Was du hier bauen und pflanzen darfst, sagt die Gemeinde.'))); // prettier-ignore
     L.push(
       frage(T('Leitungen im Boden'), T('Wo Strom, Gas, Wasser und Telefon liegen, wissen die Netzbetreiber. Frag sie, bevor du tief gräbst.'), land && [weiter(T('Kabel der Telekom'), 'https://trassenauskunftkabel.telekom.de/')]) // prettier-ignore
     );

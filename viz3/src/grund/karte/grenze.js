@@ -14,7 +14,7 @@
 //   GRENZE.worte(stand) → { art, titel, saetze: [sentence …], achtung } what the panel says of a closed border: its kind, where the choice comes from, what to look at (achtung) | null
 //   G.an(true | false | 'zeigen')      'zeigen': the border alone, nothing can be moved
 //   G.sag = fn(text)      a short word for the person, when a click could not do what was meant
-//   G.paket({ id, name, bundesland, quellen }) → a packet of GRUND, its origin in the middle of the border
+//   G.paket({ id, name, bundesland, staat, quellen }) → a packet of GRUND, its origin in the middle of the border        staat: 'IT' …, where somebody has said so (SUCHE.wo)
 //   G.um({ lat, lon }) → the border in metres around that place (a garden planned in already keeps its origin)
 //   G.bisher(ort, P, land) begins with a border that is there already, nothing before it to go back to. It lies in S like a parcel (bisher: true), so that others can be clicked to it
 //                          and away again
@@ -137,7 +137,7 @@ export const GRENZE = (() => {
       if (!sammler || an !== true) return;
       const w = karte.ort();
       if (w.zoom < AB_FLUR) return;
-      sammler.zeige(karte.kasten(), LAND.bei(w.lon, w.lat, 0.8).slice(0, 2));
+      sammler.zeige(karte.kasten(), LAND.dienste(w.lon, w.lat, 0.8).slice(0, 2));
     }
     // a piece of a parcel as the state keeps it: its number and its place, nothing about people or houses
     const marke = (f, t) => f.id + '#' + f.teile.indexOf(t),
@@ -173,6 +173,7 @@ export const GRENZE = (() => {
       if (!schreber || inhaltVon(b.t) < ANLAGE) return;
       const da = FLURE.get(k);
       if (da) return void (da.name !== null && suchGarten(ll, k));
+      if (!LAND.NAME[b.f.land]) return void (FLURE.set(k, { b, name: null }), sagAllen()); // (no colony, and nobody in Germany is asked)
       schreber.anlage(ll[0], ll[1]).then(q => {
         FLURE.set(k, { b, name: q ? q.name : null, osm: !!q && q.osm });
         const s = S();
@@ -207,7 +208,7 @@ export const GRENZE = (() => {
     const gartenVon = s => (s.S.length === 1 && s.S[0].garten) || null;
     // … and where no parcel comes, or none can be read from the picture of the office: the photo knows more of these gardens than the register. → is one being looked for?
     async function ohneFlur(ll, gilt) {
-      const q = schreber && (await schreber.anlage(ll[0], ll[1]));
+      const q = schreber && LAND.bei(...ll, 0.8).length > 0 && (await schreber.anlage(ll[0], ll[1]));
       if (!q || !gilt()) return false;
       wartetAuf = null;
       FLURE.set('ort', { b: null, name: q.name, osm: q.osm });
@@ -308,8 +309,8 @@ export const GRENZE = (() => {
       sucht = 0;
       if (b) return nimmHier(ll, b, ganz);
       if (!sammler) return;
-      const laender = LAND.bei(ll[0], ll[1], 0.8).slice(0, 2);
-      if (!laender.length) return G.sag(T('Flurstücke gibt es hier nur für Deutschland. Zeichne die Grenze selbst.'));
+      const laender = LAND.dienste(ll[0], ll[1], 0.8).slice(0, 2);
+      if (!laender.length) return G.sag(T('Flurstücke gibt es hier nur für Deutschland und Sizilien. Zeichne die Grenze selbst.')); // prettier-ignore
       const da = () => {
         const b = sammler.bei(...ll);
         if (b) ((wartetAuf = null), nimmHier(ll, b, ganz));
@@ -327,7 +328,7 @@ export const GRENZE = (() => {
       else if (zoom < AB_FLUR) sagAllen();
     }
     // the parcels 100 m around a place, wherever the map is on its way to
-    function holeUm(lon, lat, laender = LAND.bei(lon, lat, 0.8).slice(0, 2)) {
+    function holeUm(lon, lat, laender = LAND.dienste(lon, lat, 0.8).slice(0, 2)) {
       if (!sammler || !laender.length) return;
       const r = 100 / 111200,
         q = r / Math.cos((lat * Math.PI) / 180);
@@ -338,7 +339,7 @@ export const GRENZE = (() => {
       wartetAuf = null;
       if (!a) return;
       const ll = [a.lon, a.lat],
-        laender = LAND.bei(...ll, 0.8).slice(0, 2),
+        laender = LAND.dienste(...ll, 0.8).slice(0, 2),
         vorher = S();
       if (!sammler || !laender.length) return;
       let geduld = 0;
@@ -789,13 +790,15 @@ export const GRENZE = (() => {
         bisher: s.S.some(q => q.bisher),
       };
     }
-    function paket({ id = 'garten', name, bundesland, quellen = [] } = {}) {
+    function paket({ id = 'garten', name, bundesland, staat, quellen = [] } = {}) {
       const s = S();
       if (!s.zu || s.P.length < 3) return null;
       const { o } = s,
         [lon, lat] = GRUNDGEO.grad(o, ...GBFORM.mitte(s.P)),
         land = (s.S[0] && s.S[0].land) || bundesland || LAND.bei(lon, lat, 0.5)[0],
-        ort = { lat: +lat.toFixed(7), lon: +lon.toFixed(7), land: 'DE', bundesland: land || undefined, zeitzone: 'Europe/Berlin' }, // prettier-ignore
+        // (a state only in Germany: whoever asks a law or an office looks for it)
+        wo = LAND.NAME[land] ? 'DE' : staat || LAND.staat(lon, lat) || 'DE',
+        ort = { lat: +lat.toFixed(7), lon: +lon.toFixed(7), land: wo, bundesland: LAND.NAME[land] ? land : undefined, zeitzone: wo === 'IT' ? 'Europe/Rome' : 'Europe/Berlin' }, // prettier-ignore
         grenze = s.P.map(p => GRUNDGEO.meter(ort, ...GRUNDGEO.grad(o, p[0], p[1])).map(GRUND.r2));
       const p = GRUND.leer({ id, name, ort, grenze });
       const B = belege();
@@ -938,7 +941,9 @@ export const GRENZE = (() => {
       recht = g.S.some(q => q.recht),
       soll = !g.hand && !geraten && g.S.length && g.S.every(q => q.flaeche),
       weg = !g.hand && g.S.length > 0 && streifen(g.flaeche, g.umfang),
-      w = { f: g.S.reduce((a, q) => a + q.flaeche, 0), d: Math.abs(d) };
+      w = { f: g.S.reduce((a, q) => a + q.flaeche, 0), d: Math.abs(d) },
+      // Italy: the map of the land register shows roughly where the borders are (Codice civile, art. 950: it holds where nothing better is known), and a house often has a parcel of its own
+      insel = g.S.length > 0 && g.S.every(q => q.land === 'SIZ');
     return {
       art,
       titel,
@@ -949,6 +954,8 @@ export const GRENZE = (() => {
         d > 0 && T('Eingetragen sind {f} m², {d} m² mehr als auf der Karte.', w),
         d < 0 && T('Eingetragen sind {f} m², {d} m² weniger als auf der Karte.', w),
         d ? T('Sie ist hier ungenau, miss im Zweifel nach.') : soll && T('Eingetragen sind {f} m².', w),
+        insel && !g.hand && T('Auf Sizilien kann die amtliche Karte ein paar Meter danebenliegen. Schau, ob die Linie zu Mauern und Wegen auf dem Bild passt.'), // prettier-ignore
+        insel && g.S.length === 1 && g.flaeche < 500 && T('Dort hat das Haus oft ein eigenes Flurstück. Gehört dir der Garten daneben, klick ihn auch an.'), // prettier-ignore
         recht && T('Hier wird der Boden gerade neu geordnet (Umlegung oder Flurbereinigung). Die gültige Grenze kann eine andere sein.'), // prettier-ignore
       ].filter(Boolean),
       achtung: !!d || recht || geraten || !!weg,

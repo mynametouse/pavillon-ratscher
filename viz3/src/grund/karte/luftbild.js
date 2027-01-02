@@ -40,6 +40,8 @@ export const LUFTBILD = (() => {
     ST: { url: 'https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest', ebene: 'lsa_lvermgeo_dop20_2', von: '© GeoBasis-DE / LVermGeo ST', ...BY20, auch: { url: 'https://www.geodatenportal.sachsen-anhalt.de/wss/service/INSPIRE_LVermGeo_ATKIS_OI/guest', ebene: 'OI.OrthoimageCoverage', von: '© GeoBasis-DE / LVermGeo LSA' } }, // prettier-ignore
     SH: { url: 'https://service.gdi-sh.de/WMS_SH_DOP20col_OpenGBD', ebene: 'sh_dop20_rgb', von: '© GeoBasis-DE/LVermGeo SH', ...CCBY }, // prettier-ignore
     TH: { url: 'https://www.geoproxy.geoportal-th.de/geoproxy/services/DOP', ebene: 'th_dop', infrarot: { ebene: 'th_dop20cir' }, von: '© GDI-Th', ...CCBY }, // prettier-ignore
+    // Sicily (docs/planer/karte.md, „Sizilien“): another kind of service, asked by export; sommer: taken in the dry months, what is yellow there is a meadow in summer and no March
+    SIZ: { url: 'https://map.sitr.regione.sicilia.it/gis/rest/services/ortofoto/ortofoto_2013_25cm_sicilia/MapServer/export', export: true, sommer: true, von: 'Regione Siciliana, S.I.T.R.', stand: '2012/2013', ...CCBY }, // prettier-ignore
   };
   // The map below: streets, houses, names of places. Tiles, first row, then column
   const BASIS = {
@@ -68,6 +70,7 @@ export const LUFTBILD = (() => {
   }
 
   function adresse(land, kasten, [b, h], { png = false, infrarot = false, weg: W } = {}) {
+    if (L[land].export) return `${L[land].url}?bbox=${kasten.map(v => v.toFixed(3)).join(',')}&bboxSR=3857&imageSR=3857&size=${b},${h}&format=${png ? 'png32&transparent=true' : 'jpg'}&f=image`; // prettier-ignore
     const q = L[land],
       I = infrarot && q.infrarot,
       { url = q.url, ebene = q.ebene, crs = 'EPSG:3857', format = 'image/jpeg' } = W || weg(land) || {},
@@ -122,6 +125,7 @@ export const LUFTBILD = (() => {
         const besser = K.ebenen.length && AUSKUNFT.weg({ ebene: W.ebene || q.ebene }, K);
         return besser && probiere({ ...W, ...besser });
       };
+    if (q.export) return !!(await probiere({})); // (it knows one way only)
     for (const A of [{}, ...(q.auch ? [q.auch] : [])])
       for (const versuch of [probiere(A), probiere({ ...A, format: 'image/png' }), laut(A)]) {
         const W = await versuch;
@@ -156,6 +160,8 @@ export const LUFTBILD = (() => {
         bis: 19,
         dicht: true,
         deckt: () => 1,
+        wo: (lon, lat) => LAND.staat(lon, lat) !== 'IT', // (it ends at the border, and Italy is far)
+        reicht: kasten => LAND.deckt(kasten) === 'ganz' || !!LAND.bei((kasten[0] + kasten[2]) / 2, (kasten[1] + kasten[3]) / 2, 0).length, // prettier-ignore
         adressen: (z, x, y) => [{ url: BASIS.url(z, x, y), quelle: 'BKG' }],
         quellen: () => [{ text: text(BASIS), link: 'https://basemap.de' }],
       },
@@ -176,7 +182,9 @@ export const LUFTBILD = (() => {
             km = (g / 1000 / GRUNDGEO.streckung(lat)) * 0.71,
             foto = (land, png) => ({ quelle: land, url: adresse(land, [w, o - g, w + g, o], [512, 512], { png }) }),
             // (the outlines leave the true border by 220 metres at most)
-            A = LAND.rund(lon, lat, 0.3 + km).slice(0, 3);
+            A = LAND.dienstRund(lon, lat, 0.3 + km).slice(0, 3);
+          // (an island: out at sea its photo is white. As a JPEG a tenth as heavy as one that can leave something out, so what is white is taken out here)
+          if (A[0] === 'SIZ') return [{ ...foto('SIZ'), lesbar: true, faerbe: ohneWeiss }];
           // (who has the next one in his photo needs nothing below him)
           const B = A.slice(0, 1 + A.findIndex((land, i) => A.slice(i + 1).every(k => L[land].mit === k))).reverse();
           if (B.length < 2) return B.map(land => Object.assign(foto(land), sonst(land, foto)));
@@ -191,7 +199,7 @@ export const LUFTBILD = (() => {
           return B.map((land, i) => (i || !ganz ? foto(land, true) : Object.assign(foto(land), weiss && { weiss })));
         },
         quellen(ort, da) {
-          const A = LAND.rund(ort.lon, ort.lat, 0.5);
+          const A = LAND.dienstRund(ort.lon, ort.lat, 0.5);
           return (da && da.length ? [...new Set([...A.filter(k => da.includes(k)), ...da])] : A).map(k => ({ text: name(quelle(k, ort)), link: L[k].lizenzLink })); // prettier-ignore
         },
       },
@@ -209,6 +217,50 @@ export const LUFTBILD = (() => {
     };
   // the day it was taken here ('' where the state does not say it); from then on every source of this place names it
   const tag = (land, ort, o) => (L[land] ? AUFNAHME.frag(L[land].url, land, ort, o) : Promise.resolve(''));
+
+  // a picture that is white where its country ends → the same with nothing there; untouched where there is no such place. Only large white spots that reach the picture's rim: a roof in the sun stays
+  function ohneWeiss(bild) {
+    const n = 64,
+      b = bild.naturalWidth || bild.width,
+      h = bild.naturalHeight || bild.height,
+      lies = (B, H) => {
+        const g = new OffscreenCanvas(B, H).getContext('2d', { willReadFrequently: true });
+        g.drawImage(bild, 0, 0, B, H);
+        return [g, g.getImageData(0, 0, B, H)];
+      },
+      weiss = (d, k, s) => d[k] > s && d[k + 1] > s && d[k + 2] > s,
+      [, klein] = lies(n, n),
+      da = weisseFlecken(i => weiss(klein.data, i * 4, 250), n);
+    if (!da) return bild;
+    const [g, voll] = lies(b, h);
+    for (let y = 0, k = 0; y < h; y++)
+      for (let x = 0; x < b; x++, k += 4)
+        if (da[Math.floor((y / h) * n) * n + Math.floor((x / b) * n)] && weiss(voll.data, k, 244)) voll.data[k + 3] = 0;
+    g.putImageData(voll, 0, 0);
+    return Object.assign(g.canvas, { luecken: true });
+  }
+  // (pure: cells of n × n that are white and hang together with the rim, and one cell around them; null: fewer than a dozen)
+  function weisseFlecken(weiss, n) {
+    const da = new Uint8Array(n * n),
+      offen = [];
+    const nimm = (x, y) => {
+      const i = y * n + x;
+      if (x >= 0 && y >= 0 && x < n && y < n && !da[i] && weiss(i)) ((da[i] = 1), offen.push([x, y]));
+    };
+    for (let i = 0; i < n; i++) (nimm(i, 0), nimm(i, n - 1), nimm(0, i), nimm(n - 1, i));
+    let zahl = 0;
+    while (offen.length) {
+      const [x, y] = offen.pop();
+      zahl++;
+      (nimm(x - 1, y), nimm(x + 1, y), nimm(x, y - 1), nimm(x, y + 1));
+    }
+    if (zahl < 12) return null;
+    const mit = da.slice();
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++)
+        if (da[y * n + x]) for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) if (x + u >= 0 && y + v >= 0 && x + u < n && y + v < n) mit[(y + v) * n + x + u] = 1; // prettier-ignore
+    return mit;
+  }
 
   // ---------------- a piece of the photo as pixels, for finding trees ----------------
   // (nothing but one colour: this state has no photo here, the neighbour may have one)
@@ -251,7 +303,7 @@ export const LUFTBILD = (() => {
     const sw = GRUNDGEO.merc(...GRUNDGEO.grad(ort, w, n - h * mProPx)),
       no = GRUNDGEO.merc(...GRUNDGEO.grad(ort, w + b * mProPx, n)),
       vorn = land => (land === ort.bundesland ? 0 : 1); // (the parcel has said which state it is, the outlines here are coarse)
-    return LAND.bei(...GRUNDGEO.grad(ort, (w + o) / 2, (s + n) / 2), 1.5)
+    return LAND.dienste(...GRUNDGEO.grad(ort, (w + o) / 2, (s + n) / 2), 1.5)
       .sort((a, c) => vorn(a) - vorn(c))
       .map(land => ({ land, url: adresse(land, [...sw, ...no], [b, h], wie), b, h, quelle: quelle(land) }));
   }
@@ -268,7 +320,7 @@ export const LUFTBILD = (() => {
   async function bild({ ort, kasten, mProPx = 0.2, infrarot = false }, wie) {
     const wo = { ort, kasten, mProPx },
       A = ausschnitt(wo);
-    if (!A.length) throw new Error(T('Luftbilder gibt es hier nur für Deutschland.'));
+    if (!A.length) throw new Error(T('Luftbilder gibt es hier nur für Deutschland und Sizilien.'));
     if (infrarot && !L[A[0].land].infrarot) return null;
     let grund = '';
     const da = await reihum(wo, { ...wie, infrarot }, async ({ land, url, b, h, quelle }) => {
@@ -304,6 +356,7 @@ export const LUFTBILD = (() => {
     bild,
     pixel,
     leer,
+    weisseFlecken,
     text,
   };
 })();

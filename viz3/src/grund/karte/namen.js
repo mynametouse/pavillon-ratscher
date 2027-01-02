@@ -2,6 +2,7 @@
 // On a photo from above every roof looks like the next one. The names and numbers come from the vector map of Germany (basemap.de), read by daten/mvt.js, and are drawn as signs:
 // a street's name along the street, a house's number on the house, blue as the plate on the wall – so that it is not taken for the number of a parcel.
 //   NAMEN.baue(karte, { an }) → { an(ja) → bool, neu(), weg() }      hangs itself below the layers that come later; shown over the photo only, the map has its own names
+// Beyond the border the map is drawn (weltkarte.js) and has none of its own: there the names come from its tiles, dark on the map, white on a photo, and with them those of the towns
 //   pure:  NAMEN.will(layer) → bool, for MVT.lies          NAMEN.lies(tile, z, x, y) → { nummern: [{ w, text }], strassen: [{ P: [w …], text }] }      w: [0 … 1, 0 … 1] of the world
 //          NAMEN.verbinde(strassen, tol) → the same with pieces of one street put together
 //          NAMEN.setze({ nummern, strassen }, auf(w) → [px, py], B, H, { messe(text, art), rand }) → [{ px, winkel, text, art: 'strasse' | 'nummer', K }]     none covers another, K: boxes round px
@@ -10,7 +11,9 @@ import { GRUNDGEO } from '../grund_geo.js';
 import { T } from '../grund_text.js';
 import { MVT } from '../daten/mvt.js';
 import { BUNDKACHEL } from './bundkachel.js';
+import { LAND } from './laender.js';
 import { LUFTBILD } from './luftbild.js';
+import { WELTKARTE } from './weltkarte.js';
 export const NAMEN = (() => {
   const STUFE = BUNDKACHEL.Z, // the finest there is, some 770 m a tile; the only one with house numbers
     AB = 16.2, // from this zoom on: names of streets
@@ -183,6 +186,24 @@ export const NAMEN = (() => {
     return aus;
   }
 
+  // the towns of the drawn map, the large ones first: [size in px, from this zoom on, up to this one]
+  const ORTE = { country: [15, 0, 6.5], state: [13, 5, 8.5], city: [15, 0, 16.5], town: [13, 8, 16.5], village: [12, 11, 17], suburb: [12, 12.5, 16.5], hamlet: [11.5, 13, 17.5], quarter: [11.5, 13.5, 16.5], neighbourhood: [11, 14.5, 16.5], isolated_dwelling: [11, 15, 18], island: [12, 9, 14], wasser: [12, 9, 15] }, // prettier-ignore
+    RANG = Object.keys(ORTE);
+  function setzeOrte(orte, auf, B, H, zoom, messe, { rand = 0 } = {}) {
+    const da = [];
+    return orte
+      .filter(o => ORTE[o.art] && zoom >= ORTE[o.art][1] && zoom <= ORTE[o.art][2])
+      .sort((a, b) => RANG.indexOf(a.art) - RANG.indexOf(b.art) || a.rang - b.rang)
+      .filter(o => {
+        const p = auf(o.w),
+          b = messe(o.text, ORTE[o.art][0]) / 2 + 5,
+          k = [p[0] - b, p[1] - 11, p[0] + b, p[1] + 11];
+        if (p[0] < -rand || p[1] < -rand || p[0] > B + rand || p[1] > H + rand) return false;
+        return !da.some(q => q[0] < k[2] && k[0] < q[2] && q[1] < k[3] && k[1] < q[3]) && da.push(k);
+      })
+      .map(o => ({ w: o.w, text: o.text, art: o.art, px: ORTE[o.art][0] }));
+  }
+
   // ---------------- the layer ----------------
   function baue(karte, { an = true } = {}) {
     const kacheln = new Map(), // 'x/y' → { nummern, strassen } | { laedt } | { wieder }
@@ -192,7 +213,10 @@ export const NAMEN = (() => {
       laufend = 0,
       schlecht = 0,
       g0 = null;
-    const sicht = () => karte.modus() === 'luftbild' && karte.ort().zoom >= AB;
+    // abroad: where the map is a drawn one
+    const fremd = () => !!karte.weltkarte && !LAND.bei(karte.ort().lon, karte.ort().lat, 0).length,
+      aufFoto = () => karte.modus() === 'luftbild' && (!fremd() || LAND.dienste(karte.ort().lon, karte.ort().lat, 0).length > 0) && karte.ort().zoom >= LUFTBILD.AB, // prettier-ignore
+      sicht = () => (karte.modus() === 'luftbild' || fremd()) && karte.ort().zoom >= AB;
     const breiten = new Map(),
       messe = (text, art) => {
         const k = art + text;
@@ -207,8 +231,11 @@ export const NAMEN = (() => {
       kacheln.set(k, { laedt: true });
       laufend++;
       try {
-        const b = await BUNDKACHEL.bytes(x, y);
-        kacheln.set(k, lies(b.length ? MVT.lies(await MVT.auf(b), will) : {}, STUFE, x, y));
+        if (k[0] === 'w') kacheln.set(k, await vonWelt(x, y));
+        else {
+          const b = await BUNDKACHEL.bytes(x, y);
+          kacheln.set(k, lies(b.length ? MVT.lies(await MVT.auf(b), will) : {}, STUFE, x, y));
+        }
         schlecht = 0;
       } catch (e) {
         kacheln.set(k, { wieder: Date.now() + 30000 });
@@ -219,6 +246,58 @@ export const NAMEN = (() => {
       if (!laufend) neu();
       else hole();
     }
+    // a tile of the drawn map, its streets cut at its rim
+    async function vonWelt(x, y) {
+      const Z = WELTKARTE.STUFE,
+        n = 2 ** Z,
+        N = WELTKARTE.namen(await karte.weltkarte.hole(Z, x, y), Z, x, y, T.sprache);
+      return {
+        nummern: N.nummern,
+        strassen: N.strassen.flatMap(s => schneide(s.P.map(w => [(w[0] * n - x) * 4096, (w[1] * n - y) * 4096]), 4096).map(L => ({ text: s.text, P: L.map(p => [(x + p[0] / 4096) / n, (y + p[1] / 4096) / n]) }))), // prettier-ignore
+      };
+    }
+    // the towns: out of the tiles that lie on the screen just now
+    let orte = [],
+      orteLauf = 0;
+    async function holeOrte() {
+      const lauf = ++orteLauf,
+        zoom = karte.ort().zoom;
+      if (!fremd()) return void (orte = []);
+      const z = Math.max(0, Math.min(WELTKARTE.STUFE, Math.round(zoom) - 1)),
+        [w, s, o, n] = karte.kasten(),
+        [x0, y0] = GRUNDGEO.kachel(z, w, n).map(Math.floor),
+        [x1, y1] = GRUNDGEO.kachel(z, o, s).map(Math.floor),
+        L = [];
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (L.length < 30) L.push(karte.weltkarte.hole(z, x, y).then(K => WELTKARTE.namen(K, z, x, y, T.sprache).orte, () => [])); // prettier-ignore
+      const da = (await Promise.all(L)).flat();
+      if (lauf !== orteLauf) return;
+      const messeOrt = (text, px) => {
+        g0 = g0 || karte.el.ownerDocument.createElement('canvas').getContext('2d');
+        g0.font = ortSchrift(px);
+        return g0.measureText(text).width;
+      };
+      orte = setzeOrte(da, karte.ausWelt, karte.el.clientWidth, karte.el.clientHeight, zoom, messeOrt, { rand: 200 });
+      orte.zoom = zoom;
+      karte.neu();
+    }
+    const ortSchrift = px => `600 ${px}px "IBM Plex Sans", system-ui, sans-serif`;
+    function maleOrte(g) {
+      if (!orte.length || !fremd() || Math.abs(karte.ort().zoom - orte.zoom) > 0.6) return;
+      const foto = aufFoto();
+      if (foto && !an) return;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.lineJoin = 'round';
+      for (const o of orte) {
+        const [x, y] = karte.ausWelt(o.w);
+        g.font = ortSchrift(o.px);
+        g.lineWidth = 3.4;
+        g.strokeStyle = foto ? 'rgba(20,28,16,.78)' : 'rgba(255,255,255,.92)';
+        g.strokeText(o.text, x, y);
+        g.fillStyle = foto ? '#fff' : o.art === 'wasser' ? '#3f6ea8' : '#33352c';
+        g.fillText(o.text, x, y);
+      }
+    }
     // the tiles of what is seen; the names are an extra, so they wait for nothing and nothing waits for them
     function hole() {
       if (!an || !sicht()) return;
@@ -227,9 +306,12 @@ export const NAMEN = (() => {
         [x1, y1] = GRUNDGEO.kachel(STUFE, o, s);
       for (let y = Math.floor(y0); y <= y1; y++)
         for (let x = Math.floor(x0); x <= x1; x++) {
-          const k = x + '/' + y,
+          // (beyond the border the tiles are twice as wide)
+          const dort = fremd(),
+            [a, b] = dort ? [x >> 1, y >> 1] : [x, y],
+            k = (dort ? 'w' : '') + a + '/' + b,
             q = kacheln.get(k);
-          if (laufend < 4 && (!q || (q.wieder && q.wieder < Date.now() && schlecht < 6))) lade(k, x, y);
+          if (laufend < 4 && (!q || (q.wieder && q.wieder < Date.now() && schlecht < 6))) lade(k, a, b);
         }
       if (kacheln.size > 80) for (const k of [...kacheln.keys()].slice(0, 30)) if (!kacheln.get(k).laedt) kacheln.delete(k); // prettier-ignore
     }
@@ -256,12 +338,14 @@ export const NAMEN = (() => {
       satz = { zoom, L };
       karte.neu();
     }
-    const quelle = () => karte.quelle('namen', an && sicht() && [...kacheln.values()].some(q => q.nummern) ? [{ text: LUFTBILD.text(LUFTBILD.BASIS), link: 'https://basemap.de' }] : null); // prettier-ignore
+    const quelle = () => karte.quelle('namen', an && sicht() && !fremd() && [...kacheln.values()].some(q => q.nummern) ? [{ text: LUFTBILD.text(LUFTBILD.BASIS), link: 'https://basemap.de' }] : null); // prettier-ignore
     function male(g) {
+      maleOrte(g);
       if (!satz || !sicht()) return;
       const B = karte.el.clientWidth,
         H = karte.el.clientHeight,
-        nr = karte.ort().zoom >= AB_NR - 0.3;
+        nr = karte.ort().zoom >= AB_NR - 0.3,
+        hell = !aufFoto(); // (on the drawn map)
       // (on the way to another zoom they would run into each other: they come back when it is quiet)
       if (Math.abs(karte.ort().zoom - satz.zoom) > 0.45) return;
       g.textAlign = 'center';
@@ -289,9 +373,9 @@ export const NAMEN = (() => {
         g.translate(x, y);
         g.rotate(q.winkel);
         g.lineWidth = 3.4;
-        g.strokeStyle = 'rgba(20,28,16,.78)';
+        g.strokeStyle = hell ? 'rgba(255,255,255,.9)' : 'rgba(20,28,16,.78)';
         g.strokeText(q.text, 0, 0);
-        g.fillStyle = '#fff';
+        g.fillStyle = hell ? '#4a4b42' : '#fff';
         g.fillText(q.text, 0, 0);
         g.restore();
       }
@@ -313,7 +397,7 @@ export const NAMEN = (() => {
       return an;
     }
     const ohren = new Set(),
-      ruhig = () => (zeigSchalter(), hole(), neu());
+      ruhig = () => (zeigSchalter(), hole(), neu(), holeOrte());
     const weg = [karte.hoer('ruht', ruhig), karte.hoer('modus', ruhig)];
     ruhig();
     return {
@@ -329,5 +413,5 @@ export const NAMEN = (() => {
       },
     };
   }
-  return { baue, will, lies, verbinde, setze, AB, AB_NR };
+  return { baue, will, lies, verbinde, setze, setzeOrte, AB, AB_NR };
 })();

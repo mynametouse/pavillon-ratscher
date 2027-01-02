@@ -36,7 +36,7 @@ export const VORAB = (() => {
   }
   // photo and heights into the store; where there is none the garden would have to ask once more anyway
   async function bilder(paket, holen, abbruch) {
-    if (!paket.ort || !LAND.bei(paket.ort.lon, paket.ort.lat, 1.5).length || !(await DIENSTLAGER.da())) return;
+    if (!paket.ort || !LAND.dienste(paket.ort.lon, paket.ort.lat, 1.5).length || !(await DIENSTLAGER.da())) return;
     const netz = (u, o) => holen(u, { ...o, ...(abbruch && { signal: abbruch }) }),
       foto = async () => DIENSTLAGER.voraus(LUFTBILD.ausschnitt(umland(paket))[0].url, {}, netz);
     await Promise.allSettled([foto(), OBERFLAECHE.hole(hoehen(paket), { holen: DIENSTLAGER.ueber(netz) })]);
