@@ -181,6 +181,84 @@ test('a second of slow pictures (the flight from one view to the other) changes 
   assert.ok(V[1][0] > 1.9 && V[1][0] < 3 && V[2][0] - V[1][0] < 1.3 && V.at(-1)[1] === 4, JSON.stringify(V));
 });
 
+// somebody walks and turns round: what he sees takes now longer, now not so long, by a fifth and more, whatever step it is drawn at
+function gang(r, { fest, punkte, sek = 300, saat = 1 }) {
+  let z = saat * 7919 + 13;
+  const P = [2, 1.5, 1.25, 1, 0.8],
+    wuerfel = () => (z = (z * 1664525 + 1013904223) % 4294967296) / 4294967296,
+    phase = 6 * wuerfel(),
+    weile = 5 + 6 * wuerfel();
+  let block = 0,
+    bis = 0;
+  return laufe(r, {
+    kosten: (l, s) => {
+      if (s > bis) [block, bis] = [0.3 * (wuerfel() - 0.5), s + 1 + 3 * wuerfel()];
+      const w = 1 + 0.22 * Math.sin((6.28 * s) / weile + phase) + block + 0.15 * (wuerfel() - 0.5);
+      return (fest + punkte * (P[l] / 1.5) ** 2) * w + (wuerfel() < 0.02 ? 40 * wuerfel() : 0);
+    },
+    stufe: 1,
+    sek,
+    arbeit: 6,
+  });
+}
+const mittelAnteil = (o, f) => {
+  let s = 0;
+  for (let saat = 1; saat <= 40; saat++) s += f(gang(regler({ letzte: 4, erste: 1, geduld: 2, ...o }), { ...o, saat }));
+  return s / 40;
+};
+
+test('who turns round sees other things a second later: a phone is not taken in by that, and keeps its points where they cost nothing', () => {
+  for (const fest of [24, 32, 43]) {
+    const o = { fest, punkte: 2 };
+    assert.ok(
+      mittelAnteil(o, V => anteil(V, 300)) > 0.5,
+      `${fest} ms: without the second look it gives them up most of the time`
+    );
+    const mit = mittelAnteil({ ...o, gegen: true }, V => anteil(V, 300));
+    assert.ok(mit < 0.15, `${fest} ms: coarser for ${Math.round(mit * 100)} % of the time`);
+  }
+});
+
+test('… and where they do cost, it finds its step all the same, and stays there', () => {
+  const P = [2, 1.5, 1.25, 1, 0.8];
+  for (const [punkte, soll] of [
+    [22, 1.25],
+    [30, 1],
+    [45, 0.8],
+  ]) {
+    // how finely it draws on the average once ten seconds are over
+    const fein = mittelAnteil(
+      { fest: 2, punkte, gegen: true },
+      V => V.reduce((s, [t, l], i) => s + P[l] * Math.max(0, (V[i + 1] ? V[i + 1][0] : 300) - Math.max(10, t)), 0) / 290
+    );
+    assert.ok(fein < soll + 0.15, `${punkte} ms a picture at 1.5: ${fein.toFixed(2)}, and ${soll} would do`);
+  }
+});
+
+test('a step that seemed to help is checked against the sharper one; what was given up is asked for again, later and later', () => {
+  // points cost: 1.5 takes 40 ms, 1.25 28, 1 19
+  const V = laufe(regler({ letzte: 4, erste: 1, gegen: true }), {
+    kosten: l => [0, 40, 28, 19, 15][l],
+    stufe: 1,
+    sek: 20,
+  });
+  assert.equal(stufen(V), '1 2 1 2 3', 'down, back once, and then it is believed');
+  // a view in which only the first second was slow by itself
+  const W = laufe(regler({ letzte: 4, erste: 1, gegen: true }), {
+    kosten: (l, s) => (s < 1.4 ? 40 : 30),
+    stufe: 1,
+    sek: 28,
+  });
+  assert.equal(stufen(W), '1 2 1');
+  // the card cannot do better at the coarsest step either: a finer one is asked for after 45 s, then after 90, then after 180
+  const X = laufe(regler({ letzte: 4, erste: 1, gegen: true }), { kosten: l => 90 - 13 * l, stufe: 4, sek: 400 }),
+    fein = X.filter(v => v[1] === 3).map(v => v[0]);
+  assert.ok(fein.length === 3 && fein[1] - fein[0] > 88 && fein[2] - fein[1] > 175, JSON.stringify(X));
+  // … and where that takes no longer it stays there, and goes on
+  const Y = laufe(regler({ letzte: 4, erste: 1, gegen: true }), { kosten: () => 30, stufe: 4, sek: 200, arbeit: 25 });
+  assert.equal(Y.at(-1)[1], 1, JSON.stringify(Y));
+});
+
 test('the floor of 0.8 is taken only where it brings something', () => {
   // (from 1.25 on nothing is to be won: two steps are tried, and it goes back to there, not to the floor)
   const V = laufe(regler({ letzte: 4, erste: 1 }), { kosten: l => (l < 2 ? 44 : 28), stufe: 1, sek: 25, arbeit: 9 });
@@ -206,6 +284,28 @@ test('somebody else changes the step while one is on trial: the trial is off', (
   assert.equal(l, 2);
   for (let i = 0; i < N; i++) l = r.bild((t += 30), 1);
   assert.equal(r.stand().zurueck, 0);
+});
+
+test('the browser’s beat: a dozen calls in a row with no picture between them, in Safari’s whole milliseconds and with one that comes late', () => {
+  const r = regler({ letzte: 4, erste: 1 }),
+    reihe = (ms, n) => {
+      for (let i = 0, a = 0; i < n; i++) {
+        // (the fifth comes 20 ms late, and the next the earlier for it)
+        const b = Math.round((i + 1) * ms + (i === 5 ? Math.min(20, ms - 4) : 0));
+        r.takt(b - a);
+        a = b;
+      }
+    };
+  reihe(SCHLAG, 11);
+  assert.equal(r.S.schlag, 0, 'not yet');
+  reihe(SCHLAG, 12);
+  assert.ok(Math.abs(r.S.schlag - SCHLAG) < 1, String(r.S.schlag));
+  // rows broken off by a picture say nothing
+  for (let i = 0; i < 30; i++) (reihe(8, 5), r.takt(0));
+  assert.ok(Math.abs(r.S.schlag - SCHLAG) < 1, String(r.S.schlag));
+  // the battery gets low: three rows later it is known
+  reihe(2 * SCHLAG, 36);
+  assert.ok(Math.abs(r.S.schlag - 2 * SCHLAG) < 1.5, String(r.S.schlag));
 });
 
 test('median and middle', () => {

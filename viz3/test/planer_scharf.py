@@ -54,8 +54,8 @@ with lib.browser() as b:
         L, s = bewege(9, ms=36); ck('a processor that takes 36 ms: two steps are tried, both taken back', L[:4] == [1, 2, 3, 1] and len(L) == 4 and s['warum'] == 'umsonst' and s['zurueck'] == 1, str([L, s]))
         t = E('REPORT.text()'); z = E('BILDSTAND.zeilen()'); ck('the report says it in two lines', all(q in t for q in z) and 'halfen nicht' in z[1] and '(1,5)' in z[0], ' | '.join(z)); print('   ', ' | '.join(z), flush=True)
         # (another visit: what was learnt above waits half a minute)
-        c.close(); c, pg = seite(b); E = pg.evaluate; L, s = bewege(9, je=15)
-        ck('a card that takes longer the more points it draws: coarser, step by step, and never under 0.8', L[:3] == [1, 2, 3] and s['bewegt'][2] >= 0.8 and s['warum'] in ('geholfen', 'unten') and s['zurueck'] == 0, str([L, s]))
+        c.close(); c, pg = seite(b); E = pg.evaluate; L, s = bewege(11, je=15)
+        ck('a card that takes longer the more points it draws: a coarser step is tried, checked against the sharper one, and then it goes on; never under 0.8', L[:5] in ([1, 2, 1, 2, 3], [1, 2, 3, 1, 3]) and s['bewegt'][2] >= 0.8 and s['warum'] in ('geholfen', 'unten', 'probe') and s['zurueck'] == 0, str([L, s]))
         c.close()
     if 'bild' in TEILE:
         c, pg = seite(b, '&fein=1&standbild=an', leer=False); E = pg.evaluate; E('window.FREEZE = true'); pg.wait_for_timeout(600)

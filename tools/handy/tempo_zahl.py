@@ -11,6 +11,12 @@ LAGEN = {'hoch': (375, 629), 'quer': (812, 265)}
 FRAGEN = """(() => { const P = WebGL2RenderingContext.prototype, Z = (window.FRAGEN = {}), WER = new Set(['getBufferSubData', 'readPixels', 'finish', 'getError', 'checkFramebufferStatus', 'clientWaitSync', 'getProgramParameter']);
   for (const k of [...WER, 'getShaderParameter', 'getProgramInfoLog', 'getUniformLocation', 'getActiveUniform', 'getQueryParameter', 'getSyncParameter', 'getTexParameter', 'getFramebufferAttachmentParameter', 'getParameter']) { const f = P[k]; if (!f) continue;
     P[k] = function (...a) { const z = (Z[k] ??= { n: 0, mb: 0, wer: {} }); z.n++; if (k === 'getBufferSubData') z.mb += a[2].byteLength / 1e6; if (WER.has(k)) { const s = new Error().stack.split('\\n').slice(2, 11).map(l => l.trim().split(' ')[1]).join(' < '); z.wer[s] = (z.wer[s] || 0) + 1; } return f.apply(this, a); }; } })();"""
+# every call to the graphics, by its name, and which programs the uniforms go to: in Safari each of them is a message to another process
+RUFE = """(() => { const gl = GAME.R.getContext(), N = (window.RUFE = { n: {}, wem: {}, art: {}, bilder: MOTION.frames }), alt = []; let pr = null;
+  const name = p => { const q = GAME.R.info.programs.find(x => x.program === p); return q ? q.name || q.type : '?'; };
+  for (const k in gl) { let f; try { f = gl[k]; } catch (e) {} if (typeof f !== 'function') continue; alt.push([k, Object.prototype.hasOwnProperty.call(gl, k) ? f : null]);
+    gl[k] = function () { N.n[k] = (N.n[k] || 0) + 1; if (k === 'useProgram') pr = arguments[0]; else if (k.startsWith('uniform')) { const w = name(pr); N.wem[w] = (N.wem[w] || 0) + 1; } return f.apply(gl, arguments); }; }
+  N.fertig = () => { N.bilder = MOTION.frames - N.bilder; for (const [k, f] of alt) f ? (gl[k] = f) : delete gl[k]; return N; }; })()"""
 srv = subprocess.Popen([sys.executable, os.path.join(HIER, 'probe_tempo.py'), str(PORT), folder, out], env=dict(os.environ, OHNE_FLICKEN='ja'), stdout=subprocess.DEVNULL); time.sleep(1.5); errs = []
 
 
@@ -64,6 +70,8 @@ def posten(b, stand, garten):
             pg.wait_for_timeout(3500); T = J('[KERN.profile(), MOTION.frames - window.__f0]'); E('KERN.profile(false); 0'); n = max(1, T[1])
             print('   callbacks (ms a picture): ' + ' · '.join(f"{k} {v['ms'] / n:.2f}" for k, v in sorted(T[0].items(), key=lambda q: -q[1]['ms'])[:16] if v['ms'] / n >= 0.01), '· all', round(sum(v['ms'] for v in T[0].values()) / n, 2), flush=True)
             profil(pg, cdp, 4)
+            E(RUFE); pg.wait_for_timeout(3000); Z = J('RUFE.fertig()'); n = max(1, Z['bilder']); O = lambda D, m: ' · '.join(f'{k} {v / n:.1f}' for k, v in sorted(D.items(), key=lambda q: -q[1])[:m])
+            print(f"   calls to the graphics a picture: {sum(Z['n'].values()) / n:.0f}: {O(Z['n'], 26)}\n      uniforms, whose: {O(Z['wem'], 22)}", flush=True)
             # … and for fifteen seconds, whom it waits for, which shader programs are new, and which pictures took long
             E('''for (const k in FRAGEN) delete FRAGEN[k]; window.__f0 = MOTION.frames; window.__pr = new Set(GAME.R.info.programs); window.__lang = []; window.__sh = SHADOWN.n; { let t0 = 0; const f = t => { if (!window.__an) return; if (t0 && t - t0 > 24) __lang.push(Math.round(t - t0)); t0 = t; requestAnimationFrame(f); }; requestAnimationFrame(f); } 0'''); pg.wait_for_timeout(15000); Z, n = J('[FRAGEN, MOTION.frames - window.__f0]');
             print('   long pictures (ms):', J('__lang'), '· the sun’s shadows drawn anew', E('SHADOWN.n - __sh'), '×'); N = J('''(() => { const wer = new Map(); GAME.scene.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) { const q = GAME.R.properties.get(m).programs; if (!q || !q.values) continue; for (const p of q.values()) if (!__pr.has(p) && !wer.has(p)) { let a = o; while (a && !a.name) a = a.parent; wer.set(p, (m.name || m.type) + ' @ ' + ((a && a.name) || o.type)); } } }); return GAME.R.info.programs.filter(p => !__pr.has(p)).map(p => wer.get(p) || p.name); })()'''); print('   new programs:', N)

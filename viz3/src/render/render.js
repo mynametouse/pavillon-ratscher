@@ -178,7 +178,7 @@ buildComposer();
 // as soon as it stands still for a moment, one full-quality frame. The motion resolution adapts to the measured frame rate (target ≥ 50 fps). ----
 export const MLEVELS = [0, 1.0, 0.85, 0.72, 0.6, 0.5]; // 0 = moving frames in full quality (fast GPUs); then resolution factors of the still quality (on a phone: sizeStill)
 // which of them: render/feinheit_rein.js judges it by the distance of the moving pictures, and whether the last step brought anything. A phone never moves in full quality by itself
-const REGLER = FEINREIN.regler({ letzte: MLEVELS.length - 1, ...(FEIN && { erste: 1, geduld: 2 }) });
+const REGLER = FEINREIN.regler({ letzte: MLEVELS.length - 1, ...(FEIN && { erste: 1, geduld: 2, gegen: true }) });
 export const MOTION = {
   comp: null,
   level: 2,
@@ -264,7 +264,7 @@ export const motionWork = ms => REGLER.arbeit(ms);
 let rufT = 0,
   rufN = -1;
 export function ruf(now) {
-  if (rufT && rufN === MOTION.frames) REGLER.takt(now - rufT);
+  REGLER.takt(rufT && rufN === MOTION.frames ? now - rufT : 0);
   rufT = now;
   rufN = MOTION.frames;
 }

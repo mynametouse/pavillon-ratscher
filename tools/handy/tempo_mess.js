@@ -6,6 +6,8 @@
 //   ?plan=kurz       … the first place only (to try this page itself)
 //   ?plan=posten     a finished garden, the loop standing still: what one picture costs the page and the card together, drawn eight times in a row and waited for; finer and coarser, and with one
 //                    kind of thing after the other left out. That says more than the distance of the pictures, which is never under one beat of the screen
+//   ?plan=treppe     a finished garden: the same walk again and again from the same spot, drawn as the state before ended up (0.42 points on a canvas of one for one) and at the steps of today, by
+//                    turns, so that what else the machine does meanwhile hits them all alike; then with one kind of thing after the other left out; then whose work it is; then the control by itself
 //   ?plan=bilder     nothing is timed: each place as one still picture, as the average of four (render/standbild.js) and as a moving one (on a machine that draws with its processor: dazu=fein=1)
 (() => {
   const Q = new URLSearchParams(location.search),
@@ -57,12 +59,14 @@
       start = 0,
       offen = false,
       zeichnen = 0,
+      ende = 0,
       tief = 0;
     R.info.autoReset = false;
     K.port1.onmessage = () => {
       if (!offen) return;
       offen = false;
-      if (B) B.push([t0, w.performance.now() - start, zeichnen, R.info.render.calls, R.info.render.triangles]);
+      if (B)
+        B.push([t0, w.performance.now() - start, zeichnen, R.info.render.calls, R.info.render.triangles, ende - start]);
     };
     w.requestAnimationFrame = g =>
       raf(t => {
@@ -75,6 +79,7 @@
           K.port2.postMessage(0);
         }
         g(t);
+        ende = w.performance.now();
       });
     // what the page has to wait for until the card, or the process that draws, has answered
     const gl = R.getContext();
@@ -170,6 +175,7 @@
           )
         ),
       ],
+      rechnen: r1(mittel(gez.map(x => x[5]))), // (the page's own calls; what follows up to „seite“ is the browser putting the picture on the screen)
       zeichnen: [
         r1(mittel(gez.map(x => x[2]))),
         r1(
@@ -203,7 +209,7 @@
       ...(aus || {}),
     };
     fetch('/misst?0', { method: 'POST' }).catch(() => {});
-    await sag(E);
+    if (!E.stumm) await sag(E);
     return E;
   }
   // ---- where, and how one moves there
@@ -504,6 +510,103 @@
       }
     }
   }
+  // [canvas, moving]: drawn pixels to a point of the page
+  async function treppe() {
+    const R = W.GAME.R,
+      m = M(),
+      st = f.contentDocument.getElementById('stage'),
+      STUFEN = { 'wie vorher 0.42': [1, 0.42], 0.8: [2, 0.8], 1: [2, 1], 1.25: [2, 1.25], 1.5: [2, 1.5] },
+      klar = o => {
+        const P = W.GAME.P;
+        return o === 'vogel' ? { az: P.az } : { x: P.x, y: P.y, yaw: P.yaw };
+      },
+      setze = ([canvas, pr]) => {
+        if (R.getPixelRatio() !== canvas) {
+          R.setPixelRatio(canvas);
+          R.setSize(st.clientWidth, st.clientHeight, false);
+        }
+        m.comp.setPixelRatio(pr);
+        m.comp.setSize(st.clientWidth, st.clientHeight);
+      },
+      // [pictures, ms a picture, the page's own work, until it is on the screen]
+      E = {},
+      lauf = async (o, ab, name, sek = 2.2) => {
+        const O = ORTE[o];
+        Object.assign(W.GAME.P, ab);
+        O.an && O.an();
+        const z = await phase(name, sek, O.tu, { stumm: true });
+        O.weg && O.weg();
+        (E[name] ??= []).push([z.abstand[0], z.rechnen, z.seite[0]]);
+        await warte(150);
+      },
+      mitte3 = L => L.map(r1),
+      sagen = async was => {
+        await sag({ was, treppe: Object.fromEntries(Object.entries(E).map(([k, L]) => [k, [0, 1, 2].map(i => mitte3(L.map(z => z[i])))])) }); // prettier-ignore
+        for (const k in E) delete E[k];
+      };
+    for (const [l, o] of [
+      ['hoch', 'vogel'],
+      ['hoch', 'fuss'],
+      ['quer', 'vogel'],
+      ['quer', 'fuss'],
+    ]) {
+      if (lage !== l) {
+        dreh(l);
+        await warte(1500);
+      }
+      await geh(o);
+      const ab = klar(o),
+        vor = m.user;
+      if (!m.level) m.level = 1;
+      m.user = m.level;
+      for (let k = 0; k < 3; k++)
+        for (const s in STUFEN) {
+          setze(STUFEN[s]);
+          await lauf(o, ab, s);
+        }
+      await sagen('Treppe ' + o);
+      // whose work: one kind of thing after the other is left out, three times round
+      if (o === (l === 'hoch' ? 'vogel' : 'fuss')) {
+        setze(STUFEN[1]);
+        const G = new Map();
+        W.GAME.scene.traverse(q => {
+          if (!(q.isMesh || q.isPoints || q.isLine || q.isSprite) || q.layers.mask !== 1) return;
+          const N = [];
+          for (let t = q; t && t !== W.GAME.scene; t = t.parent) if (t.name) N.push(t.name);
+          const k = ART.find(([, r]) => r.test(N.join(' ')))?.[0] || 'das Übrige';
+          G.set(k, [...(G.get(k) || []), q]);
+        });
+        for (let k = 0; k < 3; k++) {
+          await lauf(o, ab, 'alles');
+          for (const [n, L] of G) {
+            L.forEach(q => q.layers.disableAll());
+            await lauf(o, ab, 'ohne ' + n);
+            L.forEach(q => q.layers.set(0));
+          }
+        }
+        await sagen('Posten in der Schleife ' + o);
+      }
+      // the page's own callbacks
+      W.KERN.profile(true);
+      const n0 = m.frames;
+      await lauf(o, ab, 'takte', 4);
+      const T = W.KERN.profile() || {},
+        n = Math.max(1, m.frames - n0);
+      W.KERN.profile(false);
+      delete E.takte;
+      await sag({ was: 'Takte ' + o, ms: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, Math.round((v.ms / n) * 100) / 100]).sort((a, b) => b[1] - a[1]).slice(0, 14)), alle: r1(Object.values(T).reduce((s, v) => s + v.ms, 0) / n) }); // prettier-ignore
+      m.user = vor;
+      W.dispatchEvent(new W.Event('resize'));
+      await warte(500);
+      await auto(o, 14);
+    }
+  }
+  const ART = [
+    ['gepflanzte Bündel', /gbau:buendel|buendel/],
+    ['Ferne', /ferne/],
+    ['Bäume', /instanzen/],
+    ['Rasen und Gelände', /gelaende|bewuchs|stauden/],
+  ];
   // the same places as pictures, the page's own loop standing still
   async function bilder() {
     const gl = W.GAME.R.getContext();
@@ -573,6 +676,9 @@
       else if (PLAN === 'posten') {
         await lege(GARTEN);
         await posten();
+      } else if (PLAN === 'treppe') {
+        await lege(GARTEN);
+        await treppe();
       } else if (PLAN === 'bilder') {
         await lege(GARTEN);
         await bilder();

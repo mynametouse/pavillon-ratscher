@@ -5,10 +5,12 @@
 //   · a step down is a trial. What one picture took before and after is compared; less than GEWINN better, and the number of points is not what takes long: back to the sharper step, no new
 //     trial for half a minute, then a minute, then two … (or as soon as it gets much worse than it was: then it is another view)
 //   · a screen that shows whole beats only (33 ms, 33 ms, 33 ms, 17 ms) hides what one step brought. So a trial may take a second step before it is judged
+//   · who turns round sees something else a second later, and that takes longer or not so long by itself. So on a phone (gegen) a step that seemed to help is taken back once more for a second:
+//     only if that is slower again was it the step. And what was given up is asked for again, after three quarters of a minute, then later and later: nothing is gone for good
 //   · the browser's own beat is measured while nothing is drawn (takt): what it does not call for cannot come. Nobody fights against thirty a second
 // A card that is the bottleneck is treated as before, number for number (test/unit/feinheit_rein.test.mjs keeps the old rule beside it).
-//   regler({ letzte, erste, geduld })   .bild(now, step, film, fest) → the step for the next picture (fest: chosen by hand, only measured)   .takt(ms) between two calls without a picture
-//                               .arbeit(ms) the page's own work for a moving one   .neu() after a change by hand   .stand() what it knows, and why it stays (warum)   .S
+//   regler({ letzte, erste, geduld, gegen })   .bild(now, step, film, fest) → the step for the next picture (fest: chosen by hand, only measured)
+//                               .takt(ms) from one call of the browser to the next with no picture between them, 0: there was one   .arbeit(ms) the page's own work for a moving one   .neu() after a change by hand   .stand() what it knows, and why it stays (warum)   .S
 //   dichte(w, h, dpr, hoechstens)  points drawn per point of the page on a phone or a tablet → { still, bewegt: [step 0, 1, …] }
 //   zeilen(b) → two German lines for the report (boot/report.js, render/perf.js): how finely it is drawn, how quickly the moving pictures come and why it stays as it is
 //                               b: { still: [width, height, points per point], bewegt: [the same], stufe, stufen, …stand() }
@@ -23,6 +25,8 @@ export const FEINREIN = (() => {
     SPERRE = 30000, // ms without a new trial after one that brought nothing, twice as long each time …
     SPERRE_MAX = 480000,
     SCHLIMMER = 1.5, // … unless a picture takes so many times as long by now
+    SICHER = 60000, // ms in which a phone believes at once that a step helped, after it has been checked against the sharper one
+    NOCHMAL = 45000, // ms until it asks for the finer step again, twice as long each time it was right to give it up
     SCHLAG = 1000 / 60; // ms, as long as nobody knows the browser's beat
   const median = L => [...L].sort((a, b) => a - b)[L.length >> 1],
     // the mean without the quickest and the slowest tenth: of pictures that come after one beat or after two the median says 17 or 33, whichever there is one more of
@@ -33,7 +37,7 @@ export const FEINREIN = (() => {
       return m.reduce((s, v) => s + v, 0) / (m.length || 1);
     };
 
-  function regler({ letzte, erste = 0, geduld = 1 } = {}) {
+  function regler({ letzte, erste = 0, geduld = 1, gegen = false } = {}) {
     const S = {
       erste, // the finest and the coarsest step it takes by itself
       letzte,
@@ -42,19 +46,23 @@ export const FEINREIN = (() => {
       t: 0, // when the last moving picture was drawn
       L: [], // ms between them, since the last judgement
       A: [], // the page's own work for each of them
-      R: [], // ms between two calls of the browser without a picture
+      R: [], // ms between two calls of the browser without a picture, as many as came in a row
+      RR: [], // … what the last rows said
       schlag: 0, // the browser's beat (0: not known yet)
       med: 0, // the last judgement: median and middle of the distances, median of the work, the beat it went by
       mit: 0,
       rechnen: 0,
       takt: 0,
-      probe: null, // a step down on trial: { von, mit, soll, zwei }
+      probe: null, // a step on trial: { von, mit, soll, zwei }, art: 'runter', 'gegen' (back once more), 'hoch' (a finer one)
       vorher: 0, // the last trial's numbers
       nachher: 0,
       sperre: SPERRE,
       bis: -1e9, // no trial before …
       umsonst: 0, // … what a picture took when the last one brought nothing
       zurueck: 0, // trials that brought nothing
+      nochmal: 0, // when a finer step is asked for again, and how long that waits
+      warteNoch: NOCHMAL,
+      sicher: 0, // until when a step that helps is believed at once: checked against the sharper one not long ago
       runterAm: -1e9,
       hochAm: -1e9,
       warteHoch: 5000,
@@ -69,43 +77,65 @@ export const FEINREIN = (() => {
         tief = film ? Math.min(FILM_STUFE, S.letzte) : S.letzte;
       S.takt = schlag;
       if (film && stufe > tief) return ((S.probe = null), tief);
-      const P = S.probe && S.probe.soll === stufe ? S.probe : (S.probe = null); // (somebody else has changed it meanwhile)
+      const P = S.probe && S.probe.soll === stufe ? S.probe : (S.probe = null), // (somebody else has changed it meanwhile)
+        // did the coarser picture, that took so long, bring anything against the sharper one?
+        brachte = (grob, scharf, langsam) => grob <= scharf * (1 - (langsam ? GEWINN : KNAPP));
       if (P) {
-        const umsonst = S.mit > P.mit * (1 - (S.med > oben ? GEWINN : KNAPP));
-        if (umsonst && !P.zwei && stufe < tief && S.med > oben) {
-          P.zwei = true;
-          return (P.soll = stufe + 1);
+        let half;
+        if (P.art === 'runter') {
+          half = brachte(S.mit, P.mit, S.med > oben);
+          if (!half && !P.zwei && stufe < tief && S.med > oben) {
+            P.zwei = true;
+            return (P.soll = stufe + 1);
+          }
+          if (half && gegen && now > S.sicher) {
+            Object.assign(P, { art: 'gegen', nach: S.mit, zu: stufe, soll: P.von });
+            return P.von;
+          }
+          Object.assign(S, { vorher: P.mit, nachher: S.mit });
+        } else {
+          // a finer step again: after a coarser one that seemed to help, or because it was given up long ago
+          half = S.med > oben && brachte(P.nach, S.mit, true);
+          Object.assign(S, { vorher: S.mit, nachher: P.nach });
         }
-        Object.assign(S, { probe: null, vorher: P.mit, nachher: S.mit });
-        if (umsonst) {
+        S.probe = null;
+        S.nochmal = now + S.warteNoch;
+        if (half) {
+          Object.assign(S, { sperre: SPERRE, bis: -1e9, warum: 'geholfen' });
+          if (P.art !== 'runter') S.sicher = now + SICHER;
+          if (P.art === 'hoch') S.nochmal = now + (S.warteNoch = Math.min(SPERRE_MAX, S.warteNoch * 2));
+          if (P.art !== 'runter') return P.zu;
+        } else if (S.med > oben || P.art === 'runter') {
           Object.assign(S, {
-            umsonst: P.mit,
+            umsonst: S.vorher,
             bis: now + S.sperre,
             sperre: Math.min(SPERRE_MAX, S.sperre * 2),
             warum: 'umsonst',
           });
           S.zurueck++;
-          return P.von;
+          return P.art === 'runter' ? P.von : stufe;
         }
-        Object.assign(S, { sperre: SPERRE, bis: -1e9, warum: 'geholfen' });
       }
-      S.langsam = S.med > oben ? S.langsam + 1 : 0;
-      if (S.med > oben && stufe < tief) {
-        if (!P && S.langsam < S.geduld) return stufe;
-        if (now < S.bis && S.mit < S.umsonst * SCHLIMMER) return stufe;
+      const langsam = S.med > oben;
+      S.langsam = langsam ? S.langsam + 1 : 0;
+      if (langsam && stufe < tief && (P || S.langsam >= S.geduld) && (now >= S.bis || S.mit >= S.umsonst * SCHLIMMER)) {
         // V17g: a step up that has to be taken back within 4 s doubles the wait before the next try (up to a minute) – the level swung between two
         // steps every few seconds, each change a new render target (a stutter) and a jump in sharpness
         if (now - S.hochAm < 4000) S.warteHoch = Math.min(60000, S.warteHoch * 2);
         S.runterAm = now;
         S.warum = 'probe';
-        S.probe = { von: stufe, mit: S.mit, soll: stufe + 1, zwei: false };
+        S.probe = { art: 'runter', von: stufe, mit: S.mit, soll: stufe + 1, zwei: false };
         return stufe + 1;
+      }
+      if (gegen && langsam && stufe > S.erste && now > S.nochmal) {
+        S.probe = { art: 'hoch', zu: stufe, nach: S.mit, soll: stufe - 1 };
+        return stufe - 1;
       }
       if (S.med < unten && stufe > S.erste && now - S.runterAm > S.warteHoch && now - S.hochAm > 2500) {
         S.hochAm = now;
         return stufe - 1;
       }
-      if (S.med > oben) S.warum = 'unten';
+      if (langsam) S.warum = stufe < tief ? S.warum : 'unten';
       else if (schlag > 1.5 * SCHLAG) S.warum = 'takt';
       else if (stufe <= S.erste) S.warum = 'gut';
       return stufe;
@@ -131,11 +161,14 @@ export const FEINREIN = (() => {
       arbeit(ms) {
         if (ms > 0 && ms < 1000 && S.A.length < N) S.A.push(ms);
       },
-      // (the quickest but two or three of the last two dozen: whatever else the page does between two calls only makes them later, and after a long one the next may come early)
+      // (one call comes late, and the next the earlier for it: only the middle of a dozen in a row says it; and whatever else the page does makes them later, never earlier)
       takt(ms) {
-        if (!(ms > 3 && ms < 250)) return;
-        if (S.R.push(ms) > 24) S.R.shift();
-        if (S.R.length >= 12) S.schlag = [...S.R].sort((a, b) => a - b)[S.R.length >> 3];
+        if (!(ms > 3 && ms < 250)) return void (S.R = []);
+        if (S.R.push(ms) < 12) return;
+        S.RR.push(mitte(S.R));
+        S.R = [];
+        if (S.RR.length > 3) S.RR.shift();
+        S.schlag = Math.min(...S.RR);
       },
       neu() {
         Object.assign(S, { L: [], A: [], probe: null });
