@@ -1,0 +1,149 @@
+/* The garden mode's bars and windows on a phone (gg/gg_daumen.js; docs/features/auf-dem-handy.md). Stands last, after everything the windows say of themselves.
+   --gd-l, --gd-r, --gd-o, --gd-u   the edges one may touch: clear of the notch, the round corners and the line at the bottom
+   --gd-h                           how high the bar below is       --gd-frei   the first line above it that is free */
+:root[data-handy] body[data-gg="1"]{--gd-l:max(10px,env(safe-area-inset-left,0px));--gd-r:max(10px,env(safe-area-inset-right,0px));--gd-o:max(10px,env(safe-area-inset-top,0px));--gd-u:max(8px,calc(env(safe-area-inset-bottom,0px) - 8px));--gd-h:64px;--gd-frei:calc(var(--gd-u) + var(--gd-h) + 10px)}
+@media (orientation:landscape){:root[data-handy] body[data-gg="1"]{--gd-o:max(8px,env(safe-area-inset-top,0px));--gd-h:56px}}
+
+/* ---- above: free in the corners, no bar behind them ---- */
+:root[data-handy] body[data-gg="1"] #p-3d#p-3d>#ggtop{top:var(--gd-o);left:var(--gd-l);right:var(--gd-r);height:auto;padding:0;gap:8px;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible;pointer-events:none}
+:root[data-handy] #ggtop>button{pointer-events:auto}
+:root[data-handy] #ggtop .gd-k{display:flex;align-items:center;justify-content:center;flex:none;width:48px;height:48px;padding:0;border:0;border-radius:16px;background:color-mix(in srgb,var(--paper) 95%,transparent);color:var(--ink);box-shadow:0 0 0 1px rgb(0 0 0/.07),0 4px 16px rgb(20 26 14/.26);font:600 15px/1.2 var(--f-body);cursor:pointer}
+:root[data-handy] #ggtop .gd-k:disabled{color:color-mix(in srgb,var(--ink) 34%,transparent)}
+:root[data-handy] #ggtop .gd-k[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+:root[data-handy] #ggtop .gd-name{flex:0 1 auto;justify-content:flex-start;gap:8px;width:auto;min-width:0;max-width:260px;padding:0 15px;text-align:left}
+:root[data-handy] #ggtop .gd-name span{min-width:0}
+:root[data-handy] #ggtop .gd-name :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-handy] #ggtop .gd-name b{font:600 15px/1.25 var(--f-body)}
+:root[data-handy] #ggtop .gd-name small{margin-top:1px;font:400 12.5px/1.25 var(--f-body);color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* ---- below: where the thumbs are ---- */
+:root[data-handy] body[data-gg="1"] #p-3d#p-3d>#gghebel{left:var(--gd-l)!important;right:var(--gd-r)!important;bottom:var(--gd-u);width:auto;max-width:440px!important;height:var(--gd-h);box-sizing:border-box;margin-inline:auto;padding:4px;gap:4px;align-items:stretch;border:0;border-radius:20px;box-shadow:0 0 0 1px rgb(0 0 0/.07),0 6px 24px rgb(20 26 14/.3)}
+:root[data-handy] #gghebel .gd-sicht{display:flex;flex:3 1 0;min-width:0;gap:2px;border-radius:16px;background:var(--plate)}
+:root[data-handy] #gghebel .gd-t{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:0;border:0;border-radius:16px;background:none;color:var(--ink);font:500 12px/1 var(--f-body);cursor:pointer}
+:root[data-handy] #gghebel .gd-t svg{width:23px;height:23px}
+:root[data-handy] #gghebel .gd-t.on{background:var(--ink);color:var(--paper)}
+:root[data-handy] #gghebel .gd-bib{flex:1.16 1 0;background:var(--gg-ok);color:var(--paper)}
+:root[data-handy] :is(#ggtop,#gghebel) button:active{transform:scale(.96)}
+@media (max-width:350px){:root[data-handy] #gghebel .gd-t{font-size:11px;letter-spacing:-.01em}}
+@media (orientation:landscape){:root[data-handy] #gghebel .gd-t{gap:3px} :root[data-handy] body[data-gg="1"] #p-3d#p-3d>#gghebel{max-width:410px!important}}
+/* (a window lies over it, and is put away with its own button) */
+
+/* ---- what floats over the garden ---- */
+:root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"]) #moves{display:none!important}
+:root[data-handy] body[data-gg="1"][data-gg="1"][data-mode="walk"]:not([data-gggenuss="1"]) #joy{left:calc(var(--gd-l) + 8px);bottom:calc(var(--gd-frei) + 8px);width:116px;height:116px}
+:root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"],[data-ggnur="1"]) #p-3d#p-3d>#actrow{left:var(--gd-l)!important;right:var(--gd-r)!important;bottom:calc(var(--gd-frei) + 132px)!important;max-width:none}
+:root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"]) #actrow button{min-height:48px;padding-inline:20px;font-size:15px}
+:root[data-handy] body[data-gg="1"][data-gg="1"]:not([data-ggwb="1"]) #p-3d#p-3d>#gghin{left:var(--gd-l);right:var(--gd-r);max-width:none;bottom:var(--gd-frei)}
+:root[data-handy] body[data-gg="1"][data-gg="1"][data-mode="walk"] #p-3d#p-3d>#gghin{top:calc(var(--gd-o) + 58px);bottom:auto}
+:root[data-handy] body[data-gg="1"] #p-3d#p-3d>#ggwerk{left:var(--gd-l);right:var(--gd-r);max-width:none;bottom:var(--gd-frei)}
+:root[data-handy] body[data-gg="1"][data-ggv="plan"] #p-3d#p-3d>#topscale{left:var(--gd-l);bottom:var(--gd-frei)}
+:root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"],[data-gg-jahre="1"],[data-gg-jahr="1"]) #p-3d#p-3d#p-3d>.toast.toast{top:calc(var(--gd-o) + 58px);bottom:auto;left:var(--gd-l);right:var(--gd-r);width:fit-content;max-width:420px;margin-inline:auto;padding:12px 16px;border-radius:14px;font-size:14.5px;line-height:1.4}
+@media (orientation:landscape){
+:root[data-handy] body[data-gg="1"][data-gg="1"][data-mode="walk"]:not([data-gggenuss="1"]) #joy{left:calc(var(--gd-l) + 4px);bottom:calc(var(--gd-u) + 4px);width:108px;height:108px}
+:root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"],[data-ggnur="1"]) #p-3d#p-3d>#actrow{bottom:var(--gd-frei)!important}
+:root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"],[data-gg-jahre="1"],[data-gg-jahr="1"]) #p-3d#p-3d#p-3d>.toast.toast{top:var(--gd-o);left:calc(var(--gd-l) + 190px);right:calc(var(--gd-r) + 180px)}
+:root[data-handy] body[data-gg="1"][data-gg="1"][data-mode="walk"] #p-3d#p-3d>#gghin{top:var(--gd-o);left:calc(var(--gd-l) + 190px);right:calc(var(--gd-r) + 180px);margin-inline:auto}
+}
+
+/* (the scale gives way to what one is told) */
+:root[data-handy] body[data-gg="1"] #p-3d:has(>:is(#gghin,#ggwerk,#ggbib.zu):not([hidden]))>#topscale{visibility:hidden}
+
+/* ---- a window is a sheet: from below, or from the right when the phone is held across ---- */
+:root[data-handy] body[data-gg="1"] #p-3d#p-3d#p-3d>:is(#ggpop,#ggzeit){left:0!important;right:0!important;top:auto!important;bottom:0!important;z-index:12;width:auto!important;max-width:none!important;max-height:calc(100% - var(--gd-o))!important;box-sizing:border-box;margin:0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border-width:0;border-radius:22px 22px 0 0;background:var(--paper);box-shadow:0 -8px 40px rgb(10 14 8/.38);overflow-y:auto;font-size:15px;line-height:1.45}
+@media (orientation:landscape){
+:root[data-handy] body[data-gg="1"] #p-3d#p-3d#p-3d>:is(#ggpop,#ggzeit){left:auto!important;top:0!important;width:min(530px,68%)!important;max-height:none!important;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px 18px;border-radius:22px 0 0 22px}
+}
+/* its buttons: as high as a thumb */
+:root[data-handy] #ggpop :is(.gg-btn,.gg-akt>button){height:auto;min-height:48px;padding:6px 18px;border-radius:14px;font-size:15px;line-height:1.25;white-space:normal}
+:root[data-handy] #ggpop .gg-btn.sm{min-height:44px;padding:6px 14px;font-size:14.5px}
+:root[data-handy] #ggpop .gg-chip{height:auto;min-height:44px;padding:0 15px;font-size:14.5px}
+:root[data-handy] #ggpop .gg-akt{display:flex;flex-wrap:wrap;gap:8px}
+:root[data-handy] #ggpop .gg-popx{top:0;z-index:4;width:48px;height:48px;margin:-6px -4px -42px 8px;border:0;border-radius:16px;background:var(--plate)}
+:root[data-handy] #ggpop .gg-popx svg{width:20px;height:20px}
+:root[data-handy] #ggpop .gg-popx+h4{top:-18px;margin:-18px -16px 8px;padding:25px 76px 16px 16px;background:var(--paper)}
+:root[data-handy] #ggpop h4{margin:22px 0 10px;font:700 19px/1.2 var(--f-display)}
+:root[data-handy] #ggpop :is(.gg-fein,small,summary){font-size:13px;line-height:1.4}
+:root[data-handy] #ggpop input[type="text"]{height:48px;padding:0 14px;border-radius:13px}
+/* the season and the light */
+:root[data-handy] #ggzeit :is(.gg-btn,.gg-chip){height:auto;min-height:46px;padding:0 17px;border-radius:14px;font-size:15px}
+:root[data-handy] #ggzeit .gg-stim-b{font-size:12.5px!important}
+/* „Mehr“ */
+:root[data-handy] #ggpop .gd-kacheln{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+:root[data-handy] #ggpop .gd-kachel{display:flex;align-items:center;gap:11px;min-width:0;min-height:66px;padding:8px 8px 8px 13px;border:0;border-radius:17px;background:var(--plate);color:var(--ink);text-align:left;cursor:pointer}
+:root[data-handy] #ggpop .gd-kachel svg{flex:none;width:25px;height:25px}
+:root[data-handy] #ggpop .gd-kachel span{min-width:0}
+:root[data-handy] #ggpop .gd-kachel :is(b,small){display:block}
+:root[data-handy] #ggpop .gd-kachel b{font:600 14.5px/1.2 var(--f-body);letter-spacing:-.005em}
+:root[data-handy] #ggpop .gd-kachel small{margin-top:2px;font:400 12.5px/1.25 var(--f-body);color:var(--muted);font-variant-numeric:tabular-nums}
+:root[data-handy] #ggpop :is(.gd-kachel,.gd-zeile):active{background:color-mix(in srgb,var(--ink) 16%,var(--plate))}
+:root[data-handy] #ggpop h5{margin:22px 0 6px;font:600 14px/1.2 var(--f-body);color:var(--muted)}
+:root[data-handy] #ggpop .gd-zeile{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:8px 10px;border:0;border-radius:14px;background:none;color:var(--ink);text-align:left;cursor:pointer}
+:root[data-handy] #ggpop .gd-zeile+.gd-zeile{box-shadow:0 -1px 0 var(--line)}
+:root[data-handy] #ggpop .gd-zeile svg{flex:none;width:24px;height:24px;color:var(--larch)}
+:root[data-handy] #ggpop .gd-zeile :is(b,small){display:block}
+:root[data-handy] #ggpop .gd-zeile b{font:600 15.5px/1.25 var(--f-body)}
+:root[data-handy] #ggpop .gd-zeile small{font:400 13px/1.3 var(--f-body);color:var(--muted)}
+:root[data-handy] #ggpop .gd-zeile.on{background:var(--ink);color:var(--paper)}
+:root[data-handy] #ggpop .gd-zeile.on :is(small,svg){color:inherit}
+:root[data-handy] #ggpop .gd-fuss{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+:root[data-handy] #ggpop .gd-fuss .gg-btn{flex:1 1 auto}
+
+/* ---- the library ---- */
+/* folded it is the button of the bar below; what it says of a garden just laid stands above that bar */
+:root[data-handy] #ggbib.zu .gg-auf{display:none!important}
+:root[data-handy] #ggbib.zu:not(:has(>.gg-dort:not([hidden]))){display:none!important}
+:root[data-handy] body[data-gg="1"] #p-3d#p-3d>#ggbib.zu{top:auto;bottom:var(--gd-frei);left:var(--gd-l);right:var(--gd-r);max-width:440px;margin-inline:auto;box-sizing:border-box;padding:5px 5px 5px 15px;border:0;border-radius:18px}
+:root[data-handy] #ggbib.zu>.gg-dort{padding-left:0;border:0}
+:root[data-handy] #ggbib.zu>.gg-dort b{font-size:15px}
+:root[data-handy] #ggbib.zu>.gg-dort .gg-btn{height:46px;padding:0 18px;border-radius:14px;font-size:15px}
+:root[data-handy] body[data-gg="1"] #p-3d#p-3d#p-3d>#ggbib:not(.zu){left:0;right:0;top:var(--gd-o);bottom:0;z-index:12;width:auto;max-width:none;box-sizing:border-box;gap:12px;padding:14px 14px 0;border:0;border-radius:22px 22px 0 0;background:var(--paper);box-shadow:0 -8px 40px rgb(10 14 8/.38)}
+:root[data-handy] #ggbib .gg-such{height:48px;border-radius:15px;padding:0 14px;gap:10px}
+:root[data-handy] #ggbib .gg-such svg{width:20px;height:20px}
+:root[data-handy] #ggbib [data-bib="zu"]{width:48px;height:48px;border:0;border-radius:15px;background:var(--plate)}
+:root[data-handy] #ggbib [data-bib="zu"] svg{width:20px;height:20px}
+:root[data-handy] #ggbib .gg-regale{margin:0 -14px;padding:0 14px;gap:4px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+:root[data-handy] #ggbib .gg-regale .gg-fach{flex:1 0 auto;min-width:66px;height:62px;gap:7px;padding:0 8px;border-radius:15px;font-size:13px!important}
+:root[data-handy] #ggbib .gg-regale .gg-fach svg{width:23px;height:23px}
+:root[data-handy] #ggbib .gg-regale .gg-fach span{line-height:1.25}
+:root[data-handy] #ggbib .gp-id-tuer{min-height:48px;border-radius:15px;font-size:14.5px}
+:root[data-handy] #ggbib .gg-liste{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+:root[data-handy] #ggbib .gg-liste .gg-btn{height:auto;min-height:46px;border-radius:13px;font-size:14.5px;white-space:normal}
+:root[data-handy] #ggbib .gg-liste .gg-chip{height:auto;min-height:46px;padding:0 14px;font-size:14px}
+:root[data-handy] #ggbib .gg-card b{font-size:14.5px!important;line-height:1.25}
+:root[data-handy] #ggbib .gg-card small{font-size:13px!important;line-height:1.3}
+@media (orientation:landscape){
+:root[data-handy] body[data-gg="1"] #p-3d#p-3d#p-3d>#ggbib:not(.zu){top:0;right:auto;width:min(480px,64%);padding:10px 12px 0 max(12px,env(safe-area-inset-left,0px));border-radius:0 22px 22px 0}
+:root[data-handy] #ggbib:not(.zu){display:flex!important;flex-flow:row wrap!important;align-content:flex-start;gap:9px 8px!important;overflow-y:auto!important;overscroll-behavior:contain}
+:root[data-handy] #ggbib:not(.zu)>*{flex:0 0 100%;min-width:0;box-sizing:border-box}
+:root[data-handy] #ggbib:not(.zu)>.gg-regale{flex-basis:calc(100% + 24px);margin:0 -12px;padding:0 12px}
+/* (an idea of one's own: its sign, before the search, in the head that stays) */
+:root[data-handy] #ggbib:not(.zu)>.gp-id-tuer{position:sticky;z-index:4;top:0;order:-1;flex:0 0 48px;width:48px;height:48px;justify-content:center;margin:0 -56px 0 0;padding:0;font-size:0}
+:root[data-handy] #ggbib:not(.zu)>.gp-id-tuer span{font-size:0}
+:root[data-handy] #ggbib:not(.zu)>.gg-bh{position:sticky;z-index:3;top:-10px;margin:-10px 0 0;padding-top:10px;padding-bottom:4px;background:var(--paper)}
+:root[data-handy] #ggbib:not(.zu):has(>.gp-id-tuer:not([hidden]))>.gg-bh{padding-left:56px}
+:root[data-handy] #ggbib .gg-ideen-kopf{display:flex;gap:8px;margin:0 -12px;padding:0 12px;overflow-x:auto;scrollbar-width:none}
+:root[data-handy] #ggbib .gg-ideen-kopf>*{flex:none;margin:0}
+:root[data-handy] #ggbib .gg-regale .gg-fach{height:52px;gap:5px}
+:root[data-handy] #ggbib .gg-liste{overflow:visible}
+}
+
+/* ---- what is chosen ---- */
+:root[data-handy] body[data-gg="1"] #p-3d#p-3d#p-3d>#ggeig:not([hidden]){left:0;right:0;top:auto;bottom:0;z-index:11;width:auto;max-width:none;max-height:min(48%,400px);box-sizing:border-box;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));border:0;border-radius:22px 22px 0 0;background:var(--paper);box-shadow:0 -8px 40px rgb(10 14 8/.34);font-size:15px}
+:root[data-handy] #ggeig .gg-eh b{font-size:19px}
+:root[data-handy] #ggeig .gg-eh .gg-sq{width:46px;height:46px;border:0;border-radius:15px;background:var(--plate)}
+:root[data-handy] #ggeig .gg-sq{width:46px;height:46px;border-radius:14px}
+:root[data-handy] #ggeig .gg-sq svg{width:20px;height:20px}
+:root[data-handy] #ggeig :is(.gg-btn,.gb-chips button:not(.sw),.gg-chip){height:auto;min-height:46px;padding:4px 16px;border-radius:14px;font-size:15px;white-space:normal}
+:root[data-handy] #ggeig .gb-chips{gap:8px}
+:root[data-handy] #ggeig .gg-btn{padding:4px 13px}
+:root[data-handy] #ggeig .gb-chips button.sw{width:42px;height:42px;min-height:42px}
+:root[data-handy] #ggeig .gb-row{margin:11px 0}
+:root[data-handy] #ggeig .gb-row>label,:root[data-handy] #ggeig h4{font-size:14px!important}
+:root[data-handy] #ggeig :is(.gb-facts,.gb-pos,.gb-hint,.gb-cost,.gg-zustand,small){font-size:14px!important;line-height:1.4}
+@media (orientation:landscape){
+:root[data-handy] body[data-gg="1"] #p-3d#p-3d#p-3d>#ggeig:not([hidden]){left:auto;top:0;width:min(360px,48%);max-height:none;padding:14px max(14px,env(safe-area-inset-right,0px)) 14px 16px;border-radius:22px 0 0 22px}
+}
+/* (while a sheet lies there the bars wait, and the garden steps back a little) */
+:root[data-handy] body[data-gg="1"] #p-3d:has(>:is(#ggpop,#ggzeit,#ggeig,#ggbib:not(.zu)):not([hidden],[data-away])) :is(#joy,#actrow,#topscale,#gghebel,#gghin,#ggwerk){visibility:hidden!important}
+:root[data-handy] body[data-gg="1"] #p-3d:has(>:is(#ggpop,#ggbib:not(.zu)):not([hidden]))>#ggtop{visibility:hidden}
+:root[data-handy] body[data-gg="1"] #p-3d:has(>:is(#ggpop,#ggbib:not(.zu)):not([hidden]))::after{content:"";position:absolute;inset:0;z-index:10;background:rgb(14 18 10/.34);pointer-events:none}

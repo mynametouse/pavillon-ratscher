@@ -299,8 +299,9 @@ with lib.browser() as b:
     # ---------------- a phone: the sources lie on a quarter of the map at first. Who taps there means the garden beneath, not the office whose link it is ----------------
     ctx, pg, G = seite(b, viewport={'width': 375, 'height': 629}, is_mobile=True, has_touch=True); neu = []; ctx.on('page', lambda p: neu.append(p))
     pg.goto(URL + '#ort=50.9836,11.0276,19', wait_until='load'); pg.wait_for_function("window.PLANER && PLANER.S.schritt === 2 && document.querySelector('.gk-lang').textContent.length > 60")
-    r = pg.evaluate("(r => [r.x + r.width / 2, r.y + r.height / 2, r.height])(document.querySelector('.gk-lang').getBoundingClientRect())"); pg.touchscreen.tap(*r[:2]); pg.wait_for_function('PLANER.grenze.stand().zu'); pg.wait_for_timeout(300)
-    ck('a tap on the sources that came by themselves goes through to the map, and they fold with it', r[2] > 20 and not neu and pg.evaluate("document.querySelector('.gk-quellen').classList.contains('zu')"), [r, len(neu)]); ctx.close()
+    r = pg.evaluate("(r => [r.x + r.width / 2, r.y + r.height / 2, r.height])(document.querySelector('.gk-lang').getBoundingClientRect())"); liegt = pg.evaluate("([x, y]) => { const e = document.elementFromPoint(x, y); return [!!e.closest('.gk-quellen'), !!e.closest('#karte, .gk, canvas')]; }", r[:2])
+    pg.touchscreen.tap(*r[:2]); pg.wait_for_function("document.querySelector('.gk-quellen').classList.contains('zu')", polling=60)
+    ck('a tap on the sources that came by themselves goes through to the map, and they fold with it', r[2] > 20 and not neu and liegt == [False, True], [r, liegt, len(neu)]); ctx.close()
     # ---------------- a phone: fingers instead of a mouse, and a map only as tall as the panel leaves it ----------------
     ctx, pg, G = seite(b, viewport={'width': 390, 'height': 780}, is_mobile=True, has_touch=True)
     pg.goto(URL + '#ort=50.9836,11.0276,19', wait_until='load'); pg.wait_for_function('PLANER.S.schritt === 2'); ruhe(pg)

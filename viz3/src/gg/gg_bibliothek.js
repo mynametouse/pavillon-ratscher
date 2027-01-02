@@ -31,6 +31,7 @@ import { GBLISTE } from '../gbau/gb_liste.js';
 import { GBBUDGET } from '../gbau/gb_budget.js'; // natur-budget
 import { GBENTWURF } from '../gbau/gb_entwurf.js'; // v26-zusammen
 import { GGFINGER } from './gg_finger.js';
+import { GGDAUMEN } from './gg_daumen.js';
 
 (() => {
   const { esc, eur, de, ic } = GG;
@@ -1060,7 +1061,7 @@ import { GGFINGER } from './gg_finger.js';
     for (const k of ['pointerdown', 'wheel', 'keydown']) el.addEventListener(k, wach, { capture: true, passive: true });
     el.innerHTML =
       `<header class="gg-bh"><label class="gg-such">${ic('search')}<input type="search" placeholder="Suchen: Laube, Apfel, Messen …" aria-label="Bibliothek durchsuchen" autocomplete="off" spellcheck="false"><span class="gg-key" title="B springt in die Suche">B</span></label>` +
-      `<button type="button" class="gg-sq sm" data-bib="zu" title="Bibliothek einklappen" aria-label="Bibliothek einklappen">${ic('left', 13)}</button></header>` +
+      `<button type="button" class="gg-sq sm" data-bib="zu" title="Bibliothek einklappen" aria-label="Bibliothek einklappen">${ic(GGDAUMEN.an() ? 'x' : 'left', 13)}</button></header>` +
       '<div class="gg-regale" role="tablist" aria-label="Regale"></div><div class="gg-liste"></div>' +
       `<button type="button" class="gg-auf" data-bib="auf" title="Bibliothek zeigen (B)" aria-label="Bibliothek zeigen">${ic('right', 13)}<span>Bibliothek</span></button>` +
       '<div class="gg-dort" hidden><b></b><button type="button" class="gg-btn pri sm" data-bib="hinein">Hineingehen</button></div>';
@@ -1223,6 +1224,13 @@ import { GGFINGER } from './gg_finger.js';
         i.select();
       }
       GG.neu();
+    },
+    // open or folded (the button of a phone's bar, gg/gg_daumen.js)
+    schalte() {
+      if (istZu()) auf();
+      else B.zuIn[welt()] = true;
+      GG.neu();
+      KERN.emit('gg:seiten', { seiten: 'bibliothek' });
     },
     // a shelf: by its own id, or by the id of a shelf handed in – then the group its things stand in is open; gruppe: a group by its name; art: a family whose
     // kinds lie open (v27-menue)

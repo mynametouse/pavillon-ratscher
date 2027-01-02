@@ -35,6 +35,7 @@ import { GGDATEN } from './gg_dinge_daten.js';
 import { GGTEILE } from './gg_teile.js';
 import { GGFREIN } from './gg_fenster_rein.js';
 import { GGFINGER } from './gg_finger.js';
+import { GGDAUMEN } from './gg_daumen.js';
 import { FUNKTIONEN } from '../grund/funktionen.js';
 
 export const GG = (() => {
@@ -800,6 +801,7 @@ export const GG = (() => {
     G.el.pop = mk('div', 'ggpop');
     G.el.top.addEventListener('click', onTop);
     G.el.hebel.addEventListener('click', e => {
+      if (aufDaumen(e)) return;
       if (e.target.closest('[data-hilfe]')) return pop('hilfe');
       if (e.target.closest('[data-nur]')) return void (window.GGNUR && window.GGNUR.setze(true)); // natur-menue
       const b = e.target.closest('[data-v]');
@@ -867,6 +869,28 @@ export const GG = (() => {
       ) // prettier-ignore
       .join('')}</span>`;
   }
+  // what a phone's bars say (gg/gg_daumen.js)
+  const handy = (S, H, nr) => ({
+    ic,
+    esc,
+    k: GBAU.state.entw.cur,
+    name: GBAU.draftName(GBAU.state.entw.cur),
+    n: S.n,
+    summe: eur(S.alles),
+    zurueck: !!(G.hist.length || unterwegs),
+    vor: !!G.redo.length,
+    werkstatt: !!(window.GGWB && window.GGWB.an) || !!(window.GGFERTIGUNG && window.GGFERTIGUNG.U.an),
+    warnt: !!H.length,
+    rat: H.length
+      ? H.length === 1
+        ? '1 Hinweis'
+        : `${H.length} Hinweise`
+      : nr
+        ? nr === 1
+          ? '1 Tipp'
+          : `${nr} Tipps`
+        : 'keine Hinweise',
+  });
   function renderTop() {
     const e = GBAU.state.entw,
       S = summe(),
@@ -877,6 +901,7 @@ export const GG = (() => {
       nw = H.filter(h => h.lv === 'warn').length,
       // natur-ordnung: only the drafts that hold something, and the one shown
       used = GBAU.ALLE.filter(k => GBAU.draftUsed(k) || k === e.cur);
+    if (GGDAUMEN.an()) return fill(G.el.top, 'top', GGDAUMEN.oben(handy(S, H, nr)));
     let h = `<button type="button" class="gg-sq" data-gg="menu" title="Menü: Modus wechseln, Einstellungen, Hilfe (Esc)" aria-label="Menü">${ic('menu')}</button>${bereiche()}<span class="gg-sep"></span><span class="gg-mono gg-nh">Entwurf</span><span class="gg-entw" role="group" aria-label="Entwurf">`;
     for (const k of used) {
       const nm = GBAU.draftName(k),
@@ -939,6 +964,12 @@ export const GG = (() => {
   }
   function renderHebel() {
     const v = ansichtNow();
+    if (GGDAUMEN.an())
+      return fill(
+        G.el.hebel,
+        'hebel',
+        GGDAUMEN.unten({ ic, ansicht: v, ansichten: VNAME, bibliothek: !!api.bibliothek.offen, mehr: G.pop === 'mehr' })
+      );
     fill(
       G.el.hebel,
       'hebel',
@@ -1003,7 +1034,7 @@ export const GG = (() => {
   function tue(id, art) {
     const w = art !== 'knopf' && G.werkzeuge.find(q => q.id === id),
       k = art !== 'w' && G.knoepfe.find(q => q.id === id);
-    if (G.pop === 'werkzeuge') G.pop = null;
+    if (G.pop === 'werkzeuge' || G.pop === 'mehr') G.pop = null;
     // v26-praxis: the name of a tool with parts opens the part shown last; of its parts one is open at a time
     if (window.GGREITER && window.GGREITER.tue(id)) return neu();
     if (w) {
@@ -1230,6 +1261,7 @@ export const GG = (() => {
   function pop(k) {
     // („?“: a window with clips; the lines of the keys and gestures, HILFE above, are its second page – grund/zeigen/zeigen.js)
     if (k === 'hilfe') return ((G.pop = null), safe(() => window.GGZEIG.schalte()), render());
+    if (k === 'werkzeuge' && GGDAUMEN.an()) k = 'mehr'; // (a phone has them there)
     if (G.pop !== k && window.GGNUR && window.GGNUR.an) window.GGNUR.setze(false); // natur-menue: asked for a window – the menus are back
     G.pop = G.pop === k ? null : k;
     render();
@@ -1326,6 +1358,32 @@ export const GG = (() => {
           h += `<tr><th>${n}</th>${D.map(d => `<td${d.k === cur ? ' class="cur"' : ''}>${f(d)}</td>`).join('')}</tr>`;
         h += '</table>';
       }
+    } else if (G.pop === 'mehr') {
+      const S = summe(),
+        R = hinweisGruppen(),
+        H = R.filter(g => !g.rat),
+        uhr = $('clockbtn') && $('clockbtn').querySelector('.hbt');
+      h = GGDAUMEN.mehr({
+        ...handy(S, H, R.length - H.length),
+        jeder: JEDER,
+        zeit: G.knoepfe.some(k => k.id === 'jahreszeit') ? `${uhr && uhr.textContent.trim() ? uhr.textContent.trim() + ' Uhr' : 'Tag und Abend'}` : '', // prettier-ignore
+        teilen: !!(JEDER && window.GGTEILEN),
+        geniessen: !!window.GGGENUSS,
+        werk: !!window.GGWB,
+        vorschlaege: !!window.GGVOR,
+        werkzeuge: gruppen().map(w => ({
+          name: w.name,
+          satz: w.satz,
+          an: w.an,
+          bild: zeichen(w, 22),
+          wie: w.T ? `data-gruppe="${w.id}"` : `data-${w.q.art}="${esc(w.id)}"`,
+        })),
+        fuss: [
+          ['data-gg="ende"', JEDER ? 'Meine Gärten' : 'Planung beenden'],
+          ...(window.GGEIN ? [['data-akt="einf"', 'Einführung']] : []),
+          ...(window.GGNEU ? [['data-akt="neu"', 'Was ist neu?']] : []),
+        ],
+      });
     } else if (G.pop === 'jahre' && window.GGJAHRE) {
       h = safe(() => window.GGJAHRE.seite(), ''); // natur-jahre
     } else if (G.pop === 'werkzeuge') {
@@ -1422,7 +1480,16 @@ export const GG = (() => {
   }
   function onPop(e) {
     // qwen/gartenkalender: pick the month of the garden calendar
-    const wz = G.pop === 'werkzeuge' && e.target.closest('[data-w], [data-knopf], [data-gruppe]');
+    // (a phone: what the bar has on a laptop stands under „Mehr“)
+    if (G.pop === 'mehr') {
+      if (e.target.closest('[data-knopf="jahreszeit"], [data-bereich], [data-gg]')) {
+        if (!/^(listen|hinweise|entwplus)$/.test((e.target.closest('[data-gg]') || { dataset: {} }).dataset.gg || '')) pop('mehr'); // prettier-ignore
+        return onTop(e);
+      }
+      if (e.target.closest('[data-hilfe]')) return pop('hilfe');
+      if (e.target.closest('[data-nur]')) return (pop('mehr'), void (window.GGNUR && window.GGNUR.setze(true)));
+    }
+    const wz = /^(werkzeuge|mehr)$/.test(G.pop) && e.target.closest('[data-w], [data-knopf], [data-gruppe]');
     if (wz) return tue(wz.dataset.gruppe || wz.dataset.w || wz.dataset.knopf, wz.dataset.w ? 'w' : wz.dataset.knopf ? 'knopf' : ''); // prettier-ignore
     if (e.target.closest('[data-entw]')) return onTop(e); // (wechsel)
     const z = e.target.closest('[data-zeig]');
@@ -1494,7 +1561,17 @@ export const GG = (() => {
         })
       );
   }
+  // a phone's own buttons (gg/gg_daumen.js)
+  const aufDaumen = e =>
+    GGDAUMEN.klick(e, {
+      pop,
+      bibliothek: () => {
+        if (G.pop) pop(G.pop);
+        api.bibliothek.schalte();
+      },
+    });
   function onTop(e) {
+    if (aufDaumen(e)) return;
     const en = e.target.closest('[data-entw]');
     if (en) {
       const k = en.dataset.entw;
