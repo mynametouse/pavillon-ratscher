@@ -81,6 +81,21 @@ JS = """<script>(() => {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); R.resetState(); return aus; };
     for (let i = 0; i < 6; i++) { await warte(5000); GAME.step(0.05); const M = new Map(); GAME.scene.traverse(o => { for (const m of [].concat(o.material || [])) if (/^linie:(stein|holz)/.test(m.name)) M.set(m, o); });
       E.mauer.push([...M].map(([m, o]) => [m.name, o.visible, '#' + m.color.getHexString(), ...['map', 'normalMap', 'roughnessMap'].map(k => { const t = m[k], W = t && R.properties.get(t).__webglTexture; return !t ? k + ' -' : [k, t.version, t.isCompressedTexture ? 'gepackt ' + t.format : t.image && t.image.constructor.name, t.image && t.image.width, t.mipmaps.length, W ? lies(W, Math.max(1, t.mipmaps.length)) : 'not up']; })])); }
+    // which part of it is black? the same net alone in an empty scene, one thing at a time (the mean of the pixels it covers, and how many), and what its rows say when they are asked for
+    const L = new Map(), rt = new THREE.WebGLRenderTarget(48, 48), px = new Uint8Array(48 * 48 * 4); E.teile = {};
+    GAME.scene.traverse(o => { for (const m of [].concat(o.material || [])) if (/^linie:/.test(m.name) && o.geometry && !L.has(m.name)) L.set(m.name, [o, m]); });
+    for (const [n, [o, m]] of [...L].slice(0, 6)) { const g = o.geometry, aus = (E.teile[n] = { ding: [o.name, o.userData && o.userData.bt, g.attributes.position.count] });
+      const weg = {}; for (const k in g.attributes) weg[k] = NETZLEICHT.weg(g.attributes[k]);
+      const P = g.attributes.position, mi = Math.floor(P.count / 2), z = new THREE.Vector3().fromBufferAttribute(P, mi), cam = new THREE.PerspectiveCamera(50, 1, 0.02, 50);
+      const male = (w, mat) => { const sc = new THREE.Scene(), me = new THREE.Mesh(g, mat); me.frustumCulled = false; sc.background = new THREE.Color(1, 0, 1); sc.add(me, new THREE.HemisphereLight(0xffffff, 0x888888, 2)); const d = new THREE.DirectionalLight(0xffffff, 2); d.position.set(1, 2, 1.5); sc.add(d);
+        let m3 = [0, 0, 0], c = 0; for (const [x, y, q] of [[1.2, 0.5, 1.2], [-1.2, 0.5, -1.2], [1.2, 0.8, -1.2]]) { cam.position.copy(z).add(new THREE.Vector3(x, y, q)); cam.lookAt(z); const b = R.getRenderTarget(), tm = R.toneMapping; R.toneMapping = THREE.NoToneMapping; R.setRenderTarget(rt); R.render(sc, cam); R.readRenderTargetPixels(rt, 0, 0, 48, 48, px); R.setRenderTarget(b); R.toneMapping = tm;
+          for (let i = 0; i < px.length; i += 4) if (!(px[i] > 245 && px[i + 1] < 9 && px[i + 2] > 245)) { m3[0] += px[i]; m3[1] += px[i + 1]; m3[2] += px[i + 2]; c++; } }
+        aus[w] = [m3.map(q => Math.round(q / (c || 1))).join(','), c]; };
+      try { male('ecken', new THREE.MeshBasicMaterial({ vertexColors: true })); if (m.map) male('bild', new THREE.MeshBasicMaterial({ map: m.map })); male('richtung', new THREE.MeshNormalMaterial()); male('grau', new THREE.MeshStandardMaterial({ color: 0x999999, roughness: 1 }));
+        if (m.normalMap) { male('grau und relief', new THREE.MeshStandardMaterial({ color: 0x999999, normalMap: m.normalMap, roughness: 1 })); male('grau und rauheit', new THREE.MeshStandardMaterial({ color: 0x999999, roughnessMap: m.roughnessMap, roughness: 1 })); }
+        male('ganz', m); } catch (e) { aus.fehler = String(e).slice(0, 200); }
+      aus.reihen = {}; for (const k in g.attributes) { const r = g.attributes[k], v = r.array || (r.data && r.data.array), je = r.itemSize, q = [0, 0, 0, 0].slice(0, je); for (let i = 0; i < v.length; i++) q[i %% je] += Math.abs(v[i]); aus.reihen[k] = [weg[k], q.map(y => +((y * je) / v.length).toFixed(3)).join(',')]; } }
+    E.netz = { ...NETZLEICHT.S, wo: 0, schlaf: 0, bilder: 0, texte: 0 };
     E.leicht = { ...TEX2.leicht, n: TEX2.n, fails: TEX2.fails, why: TEX2.why, on: TEX2.on };
   };
   // what really lies on the card: the smallest level of every layer, and of every picture something in the scene wears
