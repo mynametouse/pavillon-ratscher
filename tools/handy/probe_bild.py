@@ -16,6 +16,7 @@ S = [('rgba', 'tex2fmt=rgba', ''), ('astc-wie-bisher', 'tex2fmt=astc', 'bisher')
 S = [(*q, '') for q in S] + [('feld-pur', 'tex2fmt=astc', '', 'pur'), ('feld-bild', 'tex2fmt=astc', '', 'bild'), ('feld-bytes', 'tex2fmt=astc', '', 'bytes'), ('feld-flicken', 'tex2fmt=astc', 'bisher', 'pur')] + [
     ('blatt-' + w, 'tex2fmt=astc', '', w) for w in ('stueck', 'leer', 'fertig')]
 S += [('mauer-' + w, 'mauer=' + w, '', 'mauer' + w) for w in ('0', '70', 'v')]  # 14, 15: a dry-stone wall put up at once, and a minute after the picture of its stone has been let go of (TEX2.leicht); 16: the first whole garden of the shelf, as a tester lays it
+S += [('srgb', 'mauer=srgb', '', 'srgb'), ('mauer-rgba', 'tex2fmt=rgba&mauer=0', '', 'mauer0')]  # 17: packed pictures whose every level has a grey of its own, as sRGB and plain, read at once, later and after they were drawn – in a canvas of their own and in the garden's; 18: the wall with every picture unpacked
 S = [(f'{S[int(k)][0]}-{i}', *S[int(k)][1:]) for i, k in enumerate(sys.argv[4].split(','))] if len(sys.argv) > 4 else S
 JS = """<script>(() => {
   const S = %s, k = +(sessionStorage.probe || 0), [name, q, wie, feld] = S[k] || S[0], ADR = k => 'garten.html?beispiel=' + (S[k][3] ? 'hang' : 'eben') + '&gg&novoegel&' + S[k][1], t0 = performance.now(), E = { name, k, F: [], gl: {}, n: 0 };
@@ -100,6 +101,33 @@ JS = """<script>(() => {
     E.netz = { ...NETZLEICHT.S, wo: 0, schlaf: 0, bilder: 0, texte: 0 };
     E.leicht = { ...TEX2.leicht, n: TEX2.n, fails: TEX2.fails, why: TEX2.why, on: TEX2.on, gpu: TEX2.gpu, da: BILDDA.S };
   };
+  // (17) every level of a packed picture has a grey of its own; which levels come back wrong? 'ok/ok/ok': at once / a second and a half later / after it was drawn with
+  const srgb = async (gl, zurueck) => {
+    const warte = ms => new Promise(f => setTimeout(f, ms)), A = gl.getExtension('WEBGL_compressed_texture_astc'), C = gl.getExtension('WEBGL_compressed_texture_etc'), X = gl.getExtension('EXT_texture_filter_anisotropic'), aus = {};
+    const grau = l => Math.min(255, 17 * (15 - l) + 2), FM = { ...(A && { astc: [A.COMPRESSED_RGBA_ASTC_4x4_KHR, 16, 0], astcS: [A.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR, 16, 1] }), ...(C && { etc: [C.COMPRESSED_RGB8_ETC2, 8, 0], etcS: [C.COMPRESSED_SRGB8_ETC2, 8, 1] }), rgbaS: [gl.SRGB8_ALPHA8, 0, 1] };
+    const pr = gl.createProgram(), ziel = gl.createTexture(), fb = gl.createFramebuffer(), vao = gl.createVertexArray(), q = new Uint8Array(4 * 64);
+    for (const [a, x] of [[gl.VERTEX_SHADER, 'void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., 0., 1.); }'], [gl.FRAGMENT_SHADER, 'precision highp float; uniform sampler2D s; uniform float l, w; out vec4 o; void main(){ vec3 c = l < 0. ? texture(s, gl_FragCoord.xy * .37).rgb : textureLod(s, fract(gl_FragCoord.xy * vec2(.37, .61)), l).rgb; o = vec4(w > 0. ? mix(1.055 * pow(c, vec3(1. / 2.4)) - .055, c * 12.92, lessThan(c, vec3(.0031308))) : c, 1.); }']]) { const h = gl.createShader(a); gl.shaderSource(h, '#version 300 es\\n' + x); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) E.F.push(String(gl.getShaderInfoLog(h)).slice(0, 200)); gl.attachShader(pr, h); }
+    gl.linkProgram(pr); const ul = gl.getUniformLocation(pr, 'l'), uw = gl.getUniformLocation(pr, 'w');
+    const male = (t, l, w) => { gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ziel); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 8, 8, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, ziel, 0);
+      gl.useProgram(pr); gl.viewport(0, 0, 8, 8); gl.bindVertexArray(vao); for (const k of [gl.BLEND, gl.DEPTH_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST]) gl.disable(k); gl.colorMask(true, true, true, true); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1f(ul, l); gl.uniform1f(uw, w); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+    const lies = (t, n, w) => { const a = []; zurueck(); for (let l = 0; l <= Math.log2(n); l++) { male(t, l, w); gl.readPixels(0, 0, 8, 8, gl.RGBA, gl.UNSIGNED_BYTE, q); let m = 0, mi = 255, ma = 0; for (let i = 0; i < 256; i += 4) { m += q[i] / 64; mi = Math.min(mi, q[i]); ma = Math.max(ma, q[i]); } if (Math.abs(mi - grau(l)) > 9 || Math.abs(ma - grau(l)) > 9) a.push(l + ':' + Math.round(m) + ' statt ' + grau(l)); } gl.bindFramebuffer(gl.FRAMEBUFFER, null); zurueck(); return a.length ? a.join(' ') : 'ok'; };
+    const mach = (art, n, vor) => { const [f, je] = FM[art], t = gl.createTexture(), N = Math.log2(n) + 1; zurueck(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t);
+      const regeln = () => { for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (X && vor > 1) gl.texParameterf(gl.TEXTURE_2D, X.TEXTURE_MAX_ANISOTROPY_EXT, 4); };
+      if (vor) regeln(); gl.texStorage2D(gl.TEXTURE_2D, N, f, n, n);
+      for (let l = 0; l < N; l++) { const g = grau(l), m = Math.max(1, n >> l), b = Math.ceil(m / 4) ** 2, d = new Uint8Array(je ? b * je : m * m * 4); for (let i = 0; i < d.length; i += je || 4) if (je === 8) d.fill((15 - l) * 17, i, i + 3); else if (je === 16) { d.set([0xfc, 0xfd, 255, 255, 255, 255, 255, 255], i); d.fill(g, i + 8, i + 14); d.fill(255, i + 14, i + 16); } else { d.fill(g, i, i + 3); d[i + 3] = 255; }
+        if (je) gl.compressedTexSubImage2D(gl.TEXTURE_2D, l, 0, 0, m, m, f, d); else gl.texSubImage2D(gl.TEXTURE_2D, l, 0, 0, m, m, gl.RGBA, gl.UNSIGNED_BYTE, d); }
+      if (!vor) regeln(); const e = gl.getError(); if (e) E.F.push(art + n + ' GL ' + e); zurueck(); return t; };
+    for (const n of [256, 512]) for (const art in FM) for (const vor of [0, 1, 2]) { const t = mach(art, n, vor), w = FM[art][2], a = [lies(t, n, w)], t2 = mach(art, n, vor); gl.flush(); await warte(1500); a.push(lies(t2, n, w)); const t3 = mach(art, n, vor); zurueck(); male(t3, -1, w); gl.bindFramebuffer(gl.FRAMEBUFFER, null); zurueck(); gl.flush(); await warte(1500); a.push(lies(t3, n, w)); aus[[art, n, vor].join(' ')] = a.join(' / '); for (const x of [t, t2, t3]) gl.deleteTexture(x); }
+    aus.lies = (t, n) => { const a = []; zurueck(); for (let l = 0; l <= Math.log2(n); l++) { male(t, l, 1); gl.readPixels(0, 0, 8, 8, gl.RGBA, gl.UNSIGNED_BYTE, q); let m = 0; for (let i = 0; i < 256; i += 4) m += q[i] / 64; a.push(Math.round(m)); } gl.bindFramebuffer(gl.FRAMEBUFFER, null); zurueck(); return a.join(' '); };
+    return aus; };
+  const srgbGarten = async () => {
+    const warte = ms => new Promise(f => setTimeout(f, ms)), R = GAME.R, gl = R.getContext(), g0 = document.createElement('canvas').getContext('webgl2'), W = t => R.properties.get(t).__webglTexture; E.allein = await srgb(g0, () => {}); delete E.allein.lies; g0.getExtension('WEBGL_lose_context').loseContext();
+    const G = await srgb(gl, () => R.resetState()), lies = G.lies; delete G.lies; E.garten = G;
+    // and the real ones: as they lie there, sent once more, a moment later, drawn with
+    const K = new Map(); GAME.scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m.map && m.map.isCompressedTexture && W(m.map) && K.size < 4) K.set(m.map, m.name || o.name); }); E.echt = {};
+    for (const [t, n] of K) { const b = t.image.width, a = (E.echt[n] = { wie: [t.format, t.colorSpace, t.anisotropy, t.minFilter, t.wrapS, t.version, t.mipmaps.length, b] }); a.vorher = lies(W(t), b); for (const m of t.mipmaps) m.data; await warte(4000); a.daten = t.mipmaps.map(m => { let v = 0; for (let i = 0; i < m.data.length; i += 7) v += m.data[i]; return Math.round((v * 7) / m.data.length); }).join(' '); t.needsUpdate = true; R.initTexture(t); a.sofort = lies(W(t), b); gl.flush(); await warte(1500); a.spaeter = lies(W(t), b); GAME.step(0.05); await warte(1500); a.gemalt = lies(W(t), b);
+      const c = t.clone(); c.colorSpace = ''; c.needsUpdate = true; R.initTexture(c); a.ohneSRGB = lies(W(c), b); const e = t.clone(); e.anisotropy = 1; e.source = new t.source.constructor(t.image); e.needsUpdate = true; R.initTexture(e); a.neu = W(e) ? lies(W(e), b) : 'none'; }
+  };
   // what really lies on the card: the smallest level of every layer, and of every picture something in the scene wears
   const mess = () => {
     const R = GAME.R, gl = R.getContext(), W = t => R.properties.get(t).__webglTexture, q = new Uint8Array(64), aus = { schicht: [], schwarz: [], alle: 0 }, fb = gl.createFramebuffer(), D = DETAIL.tex, H = new Map();
@@ -119,7 +147,7 @@ JS = """<script>(() => {
   let da = 0, aus = false; const uhr = setInterval(async () => {
     if (aus) return; const t = performance.now() - t0;
     if (!da && window.PAV_LOADED && window.GG && GG.on && !document.body.dataset.ankommen) da = t;
-    if (da && !aus && (feld ? window.DETAIL && DETAIL.ready && t - da > 15000 : t - da > 30000)) { aus = true; try { if (pflanzt) { await pflanze(); stuecke(); } if (/^mauer/.test(feld)) await mauern(feld.slice(5)); GAME.shot(); await sag('/bild?' + name, document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.85)); if (feld) E.mass = mess(); await weiter('through'); } catch (e) { E.F.push(String(e).slice(0, 200)); weiter('error'); } }
+    if (da && !aus && (feld ? window.DETAIL && DETAIL.ready && t - da > 15000 : t - da > 30000)) { aus = true; try { if (pflanzt) { await pflanze(); stuecke(); } if (/^mauer/.test(feld)) await mauern(feld.slice(5)); if (feld === 'srgb') await srgbGarten(); GAME.shot(); await sag('/bild?' + name, document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.85)); if (feld) E.mass = mess(); await weiter('through'); } catch (e) { E.F.push(String(e).slice(0, 200)); weiter('error'); } }
     else if (t > 260000 && !aus) { aus = true; weiter('too long'); }
   }, 1000);
 })();</script>""" % json.dumps(S)
