@@ -17,6 +17,7 @@ header.top{display:none}
 #liste{position:absolute;z-index:3;left:max(14px,env(safe-area-inset-left,0px));top:56px;width:120px;height:130px;overflow-y:auto;overscroll-behavior:contain;background:#fbf7ec;border-radius:12px;font:14px/34px system-ui}
 #liste p{margin:0;padding:0 10px;border-bottom:1px solid #ccc}
 #feld{position:absolute;z-index:3;left:max(14px,env(safe-area-inset-left,0px));top:200px;width:120px;font-size:16px}
+#fenster{position:absolute;z-index:4;inset:200px 20px 120px;padding:16px;background:#fbf7ec;color:#23241f;border-radius:14px;font:16px/1.5 system-ui}
 </style>
 </head>
 <body data-gg="1" data-mode="orbit">
@@ -25,7 +26,8 @@ header.top{display:none}
 <section class="panel" id="p-3d" style="overflow:hidden">
 <div id="stage"><canvas id="cv"></canvas></div>
 <div id="liste"></div>
-<input id="feld" placeholder="Feld">
+<div id="fenster" role="group" aria-label="Ein Fenster" hidden>Ein Fenster mit Wörtern, die jemand mit zwei Fingern größer ziehen will. Es rollt nicht.</div>
+<input id="feld" placeholder="Feld" aria-label="Feld">
 <button type="button" id="voll">Vollbild an</button>
 </section>
 </main>

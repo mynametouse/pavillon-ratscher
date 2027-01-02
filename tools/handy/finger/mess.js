@@ -14,7 +14,7 @@ function mass() {
   return { w: innerWidth, h: innerHeight, lvh: L.lvh.offsetHeight, svh: L.svh.offsetHeight, dvh: L.dvh.offsetHeight, vh: L.vh.offsetHeight, html: H.clientHeight, body: [px(b.top), px(b.height)], stage: [px(s.left), px(s.top), px(s.width), px(s.height)], cv: cv ? [cv.width, cv.height] : null,
     sy: px(scrollY), sh: D.scrollingElement.scrollHeight, vv: vv ? [px(vv.width), px(vv.height), px(vv.offsetTop), px(vv.pageTop), px(vv.scale)] : null, rand: [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(px),
     out: [outerWidth, outerHeight], scr: [screen.width, screen.height], o: (screen.orientation || {}).type, allein: navigator.standalone === true, dm: ['standalone', 'fullscreen', 'minimal-ui', 'browser'].find(k => matchMedia(`(display-mode: ${k})`).matches),
-    art: V ? V.art() : '', an: !!V && V.an(), klasse: H.className, blatt: !!D.getElementById('gpvoll'), oben: getComputedStyle(H).getPropertyValue('--voll-oben').trim(), hier: location.pathname + location.search + location.hash.slice(0, 60), hash: location.hash.length, lager: lager(), keks: D.cookie }; // prettier-ignore
+    art: V ? V.art() : '', an: !!V && V.an(), klasse: H.className, blatt: !!D.getElementById('gpvoll'), oben: getComputedStyle(H).getPropertyValue('--voll-oben').trim(), hier: location.pathname + location.search + location.hash.slice(0, 60), hash: location.hash.length, lager: lager(), keks: D.cookie, liste: px((D.getElementById('liste') || H).scrollTop) }; // prettier-ignore
 }
 const frei = m => (m.lvh - m.svh > 8 ? m.h > m.lvh - 4 : m.h > Math.min(screen.width, screen.height) - 4);
 export function mess(e, immer = true) {
@@ -32,6 +32,8 @@ W.mess = mess;
 W.bis = async (f, s = 60) => { const t0 = Date.now(); while (!f() && Date.now() - t0 < s * 1000) await new Promise(ja => setTimeout(ja, 300)); return f() ? 'ja' : 'NEIN'; }; // prettier-ignore
 for (const k of ['resize', 'orientationchange', 'scroll', 'scrollend', 'touchstart', 'touchend', 'touchcancel', 'focusin', 'focusout', 'pagehide', 'pageshow'])
   addEventListener(k, () => mess(k, k !== 'scroll'), { passive: true, capture: k.startsWith('touch') });
+let bewegt = 0;
+addEventListener('touchmove', e => { if (Date.now() - bewegt < 150) return; bewegt = Date.now(); const f = e.touches[0]; mess(`touchmove ${px(f.clientX)} ${px(f.clientY)} ${e.cancelable ? '' : 'fest'}${e.defaultPrevented ? 'verhindert' : ''} ${e.target.id || e.target.className || e.target.tagName}`); }, { passive: true, capture: true }); // prettier-ignore
 if (W.visualViewport) for (const k of ['resize', 'scroll']) visualViewport.addEventListener(k, () => mess('vv-' + k, false));
 D.addEventListener('visibilitychange', () => mess('sichtbar ' + D.visibilityState));
 addEventListener('error', e => mess('FEHLER ' + e.message));

@@ -7,6 +7,7 @@
 //   tipp x y                       in points from the upper left corner; below 0: from the right or the lower edge
 //   zieh x1 y1 x2 y2 [speed] [s]   drags, points a second, and how long it rests at the end
 //   drueck Teilen|ShareButton      taps the first thing that is called so (label or identifier)
+//   kneif 2 Name                   two fingers on it, apart (below 1: together)
 //   seite …                        a line of JavaScript for the page (it asks the server for it, a few times a second)
 //   lang 300 …                     the same, and as many seconds may pass until it has an answer
 //   voll                           fills the screen with the page's own button and a swipe, if the bars are there; up to three times
@@ -91,7 +92,11 @@ final class Finger: XCTestCase {
   }
 
   // (an element that is covered ends the whole test when it is asked for a tap: then the place where it stands gets one, and what stands below the screen is pulled up first)
-  @MainActor private func druecke(_ app: XCUIApplication, _ e: XCUIElement) {
+  @MainActor private func druecke(_ app: XCUIApplication, _ e: XCUIElement, _ blaettern: Bool = false) {
+    for _ in 0..<3 where blaettern && !e.isHittable {
+      app.swipeLeft()
+      warte(0.8)
+    }
     for _ in 0..<3 where !e.isHittable && e.frame.midY > app.frame.maxY - 30 {
       let f = app.frame
       zieh(app, [Double(f.width) * 0.5, Double(f.height) * 0.8, Double(f.width) * 0.5, Double(f.height) * 0.45], 500, 0.1)
@@ -154,7 +159,14 @@ final class Finger: XCTestCase {
       case "drueck":
         if let e = finde(app, rest, 4) {
           notiz("      \(e.elementType.rawValue) „\(e.label)“ \(e.frame)")
-          druecke(app, e)
+          druecke(app, e, app === home)
+        } else {
+          notiz("      NOT THERE")
+        }
+      case "kneif":
+        if let e = finde(app, w.dropFirst(2).joined(separator: " "), 4) {
+          let k = zahl.first ?? 2
+          e.pinch(withScale: CGFloat(k), velocity: k < 1 ? -2 : 2)
         } else {
           notiz("      NOT THERE")
         }

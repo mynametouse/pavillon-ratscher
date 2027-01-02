@@ -22,3 +22,29 @@ test('which way there is', () => {
   ])
     assert.equal(R.art(U), soll, was);
 }); // prettier-ignore
+
+// (the numbers of an iPhone 12 mini: on its side with two tabs, with one, upright; 2.1.2027)
+test('are the bars away?', () => {
+  for (const [was, h, soll] of [
+    ['on its side, two tabs', { hoch: 265, gross: 375, klein: 265 }, false],
+    ['… and without the bars', { hoch: 375, gross: 375, klein: 265 }, true],
+    ['on its side, one tab', { hoch: 311, gross: 375, klein: 311 }, false],
+    ['a keyboard changes none of the three', { hoch: 375, gross: 375, klein: 265, vorher: 375 }, true],
+    ['upright', { hoch: 664, gross: 704, klein: 664 }, false],
+    ['… on their way out', { hoch: 690, gross: 704, klein: 664 }, false],
+    ['… and gone', { hoch: 704, gross: 704, klein: 664 }, true],
+    // (a browser that names one height for both: then it is the swipe that tells)
+    ['one height for both, before the swipe', { hoch: 265, gross: 265, klein: 265, vorher: 265 }, false],
+    ['one height for both, after it', { hoch: 375, gross: 375, klein: 375, vorher: 265 }, true],
+    ['one height for both, nobody has asked yet', { hoch: 375, gross: 375, klein: 375 }, false],
+    ['nothing known', undefined, false],
+  ])
+    assert.equal(R.frei(h), soll, was);
+}); // prettier-ignore
+
+test('Safari herself, or one that only calls itself so', () => {
+  assert.equal(R.safari(IPHONE + 'Version/26.5 Mobile/15E148 Safari/604.1'), true);
+  for (const wer of ['CriOS/143.0.7499.92', 'FxiOS/146.0', 'EdgiOS/143.0.3650.75 Version/18.0', 'Version/18.0 OPT/5.9.0', 'GSA/398.0.840000000', 'Version/18.2 DuckDuckGo/7'])
+    assert.equal(R.safari(IPHONE + wer + ' Mobile/15E148 Safari/604.1'), false, wer);
+  assert.equal(R.safari(), false);
+}); // prettier-ignore

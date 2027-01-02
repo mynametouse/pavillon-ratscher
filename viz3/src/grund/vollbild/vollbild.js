@@ -93,7 +93,8 @@ html:is(.gp-lang,.gp-bereit){overflow:hidden scroll!important}
 html:is(.gp-still,.gp-kurz){overflow:hidden!important}
 html:is(.gp-lang,.gp-bereit,.gp-still)::after{content:"";display:block;height:300vh}
 html:is(.gp-lang,.gp-bereit,.gp-still,.gp-kurz)>body{position:fixed!important;inset:0!important;width:auto!important;height:auto!important}
-html.gp-bereit>body{touch-action:none}
+html.gp-bereit>body{touch-action:pinch-zoom}
+html.gp-bereit.gp-lupe>body{touch-action:auto}
 }
 html.gp-voll{--voll-oben:22px}
 #gpvoll{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;box-sizing:border-box;padding:max(12px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));overflow:hidden;background:rgb(20 22 17/.84);color:#fbf7ec;font:400 16px/1.4 var(--f-body,"IBM Plex Sans",system-ui,-apple-system,sans-serif);text-align:center;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -217,6 +218,8 @@ html.gp-voll{--voll-oben:22px}
   function groesse() {
     // (the phone was turned: how high the page was before says nothing any more)
     if (S.breit && S.breit !== window.innerWidth) Object.assign(S, { breit: window.innerWidth, vorher: hoehen().hoch });
+    // (enlarged with two fingers: then one finger has to be able to move it)
+    H.classList.toggle('gp-lupe', !!window.visualViewport && visualViewport.scale > 1.01);
     if (S.el) return pruef();
     if (S.bereit && !H.classList.contains('gp-kurz')) setze(frei() ? 'gp-still' : 'gp-bereit');
     else if (still() && !frei()) heim();

@@ -1,4 +1,4 @@
-# The module as it is (viz3/src/grund/vollbild/) under a real finger: turned, with the page's own button, and the way to the home screen, in German. What was asked before: leisten.txt
+# The module as it is (viz3/src/grund/vollbild/) under a real finger: swiped, turned, enlarged, with the page's own button, and the way to the home screen, in German. What was asked before: leisten.txt
 warte 3
 seite localStorage.setItem('probe', 'aus Safari'); document.cookie = 'probe=aus-Safari;max-age=999999;path=/'
 dreh links
@@ -8,64 +8,120 @@ tipp 725 153
 warte 1
 seite mess('1 quer, die Seite kurz')
 bild quer-kurz
-# (could it also wait long but still, and begin to scroll only when the phone is being turned?)
+# ---- the sheet, lying: a swipe, the garden under the finger, the button gives it back
+drueck Vollbild an
+warte 1
+bild blatt-quer
+zieh 406 215 406 95 700
+warte 2.5
+seite mess('2 quer gewischt')
+bild gewischt-quer
+zieh 540 90 540 300 400
+zieh 540 330 540 60 2500
+zieh 80 170 80 80 400
+zieh 80 80 80 175 2000
+warte 0.6
+seite mess('3 quer gewischt, gezogen')
+drueck Vollbild an
+warte 1.2
+seite mess('4 Knopf: zurueck')
+bild knopf-zurueck
+# ---- the sheet, upright: swiped from a free place, from its button
+dreh hoch
+warte 0.5
+seite void VOLLBILD.los()
+warte 1.2
+bild blatt-hoch
+zieh 187 690 187 340 700
+warte 2
+seite mess('5 hochkant gewischt, vom freien Platz')
+bild gewischt-hoch
+seite void VOLLBILD.zurueck()
+warte 1.5
+seite void VOLLBILD.los()
+warte 1.2
+zieh 187 506 187 250 700
+warte 2
+seite mess('6 hochkant gewischt, vom Knopf')
+seite void VOLLBILD.zurueck()
+warte 1.5
+# ---- turned while the sheet lies over the page (it can be scrolled then); while it begins to be scrollable
+seite void VOLLBILD.los()
+warte 1.2
+dreh links
+warte 1.5
+seite mess('7 mit dem Blatt gedreht')
+bild blatt-gedreht
+seite void VOLLBILD.zurueck()
+warte 1.2
 dreh hoch
 seite document.documentElement.className = 'halt'; addEventListener('orientationchange', () => { document.documentElement.className = 'lang'; mess('wird gedreht'); }, { once: true })
 dreh links
 warte 1
-seite mess('1a erst beim Drehen rollbar')
+seite mess('8 erst beim Drehen rollbar')
 dreh hoch
 seite document.documentElement.className = ''
-# ---- ready: turning is enough
-seite VOLLBILD.bereit(); mess('2 hochkant, bereit')
-bild bereit-hoch
+# ---- ready: is turning enough?
+seite VOLLBILD.bereit(); mess('9 hochkant, bereit')
 zieh 187 250 187 600 600
-zieh 187 600 187 250 600
 zieh 300 640 300 400 900
-warte 0.6
-seite mess('3 hochkant gezogen')
-bild bereit-hoch-gezogen
+zieh 75 230 75 130 400
+warte 0.8
+seite mess('10 bereit, gezogen')
 dreh links
-warte 1
-seite mess('4 gedreht')
+warte 1.2
+seite mess('11 bereit, gedreht')
 bild bereit-quer
 zieh 540 90 540 300 400
-zieh 540 300 540 90 400
-zieh 540 110 540 330 2500
 zieh 540 330 540 60 2500
-zieh 300 200 700 200 800
 zieh 80 170 80 80 400
-zieh 80 80 80 175 400
-zieh 80 80 80 175 2000
 warte 0.6
-seite mess('5 gedreht, gezogen')
-bild bereit-gezogen
-dreh hoch
-warte 0.5
-seite mess('6 wieder hoch')
+seite mess('12 bereit, gedreht, gezogen')
 dreh rechts
 warte 1
-seite mess('7 andersherum quer')
-dreh links
-warte 1
-seite mess('7a von quer nach quer')
-# a tap at the upper edge, and how to get rid of them again
+seite mess('13 andersherum quer')
 tipp 560 10
 warte 1.2
-seite mess('8 Tipp oben')
-bild bereit-tipp-oben
-zieh 540 300 540 90 400
-warte 0.6
-seite mess('8a mit Leisten gezogen')
+seite mess('14 Tipp oben')
 dreh hoch
+warte 1
+seite mess('15 wieder hoch')
+seite void VOLLBILD.los()
+warte 1.2
+zieh 187 690 187 340 700
+warte 2
+seite mess('16 bereit, hochkant gewischt')
+seite void VOLLBILD.zurueck()
+warte 1.5
+seite mess('17 bereit, zurueck')
+# ---- two fingers on a window with words
+seite document.getElementById('fenster').hidden = false; mess('18 Fenster')
+kneif 2.2 Ein Fenster
+warte 1
+seite mess('19 vergroessert')
+bild vergroessert
+zieh 200 500 200 330 400
+warte 0.8
+seite mess('20 vergroessert, gezogen')
+kneif 0.4 Ein Fenster
+warte 1
+seite mess('21 wieder klein'); document.getElementById('fenster').hidden = true
+# ---- somebody writes something, lying
 dreh links
 warte 1
-seite mess('9 noch einmal gedreht')
+drueck Feld
+warte 2.5
+seite mess('22 Feld offen')
+bild feld-offen
+seite document.activeElement.blur()
+warte 2
+seite mess('23 Feld zu')
+bild feld-zu
 # ---- onto the home screen, with the planner's own manifest
 dreh hoch
 warte 1
 seite document.title = 'Mit Manifest'; for (const [r, h] of [['manifest', '/planer/manifest.webmanifest'], ['apple-touch-icon', '/planer/symbol/icon-180.png']]) document.head.append(Object.assign(document.createElement('link'), { rel: r, href: h })); history.replaceState({}, '', '/planer/?x=1#garten=1.abc')
-drueck MoreMenuButton
+drueck MoreMenuButton|Weitere
 warte 1.5
 bild weg-1
 drueck Teilen
@@ -75,12 +131,13 @@ drueck Mehr anzeigen
 warte 1.5
 bild weg-3
 drueck Zum Home-Bildschirm
-warte 5
+warte 4
 bild weg-4
-baum weg-4
 drueck Hinzufügen
 warte 3
 bild weg-5
+taste home
+warte 1.5
 app home
 drueck Gartenplaner|Mit Manifest
 warte 6
@@ -90,121 +147,27 @@ dreh links
 warte 1
 bild app-quer
 seite mess('31 App quer')
-seite window.__f = window.open(''); __f && (__f.document.title = 'Blatt', __f.document.body.innerHTML = '<h1>Ein Blatt zum Drucken</h1><button onclick="close()">Zurück</button>'); mess('32 Blatt ' + !!window.__f)
-warte 2
-bild app-blatt
 dreh hoch
 # … with a manifest the page writes itself, that begins with a whole garden in the address
 app safari
 warte 2
 seite const m = { name: 'Mit Garten', short_name: 'Mit Garten', display: 'standalone', start_url: location.origin + '/planer/?b=1#garten=1.' + 'x'.repeat(6000), scope: location.origin + '/planer/', icons: [{ src: location.origin + '/planer/symbol/icon-192.png', sizes: '192x192', type: 'image/png' }] }; document.querySelector('link[rel=manifest]').href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(m)); document.title = 'Datenmanifest'
 warte 1
-drueck MoreMenuButton
+drueck MoreMenuButton|Weitere
 warte 1.5
 drueck Teilen
 warte 2
 drueck Mehr anzeigen
 warte 1.5
 drueck Zum Home-Bildschirm
-warte 5
+warte 4
 bild garten-4
 drueck Hinzufügen
 warte 3
+taste home
+warte 1.5
 app home
 drueck Mit Garten|Datenmanifest
 warte 6
 bild garten-app
-seite mess('33 App mit Garten')
-# … and without any: then it is the address as it stands
-app safari
-warte 2
-seite document.querySelector('link[rel=manifest]').remove(); document.title = 'Ohne Manifest'; history.replaceState({}, '', '/planer/?c=1#garten=1.' + 'y'.repeat(6000))
-warte 1
-drueck MoreMenuButton
-warte 1.5
-drueck Teilen
-warte 2
-drueck Mehr anzeigen
-warte 1.5
-drueck Zum Home-Bildschirm
-warte 5
-bild ohne-4
-drueck Hinzufügen
-warte 3
-app home
-bild homescreen
-drueck Ohne Manifest
-warte 6
-bild ohne-app
-seite mess('34 App ohne Manifest')
-app safari
-warte 2
-dreh links
-warte 1
-# ---- the button: gives it back, and takes it again with a swipe
-drueck Vollbild an
-warte 1.2
-seite mess('10 Knopf: zurueck')
-bild knopf-zurueck
-drueck Vollbild an
-warte 1
-seite mess('11 Knopf: das Blatt')
-bild blatt-quer
-zieh 406 215 406 95 700
-warte 2.8
-seite mess('12 gewischt')
-bild gewischt-quer
-zieh 540 90 540 300 400
-zieh 540 330 540 60 2500
-warte 0.6
-seite mess('13 gewischt, gezogen')
-drueck Vollbild an
-warte 1
-drueck Vollbild an
-warte 1
-drueck Nicht jetzt
-warte 1
-seite mess('14 Nicht jetzt')
-# ---- somebody writes something, lying and full
-dreh hoch
-dreh links
-warte 1
-tipp 110 215
-warte 2.5
-seite mess('15 Feld offen')
-bild feld-offen
-seite document.activeElement.blur()
-warte 2
-seite mess('16 Feld zu')
-bild feld-zu
-# ---- upright with a swipe
-dreh hoch
-warte 0.5
-drueck Vollbild an
-warte 1
-bild blatt-hoch
-zieh 187 500 187 250 700
-warte 3.5
-seite mess('17 hochkant gewischt')
-bild gewischt-hoch
-zieh 187 250 187 600 600
-zieh 187 600 187 250 600
-warte 0.6
-seite mess('18 hochkant gewischt, gezogen')
-tipp 187 -14
-warte 1.2
-seite mess('19 hochkant, Tipp auf die kleine Leiste')
-dreh links
-warte 1
-seite mess('20 quer danach')
-# ---- another app and back
-taste home
-warte 2
-app safari
-warte 2
-seite mess('21 aus einer anderen App zurueck')
-# ---- opened while lying on the side
-seite location.reload()
-warte 4
-seite VOLLBILD.bereit(); mess('22 quer neu geladen, bereit')
-bild neu-geladen
+seite mess('32 App mit Garten')
