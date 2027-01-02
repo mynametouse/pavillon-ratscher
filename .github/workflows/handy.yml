@@ -546,7 +546,7 @@ jobs:
 
   # branches handy/vollbild-<n>: a real finger (Apple's own UI tests: tools/handy/finger/) swipes, taps and turns the phone over a small page. Do Safari's bars go away, do they stay away,
   # how do they come back? One phone, a few minutes. Two kinds of Mac are asked for, because GitHub often has none of one kind for a quarter of an hour: whoever comes first does the work,
-  # the other goes home at once. A branch handy/vollbild-<n>-garten takes the 3D garden itself instead of the small page (ten minutes). (An Intel Mac is too slow for the finger: after nine minutes its simulator was still not ready to be touched, 2.1.2027)
+  # the other goes home at once (a branch handy/vollbild-<n>-beide: both do it, each with the newest iOS 26 it has). A branch handy/vollbild-<n>-garten takes the 3D garden itself instead of the small page (ten minutes). (An Intel Mac is too slow for the finger: after nine minutes its simulator was still not ready to be touched, 2.1.2027)
   finger:
     name: Ein echter Finger in Safari (${{ matrix.mac }})
     needs: planer-bau
@@ -566,7 +566,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           E=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" -q '[.jobs[] | select(.name | startswith("Ein echter Finger")) | select(.status != "queued" and (.runner_name // "") != "")] | sort_by(.started_at, .id) | .[0].runner_name')
-          echo "first: $E, me: $RUNNER_NAME"; [ "${E:-$RUNNER_NAME}" = "$RUNNER_NAME" ] && echo "ich=ja" >> "$GITHUB_OUTPUT" || echo "::notice::ein anderer Mac war schneller"
+          echo "first: $E, me: $RUNNER_NAME"; [[ "$GITHUB_REF_NAME" = *-beide ]] && E=$RUNNER_NAME
+          [ "${E:-$RUNNER_NAME}" = "$RUNNER_NAME" ] && echo "ich=ja" >> "$GITHUB_OUTPUT" || echo "::notice::ein anderer Mac war schneller"
       - if: steps.wer.outputs.ich == 'ja'
         uses: actions/checkout@v4
         with:
@@ -588,7 +589,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always() && steps.wer.outputs.ich == 'ja'
         with:
-          name: finger
+          name: finger-${{ matrix.mac }}
           path: out/
           if-no-files-found: ignore
           retention-days: 3

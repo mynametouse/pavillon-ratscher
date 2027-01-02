@@ -1,7 +1,7 @@
 #!/bin/bash
 # A real finger in Apple's iPhone simulator (GitHub's Macs, .github/workflows/handy.yml, branches handy/vollbild-<n>): builds Finger.swift, starts a page with its server, opens it in Safari and goes
 # through a list of steps. Everything it saw lies in <out>: NN-….jpg, seite.jsonl (what the page measured), finger.txt (what was done), bau.txt, lauf.txt.
-#   tools/handy/finger/finger.sh <steps.txt> <out> [device] [seconds] [page.html]      IOS=27: on that system, if the Mac has it (none named: the newest 26)
+#   tools/handy/finger/finger.sh <steps.txt> <out> [device] [seconds] [page.html]      IOS=27 or IOS=26.4: on that system, if the Mac has it (none named: the newest 26)
 #   ORDNER=<folder with the built planner> ADRESSE=/planer/garten.html?beispiel=eben     … over the 3D garden itself
 set -u
 HIER=$(cd "$(dirname "$0")" && pwd); WEG=$(cd "$(dirname "$1")" && pwd)/$(basename "$1"); OUT=$2; TYP=${3:-iPhone 12 mini}; SEK=${4:-420}; SEITE=${5:-$HIER/vollbild.html}
@@ -15,7 +15,7 @@ RT=$(xcrun simctl list runtimes -j | python3 -c "
 import json, sys
 L = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['identifier'].split('.')[-1].startswith('iOS')]
 print(*(r['identifier'].split('.')[-1] for r in L), file=sys.stderr)
-L = [r for r in L if r['version'].startswith('${IOS:-26}.')] or L
+L = [r for r in L if (r['version'] + '.').startswith('${IOS:-26}.')] or L
 print(max(L, key=lambda r: [int(x) for x in r['version'].split('.')])['identifier'])")
 ID=$(xcrun simctl create Finger "$TYP" "$RT") || exit 1
 echo "System: $RT, Gerät: $TYP"
@@ -25,8 +25,8 @@ plutil -create binary1 "$P/.GlobalPreferences.plist"; plutil -insert AppleLangua
 xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b | tail -1; echo "an nach $SECONDS s"
 wait $BAU; if [ "$(cat "$TMP/bau")" != 0 ]; then grep -E 'error|warning: ' "$OUT/bau.txt" | sort -u | head -40; echo "BAUT NICHT"; kill $S; xcrun simctl delete "$ID"; exit 1; fi
 echo "gebaut nach $SECONDS s"
-# (two pages: with one alone Safari shows no row of tabs when the phone lies on its side)
-xcrun simctl openurl "$ID" "http://localhost:$PORT/finger/leer.html"; sleep 10; xcrun simctl openurl "$ID" "http://localhost:$PORT${ADRESSE:-/}"; sleep 5
+# (other pages first: with one alone Safari shows no row of tabs when the phone lies on its side, and the first one is often lost while she starts)
+xcrun simctl openurl "$ID" "http://localhost:$PORT/finger/leer.html"; sleep 10; for N in 2 3; do xcrun simctl openurl "$ID" "http://localhost:$PORT/finger/leer.html?$N"; sleep 4; done; xcrun simctl openurl "$ID" "http://localhost:$PORT${ADRESSE:-/}"; sleep 5
 TEST_RUNNER_OUT="$OUT" TEST_RUNNER_WEG="$WEG" TEST_RUNNER_SEK="$SEK" xcodebuild test-without-building -xctestrun "$(ls "$TMP"/dd/Build/Products/*.xctestrun | head -1)" -destination "id=$ID" > "$OUT/lauf.txt" 2>&1 & L=$!
 ( sleep $((SEK + 120)); kill $L 2> /dev/null ) & W=$!
 wait $L; kill $W 2> /dev/null
