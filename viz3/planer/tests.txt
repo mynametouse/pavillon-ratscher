@@ -111,6 +111,7 @@ planer_ideen_quellen:ohne,handy
 planer_absteck
 planer_schau:laptop
 planer_schau:handy,ohne
+planer_schau:quer
 planer_schau:ruhig
 planer_schau:film
 planer_zugang:seiten

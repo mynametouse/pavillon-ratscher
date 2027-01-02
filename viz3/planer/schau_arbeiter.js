@@ -1,8 +1,11 @@
 // planer: one's own plot lights up beside the page (lazy/schau-….js, made by bauen3d.py): the canvas belongs to this worker, and so the light runs on while the page computes. (schau.js)
-//   in: { cv, M, opt, schrift }  { foto: bitmap, kasten }  { los: ms (Date), tempo, weg: ms (Date) when the numbers go, or 0 }  { worte, sprache }  { halt: true }  { stand: true }        out: { stand }
+//   in: { cv, M, opt, schrift }  { M, opt } the phone was turned  { foto: bitmap, kasten }  { los: ms (Date), tempo, weg: ms (Date) when the numbers go, or 0 }  { worte, sprache }  { halt: true }  { stand: true }        out: { stand }
 import { SCHAUBILD } from './schau_bild.js';
 const LAUF = { bilder: 0, kosten: 0, t: 0 };
 let bild = null,
+  cv = null,
+  opt = null,
+  foto = null, // [bitmap, kasten]
   los = 0,
   tempo = 1,
   weg = 0, // (then the film opens over them)
@@ -28,18 +31,23 @@ function schlag() {
 const male = () => an || ((an = true), schlag());
 self.onmessage = ({ data: d }) => {
   if (d.cv) {
-    bild = SCHAUBILD.neu(d.cv, d.M, d.opt);
+    bild = SCHAUBILD.neu((cv = d.cv), d.M, (opt = d.opt));
     if (d.schrift && self.fonts)
       new FontFace('Schau', `url(${d.schrift})`, { weight: '600' }).load().then(f => (self.fonts.add(f), los && male()), () => 0); // prettier-ignore
   } else if (!bild) return;
-  else if (d.foto) (bild.foto(d.foto, d.kasten), male());
+  else if (d.M) {
+    bild = SCHAUBILD.neu(cv, d.M, (opt = { ...opt, ...d.opt }));
+    if (foto) bild.foto(...foto);
+    male();
+  } else if (d.foto) (bild.foto(...(foto = [d.foto, d.kasten])), male());
   else if (d.los) {
     los = d.los;
     tempo = d.tempo || 1;
     weg = d.weg || 0;
     male();
     if (weg) setTimeout(male, Math.max(0, weg - jetzt()) + 30);
-  } else if (d.sprache) (bild.sprich(d.worte, d.sprache), los && male());
+  } else if (d.sprache)
+    (bild.sprich(d.worte, d.sprache), Object.assign(opt, { worte: d.worte, sprache: d.sprache }), los && male()); // prettier-ignore
   else if (d.halt) an = false;
   else if (d.stand) self.postMessage({ stand: { ...LAUF, foto: bild.mitFoto(), worte: bild.worte(), an } });
 };

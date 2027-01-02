@@ -1,6 +1,7 @@
 // planer: one's own plot is recognised (SCHAUBILD): a light runs round the border, the square metres are counted, the house and the trees light up – over the aerial photo, or over the plan where
 // there is none. Drawn beside the page (schau_arbeiter.js). It is the scene „erkannt“ of the product film (tools/film/produkt/karte.py), made for any plot and any window
-//   const B = SCHAUBILD.neu(canvas, M, { b, h, dpr, ruhig, ecke: [x, y, right?], worte: { m2(n), was, haus, gruen }, sprache })      M: SCHAUREIN.platz(…); worte without functions: see `m2`
+//   const B = SCHAUBILD.neu(canvas, M, { b, h, dpr, ruhig, ecke: [x, y, right?], worte: { m2(n), was, haus, gruen }, sprache, klein, bis })      M: SCHAUREIN.platz(…); worte without functions:
+//                             see `m2`; klein: the numbers of a phone, one line above the plot, as far to the right as bis
 //   B.sprich(worte, sprache)  another language     B.foto(bitmap, [x0, y0, metres a pixel])  the photo of the ground, first row north; it comes softly         B.male(t, jetzt, zahlen) → does it go on?   t: ms since the light began; zahlen: how much of the numbers is seen, 1 … 0
 import { SCHAUREIN } from './schau_rein.js';
 export const SCHAUBILD = (() => {
@@ -10,12 +11,11 @@ export const SCHAUBILD = (() => {
   // over a photo light on dark, over the plan dark on light
   const DUNKEL = { linie: '#ffd65f', glut: '255,204,64', kern: 1.6, aussen: '14,18,10', wie: 0.46, haus: '255,240,206', baum: '#c3f59a', laub: '140,222,110', text: '#fff', halo: 'rgba(10,14,8,.78)' }, // prettier-ignore
     HELL = { linie: '#3f7a2e', glut: '96,170,64', kern: 0.9, aussen: '227,230,216', wie: 0.55, haus: '255,252,240', baum: '#2f6b2a', laub: '96,176,72', text: '#23241f', halo: 'rgba(227,230,216,.95)' }; // prettier-ignore
-  function neu(cv, M, { b, h, dpr, ruhig, ecke, worte, sprache }) {
+  function neu(cv, M, { b, h, dpr, ruhig, ecke, worte, sprache, klein = b < 720, bis = b - ecke[0] }) {
     cv.width = round(b * dpr);
     cv.height = round(h * dpr);
     const x = cv.getContext('2d'),
-      schrift = (dick, px) => `${dick} ${px}px Schau,system-ui,"Segoe UI",sans-serif`,
-      klein = b < 720;
+      schrift = (dick, px) => `${dick} ${px}px Schau,system-ui,"Segoe UI",sans-serif`;
     let F = null, // the photo
       zahl,
       meter;
@@ -207,8 +207,8 @@ export const SCHAUBILD = (() => {
         sag(zahl.format(round(M.m2 * weich((s - 0.75) / 1.3))) + ' m²', weich((s - 0.75) / 0.3), gross, gross * 0.8);
         if (klein) {
           // (a phone has no corner to spare: one line above the plot, what it is says the card at the top)
-          sag(worte.haus, weich((s - 1.9) / 0.3), mass, worte.gruen ? 9 : gross * 0.8, true, b - X);
-          sag(worte.gruen, weich((s - 2.6) / 0.3), mass, worte.haus ? 28 : gross * 0.8, true, b - X);
+          sag(worte.haus, weich((s - 1.9) / 0.3), mass, worte.gruen ? 9 : gross * 0.8, true, bis);
+          sag(worte.gruen, weich((s - 2.6) / 0.3), mass, worte.haus ? 28 : gross * 0.8, true, bis);
         } else {
           sag(worte.was, weich((s - 0.95) / 0.3), mass, gross * 0.8 + mass * 1.5);
           sag(worte.haus, weich((s - 1.9) / 0.3), mass, gross * 0.8 + mass * 2.9);

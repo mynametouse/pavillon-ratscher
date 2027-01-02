@@ -6,6 +6,7 @@
 //                             Here as words of their own: the engine that draws them is a thousand times as heavy as this page
 import { GBFORM } from '../src/gbau/gb_form.js';
 import { T } from '../src/grund/grund_text.js';
+import { SCHAUREIN } from './schau_rein.js';
 export const LADEWAHL = (() => {
   const LISTE = [
     ['naturgarten', 'Naturgarten', 'Teich, Blumenwiese, Bienen, Wildhecke'],
@@ -74,14 +75,16 @@ export const LADEWAHL = (() => {
     }
   };
   function auf(el, p) {
-    const frei =
-      window.PLANER_GAST ||
-      innerHeight < (innerWidth < BREIT ? 480 : 380) ||
-      !erstmals() ||
-      (p.entwurf && p.entwurf.stand);
+    // (a phone held across: the show makes room for it beside its film, schau.js)
+    const quer = SCHAUREIN.lage(innerWidth, innerHeight, matchMedia('(pointer: coarse)').matches) === 'quer',
+      frei =
+        window.PLANER_GAST ||
+        (!quer && innerHeight < (innerWidth < BREIT ? 480 : 380)) ||
+        !erstmals() ||
+        (p.entwurf && p.entwurf.stand);
     if (frei || (navigator.webdriver && !/[?&]neu\b/.test(location.search))) return { links: 0, unten: 0 };
     document.head.append(E('style', { id: 'lb-wahl-stil' }, STIL));
-    const breit = innerWidth >= BREIT;
+    const breit = innerWidth >= BREIT && !quer;
     const satz = E('p', { 'aria-live': 'polite' }, T('Such dir etwas aus, während dein Garten geladen wird.')),
       liste = E('div', { class: 'lw-liste' });
     for (const [id, name, was] of reihe(GBFORM.inhalt(p.grenze)))
@@ -104,7 +107,7 @@ export const LADEWAHL = (() => {
         : T('Such dir etwas aus, während dein Garten geladen wird.');
     }
     el.append(E('section', { id: 'lb-wahl', 'aria-labelledby': 'lw-titel' }, E('h2', { id: 'lw-titel' }, T('Womit möchtest du anfangen?')), satz, liste)); // prettier-ignore
-    return breit ? { links: LINKS, unten: 0 } : { links: 0, unten: UNTEN };
+    return breit ? { links: LINKS, unten: 0 } : { links: 0, unten: quer ? 0 : UNTEN };
   }
   return { LISTE, reihe, auf };
 })();
