@@ -132,25 +132,26 @@ export const GGNUTZEN = (() => {
   KERN.tick(dt => {
     uhr += dt;
   }, 'gg/gg_nutzen:uhr');
-  // planer „Ideen“: a house out of a picture says itself where its walls are (gbau/gb_innen.js offen): is one of them, or a closed door, between here and there
-  function dazwischen(l, n) {
-    const [x, y] = zuLokal(l, P.x, P.y),
-      h = P.feet - l.gz + 1,
-      schneidet = (ax, ay, bx, by) => {
-        // (do the ways from here to there and from a to b cross)
-        const d = (n.x - x) * (by - ay) - (n.y - y) * (bx - ax);
-        if (Math.abs(d) < 1e-9) return false;
-        const u = ((ax - x) * (by - ay) - (ay - y) * (bx - ax)) / d,
-          v = ((ax - x) * (n.y - y) - (ay - y) * (n.x - x)) / d;
-        return u > 0 && u < 1 && v >= 0 && v <= 1;
-      };
-    for (const [x0, x1, y0, y1, z] of l.B.innen.offen || [])
-      if (z > h && (schneidet(x0, y0, x1, y1) || schneidet(x0, y1, x1, y0))) return true;
-    return l.B.doors.some(d => {
-      const D = DOORS['gbau:' + l.it.id + ':' + d.key],
-        a = ((d.dreh || 0) * Math.PI) / 180;
-      return !!D && D.t < 0.5 && schneidet(d.x, d.y, d.x + Math.cos(a) * d.w, d.y + Math.sin(a) * d.w);
+  // planer „Ideen“ (F23): is a wall of a planned house, or its closed door, between here and a place of its frame
+  const dazwischen = (l, n) =>
+    GBINNEN.wand(l.B, zuLokal(l, P.x, P.y), [n.x, n.y], P.feet - l.gz + 1, d => {
+      const D = DOORS['gbau:' + l.it.id + ':' + d.key];
+      return !!D && D.t < 0.5;
     });
+  // … and nothing at all is offered through such a wall: inside a house one was asked whether the apples of the tree behind it were ripe. Asked for every offer near by (its place on
+  // the site and its name: game/play.js, gg/gg_geniessen.js) and for what grows (gg/gg_ernte.js). What belongs to the house itself says so on its own (seite)
+  function hinterWand(x, y, name = '') {
+    const wem = (/^(?:gg[^:]*|door:gbau):(\d+)(?::|$)/.exec(name) || [])[1],
+      k = Math.max(0, 1 - 0.15 / (Math.hypot(x - P.x, y - P.y) || 1)); // (what hangs on a wall is used from before it)
+    for (const [id, l] of GB3D.LIVE) {
+      if (!l.doors.length || String(id) === wem || !lebt(id)) continue;
+      const f = l.B.foot,
+        [a, b] = zuLokal(l, P.x, P.y);
+      if (Math.abs(a) > f.hx + 5 || Math.abs(b) > f.hy + f.ver + 5) continue;
+      const [c, d] = zuLokal(l, P.x + (x - P.x) * k, P.y + (y - P.y) * k);
+      if (dazwischen(l, { x: c, y: d })) return true;
+    }
+    return false;
   }
   // … and before its door E is the door: a wagon has its lamp right beside it
   const vorTuer = l =>
@@ -707,6 +708,7 @@ export const GGNUTZEN = (() => {
       return !!L && drin(L, x, y, z);
     },
     erreicht,
+    hinterWand,
   };
 })();
 window.GGNUTZEN = GGNUTZEN;

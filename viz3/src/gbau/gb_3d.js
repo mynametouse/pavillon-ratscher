@@ -1524,11 +1524,23 @@ export const GB3D = (() => {
     const z = KERN.ground ? KERN.ground(x, y) : 0;
     return Number.isFinite(z) ? z : 0;
   };
+  // planer „Ideen“ (F23): is a thing set into a house built after a picture
+  const imHaus = it =>
+    it.typ === 'ding' &&
+    [...LIVE.values()].some(l => {
+      if (l.it.typ !== 'ding' || l.it.id === it.id || !l.B.doors || !l.B.doors.length) return false;
+      const r = rotOf(l.it),
+        f = l.B.foot,
+        dx = it.x - r.cx,
+        dy = it.y - r.cy;
+      return Math.abs(dx * r.c + dy * r.s) < f.hx - 0.1 && Math.abs(dy * r.c - dx * r.s) < f.hy - 0.1;
+    });
   // natur-versorgung: a device stands on the floor of the building it is in
   const boden = it => {
     const z = ground(it.x, it.y),
       T = GBKAT.typ(it.typ),
       zb = (it.o && it.o.zb) || 0;
+    if (imHaus(it)) return Math.max(z, Math.min(z + 1.3, floorAt(it.x, it.y, z + 1.2))); // (not on the lawn below its boards)
     // natur-waerme: a stove in a building is built with the height of its floor in it (vs/vs_waerme_ort.js o.zb) – only the centimetres the boards really lie
     // higher or lower are left
     if (zb) {
@@ -2119,7 +2131,8 @@ export const GB3D = (() => {
       GBWEG3D.treffen(LIVE, toSite, drape); // natur-wege: where paths meet their edgings open
       setCols();
       // natur-versorgung: (the floors of planned buildings are there only now)
-      for (const L of LIVE.values()) if (Math.abs(boden(L.it) - L.gz) > 0.01 && GBKAT.typ(L.it.typ).vs) pose(L);
+      for (const L of LIVE.values())
+        if ((L.it.typ === 'ding' || GBKAT.typ(L.it.typ).vs) && Math.abs(boden(L.it) - L.gz) > 0.01) pose(L);
       S.n = LIVE.size;
       S.tris = 0;
       for (const L of LIVE.values()) S.tris += L.tris;

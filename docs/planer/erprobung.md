@@ -7,7 +7,7 @@ Angeklickt hat er: eigene Adresse bei Cloudflare mit Datenbank in der EU · Freu
 
 ## Was es ist
 
-Eine eigene Website, die den allgemeinen Planer trägt und drumherum: Begrüßung mit Einwilligung, sieben kleine Aufgaben, eine Frage je Aufgabe, acht Schlussfragen, „Rückmeldung geben“ an jeder
+Eine eigene Website, die den allgemeinen Planer trägt und drumherum: Begrüßung mit Einwilligung, sieben kleine Aufgaben, eine Frage je Aufgabe, neun Schlussfragen, „Rückmeldung geben“ an jeder
 Stelle, Hilfe, Datenschutz, Impressum, Quellen, und für Falko die Auswertung. Am Planer selbst ändert sie nichts; er bleibt derselbe wie unter `/planer/`.
 
 Wer mitmacht, behält seinen Garten: Die siebte Aufgabe bietet ein Konto an, niemand muss. Konten, die öffentliche Seite und Falkos Schalter für neue Funktionen: `docs/planer/konten.md`.

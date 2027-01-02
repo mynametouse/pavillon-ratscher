@@ -16,7 +16,7 @@ export const GAERTENSTIL = `
 .gp-kopf h2,.gp-marke{flex:1}
 .gp-marke{font:700 18px/1.2 var(--f-display,"Zen Kaku Gothic New",system-ui,"Segoe UI",sans-serif);letter-spacing:-.01em}
 .gp-schmaldatei{display:none}
-/* a telephone: one row at the top, and the field for the address on the first screen (Falko, 2.1.2027: „berücksichtige auch die User Journey, insbesondere am Handy“) */
+/* a telephone: one row at the top, and the field for the address on the first screen */
 @media (max-width:560px){.gp-gaerten{padding-top:12px}.gp-kopf{flex-wrap:wrap;gap:8px;margin-bottom:12px}.gp-kopf h2{flex:1 1 auto}.gp-kopf .gp-knopf,.gp-kopf .gp-sprache.gp-sprache{height:38px;padding:0 12px;font-size:13.5px}.gp-kopf [data-tu=oeffne]{display:none}.gp-schmaldatei{display:inline-flex}}
 
 /* the first visit: the garden fills the page, the panel lies on it as the panels do in the 3D garden */

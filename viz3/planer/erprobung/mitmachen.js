@@ -470,7 +470,10 @@ function los() {
   if (!(S().los || {}).garten) P.merk({ los: { garten: Date.now() } });
   zeichne();
   Promise.resolve(W.SEITE_ICH).then(i => {
-    AUFGABEN = ALLE.filter(a => !a.funktion || (i && i.an.includes(a.funktion)));
+    // (the map's page does not ask which functions are on; what the page before was told is kept, or one counts seven tasks here and six there)
+    let an = i && i.an;
+    try { an = an || JSON.parse(localStorage.getItem('gp-ich')); } catch (e) {}
+    AUFGABEN = ALLE.filter(a => !a.funktion || (an || []).includes(a.funktion));
     if (AUFGABEN.length < ALLE.length) zeichne();
   });
   // the card stands open at first and wherever somebody left it open

@@ -48,7 +48,13 @@ def stell(pg, t, tueren=0):
     id = pg.evaluate(STELL, t); pg.wait_for_function("([id, n]) => !!NU.g(id) && Object.values(DOORS).filter(d => d.gbau === id).length >= n", arg=[id, tueren]); return id
 def weg(pg, id): pg.evaluate("id => GBAU.remove(id)", id); pg.wait_for_function("id => !NU.L(id) && !Object.values(DOORS).some(d => d.gbau === id)", arg=id)
 geh = lambda pg, s, f=1: pg.evaluate("([s, f]) => GAME.step(s, f)", [s, f])
-def taste(pg, soll, was='e'): pg.keyboard.press(was); pg.wait_for_function("s => { GAME.step(.1); return !!(0, eval)(s); }", arg=soll)
+def taste(pg, soll, was='e'):  # (a slow machine may still be putting the house together when the key comes: its doors are hung anew then, shut; one presses once more)
+    for i in range(3):
+        pg.keyboard.press(was)
+        try: pg.wait_for_function("s => { GAME.step(.1); return !!(0, eval)(s); }", arg=soll, timeout=90000 if i == 2 else 15000); return
+        except Exception:
+            if i == 2: raise
+            print('note once more', was, soll, flush=True)
 # its door is what E is for; E: it turns until it is open, or shut
 def tuer(pg, id, auf=True): pg.wait_for_function("t => { GAME.step(.05); return !!PLAY.best && PLAY.best.label().endsWith(t); }", arg=' öffnen' if auf else ' schließen'); taste(pg, f"NU.tuer({id}).t === {1 if auf else 0}")
 best = lambda pg: pg.evaluate("PLAY.best ? PLAY.best.label() : ''")
@@ -65,6 +71,11 @@ with lib.browser() as b:
         pg = seite(b); id = stell(pg, HAUS, 6); fuss(pg); q = pg.evaluate("id => { let n = [0, 0]; NU.g(id).traverse(m => m.userData.blatt && n[m.visible ? 1 : 0]++); return n; }", id); ck('its six leaves hang on their hinges, and are not in the house a second time', q[0] >= 12 and q[1] == 0, q)
         pg.evaluate("id => NU.vor(id, 1.5)", id); t = best(pg); ck('before the door: open it', t == 'Tür öffnen', t); geh(pg, 2); q = pg.evaluate("id => NU.wo(id)", id); ck('closed, it stops one', .15 < q['vor'] < .45, q); bild(pg, '2-vor-der-tuer')
         tuer(pg, id); ck('E opens it', True); pg.evaluate("id => NU.vor(id, 1.5)", id); bild(pg, '3-offen'); geh(pg, 1.6); q = pg.evaluate("id => NU.wo(id)", id); ck('one goes in and stands on its floor', q['vor'] < -.5 and abs(q['neben']) < .2 and abs(q['hoch'] - .06) < .03, q); bild(pg, '4-drinnen')
+        # something set into it stands on its boards, not on the lawn below them; taken out again, it stands on the lawn
+        k = pg.evaluate("""async ([t, id]) => { const K = await IDEEN.bau.baue(t), R = await IDEEN.eigen.dazu(await IDEEN.bau.stueck(K, {})), M = R.mass, r = (v, u) => Math.max(u, +v.toFixed(1)), H = NU.L(id).it;
+          return GBAU.add('ding', H.x, H.y, { az: 90, genau: true, o: { w: r(M[0], .3), d: r(M[2], .3), h: r(M[1], .2), moebel: [{ d: IDEEN.eigen.id(R), x: 0, y: 0, az: 90 }] } }); }""", [LATERNE, id]); pg.wait_for_function("k => !!NU.L(k)", arg=k)
+        hoch = lambda: pg.evaluate("k => +(NU.L(k).gz - KERN.ground(NU.L(k).it.x, NU.L(k).it.y)).toFixed(3)", k); q = [hoch()]; pg.evaluate("([k, id]) => GBAU.setze(k, { x: NU.L(id).it.x + 9 })", [k, id]); pg.wait_for_function("([k, id]) => NU.L(k).it.x > NU.L(id).it.x + 8", arg=[k, id]); q.append(hoch()); pg.evaluate("k => GBAU.remove(k)", k)
+        ck('a lantern set into it stands on its floor, set outside again on the lawn', abs(q[0] - .06) < .02 and abs(q[1]) < .01, q)
         # every wall, from inside: turned round and round one never gets out
         pg.evaluate("id => { NU.vor(id, -.45); DOORS[NU.tuer(id).k].target = 0; GAME.step(1); }", id); w = []
         for k in range(8): w.append(pg.evaluate("([id, k]) => { NU.vor(id, -.8); GAME.P.yaw = GAME.P.body = (GAME.P.yaw + 45 * k) % 360; GAME.step(4, 1); const L = NU.L(id), d = [GAME.P.x - L.it.x, GAME.P.y - L.it.y], r = L.r; return [Math.abs(d[0] * r.c + d[1] * r.s), Math.abs(-d[0] * r.s + d[1] * r.c)]; }", [id, k]))

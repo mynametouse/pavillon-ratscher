@@ -526,6 +526,8 @@ export const PLAY = (() => {
     for (const a of KERN.acts()) out.push(a);
     return out;
   }
+  // planer „Ideen“ (F23): nothing is offered through the wall of a planned house (gg/gg_nutzen.js)
+  const hinterWand = (a, p) => !!window.GGNUTZEN && window.GGNUTZEN.hinterWand(p[0], p[1], a.id);
   function reach(a, mehr = 0) {
     const p = val(a.pos);
     if (!p) return null;
@@ -535,6 +537,7 @@ export const PLAY = (() => {
     // garten-bestand: a building of today taken away in the draft – nothing of it can be used (natur-haus2: what the draft put in its place can: the door
     // and the seats of the new house, gg/gg_nutzen.js)
     if (window.GBBEST && !/^(door:gbau:|gg|gb|linien:)/.test(a.id || '') && GBBEST.inWeg(p[0], p[1])) return null;
+    if (hinterWand(a, p)) return null;
     return { p, d };
   }
   function pick() {
@@ -992,7 +995,7 @@ export const PLAY = (() => {
       const p = val(a.pos);
       if (!p) continue;
       const d = Math.hypot(p[0] - P.x, p[1] - P.y);
-      if (d > val(a.r) + 2.2) continue;
+      if (d > val(a.r) + 2.2 || hinterWand(a, p)) continue;
       let lbl;
       try {
         lbl = a.label();

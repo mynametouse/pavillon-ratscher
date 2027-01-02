@@ -67,7 +67,7 @@ if (V) {
   // its picture, and where the film begins, are fetched when somebody is on the way there
   const spart =
     navigator.connection && (navigator.connection.saveData || /2g|3g/.test(navigator.connection.effectiveType || ''));
-  new IntersectionObserver(
+  const nah = new IntersectionObserver(
     (E, o) => {
       if (!E.some(e => e.isIntersecting)) return;
       o.disconnect();
@@ -75,7 +75,10 @@ if (V) {
       if (!spart && V.paused) V.preload = 'metadata';
     },
     { rootMargin: '200px' }
-  ).observe(S);
+  );
+  // (looked at once the page stands: while its first pictures are still on their way it is short, and the film seems near)
+  if (document.readyState === 'complete') nah.observe(S);
+  else addEventListener('load', () => nah.observe(S));
   // whose address ends with #film (…/video leads here) stands in front of it
   if (location.hash === '#film') S.classList.add('hier');
 }
