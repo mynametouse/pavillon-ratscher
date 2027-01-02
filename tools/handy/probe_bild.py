@@ -13,6 +13,7 @@ port, folder, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]; os.makedirs(out,
 S = [('rgba', 'tex2fmt=rgba', ''), ('astc-wie-bisher', 'tex2fmt=astc', 'bisher'), ('astc-bleibt', 'tex2fmt=astc', 'bleibt'), ('astc-knapp', 'tex2fmt=astc', 'knapp'), ('etc2-wie-bisher', 'tex2fmt=etc2', 'bisher'), ('bilder', 'tex2=0', ''), ('astc-ohne', 'tex2fmt=astc', '')]
 S = [(*q, '') for q in S] + [('feld-pur', 'tex2fmt=astc', '', 'pur'), ('feld-bild', 'tex2fmt=astc', '', 'bild'), ('feld-bytes', 'tex2fmt=astc', '', 'bytes'), ('feld-flicken', 'tex2fmt=astc', 'bisher', 'pur')] + [
     ('blatt-' + w, 'tex2fmt=astc', '', w) for w in ('stueck', 'leer', 'fertig')]
+S += [('mauer-' + w, 'mauer=' + w, '', 'mauer' + w) for w in ('0', '70', 'v')]  # 14, 15: a dry-stone wall put up at once, and a minute after the picture of its stone has been let go of (TEX2.leicht); 16: the first whole garden of the shelf, as a tester lays it
 S = [(f'{S[int(k)][0]}-{i}', *S[int(k)][1:]) for i, k in enumerate(sys.argv[4].split(','))] if len(sys.argv) > 4 else S
 JS = """<script>(() => {
   const S = %s, k = +(sessionStorage.probe || 0), [name, q, wie, feld] = S[k] || S[0], ADR = k => 'garten.html?beispiel=' + (S[k][3] ? 'hang' : 'eben') + '&gg&novoegel&' + S[k][1], t0 = performance.now(), E = { name, k, F: [], gl: {}, n: 0 };
@@ -60,6 +61,28 @@ JS = """<script>(() => {
   const stuecke = () => { const gl = GAME.R.getContext(), fb = gl.createFramebuffer(), aus = []; gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     for (const [t, x, y, w, h, m, g] of STUECKE) { gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); const px = new Uint8Array(w * h * 4); gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); aus.push([g.join('x'), w, h, Math.round(m), Math.round(mittel(px))]); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); GAME.R.resetState(); E.stuecke = aus.length; E.wieder = { boden: HOCH.S.wieder, blatt: GBSTAUDE.S && GBSTAUDE.S.wieder, frage: window.BILDDA && BILDDA.S }; E.weg = aus.filter(q => q[3] > 3 && q[4] < q[3] * 0.9 - 2); };
+  // walls: what the material of a dry-stone wall and of a fence wear, and what of it lies on the card, level by level, every five seconds
+  const mauern = async s => {
+    const warte = ms => new Promise(f => setTimeout(f, ms)), [mx, my] = SITE.mitte, R = GAME.R, gl = R.getContext(); await warte((+s || 0) * 1000);
+    if (s === 'v') {
+      const bis = async f => { for (let i = 0; i < 300 && !f(); i++) await warte(1000); };
+      GG.bibliothek.zeige('ideen'); await bis(() => window.ENTEIN && ENTEIN.stand.fertig && !ENTEIN.stand.laeuft); await warte(1500); document.querySelectorAll('#ggbib .gg-card')[0].click();
+      await bis(() => !GGIDEEN.laeuft && !ENTEIN.stand.wird && ENTEIN.stand.gezeigt && GBAU.state.items.length > 8 && !(window.GB3D && GB3D.steigt())); await warte(4000);
+      (document.querySelector('#ggbib [data-bib=hinein]') || document.querySelector('#ggbib [data-fertig=hin]')).click(); await warte(14000);
+    } else for (const [t, x, y, o] of [['mauer-frei', mx, my + 4, {}], ['steinhaufen', mx + 2, my + 2, {}], ['zaun-frei', mx - 3, my + 3, {}]]) try { GBAU.add(t, x, y, o); } catch (e) { E.F.push(t + ' ' + e); }
+    if (s !== 'v') { GBAU.select(null); GG.ansicht('fuss', { x: mx, y: my, yaw: 0 }); }
+    E.mauer = [];
+    const pr = gl.createProgram(), ziel = gl.createTexture(), fb = gl.createFramebuffer(), q = new Uint8Array(64);
+    for (const [a, x] of [[gl.VERTEX_SHADER, 'void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., 0., 1.); }'], [gl.FRAGMENT_SHADER, 'precision highp float; uniform sampler2D s; uniform float l; out vec4 o; void main(){ o = vec4(textureLod(s, gl_FragCoord.xy / 4., l).rgb, 1.); }']]) { const h = gl.createShader(a); gl.shaderSource(h, '#version 300 es\\n' + x); gl.compileShader(h); gl.attachShader(pr, h); }
+    gl.linkProgram(pr);
+    const lies = (W, n) => { const aus = []; R.resetState(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ziel); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 4, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, ziel, 0);
+      gl.useProgram(pr); gl.viewport(0, 0, 4, 4); gl.bindVertexArray(null); for (const k of [gl.BLEND, gl.DEPTH_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST]) gl.disable(k); gl.colorMask(true, true, true, true); gl.bindTexture(gl.TEXTURE_2D, W);
+      for (let l = 0; l < n; l++) { gl.uniform1f(gl.getUniformLocation(pr, 'l'), l); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, 4, 4, gl.RGBA, gl.UNSIGNED_BYTE, q); const m = [0, 0, 0]; for (let i = 0; i < 64; i++) i %% 4 < 3 && (m[i %% 4] += q[i] / 16); aus.push(m.map(Math.round).join(',')); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); R.resetState(); return aus; };
+    for (let i = 0; i < 6; i++) { await warte(5000); GAME.step(0.05); const M = new Map(); GAME.scene.traverse(o => { for (const m of [].concat(o.material || [])) if (/^linie:(stein|holz)/.test(m.name)) M.set(m, o); });
+      E.mauer.push([...M].map(([m, o]) => [m.name, o.visible, '#' + m.color.getHexString(), ...['map', 'normalMap', 'roughnessMap'].map(k => { const t = m[k], W = t && R.properties.get(t).__webglTexture; return !t ? k + ' -' : [k, t.version, t.isCompressedTexture ? 'gepackt ' + t.format : t.image && t.image.constructor.name, t.image && t.image.width, t.mipmaps.length, W ? lies(W, Math.max(1, t.mipmaps.length)) : 'not up']; })])); }
+    E.leicht = { ...TEX2.leicht, n: TEX2.n, fails: TEX2.fails, why: TEX2.why, on: TEX2.on };
+  };
   // what really lies on the card: the smallest level of every layer, and of every picture something in the scene wears
   const mess = () => {
     const R = GAME.R, gl = R.getContext(), W = t => R.properties.get(t).__webglTexture, q = new Uint8Array(64), aus = { schicht: [], schwarz: [], alle: 0 }, fb = gl.createFramebuffer(), D = DETAIL.tex, H = new Map();
@@ -79,8 +102,8 @@ JS = """<script>(() => {
   let da = 0, aus = false; const uhr = setInterval(async () => {
     if (aus) return; const t = performance.now() - t0;
     if (!da && window.PAV_LOADED && window.GG && GG.on && !document.body.dataset.ankommen) da = t;
-    if (da && !aus && (feld ? window.DETAIL && DETAIL.ready && t - da > 15000 : t - da > 30000)) { aus = true; try { if (pflanzt) { await pflanze(); stuecke(); } GAME.shot(); await sag('/bild?' + name, document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.85)); if (feld) E.mass = mess(); await weiter('through'); } catch (e) { E.F.push(String(e).slice(0, 200)); weiter('error'); } }
-    else if (t > 260000) { aus = true; weiter('too long'); }
+    if (da && !aus && (feld ? window.DETAIL && DETAIL.ready && t - da > 15000 : t - da > 30000)) { aus = true; try { if (pflanzt) { await pflanze(); stuecke(); } if (/^mauer/.test(feld)) await mauern(feld.slice(5)); GAME.shot(); await sag('/bild?' + name, document.querySelector('#stage canvas').toDataURL('image/jpeg', 0.85)); if (feld) E.mass = mess(); await weiter('through'); } catch (e) { E.F.push(String(e).slice(0, 200)); weiter('error'); } }
+    else if (t > 260000 && !aus) { aus = true; weiter('too long'); }
   }, 1000);
 })();</script>""" % json.dumps(S)
 class H(http.server.SimpleHTTPRequestHandler):
