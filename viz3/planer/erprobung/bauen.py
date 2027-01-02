@@ -184,7 +184,7 @@ def main():
 """)
     # (only these addresses are counted as work of the service, everything else is a plain file: free, and as many as one likes)
     # (the public site also asks whether it is open yet: konto/dienst/tor.js)
-    schreib(os.path.join(ziel, '_routes.json'), json.dumps({'version': 1, 'include': ['/api/*', '/impressum', '/datenschutz'] + (['/', '/planer/', '/planer/index', '/planer/neu', '/planer/garten', '/planer/alles', '/hilfe', '/mittesten', '/los', '/los/*'] if OFFEN else []), 'exclude': []}))
+    schreib(os.path.join(ziel, '_routes.json'), json.dumps({'version': 1, 'include': ['/api/*', '/impressum', '/datenschutz'] + (['/', '/planer/', '/planer/index', '/planer/neu', '/planer/garten', '/planer/alles', '/hilfe', '/mittesten', '/video', '/los', '/los/*'] if OFFEN else []), 'exclude': []}))
     schreib(os.path.join(ziel, 'robots.txt'), 'User-agent: *\nDisallow: /\n')
     dienste(projekt)
     datenbank = lambda b, n, i: f'\n[[d1_databases]]\nbinding = "{b}"\ndatabase_name = "{n}"\ndatabase_id = "{U(i, "ortlich")}"\n'

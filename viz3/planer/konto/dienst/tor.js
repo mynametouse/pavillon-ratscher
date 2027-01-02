@@ -10,6 +10,7 @@ export async function tor({ request, env, next, waitUntil }) {
   const url = new URL(request.url);
   if (env.SEITE !== 'offen' || request.method !== 'GET' || url.pathname.startsWith('/api/')) return next();
   const weg = url.pathname.replace(/\.html$/, '').replace(/(.)\/$/, '$1');
+  if (weg === '/video') return Response.redirect(new URL('/#film', url).href, 302); // (the film had a page of its own for an hour, and some have its address)
   const los = /^\/los(?:\/([a-z0-9-]{1,20}))?$/.exec(weg);
   if (los) return Response.redirect((env.TESTSEITE || TEST) + '?von=' + (los[1] || 'landung'), 302);
   let stand = 'nein';

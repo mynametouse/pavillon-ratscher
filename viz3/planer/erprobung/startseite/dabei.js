@@ -92,14 +92,14 @@ async function weiter(b) {
   }
 }
 
-// ---- on a telephone the button goes along while no field is to be seen ----
+// ---- on a telephone the button goes along while neither a field nor the film is to be seen ----
 const mit = $('.unterwegs'),
   zuSehen = new Set(),
   augen = new IntersectionObserver(E => {
     for (const e of E) zuSehen[e.isIntersecting ? 'add' : 'delete'](e.target);
     mit.hidden = zuSehen.size > 0;
   });
-for (const f of alle('form.dabei span')) augen.observe(f); // (the field and its button: the form itself touches the screen's edge before anything of it is to be seen)
+for (const f of alle('form.dabei span, #saal')) augen.observe(f); // (the field and its button: the form itself touches the screen's edge before anything of it is to be seen)
 for (const a of alle('a[href="#mail"]'))
   a.addEventListener('click', e => {
     const feld = $('#mail');

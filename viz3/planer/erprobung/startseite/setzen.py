@@ -10,7 +10,7 @@ import hashlib, json, os, re, shutil, subprocess, sys
 HIER = os.path.dirname(os.path.abspath(__file__)); VIZ = os.path.abspath(os.path.join(HIER, '../../..'))
 EINGANG = os.path.join(VIZ, 'src/grund/ideen/id_eingang.js')  # (the entrance for ideas; as long as it is not there, the button leads to the example garden)
 MARKE = json.load(open(os.path.join(HIER, 'marke.json'), encoding='utf8'))
-SEITEN = {'index.html': 'index.html', 'mittesten.html': 'landung.html', 'video.html': 'video.html'}  # (…/video: the product film alone, where there is one; …/film/ is a folder of pictures)
+SEITEN = {'index.html': 'index.html', 'mittesten.html': 'landung.html'}
 TEILE = ('start.css', 'start.js', 'minute.js', 'landung.css')
 lies = lambda *o: open(os.path.join(HIER, *o), encoding='utf8').read()
 
@@ -38,20 +38,23 @@ def loeschen():
 
 def setze(ziel, adresse=''):
     start = os.path.join(ziel, 'start'); shutil.rmtree(start, ignore_errors=True); os.makedirs(start)
-    adresse = (MARKE['adresse'] or adresse).rstrip('/'); film = os.path.exists(os.path.join(ziel, 'planer', 'film', 'planer.mp4')); T = {z: seite(f) for z, f in SEITEN.items() if film or z != 'video.html'}; dazu = ['dabei.js', 'landung.js']
+    adresse = (MARKE['adresse'] or adresse).rstrip('/'); film = os.path.exists(os.path.join(ziel, 'planer', 'film', 'planer.mp4')); T = {z: seite(f) for z, f in SEITEN.items()}; dazu = ['dabei.js', 'landung.js']
     if os.path.exists(EINGANG): dazu.append('ideen.js'); T['index.html'] = T['index.html'].replace(' id="idee"', ' id="idee" data-eingang')
     if film: dazu.append('film.js')
     for f in dazu: packe(f, start)
-    s = int(re.search(r'dauer: (\d+)', open(os.path.join(VIZ, 'planer', 'film.js'), encoding='utf8').read())[1])
+    F = open(os.path.join(VIZ, 'planer', 'film.js'), encoding='utf8').read(); s = int(re.search(r'dauer: (\d+)', F)[1]); m = lambda t: f'{t // 60}:{t % 60:02d}'
+    kapitel = ''.join(f'<li><button type="button" data-t="{t}"><small>{m(int(t))}</small> {n}</button></li>' for t, n in re.findall(r"\[(\d+), '([^']+)'\]", F[F.index('kapitel: ['):]))
+    # (the finer copy, AV1, for who can play it; the other one for everybody. Both stay under the 25 MB Cloudflare takes)
+    quellen = ''.join(f'<source src="planer/film/{f}" type=\'video/mp4; codecs="{c}"\'>' for f, c in (('planer-fein.mp4', 'av01.0.08M.08, mp4a.40.2'), ('planer-klein.mp4', 'avc1.64001f, mp4a.40.2')) if os.path.exists(os.path.join(ziel, 'planer', 'film', f))) + ''.join(f'<track kind="subtitles" srclang="{k}" label="{n}" src="planer/film/planer.{k}.vtt">' for k, n in (('de', 'Deutsch'), ('en', 'English')))
     # (the version changes with every byte of the pages: old pieces never meet new ones in a visitor's store)
-    V = hashlib.sha1(b''.join(open(p, 'rb').read() for p in [os.path.join(HIER, f) for f in ('index.html', 'landung.html', 'video.html', 'marke.json', *dateien())] + [f'{start}/{f}' for f in dazu])).hexdigest()[:8]
+    V = hashlib.sha1(b''.join(open(p, 'rb').read() for p in [os.path.join(HIER, f) for f in ('index.html', 'landung.html', 'marke.json', *dateien())] + [f'{start}/{f}' for f in dazu])).hexdigest()[:8]
     for f in dateien():
         os.makedirs(os.path.dirname(os.path.join(start, f)), exist_ok=True)
         if f.endswith('.js'): open(os.path.join(start, f), 'w', encoding='utf8').write(re.sub(r"'\./(minute|ideen|film)\.js'", rf"'./\1.js?v={V}'", lies(f)))
         else: shutil.copy2(os.path.join(HIER, f), os.path.join(start, f))
     for z, t in T.items():
         if not film: t = re.sub(r'<!--FILM-->.*?<!--/FILM-->', '', t, flags=re.S)
-        W = {'NAME': MARKE['name'], 'V': V, 'ADRESSE': adresse, 'DAUER': f'{s // 60}:{s % 60:02d}', 'LOESCHEN': loeschen()}
+        W = {'NAME': MARKE['name'], 'V': V, 'ADRESSE': adresse, 'DAUER': m(s), 'KAPITEL': kapitel, 'QUELLEN': quellen, 'LOESCHEN': loeschen()}
         for k, v in W.items(): t = t.replace('{{' + k + '}}', v)
         t = re.sub(r'<!--.*?-->', '', t, flags=re.S)
         if '{{' in t: sys.exit(f'startseite/{SEITEN[z]}: a place is left open: ' + t[t.index('{{'):][:40])

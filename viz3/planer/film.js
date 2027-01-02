@@ -8,6 +8,16 @@ export const FILM = {
   klein: 'film/planer-klein.mp4', // for a small screen, and for somebody who saves data
   poster: 'film/planer.webp',
   dauer: 134, // seconds
+  // where one can jump to on the landing page (erprobung/startseite/setzen.py writes the buttons)
+  kapitel: [
+    [12, 'Adresse eingeben'],
+    [36, 'Fertige Gärten'],
+    [54, 'Hindurchgehen'],
+    [66, 'Umbauen'],
+    [75, 'Ein Bild mitbringen'],
+    [96, 'Vier Jahreszeiten'],
+    [108, 'Kosten und Plan'],
+  ],
   untertitel: [
     ['de', 'Deutsch', 'film/planer.de.vtt'],
     ['en', 'English', 'film/planer.en.vtt'],

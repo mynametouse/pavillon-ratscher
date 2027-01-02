@@ -2,7 +2,7 @@
 // One of the planner's two websites on this machine, with the very services that run on Cloudflare: node --no-warnings tools/erprobung/server.mjs <project of bauen.py> [port] [database file]
 // It answers as Cloudflare Pages does: /planer/garten.html leads to /planer/garten, unknown addresses get 404.html with 404, _redirects holds. From the environment: KONTEN a file for the
 // database of the accounts (two servers that share it are the test site and the public one) · DINGE one for the library of rebuilt things · SEITE=offen the public one · ZUGANG a folder instead of the branch erprobung-zugang
-// EIGEN the public site's own address (konto/dienst/tor.js), when something is to lead there
+// EIGEN the public site's own address (konto/dienst/tor.js), when something is to lead there · TEILE=ja parts of files are handed out, as under a domain of one's own (…pages.dev sends whole ones only)
 // BRIEFE a file: the mails to the testers „go out“, each of them one line of it (nothing ever leaves from here); an address with „kaputt“ in it is refused as Brevo would
 // SPIEL a file with a building plan: „Genau nachbauen“ is open, and a played Claude answers with it, piece by piece (the real one is never asked from here)
 import http from 'node:http';
@@ -66,8 +66,15 @@ http
     if (api && process.env.STUMM) return a.writeHead(503).end();
     // (only the addresses named in _routes.json are work for a service)
     if (!dienst.some(m => (m.endsWith('*') ? url.pathname.startsWith(m.slice(0, -1)) : url.pathname === m))) {
-      const { s, k, f } = datei_von(url);
-      a.writeHead(s, { ...k, ...(f ? { 'content-length': statSync(f).size } : {}) });
+      const { s, k, f } = datei_von(url),
+        n = f ? statSync(f).size : 0,
+        t = process.env.TEILE && s === 200 && /^bytes=(\d+)-(\d*)$/.exec(q.headers.range || '');
+      if (t && +t[1] < n) {
+        const von = +t[1], bis = Math.min(n - 1, t[2] ? +t[2] : n - 1);
+        a.writeHead(206, { ...k, 'content-length': bis - von + 1, 'content-range': `bytes ${von}-${bis}/${n}`, 'accept-ranges': 'bytes' });
+        return createReadStream(f, { start: von, end: bis }).pipe(a);
+      }
+      a.writeHead(s, { ...k, ...(f ? { 'content-length': n } : {}) });
       return f ? createReadStream(f).pipe(a) : a.end();
     }
     const T = [];

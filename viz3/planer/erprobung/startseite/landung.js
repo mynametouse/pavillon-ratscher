@@ -1,9 +1,8 @@
 // What moves on the landing page (docs/planer/landingpage.md): one place in the garden, four pictures exactly over each other, and a lath to draw the years along. It goes by itself once, from
-// today to the evening, until somebody takes hold of it. The film's player is fetched only on the way to it.
+// today to the evening, until somebody takes hold of it. The film: kino.js.
+import './kino.js';
 const $ = s => document.querySelector(s),
   ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches,
-  netz = navigator.connection,
-  sparsam = !!(netz && (netz.saveData || /2g|3g/.test(netz.effectiveType || ''))),
   B = $('#buehne'),
   R = $('#tag'),
   WAS = ['Heute: das Haus und Rasen', 'Geplant: Terrasse, Stufen, Blumenwiese, Apfelbaum', 'Am Abend: Lichterkette und Kerzen brennen', 'Im Winter: Schnee liegt auf den Stufen'],
@@ -66,35 +65,3 @@ else
       await fahre(bis, ms);
     }
   });
-
-// ---- the film: its player comes when one is nearly there, it begins when one sees it (on a computer), and it rests when one has gone on ----
-const F = $('#fenster');
-function kino() {
-  const taste = $('#spiel'),
-    laeuft = () => $('#minute').classList.contains('an');
-  let schon = ruhig || sparsam || !matchMedia('(min-width: 901px)').matches;
-  F.addEventListener('click', () => (schon = true));
-  new IntersectionObserver(
-    E => {
-      const e = E[E.length - 1];
-      if (!e.isIntersecting) return laeuft() && taste.click();
-      if (schon || e.intersectionRatio < 0.7 || $('input[type=email]:focus')) return;
-      schon = true;
-      if (!laeuft()) taste.click();
-    },
-    { threshold: [0, 0.7] }
-  ).observe(F);
-}
-const los = () => {
-  const seh = new IntersectionObserver(
-    E => {
-      if (!E.some(e => e.isIntersecting)) return;
-      seh.disconnect();
-      import(new URL('./start.js', import.meta.url).href + new URL(import.meta.url).search).then(kino);
-    },
-    { rootMargin: '700px' }
-  );
-  seh.observe(F);
-};
-if (document.readyState === 'complete') los();
-else addEventListener('load', () => setTimeout(los), { once: true }); // (after the load event: the start page's film would begin with it)
