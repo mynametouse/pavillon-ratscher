@@ -34,18 +34,17 @@
 :root[data-handy] body[data-gg="1"][data-gg="1"][data-mode="walk"]:not([data-gggenuss="1"]) #joy{left:calc(var(--gd-l) + 8px);bottom:calc(var(--gd-frei) + 8px);width:116px;height:116px}
 :root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"],[data-ggnur="1"]) #p-3d#p-3d>#actrow{left:var(--gd-l)!important;right:var(--gd-r)!important;bottom:calc(var(--gd-frei) + 132px)!important;max-width:none}
 :root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"]) #actrow button{min-height:48px;padding-inline:20px;font-size:15px}
-:root[data-handy] body[data-gg="1"][data-gg="1"]:not([data-ggwb="1"]) #p-3d#p-3d>#gghin{left:var(--gd-l);right:var(--gd-r);max-width:none;bottom:var(--gd-frei)}
+:root[data-handy] body[data-gg="1"][data-gg="1"]:not([data-ggwb="1"]) #p-3d#p-3d>#gghin{left:var(--gd-l);right:var(--gd-r);width:fit-content;max-width:none;bottom:var(--gd-frei);white-space:normal}
 :root[data-handy] body[data-gg="1"][data-gg="1"][data-mode="walk"] #p-3d#p-3d>#gghin{top:calc(var(--gd-o) + 58px);bottom:auto}
 :root[data-handy] body[data-gg="1"] #p-3d#p-3d>#ggwerk{left:var(--gd-l);right:var(--gd-r);max-width:none;bottom:var(--gd-frei)}
 :root[data-handy] body[data-gg="1"][data-ggv="plan"] #p-3d#p-3d>#topscale{left:var(--gd-l);bottom:var(--gd-frei)}
 :root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"]) #p-3d#p-3d#p-3d#p-3d#p-3d>.toast.toast{z-index:14;top:calc(var(--gd-o) + 58px);bottom:auto;left:var(--gd-l);right:var(--gd-r);width:fit-content;max-width:420px;box-sizing:border-box;margin-inline:auto;padding:12px 16px;border-radius:14px;font-size:14.5px;line-height:1.4;transform:none}
-:root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"]) #p-3d#p-3d#p-3d#p-3d:has(>:is(#ggpop,#ggzeit,#ggeig,#ggbib:not(.zu),.gg-fenster:not(#ggwb),.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggjahre,#ggvs,#ggassi):not([hidden],[data-away]))>.toast.toast{top:auto;bottom:max(16px,env(safe-area-inset-bottom,0px))}
+:root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"]) #p-3d#p-3d#p-3d#p-3d:has(>:is(#ggpop,#ggzeit,#ggeig,#ggbib:not(.zu),.gg-fenster:not(#ggwb),.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggjahre,#ggvs,#ggassi,#ggbluete,#ggarbeiten,#ggernte):not([hidden],[data-away]),>#stage>#gggaeste:not([hidden]))>.toast.toast{top:auto;bottom:max(var(--gd-hinweis,16px),env(safe-area-inset-bottom,0px))}
 @media (orientation:landscape){
 :root[data-handy] body[data-gg="1"][data-gg="1"][data-mode="walk"]:not([data-gggenuss="1"]) #joy{left:calc(var(--gd-l) + 4px);bottom:calc(var(--gd-u) + 4px);width:108px;height:108px}
 :root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"],[data-ggnur="1"]) #p-3d#p-3d>#actrow{bottom:var(--gd-frei)!important}
 :root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"]) #p-3d#p-3d#p-3d#p-3d#p-3d>.toast.toast{top:var(--gd-o);left:calc(var(--gd-l) + 190px);right:calc(var(--gd-r) + 180px)}
-:root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"]) #p-3d#p-3d#p-3d#p-3d#p-3d:has(>:is(#ggpop,#ggzeit,#ggeig,#ggbib:not(.zu),.gg-fenster:not(#ggwb),.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggjahre,#ggvs,#ggassi):not([hidden],[data-away]))>.toast.toast{top:auto;bottom:12px;left:var(--gd-l);right:calc(min(530px,68%) + 12px);margin-inline:0 auto}
-:root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"]) #p-3d#p-3d#p-3d#p-3d#p-3d:has(>#ggbib:not(.zu,[hidden],[data-away]))>.toast.toast{left:calc(min(480px,64%) + 12px);right:var(--gd-r)}
+:root[data-handy] body[data-gg="1"]:not([data-gggenuss="1"]) #p-3d#p-3d#p-3d#p-3d#p-3d:has(>:is(#ggpop,#ggzeit,#ggeig,#ggbib:not(.zu),.gg-fenster:not(#ggwb),.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggjahre,#ggvs,#ggassi,#ggbluete,#ggarbeiten,#ggernte):not([hidden],[data-away]),>#stage>#gggaeste:not([hidden]))>.toast.toast{top:auto;bottom:12px;left:max(var(--gd-l),var(--gd-hl,12px));right:max(var(--gd-r),var(--gd-hr,12px));margin-inline:auto}
 /* (the first card of a new garden has the whole height there) */
 :root[data-handy] body:has(>#gpankunft:not([hidden])) #ggtop .gd-name{visibility:hidden}
 :root[data-handy] body[data-gg="1"][data-gg="1"][data-mode="walk"] #p-3d#p-3d>#gghin{top:var(--gd-o);left:calc(var(--gd-l) + 190px);right:calc(var(--gd-r) + 180px);margin-inline:auto}
@@ -72,15 +71,18 @@
 :root[data-handy] #ggpop input[type="text"]{height:48px;padding:0 14px;border-radius:13px}
 /* the season and the light */
 :root[data-handy] #ggzeit :is(.gg-btn,.gg-chip){height:auto;min-height:46px;padding:0 17px;border-radius:14px;font-size:15px}
-:root[data-handy] #ggzeit .gg-stim-b{font-size:12.5px!important}
+:root[data-handy] #ggzeit .gg-stim-b{font-size:12px!important;line-height:1.2;white-space:normal}
 :root[data-handy] #ggzeit .gd-kopf{display:flex;align-items:center;justify-content:space-between;margin:-4px -4px 6px 0}
 :root[data-handy] #ggzeit .gd-kopf b{font:700 19px/1.2 var(--f-display)}
 :root[data-handy] #ggzeit .gd-kopf button{display:grid;place-items:center;flex:none;width:48px;height:48px;padding:0;border:0;border-radius:16px;background:var(--plate);color:var(--ink);cursor:pointer}
 :root[data-handy] #ggzeit .gd-kopf svg{width:20px;height:20px}
-:root[data-handy] #ggzeit .gg-jt-skala button{min-height:34px;font-size:13.5px}
-:root[data-handy] #ggzeit .gg-jt-skala button::after{inset:-5px 0 -6px}
+:root[data-handy] #ggzeit .gg-jt-skala>*{min-width:44px}
+:root[data-handy] #ggzeit .gg-jt-skala button{min-height:44px;padding-top:0;padding-bottom:8px;font-size:13.5px}
+:root[data-handy] #ggzeit .gg-jt-skala button::after{content:none}
+:root[data-handy] #ggzeit .gg-jt-fuss{flex-wrap:wrap}
+:root[data-handy] #ggzeit .gg-jt-fuss [data-zu]{display:none}
 @media (orientation:landscape){
-:root[data-handy] #ggzeit .gd-kopf{position:sticky;top:0;z-index:2;float:right;margin:-6px -6px -42px 10px}
+:root[data-handy] #ggzeit .gd-kopf{position:sticky;top:-4px;z-index:2;align-items:flex-start;justify-content:flex-end;height:0;margin:0 -4px 0 0}
 :root[data-handy] #ggzeit .gd-kopf b{display:none}
 :root[data-handy] #ggzeit .gd-kopf+.gg-jt-t>.gg-jt-kopf{min-height:36px;padding-right:56px}
 }
@@ -107,15 +109,46 @@
 :root[data-handy] #ggpop .gd-fuss .gg-btn{flex:1 1 auto}
 
 /* ---- the windows of the tools ---- */
-:root[data-handy][data-look="ruhig"] body[data-gg="1"] #p-3d#p-3d#p-3d>:is(.gg-fenster:not([data-platz="ganz"],#ggwb),.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggjahre,#ggvs,#ggassi){left:0;right:0;top:auto;bottom:0;z-index:11;width:auto;max-width:none;max-height:min(66%,480px);box-sizing:border-box;margin:0;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border:0;border-radius:22px 22px 0 0;background:var(--paper);box-shadow:0 -8px 40px rgb(10 14 8/.34);overflow-y:auto;overscroll-behavior:contain;transform:none;font-size:14.5px}
+:root[data-handy][data-look="ruhig"] body[data-gg="1"] #p-3d#p-3d#p-3d>:is(.gg-fenster:not([data-platz="ganz"],#ggwb),.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggjahre,#ggvs,#ggassi,#ggbluete,#ggarbeiten,#ggernte){left:0;right:0;top:auto;bottom:0;z-index:11;width:auto;max-width:none;max-height:min(66%,480px);box-sizing:border-box;margin:0;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border:0;border-radius:22px 22px 0 0;background:var(--paper);box-shadow:0 -8px 40px rgb(10 14 8/.34);overflow-y:auto;overscroll-behavior:contain;transform:none;font-size:14.5px}
 :root[data-handy] body[data-gg="1"] #p-3d :is(header.gg-kopf,.gg-fenster header) :is(.gg-kopf-x,.gg-tb-x,.gg-sq){flex:none;width:48px;height:48px;border:0;border-radius:15px;background:var(--plate)}
 :root[data-handy] body[data-gg="1"] #p-3d :is(.gg-kopf-x,.gg-tb-x) svg{width:20px;height:20px}
 :root[data-handy] body[data-gg="1"] #p-3d header.gg-kopf>b{font-size:19px;line-height:1.2}
 :root[data-handy] body[data-gg="1"] #p-3d header.gg-kopf>.gg-reiter button{height:44px;font-size:14px}
-:root[data-handy] body[data-gg="1"] #p-3d>:is(.gg-fenster,.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggjahre,#ggvs,#ggassi) :is(.gg-btn,.gg-chip){height:auto;min-height:44px;padding-block:4px;font-size:14px}
+:root[data-handy] body[data-gg="1"] #p-3d>:is(.gg-fenster,.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggjahre,#ggvs,#ggassi,#ggbluete,#ggarbeiten,#ggernte,#stage) :is(.gg-btn,.gg-chip){height:auto;min-height:44px;padding-block:4px;font-size:14px}
 @media (orientation:landscape){
-:root[data-handy][data-look="ruhig"] body[data-gg="1"] #p-3d#p-3d#p-3d>:is(.gg-fenster:not([data-platz="ganz"],#ggwb),.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggjahre,#ggvs,#ggassi){left:auto;top:0;width:min(400px,54%);max-height:none;height:auto;padding:12px max(14px,env(safe-area-inset-right,0px)) 14px 16px;border-radius:22px 0 0 22px}
+:root[data-handy][data-look="ruhig"] body[data-gg="1"] #p-3d#p-3d#p-3d>:is(.gg-fenster:not([data-platz="ganz"],#ggwb),.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggjahre,#ggvs,#ggassi,#ggbluete,#ggarbeiten,#ggernte){left:auto;top:0;width:min(400px,54%);max-height:none;height:auto;padding:12px max(14px,env(safe-area-inset-right,0px)) 14px 16px;border-radius:22px 0 0 22px}
 }
+/* (the garden year, held upright: as high as its table needs) */
+:root[data-handy][data-look="ruhig"] body[data-gg="1"] #p-3d#p-3d#p-3d>:is(#ggbluete,#ggarbeiten,#ggernte){height:min(66%,480px)}
+/* the guests: a sheet, too; the party is to be seen above it or beside it */
+:root[data-handy] body[data-gg="1"] #p-3d#p-3d#p-3d#p-3d #gggaeste{left:0;right:0;top:auto;bottom:0;z-index:11;width:auto;max-width:none;max-height:min(66%,480px);box-sizing:border-box;margin:0;padding:14px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border:0;border-radius:22px 22px 0 0;background:var(--paper);box-shadow:0 -8px 40px rgb(10 14 8/.34)}
+:root[data-handy] body[data-gg="1"] #p-3d#p-3d#p-3d#p-3d #gggaeste:is([data-lage="blatt"],[data-lage="fuss"]){max-height:min(44%,360px)}
+:root[data-handy] #gggaeste .gg-gaeste-f{min-height:48px;font-size:13px}
+@media (orientation:landscape){
+:root[data-handy][data-look="ruhig"] body[data-gg="1"] #p-3d#p-3d#p-3d>:is(#ggbluete,#ggarbeiten,#ggernte){height:auto}
+:root[data-handy] body[data-gg="1"] #p-3d#p-3d#p-3d#p-3d #gggaeste:is(*,[data-lage="blatt"],[data-lage="fuss"]){left:auto;top:0;width:min(400px,54%);max-height:none;padding:12px max(14px,env(safe-area-inset-right,0px)) 14px 16px;border-radius:22px 0 0 22px}
+/* the head: its parts are its title there, the cross stays at the end */
+:root[data-handy][data-look="ruhig"] body[data-gg="1"] #p-3d header.gg-kopf{flex-wrap:nowrap}
+:root[data-handy][data-look="ruhig"] body[data-gg="1"] #p-3d header.gg-kopf:has(>.gg-reiter)>b{display:none}
+:root[data-handy][data-look="ruhig"] body[data-gg="1"] #p-3d header.gg-kopf>.gg-kopf-x{order:3}
+:root[data-handy][data-look="ruhig"] body[data-gg="1"] #p-3d header.gg-kopf>.gg-reiter{order:1;flex:1 1 0;min-width:0;overflow-x:auto;scrollbar-width:none}
+:root[data-handy][data-look="ruhig"] body[data-gg="1"] #p-3d header.gg-kopf>.gg-reiter button{flex:1 0 auto;padding:0 11px}
+:root[data-handy][data-look="ruhig"] body[data-gg="1"] #p-3d header.gg-kopf:has(>.gg-kopf-d:not(:empty)){flex-wrap:wrap}
+:root[data-handy][data-look="ruhig"] body[data-gg="1"] #p-3d header.gg-kopf>.gg-kopf-d{order:4;flex:1 0 100%}
+/* one column: the sheet is as narrow there as a phone held upright */
+:root[data-handy] #p-3d :is(.gg-er-sp,.gg-arb-sp){display:flex!important;flex-direction:column;gap:14px;overflow-y:auto}
+:root[data-handy] #p-3d :is(.gg-er-sp,.gg-arb-sp) .gg-er-t{flex:none;min-height:0}
+:root[data-handy] #p-3d :is(.gg-er-sp,.gg-arb-sp) .gg-er-l{height:auto;overflow:visible}
+:root[data-handy] #p-3d .gg-arb-m{grid-template-columns:repeat(6,minmax(0,1fr))}
+:root[data-handy] #p-3d #ggbluete{overflow-y:auto}
+:root[data-handy] #p-3d #ggbluete .gg-bl-tafel{flex:none}
+:root[data-handy] #p-3d #ggjahre .gj-z2{flex-wrap:wrap}
+}
+
+/* ---- the first card of a new garden ---- */
+:root[data-handy] #gpankunft button{min-height:48px}
+:root[data-handy] #gpankunft .zu{top:3px;right:3px;width:48px;height:48px;font-size:24px}
+@media (orientation:landscape){:root[data-handy] #gpankunft{padding:10px 14px}:root[data-handy] #gpankunft :is(p,.film){margin-bottom:7px}}
 
 /* ---- the library ---- */
 /* folded it is the button of the bar below; what it says of a garden just laid stands above that bar */
@@ -145,17 +178,19 @@
 :root[data-handy] #ggbib .gg-card small{font-size:13px!important;line-height:1.3}
 @media (orientation:landscape){
 :root[data-handy] body[data-gg="1"] #p-3d#p-3d#p-3d>#ggbib:not(.zu){top:0;right:auto;width:min(480px,64%);padding:10px 12px 0 max(12px,env(safe-area-inset-left,0px));border-radius:0 22px 22px 0}
-:root[data-handy] #ggbib:not(.zu){display:flex!important;flex-flow:row wrap!important;align-content:flex-start;gap:9px 8px!important;overflow-y:auto!important;overscroll-behavior:contain}
-:root[data-handy] #ggbib:not(.zu)>*{flex:0 0 100%;min-width:0;box-sizing:border-box}
-:root[data-handy] #ggbib:not(.zu)>.gg-regale{flex-basis:calc(100% + 24px);margin:0 -12px;padding:0 12px}
+:root[data-handy] #ggbib:not(.zu){display:grid!important;grid-template-columns:76px minmax(0,1fr);grid-auto-rows:max-content;align-content:start;gap:0 10px!important;overflow-y:auto!important;overscroll-behavior:contain}
+:root[data-handy] #ggbib:not(.zu)>*{grid-column:2;min-width:0;box-sizing:border-box;margin-bottom:9px}
+:root[data-handy] #ggbib:not(.zu)>.gg-regale{grid-column:1;grid-row:1/span 30;position:sticky;top:0;align-self:start;flex-direction:column;justify-content:flex-start;gap:2px;height:calc(var(--gd-hoehe,100dvh) - 10px);margin:0;padding:0 0 10px;overflow:hidden auto}
+:root[data-handy] #ggbib .gg-regale .gg-fach{flex:none;width:100%;min-width:0;height:52px;gap:4px;padding:0 2px}
 /* (an idea of one's own: its sign, before the search, in the head that stays) */
-:root[data-handy] #ggbib:not(.zu)>.gp-id-tuer{position:sticky;z-index:4;top:0;order:-1;flex:0 0 48px;width:48px;height:48px;justify-content:center;margin:0 -56px 0 0;padding:0;font-size:0}
-:root[data-handy] #ggbib:not(.zu)>.gp-id-tuer span{font-size:0}
-:root[data-handy] #ggbib:not(.zu)>.gg-bh{position:sticky;z-index:3;top:-10px;margin:-10px 0 0;padding-top:10px;padding-bottom:4px;background:var(--paper)}
+:root[data-handy] #ggbib:not(.zu)>.gg-bh{grid-row:1;position:sticky;z-index:3;top:-10px;margin:-10px 0 5px;padding:10px 0 4px;background:var(--paper)}
 :root[data-handy] #ggbib:not(.zu):has(>.gp-id-tuer:not([hidden]))>.gg-bh{padding-left:56px}
-:root[data-handy] #ggbib .gg-ideen-kopf:not(.da){display:flex;flex-wrap:nowrap;gap:8px;margin:0 -12px;padding:0 12px;overflow-x:auto;scrollbar-width:none}
-:root[data-handy] #ggbib .gg-ideen-kopf:not(.da)>*{flex:none;margin:0}
-:root[data-handy] #ggbib .gg-regale .gg-fach{height:52px;gap:5px}
+:root[data-handy] #ggbib:not(.zu)>.gp-id-tuer{grid-row:1;position:sticky;z-index:4;top:0;justify-self:start;align-self:start;display:grid;place-items:center;width:48px;height:48px;padding:0}
+:root[data-handy] #ggbib:not(.zu)>.gp-id-tuer span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:root[data-handy] #ggbib .gg-ideen-kopf:not(.da){display:flex;flex-flow:row nowrap;gap:8px;overflow-x:auto;scrollbar-width:none}
+:root[data-handy] #ggbib .gg-ideen-kopf:not(.da)>*{flex:none!important;width:auto;margin:0}
+:root[data-handy] #ggbib .gg-ideen-kopf:not(.da) .gg-row{flex-wrap:nowrap;margin:0}
+:root[data-handy] #ggbib .gg-ideen-kopf:not(.da)>p{display:none}
 :root[data-handy] #ggbib .gg-liste{overflow:visible}
 }
 
@@ -182,6 +217,6 @@
 :root[data-handy] body[data-gg="1"] #p-3d#p-3d#p-3d>#ggeig:not([hidden]){left:auto;top:0;width:min(360px,48%);max-height:none;padding:14px max(14px,env(safe-area-inset-right,0px)) 14px 16px;border-radius:22px 0 0 22px}
 }
 /* (while a sheet lies there the bars wait, and the garden steps back a little) */
-:root[data-handy] body[data-gg="1"] #p-3d:has(>:is(#ggpop,#ggzeit,#ggeig,#ggbib:not(.zu),.gg-fenster:not(#ggwb),.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggjahre,#ggvs,#ggassi):not([hidden],[data-away])) :is(#joy,#actrow,#topscale,#gghebel,#gghin,#ggwerk){visibility:hidden!important}
+:root[data-handy] body[data-gg="1"] #p-3d:has(>:is(#ggpop,#ggzeit,#ggeig,#ggbib:not(.zu),.gg-fenster:not(#ggwb),.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggjahre,#ggvs,#ggassi,#ggbluete,#ggarbeiten,#ggernte):not([hidden],[data-away]),>#stage>#gggaeste:not([hidden])) :is(#joy,#actrow,#topscale,#gghebel,#gghin,#ggwerk){visibility:hidden!important}
 :root[data-handy] body[data-gg="1"] #p-3d:has(>:is(#ggpop,#ggbib:not(.zu)):not([hidden]))>#ggtop{visibility:hidden}
 :root[data-handy] body[data-gg="1"] #p-3d:has(>:is(#ggpop,#ggbib:not(.zu)):not([hidden]))::after{content:"";position:absolute;inset:0;z-index:10;background:rgb(14 18 10/.34);pointer-events:none}

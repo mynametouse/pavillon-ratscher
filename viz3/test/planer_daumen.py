@@ -34,7 +34,7 @@ def sauber(M, was): M.E("(t => { if (t) t.hidden = true; })(document.getElementB
 def mehr(M):
     """„Mehr“, and what its tiles open."""
     tipp(M, '#gghebel [data-gd=mehr]'); ck(f'{M.teil}: „Mehr“ opens', M.bis("GG.fenster === 'mehr' && !document.querySelector('#ggpop').hidden", 20)); sauber(M, 'mehr')
-    T = [('[data-gg=listen]', "GG.fenster === 'listen'", '#ggpop .gg-popx', 'plan und kosten'), ('[data-gg=hinweise]', "GG.fenster === 'hinweise'", '#ggpop .gg-popx', ''), ('[data-knopf=jahreszeit]', "(e => !!e && e.getClientRects().length > 0)(document.querySelector('#ggzeit'))", '#ggzeit [data-zu]', 'licht'), ('[data-hilfe]', 'GGZEIG.offen', '#gpzeig .gz-zu', '')]
+    T = [('[data-gg=listen]', "GG.fenster === 'listen'", '#ggpop .gg-popx', 'plan und kosten'), ('[data-gg=hinweise]', "GG.fenster === 'hinweise'", '#ggpop .gg-popx', ''), ('[data-knopf=jahreszeit]', "(e => !!e && e.getClientRects().length > 0)(document.querySelector('#ggzeit'))", '#ggzeit [data-zu]', 'licht'), ('[data-hilfe]', 'GGZEIG.offen', '#gpzeig .gz-zu', ''), ('[data-w=sonne]', "(e => !!e && e.getClientRects().length > 0)(document.querySelector('.gg-sonne-pan'))", '.gg-sonne-pan .gg-kopf-x', '')]
     for s, da, zu, name in T:
         if not M.E("GG.fenster === 'mehr'"): tipp(M, '#gghebel [data-gd=mehr]')
         tipp(M, '#ggpop ' + s); ck(f'{M.teil}: „Mehr“ → {s}', M.bis(da, 20)); name and sauber(M, name)

@@ -247,7 +247,7 @@ with lib.browser() as b:
     ck('every window of a tool fits on the phone', auf >= 18 and not eng, json.dumps([auf, eng], ensure_ascii=False)[:900])
     ck('… is closed with a tap', not zu, json.dumps(zu))
     ck('… and none of them speaks of a mouse or of keys', not maus, json.dumps(maus, ensure_ascii=False)[:900])
-    pg.locator('#ggtop [data-genuss]').tap(); pg.wait_for_function("GGGENUSS.an", timeout=20000); pg.wait_for_timeout(8000)
+    pg.locator('#gghebel [data-gd=mehr]').tap(); pg.locator('#ggpop [data-bereich=geniessen]').tap(); pg.wait_for_function("GGGENUSS.an", timeout=20000); pg.wait_for_timeout(8000)
     Z = E("(() => { const k = document.getElementById('gggzurueck'), r = k.getBoundingClientRect(), o = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return [+getComputedStyle(k).opacity, k.contains(o), (r.left + r.right) / 2, (r.top + r.bottom) / 2]; })()")
     if Z[1]: pg.touchscreen.tap(*Z[2:]); pg.wait_for_timeout(1500)
     ck('„Genießen“ is left with a tap, however long one stayed', Z[0] > 0.6 and not E("GGGENUSS.an") and E("document.body.dataset.gg") == '1', json.dumps(Z))

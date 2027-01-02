@@ -1484,8 +1484,9 @@ export const GG = (() => {
     // qwen/gartenkalender: pick the month of the garden calendar
     // (a phone: what the bar has on a laptop stands under „Mehr“)
     if (G.pop === 'mehr') {
-      if (e.target.closest('[data-knopf="jahreszeit"], [data-bereich], [data-gg]')) {
-        if (!/^(listen|hinweise|entwplus)$/.test((e.target.closest('[data-gg]') || { dataset: {} }).dataset.gg || '')) pop('mehr'); // prettier-ignore
+      // (button: the page itself carries data-gg as well)
+      if (e.target.closest('button:is([data-knopf="jahreszeit"],[data-bereich],[data-gg])')) {
+        if (!/^(listen|hinweise|entwplus)$/.test((e.target.closest('button[data-gg]') || { dataset: {} }).dataset.gg || '')) pop('mehr'); // prettier-ignore
         return onTop(e);
       }
       if (e.target.closest('[data-hilfe]')) return pop('hilfe');

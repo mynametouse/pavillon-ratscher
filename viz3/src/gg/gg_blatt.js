@@ -14,7 +14,8 @@ export const GGBLATT = (() => {
     BLATT = ['ggwb'],
     STAND = ['klein', 'halb', 'ganz'],
     // … and what else may lie there: as high as it is
-    FENSTER = ':scope>:is(.gg-fenster,.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggzeit,#ggpop,#ggjahre,#ggvs,#ggassi)',
+    FENSTER =
+      ':scope>:is(.gg-fenster,.gg-sonne-pan,.gg-pfade-pan,.gg-luft-pan,#ggzeit,#ggpop,#ggjahre,#ggvs,#ggassi,#ggbluete,#ggarbeiten,#ggernte)',
     feld = () => $('p-3d') || document.body,
     an = () => GERAET.handy && window.innerHeight > window.innerWidth,
     sieht = e => !!e && !e.hidden && e.offsetHeight > 0;
@@ -72,7 +73,7 @@ export const GGBLATT = (() => {
           // (V85: every window comes from below there, css/daumen.css: the garden moves into the middle of what it leaves free)
           const u = F.getBoundingClientRect().bottom;
           let hoch = 0;
-          for (const e of F.querySelectorAll(FENSTER)) {
+          for (const e of F.querySelectorAll(FENSTER + ',#stage>#gggaeste')) {
             const r = sieht(e) && e.getBoundingClientRect();
             if (r && r.width > W * 0.7 && Math.abs(r.bottom - u) < 3) hoch = Math.max(hoch, r.height);
           }
@@ -81,6 +82,32 @@ export const GGBLATT = (() => {
       }
     }
     S.soll = Math.round(soll);
+    platz(F, W, H);
+  }
+  // what the sheets leave free, for css/daumen.css: a note stands above a sheet from below, or beside one from the side (--gd-hinweis, --gd-hl, --gd-hr)
+  function platz(F, W, H) {
+    if (!W || !H || !(window.GGDAUMEN && window.GGDAUMEN.an())) return;
+    const f = F.getBoundingClientRect();
+    let hoch = 0,
+      links = 0,
+      rechts = 0;
+    for (const e of F.querySelectorAll(FENSTER + ',:scope>:is(#ggeig,#ggbib:not(.zu)),#stage>#gggaeste')) {
+      const r = sieht(e) && e.getBoundingClientRect();
+      if (!r || !r.width || Math.abs(r.bottom - f.bottom) > 3) continue;
+      if (r.width > W * 0.7) hoch = Math.max(hoch, r.height);
+      else if (Math.abs(r.left - f.left) < 3) links = Math.max(links, r.width);
+      else if (Math.abs(r.right - f.right) < 3) rechts = Math.max(rechts, r.width);
+    }
+    for (const [k, v] of [
+      ['--gd-hoehe', H],
+      // (no room above it: at its lower end)
+      ['--gd-hinweis', hoch && H - hoch > 190 ? hoch + 12 : 16],
+      ['--gd-hl', links ? links + 12 : 12],
+      ['--gd-hr', rechts ? rechts + 12 : 12],
+    ]) {
+      const t = Math.round(v) + 'px';
+      if (S[k] !== t) F.style.setProperty(k, (S[k] = t));
+    }
   }
   function zeichne(dt) {
     const F = feld(),
