@@ -2,7 +2,7 @@
 # itself (tools/handy/server.py), a picture every six seconds and the memory of Safari's processes (tools/handy/simulator.sh). Runs only for branches handy/**.
 # Branches handy/planer… send a visitor through the general planner instead, on two phones (tools/handy/weg_planer.js, 1.1.2027, before the product test), handy/tester… one of its testers through
 # the test website, with its services and a database of its own (tools/handy/testseite.sh). handy/mac… does that in Safari on a Mac (mac.sh), handy/android… in Chrome on an Android phone
-# (android.sh, Google's emulator). Publishes nothing.
+# (android.sh, Google's emulator). handy/tempo…: how finely and how smoothly the garden is drawn there, this state beside an earlier one (tools/handy/tempo.txt). Publishes nothing.
 name: Handy
 
 on:
@@ -20,7 +20,7 @@ jobs:
   simulator:
     name: Safari im iPhone-Simulator (${{ matrix.mac }})
     # (a branch handy/webkit… asks for the Linux machine only)
-    if: ${{ !startsWith(github.ref_name, 'handy/webkit') && !startsWith(github.ref_name, 'handy/planer') && !startsWith(github.ref_name, 'handy/tester') && !startsWith(github.ref_name, 'handy/probe') && !startsWith(github.ref_name, 'handy/mac') && !startsWith(github.ref_name, 'handy/android') }}
+    if: ${{ !startsWith(github.ref_name, 'handy/webkit') && !startsWith(github.ref_name, 'handy/planer') && !startsWith(github.ref_name, 'handy/tempo') && !startsWith(github.ref_name, 'handy/tester') && !startsWith(github.ref_name, 'handy/probe') && !startsWith(github.ref_name, 'handy/mac') && !startsWith(github.ref_name, 'handy/android') }}
     runs-on: ${{ matrix.mac }}
     # (these two GitHub gave, after five minutes of waiting on 30.12.2026, and once none; macos-26 and macos-latest never came)
     strategy:
@@ -68,7 +68,7 @@ jobs:
   # the same engine without a Mac: Playwright's WebKit on Linux. It always finds a machine, and what fails here in JavaScript or layout fails on the phone too
   webkit:
     name: WebKit wie auf dem iPhone 12 mini
-    if: ${{ !startsWith(github.ref_name, 'handy/planer') && !startsWith(github.ref_name, 'handy/tester') && !startsWith(github.ref_name, 'handy/probe') && !startsWith(github.ref_name, 'handy/mac') && !startsWith(github.ref_name, 'handy/android') }}
+    if: ${{ !startsWith(github.ref_name, 'handy/planer') && !startsWith(github.ref_name, 'handy/tempo') && !startsWith(github.ref_name, 'handy/tester') && !startsWith(github.ref_name, 'handy/probe') && !startsWith(github.ref_name, 'handy/mac') && !startsWith(github.ref_name, 'handy/android') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -429,6 +429,91 @@ jobs:
         if: always()
         with:
           name: probe-bild-${{ matrix.kurz }}
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 3
+
+  # branches handy/tempo-<n>: how finely and how smoothly the garden is drawn on a phone, and what a moving picture costs there. What is measured, and against which earlier state, stands in
+  # tools/handy/tempo.txt. Counted on Linux (calls, triangles, whose they are), timed in Safari in the simulator: one phone, some ten minutes
+  tempo-bau:
+    name: Tempo am Handy, bauen
+    if: ${{ startsWith(github.ref_name, 'handy/tempo') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Diesen Stand und den von vorher bauen
+        run: |
+          bash tools/ci/website.sh clone "$RUNNER_TEMP/site"
+          git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/' '!/filme/' '!/planer/' '!/gartenprobe/'
+          bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"
+          mkdir -p viz3/dist
+          (cd "$RUNNER_TEMP/site" && tar --exclude=.git -cf - .) | (cd viz3/dist && tar -xf -)
+          bash tools/ci/eigenes.sh viz3/dist
+          npm ci --prefix viz3 --no-audit --no-fund
+          bash tools/handy/tempo_bauen.sh
+          ls -la planer.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tempo-bau
+          path: planer.tgz
+          retention-days: 1
+          compression-level: 0
+
+  tempo-zahl:
+    name: Tempo am Handy, gezählt
+    needs: tempo-bau
+    if: ${{ startsWith(github.ref_name, 'handy/tempo') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tempo-bau
+      - run: |
+          pip install -q playwright pillow; timeout 300 python -m playwright install chromium; source tools/ci/lavapipe.sh; source tools/handy/tempo.txt
+          mkdir -p out/seite out/wer seite && tar -C seite -xzf planer.tgz && rm planer.tgz
+          for W in $ZAEHL; do python tools/handy/tempo_zahl.py seite out/wer wer "${W/neu/namen}" $GARTEN 2>&1 | tee -a out/wer.txt; done
+          python tools/handy/tempo_zahl.py seite out/seite seite "$PLAN" "$WER" 2>&1 | tee out/seite.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tempo-zahl
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 3
+
+  tempo:
+    name: Tempo am Handy, in Safari
+    needs: tempo-bau
+    if: ${{ startsWith(github.ref_name, 'handy/tempo') }}
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tempo-bau
+      - run: |
+          source tools/handy/tempo.txt; mkdir -p out seite && tar -C seite -xzf planer.tgz
+          python tools/handy/probe_tempo.py 9361 seite out & S=$!
+          sleep 2; curl -sI http://localhost:9361/tempo.html | head -1
+          KURZ=ja bash tools/handy/simulator.sh "http://localhost:9361/tempo.html?plan=$PLAN&wer=$WER&garten=$GARTEN" out "iPhone 12 mini" 1200 || true
+          kill $S; python tools/handy/probe_tempo.py --tafel out | tee out/tafel.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tempo
           path: out/
           if-no-files-found: ignore
           retention-days: 3

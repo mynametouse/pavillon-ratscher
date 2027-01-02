@@ -1,0 +1,9 @@
+# What a push to handy/tempo-<n> measures (.github/workflows/handy.yml, jobs tempo-…), read by the shell.
+# the earlier state it is compared with
+VORHER=031230a45b5ff622c72bc7a80dce59824610204e
+# kosten: what a moving picture costs, one state (WER=alt or neu) · vergleich: both, the control left to itself (WER=alt,neu) · kurz: the page itself tried
+PLAN=kosten
+WER=alt
+# whose largest posts are counted on Linux
+ZAEHL="neu"
+GARTEN=kiesgarten
