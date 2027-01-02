@@ -20,6 +20,10 @@ RUFE = """(() => { const gl = GAME.R.getContext(), N = (window.RUFE = { n: {}, w
   for (const k in gl) { let f; try { f = gl[k]; } catch (e) {} if (typeof f !== 'function') continue; alt.push([k, Object.prototype.hasOwnProperty.call(gl, k) ? f : null]);
     gl[k] = function () { N.n[k] = (N.n[k] || 0) + 1; if (k === 'useProgram') pr = arguments[0]; else if (k === 'activeTexture') platz = arguments[0] - 33984; else if (k === 'bindTexture') { const w = TEX.get(arguments[1]) || '?'; N.tex[w] = (N.tex[w] || 0) + 1; N.platz[platz] = (N.platz[platz] || 0) + 1; } else if (k.startsWith('uniform')) { const w = name(pr), u = WO.get(arguments[0]) || '?'; N.wem[w] = (N.wem[w] || 0) + 1; N.was[u] = (N.was[u] || 0) + 1; } return f.apply(gl, arguments); }; }
   N.fertig = () => { N.bilder = MOTION.frames - N.bilder; for (const [k, f] of alt) f ? (gl[k] = f) : delete gl[k]; return N; }; })()"""
+# a shader drawn with for the first time, or with another kind of net: that is when Apple's graphics really makes it, and the picture waits for it
+ERST = """(() => { const R = GAME.R, P = R.properties, male = R.renderBufferDirect, S = new Set(), L = (window.ERST = []);
+  R.renderBufferDirect = function (c, sc, g, m, o, gr) { const r = male.call(this, c, sc, g, m, o, gr), p = P.get(m).currentProgram; if (p && !(o.isInstancedMesh && !o.count)) { const k = p.id + '|' + Object.keys(g.attributes).sort().join() + '|' + (m.transparent ? m.blending : 'x');
+      if (!S.has(k)) { S.add(k); let a = o; while (a && !a.name) a = a.parent; L.push([Math.round(performance.now()), (sc === null ? 'shadow ' : '') + (m.name || m.type) + ' < ' + (a ? a.name : o.type).slice(0, 24), p.id]); } } return r; }; })()"""
 srv = subprocess.Popen([sys.executable, os.path.join(HIER, 'probe_tempo.py'), str(PORT), folder, out], env=dict(os.environ, OHNE_FLICKEN='ja'), stdout=subprocess.DEVNULL); time.sleep(1.5); errs = []
 
 
@@ -65,7 +69,7 @@ def posten(b, stand, garten):
         if garten:
             pg.wait_for_function('(ENTEIN.vor(), ENTEIN.stand.plaetze.length)', polling=500); print('the shelf:', E('ENTEIN.stand.plaetze.join(" ")')); E(f"(() => {{ const p = ENTEIN.stand.plaetze; window.__g = p.includes('{garten}') ? '{garten}' : p[0]; ENTEIN.zeige(window.__g); }})()")
             pg.wait_for_function('ENTEIN.stand.gezeigt === window.__g && !ENTEIN.stand.wird && !GGIDEEN.laeuft && !GB3D.steigt()', polling=300); pg.wait_for_timeout(6000); print('laid:', E('window.__g + ", " + GBAU.state.items.length + " things"'))
-        cdp = c.new_cdp_session(pg); cdp.send('Profiler.enable'); cdp.send('Profiler.setSamplingInterval', {'interval': 500})
+        E(ERST); cdp = c.new_cdp_session(pg); cdp.send('Profiler.enable'); cdp.send('Profiler.setSamplingInterval', {'interval': 500})
         for ort in ('vogel', 'fuss'):
             print(f"\n== {stand or 'jetzt'} · {garten or 'the example as it is'} · {lage} {w} × {h} · {ort}", flush=True)
             E("GG.ansicht('vogel', { ganz: true })" if ort == 'vogel' else "(() => { const I = GBAU.state.items, m = v => v.sort((a, b) => a - b)[v.length >> 1]; GG.ansicht('fuss', I.length ? { x: m(I.map(i => i.x)) + 2, y: m(I.map(i => i.y)) + 2, yaw: 220 } : undefined); })()"); pg.wait_for_timeout(4500)
@@ -83,7 +87,8 @@ def posten(b, stand, garten):
             print(f'   questions to the card in {n} pictures: ' + ' · '.join(f"{k} {z['n']}" + (f" ({z['mb']:.1f} MB)" if z['mb'] else '') for k, z in sorted(Z.items(), key=lambda q: -q[1]['n'])))
             for k, z in Z.items():
                 for w, m in sorted(z['wer'].items(), key=lambda q: -q[1])[:6]: print(f'      {k} {m}× {w[:330]}')
-            E('window.__an = false; 0'); pg.wait_for_timeout(400); L = E('TEMPO_WER()')
+            E('window.__an = false; 0'); pg.wait_for_timeout(400); Z = J('ERST.splice(0)'); t0 = Z[0][0] if Z else 0
+            print(f"   drawn with for the first time here: {len(Z)} shaders and kinds of nets: " + ' · '.join(f'{n} ({(t - t0) / 1000:.1f} s)' for t, n, _ in Z[:70])); L = E('TEMPO_WER()')
             for a in ('Bild', 'Schatten', 'Durchgang'):
                 X = [x for x in L if x[0] == a]; print(f"   {a}: {len(X)} calls, {sum(x[3] for x in X) / 1e6:.3f} million triangles")
                 if X and a != 'Durchgang':
