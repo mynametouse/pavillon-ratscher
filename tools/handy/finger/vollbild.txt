@@ -1,0 +1,218 @@
+# The first questions to Safari (iOS 26, iPhone 12 mini), 2.1.2027: what goes away at a swipe, what stays away, how it comes back, what the buttons are called.
+warte 2
+seite localStorage.setItem('probe', 'aus Safari'); document.cookie = 'probe=aus-Safari;max-age=999999;path=/'
+seite mess('hochkant, wie es ist')
+bild hochkant
+baum safari-hochkant
+dreh links
+seite mess('quer, wie es ist')
+bild quer
+baum safari-quer
+# the button, the sheet, one swipe
+drueck Vollbild
+warte 1
+bild blatt-quer
+seite mess('Blatt liegt da')
+zieh 406 210 406 100 700
+warte 1.6
+seite mess('nach dem Wisch')
+bild nach-dem-wisch
+voll
+bild voll
+# is the garden usable? slow and fast, up and down, across
+zieh 540 90 540 300 400
+warte 0.6
+seite mess('gezogen runter')
+zieh 540 300 540 90 400
+warte 0.6
+seite mess('gezogen hoch')
+zieh 540 110 540 330 2500
+warte 0.6
+seite mess('geschleudert runter')
+zieh 540 330 540 60 2500
+warte 0.6
+seite mess('geschleudert hoch')
+zieh 300 200 700 200 800
+warte 0.6
+seite mess('quer gezogen')
+bild nach-dem-ziehen
+# a list in a window: to its end and beyond
+zieh 80 170 80 80 400
+zieh 80 80 80 175 400
+zieh 80 80 80 175 400
+zieh 80 80 80 175 2000
+warte 0.6
+seite mess('Liste ueber den Anfang hinaus')
+# the empty edge of a button, a tap in the middle
+tipp 540 180
+warte 0.6
+seite mess('Tipp in die Mitte')
+voll
+# how far down does Safari listen at the upper edge?
+tipp 560 60
+warte 1
+seite mess('Tipp oben 60')
+voll
+tipp 560 46
+warte 1
+seite mess('Tipp oben 46')
+voll
+tipp 560 34
+warte 1
+seite mess('Tipp oben 34')
+voll
+tipp 560 24
+warte 1
+seite mess('Tipp oben 24')
+voll
+tipp 560 16
+warte 1
+seite mess('Tipp oben 16')
+voll
+tipp 560 8
+warte 1
+seite mess('Tipp oben 8')
+voll
+tipp 560 2
+warte 1
+seite mess('Tipp oben 2')
+bild nach-tipp-oben
+voll
+tipp 560 -3
+warte 1
+seite mess('Tipp unten -3')
+voll
+tipp 560 -14
+warte 1
+seite mess('Tipp unten -14')
+# turned upright and back
+voll
+dreh hoch
+seite mess('aufgerichtet')
+bild aufgerichtet
+dreh links
+seite mess('wieder quer')
+bild wieder-quer
+voll
+dreh rechts
+seite mess('andersherum quer')
+bild andersherum
+# other ways to hold it: the page short again, the page long and free
+voll
+tipp 560 2
+warte 1
+seite VOLLBILD.zurueck(); roh = 'kurz'; mess('roh kurz')
+voll
+bild roh-kurz
+zieh 540 90 540 300 400
+warte 0.6
+seite mess('roh kurz, gezogen runter')
+zieh 540 300 540 90 400
+warte 0.6
+seite mess('roh kurz, gezogen hoch')
+tipp 540 180
+warte 0.6
+seite mess('roh kurz, Tipp')
+bild roh-kurz-gezogen
+seite danach(''); scrollTo(0, 0); roh = 'halt'; mess('roh halt')
+warte 1
+seite mess('roh zu, ohne Zutun')
+voll
+# what brings the bars back without a finger?
+seite scrollTo(0, 0)
+warte 1.5
+seite mess('zurueck: scrollTo 0')
+bild zurueck-scrollto
+voll
+seite danach('')
+warte 1.5
+seite mess('zurueck: kurze Seite')
+voll
+seite location.hash = 'a'
+warte 1.5
+seite mess('zurueck: hash')
+voll
+seite history.pushState({}, '', '/?p=1')
+warte 1.5
+seite mess('zurueck: pushState')
+voll
+seite roh = ''; danach('')
+drueck Feld
+warte 2
+seite mess('Feld offen')
+bild feld-offen
+seite document.activeElement.blur()
+warte 1.5
+seite mess('Feld wieder zu')
+bild feld-zu
+# Safari's own menus, lying and upright: what they say in German
+tipp 560 2
+warte 1
+tipp 282 33
+warte 2
+bild seitenmenue-quer
+baum seitenmenue-quer
+tipp 700 300
+warte 1
+drueck ShareButton|Teilen
+warte 2.5
+bild teilen-quer
+baum teilen-quer
+tipp 20 300
+warte 1
+dreh hoch
+warte 1
+bild hochkant-danach
+baum hochkant-danach
+drueck MoreMenuButton|MoreButton|Mehr|Weitere Optionen
+warte 1.5
+bild mehr-hoch
+baum mehr-hoch
+drueck ShareButton|Teilen|Teilen …
+warte 2.5
+bild teilen-hoch
+baum teilen-hoch
+drueck Zum Home-Bildschirm
+warte 2.5
+bild home-hoch
+baum home-hoch
+drueck Hinzufügen
+warte 2
+taste home
+app home
+warte 2
+bild homescreen
+drueck Vollbild
+warte 5
+bild als-app-hoch
+dreh links
+warte 1
+bild als-app-quer
+seite mess('als App, quer')
+seite window.__f = window.open(''); __f && (__f.document.title = 'Blatt', __f.document.body.innerHTML = '<h1>Ein Blatt zum Drucken</h1><button onclick="close()">Zurück</button>'); mess('Blatt ' + !!window.__f)
+warte 2
+bild als-app-blatt
+dreh hoch
+# … and with the planner's own manifest, from an address with a garden in it
+app safari
+warte 2
+seite document.title = 'Mit Manifest'; for (const [r, h] of [['manifest', '/planer/manifest.webmanifest'], ['apple-touch-icon', '/planer/symbol/icon-180.png']]) document.head.append(Object.assign(document.createElement('link'), { rel: r, href: h })); history.replaceState({}, '', '/planer/?x=1#garten=1.abcdefghijk')
+warte 1
+seite mess('mit Manifest')
+drueck MoreMenuButton|MoreButton|Mehr|Weitere Optionen
+warte 1.5
+drueck ShareButton|Teilen|Teilen …
+warte 2.5
+drueck Zum Home-Bildschirm
+warte 2.5
+bild home-manifest
+drueck Hinzufügen
+warte 2
+taste home
+app home
+warte 2
+bild homescreen-manifest
+drueck Gartenplaner|Mit Manifest
+warte 5
+bild manifest-app
+seite mess('App mit Manifest')

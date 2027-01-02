@@ -203,7 +203,7 @@ def seite(js):
     v = lambda f: 'schau/%s?v=%s' % (os.path.basename(f), hashlib.sha1(open(f, 'rb').read()).hexdigest()[:8])
     film, bilder = os.path.join(HIER, 'schau', 'schau.mp4'), {os.path.basename(f)[:-5]: v(f) for f in sorted(glob.glob(os.path.join(HIER, 'schau', '*.webp')))}
     skript = lambda s: '<script>\n' + s.replace('</script', '<\\/script') + '\n</script>'
-    kopf = '<!doctype html><html lang="de" data-look="ruhig" data-finger="an" data-figur="frei" data-stauden="nah"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">' + skript(lies(os.path.join(HIER, 'wache.js')) + "\nwindow.ASSET_BASE='../';window.EZ_TREE_BASE='../tree/';window.PLANER=true;")
+    kopf = '<!doctype html><html lang="de" data-look="ruhig" data-finger="an" data-figur="frei" data-stauden="nah"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">' + lies(os.path.join(HIER, 'app.html')) + skript(lies(os.path.join(HIER, 'wache.js')) + "\nwindow.ASSET_BASE='../';window.EZ_TREE_BASE='../tree/';window.PLANER=true;")
     # (the second language, if there is one: viz3/extra/planer-englisch/bauen.mjs; right behind the guard)
     englisch = os.path.join(ziel, 'sprache', 'kopf-3d.html')
     if os.path.exists(englisch): kopf = kopf.replace('</script>', '</script>' + lies(englisch), 1)

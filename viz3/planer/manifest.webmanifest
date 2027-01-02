@@ -1,0 +1,17 @@
+{
+  "name": "Gartenplaner",
+  "short_name": "Gartenplaner",
+  "description": "Dein Grundstück in 3D: umplanen, hindurchgehen, Plan und Listen drucken.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eceee8",
+  "theme_color": "#eceee8",
+  "icons": [
+    { "src": "symbol/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "symbol/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "symbol/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "symbol/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

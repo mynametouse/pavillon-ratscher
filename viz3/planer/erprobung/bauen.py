@@ -88,6 +88,9 @@ def main():
     for f in (['../konto/konto'] if OFFEN else ['../konto/konto', 'mitmachen', 'willkommen', 'auswertung']): packe(os.path.join(HIER, f + '.js'), f'{ziel}/erprobung/{os.path.basename(f)}.js', '--minify')
     V = hashlib.sha1(b''.join(open(p, 'rb').read() for p in sorted(glob.glob(ziel + '/erprobung/*.js*') + glob.glob(HIER + '/seiten/*.css')))).hexdigest()[:8]
 
+    # ---- on a phone's home screen it has the name of this website ----
+    p = os.path.join(ziel, 'planer', 'manifest.webmanifest'); schreib(p, json.dumps({**json.loads(lies(p)), 'name': MARKE, 'short_name': MARKE}, ensure_ascii=False, indent=2) + '\n')
+
     # ---- the planner's pages: our script, and the way to the imprint ----
     recht = '<a href="../datenschutz" target="_blank" rel="noopener">Datenschutz</a><a href="../impressum" target="_blank" rel="noopener">Impressum</a>'
     for f, s in (('index', 'start'), ('neu', 'neu'), ('garten', 'garten'), ('alles', 'alles')):
@@ -100,6 +103,9 @@ def main():
             vor = f"<script>window.PLANER_VORHER=id=>import(new URL('{k}',document.baseURI).href).then(m=>m.vorher(id))</script>" if f == 'garten' else ''
             if f == 'index' and not kino: vor = '<script>window.PLANER_FILM=false</script>'
             i = t.index('<script'); t = t[:i] + ICH + vor + '\n' + t[i:]
+        a = '<meta name="apple-mobile-web-app-title" content="Gartenplaner">'
+        if t.count(a) != 1: ende(f'planer/{f}.html: what is it called on a home screen?')
+        t = t.replace(a, a.replace('Gartenplaner', MARKE))
         # (the page's own name: what it writes itself asks for it, grund/ablage/gaerten.js)
         if f != 'garten': t = t.replace('<title>', f'<script>window.PLANER_NAME={json.dumps(MARKE)}</script>\n<title>', 1).replace('<title>Gartenplaner für', f'<title>{MARKE}: Gartenplaner für').replace('· Gartenplaner</title>', f'· {MARKE}</title>')
         # (the page fills itself: ours is moved behind that)
