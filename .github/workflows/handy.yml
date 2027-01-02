@@ -434,8 +434,8 @@ jobs:
           retention-days: 3
 
   # branches handy/vollbild-<n>: a real finger (Apple's own UI tests: tools/handy/finger/) swipes, taps and turns the phone over a small page. Do Safari's bars go away, do they stay away,
-  # how do they come back? One phone, a few minutes. Three kinds of Mac are asked for, because GitHub often has none of one kind for a quarter of an hour: whoever comes first does the work,
-  # the others go home at once
+  # how do they come back? One phone, a few minutes. Two kinds of Mac are asked for, because GitHub often has none of one kind for a quarter of an hour: whoever comes first does the work,
+  # the other goes home at once. (An Intel Mac is too slow for the finger: after nine minutes its simulator was still not ready to be touched, 2.1.2027)
   finger:
     name: Ein echter Finger in Safari (${{ matrix.mac }})
     if: ${{ startsWith(github.ref_name, 'handy/vollbild') }}
@@ -447,7 +447,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-15, macos-26, macos-15-intel]
+        mac: [macos-26, macos-15]
     steps:
       - id: wer
         env:

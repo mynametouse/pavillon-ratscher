@@ -145,7 +145,11 @@ html:is(.gp-lang,.gp-voll,.gp-heim)>body{position:fixed!important;inset:0!import
     text.append(
       E('p', 'gv-satz', RN.safari(N.userAgent) ? 'Wisch einmal nach oben, dann verschwinden die Leisten von Safari.' : 'Wisch einmal nach oben, dann verschwinden die Leisten des Browsers.'), // prettier-ignore
       nicht,
-      E('p', 'gv-klein', 'Ganz ohne Leisten: auf „Teilen“ tippen, dann auf „Mehr anzeigen“ und „Zum Home-Bildschirm“.')
+      E(
+        'p',
+        'gv-klein',
+        'Ganz ohne Leisten: auf „Teilen“ tippen, dann auf „Zum Home-Bildschirm“ (manchmal erst hinter „Mehr anzeigen“).'
+      )
     );
     el.append(text);
     // (what is swiped here does not turn the garden behind it)
