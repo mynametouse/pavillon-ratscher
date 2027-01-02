@@ -25,6 +25,9 @@ def schreib(p, t):
     with open(p, 'w', encoding='utf8') as f: f.write(t)
 MARKE, EIGEN = (json.loads(lies(HIER + '/startseite/marke.json'))[k] for k in ('name', 'adresse'))  # (how the whole thing is called: every page of both websites, and the mails · the public site's own domain, once there is one)
 
+# (../startseite/*.html have the same lines)
+ZEICHEN = f'<link rel="icon" type="image/png" sizes="192x192" href="planer/symbol/icon-192.png">\n<link rel="apple-touch-icon" href="planer/symbol/icon-180.png">\n<meta name="apple-mobile-web-app-title" content="{MARKE}">'
+
 # ---- what of the big website the planner uses (its program names these folders). Not: the village, the towns, the films, voices, anybody's name ----
 ORDNER = 'basis bewuchs chars ferne film gaerten gartenplaner gbau grass hdri models modus nah natur sky snd tex tex2 tiere tree wetter'.split()
 RAUS = [r'^bewuchs/(z/|garten\.)', r'^film/(?!idee_)', r'^snd/(voice|suhl89|radio|orte)', r'^chars/(hubert|ronald|tractor)', r'^modus/(?!planer\.)', r'^gartenplaner/(testdaten|waldgarten)']
@@ -163,6 +166,8 @@ def main():
             if t.count(a) != 1: ende('datenschutz.html: where does the site lie?')
             t = t.replace(a, 'Diese Vorschau liegt bei GitHub, Inc., San Francisco, USA. Der Test selbst wird so laufen: ' + a)
         if '{{' in t: ende(f'{p}: a place is left open: ' + t[t.index('{{'):][:40])
+        # (the planner's sign on the tab and, kept on a phone, on its home screen. Two of them answer at any address: theirs begins at the root)
+        if n0.endswith('.html'): t = t.replace('<title>', ZEICHEN.replace('"planer/', '"/planer/') + '\n<title>' if n0 in ('404.html', 'bald.html') else ZEICHEN + '\n<title>', 1)
         schreib(os.path.join(ziel, os.path.basename(p)), vorschau(t, '', V) if p.endswith('.html') else t)
     schreib(os.path.join(ziel, 'quellen.html'), quellen(V, kino))
 
@@ -259,6 +264,7 @@ def quellen(V, kino=False):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
+{ZEICHEN}
 <title>Quellen und Lizenzen</title>
 <link rel="stylesheet" href="planer/schrift/schrift.css">
 <link rel="stylesheet" href="seite.css?v={V}">

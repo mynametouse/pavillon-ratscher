@@ -18,7 +18,10 @@ import { TEILEN } from '../src/grund/ablage/teilen.js';
 import { LADEWAHL } from './laden_wahl.js';
 import { SCHAU } from './schau.js';
 import { T } from '../src/grund/grund_text.js';
+import { VOLLBILD } from '../src/grund/vollbild/vollbild.js';
 const Q = new URLSearchParams(location.search);
+// (an iPhone turned on its side puts Safari's bars away by itself from now on, also while the garden loads; the program takes the same VOLLBILD over)
+VOLLBILD.bereit();
 // (a website with accounts: its module keeps this shelf and the account alike, planer/konto/konto.js)
 window.PLANER_ABLAGE = ABLAGE;
 // Ways out of the garden. On a phone the page one goes to takes its place in the history: Safari would keep the garden for „back“, more than a gigabyte of it, in the same memory the next

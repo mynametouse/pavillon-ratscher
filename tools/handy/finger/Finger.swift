@@ -7,7 +7,8 @@
 //   tipp x y                       in points from the upper left corner; below 0: from the right or the lower edge
 //   zieh x1 y1 x2 y2 [speed] [s]   drags, points a second, and how long it rests at the end
 //   drueck Teilen|ShareButton      taps the first thing that is called so (label or identifier)
-//   seite …                        a line of JavaScript for the page (it asks the server for it, four times a second)
+//   seite …                        a line of JavaScript for the page (it asks the server for it, a few times a second)
+//   lang 300 …                     the same, and as many seconds may pass until it has an answer
 //   voll                           fills the screen with the page's own button and a swipe, if the bars are there; up to three times
 //   app safari | home | web        what the steps after it are for          taste home     leaves the app          neu     opens Safari's page again
 // The page's own measures stand in <out>/seite.jsonl (server.py), what was done here in <out>/finger.txt.
@@ -42,11 +43,11 @@ final class Finger: XCTestCase {
 
   private func warte(_ s: Double) { Thread.sleep(forTimeInterval: s) }
 
-  private func seite(_ js: String) {
+  private func seite(_ js: String, _ s: Double = 5) {
     befehle += 1
     let n = befehle
     try? "\(n)\n\(js)".write(toFile: out + "/befehl.txt", atomically: true, encoding: .utf8)
-    for _ in 0..<50 {
+    for _ in 0..<Int(s * 10) {
       if let m = stand()["befehl"] as? Int, m >= n { return }
       warte(0.1)
     }
@@ -93,7 +94,7 @@ final class Finger: XCTestCase {
   @MainActor private func voll(_ app: XCUIApplication) {
     for k in 1...3 {
       if stand()["frei"] as? Bool == true { return notiz("      voll: yes, after \(k - 1) swipes") }
-      seite("losgehts()")
+      seite("window.losgehts ? losgehts() : void VOLLBILD.los()")
       warte(0.5)
       let f = app.frame
       let (w, h) = (Double(f.width), Double(f.height))
@@ -148,6 +149,7 @@ final class Finger: XCTestCase {
           notiz("      NOT THERE")
         }
       case "seite": seite(rest)
+      case "lang": seite(w.dropFirst(2).joined(separator: " "), zahl.first ?? 60)
       case "voll": voll(app)
       case "app":
         app = rest == "home" ? home : rest == "web" ? web : safari

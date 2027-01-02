@@ -1,0 +1,40 @@
+# The 3D garden itself (branches handy/vollbild-<n>-garten): loaded lying on the side, filled by a swipe, turned with the finger, its bar tapped, and given back
+warte 3
+dreh links
+lang 330 bis(() => window.PAV_LOADED && document.body.dataset.gg === '1' && window.VOLLBILD, 320)
+warte 4
+seite window.ZAHL = () => { const c = GAME.R.domElement, r = c.getBoundingClientRect(); return [c.width, c.height, Math.round(r.width), Math.round(r.height), GAME.cam.aspect.toFixed(3), 'az ' + GAME.P.az.toFixed(1)].join(' '); }; window.ANKUNFT && ANKUNFT.zu && ANKUNFT.zu(); ZAHL()
+warte 2
+bild garten-quer
+seite void VOLLBILD.los()
+warte 1.2
+bild garten-blatt
+zieh 406 215 406 95 700
+warte 3.5
+seite mess('Garten voll ' + ZAHL())
+bild garten-voll
+zieh 560 210 360 210 500
+warte 1.5
+seite mess('Garten gedreht ' + ZAHL())
+bild garten-gedreht
+zieh 480 130 480 320 1800
+zieh 480 320 480 110 1800
+warte 1.5
+seite mess('Garten gezogen ' + ZAHL())
+bild garten-gezogen
+# its own bar at the upper edge: the first button, in its middle
+seite (() => { const r = document.querySelector('#ggtop button').getBoundingClientRect(); mess('Leiste ' + [r.left, r.top, r.width, r.height].map(Math.round)); })()
+tipp 86 36
+warte 1.5
+seite mess('Knopf der Leiste ' + ZAHL())
+bild garten-knopf
+tipp 86 36
+warte 1
+dreh rechts
+warte 1
+seite mess('Garten andersherum ' + ZAHL())
+bild garten-andersherum
+seite void VOLLBILD.zurueck()
+warte 1.5
+seite mess('Garten zurueck ' + ZAHL())
+bild garten-zurueck
