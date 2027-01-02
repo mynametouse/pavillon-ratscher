@@ -8,23 +8,41 @@ const $ = id => document.getElementById(id),
   P = POST.mach({ lager: localStorage, holen: (...a) => fetch(...a) }),
   Q = new URLSearchParams(location.search),
   da = P.da();
-let garten = da ? da.garten : '';
 for (const [k, t] of GAERTEN) {
   const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
-  Object.assign(i, { type: 'radio', name: 'garten', value: k, checked: k === garten, onchange: () => ((garten = k), pruef()) });
+  Object.assign(i, { type: 'radio', name: 'garten', value: k, checked: !!da && k === da.garten, onchange: () => sag(false) });
   s.textContent = t;
   l.append(i, s);
   $('gaerten').append(l);
 }
-const pruef = () => ($('los').disabled = !($('ja').checked && garten));
-$('ja').onchange = pruef;
+// What is still missing is said when somebody wants to begin. Before that the button was grey until both answers were there: a grey button says nothing, and when Safari loads the page again it brings back
+// the answers one sees, but not what the program knew of them – both were there and the button stayed grey (Apple's simulator, 2.1.2027). So the page itself is asked, at the moment it counts
+const wahl = () => (document.querySelector('#gaerten input:checked') || {}).value || '';
+function sag(laut = true) {
+  const t = !wahl() ? 'Wähl noch aus, welchen Garten du planst.' : !$('ja').checked ? 'Setz bitte noch den Haken, dann geht es los.' : '';
+  // (once it has been said it goes on with the answers, but never comes by itself)
+  if (!laut && $('fehlt').hidden) return t;
+  $('fehlt').hidden = !t;
+  if ($('fehlt').textContent !== t) $('fehlt').textContent = t;
+  return t;
+}
+$('ja').onchange = () => sag(false);
 // browsers inside other apps keep nothing for long, and some draw no 3D
 if (/FBAN|FBAV|Instagram|Line\/|MicroMessenger|GSA\//.test(navigator.userAgent)) $('app').hidden = false;
-// open, not yet, or over: Falko's switch in the evaluation
-fetch('api/stand')
-  .then(r => (r.ok ? r.json() : {}))
-  .catch(() => ({}))
-  .then(({ frei }) => ($(frei === 'ja' || Q.has('vorab') ? 'form' : frei === 'aus' ? 'aus' : 'zu').hidden = false));
+// open, not yet, or over: Falko's switch in the evaluation. No answer (a train, a tunnel) says nothing about the test: then one may begin, what one writes waits in the browser until there is a connection
+async function stand() {
+  for (let i = 0; i < 2; i++) {
+    try {
+      const r = await fetch('api/stand', { signal: AbortSignal.timeout(5000) });
+      if (r.ok) return (await r.json()).frei;
+    } catch (e) {
+      // (once more)
+    }
+    await new Promise(ok => setTimeout(ok, 600));
+  }
+  return 'ja';
+}
+stand().then(frei => ($(frei === 'ja' || Q.has('vorab') ? 'form' : frei === 'aus' ? 'aus' : 'zu').hidden = false));
 // somebody comes back: straight on
 if (da && !da.ende) {
   $('hin').hidden = false;
@@ -52,7 +70,8 @@ if (FILM.da && document.querySelector('main').dataset.film) {
 }
 $('form').onsubmit = e => {
   e.preventDefault();
-  if ($('los').disabled) return;
+  if (sag()) return $(wahl() ? 'ja' : 'gaerten').closest('label, fieldset').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  const garten = wahl();
   if (P.da()) P.merk({ garten, aus: false });
   else {
     P.wer(Q.get('von') || 'offen', garten);

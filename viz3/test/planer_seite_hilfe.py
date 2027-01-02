@@ -62,8 +62,8 @@ class Mensch:
         except Exception as e: print('note no picture', was, repr(e)[:100], flush=True)
         r = self.E(RAUS); self.ck(f'{self.teil} {was}: nothing sticks out at the side', not r and self.E('document.documentElement.scrollWidth <= innerWidth + 1'), json.dumps(r, ensure_ascii=False))
     def mach_mit(self, von, garten='haus'):
-        self.pg.goto(self.W + von, wait_until='load'); self.ck(f'{self.teil}: the button waits for both answers', self.E("document.getElementById('los').disabled"))
-        self.pg.check(f'input[value={garten}]'); self.pg.check('#ja'); self.ck(f'{self.teil}: nothing was sent before', not self.gesendet, str(self.gesendet)); self.tipp('#los'); self.pg.wait_for_url('**/planer/'); self.pg.wait_for_selector('.mm-band'); self.ruhe(1500)
+        self.pg.goto(self.W + von, wait_until='load'); self.pg.wait_for_selector('#form:not([hidden])'); was = lambda: self.E("(e => e.hidden ? '' : e.innerText)(document.getElementById('fehlt'))"); a = [was()]; self.tipp('#los'); a += [was()]
+        self.pg.check(f'input[value={garten}]'); a += [was()]; self.pg.check('#ja'); a += [was()]; self.ck(f'{self.teil}: who forgets an answer is told which, and stays here', a[0] == a[3] == '' and 'welchen Garten' in a[1] and 'Haken' in a[2] and '/planer' not in self.pg.url, str(a)); self.ck(f'{self.teil}: nothing was sent before', not self.gesendet, str(self.gesendet)); self.tipp('#los'); self.pg.wait_for_url('**/planer/'); self.pg.wait_for_selector('.mm-band'); self.ruhe(1500)
     def ankunft(self, s=40):
         """the first moment in a garden (src/grund/pruefer/ankunft.js): the garden, and a card below it. Nothing of the test lies on it, and one goes on by oneself → did it come"""
         if not self.bis("window.ANKUNFT && ANKUNFT.offen", s): return False

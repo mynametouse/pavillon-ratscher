@@ -198,9 +198,10 @@
     },
     karteAuf = () => $('.mm-karte')?.hidden && tipp('.mm-knopf');
   const TESTER = [
-    ['the invitation', 'einladung', () => $('#los'), 30, () => 0, 5],
+    // (not before the form is there: on a slow machine the service took longer to say that the test is open than the walk waited, and it tapped at nothing)
+    ['the invitation', 'einladung', () => alle('#los').length, 90, () => 0, 5],
     ['says yes', 'einladung', () => 1, 1, () => ($('input[value=haus]').click(), $('#ja').click()), 3],
-    ['begins', 'einladung', () => !$('#los').disabled, 10, () => tipp('#los'), 0, 'fort'],
+    ['begins', 'einladung', () => $('#ja').checked && $('#gaerten input:checked'), 10, () => tipp('#los'), 0, 'fort'],
     ['the first page', 'index', () => $('.mm-band') && alle('.gp-beispiel .gp-auf').length, 40, () => 0, 6],
     von('opens the example'),
     von('the garden'),

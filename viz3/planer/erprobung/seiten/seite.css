@@ -62,6 +62,7 @@ details.genau { margin: 2px 0 0 37px; border: 0 !important; font-size: 15px; }
 .wahl input:focus-visible + span { outline: 2px solid var(--larch); outline-offset: 3px; }
 .haken { display: flex; gap: 13px; align-items: flex-start; margin-top: 22px; line-height: 1.45; cursor: pointer; }
 .haken input { flex: none; width: 24px; height: 24px; margin: 1px 0 0; accent-color: var(--ink); }
+.fehlt { margin: 20px 0 -8px; padding: 11px 15px; border-left: 4px solid #e2a21d; border-radius: 0 10px 10px 0; background: var(--warn); font-weight: 500; }
 .los { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 24px; }
 .hinweis { margin-top: 18px; padding: 14px 18px; border-radius: 12px; background: var(--warn); }
 .hinweis p:first-child { margin-top: 0; }
