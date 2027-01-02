@@ -45,7 +45,7 @@ export const SCHAUREIN = (() => {
     { id: 'weg', satz: 'Einen Weg zeichnest du mit dem Finger auf den Rasen.', wo: 'Die Kurven werden dabei von selbst rund.' }, // prettier-ignore
     { id: 'bauen', satz: 'Beim Bau einer Laube kannst du zusehen, Teil für Teil.', wo: 'Tippe die Laube an und dann auf „Zuschauen“.' }, // prettier-ignore
     { id: 'jahre', satz: 'Du siehst auch, wie groß alles in zehn Jahren ist.', wo: 'So merkst du jetzt schon, was später zu eng steht.' }, // prettier-ignore
-    { id: 'licht', satz: 'Und so kann dein Garten am Abend aussehen.', wo: 'Tippe auf die Sonne, dann wählst du die Uhrzeit.' }, // prettier-ignore
+    { id: 'licht', satz: 'Und so kann dein Garten am Abend aussehen.', wo: 'Unter „Jahreszeit und Licht“ wählst du die Uhrzeit.' }, // prettier-ignore
   ];
   // ---------------- the stage ----------------
   const BREIT = 720, // px: as in laden_wahl.js

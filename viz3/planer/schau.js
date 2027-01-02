@@ -63,7 +63,7 @@ export const SCHAU = (() => {
 #ladebild.mit-schau:has(>#lb-wahl) .lb-balken{background:rgb(127 127 120/.3);box-shadow:none}
 }
 /* fingers: the film in a frame, with a word on it, and how far one's own garden has come */
-#ladebild.ls-hand{--ls-l:env(safe-area-inset-left,0px);--ls-r:env(safe-area-inset-right,0px)}
+#ladebild.ls-hand{--ls-l:env(safe-area-inset-left,0px);--ls-r:env(safe-area-inset-right,0px);background:#e3e6d8}
 #ladebild.ls-hand .ls-buehne{box-sizing:border-box;border:5px solid #f5f3ea;border-radius:20px;background:#23241f;box-shadow:0 0 0 1px rgb(20 24 16/.28),0 16px 44px rgb(12 16 8/.5)}
 #ladebild .ls-marke{position:absolute;z-index:2;left:9px;top:9px;max-width:calc(100% - 18px);box-sizing:border-box;margin:0;padding:6px 12px 6px 10px;display:flex;align-items:center;gap:7px;border-radius:999px;background:rgb(18 22 14/.78);color:#fff;font:400 13px/1.25 var(--f-body);white-space:nowrap}
 #ladebild .ls-marke b{font-weight:600}
@@ -438,8 +438,8 @@ export const SCHAU = (() => {
     function beginne() {
       if (C || zuEnde) return;
       const los = jetzt() + 60;
-      // (in a wide window the stage would cover half of the numbers: they go as it comes)
-      sag({ los, tempo, weg: F.lage === 'breit' && (FILM.bilder() || FILM.film()) ? los + lang : 0 });
+      // (the stage would cover half of the numbers, in a wide window; on a tall phone they would stand above it without their plot: they go as it comes)
+      sag({ los, tempo, weg: (hand || F.lage === 'breit') && (FILM.bilder() || FILM.film()) ? los + lang : 0 });
       C = { ab, beginn: los + lang };
       saetze();
       setTimeout(bilder, still ? 0 : Math.max(0, lang - 1200)); // (no film by then: the pictures, on time)
