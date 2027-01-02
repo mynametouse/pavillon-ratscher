@@ -115,4 +115,32 @@
   P.szene('l3', 6.4, async () => {
     await P.garten('abendgarten'); P.sommer(); GGFERTIG.abend(true); GGABEND.sofort(); P.uhr(1318); const A = welt([24, -1, 7.5, 1, -4, 1.0, 46, 25]), B = welt([31, 0, 15, -6, -4, 10, 46, 40]); return { proben: 3, blende: 0.003, kam: k => { const u = P.ruhig(k, 0.4); return A.map((v, i) => v + (B[i] - v) * u); } };
   });
+  // ---- the second cut (Falko, 2.1.2027, 1:16: „… aus diversen Perspektiven … um Lust und Interesse zu wecken und relevante Features zeigt“) ----
+  // one day over the garden, from seven in the morning till half past eight: the shadows walk over the lawn, the camera hardly moves
+  P.szene('s1', 3.84, async () => {
+    await steht('naturgarten', 430); const von = 430, bis = 1232, K = zwei([24.4, 4.4, 10.4, 1.6, -0.4, 0.4, 45, 24], [23.2, 5.4, 10.9, 1.9, -0.2, 0.3, 44, 24]);
+    return { proben: 3, blende: 0.003, kam: K, dt: 0.001, je: (n, k) => { P.uhr(von + (bis - von) * (0.5 * k + 0.5 * P.ruhig(k, 0.3))); P.schatten(); } };
+  });
+  // friends round the fire, a quarter to ten: they have brought rugs, a fire bowl and a guitar (the planner's own garden party, GGGAESTE); the camera comes nearer and goes round them a little.
+  // (the guests are drawn on several machines: the parts overlap by eight pictures, film.py lays them over each other there)
+  P.szene('m1', 4.72, async () => {
+    await P.garten('abendgarten'); P.sommer(); GGFERTIG.abend(true); GGABEND.sofort(); P.uhr(1303); const F0 = GGGAESTE; F0.schalte(true); F0.S.immer = true; F0.lade('grill', 6, { k: 5, still: true }); await P.warte(() => F0.S.stand === 'laeuft', 90);
+    const F = F0.S.F; F.wirt = null; GBGAESTE.durch(F, 1303); F.E.length = 0; for (const f of F0.S.figs) if (f) f.bz = undefined; P.step(3); await P.warte(() => GGGAFIG.S.da >= F.G.length, 200, 0.0001); GGABEND.alle(true); GGABEND.sofort(); P.step(6, 0.03);
+    const f = F.P0.feuer, K = [[67, 6.2, 1.55, 1.08, 47], [84, 5.05, 1.28, 0.98, 46]]; P.sag('Feuer', JSON.stringify(f), 'Gäste', JSON.stringify(F.G.map(a => [+a.x.toFixed(1), +a.y.toFixed(1)])));
+    return { proben: 4, blende: 0.012, kam: k => { const u = geh(k), [g, r, h, z, fov] = K[0].map((v, i) => v + (K[1][i] - v) * u), a = (g * Math.PI) / 180; return welt([f.x + Math.sin(a) * r, f.y + Math.cos(a) * r, h, f.x, f.y, z, fov, r]); } };
+  });
+  // an allotment (the planner's own example `schrebergarten`: an invented plot of 300 m²): today, and with a garden laid over it. qa before, qb after, on one way of the camera, which comes down meanwhile
+  for (const [n, id] of [['qa', ''], ['qb', 'bauerngarten']])
+    P.szene(n, 3.2, async () => {
+      if (id) await steht(id, 620); else { P.sommer(); P.uhr(620); } const G = SITE.garden, M = G.reduce((s, q) => [s[0] + q[0] / G.length, s[1] + q[1] / G.length], [0, 0]), p = { x: SITE.start.pos[0], y: SITE.start.pos[1] }, a = Math.atan2(p.x - M[0], p.y - M[1]), R = Math.max(...G.map(q => Math.hypot(q[0] - M[0], q[1] - M[1])));
+      P.sag('Parzelle', M.map(v => +v.toFixed(1)).join(), +R.toFixed(1), +((a * 180) / Math.PI).toFixed(0)); const c = P.g(...M), w = k => { const u = geh(k), b = a + (0.4 - 0.16 * u), r = R * (1.5 - 0.3 * u); return [M[0] + Math.sin(b) * r, M[1] + Math.cos(b) * r, c + R * (0.85 - 0.33 * u), M[0], M[1], c + 0.2 + 0.2 * u, 45, r * 1.05]; };
+      return { proben: 3, blende: 0.004, kam: w, fern: n === 'qb' && [M[0] - Math.sin(a) * R * 0.5, M[1] - Math.cos(a) * R * 0.5, 24] };
+    });
+  // the first seconds: the garden as it is today, then planned, from one way of the camera at eye level (e0 before, e1 after). From the lawn in front of the tree, in the evening light of a1 and a2, which come next
+  const VORN = { x: 19.58, y: -2.77, yaw: 263 };
+  for (const [n, id] of [['e0', ''], ['e1', 'naturgarten']])
+    P.szene(n, 7.52, async () => {
+      if (id) await steht(id, 1236); else { P.sommer(); P.uhr(1236); } const A = [-3.3, 1.7, 2.7, 7, 0.45, 1.2, 52, 9], B = [-1.0, 0.95, 1.7, 7, 0.1, 1.32, 50, 7];
+      return { proben: 3, blende: 0.005, kam: k => { const u = 0.6 * k + 0.4 * P.ruhig(k, 0.4); return am(VORN, A.map((v, i) => v + (B[i] - v) * u)); }, fern: n === 'e1' && [0, -1.5, 60] };
+    });
 })();
