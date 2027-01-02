@@ -1,18 +1,10 @@
 # werk-v83 (Falko, 2.1.2027, 1:35: „Optimiere auch insgesamt den Planer weiter am Handy“): Was in einem eigenen Fenster aufgeht, liest man am Handy – Gartenplan, Maßplan, alle Listen, „Aufbau und
 # Zuschnitt“, Bauheft, Bautagebuch, das Blatt fürs Wochenende, der Messzettel (gbau/gb_blatt.js: seite, text, zoom, passend). Auf Papier bleibt jedes Blatt A4 mit derselben Seitenzahl.
-# Der Planer und die Testseite werden ganz geprüft, auf planer/haupt und erprobung/naechster. „#website“ holt Bilder und Modelle der Website dazu.
+# Zweite Runde: Die erste (Feature 53259248570 auf 2217a7d39) lief mit planer_papier, planer_pruefer, natur_papier:mappe, garten_heft, garten_aufbau, garten_listen, garten_listen_plan, garten_rahmen,
+# garten_assistent, natur_tagebuch, v25_praxis, natur_jahre und natur_handy:fenster,werkstatt. Danach geändert: zwei Zeilen im Kasten über den Pflanzen (grund/klima/standort_regal.js, nur im Planer)
+# und eine in game/walkable.js (eine Tür, die so gut wie offen ist, ist offen). Dafür diese kurze Liste.
 #website
-planer_papier:eben
-planer_papier:hang,reihe
-planer_pruefer
-natur_papier:mappe
-garten_heft
-garten_aufbau
-garten_listen
-garten_listen_plan
-garten_rahmen
-garten_assistent
-natur_tagebuch
-v25_praxis
-natur_jahre
-natur_handy:fenster,werkstatt
+planer_klima_pflanzen
+planer_ideen_nutzen:wagen
+garten_oeffnung
+natur_menue

@@ -102,7 +102,8 @@ export const STANDORTREGAL = (() => {
         : '';
     if (gruppe) return zeile; // (a group is open: its cards need the room)
     // (a phone: the box was as high as four cards, and below it one saw the first two kinds of plants; there it says what one can do something about, the soil – 2.1.2027)
-    const handy = 'handy' in document.documentElement.dataset,
+    const wurzel = document.documentElement,
+      handy = !!wurzel && 'handy' in wurzel.dataset,
       wo = `<b>${T('Was wächst hier?')}</b>`;
     let h = handy && !fund ? '' : `<p>${wo}${klima ? ' ' + esc(klima) : ''}</p>`;
     h += fund
