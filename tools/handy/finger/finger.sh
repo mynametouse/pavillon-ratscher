@@ -1,18 +1,20 @@
 #!/bin/bash
 # A real finger in Apple's iPhone simulator (GitHub's Macs, .github/workflows/handy.yml, branches handy/vollbild-<n>): builds Finger.swift, starts a page with its server, opens it in Safari and goes
 # through a list of steps. Everything it saw lies in <out>: NN-….jpg, seite.jsonl (what the page measured), finger.txt (what was done), bau.txt, lauf.txt.
-#   tools/handy/finger/finger.sh <steps.txt> <out> [device] [seconds] [page.html]
+#   tools/handy/finger/finger.sh <steps.txt> <out> [device] [seconds] [page.html]      IOS=27: on that system, if the Mac has it (none named: the newest 26)
 set -u
 HIER=$(cd "$(dirname "$0")" && pwd); WEG=$(cd "$(dirname "$1")" && pwd)/$(basename "$1"); OUT=$2; TYP=${3:-iPhone 12 mini}; SEK=${4:-420}; SEITE=${5:-$HIER/vollbild.html}
 PORT=9371; TMP=${RUNNER_TEMP:-/tmp}/finger; mkdir -p "$OUT" "$TMP"; OUT=$(cd "$OUT" && pwd)
 # (the newest Xcode there is: an older one cannot talk to the newest system. GitHub's Macs start with the one before)
 X=$(ls -d /Applications/Xcode_[0-9]*.app 2> /dev/null | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X/Contents/Developer"
 xcodebuild -version | tr '\n' ' '; echo
-( xcodebuild build-for-testing -project "$HIER/Finger.xcodeproj" -scheme Finger -destination 'generic/platform=iOS Simulator' -derivedDataPath "$TMP/dd" ARCHS=arm64 > "$OUT/bau.txt" 2>&1; echo $? > "$TMP/bau" ) & BAU=$!
+( xcodebuild build-for-testing -project "$HIER/Finger.xcodeproj" -scheme Finger -destination 'generic/platform=iOS Simulator' -derivedDataPath "$TMP/dd" ARCHS=$(uname -m) > "$OUT/bau.txt" 2>&1; echo $? > "$TMP/bau" ) & BAU=$!
 python3 "$HIER/server.py" $PORT "$OUT" "$SEITE" > "$OUT/server.txt" 2>&1 & S=$!
 RT=$(xcrun simctl list runtimes -j | python3 -c "
 import json, sys
 L = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['identifier'].split('.')[-1].startswith('iOS')]
+print(*(r['identifier'].split('.')[-1] for r in L), file=sys.stderr)
+L = [r for r in L if r['version'].startswith('${IOS:-26}.')] or L
 print(max(L, key=lambda r: [int(x) for x in r['version'].split('.')])['identifier'])")
 ID=$(xcrun simctl create Finger "$TYP" "$RT") || exit 1
 echo "System: $RT, Gerät: $TYP"

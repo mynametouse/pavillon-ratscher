@@ -434,25 +434,42 @@ jobs:
           retention-days: 3
 
   # branches handy/vollbild-<n>: a real finger (Apple's own UI tests: tools/handy/finger/) swipes, taps and turns the phone over a small page. Do Safari's bars go away, do they stay away,
-  # how do they come back? One phone, a few minutes: Macs are scarce
+  # how do they come back? One phone, a few minutes. Three kinds of Mac are asked for, because GitHub often has none of one kind for a quarter of an hour: whoever comes first does the work,
+  # the others go home at once
   finger:
-    name: Ein echter Finger in Safari
+    name: Ein echter Finger in Safari (${{ matrix.mac }})
     if: ${{ startsWith(github.ref_name, 'handy/vollbild') }}
-    runs-on: macos-15
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-15, macos-26, macos-15-intel]
     steps:
-      - uses: actions/checkout@v4
+      - id: wer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          E=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" -q '[.jobs[] | select(.name | startswith("Ein echter Finger")) | select(.status != "queued" and (.runner_name // "") != "")] | sort_by(.started_at, .id) | .[0].runner_name')
+          echo "first: $E, me: $RUNNER_NAME"; [ "${E:-$RUNNER_NAME}" = "$RUNNER_NAME" ] && echo "ich=ja" >> "$GITHUB_OUTPUT" || echo "::notice::ein anderer Mac war schneller"
+      - if: steps.wer.outputs.ich == 'ja'
+        uses: actions/checkout@v4
         with:
           sparse-checkout: |
             tools/handy
             viz3/src
             viz3/shell
+            viz3/planer/symbol
       - name: Wischen, tippen, drehen
+        if: steps.wer.outputs.ich == 'ja'
         run: |
           mkdir -p out
           bash tools/handy/finger/finger.sh tools/handy/finger/vollbild.txt out "iPhone 12 mini" 600
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.wer.outputs.ich == 'ja'
         with:
           name: finger
           path: out/

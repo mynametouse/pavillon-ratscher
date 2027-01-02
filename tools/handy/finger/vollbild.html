@@ -38,14 +38,15 @@ D.getElementById('liste').innerHTML = Array.from({ length: 30 }, (_, i) => `<p>Z
 const latte = h => { const e = D.createElement('i'); e.style.cssText = `position:fixed;left:0;top:0;width:0;height:${h};visibility:hidden`; D.body.append(e); return e; };
 const L = { lvh: latte('100lvh'), svh: latte('100svh'), dvh: latte('100dvh'), vh: latte('100vh') };
 const rand = latte('0'); rand.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+const lager = () => { try { return localStorage.getItem('probe'); } catch (e) { return String(e); } };
 const px = v => Math.round(parseFloat(v) * 10) / 10;
-let befehl = 0, zuletzt = '', N = 0;
+let befehl = -1, zuletzt = '', N = 0;
 function mass() {
   const vv = W.visualViewport, c = getComputedStyle(rand), b = D.body.getBoundingClientRect(), s = stage.getBoundingClientRect(), r = px;
   return { w: innerWidth, h: innerHeight, lvh: L.lvh.offsetHeight, svh: L.svh.offsetHeight, dvh: L.dvh.offsetHeight, vh: L.vh.offsetHeight, html: H.clientHeight, htmlh: r(H.getBoundingClientRect().height), body: [r(b.top), r(b.height)], stage: [r(s.left), r(s.top), r(s.width), r(s.height)], cv: [cv.width, cv.height],
     sy: r(scrollY), sh: D.scrollingElement.scrollHeight, vv: vv ? [r(vv.width), r(vv.height), r(vv.offsetTop), r(vv.pageTop), r(vv.scale)] : null, rand: [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(px),
     out: [outerWidth, outerHeight], scr: [screen.width, screen.height, screen.availWidth, screen.availHeight], o: (screen.orientation || {}).type, allein: navigator.standalone === true, dm: ['standalone', 'fullscreen', 'minimal-ui', 'browser'].find(k => matchMedia(`(display-mode: ${k})`).matches),
-    art: VOLLBILD.art(), an: VOLLBILD.an(), klasse: H.className, blatt: !!D.getElementById('gpvoll') };
+    art: VOLLBILD.art(), an: VOLLBILD.an(), klasse: H.className, blatt: !!D.getElementById('gpvoll'), hier: location.pathname + location.search + location.hash.slice(0, 60), lager: lager(), keks: D.cookie };
 }
 const frei = m => m.lvh - m.svh > 8 ? m.h > m.lvh - 4 : m.h > Math.min(screen.width, screen.height) - 4;
 function mess(e, immer = true) {
@@ -79,7 +80,7 @@ const knopf = D.getElementById('voll'); knopf.addEventListener('click', () => { 
 W.losgehts = () => VOLLBILD.los();
 setInterval(() => mess('uhr', false), 250);
 setInterval(() => { if (M.length) fetch('/log', { method: 'POST', body: JSON.stringify(M.splice(0)) }).catch(() => {}); }, 120);
-(async () => { for (;;) { try { const r = await (await fetch('/befehl?nach=' + befehl)).json(); if (r.n > befehl) { befehl = r.n; W.zeile = r.js.slice(0, 90); try { const v = await (0, eval)(r.js); mess('befehl ' + r.js.slice(0, 120) + (v === undefined || typeof v === 'object' ? '' : ' → ' + v)); } catch (e) { mess('FEHLER ' + r.js.slice(0, 120) + ' → ' + e); } } } catch (e) {} await new Promise(f => setTimeout(f, 200)); } })();
+(async () => { for (;;) { try { const r = await (await fetch('/befehl?nach=' + befehl)).json(); if (befehl < 0) befehl = r.n; else if (r.n > befehl) { befehl = r.n; W.zeile = r.js.slice(0, 90); try { const v = await (0, eval)(r.js); mess('befehl ' + r.js.slice(0, 120) + (v === undefined || typeof v === 'object' ? '' : ' → ' + v)); } catch (e) { mess('FEHLER ' + r.js.slice(0, 120) + ' → ' + e); } } } catch (e) {} await new Promise(f => setTimeout(f, 200)); } })();
 addEventListener('error', e => mess('FEHLER ' + e.message));
 // ---- the same by hand, to compare: the page long, the finger swipes, and then … ----
 const CSS = D.createElement('style'); CSS.textContent = `html.lang{height:auto!important;overflow:hidden scroll!important}html.lang::after,html.halt::after{content:"";display:block;height:300vh}html.halt{height:auto!important;overflow:hidden!important}html:is(.lang,.halt)>body{position:fixed!important;inset:0!important;height:auto!important}#decke{position:fixed;inset:0;z-index:99;background:rgb(0 0 60/.35);touch-action:pan-y}`; D.head.append(CSS);

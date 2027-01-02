@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { LATE } from '../core/late.js';
 import { SAVE } from '../core/save.js';
+import { VOLLBILD } from '../grund/vollbild/vollbild.js';
 import { $, cam, R, stage } from '../core/head.js';
 import { markDirty } from '../core/assets.js';
 import { nextTier, RENDER, TIERS } from '../render/render.js';
@@ -268,38 +269,31 @@ $('qualbtn')?.addEventListener('click', () => {
   nextTier();
   qualLabel();
 });
-// fullscreen / immersive: real fullscreen where the browser allows it (not inside every app frame, not on iPhone), always the compact layout
-function setFull(v) {
+// fullscreen / immersive: the whole screen where there is a way to it (grund/vollbild/: on an iPhone a swipe), and the compact layout as long as it lasts. Left by Escape or a gesture, the button
+// knows it. Where there is no way (a page inside an app's frame) the compact layout alone
+function zeigeFull(v) {
   document.body.dataset.full = v ? '1' : '';
   const b = $('fullbtn');
   if (b) {
     b.setAttribute('aria-pressed', v ? 'true' : 'false');
     b.textContent = v ? 'Vollbild aus' : 'Vollbild';
   }
-  try {
-    if (v && !document.fullscreenElement) {
-      const el = document.documentElement;
-      const r = (el.requestFullscreen || el.webkitRequestFullscreen || function () {}).call(el, {
-        navigationUI: 'hide',
-      });
-      if (r && r.catch) r.catch(() => {});
-    } else if (!v && document.fullscreenElement) {
-      const r = (document.exitFullscreen || document.webkitExitFullscreen || function () {}).call(document);
-      if (r && r.catch) r.catch(() => {});
-    }
-  } catch (e) {}
   setTimeout(resize, 50);
   setTimeout(resize, 400);
 }
+function setFull(v) {
+  const wie = VOLLBILD.art();
+  if (wie === 'wisch') return void (v ? VOLLBILD.los() : VOLLBILD.zurueck());
+  zeigeFull(v);
+  if (wie === 'api') v ? VOLLBILD.los() : VOLLBILD.zurueck();
+}
+VOLLBILD.hoer(zeigeFull);
+// (opened from a phone's home screen it has the whole screen already)
+if ($('fullbtn') && VOLLBILD.art() === 'app') $('fullbtn').hidden = true;
 $('fullbtn')?.addEventListener('click', () => setFull(document.body.dataset.full !== '1'));
-document.addEventListener('fullscreenchange', () => {
-  if (!document.fullscreenElement && document.body.dataset.full === '1') {
-    /* left real fullscreen (Esc): keep compact layout until the button is pressed */
-  }
-  setTimeout(resize, 50);
-});
 window.addEventListener('keydown', e => {
-  if (e.key === 'f' || e.key === 'F') {
+  // (Ctrl+F is the browser's own search)
+  if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
     setFull(document.body.dataset.full !== '1');
   }

@@ -1,5 +1,6 @@
 # The first questions to Safari (iOS 26, iPhone 12 mini), 2.1.2027: what goes away at a swipe, what stays away, how it comes back, what the buttons are called.
 warte 2
+seite localStorage.setItem('probe', 'aus Safari'); document.cookie = 'probe=aus-Safari;max-age=999999;path=/'
 seite mess('hochkant, wie es ist')
 bild hochkant
 baum safari-hochkant
@@ -184,7 +185,34 @@ bild homescreen
 drueck Vollbild
 warte 5
 bild als-app-hoch
-app web
 dreh links
 warte 1
 bild als-app-quer
+seite mess('als App, quer')
+seite window.__f = window.open(''); __f && (__f.document.title = 'Blatt', __f.document.body.innerHTML = '<h1>Ein Blatt zum Drucken</h1><button onclick="close()">Zurück</button>'); mess('Blatt ' + !!window.__f)
+warte 2
+bild als-app-blatt
+dreh hoch
+# … and with the planner's own manifest, from an address with a garden in it
+app safari
+warte 2
+seite document.title = 'Mit Manifest'; for (const [r, h] of [['manifest', '/planer/manifest.webmanifest'], ['apple-touch-icon', '/planer/symbol/icon-180.png']]) document.head.append(Object.assign(document.createElement('link'), { rel: r, href: h })); history.replaceState({}, '', '/planer/?x=1#garten=1.abcdefghijk')
+warte 1
+seite mess('mit Manifest')
+drueck MoreMenuButton|MoreButton|Mehr|Weitere Optionen
+warte 1.5
+drueck ShareButton|Teilen|Teilen …
+warte 2.5
+drueck Zum Home-Bildschirm
+warte 2.5
+bild home-manifest
+drueck Hinzufügen
+warte 2
+taste home
+app home
+warte 2
+bild homescreen-manifest
+drueck Gartenplaner|Mit Manifest
+warte 5
+bild manifest-app
+seite mess('App mit Manifest')
