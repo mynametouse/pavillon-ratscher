@@ -463,13 +463,13 @@ jobs:
           retention-days: 1
           compression-level: 0
 
-  # (a Mac is asked for only when the page goes through here, and draws the same as before)
-  tempo-bild:
-    name: Tempo am Handy, in Bildern
+  # (a Mac is asked for only when the page goes through here)
+  tempo-geht:
+    name: Tempo am Handy, geht es hier
     needs: tempo-bau
     if: ${{ startsWith(github.ref_name, 'handy/tempo') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -479,18 +479,11 @@ jobs:
         with:
           name: tempo-bau
       - run: |
-          pip install -q playwright pillow; timeout 300 python -m playwright install chromium; source tools/ci/lavapipe.sh; source tools/handy/tempo.txt
-          mkdir -p out/kurz out/bilder seite && tar -C seite -xzf planer.tgz && rm planer.tgz
-          python tools/handy/tempo_zahl.py seite out/kurz seite kurz neu 2>&1 | tee out/kurz.txt; test "${PIPESTATUS[0]}" = 0
-          MALT=1 python tools/handy/tempo_zahl.py seite out/bilder seite bilder "$BILDER" "garten=$GARTEN&dazu=fein%3D1%26standbild%3Dan" 2>&1 | tee out/bilder.txt; test "${PIPESTATUS[0]}" = 0
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tempo-bild
-          path: out/
-          if-no-files-found: ignore
-          retention-days: 3
+          pip install -q playwright pillow; timeout 300 python -m playwright install chromium; source tools/ci/lavapipe.sh
+          mkdir -p seite && tar -C seite -xzf planer.tgz && rm planer.tgz; set -o pipefail
+          python tools/handy/tempo_zahl.py seite out/kurz seite kurz neu 2>&1 | cut -c1-600
 
+  # both states drawn by the processor, side by side, and whose calls and triangles they are
   tempo-zahl:
     name: Tempo am Handy, gezählt
     needs: tempo-bau
@@ -507,9 +500,9 @@ jobs:
           name: tempo-bau
       - run: |
           pip install -q playwright pillow; timeout 300 python -m playwright install chromium; source tools/ci/lavapipe.sh; source tools/handy/tempo.txt
-          mkdir -p out/seite out/wer seite && tar -C seite -xzf planer.tgz && rm planer.tgz
+          mkdir -p out/bilder out/wer seite && tar -C seite -xzf planer.tgz && rm planer.tgz
           for W in ${ZAEHL:-}; do python tools/handy/tempo_zahl.py seite out/wer wer "${W/neu/namen}" $GARTEN 2>&1 | tee -a out/wer.txt; done
-          python tools/handy/tempo_zahl.py seite out/seite seite "$PLAN" "$WER" "garten=$GARTEN" 2>&1 | tee out/seite.txt || true
+          if [ -n "${BILDER:-}" ]; then MALT=1 python tools/handy/tempo_zahl.py seite out/bilder seite bilder "$BILDER" "garten=$GARTEN&dazu=fein%3D1%26standbild%3Dan" 2>&1 | tee out/bilder.txt; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -520,7 +513,7 @@ jobs:
 
   tempo:
     name: Tempo am Handy, in Safari
-    needs: [tempo-bau, tempo-bild]
+    needs: [tempo-bau, tempo-geht]
     if: ${{ startsWith(github.ref_name, 'handy/tempo') }}
     runs-on: macos-26
     timeout-minutes: 30
@@ -536,7 +529,7 @@ jobs:
           source tools/handy/tempo.txt; mkdir -p out seite && tar -C seite -xzf planer.tgz
           python tools/handy/probe_tempo.py 9361 seite out & S=$!
           sleep 2; curl -sI http://localhost:9361/tempo.html | head -1
-          KURZ=ja bash tools/handy/simulator.sh "http://localhost:9361/tempo.html?plan=$PLAN&wer=$WER&garten=$GARTEN" out "iPhone 12 mini" 1200 || true
+          KURZ=ja bash tools/handy/simulator.sh "http://localhost:9361/tempo.html?plan=$PLAN&wer=$WER&garten=$GARTEN${DAZU:-}" out "iPhone 12 mini" 1200 || true
           kill $S; python tools/handy/probe_tempo.py --tafel out | tee out/tafel.txt
       - uses: actions/upload-artifact@v4
         if: always()

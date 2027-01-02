@@ -1,5 +1,5 @@
 """How smoothly and how finely is the garden drawn on a phone, and what does a moving picture cost there? (2.1.2027: on a real iPhone 12 mini the garden moved in squares of 7 × 7 points.)
-    python tools/handy/probe_tempo.py <port> <folder with planer/ and, to compare, planer_alt/> <out>      then open http://localhost:<port>/tempo.html?plan=kosten|vergleich|kurz (simulator.sh)
+    python tools/handy/probe_tempo.py <port> <folder with planer/ and, to compare, planer_alt/> <out>      then open http://localhost:<port>/tempo.html?plan=kosten|vergleich|posten|bilder|kurz (simulator.sh)
 The page round the garden is tools/handy/tempo_mess.js. What lies in planer_alt/ is the state before; it is reached as /alt/planer/…, so that it finds the website's pictures as it always does (planer_namen/: this state with its names, tempo_zahl.py).
 What was measured stands in <out>/probe.jsonl, line by line, pictures beside it; through: <out>/fertig. While something is being measured there is a file <out>/misst: simulator.sh then leaves the
 machine alone. As a table: python tools/handy/probe_tempo.py --tafel <out>"""
@@ -13,11 +13,14 @@ def tafel(out):
             if l.startswith('# '): t0 = int(l[2:]); continue
             m = re.match(r'(\d+) (\S+) (\d+) ([\d.]+) ?(KB|MB|GB)', l)
             if m and t0: S.append((t0 + int(m[1]), 'page' if 'WebContent' in m[2] else 'draws', float(m[4]) * {'KB': 1 / 1024, 'MB': 1, 'GB': 1024}[m[5]]))
-    print(f"{'':4} {'':5} {'place':28} {'ms/picture':>10} {'median':>7} {'95 %':>6} {'>25 ms':>6} {'page ms':>8} {'95 %':>6} {'three':>6} {'calls':>6} {'tri. k':>7}  drawn moving        canvas      steps")
+    print(f"{'':4} {'':5} {'place':28} {'ms/picture':>10} {'median':>7} {'95 %':>6} {'max':>6} {'>25 ms':>6} {'page ms':>8} {'95 %':>6} {'three':>6} {'calls':>6} {'tri. k':>7}  drawn moving        canvas      steps")
     for z in Z:
+        if 'je' in z:
+            print(f"{z['wer']:4} {z['lage']:5} {z['was']}: ms a picture with so many points each way " + ' · '.join(f'{k}: {v}' for k, v in z['je'].items()) + f" · all at 1.5: {z['alles']} · one flat colour {z['einfarbig']} · shadows anew {z['mitSchatten']} · the still picture {z['still']}")
+            print('           without (calls, thousand triangles, ms less): ' + ' · '.join(f'{k} {n}×/{t}k {ms}' for k, (n, t, ms) in sorted(z['ohne'].items(), key=lambda q: -q[1][2]))); continue
         if 'abstand' not in z: print(f"{z['wer']:4} {z['lage']:5} -- {z['was']}: " + json.dumps({k: v for k, v in z.items() if k not in ('wer', 'lage', 'was', 't', 'uhr')}, ensure_ascii=False)[:330]); continue
         a, s, b = z['abstand'], z['seite'], z.get('bewegt') or ['', '', '']
-        print(f"{z['wer']:4} {z['lage']:5} {z['was'][:28]:28} {a[0]:10} {a[1]:7} {a[2]:6} {z['ueber25']:5}% {s[0]:8} {s[2]:6} {z['zeichnen'][0]:6} {z['aufrufe'][0]:6} {z['dreiecke'][0]:7}  {b[0]:>4} × {b[1]:<4} ({b[2]:<4}) {z['leinwand'][0]:>4} × {z['leinwand'][1]:<4}  {z['stufen']}" + (f"  {json.dumps(z['regler'], ensure_ascii=False)}" if z.get('regler') else ''))
+        print(f"{z['wer']:4} {z['lage']:5} {z['was'][:28]:28} {a[0]:10} {a[1]:7} {a[2]:6} {a[3]:6} {z['ueber25']:5}% {s[0]:8} {s[2]:6} {z['zeichnen'][0]:6} {z['aufrufe'][0]:6} {z['dreiecke'][0]:7}  {b[0]:>4} × {b[1]:<4} ({b[2]:<4}) {z['leinwand'][0]:>4} × {z['leinwand'][1]:<4}  {z['stufen']}" + (f"  {z['regler']['warum']} {z['regler']['rechnen']:.0f} ms" if z.get('regler') else '') + '  ' + ' · '.join(f'{k} {n}×/{ms} ms' for k, (n, ms) in (z.get('wartet') or {}).items() if ms >= 1))
     # the largest process of each kind while each state was there
     for w in dict.fromkeys(z['wer'] for z in Z if z['wer']):
         T = [z['uhr'] for z in Z if z['wer'] == w]; v, b = min(T), max(T)

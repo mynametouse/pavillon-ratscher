@@ -7,13 +7,17 @@ HIER = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.pat
 folder, out, was = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]), sys.argv[3]; os.makedirs(out, exist_ok=True); PORT = int(os.environ.get('PORT', '9471')); lies = lambda p: open(p, encoding='utf8').read()
 UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
 LAGEN = {'hoch': (375, 629), 'quer': (812, 265)}
+# questions the page has to wait for until the card, or in Safari the process that draws, has answered: how many, and who asks (a phone keeps its nets on the card alone: core/netz_leicht.js)
+FRAGEN = """(() => { const P = WebGL2RenderingContext.prototype, Z = (window.FRAGEN = {}), WER = new Set(['getBufferSubData', 'readPixels', 'finish', 'getError', 'checkFramebufferStatus', 'clientWaitSync', 'getProgramParameter']);
+  for (const k of [...WER, 'getShaderParameter', 'getProgramInfoLog', 'getUniformLocation', 'getActiveUniform', 'getQueryParameter', 'getSyncParameter', 'getTexParameter', 'getFramebufferAttachmentParameter', 'getParameter']) { const f = P[k]; if (!f) continue;
+    P[k] = function (...a) { const z = (Z[k] ??= { n: 0, mb: 0, wer: {} }); z.n++; if (k === 'getBufferSubData') z.mb += a[2].byteLength / 1e6; if (WER.has(k)) { const s = new Error().stack.split('\\n').slice(2, 11).map(l => l.trim().split(' ')[1]).join(' < '); z.wer[s] = (z.wer[s] || 0) + 1; } return f.apply(this, a); }; } })();"""
 srv = subprocess.Popen([sys.executable, os.path.join(HIER, 'probe_tempo.py'), str(PORT), folder, out], env=dict(os.environ, OHNE_FLICKEN='ja'), stdout=subprocess.DEVNULL); time.sleep(1.5); errs = []
 
 
 def raum(b, w, h):
     c = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=3, is_mobile=True, has_touch=True, user_agent=UA, bypass_csp=True, locale='de-DE'); pg = c.new_page(); pg.set_default_timeout(300000)
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)[:300])); pg.on('console', lambda m: errs.append('CONSOLE ' + m.text[:300]) if m.type == 'error' and '404' not in m.text else None)
-    if os.environ.get('MALT') != '1': pg.add_init_script("window.TEMPO_OPT = { leer: true, karte: 'Apple GPU', programmMs: 0 };"); pg.add_init_script(lies(os.path.join(ROOT, 'tools', 'planer', 'tempo_zaehler.js')))
+    if os.environ.get('MALT') != '1': pg.add_init_script(FRAGEN); pg.add_init_script("window.TEMPO_OPT = { leer: true, karte: 'Apple GPU', programmMs: 0 };"); pg.add_init_script(lies(os.path.join(ROOT, 'tools', 'planer', 'tempo_zaehler.js')))
     return c, pg
 
 
@@ -60,6 +64,10 @@ def posten(b, stand, garten):
             pg.wait_for_timeout(3500); T = J('[KERN.profile(), MOTION.frames - window.__f0]'); E('KERN.profile(false); 0'); n = max(1, T[1])
             print('   callbacks (ms a picture): ' + ' · '.join(f"{k} {v['ms'] / n:.2f}" for k, v in sorted(T[0].items(), key=lambda q: -q[1]['ms'])[:16] if v['ms'] / n >= 0.01), '· all', round(sum(v['ms'] for v in T[0].values()) / n, 2), flush=True)
             profil(pg, cdp, 4)
+            # … and for ten seconds, whom it waits for
+            E('for (const k in FRAGEN) delete FRAGEN[k]; window.__f0 = MOTION.frames; 0'); pg.wait_for_timeout(10000); Z, n = J('[FRAGEN, MOTION.frames - window.__f0]'); print(f'   questions to the card in {n} pictures: ' + ' · '.join(f"{k} {z['n']}" + (f" ({z['mb']:.1f} MB)" if z['mb'] else '') for k, z in sorted(Z.items(), key=lambda q: -q[1]['n'])))
+            for k, z in Z.items():
+                for w, m in sorted(z['wer'].items(), key=lambda q: -q[1])[:6]: print(f'      {k} {m}× {w[:330]}')
             E('window.__an = false; 0'); pg.wait_for_timeout(400); L = E('TEMPO_WER()')
             for a in ('Bild', 'Schatten', 'Durchgang'):
                 X = [x for x in L if x[0] == a]; print(f"   {a}: {len(X)} calls, {sum(x[3] for x in X) / 1e6:.3f} million triangles")

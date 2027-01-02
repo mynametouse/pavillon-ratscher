@@ -2,7 +2,9 @@
 // that says how long it takes for a picture at a step.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { FEINREIN } from '../../src/render/feinheit_rein.js';
+import { UEBERSETZER } from '../../src/grund/sprache/uebersetzer.js';
 const { regler, dichte, zeilen, median, mitte, N } = FEINREIN;
 const SCHLAG = 1000 / 60;
 
@@ -139,6 +141,15 @@ test('a phone whose card cannot keep up finds its step, on a screen that shows w
     }
 });
 
+test('a second of slow pictures (the flight from one view to the other) changes nothing on a phone; two in a row do', () => {
+  const kosten = (l, s) => (s % 6 < 1 ? 36 : 12),
+    o = { kosten, stufe: 1, sek: 40 };
+  assert.equal(stufen(laufe(regler({ letzte: 4, erste: 1, geduld: 2 }), o)), '1');
+  assert.ok(laufe(regler({ letzte: 4, erste: 1 }), o).length > 1);
+  const V = laufe(regler({ letzte: 4, erste: 1, geduld: 2 }), { kosten: l => 45 - 7 * l, stufe: 1, sek: 20 });
+  assert.ok(V[1][0] > 1.9 && V[1][0] < 3 && V[2][0] - V[1][0] < 1.3 && V.at(-1)[1] === 4, JSON.stringify(V));
+});
+
 test('the floor of 0.8 is taken only where it brings something', () => {
   // (from 1.25 on nothing is to be won: two steps are tried, and it goes back to there, not to the floor)
   const V = laufe(regler({ letzte: 4, erste: 1 }), { kosten: l => (l < 2 ? 44 : 28), stufe: 1, sek: 25, arbeit: 9 });
@@ -235,4 +246,14 @@ test('the two lines of the report', () => {
   ]);
   assert.match(zeilen({ ...b, warum: 'umsonst', vorher: 34.4, nachher: 33.1 })[1], /weniger Bildpunkte halfen nicht \(vorher 34 ms, danach 33 ms\)$/);
   assert.equal(zeilen({ ...b, warum: 'neu' })[1], 'Bewegung: noch nicht gemessen');
+});
+
+test('… in English, every reason of them', () => {
+  const u = UEBERSETZER.baue(JSON.parse(readFileSync(new URL('../../src/grund/sprache/en/garten.json', import.meta.url), 'utf8'))),
+    b = { still: [750, 1258, 2], bewegt: [562, 943, 1.5], stufe: 1, stufen: 4, med: 33.3, rechnen: 8.6, takt: 16.7, vorher: 34, nachher: 33 };
+  assert.equal(u(zeilen({ ...b, warum: 'gut' })[0]), 'Pixels drawn: standing 750 × 1258 (2 per point of the page), moving 562 × 943 (1.5), step 1 of 4');
+  const L = ['neu', 'hand', 'gut', 'takt', 'umsonst', 'geholfen', 'probe', 'unten'].map(warum => u(zeilen({ ...b, warum })[1]));
+  assert.equal(new Set(L).size, L.length, L.join('\n'));
+  for (const z of L) assert.match(z, /^Moving: (not measured yet$|one picture every 33 ms, 9 ms of work for each, the browser can do one every 17 ms – [a-z])/, z);
+  for (const z of L) assert.ok(!/[äöüß]|\b(der|nicht|Bild|weniger|vorher|danach|gröber)\b/.test(z), z);
 });

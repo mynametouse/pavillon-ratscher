@@ -7,7 +7,7 @@
 //   · a screen that shows whole beats only (33 ms, 33 ms, 33 ms, 17 ms) hides what one step brought. So a trial may take a second step before it is judged
 //   · the browser's own beat is measured while nothing is drawn (takt): what it does not call for cannot come. Nobody fights against thirty a second
 // A card that is the bottleneck is treated as before, number for number (test/unit/feinheit_rein.test.mjs keeps the old rule beside it).
-//   regler({ letzte, erste })   .bild(now, step, film, fest) → the step for the next picture (fest: chosen by hand, only measured)   .takt(ms) between two calls without a picture
+//   regler({ letzte, erste, geduld })   .bild(now, step, film, fest) → the step for the next picture (fest: chosen by hand, only measured)   .takt(ms) between two calls without a picture
 //                               .arbeit(ms) the page's own work for a moving one   .neu() after a change by hand   .stand() what it knows, and why it stays (warum)   .S
 //   dichte(w, h, dpr, hoechstens)  points drawn per point of the page on a phone or a tablet → { still, bewegt: [step 0, 1, …] }
 //   zeilen(b) → two German lines for the report (boot/report.js, render/perf.js): how finely it is drawn, how quickly the moving pictures come and why it stays as it is
@@ -33,10 +33,12 @@ export const FEINREIN = (() => {
       return m.reduce((s, v) => s + v, 0) / (m.length || 1);
     };
 
-  function regler({ letzte, erste = 0 } = {}) {
+  function regler({ letzte, erste = 0, geduld = 1 } = {}) {
     const S = {
       erste, // the finest and the coarsest step it takes by itself
       letzte,
+      geduld, // so many judgements in a row have to say „too slow“ before the first trial: a change of view brings a second of slow pictures, and what follows it is another matter
+      langsam: 0,
       t: 0, // when the last moving picture was drawn
       L: [], // ms between them, since the last judgement
       A: [], // the page's own work for each of them
@@ -87,7 +89,9 @@ export const FEINREIN = (() => {
         }
         Object.assign(S, { sperre: SPERRE, bis: -1e9, warum: 'geholfen' });
       }
+      S.langsam = S.med > oben ? S.langsam + 1 : 0;
       if (S.med > oben && stufe < tief) {
+        if (!P && S.langsam < S.geduld) return stufe;
         if (now < S.bis && S.mit < S.umsonst * SCHLIMMER) return stufe;
         // V17g: a step up that has to be taken back within 4 s doubles the wait before the next try (up to a minute) – the level swung between two
         // steps every few seconds, each change a new render target (a stutter) and a jump in sharpness
@@ -127,11 +131,11 @@ export const FEINREIN = (() => {
       arbeit(ms) {
         if (ms > 0 && ms < 1000 && S.A.length < N) S.A.push(ms);
       },
-      // (the quicker quarter: whatever else the page does between two calls only makes them later)
+      // (the quickest but two or three of the last two dozen: whatever else the page does between two calls only makes them later, and after a long one the next may come early)
       takt(ms) {
         if (!(ms > 3 && ms < 250)) return;
         if (S.R.push(ms) > 24) S.R.shift();
-        if (S.R.length >= 12) S.schlag = [...S.R].sort((a, b) => a - b)[S.R.length >> 2];
+        if (S.R.length >= 12) S.schlag = [...S.R].sort((a, b) => a - b)[S.R.length >> 3];
       },
       neu() {
         Object.assign(S, { L: [], A: [], probe: null });

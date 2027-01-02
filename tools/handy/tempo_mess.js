@@ -4,7 +4,9 @@
 //   ?plan=kosten     one state of the program: what does a moving picture cost, and what of it hangs on the number of its points?
 //   ?plan=vergleich  two states, one after the other on the same machine (alt, neu): the control left to itself, at four places
 //   ?plan=kurz       … the first place only (to try this page itself)
-//   ?plan=bilder     nothing is timed: each place as one still picture, as the average of eight (render/standbild.js) and as a moving one (on a machine that draws with its processor: dazu=fein=1)
+//   ?plan=posten     a finished garden, the loop standing still: what one picture costs the page and the card together, drawn eight times in a row and waited for; finer and coarser, and with one
+//                    kind of thing after the other left out. That says more than the distance of the pictures, which is never under one beat of the screen
+//   ?plan=bilder     nothing is timed: each place as one still picture, as the average of four (render/standbild.js) and as a moving one (on a machine that draws with its processor: dazu=fein=1)
 (() => {
   const Q = new URLSearchParams(location.search),
     PLAN = Q.get('plan') || 'kosten',
@@ -43,7 +45,8 @@
     f.style.transform = `scale(${Math.min(1, innerWidth / w)})`;
   }
   // ---- every picture of the garden's page: its distance, the page's own work, calls and triangles of all passes
-  let B = null;
+  let B = null,
+    Z = {};
   function horche() {
     const w = W,
       R = w.GAME.R,
@@ -73,6 +76,31 @@
         }
         g(t);
       });
+    // what the page has to wait for until the card, or the process that draws, has answered
+    const gl = R.getContext();
+    for (const k of [
+      'getBufferSubData',
+      'readPixels',
+      'finish',
+      'getError',
+      'checkFramebufferStatus',
+      'clientWaitSync',
+      'getSyncParameter',
+      'getProgramParameter',
+      'getParameter',
+    ]) {
+      const g = gl[k];
+      gl[k] = function (...a) {
+        const s = w.performance.now();
+        try {
+          return g.apply(gl, a);
+        } finally {
+          const z = (Z[k] ??= [0, 0]);
+          z[0]++;
+          z[1] += w.performance.now() - s;
+        }
+      };
+    }
     R.render = function (...a) {
       if (tief) return male.apply(this, a);
       tief++;
@@ -111,6 +139,7 @@
     W.requestAnimationFrame(schritt);
     await warte(350); // (the first pictures after a change bring new targets with them)
     const L = (B = []);
+    Z = {};
     for (let s = 0; s < sek * 2; s++) {
       await warte(500);
       if (M()) verlauf.push(M().level);
@@ -166,6 +195,7 @@
         ),
         Math.round(Math.max(0, ...gez.map(x => x[4])) / 1000),
       ],
+      wartet: Object.fromEntries(Object.entries(Z).map(([k, [n, ms]]) => [k, [n, r1(ms)]])),
       leinwand: [c.width, c.height],
       bewegt: ziel(),
       stufen: verlauf.join(''),
@@ -218,6 +248,12 @@
   async function lade(w, l) {
     wer = w;
     dreh(l);
+    // (each state begins with the same empty browser: the garden laid before would still lie there)
+    f.src = 'about:blank';
+    await warte(600);
+    localStorage.clear();
+    for (const d of (await indexedDB.databases?.()) || []) indexedDB.deleteDatabase(d.name);
+    await warte(900);
     const t0 = Date.now();
     f.src =
       (w === 'alt' ? '/alt' : '') +
@@ -278,7 +314,9 @@
   }
   async function geh(o) {
     ORTE[o].hin();
-    await warte(3500);
+    await warte(1000);
+    await bis('the end of the flight', 60, () => !W.GGANSICHT.fliegt);
+    await warte(2500);
     f.contentDocument.activeElement && f.contentDocument.activeElement.blur && f.contentDocument.activeElement.blur();
   }
   // moving, the control left to itself
@@ -349,14 +387,137 @@
         await auto(o, nur ? 4 : 10);
       }
   }
+  // ms for one picture, the card's work included (the least of three rounds)
+  async function dauert(n = 8) {
+    const gl = W.GAME.R.getContext(),
+      C = M().comp,
+      jetzt = () => W.performance.now(),
+      fertig = () =>
+        new Promise(f => {
+          const q = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0),
+            K = new MessageChannel(),
+            t0 = jetzt();
+          gl.flush();
+          K.port1.onmessage = () => {
+            if (gl.clientWaitSync(q, 0, 0) === gl.TIMEOUT_EXPIRED && jetzt() - t0 < 6000) return K.port2.postMessage(0);
+            gl.deleteSync(q);
+            f();
+          };
+          K.port2.postMessage(0);
+        });
+    C.render();
+    await fertig();
+    const T = [];
+    for (let k = 0; k < 3; k++) {
+      const a = jetzt();
+      for (let i = 0; i < n; i++) C.render();
+      await fertig();
+      T.push((jetzt() - a) / n);
+    }
+    return Math.round(Math.min(...T) * 100) / 100;
+  }
+  async function posten() {
+    const R = W.GAME.R,
+      sc = W.GAME.scene,
+      m = M(),
+      st = f.contentDocument.getElementById('stage'),
+      vis = o => {
+        for (let p = o; p; p = p.parent) if (!p.visible) return false;
+        return true;
+      };
+    for (const l of ['hoch', 'quer']) {
+      dreh(l);
+      await warte(1500);
+      for (const o of ['vogel', 'fuss']) {
+        await geh(o);
+        await warte(2000);
+        W.FREEZE = true;
+        fetch('/misst?1', { method: 'POST' }).catch(() => {});
+        await warte(400);
+        W.GAME.shot();
+        if (!m.level) m.level = 1;
+        const pr0 = m.comp._pixelRatio,
+          fein = pr => (m.comp.setPixelRatio(pr), m.comp.setSize(st.clientWidth, st.clientHeight)),
+          E = { was: 'Posten ' + o, je: {}, ohne: {} };
+        for (const pr of [0.5, 1, 1.5, 2, 3]) {
+          fein(pr);
+          E.je[pr] = await dauert();
+        }
+        fein(1.5);
+        // the kinds of things in the picture, by the name of the branch they hang on, else by their material
+        const G = new Map();
+        sc.traverse(q => {
+          if (!(q.isMesh || q.isPoints || q.isLine || q.isSprite) || !q.geometry || !vis(q) || q.layers.mask !== 1)
+            return;
+          let t = q;
+          const N = [];
+          for (; t && t !== sc; t = t.parent) if (t.name) N.push(t.name);
+          const mat = [].concat(q.material)[0] || {},
+            k = (N.length ? N.at(-1).replace(/[-_ ]?\d+(_\d+)*$/g, '#') : 'material ' + (mat.name || mat.type)).slice(
+              0,
+              40
+            ),
+            z = G.get(k) || { n: 0, tri: 0, L: [] },
+            g = q.geometry,
+            c = g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0;
+          z.n++;
+          z.tri += (Math.min(c, g.drawRange.count) / 3) * (q.isInstancedMesh ? q.count : 1);
+          z.L.push(q);
+          G.set(k, z);
+        });
+        const alles = (E.alles = await dauert()),
+          T = [...G].sort((a, b) => b[1].tri - a[1].tri),
+          nimm = [
+            ...T.slice(0, 16),
+            ...T.slice(16).filter(([k]) => /boden|ground|rasen|himmel|sky|wasser|belag|gelaende/i.test(k)),
+          ];
+        for (const [k, z] of nimm) {
+          for (const q of z.L) q.layers.mask = 0;
+          E.ohne[k] = [z.n, Math.round(z.tri / 1000), Math.round((alles - (await dauert())) * 100) / 100];
+          for (const q of z.L) q.layers.mask = 1;
+        }
+        // every surface a plain colour: what is left is the corners' and the passes' work; then the shadows drawn anew with every picture
+        sc.overrideMaterial = new W.THREE.MeshBasicMaterial({ color: 0x888888 });
+        E.einfarbig = await dauert();
+        sc.overrideMaterial = null;
+        const S = R.shadowMap,
+          male = m.comp.render;
+        m.comp.render = function (...a) {
+          S.needsUpdate = true;
+          return male.apply(this, a);
+        };
+        E.mitSchatten = await dauert();
+        m.comp.render = male;
+        E.still = await (async () => {
+          const c = m.comp;
+          m.comp = W.GAME.RENDER.composer;
+          const t = await dauert(4);
+          m.comp = c;
+          return t;
+        })();
+        fein(pr0);
+        W.FREEZE = false;
+        fetch('/misst?0', { method: 'POST' }).catch(() => {});
+        await sag(E);
+        W.GAME.render();
+        await warte(300);
+      }
+    }
+  }
   // the same places as pictures, the page's own loop standing still
   async function bilder() {
     const gl = W.GAME.R.getContext();
     for (const l of ['hoch', 'quer']) {
       dreh(l);
       await warte(1500);
-      for (const o of ['vogel', 'fuss']) {
+      // (one place for each way it is held: a picture takes the processor some seconds)
+      for (const o of [l === 'hoch' ? 'vogel' : 'fuss']) {
         await geh(o);
+        // (from the same spot in both states, wherever the flight has ended)
+        const P0 = W.GAME.P;
+        if (o === 'vogel') Object.assign(P0, { az: 215, el: 38, r: 42 });
+        else Object.assign(P0, { yaw: 220, pitch: -4 });
+        W.GAME.render();
         await warte(3000);
         W.FREEZE = true;
         await warte(300);
@@ -367,9 +528,9 @@
         S.still(W.performance.now(), false);
         let url = '';
         for (let i = 0; i < 400 && !url; i++) {
-          P.n = 8;
+          P.n = 4;
           if (S.schau) S.schau();
-          if (S.weiter(W.performance.now() + 1000) && P.k >= 8) url = W.GAME.R.domElement.toDataURL('image/jpeg', 0.92);
+          if (S.weiter(W.performance.now() + 1000) && P.k >= 4) url = W.GAME.R.domElement.toDataURL('image/jpeg', 0.92);
           await warte(25);
         }
         if (url) await fetch('/bild?' + [wer, l, o, 'mittel'].join('-'), { method: 'POST', body: url });
@@ -409,7 +570,10 @@
         await lege(GARTEN);
         await kosten();
       } else if (PLAN === 'kurz') await vergleich(true);
-      else if (PLAN === 'bilder') {
+      else if (PLAN === 'posten') {
+        await lege(GARTEN);
+        await posten();
+      } else if (PLAN === 'bilder') {
         await lege(GARTEN);
         await bilder();
       } else {
@@ -417,6 +581,7 @@
         dreh('hoch');
         await lege(GARTEN);
         await vergleich();
+        if (w === WER.at(-1) && Q.get('posten')) await posten();
         await wende();
       }
       await sag({ was: 'fertig', fehler: F.splice(0) });
