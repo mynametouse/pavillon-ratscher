@@ -114,12 +114,12 @@
     ['garden 5 stands', 'garten', liegt, 200, () => 0, 5],
     ['walks in', 'garten', () => alle(HIN).length, 20, () => tipp(HIN), 14],
     ['on foot', 'garten', () => 1, 1, () => { const e = document.elementFromPoint(190, 300) || document.body; zeiger(e, 'pointerdown', 190, 300); zeiger(e, 'pointerup', 190, 300); }, 6], // prettier-ignore
-    ['enjoys it', 'garten', () => 1, 1, () => $('#ggtop [data-bereich=geniessen]')?.click(), 9],
+    ['enjoys it', 'garten', () => 1, 1, () => GGGENUSS.start(), 9],
     ['in the evening', 'garten', () => 1, 1, abend, 14],
     ['plans on', 'garten', () => 1, 1, () => (alle('#gggzurueck')[0] || $('#ggtop [data-bereich=garten]'))?.click(), 6],
     ['the plan', 'garten', () => 1, 1, () => GG.ansicht('plan'), 6],
     ['from above', 'garten', () => 1, 1, () => GG.ansicht('vogel'), 6],
-    ['plan and lists', 'garten', () => 1, 1, () => tipp('#ggtop [data-gg=listen]'), 5],
+    ['plan and lists', 'garten', () => 1, 1, () => GGDAUMEN.knopf('[data-gg=listen]') && (tipp('#gghebel [data-gd=mehr]'), setTimeout(() => tipp('#ggpop [data-gg=listen]'), 700)), 5],
     ['a picture', 'garten', () => 1, 1, async () => (document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), IDEEN.nimm({ dateien: [new File([await (await fetch(BILD)).blob()], 'bild.webp', { type: 'image/webp' })] })), 8], // prettier-ignore
     // (it stands there large, and nothing of it is looked at before somebody asks for the whole idea, or taps a thing)
     ['what is in it', 'garten', () => $('#gpideengross canvas.b') && $('#gpideen [data-id=ganzeidee]'), 120, () => $('#gpideen [data-id=ganzeidee]').click(), 8], // prettier-ignore

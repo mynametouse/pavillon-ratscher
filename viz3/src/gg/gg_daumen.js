@@ -68,8 +68,11 @@ export const GGDAUMEN = (() => {
       kachel('data-hilfe', bild('frage', 24), 'So geht es', 'kurze Filme'),
       kachel('data-gg="menu"', bild('regler', 24), 'Einstellungen', Z.jeder ? 'Ton und Grafik' : 'Ton, Grafik, Spiel'),
     ].filter(Boolean); // prettier-ignore
+    // (a tool with parts: each of them one tap away)
+    const teil = t =>
+      `<button type="button" class="gg-chip${t.an ? ' on' : ''}" aria-pressed="${!!t.an}" ${t.wie}>${Z.esc(t.name)}</button>`;
     const zeile = w =>
-      `<button type="button" class="gd-zeile${w.an ? ' on' : ''}" ${w.wie}>${w.bild}<span><b>${Z.esc(w.name)}</b><small>${Z.esc(w.satz)}</small></span></button>`;
+      `<div class="gd-werk"><button type="button" class="gd-zeile${w.an && !w.teile ? ' on' : ''}" ${w.wie}>${w.bild}<span><b>${Z.esc(w.name)}</b><small>${Z.esc(w.satz)}</small></span></button>${w.teile ? `<div class="gd-teile">${w.teile.map(teil).join('')}</div>` : ''}</div>`;
     return (
       `<h4>Mehr</h4><div class="gd-kacheln">${K.join('')}</div>` +
       `<h5>Werkzeuge</h5><div class="gd-zeilen">${Z.werkzeuge.map(zeile).join('')}</div>` +

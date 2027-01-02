@@ -51,7 +51,7 @@ GANG = SIMULATOR + """
     ['werkstatt', () => { GG.ansicht('vogel'); GGWB.oeffne(); setTimeout(() => document.querySelector('#ggwb [data-wb="umzug"]')?.click(), 2500); }, 16000],
     ['von oben', () => GGWB.sicht('oben'), 8000],
     ['film', () => { document.querySelector('#ggwb [data-wbk="zusehen"]')?.click(); setTimeout(() => document.querySelector('#ggwb [data-wba="film"]')?.click(), 1500); }, 22000],
-    ['geniessen', () => { window.GGFBLOCK && GGFBLOCK.S.an && GGFBLOCK.zu(); GGWB.zu(); setTimeout(() => document.querySelector('#ggtop [data-bereich="geniessen"]')?.click(), 1500); }, 14000],
+    ['geniessen', () => { window.GGFBLOCK && GGFBLOCK.S.an && GGFBLOCK.zu(); GGWB.zu(); setTimeout(() => GGGENUSS.start(), 1500); }, 14000],
     // (Safari writes down what its memory is made of whenever a page begins to load: so once more from the start, the first time)
     ['ende', () => setTimeout(async () => {
       if (!sessionStorage.gang) { sessionStorage.gang = 1; return location.reload(); }

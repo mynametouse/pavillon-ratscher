@@ -300,7 +300,7 @@ export const ALLES = (() => {
           id: 'suchen',
           name: T('Suchen statt blättern'),
           satz: T('Die Suche kennt Alltagswörter und verzeiht Tippfehler: Carport, Kirschbaum, Sonnenliege.'),
-          tu: T('Schreib in das Feld „Suchen“, was dir fehlt.'),
+          tu: T('Schreib in das Suchfeld, was dir fehlt.'),
           weg: T('das Feld „Suchen“ in der Bibliothek'),
           auf: ['suche', 'Carport'],
           braucht: 'platz',

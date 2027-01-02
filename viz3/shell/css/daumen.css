@@ -80,7 +80,8 @@
 :root[data-handy] #ggpop :is(.gd-kachel,.gd-zeile):active{background:color-mix(in srgb,var(--ink) 16%,var(--plate))}
 :root[data-handy] #ggpop h5{margin:22px 0 6px;font:600 14px/1.2 var(--f-body);color:var(--muted)}
 :root[data-handy] #ggpop .gd-zeile{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:8px 10px;border:0;border-radius:14px;background:none;color:var(--ink);text-align:left;cursor:pointer}
-:root[data-handy] #ggpop .gd-zeile+.gd-zeile{box-shadow:0 -1px 0 var(--line)}
+:root[data-handy] #ggpop .gd-werk+.gd-werk{margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
+:root[data-handy] #ggpop .gd-teile{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 10px 48px}
 :root[data-handy] #ggpop .gd-zeile svg{flex:none;width:24px;height:24px;color:var(--larch)}
 :root[data-handy] #ggpop .gd-zeile :is(b,small){display:block}
 :root[data-handy] #ggpop .gd-zeile b{font:600 15.5px/1.25 var(--f-body)}

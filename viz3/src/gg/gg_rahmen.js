@@ -1378,6 +1378,7 @@ export const GG = (() => {
           an: w.an,
           bild: zeichen(w, 22),
           wie: w.T ? `data-gruppe="${w.id}"` : `data-${w.q.art}="${esc(w.id)}"`,
+          teile: w.T && w.T.map(t => ({ name: t.name, an: t.an, wie: `data-${t.art}="${esc(t.id)}"` })),
         })),
         fuss: [
           ['data-gg="ende"', JEDER ? 'Meine Gärten' : 'Planung beenden'],

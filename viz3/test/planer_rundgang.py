@@ -77,7 +77,7 @@ class Besuch:
         t0 = time.time(); self.tipp('#ggbib .gg-card'); ok = self.bis("!GGIDEEN.laeuft && !ENTEIN.stand.wird && ENTEIN.stand.gezeigt && GBAU.state.items.length > 8 && !(window.GB3D && GB3D.steigt())", 200); wie = E('ENTEIN.stand.gezeigt')
         ck(f'{self.teil}: one tap lays a whole garden', ok, f'{wie} after {time.time() - t0:.0f} s'); self.ruhe(4000); self.bild(f'vorlage_{wie}')
         # what the adviser says of a garden the planner has drawn itself: nothing against it, tips apart
-        H = json.loads(E("JSON.stringify([GG.hinweise().length, GG.hinweisGruppen().filter(g => !g.rat).map(g => g.lv + ' ' + g.kopf), GG.hinweisGruppen().filter(g => g.rat).map(g => g.kopf), document.querySelector('#ggtop [data-gg=hinweise]').innerText])")); print('   adviser:', json.dumps(H, ensure_ascii=False)[:900], flush=True)
+        H = json.loads(E("JSON.stringify([GG.hinweise().length, GG.hinweisGruppen().filter(g => !g.rat).map(g => g.lv + ' ' + g.kopf), GG.hinweisGruppen().filter(g => g.rat).map(g => g.kopf), (document.querySelector('#ggtop [data-gg=hinweise]') || { innerText: '' }).innerText])")); print('   adviser:', json.dumps(H, ensure_ascii=False)[:900], flush=True)
         ck(f'{self.teil}: the adviser warns of nothing in it', not [h for h in H[1] if h.startswith('warn')], json.dumps(H[1], ensure_ascii=False)[:300])
         if self.finger:
             r = json.loads(E("JSON.stringify((e => e && [!e.hidden, e.innerText, e.getBoundingClientRect().right <= innerWidth])(document.querySelector('#ggbib .gg-dort')))"))
@@ -89,12 +89,12 @@ class Besuch:
             for i in range(8): pg.mouse.move(600 + 8 * i, 300 + 3 * i)
         # (they fade in; a machine that draws without a graphics card needs some seconds for that)
         ck(f'{self.teil}: … with the first move the menus are there', self.bis("document.body.dataset.gggeht !== 'da' && getComputedStyle(document.getElementById('ggtop')).opacity > 0.9", 30)); self.bild('zu_fuss')
-        E("document.querySelector('#ggtop [data-bereich=geniessen]')?.click()"); self.ruhe(5000); self.bild('geniessen')
+        E("GGGENUSS.start(); 0"); self.ruhe(5000); self.bild('geniessen')
         E("window.CLOCK && (CLOCK.t = Math.floor(CLOCK.t / 1440) * 1440 + 20.6 * 60); window.DN && DN.update(true); 0"); self.bis("!window.DN || !DN.active || DN.ready()", 60); self.ruhe(5000); self.bild('abend')
         E("document.querySelector('#ggtop [data-bereich=garten], #gggzurueck')?.click(); window.GGGENUSS && GGGENUSS.aus && GGGENUSS.aus(); 0"); self.ruhe(3000)
         E("GG.ansicht('plan'); 0"); self.ruhe(3500); self.bild('plan')
         E("GG.ansicht('vogel'); 0"); self.ruhe(3500)
-        for k in ('listen', 'hinweise', 'werkzeuge'): self.tipp(f'#ggtop [data-gg={k}]'); self.ruhe(1200); self.bild(k); pg.keyboard.press('Escape'); self.ruhe(500)
+        for k in ('listen', 'hinweise', 'werkzeuge'): self.tipp('#gghebel [data-gd=mehr]' if self.finger else f'#ggtop [data-gg={k}]'); self.ruhe(600); self.finger and k != 'werkzeuge' and self.tipp(f'#ggpop [data-gg={k}]'); self.ruhe(1200); self.bild(k); pg.keyboard.press('Escape'); self.ruhe(500)
         ck(f'{self.teil}: the plan is kept', self.bis('window.PLANER_GESICHERT', 60))
 
 

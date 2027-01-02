@@ -307,6 +307,14 @@ export const GGZEIG = (() => {
       bar = q('#gghebel'),
       v = bar && bar.getBoundingClientRect();
     if (klein && h.feld) return z ? `top:${Math.round(z.getBoundingClientRect().bottom - w.top + 16)}px` : null;
+    // (a phone's window is a sheet from below: the line stands above it, or, where the sheet has the whole height, at the end of it that is not spoken of)
+    const blatt = window.GGDAUMEN && window.GGDAUMEN.an() && z && z.closest('#ggpop,#ggzeit,#ggbib,#ggeig');
+    if (blatt) {
+      const hoch = zettel.e.offsetHeight + 84;
+      if (blatt.getBoundingClientRect().top - w.top >= hoch || z.getBoundingClientRect().bottom > w.bottom - hoch)
+        return '';
+      return 'top:auto;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)))';
+    }
     if (!v || (klein && !h.ring) || (klein && h.oben)) return '';
     // (the quiet line of walking or of the hand may stand there already: gg/gg_zufuss.js, gg/gg_griff.js)
     const still = klein ? null : q('.gg-zf-zeile,.gg-griff-hin'),
