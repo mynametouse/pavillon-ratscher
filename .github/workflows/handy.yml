@@ -408,8 +408,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { welche: '17', kurz: a }
-          - { welche: '18', kurz: b }
+          - { welche: '16', kurz: a }
+          - { welche: '15', kurz: b }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
