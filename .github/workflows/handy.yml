@@ -2,7 +2,7 @@
 # itself (tools/handy/server.py), a picture every six seconds and the memory of Safari's processes (tools/handy/simulator.sh). Runs only for branches handy/**.
 # Branches handy/planer… send a visitor through the general planner instead, on two phones (tools/handy/weg_planer.js, 1.1.2027, before the product test), handy/tester… one of its testers through
 # the test website, with its services and a database of its own (tools/handy/testseite.sh). handy/mac… does that in Safari on a Mac (mac.sh), handy/android… in Chrome on an Android phone
-# (android.sh, Google's emulator). Publishes nothing.
+# (android.sh, Google's emulator), handy/vollbild… lets a real finger swipe over a small page (finger/finger.sh). Publishes nothing.
 name: Handy
 
 on:
@@ -20,7 +20,7 @@ jobs:
   simulator:
     name: Safari im iPhone-Simulator (${{ matrix.mac }})
     # (a branch handy/webkit… asks for the Linux machine only)
-    if: ${{ !startsWith(github.ref_name, 'handy/webkit') && !startsWith(github.ref_name, 'handy/planer') && !startsWith(github.ref_name, 'handy/tester') && !startsWith(github.ref_name, 'handy/probe') && !startsWith(github.ref_name, 'handy/mac') && !startsWith(github.ref_name, 'handy/android') }}
+    if: ${{ !startsWith(github.ref_name, 'handy/webkit') && !startsWith(github.ref_name, 'handy/planer') && !startsWith(github.ref_name, 'handy/tester') && !startsWith(github.ref_name, 'handy/probe') && !startsWith(github.ref_name, 'handy/mac') && !startsWith(github.ref_name, 'handy/android') && !startsWith(github.ref_name, 'handy/vollbild') }}
     runs-on: ${{ matrix.mac }}
     # (these two GitHub gave, after five minutes of waiting on 30.12.2026, and once none; macos-26 and macos-latest never came)
     strategy:
@@ -68,7 +68,7 @@ jobs:
   # the same engine without a Mac: Playwright's WebKit on Linux. It always finds a machine, and what fails here in JavaScript or layout fails on the phone too
   webkit:
     name: WebKit wie auf dem iPhone 12 mini
-    if: ${{ !startsWith(github.ref_name, 'handy/planer') && !startsWith(github.ref_name, 'handy/tester') && !startsWith(github.ref_name, 'handy/probe') && !startsWith(github.ref_name, 'handy/mac') && !startsWith(github.ref_name, 'handy/android') }}
+    if: ${{ !startsWith(github.ref_name, 'handy/planer') && !startsWith(github.ref_name, 'handy/tester') && !startsWith(github.ref_name, 'handy/probe') && !startsWith(github.ref_name, 'handy/mac') && !startsWith(github.ref_name, 'handy/android') && !startsWith(github.ref_name, 'handy/vollbild') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -429,6 +429,32 @@ jobs:
         if: always()
         with:
           name: probe-bild-${{ matrix.kurz }}
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 3
+
+  # branches handy/vollbild-<n>: a real finger (Apple's own UI tests: tools/handy/finger/) swipes, taps and turns the phone over a small page. Do Safari's bars go away, do they stay away,
+  # how do they come back? One phone, a few minutes: Macs are scarce
+  finger:
+    name: Ein echter Finger in Safari
+    if: ${{ startsWith(github.ref_name, 'handy/vollbild') }}
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/handy
+            viz3/src
+            viz3/shell
+      - name: Wischen, tippen, drehen
+        run: |
+          mkdir -p out
+          bash tools/handy/finger/finger.sh tools/handy/finger/vollbild.txt out "iPhone 12 mini" 600
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: finger
           path: out/
           if-no-files-found: ignore
           retention-days: 3

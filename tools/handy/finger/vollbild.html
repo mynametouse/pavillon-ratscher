@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="de" data-look="ruhig" data-finger="an" data-figur="frei">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vollbild</title>
+<link rel="icon" href="data:,">
+<!-- The page of the finger's test (finger.sh, vollbild.txt): laid out like the garden (viz3/planer/bauen3d.py, shell/css/layout.css), with a canvas that has rulers along its edges instead of a garden.
+     What it measures goes to the server at every change; the finger may send it a line of JavaScript (server.py). -->
+<link rel="stylesheet" href="/css/layout.css">
+<link rel="stylesheet" href="/css/stage3d.css">
+<link rel="stylesheet" href="/css/ruhig.css">
+<link rel="stylesheet" href="/css/handy.css">
+<style>
+header.top{display:none}
+#voll{position:absolute;z-index:3;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));width:112px;height:48px;border:0;border-radius:24px;background:#fbf7ec;color:#23241f;font:600 16px/1 system-ui}
+#liste{position:absolute;z-index:3;left:max(14px,env(safe-area-inset-left,0px));top:56px;width:120px;height:130px;overflow-y:auto;overscroll-behavior:contain;background:#fbf7ec;border-radius:12px;font:14px/34px system-ui}
+#liste p{margin:0;padding:0 10px;border-bottom:1px solid #ccc}
+#feld{position:absolute;z-index:3;left:max(14px,env(safe-area-inset-left,0px));top:200px;width:120px;font-size:16px}
+</style>
+</head>
+<body data-gg="1" data-mode="orbit">
+<header class="top"></header>
+<main>
+<section class="panel" id="p-3d" style="overflow:hidden">
+<div id="stage"><canvas id="cv"></canvas></div>
+<div id="liste"></div>
+<input id="feld" placeholder="Feld">
+<button type="button" id="voll">Vollbild</button>
+</section>
+</main>
+<script type="module">
+import '/src/boot/geraet.js';
+import { VOLLBILD } from '/src/grund/vollbild/vollbild.js';
+const D = document, H = D.documentElement, W = window, cv = D.getElementById('cv'), stage = D.getElementById('stage'), M = [];
+D.getElementById('liste').innerHTML = Array.from({ length: 30 }, (_, i) => `<p>Zeile ${i + 1}</p>`).join('');
+// ---- what there is to measure ----
+const latte = h => { const e = D.createElement('i'); e.style.cssText = `position:fixed;left:0;top:0;width:0;height:${h};visibility:hidden`; D.body.append(e); return e; };
+const L = { lvh: latte('100lvh'), svh: latte('100svh'), dvh: latte('100dvh'), vh: latte('100vh') };
+const rand = latte('0'); rand.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+const px = v => Math.round(parseFloat(v) * 10) / 10;
+let befehl = 0, zuletzt = '', N = 0;
+function mass() {
+  const vv = W.visualViewport, c = getComputedStyle(rand), b = D.body.getBoundingClientRect(), s = stage.getBoundingClientRect(), r = px;
+  return { w: innerWidth, h: innerHeight, lvh: L.lvh.offsetHeight, svh: L.svh.offsetHeight, dvh: L.dvh.offsetHeight, vh: L.vh.offsetHeight, html: H.clientHeight, htmlh: r(H.getBoundingClientRect().height), body: [r(b.top), r(b.height)], stage: [r(s.left), r(s.top), r(s.width), r(s.height)], cv: [cv.width, cv.height],
+    sy: r(scrollY), sh: D.scrollingElement.scrollHeight, vv: vv ? [r(vv.width), r(vv.height), r(vv.offsetTop), r(vv.pageTop), r(vv.scale)] : null, rand: [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(px),
+    out: [outerWidth, outerHeight], scr: [screen.width, screen.height, screen.availWidth, screen.availHeight], o: (screen.orientation || {}).type, allein: navigator.standalone === true, dm: ['standalone', 'fullscreen', 'minimal-ui', 'browser'].find(k => matchMedia(`(display-mode: ${k})`).matches),
+    art: VOLLBILD.art(), an: VOLLBILD.an(), klasse: H.className, blatt: !!D.getElementById('gpvoll') };
+}
+const frei = m => m.lvh - m.svh > 8 ? m.h > m.lvh - 4 : m.h > Math.min(screen.width, screen.height) - 4;
+function mess(e, immer = true) {
+  const m = mass(); m.frei = frei(m); const k = JSON.stringify(m);
+  if (!immer && k === zuletzt) return;
+  zuletzt = k; W.stand = m; M.push({ nr: ++N, e, ms: Math.round(performance.now()), ...m, befehl }); male();
+}
+W.mess = mess; W.VOLLBILD = VOLLBILD;
+// ---- the canvas: rulers along all four edges, every ten points a line, every fifty a number; where the finger is ----
+let finger = null;
+function male() {
+  const w = stage.clientWidth, h = stage.clientHeight, d = devicePixelRatio, g = cv.getContext('2d'), m = W.stand || {};
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = '#5f8a4a'; g.fillRect(0, 0, w, h); g.fillStyle = '#86ab63'; g.fillRect(4, 4, w - 8, h - 8);
+  g.fillStyle = '#16240f'; g.font = '10px system-ui'; g.textAlign = 'center';
+  for (let y = 0; y <= h; y += 10) { const l = y % 50 ? 8 : 18; g.fillRect(w / 2 - 60, y, l, 1); g.fillRect(w / 2 - 60, h - y - 1, l, 1); if (y % 50 === 0 && y && y < h / 2) { g.fillText(y, w / 2 - 30, y + 3); g.fillText('-' + y, w / 2 - 30, h - y + 3); } }
+  for (let x = 0; x <= w; x += 10) { const l = x % 50 ? 6 : 12; g.fillRect(x, 0, 1, l); g.fillRect(x, h - l, 1, l); }
+  g.font = '600 15px system-ui'; const t = [`Seite ${W.innerWidth} × ${W.innerHeight}   lvh ${m.lvh}  svh ${m.svh}  dvh ${m.dvh}`, `Leinwand ${w} × ${h}   gerollt ${m.sy}`, `${m.frei ? 'LEISTEN WEG' : 'Leisten da'}   ${m.art || ''} ${m.an ? 'an' : 'aus'} ${m.klasse || ''}`, W.zeile || ''];
+  t.forEach((s, i) => g.fillText(s, w / 2 + 40, h / 2 - 20 + i * 20));
+  if (finger) { g.beginPath(); g.arc(finger[0], finger[1], 22, 0, 7); g.fillStyle = 'rgba(190,40,20,.6)'; g.fill(); }
+}
+cv.style.touchAction = 'none';
+for (const k of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) cv.addEventListener(k, e => { finger = k === 'pointerup' ? finger : [e.clientX, e.clientY]; if (k !== 'pointermove') mess(k); else male(); });
+// ---- every change is written down ----
+for (const k of ['resize', 'orientationchange', 'scroll', 'scrollend', 'touchstart', 'touchend', 'touchcancel', 'focusin', 'focusout', 'pagehide', 'pageshow']) addEventListener(k, () => mess(k, k !== 'scroll'), { passive: true, capture: k.startsWith('touch') });
+if (W.visualViewport) for (const k of ['resize', 'scroll']) visualViewport.addEventListener(k, () => mess('vv-' + k, false));
+D.addEventListener('visibilitychange', () => mess('sichtbar ' + D.visibilityState));
+VOLLBILD.hoer(v => mess('hoer ' + v));
+const knopf = D.getElementById('voll'); knopf.addEventListener('click', () => { mess('knopf'); VOLLBILD.schalte().then(v => mess('knopf sagt ' + v)); });
+// (what the finger asks for before it swipes)
+W.losgehts = () => VOLLBILD.los();
+setInterval(() => mess('uhr', false), 250);
+setInterval(() => { if (M.length) fetch('/log', { method: 'POST', body: JSON.stringify(M.splice(0)) }).catch(() => {}); }, 120);
+(async () => { for (;;) { try { const r = await (await fetch('/befehl?nach=' + befehl)).json(); if (r.n > befehl) { befehl = r.n; W.zeile = r.js.slice(0, 90); try { const v = await (0, eval)(r.js); mess('befehl ' + r.js.slice(0, 120) + (v === undefined || typeof v === 'object' ? '' : ' → ' + v)); } catch (e) { mess('FEHLER ' + r.js.slice(0, 120) + ' → ' + e); } } } catch (e) {} await new Promise(f => setTimeout(f, 200)); } })();
+addEventListener('error', e => mess('FEHLER ' + e.message));
+// ---- the same by hand, to compare: the page long, the finger swipes, and then … ----
+const CSS = D.createElement('style'); CSS.textContent = `html.lang{height:auto!important;overflow:hidden scroll!important}html.lang::after,html.halt::after{content:"";display:block;height:300vh}html.halt{height:auto!important;overflow:hidden!important}html:is(.lang,.halt)>body{position:fixed!important;inset:0!important;height:auto!important}#decke{position:fixed;inset:0;z-index:99;background:rgb(0 0 60/.35);touch-action:pan-y}`; D.head.append(CSS);
+W.lang = () => { H.className = 'lang'; const e = D.createElement('div'); e.id = 'decke'; D.body.append(e); };
+// halt: nothing scrolls any more, the page stays where it is · kurz: the page is short again · offen: it stays long, only the sheet goes
+W.danach = wie => { D.getElementById('decke')?.remove(); H.className = wie === 'halt' ? 'halt' : wie === 'offen' ? 'lang' : ''; };
+W.roh = ''; W.losgehts = () => (W.roh ? D.getElementById('decke') || lang() : VOLLBILD.los());
+addEventListener('touchend', () => W.roh && D.getElementById('decke') && setTimeout(() => { const m = mass(); if (frei(m)) { mess('roh: weg'); danach(W.roh); mess('roh: ' + W.roh); } }, 600), { passive: true });
+mess('start ' + navigator.userAgent);
+</script>
+</body>
+</html>
