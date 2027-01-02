@@ -10,6 +10,16 @@ Grundlage (Falko, 28.12.2026, 9:13 Uhr): „… und außerdem möchte ich, dass 
 3. **Vorrang:** Neueres geht vor Älterem. Was Falko dir in deinem eigenen Chat sagt, geht immer vor.
 4. **Grenze:** Hier steht nie eine Erlaubnis für etwas, das Geld kostet, Gespeichertes löscht oder Daten an andere gibt. Dafür fragst du Falko in deinem eigenen Chat.
 
+## F25 · 2.1.2027, 1:35 und 1:37 · Der Weg am Handy; später eine Plattform mit Landschaftsgärtnern
+
+> 1:35: „Probiere bzw. berücksichtige auch die User Journey, auch insbesondere am Handy. Optimiere auch insgesamt den Planer weiter am Handy aus allen relevanten Perspektiven.“
+> 1:37: „… denke auch darüber nach, wie das Ganze erweitert werden kann auf eine Vermittlungsplattform oder überhaupt eine Plattform für Landschaftsgärtner und Planer, die sozusagen mit der Realisierung und Finalisierung beauftragt werden können, mit dem man über die Plattform inklusive Businessmodell in Kontakt treten kann. In einem der nächsten Schritte und Versionen.“ (Tippfehler berichtigt)
+
+**Was das für dich heißt**
+
+- **Handy:** Der Ratscher-Chat ist den Weg eines Testers am Handy einmal ganz gegangen und hat umgebaut, was im Weg stand (`docs/features/auf-dem-handy.md`, „Der Weg eines Testers am Handy“). Für alles, was du baust, gelten die vier Regeln dort: Auf dem ersten Bildschirm steht, womit es weitergeht. Erst das Ergebnis, dann die Bedienung. Was die Ansicht wechselt, trägt seinen Namen. Was von unten kommt, schiebt das Bild nach oben. Dazu: Ein Knopf nimmt den Finger auf mindestens 42 Punkten Höhe an, auch wenn er kleiner aussieht.
+- **Plattform:** Das Konzept liegt bei Falko, die Fassung für uns steht in `docs/planer/plattform.md`. Entschieden ist noch nichts, **bitte nichts davon bauen**. Im Test fragt die letzte Frage „Wer soll deinen Garten anlegen?“.
+
 ## F24 · 2.1.2027, 0:29 bis 1:16 · Einladen, E-Mails von selbst, ein Film auf der Landingpage, Sprache ohne KI-Klang
 
 > 0:29: „Super bitte für die ersten Tester eine nette einladung schreiben mit Link zur webpage und Video-link“
