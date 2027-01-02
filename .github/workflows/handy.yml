@@ -1,33 +1,31 @@
-# Falko's garden in Safari on an iPhone (V60; Falko, 30.12.2026: „… z. B. für iPhone 12 mini“): the page of this commit in Apple's simulator on a Mac of GitHub, walking through its areas by
-# itself (tools/handy/server.py), a picture every six seconds and the memory of Safari's processes (tools/handy/simulator.sh). Runs only for branches handy/**.
-# Branches handy/planer… send a visitor through the general planner instead, on two phones (tools/handy/weg_planer.js, 1.1.2027, before the product test), handy/tester… one of its testers through
-# the test website, with its services and a database of its own (tools/handy/testseite.sh). handy/mac… does that in Safari on a Mac (mac.sh), handy/android… in Chrome on an Android phone
-# (android.sh, Google's emulator). handy/tempo…: how finely and how smoothly the garden is drawn there, this state beside an earlier one (tools/handy/tempo.txt). Publishes nothing.
+# (this push only: the tests of the state below it, on GitHub's Linux machines)
 name: Handy
 
 on:
   push:
-    branches: ['handy/**']
-
-concurrency:
-  group: handy-${{ github.ref }}
-  cancel-in-progress: true
+    branches: ['handy/tempo-*']
 
 permissions:
   contents: read
 
 jobs:
-  simulator:
-    name: Safari im iPhone-Simulator (${{ matrix.mac }})
-    # (a branch handy/webkit… asks for the Linux machine only)
-    if: ${{ !startsWith(github.ref_name, 'handy/webkit') && !startsWith(github.ref_name, 'handy/planer') && !startsWith(github.ref_name, 'handy/tempo') && !startsWith(github.ref_name, 'handy/tester') && !startsWith(github.ref_name, 'handy/probe') && !startsWith(github.ref_name, 'handy/mac') && !startsWith(github.ref_name, 'handy/android') }}
-    runs-on: ${{ matrix.mac }}
-    # (these two GitHub gave, after five minutes of waiting on 30.12.2026, and once none; macos-26 and macos-latest never came)
+  pruefen:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-15, macos-15-intel]
-    timeout-minutes: 45
+        include:
+          - { name: einheiten-1, einheiten: '1/3' }
+          - { name: einheiten-2, einheiten: '2/3' }
+          - { name: einheiten-3, einheiten: '3/3' }
+          - { name: schnell, einheiten: '0' }
+          - { name: planer-1, test: 'planer_scharf:handy planer_scharf:bild planer_bild_da planer_leicht:laptop,handy planer_tempo planer_haenger planer_programme_vor planer_weg:beispiel planer_alles' }
+          - { name: planer-2, test: 'planer_ankunft:handy planer_rundgang:handy' }
+          - { name: planer-3, test: 'planer_zeigen:handy planer_gaeste:hang,handy planer_ideen:handy' }
+          - { name: garten-1, garten: ja, test: 'standbild report cockpit natur_handy:garten,speicher' }
+          - { name: garten-2, garten: ja, test: 'natur_handy:fenster,werkstatt natur_handy:geniessen,hand natur_zufuss:heute,frei,handy,planer' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,505 +34,43 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: timeout gibt es auf dem Mac nicht
-        run: |
-          mkdir -p "$RUNNER_TEMP/bin"; printf '#!/bin/bash\nshift\nexec "$@"\n' > "$RUNNER_TEMP/bin/timeout"; chmod +x "$RUNNER_TEMP/bin/timeout"; echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - name: Website als Asset-Basis
+      - name: Website als Vorrat an Bildern und Modellen
+        if: ${{ !matrix.einheiten }}
         run: |
           bash tools/ci/website.sh clone "$RUNNER_TEMP/site"
-          cd "$RUNNER_TEMP/site"; git sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/'
-          cd "$GITHUB_WORKSPACE"; bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"; mkdir -p viz3/dist
-          (cd "$RUNNER_TEMP/site" && tar --exclude=.git --exclude=./vorschau --exclude=./welt-test -cf - .) | (cd viz3/dist && tar -xf -)
-      - name: Bauen wie veröffentlicht
-        run: |
-          npm ci --prefix viz3 --no-audit --no-fund
-          python viz3/build.py --fast --min
-          bash tools/site/wie_live.sh viz3/dist
-      - name: Durch den Garten in Safari
-        run: |
-          mkdir -p out
-          python tools/handy/server.py 9361 viz3/dist out & S=$!
-          sleep 2; curl -sI http://localhost:9361/index.html | head -1
-          bash tools/handy/simulator.sh "http://localhost:9361/index.html?modus=garten&bauphase=0" out "iPhone 12 mini" 660 || true
-          kill $S; tail -3 out/melde.jsonl; tail -4 out/speicher.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: handy-${{ matrix.mac }}
-          path: out/
-          if-no-files-found: ignore
-          retention-days: 2
-
-  # the same engine without a Mac: Playwright's WebKit on Linux. It always finds a machine, and what fails here in JavaScript or layout fails on the phone too
-  webkit:
-    name: WebKit wie auf dem iPhone 12 mini
-    if: ${{ !startsWith(github.ref_name, 'handy/planer') && !startsWith(github.ref_name, 'handy/tempo') && !startsWith(github.ref_name, 'handy/tester') && !startsWith(github.ref_name, 'handy/probe') && !startsWith(github.ref_name, 'handy/mac') && !startsWith(github.ref_name, 'handy/android') }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Website als Asset-Basis
-        run: |
-          bash tools/ci/website.sh clone "$RUNNER_TEMP/site"
-          cd "$RUNNER_TEMP/site"; git sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/'
-          cd "$GITHUB_WORKSPACE"; bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"; mkdir -p viz3/dist
-          (cd "$RUNNER_TEMP/site" && tar --exclude=.git --exclude=./vorschau --exclude=./welt-test -cf - .) | (cd viz3/dist && tar -xf -)
-      - name: Bauen wie veröffentlicht
-        run: |
-          npm ci --prefix viz3 --no-audit --no-fund
-          python viz3/build.py --fast --min
-          bash tools/site/wie_live.sh viz3/dist
-      - name: WebKit holen
-        run: |
-          pip install playwright
-          bash tools/ci/webkit.sh webkit
-      - name: Durch den Garten in WebKit
-        run: |
-          mkdir -p out
-          python tools/handy/server.py 9361 viz3/dist out & S=$!
-          sleep 2
-          python tools/handy/webkit.py "http://localhost:9361/index.html?modus=garten&bauphase=0" out "iPhone 12 Mini" 1200 || true
-          kill $S; tail -3 out/melde.jsonl
-      - name: Woraus der Speicher des Programms besteht
-        run: |
-          PW=$(python -c "import os, playwright; print(os.path.join(os.path.dirname(playwright.__file__), 'driver', 'package'))")
-          (cd viz3/dist && python -m http.server 9362 > /dev/null 2>&1) & S=$!
-          sleep 2; timeout 1500 node tools/handy/haufen.mjs "$PW" "http://localhost:9362/index.html?modus=garten&bauphase=0" 30 | tee out/haufen.txt || true
-          kill $S || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: handy-webkit
-          path: out/
-          if-no-files-found: ignore
-          retention-days: 2
-
-  # the general planner: built on Linux (a Mac is slow at that and seldom free), walked through on a Mac
-  planer-bau:
-    name: Planer bauen
-    if: ${{ startsWith(github.ref_name, 'handy/planer') || startsWith(github.ref_name, 'handy/tester') || startsWith(github.ref_name, 'handy/mac') || startsWith(github.ref_name, 'handy/android') || startsWith(github.ref_name, 'handy/probe-bild') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Bauen, und packen, was der Planer braucht (dieselben Ordner wie viz3/planer/erprobung/bauen.py)
-        run: |
-          bash tools/ci/website.sh clone "$RUNNER_TEMP/site"
-          git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/' '!/filme/' '!/planer/' '!/gartenprobe/'
+          git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/' '!/filme/' '!/planer/'
           bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"
           mkdir -p viz3/dist
           (cd "$RUNNER_TEMP/site" && tar --exclude=.git -cf - .) | (cd viz3/dist && tar -xf -)
           bash tools/ci/eigenes.sh viz3/dist
+      - name: Werkzeuge
+        run: |
           npm ci --prefix viz3 --no-audit --no-fund
+          npm ci --prefix tools/check --no-audit --no-fund
+          pip install -q playwright pillow
+          timeout 300 python -m playwright install chromium
+          source tools/ci/lavapipe.sh
+      - name: Einheiten
+        if: ${{ matrix.einheiten }}
+        run: UNIT=${{ matrix.einheiten }} bash tools/check.sh
+      - name: Bauen
+        if: ${{ !matrix.einheiten }}
+        run: |
+          if [ "${{ matrix.garten }}" = ja ]; then python viz3/build.py --fast --min; fi
           bash viz3/planer/bauen.sh viz3/dist/planer
-          if [[ "$GITHUB_REF_NAME" != handy/planer* && "$GITHUB_REF_NAME" != handy/probe-bild* ]]; then pip install -q pillow; python3 viz3/planer/erprobung/bauen.py projekt && tar -czf planer.tgz projekt; ls -la planer.tgz; exit; fi
-          tar -C viz3/dist -czf planer.tgz $(cd viz3/dist && ls -d basis bewuchs chars ferne gaerten gartenplaner gbau grass hdri models modus nah natur piper sky snd tex tex2 tiere tree wetter planer 2>/dev/null)
-          ls -la planer.tgz
-      - uses: actions/upload-artifact@v4
-        with:
-          name: planer-bau
-          path: planer.tgz
-          retention-days: 1
-          compression-level: 0
-
-  planer:
-    name: Der Planer in Safari (${{ matrix.geraet }}, ${{ matrix.teil }})
-    needs: planer-bau
-    if: ${{ startsWith(github.ref_name, 'handy/planer') }}
-    runs-on: ${{ matrix.mac }}
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { mac: macos-15, geraet: iPhone 12 mini, teil: beispiel, kurz: mini-beispiel }
-          - { mac: macos-15, geraet: iPhone 12 mini, teil: eigen, kurz: mini-eigen }
-          - { mac: macos-15, geraet: iPhone SE (3rd generation), teil: beispiel, kurz: se-beispiel }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/download-artifact@v4
-        with:
-          name: planer-bau
-      - name: Durch den Planer
+      - name: Tests
+        if: ${{ !matrix.einheiten }}
+        env:
+          STILLE: 12
         run: |
-          mkdir -p out seite && tar -C seite -xzf planer.tgz
-          python tools/handy/server.py 9361 seite out planer:${{ matrix.teil }} & S=$!
-          sleep 2; curl -sI http://localhost:9361/planer/index.html | head -1
-          KURZ=ja bash tools/handy/simulator.sh "http://localhost:9361/planer/index.html" out "${{ matrix.geraet }}" 1300 || true
-          kill $S; python tools/handy/auswerten.py out | tee out/ergebnis.txt
-          tail -1 out/ergebnis.txt | sed "s/^/::notice title=${{ matrix.geraet }} ${{ matrix.teil }}::/"
+          set +e +o pipefail
+          python viz3/test/run.py --serve --limit 1500 ${{ matrix.test }} 2>&1 | tee lauf.txt; s=${PIPESTATUS[0]}
+          grep -E '^FAIL' lauf.txt | awk '{ print $2 }' | while read -r t; do f="out/run/$(echo "$t" | tr ':,' '_-').log"; echo "===== $f"; tail -n 60 "$f" | cut -c1-900; done
+          exit $s
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: planer-${{ matrix.kurz }}
-          path: out/
-          if-no-files-found: ignore
-          retention-days: 3
-
-  # the test website as one of its testers sees it on an iPhone: the invitation, a garden, the questions, a picture, what is stuck, and back to the garden
-  tester:
-    name: Ein Tester in Safari (${{ matrix.geraet }})
-    needs: planer-bau
-    if: ${{ startsWith(github.ref_name, 'handy/tester') }}
-    runs-on: macos-15
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { geraet: iPhone 12 mini, kurz: mini }
-          - { geraet: iPhone SE (3rd generation), kurz: se }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - uses: actions/download-artifact@v4
-        with:
-          name: planer-bau
-      - name: Von der Einladung bis zu den Antworten
-        run: |
-          mkdir -p out && tar -xzf planer.tgz
-          bash tools/handy/testseite.sh projekt 9361 out & S=$!
-          sleep 9; curl -sI http://localhost:9361/freunde | head -1
-          KURZ=ja bash tools/handy/simulator.sh "http://localhost:9361/freunde" out "${{ matrix.geraet }}" 1300 || true
-          python -c "import sqlite3; print('arrived:', sqlite3.connect('out/test.db').execute('SELECT art, COUNT(*) FROM post GROUP BY art').fetchall())" > out/angekommen.txt || true
-          kill $S; python tools/handy/auswerten.py out | tee out/ergebnis.txt; cat out/angekommen.txt
-          tail -1 out/ergebnis.txt | sed "s/^/::notice title=Tester ${{ matrix.geraet }}::/"; sed "s/^/::notice title=${{ matrix.geraet }}::/" out/angekommen.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tester-${{ matrix.kurz }}
-          path: |
-            out/
-            !out/zugang
-          if-no-files-found: ignore
-          retention-days: 3
-
-  # the same tester with a MacBook, and the visitor who tries five gardens one after the other
-  mac:
-    name: Safari am Mac (${{ matrix.mac }}, ${{ matrix.teil }})
-    needs: planer-bau
-    if: ${{ startsWith(github.ref_name, 'handy/mac') && !startsWith(github.ref_name, 'handy/mac-bild') }}
-    runs-on: ${{ matrix.mac }}
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { mac: macos-15, teil: tester }
-          - { mac: macos-15, teil: beispiel }
-    env:
-      OHNE_FLICKEN: ja
-      TEIL: ${{ matrix.teil }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - uses: actions/download-artifact@v4
-        with:
-          name: planer-bau
-      - name: Durch den Planer
-        run: |
-          mkdir -p out && tar -xzf planer.tgz
-          bash tools/handy/testseite.sh projekt 9361 out & S=$!
-          sleep 9; curl -sI http://localhost:9361/freunde | head -1
-          A=freunde; [ "$TEIL" = tester ] || A=planer/
-          bash tools/handy/mac.sh "http://localhost:9361/$A" out 1300 || true
-          kill $S; python tools/handy/auswerten.py out | tee out/ergebnis.txt
-          head -1 out/geraet.txt | sed "s/^/::notice title=${{ matrix.mac }}::/"; tail -1 out/ergebnis.txt | sed "s/^/::notice title=${{ matrix.mac }} ${{ matrix.teil }}::/"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: mac-${{ matrix.mac }}-${{ matrix.teil }}
-          path: |
-            out/
-            !out/zugang
-          if-no-files-found: ignore
-          retention-days: 3
-
-  # branches handy/mac-bild…: does a browser on that Mac draw the garden at all, and if not, from where on? One browser to a machine: what an earlier window still holds counts as well
-  mac-bild:
-    name: Was Safari auf ${{ matrix.mac }} zeichnet
-    needs: planer-bau
-    if: ${{ startsWith(github.ref_name, 'handy/mac-bild') }}
-    runs-on: ${{ matrix.mac }}
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # (each asks twice: a page without a garden, then the garden; whichever machine GitHub has free answers)
-          - { mac: macos-15 }
-          - { mac: macos-26 }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - uses: actions/download-artifact@v4
-        with:
-          name: planer-bau
-      # (1.1.2027: on GitHub's pretended graphics card Safari cannot even fill a flat canvas of 64 points and read one back, on a page with nothing else: every picture a garden paints for
-      # itself stayed empty, and so did the garden. With the flat canvases left to the processor Safari can be tested there)
-      - run: |
-          defaults write -g WebKitDebugUseGPUProcessForCanvasRenderingEnabled -bool false
-          defaults write -g WebKitDebugCanvasUsesAcceleratedDrawing -bool false
-      - run: |
-          mkdir -p out && tar -xzf planer.tgz
-          ZUGANG=out/zugang KONTEN=out/konten.db SEITE=test node --no-warnings tools/erprobung/server.mjs projekt 9362 out/test.db > out/seite.log 2>&1 & S=$!
-          # (the page is asked what it draws: tools/handy/zeichnet.js)
-          export OHNE_FLICKEN=ja NUR_HIER=ja PROBE=tools/handy/zeichnet.js STICH=ja; sleep 5; python tools/handy/server.py 9361 - out planer:beispiel http://localhost:9362 & P=$!
-          sleep 3; SEK=55 bash tools/handy/mac_bilder.sh out 'safari-schlicht=Safari=http://localhost:9361/hilfe' 'safari=Safari=http://localhost:9361/planer/garten?beispiel=hang&gg&novoegel' || true
-          kill $S $P; cp out/melde.jsonl out/probe.txt || true; sed 's/^/::notice::/' out/bilder.txt
-          log show --last 9m --style compact --predicate 'process CONTAINS "WebKit" OR process == "Safari"' 2> /dev/null | grep -v 'ecn packets' | grep -iE 'gpuProcessExited|unresponsive|memory use|OutOfMemory|lost|Unable to' | cut -c1-300 | tail -60 > out/safari.txt || true
-          log show --last 9m --style compact --predicate 'process CONTAINS "WebKit.GPU" AND (messageType == error OR messageType == fault)' 2> /dev/null | cut -c1-330 | head -400 > out/maler.txt || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: mac-bild-${{ matrix.mac }}
-          path: |
-            out/*.jpg
-            out/*.txt
-          if-no-files-found: ignore
-          retention-days: 3
-
-  # … and with an Android phone: Chrome in Google's emulator
-  android:
-    name: Chrome am Android-Handy (${{ matrix.ram }} MB, ${{ matrix.teil }})
-    needs: planer-bau
-    if: ${{ startsWith(github.ref_name, 'handy/android') }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { ram: 4096, teil: tester }
-    env:
-      OHNE_FLICKEN: ja
-      TEIL: ${{ matrix.teil }}
-      RAM: ${{ matrix.ram }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - uses: actions/download-artifact@v4
-        with:
-          name: planer-bau
-      - name: Der Emulator darf die Maschine selbst benutzen
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; ls -l /dev/kvm; pip install -q pillow
-      - name: Durch den Planer
-        run: |
-          mkdir -p out && tar -xzf planer.tgz
-          bash tools/handy/testseite.sh projekt 9361 out & S=$!
-          sleep 9; curl -sI http://localhost:9361/freunde | head -1
-          A=freunde; [ "$TEIL" = tester ] || A=planer/
-          bash tools/handy/android.sh "http://localhost:9361/$A" out 2400 || true
-          kill $S; python tools/handy/auswerten.py out | tee out/ergebnis.txt
-          head -1 out/geraet.txt | sed "s/^/::notice title=Android::/"; tail -1 out/ergebnis.txt | sed "s/^/::notice title=Android ${{ matrix.teil }}::/"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: android-${{ matrix.ram }}-${{ matrix.teil }}
-          path: |
-            out/
-            !out/zugang
-          if-no-files-found: ignore
-          retention-days: 3
-
-  # branches handy/probe…: one question to Safari itself, in two small pages (does a page that is left while it writes keep the next one waiting for the database?)
-  probe:
-    name: Eine Frage an Safari
-    if: ${{ startsWith(github.ref_name, 'handy/probe') && !startsWith(github.ref_name, 'handy/probe-bild') }}
-    runs-on: macos-15
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      # (handy/probe-netz…: the picture model; every other one: the database)
-      - run: |
-          if [[ "$GITHUB_REF_NAME" == handy/probe-netz* ]]; then P=probe_netz; A="c.html?k=0"; npm ci --prefix viz3 --no-audit --no-fund; else P=probe_idb; A="a.html?n=0"; fi
-          mkdir -p out; python tools/handy/$P.py 9361 out & S=$!
-          sleep 2; KURZ=ja bash tools/handy/simulator.sh "http://localhost:9361/$A" out "iPhone 12 mini" 480 || true
-          kill $S; cat out/probe.jsonl
-          python -c "import json; [print('::notice title=Weg %d::%s' % (z['n'], json.dumps(z)[:900])) for z in map(json.loads, open('out/probe.jsonl'))]"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: probe
+          name: out-${{ matrix.name }}
           path: out/
           if-no-files-found: ignore
           retention-days: 2
-
-  # handy/probe-bild…: the same garden with its compressed pictures handed over in several ways (which does Safari draw black?)
-  probe-bild:
-    name: Welche Bilder Safari schwarz zeichnet (${{ matrix.kurz }})
-    needs: planer-bau
-    if: ${{ startsWith(github.ref_name, 'handy/probe-bild') }}
-    runs-on: macos-15
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { welche: '16', kurz: a }
-          - { welche: '15', kurz: b }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/download-artifact@v4
-        with:
-          name: planer-bau
-      - name: Derselbe Garten, mehrere Wege
-        run: |
-          mkdir -p out seite && tar -C seite -xzf planer.tgz
-          python tools/handy/probe_bild.py 9361 seite out "${{ matrix.welche }}" & S=$!
-          sleep 2; curl -sI http://localhost:9361/planer/index.html | head -1
-          KURZ=ja bash tools/handy/simulator.sh "http://localhost:9361/planer/garten.html" out "iPhone 12 mini" 1500 || true
-          kill $S; cat out/probe.jsonl
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: probe-bild-${{ matrix.kurz }}
-          path: out/
-          if-no-files-found: ignore
-          retention-days: 3
-
-  # branches handy/tempo-<n>: how finely and how smoothly the garden is drawn on a phone, and what a moving picture costs there. What is measured, and against which earlier state, stands in
-  # tools/handy/tempo.txt. Counted on Linux (calls, triangles, whose they are), timed in Safari in the simulator: one phone, some ten minutes
-  tempo-bau:
-    name: Tempo am Handy, bauen
-    if: ${{ startsWith(github.ref_name, 'handy/tempo') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Diesen Stand und den von vorher bauen
-        run: |
-          bash tools/ci/website.sh clone "$RUNNER_TEMP/site"
-          git -C "$RUNNER_TEMP/site" sparse-checkout set --no-cone '/*' '!/vorschau/' '!/welt-test/' '!/filme/' '!/planer/' '!/gartenprobe/'
-          bash tools/ci/website.sh checkout "$RUNNER_TEMP/site"
-          mkdir -p viz3/dist
-          (cd "$RUNNER_TEMP/site" && tar --exclude=.git -cf - .) | (cd viz3/dist && tar -xf -)
-          bash tools/ci/eigenes.sh viz3/dist
-          npm ci --prefix viz3 --no-audit --no-fund
-          bash tools/handy/tempo_bauen.sh
-          ls -la planer.tgz
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tempo-bau
-          path: planer.tgz
-          retention-days: 1
-          compression-level: 0
-
-  # (a Mac is asked for only when the page goes through here)
-  tempo-geht:
-    name: Tempo am Handy, geht es hier
-    needs: tempo-bau
-    if: ${{ startsWith(github.ref_name, 'handy/tempo') }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/download-artifact@v4
-        with:
-          name: tempo-bau
-      - run: |
-          pip install -q playwright pillow; timeout 300 python -m playwright install chromium; source tools/ci/lavapipe.sh
-          mkdir -p seite && tar -C seite -xzf planer.tgz && rm planer.tgz; set -o pipefail
-          python tools/handy/tempo_zahl.py seite out/kurz seite kurz neu 2>&1 | cut -c1-600
-
-  # both states drawn by the processor, side by side, and whose calls and triangles they are
-  tempo-zahl:
-    name: Tempo am Handy, gezählt
-    needs: tempo-bau
-    if: ${{ startsWith(github.ref_name, 'handy/tempo') }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/download-artifact@v4
-        with:
-          name: tempo-bau
-      - run: |
-          pip install -q playwright pillow; timeout 300 python -m playwright install chromium; source tools/ci/lavapipe.sh; source tools/handy/tempo.txt
-          mkdir -p out/bilder out/wer seite && tar -C seite -xzf planer.tgz && rm planer.tgz
-          for W in ${ZAEHL:-}; do python tools/handy/tempo_zahl.py seite out/wer wer "${W/neu/namen}" $GARTEN 2>&1 | tee -a out/wer.txt; done
-          if [ -n "${BILDER:-}" ]; then MALT=1 python tools/handy/tempo_zahl.py seite out/bilder seite bilder "$BILDER" "garten=$GARTEN&dazu=fein%3D1%26standbild%3Dan" 2>&1 | tee out/bilder.txt; fi
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tempo-zahl
-          path: out/
-          if-no-files-found: ignore
-          retention-days: 3
-
-  tempo:
-    name: Tempo am Handy, in Safari
-    needs: [tempo-bau, tempo-geht]
-    if: ${{ startsWith(github.ref_name, 'handy/tempo') }}
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/download-artifact@v4
-        with:
-          name: tempo-bau
-      - run: |
-          source tools/handy/tempo.txt; mkdir -p out seite && tar -C seite -xzf planer.tgz
-          python tools/handy/probe_tempo.py 9361 seite out & S=$!
-          sleep 2; curl -sI http://localhost:9361/tempo.html | head -1
-          KURZ=ja bash tools/handy/simulator.sh "http://localhost:9361/tempo.html?plan=$PLAN&wer=$WER&garten=$GARTEN${DAZU:-}" out "iPhone 12 mini" 1200 || true
-          kill $S; python tools/handy/probe_tempo.py --tafel out | tee out/tafel.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tempo
-          path: out/
-          if-no-files-found: ignore
-          retention-days: 3
