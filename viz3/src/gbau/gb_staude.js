@@ -119,21 +119,26 @@ export const GBSTAUDE = (() => {
       }
     return o;
   }
-  // what went up since the last look, each with a point of it that is not empty. In Safari a piece gets lost now and then, and of a lavender nothing was to be seen (core/bild_da.js):
+  // what went up since the last look, each with some points of it that are not empty, from its foot to its tip. In Safari a piece gets lost now and then, and of a lavender nothing was to be seen (core/bild_da.js):
   // there it is looked after a moment later, and what is missing goes up once more
   const HIN = [];
   let sieht = false;
   const deckt = (a, b) => a.t === b.t && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   function merke(q) {
-    let da = 0,
-      hell = 0;
-    for (let i = 0; i < q.px.length && hell < 1020; i += 4) {
-      const v = q.px[i] + q.px[i + 1] + q.px[i + 2] + q.px[i + 3];
-      if (v > hell) ((hell = v), (da = i / 4));
+    const je = Math.ceil(q.h / 6); // rows a band: one point each (a piece may have come in part)
+    q.P = [];
+    for (let j = 0; j < q.h; j += je) {
+      let da = 0,
+        hell = 0;
+      for (let i = j * q.w, n = min(q.h, j + je) * q.w; i < n && hell < 1020; i++) {
+        const v = q.px[i * 4] + q.px[i * 4 + 1] + q.px[i * 4 + 2] + q.px[i * 4 + 3];
+        if (v > hell) ((hell = v), (da = i));
+      }
+      if (hell > 8) q.P.push({ x: q.x + (da % q.w), y: q.y + floor(da / q.w) });
     }
     // (the place had another picture before: that one is no longer looked for)
     for (let i = HIN.length - 1; i >= 0; i--) if (deckt(HIN[i], q)) HIN.splice(i, 1);
-    if (hell > 8) HIN.push(Object.assign(q, { p: { x: q.x + (da % q.w), y: q.y + floor(da / q.w) } }));
+    if (q.P.length) HIN.push(q);
   }
   async function sieh() {
     if (sieht || !HIN.length) return;
@@ -145,12 +150,12 @@ export const GBSTAUDE = (() => {
         for (const t of new Set(L.map(q => q.t)))
           for (const p of await BILDDA.fehlt(
             t,
-            L.filter(q => q.t === t).map(q => q.p)
+            L.filter(q => q.t === t).flatMap(q => q.P)
           ))
             weg.add(p);
         // (something else may have come to the same place meanwhile)
         for (const q of L)
-          if (weg.has(q.p) && (q.mal = (q.mal || 0) + 1) < 7 && !HIN.some(o => deckt(o, q))) {
+          if (q.P.some(p => weg.has(p)) && (q.mal = (q.mal || 0) + 1) < 7 && !HIN.some(o => deckt(o, q))) {
             hinauf(q);
             HIN.push(q);
             S.wieder = (S.wieder || 0) + 1;

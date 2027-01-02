@@ -93,6 +93,10 @@ with lib.browser() as b:
         r = J("(() => { const s = GG.sel, e = document.getElementById('ggeig'), D = GGFENSTER.dingKasten(), q = e.getBoundingClientRect(); return { s, auf: q.height > 40 && !e.hidden, oben: q.top, ding: D && (D[1] + D[3]) / 2, versatz: GGBLATT.versatz }; })()"); bild('3_gewaehlt')
         ck('a tap on it chooses it, and it can be seen above its properties', bool(r['s']) and (not r['auf'] or r['ding'] < r['oben']), json.dumps(r))
         E("GG.waehle(null); 0"); ruhe(8); ck('… let go the picture is back where it was', abs(J("GGBLATT.versatz")) < 1, str(J("GGBLATT.versatz")))
+        # the whole garden again, and the bench chosen from up there: one goes up to it, no finger could move it from so far away
+        E("GG.ansicht('vogel', { ganz: true }); 0"); bis("!document.body.dataset.ggFlug", 30); ruhe(6); E("GG.waehle('bau', GBAU.state.items.at(-1).id); 0"); ruhe(4); pg.wait_for_timeout(300); bis("!document.body.dataset.ggFlug", 30); ruhe(8)
+        r = J("(i => { const B = GBAU.built(i), q = new THREE.Vector3(i.x, KERN.ground(i.x, i.y) + 0.4, -i.y), d = GAME.cam.position.distanceTo(q), D = GGFENSTER.dingKasten(), e = document.getElementById('ggeig').getBoundingClientRect(); return { gross: Math.max(B.o.w, B.o.d) * innerHeight / (2 * d * Math.tan(GAME.cam.fov * Math.PI / 360)), ding: D && (D[1] + D[3]) / 2, oben: e.top }; })(GBAU.state.items.at(-1))")
+        ck('chosen from far away: one goes up to it, and it stands above its properties', 55 < r['gross'] < 130 and bool(r['ding']) and 60 < r['ding'] < r['oben'], json.dumps(r)); bild('3_von_oben_gewaehlt'); E("GG.waehle(null); 0"); ruhe(8)
         # something stands in the garden: one tip says how a draft lasts, and leads to the window with the way onto the home screen (gg/gg_handylink.js)
         for _ in range(90):
             if E("(e => !!e && !e.hidden && /Home-Bildschirm/.test(e.innerText))(document.getElementById('ggtipp'))"): break

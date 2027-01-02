@@ -239,11 +239,11 @@ export const GGAR = (() => {
   // the Vogelblick: a chosen thing from the side with the freest view (wahl(ding, r) → { az, el }), from the walk over the walker and
   // looking the walker's way, from the plan around its centre; at first and from a plan of the whole garden: the whole garden
   // how near one has to go to see what is gr metres large (a phone: hoch points high, and it stands weit metres away): so that it is as large as two fingertips; null when one sees it well
-  // enough from here
-  function nahGenug({ gr, weit, hoch, fov }) {
+  // enough from here: not smaller than ab points
+  function nahGenug({ gr, weit, hoch, fov, ab = 44 }) {
     const je = hoch / (2 * Math.tan((fov * Math.PI) / 360)), // points a metre, a metre away
       r = clamp((gr * je) / 80, 11, 34);
-    return (gr * je) / weit < 44 && r < 0.8 * weit ? r : null;
+    return (gr * je) / weit < ab && r < 0.8 * weit ? r : null;
   }
   function zielVogel(c, wahl, seite) {
     const P = c.P,

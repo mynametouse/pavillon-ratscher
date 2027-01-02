@@ -948,4 +948,8 @@ test('on a phone one goes up to what has just been put down, as near as it takes
   // near already, or large enough: the view stays where it is
   assert.equal(G.nahGenug({ gr: 1.8, weit: r * 1.1, ...H }), null);
   assert.equal(G.nahGenug({ gr: 6, weit: 75, ...H }), null);
+  // (something chosen is gone up to only when no finger could move it from here)
+  assert.ok(groesse(1.8, 36) > 30 && groesse(1.8, 36) < 44);
+  assert.equal(G.nahGenug({ gr: 1.8, weit: 36, ...H, ab: 30 }), null);
+  assert.ok(G.nahGenug({ gr: 1.8, weit: 36, ...H }) < 20);
 });

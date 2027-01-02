@@ -164,13 +164,14 @@ export const HOCH = (() => {
       gl.generateMipmap(A);
     };
     stufen();
-    // are they all there, near and from far away? What is missing goes up once more (BILDDA: only where that happens)
-    const punkte = files.flatMap((f, z) => [{ x: n >> 1, y: n >> 1, z }, { x: 0, y: 0, z, stufe: Math.round(Math.log2(n)) }]); // prettier-ignore
+    // are they all there, near and from far away, and whole? What is missing goes up once more (BILDDA: only where that happens; the smallest level is the mean of a layer, and a photo lets
+    // nothing through)
+    const punkte = files.flatMap((f, z) => [{ x: n >> 1, y: n >> 1, z }, { x: 0, y: 0, z, stufe: Math.round(Math.log2(n)), voll: !!f }]); // prettier-ignore
     for (let k = 0; BILDDA.an && k < 6; k++) {
       const L = await BILDDA.fehlt(t, punkte);
       if (!L.length) break;
       S.wieder += L.length;
-      for (const z of new Set(L.filter(p => !p.stufe).map(p => p.z))) await ab(z);
+      for (const z of new Set(L.map(p => p.z))) await ab(z);
       stufen();
     }
     flaeche = null;

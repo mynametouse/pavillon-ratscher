@@ -836,21 +836,25 @@ export const GGANSICHT = (() => {
       S.innen = i;
     }
   }
-  // what is chosen and would lie under that sheet glides into the free part of the picture above it
   // planer (2.1.2027, a tester's way on a phone): the whole garden is no wider than a hand there, and a bench somebody puts into it seven points large – he taps, and nothing seems to
   // happen. So the view goes up to what has just come, no nearer than to see what stands around it. What he still has in his hand goes down beside it with the next tap
+  // ab: smaller than so many points on the screen, and the view is on its way
+  function naeher({ x, y, gr }, ab) {
+    const weit = Math.hypot(cam.position.x - x, cam.position.y - boden(x, y), cam.position.z + y),
+      r = GGAR.nahGenug({ gr, weit, hoch: stage.clientHeight, fov: cam.fov, ab });
+    return !!r && geh('vogel', { fokus: null, x, y, r, az: P.az, el: GGAR.clamp(P.el, 32, 60), frei: true });
+  }
   function gesetzt(d) {
     if (!d || !Number.isFinite(d.x) || !Number.isFinite(d.y) || P.mode !== 'orbit' || S.fl || !GGFINGER.an()) return;
     const it = d.art === 'bau' && GBAU.state.items.at(-1),
-      B = it && GBAU.built(it),
-      gr = B ? Math.max(B.o.w, B.o.d) : d.art === 'pflanze' ? 2.5 : 6,
-      weit = Math.hypot(cam.position.x - d.x, cam.position.y - boden(d.x, d.y), cam.position.z + d.y),
-      r = GGAR.nahGenug({ gr, weit, hoch: stage.clientHeight, fov: cam.fov });
-    if (r) geh('vogel', { fokus: null, x: d.x, y: d.y, r, az: P.az, el: GGAR.clamp(P.el, 32, 60), frei: true });
+      B = it && GBAU.built(it);
+    naeher({ x: d.x, y: d.y, gr: B ? Math.max(B.o.w, B.o.d) : d.art === 'pflanze' ? 2.5 : 6 }, 44);
   }
+  // what is chosen and would lie under that sheet glides into the free part of the picture above it
   function freiMachen() {
     if (!S.on || P.mode !== 'orbit' || S.fl || !blatt()) return;
-    const f = fokusVon(auswahl());
+    const sel = auswahl(),
+      f = fokusVon(sel);
     if (!f) return;
     applyCam();
     cam.updateMatrixWorld();
@@ -861,6 +865,8 @@ export const GGANSICHT = (() => {
       oben = q.top + 76,
       unten = q.bottom - blatt() - 56,
       seite = Math.min(60, q.width * 0.15);
+    // (a thing chosen from so far away that no finger can move it: one goes up to it. Not to a plant: a tree is large enough, and easily tapped by mistake)
+    if (sel.art === 'bau' && GGFINGER.an() && naeher(f, 30)) return;
     if (v.z < 1 && y > oben && y < unten && x > q.left + seite && x < q.right - seite) return;
     const A = pose(P.mode);
     haelt(

@@ -3,8 +3,8 @@
 // then, mostly the first pieces, and nobody is told: in Apple's simulator the lawn was black in eleven gardens of seventeen, and of a lavender nothing was to be seen
 // (tools/handy/probe_bild.py). So whoever fills a picture piece by piece looks after it there, and sends once more what is missing.
 //   BILDDA.an                       is that to be expected here: a phone, a tablet, Safari on a Mac (GERAET.portion)
-//   BILDDA.fehlt(texture, points)   → a promise: those of the points [{ x, y, z: layer, stufe: level }] that lie there empty, all four values 0. The page goes on meanwhile: the card writes the
-//                                   answer into a buffer and says when it has (boot/laden_portion.js abwarten). What cannot be asked is not missing
+//   BILDDA.fehlt(texture, points)   → a promise: those of the points [{ x, y, z: layer, stufe: level, voll }] that lie there empty, all four values 0 – with voll: that let anything through. The
+//                                   page goes on meanwhile: the card writes the answer into a buffer and says when it has (boot/laden_portion.js abwarten). What cannot be asked is not missing
 import { GERAET } from '../boot/geraet.js';
 import { PORTION } from '../boot/laden_portion.js';
 import { R } from './head.js';
@@ -42,7 +42,7 @@ export const BILDDA = (() => {
       gl.deleteFramebuffer(fb);
       gl.deleteBuffer(puffer);
     }
-    const L = punkte.filter((p, i) => !(px[i * 4] | px[i * 4 + 1] | px[i * 4 + 2] | px[i * 4 + 3]));
+    const L = punkte.filter((p, i) => (p.voll ? px[i * 4 + 3] < 250 : !(px[i * 4] | px[i * 4 + 1] | px[i * 4 + 2] | px[i * 4 + 3]))); // prettier-ignore
     S.fragen++;
     S.punkte += punkte.length;
     S.leer += L.length;

@@ -1,0 +1,11 @@
+# werk-v82 (Falko, 2.1.2027, 1:35: „Optimiere auch insgesamt den Planer weiter am Handy“): Am Handy geht der Blick zu dem, was eben hingestellt oder aus der Ferne gewählt wurde (gg/gg_ansicht.js);
+# was Stück für Stück zur Grafikkarte geht, wird auf Apples Geräten nachgesehen (core/bild_da.js: das Blatt der Stauden, im Planer auch die Schichten des Bodens).
+# Der Planer und die Testseite werden ganz geprüft, auf planer/haupt und erprobung/naechster. „#website“ holt Bilder und Modelle der Website dazu.
+#website
+natur_handy:garten,fenster
+natur_handy:vorlage,speicher
+garten_ansicht
+garten_ansicht_gg
+planer_bild_da
+natur_stauden:arten
+natur_stauden:beet,alt,jahr
