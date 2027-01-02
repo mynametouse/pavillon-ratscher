@@ -7,7 +7,9 @@ the same again and again, on the slope with its walls: as it is · the ImageBitm
 In nine of twelve loads the first layers were wiped, the later ones not: a fresh picture of which only a piece goes up is cleared by the driver first, and that happens after the first pieces have
 come. The plants' sheets (gbau/gb_staude.js) are filled like that, too. So from 11 on with ten kinds of plants in front of one's feet, and every piece compared with what lies on the card: as it is ·
 the whole picture filled once before its first piece ('leer') · one point sent ahead and waited for ('fertig', gl.finish). Neither was a cure: 'fertig' lost the ground in five of six, 'leer' some
-leaves in one of five. What is lost are always the first pieces. So the program looks after them now and sends again what is missing (core/bild_da.js); 'wieder' in the answer says how many."""
+leaves in one of five. What is lost are always the first pieces. So the program looks after them now and sends again what is missing (core/bild_da.js); 'wieder' in the answer says how many.
+From 14 on without a format of ours: a wall was black from a few metres on, and right before one's nose. Of a picture packed as ETC2 only the largest level arrives in the simulator; all the lines
+above had said tex2fmt=astc and could not see it. The program asks for that now (BILDDA.etc2)."""
 import functools, http.server, json, os, sys, time
 port, folder, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]; os.makedirs(out, exist_ok=True); t0 = time.time()
 S = [('rgba', 'tex2fmt=rgba', ''), ('astc-wie-bisher', 'tex2fmt=astc', 'bisher'), ('astc-bleibt', 'tex2fmt=astc', 'bleibt'), ('astc-knapp', 'tex2fmt=astc', 'knapp'), ('etc2-wie-bisher', 'tex2fmt=etc2', 'bisher'), ('bilder', 'tex2=0', ''), ('astc-ohne', 'tex2fmt=astc', '')]
@@ -96,7 +98,7 @@ JS = """<script>(() => {
         male('ganz', m); } catch (e) { aus.fehler = String(e).slice(0, 200); }
       aus.reihen = {}; for (const k in g.attributes) { const r = g.attributes[k], v = r.array || (r.data && r.data.array), je = r.itemSize, q = [0, 0, 0, 0].slice(0, je); for (let i = 0; i < v.length; i++) q[i %% je] += Math.abs(v[i]); aus.reihen[k] = [weg[k], q.map(y => +((y * je) / v.length).toFixed(3)).join(',')]; } }
     E.netz = { ...NETZLEICHT.S, wo: 0, schlaf: 0, bilder: 0, texte: 0 };
-    E.leicht = { ...TEX2.leicht, n: TEX2.n, fails: TEX2.fails, why: TEX2.why, on: TEX2.on };
+    E.leicht = { ...TEX2.leicht, n: TEX2.n, fails: TEX2.fails, why: TEX2.why, on: TEX2.on, gpu: TEX2.gpu, da: BILDDA.S };
   };
   // what really lies on the card: the smallest level of every layer, and of every picture something in the scene wears
   const mess = () => {

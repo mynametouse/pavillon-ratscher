@@ -5,6 +5,9 @@
 //   BILDDA.an                       is that to be expected here: a phone, a tablet, Safari on a Mac (GERAET.portion)
 //   BILDDA.fehlt(texture, points)   → a promise: those of the points [{ x, y, z: layer, stufe: level, voll }] that lie there empty, all four values 0 – with voll: that let anything through. The
 //                                   page goes on meanwhile: the card writes the answer into a buffer and says when it has (boot/laden_portion.js abwarten). What cannot be asked is not missing
+//   BILDDA.etc2()                   → false: of a picture packed as ETC2 only the largest level arrives here. In Apple's simulator that was so: stone, wood, plaster and roofs were right before one's
+//                                   nose and black from a few metres on (23 pictures; those packed as ASTC were whole). Nobody has seen it on a telephone, and nobody has to guess: it is asked once,
+//                                   of a white picture with nine levels, before the first real one goes up (core/assets.js TEX2 takes another form then). S.etc2: the answer
 import { GERAET } from '../boot/geraet.js';
 import { PORTION } from '../boot/laden_portion.js';
 import { R } from './head.js';
@@ -48,6 +51,70 @@ export const BILDDA = (() => {
     S.leer += L.length;
     return L;
   }
-  return { S, an: GERAET.portion, fehlt };
+  function etc2() {
+    if (S.etc2 !== undefined) return S.etc2;
+    S.etc2 = true;
+    const gl = R.getContext(),
+      E = gl.getExtension('WEBGL_compressed_texture_etc'),
+      B = 256,
+      N = 9;
+    if (!E || !gl.texStorage2D) return true;
+    const t = gl.createTexture(),
+      ziel = gl.createTexture(),
+      fb = gl.createFramebuffer(),
+      netz = gl.createVertexArray(),
+      p = gl.createProgram(),
+      px = new Uint8Array(N * 4);
+    try {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texStorage2D(gl.TEXTURE_2D, N, E.COMPRESSED_SRGB8_ETC2, B, B);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_NEAREST);
+      for (let l = 0; l < N; l++) {
+        const n = B >> l,
+          d = new Uint8Array(Math.ceil(n / 4) ** 2 * 8);
+        for (let i = 0; i < d.length; i += 8) d.fill(255, i, i + 3); // (white: both halves of a block 15, 15, 15)
+        gl.compressedTexSubImage2D(gl.TEXTURE_2D, l, 0, 0, n, n, E.COMPRESSED_SRGB8_ETC2, d);
+      }
+      for (const [art, x] of [
+        [gl.VERTEX_SHADER, 'void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1., 0., 1.); }'], // prettier-ignore
+        [gl.FRAGMENT_SHADER, 'precision highp float; uniform sampler2D s; out vec4 o; void main() { o = textureLod(s, vec2(.5), floor(gl_FragCoord.x)); }'], // prettier-ignore
+      ]) {
+        const h = gl.createShader(art);
+        gl.shaderSource(h, '#version 300 es\n' + x);
+        gl.compileShader(h);
+        gl.attachShader(p, h);
+        gl.deleteShader(h);
+      }
+      gl.linkProgram(p);
+      gl.bindTexture(gl.TEXTURE_2D, ziel);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, N, 1);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, ziel, 0);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.useProgram(p);
+      gl.bindVertexArray(netz);
+      gl.viewport(0, 0, N, 1);
+      for (const k of [gl.BLEND, gl.DEPTH_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST]) gl.disable(k);
+      gl.colorMask(true, true, true, true);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.readPixels(0, 0, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      // (only what was really seen counts: the largest level is there, a smaller one is not)
+      if (!gl.getError() && px[0] > 200) S.etc2 = px.every((v, i) => i % 4 > 2 || v > 200);
+    } catch (e) {
+      S.fehler = String((e && e.message) || e);
+    } finally {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.bindVertexArray(null);
+      gl.deleteFramebuffer(fb);
+      gl.deleteVertexArray(netz);
+      gl.deleteTexture(t);
+      gl.deleteTexture(ziel);
+      gl.deleteProgram(p);
+      R.resetState();
+    }
+    return S.etc2;
+  }
+  return { S, an: GERAET.portion, fehlt, etc2 };
 })();
 window.BILDDA = BILDDA;
