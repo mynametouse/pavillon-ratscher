@@ -6,7 +6,11 @@
 //   SCHAUREIN.zaehlt(paket) → { haus, wohnhaus, baum, strauch }          SCHAUREIN.spur(M, k) → the first k (0 … 1) of the border, as a line
 //   SCHAUREIN.ecke(M, [w, h], F) → [x, y]   where a block of that size covers the least of the plot: one of the corners of the free part
 //   SCHAUREIN.SAETZE              [{ id, satz, wo, tipp?, finger? }]: what each chapter of the film says, and where that is in the planner; tipp and finger: the two for a phone. Its times:
-//                                 schau_kapitel.js
+//                                 schau_kapitel.js (KAPITEL)
+//   SCHAUREIN.HOCH                [{ id, satz, wo }]: the same for the upright film (HOCH there), which phones get: nothing of the program is in it, only the garden
+//   SCHAUREIN.lage(b, h, finger) → how the window is used: 'breit' a laptop or a tablet, 'hoch' a phone held upright or a narrow window, 'quer' a phone held across
+//   SCHAUREIN.aufrecht({ b, h, lage, frei }) → is it the upright film that fills more of the room? (asked for fingers only: a laptop always gets the wide one)
+//   SCHAUREIN.buehne({ b, h, lage, frei, aufrecht, quelle }) → { x, y, w, h }   where the picture stands; quelle: a line below it says whose photo the ground is
 //   SCHAUREIN.runde(K, ab) → [{ id, nr, von, bis }] ms from the moment chapter ab begins: once through the film (K: { dauer, L: [[id, second] …] })
 //   SCHAUREIN.stelle(K, ab, ms) → the second the film has to stand at, for chapter ab to begin in ms        SCHAUREIN.kapitel(K, s) → which chapter is on at second s
 //   SCHAUREIN.netz({ saveData, effectiveType, downlink }, last) → may the film be fetched? last: { bytes, ms } of what came just now
@@ -34,6 +38,43 @@ export const SCHAUREIN = (() => {
     { id: 'plan', satz: 'Alles fertig? Druck deinen Plan.', wo: 'Mit Maßen, Pflanzen und Einkaufsliste.' },
     { id: 'licht', satz: 'Und wenn es dunkel wird: Licht an.', wo: 'Laternen, Lichterketten, Feuer: So sieht dein Abend aus.' }, // prettier-ignore
   ];
+  const HOCH = [
+    { id: 'gaerten', satz: 'So kommt ein ganzer Garten auf dein Grundstück.', wo: 'Tippe in der Bibliothek auf „Gärten“.' }, // prettier-ignore
+    { id: 'gehen', satz: 'Du kannst auch durch deinen Garten gehen.', wo: 'Tippe dafür auf „Zu Fuß“.' },
+    { id: 'baum', satz: 'Du kannst einen Baum mit dem Finger verschieben.', wo: 'Tippe ihn zuerst an, dann kannst du ihn ziehen.' }, // prettier-ignore
+    { id: 'weg', satz: 'Einen Weg zeichnest du mit dem Finger auf den Rasen.', wo: 'Die Kurven werden dabei von selbst rund.' }, // prettier-ignore
+    { id: 'bauen', satz: 'Beim Bau einer Laube kannst du zusehen, Teil für Teil.', wo: 'Tippe die Laube an und dann auf „Zuschauen“.' }, // prettier-ignore
+    { id: 'jahre', satz: 'Du siehst auch, wie groß alles in zehn Jahren ist.', wo: 'So merkst du jetzt schon, was später zu eng steht.' }, // prettier-ignore
+    { id: 'licht', satz: 'Und so kann dein Garten am Abend aussehen.', wo: 'Tippe auf die Sonne, dann wählst du die Uhrzeit.' }, // prettier-ignore
+  ];
+  // ---------------- the stage ----------------
+  const BREIT = 720, // px: as in laden_wahl.js
+    lage = (b, h, finger) => (finger && b > h && h < 480 ? 'quer' : b >= BREIT ? 'breit' : 'hoch');
+  const raum = ({ b, h, frei: F }) => [b - F.l - F.r - 24, h - F.o - F.u - 20];
+  function aufrecht(q) {
+    if (q.lage !== 'breit') return true;
+    const [w, t] = raum(q);
+    return min(w, t * 0.75) ** 2 * (4 / 3) > min(w, (t * 16) / 9) ** 2 * (9 / 16);
+  }
+  function buehne(q) {
+    const { b, h, lage: L, frei: F } = q,
+      [w, t] = raum(q);
+    if (!q.aufrecht) {
+      const B = min(w, (t * 16) / 9, 1240);
+      return { x: F.l + 12 + (w - B) / 2, y: F.o + (L === 'breit' ? 4 : 14) + (t - (B * 9) / 16) / 2, w: B, h: (B * 9) / 16 }; // prettier-ignore
+    }
+    // (held across: as high as the window, at the left; the words stand beside it)
+    if (L === 'quer') return { x: F.l + 10, y: 10, w: min((h - 20) * 0.75, b * 0.42), h: h - 20 };
+    if (L === 'breit') {
+      const B = min(w, t * 0.75, 600);
+      return { x: F.l + 12 + (w - B) / 2, y: F.o + 10 + (t - (B * 4) / 3) / 2, w: B, h: (B * 4) / 3 };
+    }
+    // (held upright: as wide as the phone; where the choice stands below it, less high than the film is, which is cut above and below: what counts is in its middle)
+    const o = q.quelle ? 8 : 12,
+      T = h - F.o - F.u - o - (q.quelle ? 18 : 12),
+      H = max(90, min(T, (w * 4) / 3));
+    return { x: F.l + 12, y: F.o + o + max(0, (T - H) / 2), w, h: H };
+  }
   // ---------------- one's own plot ----------------
   function platz(p, { b, h, frei: F }) {
     const K = GBFORM.kasten(p.grenze),
@@ -129,5 +170,5 @@ export const SCHAUREIN = (() => {
     if (saveData || effectiveType !== '4g' || (downlink && downlink < 4)) return false;
     return !last || !last.ms || last.bytes < 2e5 || (last.bytes * 8) / last.ms > 9000; // (bits a millisecond: 9 Mbit/s)
   }
-  return { SAETZE, platz, zaehlt, spur, ecke, drin, runde, stelle, kapitel, netz, weich };
+  return { SAETZE, HOCH, lage, aufrecht, buehne, platz, zaehlt, spur, ecke, drin, runde, stelle, kapitel, netz, weich };
 })();

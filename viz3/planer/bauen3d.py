@@ -194,14 +194,16 @@ def seite(js):
     r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', os.path.join(HIER, 'laden.js'), os.path.join(HIER, 'leicht_seite.js'), '--bundle', *klein, '--format=iife', '--target=es2020', '--charset=utf8', '--log-level=warning', '--outdir=' + BAU], cwd=VIZ, capture_output=True, text=True)
     if r.returncode: print(r.stdout + r.stderr, file=sys.stderr); sys.exit(1)
     lader = os.path.join(BAU, 'laden.js')
-    # the show while the garden loads (schau.js): what draws one's own plot runs beside the page; its film and the pictures of its chapters (schau_schneiden.py), if they are there
+    # the show while the garden loads (schau.js): what draws one's own plot runs beside the page; its film and the pictures of its chapters (schau_schneiden.py), if they are there, and the
+    # upright one for phones with its own (schau_hoch.py)
     schau = os.path.join(BAU, 'schau.js')
     r = subprocess.run(['npx', '--yes', 'esbuild@0.24.0', os.path.join(HIER, 'schau_arbeiter.js'), '--bundle', *klein, '--format=esm', '--target=es2020', '--charset=utf8', '--log-level=warning', '--outfile=' + schau], cwd=VIZ, capture_output=True, text=True)
     if r.returncode: print(r.stdout + r.stderr, file=sys.stderr); sys.exit(1)
     sname = 'lazy/schau-%s.js' % hashlib.sha1(open(schau, 'rb').read()).hexdigest()[:8]
     os.makedirs(os.path.join(ziel, 'lazy'), exist_ok=True); shutil.copy2(schau, os.path.join(ziel, sname))
-    v = lambda f: 'schau/%s?v=%s' % (os.path.basename(f), hashlib.sha1(open(f, 'rb').read()).hexdigest()[:8])
-    film, bilder = os.path.join(HIER, 'schau', 'schau.mp4'), {os.path.basename(f)[:-5]: v(f) for f in sorted(glob.glob(os.path.join(HIER, 'schau', '*.webp')))}
+    v = lambda f: '%s?v=%s' % (os.path.relpath(f, HIER).replace(os.sep, '/'), hashlib.sha1(open(f, 'rb').read()).hexdigest()[:8]) if os.path.exists(f) else ''
+    bilder = lambda *d: {os.path.basename(f)[:-5]: v(f) for f in sorted(glob.glob(os.path.join(HIER, *d, '*.webp')))} or None
+    film, hoch = os.path.join(HIER, 'schau', 'schau.mp4'), {'film': v(os.path.join(HIER, 'schau', 'hoch.mp4')), 'bilder': bilder('schau', 'hoch')}
     skript = lambda s: '<script>\n' + s.replace('</script', '<\\/script') + '\n</script>'
     kopf = '<!doctype html><html lang="de" data-look="ruhig" data-finger="an" data-figur="frei" data-stauden="nah"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">' + skript(lies(os.path.join(HIER, 'wache.js')) + "\nwindow.ASSET_BASE='../';window.EZ_TREE_BASE='../tree/';window.PLANER=true;")
     # (the second language, if there is one: viz3/extra/planer-englisch/bauen.mjs; right behind the guard)
@@ -211,7 +213,7 @@ def seite(js):
     kopf = kopf.replace('<script>', skript(lies(os.path.join(HIER, 'zu_alt.js'))) + '<script>', 1)
     kopf += '</head><body>'
     ende_ = skript(listen()) + skript('window.LEICHT=%s;\n' % json.dumps(leichte(), separators=(',', ':')) + lies(os.path.join(BAU, 'leicht_seite.js')))
-    ende_ += skript('window.PLANER_PROGRAMM=%s;Object.assign(window.PAV_BUILD,%s);window.PLANER_SCHAU=%s;window.PLANER_SCHAUFILM=%s;window.PLANER_SCHAUBILDER=%s;' % (json.dumps(js), json.dumps(marken(js)), json.dumps(sname), json.dumps(v(film) if os.path.exists(film) else ''), json.dumps(bilder or None))) + skript(lies(lader))
+    ende_ += skript('window.PLANER_PROGRAMM=%s;Object.assign(window.PAV_BUILD,%s);window.PLANER_SCHAU=%s;window.PLANER_SCHAUFILM=%s;window.PLANER_SCHAUBILDER=%s;window.PLANER_SCHAUHOCH=%s;' % (json.dumps(js), json.dumps(marken(js)), json.dumps(sname), json.dumps(v(film)), json.dumps(bilder('schau')), json.dumps(hoch))) + skript(lies(lader))
     if t.count('<!--SCRIPTS-->') != 1: ende('shell: <!--SCRIPTS--> has to stand there once')
     return kopf + t.replace('<!--SCRIPTS-->', ende_) + '</body></html>'
 

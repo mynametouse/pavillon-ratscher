@@ -175,19 +175,24 @@ function riss(p) {
   const el = document.getElementById('ladebild');
   if (!el) return;
   const wahl = LADEWAHL.auf(el, p),
-    F = SCHAU.frei(el, wahl),
-    { o, u } = F || { o: 0, u: 130 + wahl.unten },
-    i = new Image();
+    i = new Image(),
+    // (asked again when a phone is turned meanwhile)
+    lege = () => {
+      const F = SCHAU.frei(el, wahl),
+        { l, r, o, u } = F || { l: wahl.links, r: 0, o: 0, u: 130 + wahl.unten };
+      i.style.top = o + 'px';
+      i.src = RISS.bild(RISS.svg(p, { b: Math.max(320, el.clientWidth), h: Math.max(180, el.clientHeight - o - u), links: l, rechts: r })); // prettier-ignore
+      return F;
+    },
+    F = lege();
   i.alt = '';
-  i.style.top = o + 'px';
-  i.src = RISS.bild(RISS.svg(p, { b: Math.max(320, el.clientWidth), h: Math.max(180, el.clientHeight - o - u), links: wahl.links })); // prettier-ignore
   el.prepend(i);
   if (F)
     try {
-      SCHAU.auf(el, p, F);
+      SCHAU.auf(el, p, F, lege);
     } catch (e) {
       console.warn('no show while loading:', e); // (then the plan)
-      el.classList.remove('mit-schau');
+      el.classList.remove('mit-schau', 'ls-hand', 'ls-quer');
     }
 }
 const id = Q.get('g');

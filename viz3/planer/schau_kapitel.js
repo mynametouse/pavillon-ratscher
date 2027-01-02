@@ -15,3 +15,15 @@ export const KAPITEL = {
     ['licht', 39.04],
   ],
 };
+export const HOCH = {
+  dauer: 28.2,
+  L: [
+    ['gaerten', 0],
+    ['gehen', 4.2],
+    ['baum', 8.2],
+    ['weg', 11.8],
+    ['bauen', 15.4],
+    ['jahre', 19.6],
+    ['licht', 23.8],
+  ],
+};
